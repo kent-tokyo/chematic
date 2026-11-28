@@ -40,15 +40,48 @@ def test_executables(messages: Iterable[str]) -> list[dict[str, str]]:
             "executable": executable,
             "manifest_path": message["manifest_path"],
             "name": f"{message['package_id']}::{message['target']['name']}",
+            "target": message["target"]["name"],
         }
     return sorted(found.values(), key=lambda entry: entry["name"])
 
 
-def assign(binaries: list[dict[str, str]], shard_count: int, shard: int) -> list[dict[str, str]]:
-    """Round-robin over the sorted binaries; shard is 1-based."""
+WEIGHTS = Path(__file__).with_name("coverage_shard_weights.json")
+
+
+def weight_key(binary: dict[str, str]) -> str:
+    """`<package dir>::<target>`, the key used in coverage_shard_weights.json."""
+    return f"{Path(binary['manifest_path']).parent.name}::{binary['target']}"
+
+
+def load_weights(path: Path = WEIGHTS) -> dict[str, float]:
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    return {key: float(value) for key, value in data.items() if not key.startswith("_")}
+
+
+def assign(
+    binaries: list[dict[str, str]],
+    shard_count: int,
+    shard: int,
+    weights: dict[str, float] | None = None,
+) -> list[dict[str, str]]:
+    """Greedy longest-first split by measured runtime; shard is 1-based.
+
+    Every shard computes the same split from the same binary list, so the
+    shards still partition the binaries exactly. Unlisted binaries weigh 1.
+    """
     if shard_count < 1 or not 1 <= shard <= shard_count:
         raise ValueError("shard must be in 1..shard_count")
-    return [entry for index, entry in enumerate(binaries) if index % shard_count == shard - 1]
+    weights = weights or {}
+    order = sorted(binaries, key=lambda entry: (-weights.get(weight_key(entry), 1.0), entry["name"]))
+    loads = [0.0] * shard_count
+    owner: dict[str, int] = {}
+    for entry in order:
+        target = min(range(shard_count), key=lambda index: (loads[index], index))
+        loads[target] += weights.get(weight_key(entry), 1.0)
+        owner[entry["executable"]] = target
+    return [entry for entry in binaries if owner[entry["executable"]] == shard - 1]
 
 
 def run(binary: dict[str, str]) -> int:
@@ -74,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         check=True, stdout=subprocess.PIPE, text=True,
     )
     binaries = test_executables(build.stdout.splitlines())
-    mine = assign(binaries, args.shards, args.shard)
+    mine = assign(binaries, args.shards, args.shard, load_weights())
     print(f"shard {args.shard}/{args.shards}: {len(mine)} of {len(binaries)} test binaries", flush=True)
 
     failed = [binary["name"] for binary in mine if run(binary) != 0]
