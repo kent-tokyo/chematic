@@ -164,12 +164,14 @@ jobs:
         shell: bash
         run: |
           python3 -m unittest scripts.tests.test_merge_lcov scripts.tests.test_coverage_shard
+          # The floor is on LCOV line counts (same basis as Codecov), which read
+          # ~0.5pt higher than llvm-cov's own summary; 97.8 keeps the old margin.
           python3 scripts/checks/merge_lcov.py target/coverage/shards/shard-*.info \
             --output target/coverage/lcov.info \
             --summary target/coverage/summary.txt \
             --uncovered target/coverage/uncovered-lines.txt \
             --root "$GITHUB_WORKSPACE" \
-            --fail-under-lines 97.3 \
+            --fail-under-lines 97.8 \
             || status=$?
           # Per-file table, for picking the next tests to write.
           cat target/coverage/summary.txt
