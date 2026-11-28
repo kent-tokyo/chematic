@@ -2,7 +2,7 @@
 //! branched forms.
 
 use crate::helpers::{
-    alkane_stem, alkane_suffix, alkene_suffix, alkyne_suffix, count_c_chain,
+    alkane_stem, alkane_suffix, alkene_suffix, alkyne_suffix, branch_is_linear, count_c_chain,
     find_longest_c_chain_candidates, format_substituents, unsaturation_locant,
 };
 use crate::{IupacError, Namer};
@@ -93,15 +93,12 @@ impl<'a> Namer<'a> {
                 for (nb, _) in mol.neighbors(chain_c) {
                     if all_c_set.contains(&nb) && !chain_set.contains(&nb) {
                         let sub_len = count_c_chain(mol, nb, chain_c);
-                        if sub_len > 4 {
+                        if sub_len > 4 || !branch_is_linear(mol, nb, chain_c) {
                             return None;
                         }
                         subs.push((position, sub_len));
                     }
                 }
-            }
-            if subs.is_empty() {
-                return None;
             }
             let subs_rev: Vec<(usize, usize)> =
                 subs.iter().map(|&(pos, len)| (n + 1 - pos, len)).collect();
@@ -128,10 +125,9 @@ impl<'a> Namer<'a> {
         let candidates = find_longest_c_chain_candidates(mol, carbons);
         let mut best: Option<Best> = None;
         for chain in &candidates {
+            // A branched molecule has at least 4 carbons, so every candidate
+            // chain has at least 3 and at least one substituent.
             let chain_len = chain.len();
-            if chain_len < 2 {
-                continue;
-            }
             let Some(subs) = subs_for(chain) else {
                 continue;
             };
@@ -169,7 +165,7 @@ impl<'a> Namer<'a> {
 
         Ok(format!(
             "{}{}",
-            format_substituents(&best_subs),
+            format_substituents(&best_subs)?,
             alkane_suffix(n)
         ))
     }
