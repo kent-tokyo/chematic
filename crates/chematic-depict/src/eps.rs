@@ -156,12 +156,18 @@ fn write_eps_labels(
                 14.0,
             ));
         }
-        let text_color = if opts.dark && atom.element.atomic_number() == 6 {
+        let z = atom.element.atomic_number();
+        let default_color = if opts.dark && z == 6 {
             (1.0_f64, 1.0, 1.0)
         } else {
-            let [r, g, b] = atom_color_rgb(atom.element.atomic_number());
+            let [r, g, b] = atom_color_rgb(z);
             (r as f64 / 255.0, g as f64 / 255.0, b as f64 / 255.0)
         };
+        let text_color = opts
+            .atom_label_colors
+            .get(&atom_index)
+            .or_else(|| opts.element_label_colors.get(&z))
+            .map_or(default_color, |c| parse_color_or(c, default_color));
         set_color(out, text_color);
         let approximate_width = label.chars().count() as f64 * 3.5;
         out.push_str(&format!(

@@ -59,6 +59,17 @@ pub struct RenderOptions {
     /// the default dashed aromatic style.
     /// Default: `false`.
     pub kekulize: bool,
+    /// Atom-label text colors by atomic number (CSS colors), e.g. `8 => "#C41E1E"`.
+    /// Only the label `<text>` fill changes: no highlight is drawn and bond /
+    /// highlight colors are untouched. Elements not in the map keep the default
+    /// palette. See [`accessible_label_palette`] for a ready-made preset.
+    /// Default: empty.
+    pub element_label_colors: std::collections::HashMap<u8, String>,
+    /// Per-atom label text colors (CSS colors). Takes precedence over
+    /// [`element_label_colors`](Self::element_label_colors) and the default
+    /// palette. Independent of [`atom_color_map`](Self::atom_color_map), which
+    /// stays a highlight override. Default: empty.
+    pub atom_label_colors: std::collections::HashMap<AtomIdx, String>,
 }
 
 impl RenderOptions {
@@ -94,6 +105,91 @@ impl Default for RenderOptions {
             atom_ids: false,
             show_atom_indices: false,
             kekulize: false,
+            element_label_colors: std::collections::HashMap::new(),
+            atom_label_colors: std::collections::HashMap::new(),
+        }
+    }
+}
+
+/// Background a label palette preset is designed for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LabelPaletteTheme {
+    /// Designed for and checked against a white `#FFFFFF` background.
+    Light,
+    /// Designed for and checked against a dark navy `#0E2231` background.
+    Dark,
+}
+
+impl LabelPaletteTheme {
+    /// The background color the preset's contrast ratios were measured against.
+    pub fn reference_background(self) -> &'static str {
+        match self {
+            Self::Light => "#FFFFFF",
+            Self::Dark => "#0E2231",
+        }
+    }
+}
+
+const ACCESSIBLE_LIGHT: &[(u8, &str)] = &[
+    (1, "#000000"),
+    (5, "#9C4A4A"),
+    (6, "#000000"),
+    (7, "#2D47C8"),
+    (8, "#C41E1E"),
+    (9, "#1D7324"),
+    (14, "#6B5A3A"),
+    (15, "#A84300"),
+    (16, "#806400"),
+    (17, "#1D7324"),
+    (35, "#8B2A0F"),
+    (53, "#6A1B9A"),
+];
+
+const ACCESSIBLE_DARK: &[(u8, &str)] = &[
+    (1, "#FFFFFF"),
+    (5, "#FFB5B5"),
+    (6, "#FFFFFF"),
+    (7, "#8FA8FF"),
+    (8, "#FF8A8A"),
+    (9, "#7CE07C"),
+    (14, "#E0C8A0"),
+    (15, "#FFB366"),
+    (16, "#FFE066"),
+    (17, "#7CE07C"),
+    (35, "#E8A27C"),
+    (53, "#D59BFF"),
+];
+
+/// An element → label-color preset for [`RenderOptions::element_label_colors`].
+///
+/// Covers H, B, C, N, O, F, Si, P, S, Cl, Br and I; every entry has a WCAG
+/// contrast ratio of at least 4.5:1 against
+/// [`LabelPaletteTheme::reference_background`]. Other elements keep the
+/// default palette. Contrast on any other background, or for caller-chosen
+/// colors, is the caller's responsibility.
+pub fn accessible_label_palette(theme: LabelPaletteTheme) -> std::collections::HashMap<u8, String> {
+    let table = match theme {
+        LabelPaletteTheme::Light => ACCESSIBLE_LIGHT,
+        LabelPaletteTheme::Dark => ACCESSIBLE_DARK,
+    };
+    table.iter().map(|&(z, c)| (z, c.to_string())).collect()
+}
+
+impl RenderOptions {
+    /// Resolved label text color for atom `idx` of element `atomic_number`:
+    /// per-atom label override, then element palette, then the default
+    /// (CPK; carbon white in dark mode). The result is not XML-escaped.
+    pub fn label_color(&self, idx: AtomIdx, atomic_number: u8) -> &str {
+        if let Some(c) = self.atom_label_colors.get(&idx) {
+            return c;
+        }
+        if let Some(c) = self.element_label_colors.get(&atomic_number) {
+            return c;
+        }
+        if self.dark && atomic_number == 6 {
+            "white"
+        } else {
+            atom_color(atomic_number)
         }
     }
 }
@@ -103,9 +199,9 @@ impl Default for RenderOptions {
 // ---------------------------------------------------------------------------
 
 struct DrawCtx<'a> {
+    opts: &'a RenderOptions,
     bond_color: &'a str,
     label_rect_fill: Option<&'a str>, // None = skip background rect
-    dark: bool,
     atom_ids: bool,
     show_atom_indices: bool,
 }
@@ -119,20 +215,16 @@ impl<'a> DrawCtx<'a> {
             Some(opts.background.as_str())
         };
         DrawCtx {
+            opts,
             bond_color,
             label_rect_fill,
-            dark: opts.dark,
             atom_ids: opts.atom_ids,
             show_atom_indices: opts.show_atom_indices,
         }
     }
 
-    fn text_color(&self, atomic_number: u8) -> &str {
-        if self.dark && atomic_number == 6 {
-            "white"
-        } else {
-            atom_color(atomic_number)
-        }
+    fn text_color(&self, idx: AtomIdx, atomic_number: u8) -> String {
+        escape_xml(self.opts.label_color(idx, atomic_number)) // S1: may be user input
     }
 }
 
@@ -247,10 +339,11 @@ fn push_f2(out: &mut String, x: f64) {
 ///
 /// Used by the grid renderer to compose multiple molecules into one SVG.
 pub(crate) fn render_mol_body(mol: &Molecule, layout: &Layout) -> String {
+    let defaults = RenderOptions::default();
     let ctx = DrawCtx {
+        opts: &defaults,
         bond_color: "black",
         label_rect_fill: Some("white"),
-        dark: false,
         atom_ids: false,
         show_atom_indices: false,
     };
@@ -617,7 +710,7 @@ fn write_atom_labels_ctx(mol: &Molecule, layout: &Layout, ctx: &DrawCtx, svg: &m
                 F2(p.x),
                 F2(p.y),
                 FONT_SIZE as u32,
-                ctx.text_color(atom.element.atomic_number()),
+                ctx.text_color(idx, atom.element.atomic_number()),
                 data_attrs,
                 escape_xml(&label)
             ));

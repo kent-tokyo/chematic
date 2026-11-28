@@ -338,3 +338,25 @@ fn preflight_reports_graph_limits_overlapping_labels_and_crossings_at_their_path
             .any(|d| d.code == PreflightCode::ResourceLimit && d.path == "layout.coords")
     );
 }
+
+#[test]
+fn eps_uses_label_palette_and_atom_label_overrides() {
+    let mol = chematic_smiles::parse("OCCO").unwrap();
+    let layout = crate::layout::compute_layout(&mol);
+    let mut opts = RenderOptions::default();
+    opts.element_label_colors.insert(8, "#336699".into());
+    opts.atom_label_colors.insert(AtomIdx(3), "#00FF00".into());
+    let output = render_eps_opts(&mol, &layout, &opts);
+    assert!(
+        output.contains("0.2000 0.4000 0.6000 setrgbcolor"),
+        "{output}"
+    );
+    assert!(
+        output.contains("0.0000 1.0000 0.0000 setrgbcolor"),
+        "{output}"
+    );
+    assert!(
+        !output.contains("arc fill"),
+        "label colors must not highlight"
+    );
+}

@@ -355,7 +355,10 @@ fn test_bond_rendering_coverage() {
 // #1328: an opaque background must cover the whole requested viewport.
 
 fn parse_attr4(svg: &str, prefix: &str) -> [f64; 4] {
-    let start = svg.find(prefix).unwrap_or_else(|| panic!("{prefix} missing in {svg}")) + prefix.len();
+    let start = svg
+        .find(prefix)
+        .unwrap_or_else(|| panic!("{prefix} missing in {svg}"))
+        + prefix.len();
     let rest = &svg[start..];
     let end = rest.find('"').unwrap();
     let v: Vec<f64> = rest[..end]
@@ -414,7 +417,10 @@ fn opaque_background_covers_requested_viewport_for_any_aspect() {
             // The background rect is exactly the viewBox.
             let rect = background_rect(&svg).expect("background rect");
             for i in 0..4 {
-                assert!((rect[i] - vb[i]).abs() < 0.011, "{smiles} {w}x{h}: {rect:?} vs {vb:?}");
+                assert!(
+                    (rect[i] - vb[i]).abs() < 0.011,
+                    "{smiles} {w}x{h}: {rect:?} vs {vb:?}"
+                );
             }
         }
     }
@@ -441,6 +447,134 @@ fn auto_sized_svg_keeps_its_natural_viewbox() {
     let layout = crate::layout::compute_layout(&m);
     let svg = render_svg_opts(&m, &layout, &RenderOptions::default());
     let vb = parse_attr4(&svg, "viewBox=\"");
-    let w: f64 = svg.split("width=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap();
+    let w: f64 = svg
+        .split("width=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
     assert!((vb[2].round() - w).abs() < 1e-9);
+}
+
+// #1327: atom-label text colors independent of highlights.
+
+fn text_fill(svg: &str, label: &str) -> Vec<String> {
+    svg.lines()
+        .filter(|l| l.contains("<text") && l.contains(&format!(">{label}</text>")))
+        .map(|l| {
+            l.split("fill=\"")
+                .nth(1)
+                .unwrap()
+                .split('"')
+                .next()
+                .unwrap()
+                .to_string()
+        })
+        .collect()
+}
+
+fn wcag_contrast(a: &str, b: &str) -> f64 {
+    fn lum(h: &str) -> f64 {
+        let h = h.trim_start_matches('#');
+        let c: Vec<f64> = (0..3)
+            .map(|i| u8::from_str_radix(&h[i * 2..i * 2 + 2], 16).unwrap() as f64 / 255.0)
+            .map(|c| {
+                if c <= 0.03928 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            })
+            .collect();
+        0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    }
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+#[test]
+fn element_label_colors_change_only_text_fill() {
+    let m = mol("OCCNCCO");
+    let layout = crate::layout::compute_layout(&m);
+    let base = render_svg_opts(&m, &layout, &RenderOptions::default());
+    let mut opts = RenderOptions::default();
+    opts.element_label_colors.insert(8, "#C41E1E".into());
+    opts.element_label_colors.insert(7, "#2D47C8".into());
+    let svg = render_svg_opts(&m, &layout, &opts);
+    // Both oxygens (repeated element) and the nitrogen are recolored.
+    let o: Vec<_> = text_fill(&svg, "OH");
+    assert_eq!(o, vec!["#C41E1E", "#C41E1E"], "{svg}");
+    assert_eq!(text_fill(&svg, "NH"), vec!["#2D47C8"], "{svg}");
+    // No highlight circles, and nothing else changed.
+    assert!(!svg.contains("<circle"));
+    assert_eq!(
+        svg.replace("#C41E1E", "#FF0D0D")
+            .replace("#2D47C8", "#3050F8"),
+        base
+    );
+}
+
+#[test]
+fn atom_label_override_beats_element_palette_and_keeps_highlight_semantics() {
+    let m = mol("OCCO");
+    let layout = crate::layout::compute_layout(&m);
+    let mut opts = RenderOptions::default();
+    opts.element_label_colors.insert(8, "#C41E1E".into());
+    opts.atom_label_colors.insert(AtomIdx(3), "#00AA00".into());
+    // atom_color_map still means "highlight this atom".
+    opts.atom_color_map.insert(AtomIdx(0), "#007a00".into());
+    let svg = render_svg_opts(&m, &layout, &opts);
+    assert_eq!(text_fill(&svg, "HO").len() + text_fill(&svg, "OH").len(), 2);
+    let fills: Vec<_> = [text_fill(&svg, "HO"), text_fill(&svg, "OH")].concat();
+    assert!(fills.contains(&"#C41E1E".to_string()), "{svg}");
+    assert!(fills.contains(&"#00AA00".to_string()), "{svg}");
+    assert_eq!(svg.matches("<circle").count(), 1);
+    assert!(svg.contains("fill=\"#007a00\" opacity=\"0.5\""));
+}
+
+#[test]
+fn label_color_is_xml_escaped() {
+    let m = mol("O");
+    let layout = crate::layout::compute_layout(&m);
+    let mut opts = RenderOptions::default();
+    opts.element_label_colors
+        .insert(8, "red\" onload=\"x".into());
+    let svg = render_svg_opts(&m, &layout, &opts);
+    assert!(!svg.contains("onload=\"x"), "{svg}");
+    assert!(svg.contains("red&quot; onload=&quot;x"), "{svg}");
+}
+
+#[test]
+fn accessible_presets_meet_wcag_aa_on_their_reference_background() {
+    for theme in [LabelPaletteTheme::Light, LabelPaletteTheme::Dark] {
+        let bg = theme.reference_background();
+        let palette = accessible_label_palette(theme);
+        for z in [1u8, 5, 6, 7, 8, 9, 14, 15, 16, 17, 35, 53] {
+            let c = &palette[&z];
+            let ratio = wcag_contrast(c, bg);
+            assert!(ratio >= 4.5, "{theme:?} Z={z} {c} on {bg}: {ratio:.2}");
+        }
+        // Applied end to end, light and dark backgrounds.
+        let m = mol("NCCO");
+        let layout = crate::layout::compute_layout(&m);
+        let opts = RenderOptions {
+            background: bg.into(),
+            dark: theme == LabelPaletteTheme::Dark,
+            element_label_colors: palette.clone(),
+            ..Default::default()
+        };
+        let svg = render_svg_opts(&m, &layout, &opts);
+        let o = &palette[&8];
+        let n = &palette[&7];
+        assert!(svg.contains(&format!("fill=\"{o}\"")), "{svg}");
+        assert!(svg.contains(&format!("fill=\"{n}\"")), "{svg}");
+    }
+    // Defaults are unchanged.
+    assert_eq!(
+        RenderOptions::default().label_color(AtomIdx(0), 8),
+        "#FF0D0D"
+    );
 }

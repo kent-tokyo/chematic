@@ -34,9 +34,9 @@ pub use reaction_svg::{
     depict_reaction_svg, depict_reaction_svg_opts, depict_reaction_svg_prepared,
 };
 pub use svg::{
-    AtomLabel, HPosition, RenderOptions, atom_color, atom_color_rgb, atom_display_label,
-    atom_label_with_h, render_svg, render_svg_highlighted, render_svg_opts,
-    render_svg_with_metadata,
+    AtomLabel, HPosition, LabelPaletteTheme, RenderOptions, accessible_label_palette, atom_color,
+    atom_color_rgb, atom_display_label, atom_label_with_h, render_svg, render_svg_highlighted,
+    render_svg_opts, render_svg_with_metadata,
 };
 
 pub mod reaction_svg;

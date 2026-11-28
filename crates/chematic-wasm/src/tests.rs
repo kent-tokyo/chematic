@@ -809,6 +809,39 @@ fn depict_svg_opts_background_covers_letterboxed_viewport() {
 }
 
 #[test]
+fn depict_svg_opts_label_colors_are_independent_of_highlights() {
+    // #1327 reproduction: dark background, oxygen label recolored.
+    let h = parse("CCO");
+    let mut opts = DepictOptions::new();
+    opts.set_background("#0e2231".to_string());
+    opts.set_dark(true);
+    opts.set_atom_color(2, "#007a00".to_string());
+    let before = h.depict_svg_opts(&opts);
+    assert!(before.contains("fill=\"#FF0D0D\""), "{before}");
+
+    assert!(opts.use_accessible_label_palette("dark"));
+    let svg = h.depict_svg_opts(&opts);
+    assert!(svg.contains("fill=\"#FF8A8A\""), "{svg}");
+    assert!(!svg.contains("#FF0D0D"), "{svg}");
+    // set_atom_color is still a highlight.
+    assert!(svg.contains("fill=\"#007a00\" opacity=\"0.5\""), "{svg}");
+
+    opts.set_atom_label_color(2, "#FFFFFF".to_string());
+    let svg = h.depict_svg_opts(&opts);
+    assert!(!svg.contains("#FF8A8A"), "atom override wins: {svg}");
+
+    opts.clear_label_colors();
+    opts.set_element_label_color(8, "#C41E1E".to_string());
+    assert!(h.depict_svg_opts(&opts).contains("fill=\"#C41E1E\""));
+    assert!(!opts.use_accessible_label_palette("neon"));
+
+    let n = parse("CCN");
+    let mut light = DepictOptions::new();
+    assert!(light.use_accessible_label_palette("light"));
+    assert!(n.depict_svg_opts(&light).contains("fill=\"#2D47C8\""));
+}
+
+#[test]
 fn depict_svg_co2_keeps_center_carbon_visible_in_both_public_paths() {
     let co2 = parse("O=C=O");
     let default_svg = co2.depict_svg();

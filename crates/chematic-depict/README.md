@@ -62,6 +62,38 @@ let opts = DepictOptions {
 let svg = chematic_depict::depict_molecule(&mol, &opts);
 ```
 
+### Atom-label colors
+
+Label text colors are separate from highlights. `RenderOptions::atom_color_map`
+(WASM `set_atom_color`) still draws a highlight circle; the label fill is set by:
+
+1. `atom_label_colors` — per atom (WASM `set_atom_label_color`), highest precedence;
+2. `element_label_colors` — per atomic number (WASM `set_element_label_color`);
+3. the default CPK palette (carbon white when `dark` is set).
+
+```rust
+use chematic_depict::{LabelPaletteTheme, RenderOptions, accessible_label_palette};
+
+let opts = RenderOptions {
+    background: "#0E2231".into(),
+    dark: true,
+    element_label_colors: accessible_label_palette(LabelPaletteTheme::Dark),
+    ..Default::default()
+};
+```
+
+The presets cover H, B, C, N, O, F, Si, P, S, Cl, Br and I with WCAG contrast
+of at least 4.5:1 on their stated background only (`Light` = `#FFFFFF`,
+`Dark` = `#0E2231`; WASM `use_accessible_label_palette("light" | "dark")`).
+Contrast for any other foreground/background pair is the caller's
+responsibility.
+
+### Explicit size and background
+
+When `width`/`height` are set, the viewBox is widened (centred) to the
+requested aspect ratio, so an opaque `background` fills the whole image and the
+molecule keeps its proportions. `"transparent"` draws no background at all.
+
 ## Output Example
 
 For benzene (`c1ccccc1`):

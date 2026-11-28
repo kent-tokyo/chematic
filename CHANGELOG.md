@@ -8,6 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Depiction: atom-label text colors independent of highlights (#1327).
+  `RenderOptions::element_label_colors` / `atom_label_colors` (per-atom wins),
+  `accessible_label_palette(LabelPaletteTheme::{Light, Dark})` presets checked
+  at >= 4.5:1 on `#FFFFFF` / `#0E2231`, and WASM `DepictOptions`
+  `set_element_label_color`, `set_atom_label_color`,
+  `use_accessible_label_palette`, `clear_label_colors`. Defaults and
+  `set_atom_color` (highlight) are unchanged. EPS honours the same colors.
+
+### Fixed
+
+- Depiction: with explicit width and height, an opaque SVG background now
+  fills the whole viewport instead of leaving transparent letterbox margins
+  (#1328). The viewBox is widened to the viewport's aspect ratio; geometry is
+  not stretched and auto-sized output is unchanged.
+
 ## [1.2.6] - 2026-11-28
 
 ### Added
