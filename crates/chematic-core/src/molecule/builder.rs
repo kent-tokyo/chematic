@@ -7,7 +7,7 @@ pub struct MoleculeBuilder {
     atom_tags: Vec<Option<core::num::NonZeroU16>>,
     bonds: Vec<BondEntry>,
     adjacency: Vec<Vec<(AtomIdx, BondIdx)>>,
-    r_groups: std::collections::HashMap<u32, RGroupLabel>,
+    r_groups: std::collections::HashMap<u32, crate::atom::WildcardLabel>,
     stereo_groups: Vec<StereoGroup>,
     stereo_group_bonds: Vec<Vec<BondIdx>>,
     stereo_neighbor_order: std::collections::HashMap<u32, Vec<u32>>,
@@ -85,7 +85,29 @@ impl MoleculeBuilder {
         atom.wildcard = true;
         atom.hydrogen_count = Some(0);
         atom.aromatic = false;
-        self.r_groups.insert(idx.0, label);
+        self.r_groups
+            .insert(idx.0, crate::atom::WildcardLabel::RGroup(label));
+    }
+
+    /// Attach a generic query label (`A`, `Q`, …) to an already-added atom,
+    /// making it a wildcard.
+    pub fn set_generic_label(&mut self, idx: AtomIdx, label: crate::atom::GenericLabel) {
+        self.set_wildcard_label(idx, crate::atom::WildcardLabel::Generic(label));
+    }
+
+    /// Attach either kind of wildcard label to an already-added atom.
+    pub fn set_wildcard_label(&mut self, idx: AtomIdx, label: crate::atom::WildcardLabel) {
+        match label {
+            crate::atom::WildcardLabel::RGroup(label) => self.set_r_group(idx, label),
+            crate::atom::WildcardLabel::Generic(_) => {
+                let atom = &mut self.atoms[idx.0 as usize];
+                atom.element = Element::C;
+                atom.wildcard = true;
+                atom.hydrogen_count = Some(0);
+                atom.aromatic = false;
+                self.r_groups.insert(idx.0, label);
+            }
+        }
     }
 
     /// Remove an R-group sidecar while leaving the atom itself in place.

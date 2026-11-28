@@ -369,7 +369,16 @@ impl Molecule {
         atom.hydrogen_count = Some(0);
         atom.aromatic = false;
         atom.chirality = crate::atom::Chirality::None;
-        self.r_groups.insert(idx.0, label);
+        self.r_groups
+            .insert(idx.0, crate::atom::WildcardLabel::RGroup(label));
+    }
+
+    /// Mark an atom as a generic query wildcard (`A`, `Q`, `X`, `M`, …) while
+    /// preserving its atom index.
+    pub fn set_generic_label(&mut self, idx: AtomIdx, label: crate::atom::GenericLabel) {
+        self.set_wildcard(idx);
+        self.r_groups
+            .insert(idx.0, crate::atom::WildcardLabel::Generic(label));
     }
 
     /// Mark an atom as a generic `*` wildcard while preserving its atom index.
@@ -417,10 +426,12 @@ impl Molecule {
     }
 
     /// Remove every `R`/`R<n>` label (the atoms themselves are unchanged).
+    /// Generic query labels are kept.
     #[doc(hidden)]
     pub fn clear_r_group_labels(&mut self) {
         self.invalidate_derived();
-        self.r_groups.clear();
+        self.r_groups
+            .retain(|_, label| !matches!(label, crate::atom::WildcardLabel::RGroup(_)));
     }
 
     /// Whether every adjacency list is in bond-index order (atom1's entries
