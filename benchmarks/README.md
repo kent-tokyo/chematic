@@ -12,6 +12,7 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 | Question | Best entry | Boundary |
 |---|---|---|
 | Did the current public Python artifacts pass chemistry gates? | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted chemistry jobs; pass/fail evidence, not a speed result or retained row packet |
+| How do the v1.2.6 published wheels compare with 1.2.4, 1.2.5, RDKit and COSMolKit? | [v1.2.6 comparison](2026-11-28-v126-published-comparison.md) | One Linux x86-64 host; descriptor, MCS and 3D lanes with failure counts and timing distributions |
 | How fast are the v1.2.2 published Python artifacts? | [five-package comparison](2026-11-21-v122-published-comparison.md) | One macOS arm64 host; matching outputs and limited MCS cases |
 | What changed in the 47 Cleanup rows? | [row audit](2026-11-21-cleanup-v122-regression-audit.md) | Released wheel and source candidates; not all chemical differences independently adjudicated |
 | What is the latest durable cross-platform wheel packet? | [v1.1.3 artifact packet](2026-10-14-v113-published-artifact-packet.md) | Four exact PyPI wheels; later hosted runs and npm are separate |
