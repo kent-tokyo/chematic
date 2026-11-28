@@ -10,6 +10,7 @@
 pub mod cache;
 pub(crate) mod clock;
 pub mod cx;
+pub mod generic;
 pub(crate) mod hybridization;
 pub(crate) mod match_chirality;
 pub mod match_vf2;
@@ -24,6 +25,7 @@ pub mod rdkit_ring_model;
 
 pub use cache::{SmartsCache, named_pattern};
 pub use cx::{CxQueryAtomProp, CxSmarts, parse_cxsmarts};
+pub use generic::{generic_label_query, query_from_molecule};
 pub use hybridization::{rdkit_bond_is_conjugated, rdkit_hybridization};
 pub use match_vf2::{
     MatchConfig, MatchOutcome, find_matches, find_matches_with_config, find_matches_with_rings,

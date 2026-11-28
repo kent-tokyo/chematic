@@ -21,6 +21,9 @@ fn v3000_atom_symbol(mol: &Molecule, idx: AtomIdx, atom: &Atom) -> &'static str 
     if !atom.wildcard {
         return atom.element.symbol();
     }
+    if let Some(label) = mol.generic_label(idx) {
+        return label.symbol();
+    }
     match mol.r_group_label(idx).and_then(|label| label.number()) {
         Some(_) => "R#",
         None if mol.r_group_label(idx).is_some() => "R",

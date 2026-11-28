@@ -129,6 +129,22 @@ impl Molecule {
 
     /// R-group label attached to `idx`, if this wildcard came from `R`/`R<n>`.
     pub fn r_group_label(&self, idx: AtomIdx) -> Option<RGroupLabel> {
+        match self.r_groups.get(&idx.0) {
+            Some(crate::atom::WildcardLabel::RGroup(label)) => Some(*label),
+            _ => None,
+        }
+    }
+
+    /// Generic query label (`A`, `Q`, `X`, `M`, …) attached to wildcard `idx`.
+    pub fn generic_label(&self, idx: AtomIdx) -> Option<crate::atom::GenericLabel> {
+        match self.r_groups.get(&idx.0) {
+            Some(crate::atom::WildcardLabel::Generic(label)) => Some(*label),
+            _ => None,
+        }
+    }
+
+    /// Whichever wildcard label (R-group or generic) is attached to `idx`.
+    pub fn wildcard_label(&self, idx: AtomIdx) -> Option<crate::atom::WildcardLabel> {
         self.r_groups.get(&idx.0).copied()
     }
 

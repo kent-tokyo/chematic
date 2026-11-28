@@ -351,3 +351,229 @@ fn test_bond_rendering_coverage() {
         let _ = render_bond_c(order, p1, p2, "black");
     }
 }
+
+// #1328: an opaque background must cover the whole requested viewport.
+
+fn parse_attr4(svg: &str, prefix: &str) -> [f64; 4] {
+    let start = svg
+        .find(prefix)
+        .unwrap_or_else(|| panic!("{prefix} missing in {svg}"))
+        + prefix.len();
+    let rest = &svg[start..];
+    let end = rest.find('"').unwrap();
+    let v: Vec<f64> = rest[..end]
+        .split_whitespace()
+        .map(|t| t.parse().unwrap())
+        .collect();
+    [v[0], v[1], v[2], v[3]]
+}
+
+fn background_rect(svg: &str) -> Option<[f64; 4]> {
+    let line = svg.lines().nth(1)?.trim();
+    if !line.starts_with("<rect ") {
+        return None;
+    }
+    let get = |name: &str| -> f64 {
+        let key = format!("{name}=\"");
+        let s = line.find(&key).unwrap() + key.len();
+        let e = line[s..].find('"').unwrap();
+        line[s..s + e].parse().unwrap()
+    };
+    Some([get("x"), get("y"), get("width"), get("height")])
+}
+
+#[test]
+fn opaque_background_covers_requested_viewport_for_any_aspect() {
+    for smiles in ["O", "CCO", "c1ccccc1CCCCCC", "C(C)(C)(C)C"] {
+        let m = mol(smiles);
+        let layout = crate::layout::compute_layout(&m);
+        let auto = render_svg_opts(&m, &layout, &RenderOptions::default());
+        let natural = parse_attr4(&auto, "viewBox=\"");
+        for (w, h) in [(320u32, 220u32), (120, 400), (300, 300)] {
+            let opts = RenderOptions {
+                width: Some(w),
+                height: Some(h),
+                background: "#ffffff".into(),
+                ..Default::default()
+            };
+            let svg = render_svg_opts(&m, &layout, &opts);
+            assert!(svg.contains(&format!("width=\"{w}\" height=\"{h}\"")));
+            let vb = parse_attr4(&svg, "viewBox=\"");
+            // Same aspect as the viewport => no letterbox margins.
+            let ratio = vb[2] / vb[3];
+            assert!(
+                (ratio - w as f64 / h as f64).abs() < 0.01,
+                "{smiles} {w}x{h}: viewBox {vb:?}"
+            );
+            // The natural (molecule + padding) box is still fully inside: no clipping,
+            // and only widened, never scaled per axis.
+            assert!(vb[0] <= natural[0] + 0.01 && vb[1] <= natural[1] + 0.01);
+            assert!(vb[0] + vb[2] >= natural[0] + natural[2] - 0.01);
+            assert!(vb[1] + vb[3] >= natural[1] + natural[3] - 0.01);
+            assert!(
+                (vb[2] - natural[2]).abs() < 0.01 || (vb[3] - natural[3]).abs() < 0.01,
+                "{smiles} {w}x{h}: one axis must stay at its natural size"
+            );
+            // The background rect is exactly the viewBox.
+            let rect = background_rect(&svg).expect("background rect");
+            for i in 0..4 {
+                assert!(
+                    (rect[i] - vb[i]).abs() < 0.011,
+                    "{smiles} {w}x{h}: {rect:?} vs {vb:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn transparent_background_stays_transparent_with_explicit_viewport() {
+    let m = mol("O");
+    let layout = crate::layout::compute_layout(&m);
+    let opts = RenderOptions {
+        width: Some(320),
+        height: Some(220),
+        background: "transparent".into(),
+        ..Default::default()
+    };
+    let svg = render_svg_opts(&m, &layout, &opts);
+    assert!(background_rect(&svg).is_none(), "{svg}");
+    assert!(!svg.contains("<rect"), "no label rects either: {svg}");
+}
+
+#[test]
+fn auto_sized_svg_keeps_its_natural_viewbox() {
+    let m = mol("CCO");
+    let layout = crate::layout::compute_layout(&m);
+    let svg = render_svg_opts(&m, &layout, &RenderOptions::default());
+    let vb = parse_attr4(&svg, "viewBox=\"");
+    let w: f64 = svg
+        .split("width=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!((vb[2].round() - w).abs() < 1e-9);
+}
+
+// #1327: atom-label text colors independent of highlights.
+
+fn text_fill(svg: &str, label: &str) -> Vec<String> {
+    svg.lines()
+        .filter(|l| l.contains("<text") && l.contains(&format!(">{label}</text>")))
+        .map(|l| {
+            l.split("fill=\"")
+                .nth(1)
+                .unwrap()
+                .split('"')
+                .next()
+                .unwrap()
+                .to_string()
+        })
+        .collect()
+}
+
+fn wcag_contrast(a: &str, b: &str) -> f64 {
+    fn lum(h: &str) -> f64 {
+        let h = h.trim_start_matches('#');
+        let c: Vec<f64> = (0..3)
+            .map(|i| u8::from_str_radix(&h[i * 2..i * 2 + 2], 16).unwrap() as f64 / 255.0)
+            .map(|c| {
+                if c <= 0.03928 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            })
+            .collect();
+        0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    }
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+#[test]
+fn element_label_colors_change_only_text_fill() {
+    let m = mol("OCCNCCO");
+    let layout = crate::layout::compute_layout(&m);
+    let base = render_svg_opts(&m, &layout, &RenderOptions::default());
+    let labels = LabelColors::new()
+        .with_element(8, "#C41E1E")
+        .with_element(7, "#2D47C8");
+    let svg = render_svg_with_label_colors(&m, &layout, &RenderOptions::default(), &labels);
+    // Both oxygens (repeated element) and the nitrogen are recolored.
+    let o: Vec<_> = text_fill(&svg, "OH");
+    assert_eq!(o, vec!["#C41E1E", "#C41E1E"], "{svg}");
+    assert_eq!(text_fill(&svg, "NH"), vec!["#2D47C8"], "{svg}");
+    // No highlight circles, and nothing else changed.
+    assert!(!svg.contains("<circle"));
+    assert_eq!(
+        svg.replace("#C41E1E", "#FF0D0D")
+            .replace("#2D47C8", "#3050F8"),
+        base
+    );
+}
+
+#[test]
+fn atom_label_override_beats_element_palette_and_keeps_highlight_semantics() {
+    let m = mol("OCCO");
+    let layout = crate::layout::compute_layout(&m);
+    let labels = LabelColors::new()
+        .with_element(8, "#C41E1E")
+        .with_atom(AtomIdx(3), "#00AA00");
+    let mut opts = RenderOptions::default();
+    // atom_color_map still means "highlight this atom".
+    opts.atom_color_map.insert(AtomIdx(0), "#007a00".into());
+    let svg = render_svg_with_label_colors(&m, &layout, &opts, &labels);
+    assert_eq!(text_fill(&svg, "HO").len() + text_fill(&svg, "OH").len(), 2);
+    let fills: Vec<_> = [text_fill(&svg, "HO"), text_fill(&svg, "OH")].concat();
+    assert!(fills.contains(&"#C41E1E".to_string()), "{svg}");
+    assert!(fills.contains(&"#00AA00".to_string()), "{svg}");
+    assert_eq!(svg.matches("<circle").count(), 1);
+    assert!(svg.contains("fill=\"#007a00\" opacity=\"0.5\""));
+}
+
+#[test]
+fn label_color_is_xml_escaped() {
+    let m = mol("O");
+    let layout = crate::layout::compute_layout(&m);
+    let labels = LabelColors::new().with_element(8, "red\" onload=\"x");
+    let svg = render_svg_with_label_colors(&m, &layout, &RenderOptions::default(), &labels);
+    assert!(!svg.contains("onload=\"x"), "{svg}");
+    assert!(svg.contains("red&quot; onload=&quot;x"), "{svg}");
+}
+
+#[test]
+fn accessible_presets_meet_wcag_aa_on_their_reference_background() {
+    for theme in [LabelPaletteTheme::Light, LabelPaletteTheme::Dark] {
+        let bg = theme.reference_background();
+        let labels = LabelColors::accessible(theme);
+        let palette = &labels.by_element;
+        for z in [1u8, 5, 6, 7, 8, 9, 14, 15, 16, 17, 35, 53] {
+            let c = &palette[&z];
+            let ratio = wcag_contrast(c, bg);
+            assert!(ratio >= 4.5, "{theme:?} Z={z} {c} on {bg}: {ratio:.2}");
+        }
+        // Applied end to end, light and dark backgrounds.
+        let m = mol("NCCO");
+        let layout = crate::layout::compute_layout(&m);
+        let opts = RenderOptions {
+            background: bg.into(),
+            dark: theme == LabelPaletteTheme::Dark,
+            ..Default::default()
+        };
+        let svg = render_svg_with_label_colors(&m, &layout, &opts, &labels);
+        let o = &palette[&8];
+        let n = &palette[&7];
+        assert!(svg.contains(&format!("fill=\"{o}\"")), "{svg}");
+        assert!(svg.contains(&format!("fill=\"{n}\"")), "{svg}");
+    }
+    // Defaults are unchanged.
+    assert_eq!(
+        LabelColors::default().resolve(false, AtomIdx(0), 8),
+        "#FF0D0D"
+    );
+}

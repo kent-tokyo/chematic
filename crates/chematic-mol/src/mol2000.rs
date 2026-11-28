@@ -10,8 +10,9 @@
 //!   "M  END" — molecule terminator
 
 use chematic_core::{
-    Atom, AtomIdx, BondIdx, BondOrder, Chirality, Coords3D, Element, Molecule, MoleculeBuilder,
-    Point3, RGroupLabel, STEREO_H_SENTINEL, SquarePlanarPermutation, StereoGeometry,
+    Atom, AtomIdx, BondIdx, BondOrder, Chirality, Coords3D, Element, GenericLabel, Molecule,
+    MoleculeBuilder, Point3, RGroupLabel, STEREO_H_SENTINEL, SquarePlanarPermutation,
+    StereoGeometry, WildcardLabel,
 };
 use chematic_perception::{
     EzDirectionDiagnostic, StereoDiagnostic, apply_ctab_local_parity_from_wedges_with_diagnostics,

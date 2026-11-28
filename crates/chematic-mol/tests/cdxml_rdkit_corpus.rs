@@ -3,7 +3,7 @@
 //! generic labels and query bonds (#1317), and writer round trips (#1319).
 use std::path::{Path, PathBuf};
 
-use chematic_core::{BondOrder, Molecule};
+use chematic_core::{BondOrder, GenericLabel, Molecule};
 use chematic_mol::{
     CdxmlError, CdxmlParseLimits, CdxmlParseOptions, CdxmlParseReport, parse_cdxml_all,
     parse_cdxml_all_with_report, write_cdxml,
@@ -120,9 +120,19 @@ fn matches_rdkit_expected_structures() {
     }
 }
 
+/// Files that now parse strictly (#1331 made generic labels parse) but whose
+/// stereo does not survive the writer yet, independent of the labels: one
+/// molecule of `chemdraw_template1` with several wedges per centre reads back
+/// with its tetrahedral centres moved. Tracked in #1333.
+const KNOWN_STEREO_ROUND_TRIP_GAPS: [&str; 1] = ["chemdraw_template1.cdxml"];
+
 #[test]
 fn parse_write_parse_keeps_canonical_smiles() {
-    for name in corpus().iter().filter(|name| !intentionally_invalid(name)) {
+    for name in corpus()
+        .iter()
+        .filter(|name| !intentionally_invalid(name))
+        .filter(|name| !KNOWN_STEREO_ROUND_TRIP_GAPS.contains(&name.as_str()))
+    {
         let Ok(first) = parse_cdxml_all(&read(name)) else {
             continue;
         };
@@ -218,23 +228,125 @@ fn single_atom_abbreviation_without_connection_point_attaches_to_that_atom() {
 }
 
 #[test]
-fn generic_query_labels_refuse_by_default_and_become_wildcards_in_the_report() {
+fn generic_query_labels_parse_strictly_as_labelled_wildcards() {
+    // #1331: MH used to be refused in strict mode.
     let input = read("queries/qatom_MH.cdxml");
-    assert!(matches!(
-        parse_cdxml_all(&input),
-        Err(CdxmlError::UnsupportedPseudoatomLabel(label)) if label == "MH"
-    ));
+    let (mol, _) = parse_cdxml_all(&input).unwrap().remove(0);
+    let labelled: Vec<_> = mol
+        .atoms()
+        .filter_map(|(idx, _)| mol.generic_label(idx))
+        .collect();
+    assert_eq!(labelled, vec![GenericLabel::MH]);
+    // The report API keeps the label too and no longer diagnoses it.
     let parsed = report(&input).unwrap();
-    let (mol, _) = &parsed.molecules[0];
-    assert_eq!(mol.atoms().filter(|(_, atom)| atom.wildcard).count(), 1);
-    let diagnostic = &parsed.diagnostics[0];
-    assert_eq!(diagnostic.code, "generic_query_atom_as_wildcard");
-    assert!(
-        diagnostic.message.contains("\"MH\""),
-        "{}",
-        diagnostic.message
+    let (reported, _) = &parsed.molecules[0];
+    assert_eq!(
+        reported
+            .atoms()
+            .filter_map(|(idx, _)| reported.generic_label(idx))
+            .count(),
+        1
     );
-    assert!(diagnostic.object_id.is_some());
+    assert!(
+        parsed
+            .diagnostics
+            .iter()
+            .all(|d| d.code != "generic_query_atom_as_wildcard"),
+        "{:?}",
+        parsed.diagnostics
+    );
+}
+
+fn generic_labels(mols: &[(Molecule, Vec<(f64, f64)>)]) -> Vec<(usize, GenericLabel)> {
+    let mut out: Vec<_> = mols
+        .iter()
+        .flat_map(|(mol, _)| {
+            mol.atoms()
+                .filter_map(|(idx, _)| mol.generic_label(idx).map(|label| (idx.0 as usize, label)))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn generic_query_labels_survive_a_cdxml_round_trip() {
+    let files = [
+        "query-atoms.cdxml",
+        "query-any-labels.cdxml",
+        "explicit-hydrogens.cdxml",
+        "floating-protecting-group.cdxml",
+        "chemdraw_template1.cdxml",
+        "queries/qatom_MH.cdxml",
+        "queries/qrestrict_freesites_1.cdxml",
+        "queries/qrestrict_implicit_hs.cdxml",
+        "queries/qrestrict_ringbond_asdrawn.cdxml",
+        "queries/qrestrict_ringbond_simple.cdxml",
+        "queries/qrestrict_sub_exact_2.cdxml",
+        "queries/qrestrict_sub_upto_2.cdxml",
+        "queries/qrestrict_unsat_present.cdxml",
+    ];
+    let mut total = 0;
+    for name in files {
+        let first = report(&read(name))
+            .unwrap_or_else(|e| panic!("{name}: {e}"))
+            .molecules;
+        let labels = generic_labels(&first);
+        assert!(!labels.is_empty(), "{name}: no generic label kept");
+        total += labels.len();
+        let written: Vec<_> = first
+            .iter()
+            .map(|(mol, coords)| write_cdxml(mol, coords))
+            .collect();
+        assert!(
+            written
+                .iter()
+                .any(|text| text.contains("NodeType=\"GenericNickname\"")),
+            "{name}"
+        );
+        let again: Vec<_> = written
+            .iter()
+            .flat_map(|text| report(text).unwrap().molecules)
+            .collect();
+        assert_eq!(generic_labels(&again), labels, "{name}");
+        let atoms = |mols: &[(Molecule, Vec<(f64, f64)>)]| {
+            mols.iter().map(|(m, _)| m.atom_count()).sum::<usize>()
+        };
+        assert_eq!(atoms(&again), atoms(&first), "{name}");
+    }
+    // Every A/Q/MH/a label in the valid files (the corpus has 19; three are
+    // in the intentionally invalid `bad-cdxml` / `malformed`).
+    assert_eq!(total, 16);
+}
+
+#[test]
+fn lower_case_a_reads_as_a_and_unknown_labels_still_refuse() {
+    let wrap = |label: &str| {
+        format!(
+            r#"<CDXML><page><fragment><n id="1" p="0 0"/><n id="2" p="14 0" NodeType="GenericNickname" GenericNickname="{label}"/><b B="1" E="2"/></fragment></page></CDXML>"#
+        )
+    };
+    let (mol, _) = parse_cdxml_all(&wrap("a")).unwrap().remove(0);
+    assert_eq!(
+        mol.generic_label(chematic_core::AtomIdx(1)),
+        Some(GenericLabel::A)
+    );
+    assert!(write_cdxml(&mol, &[]).contains("GenericNickname=\"A\""));
+    for label in ["Q", "QH", "X", "XH", "M", "AH"] {
+        let (mol, _) = parse_cdxml_all(&wrap(label)).unwrap().remove(0);
+        assert_eq!(
+            mol.generic_label(chematic_core::AtomIdx(1))
+                .map(GenericLabel::symbol),
+            Some(label)
+        );
+    }
+    assert!(matches!(
+        parse_cdxml_all(&wrap("Foo")),
+        Err(CdxmlError::UnsupportedPseudoatomLabel(label)) if label == "Foo"
+    ));
+    let parsed = report(&wrap("Foo")).unwrap();
+    assert_eq!(parsed.diagnostics[0].code, "unrecognized_generic_label");
 }
 
 #[test]
@@ -414,4 +526,26 @@ fn unrecognized_generic_label_is_reported_not_guessed() {
     let parsed = report(input).unwrap();
     assert_eq!(parsed.diagnostics[0].code, "unrecognized_generic_label");
     assert_eq!(parsed.diagnostics[0].object_id.as_deref(), Some("1"));
+}
+
+#[test]
+fn generic_query_labels_export_to_v2000_and_v3000_query_symbols() {
+    use chematic_mol::{MolMetadata, parse_mol, parse_mol_v3000, write_mol, write_mol_v3000};
+    for label in GenericLabel::ALL {
+        let input = format!(
+            r#"<CDXML><page><fragment><n id="1" p="0 0"/><n id="2" p="14 0" NodeType="GenericNickname" GenericNickname="{}"/><b B="1" E="2"/></fragment></page></CDXML>"#,
+            label.symbol()
+        );
+        let (mol, coords) = parse_cdxml_all(&input).unwrap().remove(0);
+        let v2000 = write_mol(&mol, &MolMetadata::default());
+        let atom_line = v2000.lines().nth(5).unwrap();
+        assert_eq!(atom_line[31..34].trim(), label.symbol(), "{v2000}");
+        let (back, _) = parse_mol(&v2000).unwrap();
+        assert_eq!(back.generic_label(chematic_core::AtomIdx(1)), Some(label));
+
+        let v3000 = write_mol_v3000(&mol, &MolMetadata::default(), &coords);
+        assert!(v3000.contains(&format!(" {} ", label.symbol())), "{v3000}");
+        let (back, _) = parse_mol_v3000(&v3000).unwrap();
+        assert_eq!(back.generic_label(chematic_core::AtomIdx(1)), Some(label));
+    }
 }

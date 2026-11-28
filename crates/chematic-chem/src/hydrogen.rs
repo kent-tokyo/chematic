@@ -478,8 +478,8 @@ pub fn remove_hydrogens(mol: &Molecule) -> Molecule {
 
     // Atom-keyed side tables follow the kept atoms.
     for (&old_idx, &new_idx) in &remap {
-        if let Some(label) = mol.r_group_label(old_idx) {
-            builder.set_r_group(new_idx, label);
+        if let Some(label) = mol.wildcard_label(old_idx) {
+            builder.set_wildcard_label(new_idx, label);
         }
         if let Some(tag) = mol.atom_tag(old_idx) {
             builder.set_tag(new_idx, Some(tag.get()));

@@ -1100,8 +1100,8 @@ fn copy_cut_stereo(
                 builder.set_stereo_neighbor_order(new_center, mapped);
             }
         }
-        if let Some(label) = mol.r_group_label(old_center) {
-            builder.set_r_group(new_center, label);
+        if let Some(label) = mol.wildcard_label(old_center) {
+            builder.set_wildcard_label(new_center, label);
         }
         if let Some(tag) = mol.atom_tag(old_center) {
             builder.set_tag(new_center, Some(tag.get()));

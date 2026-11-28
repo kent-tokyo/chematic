@@ -8,7 +8,10 @@
 //!
 //! `<n>` (atom): `id`, `Element` (atomic number), `p` ("x y" 2D coords),
 //!               `NumHydrogens`, `Charge`, `Isotope`, and bounded
-//!               `GenericNickname` pseudoatoms (`*`, `R`, `R<n>`)
+//!               `GenericNickname` pseudoatoms (`*`, `R`, `R<n>`, and the generic
+//!               query labels `A`, `AH`, `Q`, `QH`, `X`, `XH`, `M`, `MH`, kept as
+//!               [`GenericLabel`]s; matched case-insensitively, as ChemDraw
+//!               also tags a lower-case `a` as a generic nickname)
 //!
 //! `<n NodeType="Nickname">`/`<n NodeType="Fragment">`: ChemDraw
 //!               abbreviations (Boc, Ph, template structures) are expanded
@@ -61,7 +64,10 @@
 
 use std::collections::HashMap;
 
-use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder, RGroupLabel};
+use chematic_core::{
+    Atom, AtomIdx, BondOrder, Element, GenericLabel, Molecule, MoleculeBuilder, RGroupLabel,
+    WildcardLabel,
+};
 use chematic_perception::{
     apply_ctab_local_parity_from_wedges_with_diagnostics, apply_ez_directions_from_2d_ex,
     assign_ez_from_2d,
@@ -312,7 +318,7 @@ struct AtomRec {
     isotope: Option<u16>,
     hydrogens: Option<u8>,
     wildcard: bool,
-    r_group: Option<RGroupLabel>,
+    r_group: Option<WildcardLabel>,
     x: f64,
     y: f64,
     /// `NodeType="Nickname"`/`"Fragment"`: an abbreviation placeholder that
@@ -447,7 +453,7 @@ impl FragAccum {
             };
             let atom_index = builder.add_atom(atom);
             if let Some(label) = rec.r_group {
-                builder.set_r_group(atom_index, label);
+                builder.set_wildcard_label(atom_index, label);
             }
             indices.insert(index, atom_index);
             coords.push((rec.x, rec.y));
@@ -674,14 +680,15 @@ fn check_cdxml_input_limits(input: &str, limits: &CdxmlParseLimits) -> Result<()
     Ok(())
 }
 
-/// ChemDraw generic query labels with a well-known meaning that a concrete
-/// [`Molecule`] cannot express (no query-atom model): A (any atom except H),
-/// Q (any heteroatom), X (halogen), M (metal), and their H-allowing variants.
-const GENERIC_QUERY_LABELS: [&str; 8] = ["A", "AH", "Q", "QH", "X", "XH", "M", "MH"];
+fn cdxml_generic_label(label: &str) -> Option<GenericLabel> {
+    GenericLabel::ALL
+        .into_iter()
+        .find(|generic| generic.symbol().eq_ignore_ascii_case(label))
+}
 
 fn cdxml_atom_kind(
     attrs: &HashMap<String, String>,
-) -> Result<(Element, bool, Option<RGroupLabel>), CdxmlError> {
+) -> Result<(Element, bool, Option<WildcardLabel>), CdxmlError> {
     let pseudo = if attrs.get("NodeType").map(String::as_str) == Some("GenericNickname") {
         Some(attrs.get("GenericNickname").cloned().ok_or_else(|| {
             CdxmlError::UnsupportedPseudoatomLabel("missing GenericNickname attribute".into())
@@ -691,12 +698,24 @@ fn cdxml_atom_kind(
     };
     match pseudo.as_deref() {
         Some("*") => Ok((Element::C, true, None)),
-        Some("R") => Ok((Element::C, true, Some(RGroupLabel::unnumbered()))),
+        Some("R") => Ok((
+            Element::C,
+            true,
+            Some(WildcardLabel::RGroup(RGroupLabel::unnumbered())),
+        )),
+        // ChemDraw itself tags a lower-case `a` as a `GenericNickname` (seen in
+        // RDKit's `query-any-labels.cdxml`), so labels match case-insensitively
+        // here; the writer emits the canonical upper-case spelling.
+        Some(label) if cdxml_generic_label(label).is_some() => Ok((
+            Element::C,
+            true,
+            cdxml_generic_label(label).map(WildcardLabel::Generic),
+        )),
         Some(label) if label.starts_with('R') => label[1..]
             .parse::<u16>()
             .ok()
             .and_then(RGroupLabel::numbered)
-            .map(|label| (Element::C, true, Some(label)))
+            .map(|label| (Element::C, true, Some(WildcardLabel::RGroup(label))))
             .ok_or_else(|| CdxmlError::UnsupportedPseudoatomLabel(label.into())),
         Some(label) => Err(CdxmlError::UnsupportedPseudoatomLabel(label.into())),
         None => {
@@ -714,26 +733,21 @@ fn cdxml_atom_kind(
     }
 }
 
-/// [`cdxml_atom_kind`], except that in tolerant mode an unsupported generic
+/// [`cdxml_atom_kind`], except that in tolerant mode an unrecognized generic
 /// label becomes a wildcard atom with a diagnostic instead of an error.
 fn cdxml_atom_kind_in(
     attrs: &HashMap<String, String>,
     id: &str,
     molecule_index: usize,
     ctx: &mut ParseCtx,
-) -> Result<(Element, bool, Option<RGroupLabel>), CdxmlError> {
+) -> Result<(Element, bool, Option<WildcardLabel>), CdxmlError> {
     match cdxml_atom_kind(attrs) {
         Err(CdxmlError::UnsupportedPseudoatomLabel(label)) if ctx.tolerant => {
-            let (code, meaning) = if GENERIC_QUERY_LABELS.contains(&label.as_str()) {
-                ("generic_query_atom_as_wildcard", "generic query atom")
-            } else {
-                ("unrecognized_generic_label", "unrecognized generic label")
-            };
             ctx.diagnose(
                 molecule_index,
-                code,
+                "unrecognized_generic_label",
                 Some(id),
-                format!("{meaning} {label:?} read as a wildcard atom (*)"),
+                format!("unrecognized generic label {label:?} read as a wildcard atom (*)"),
             );
             Ok((Element::C, true, None))
         }
@@ -923,10 +937,11 @@ pub fn parse_cdxml_all_with_options_and_limits(
 /// document. Instead the rest of the document is kept and the feature is
 /// reported in [`CdxmlParseReport::diagnostics`]:
 ///
-/// - generic labels such as `A`, `Q`, `X`, `M` (and their `H` variants), and
-///   unrecognized generic labels, become wildcard atoms (`*`), each with a
-///   diagnostic naming the label (`generic_query_atom_as_wildcard` /
-///   `unrecognized_generic_label`);
+/// - unrecognized generic labels (for example `Foo`, or lower-case `a`)
+///   become wildcard atoms (`*`), each with an `unrecognized_generic_label`
+///   diagnostic naming the label. The generic query labels `A`, `AH`, `Q`,
+///   `QH`, `X`, `XH`, `M`, `MH` are not diagnosed: they are kept as
+///   [`GenericLabel`]s in strict and tolerant parsing alike;
 /// - bonds with an order that has no core bond type (for example
 ///   `hydrogen`, `ionic`) are dropped (`unsupported_bond_order_dropped`).
 ///
@@ -1060,9 +1075,12 @@ pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
         let (x, y) = coords.get(i).copied().unwrap_or((0.0, 0.0));
         let mut parts = vec![format!("id=\"{id}\""), format!("p=\"{x} {y}\"")];
         if atom.wildcard {
-            let label = match mol.r_group_label(idx).and_then(|label| label.number()) {
-                Some(number) => format!("R{number}"),
-                None if mol.r_group_label(idx).is_some() => "R".to_string(),
+            let label = match mol.wildcard_label(idx) {
+                Some(WildcardLabel::RGroup(label)) => match label.number() {
+                    Some(number) => format!("R{number}"),
+                    None => "R".to_string(),
+                },
+                Some(WildcardLabel::Generic(label)) => label.symbol().to_string(),
                 None => "*".to_string(),
             };
             parts.push("NodeType=\"GenericNickname\"".to_string());

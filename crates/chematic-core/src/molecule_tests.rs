@@ -335,6 +335,72 @@ mod tests {
     }
 
     #[test]
+    fn generic_labels_survive_edits_and_stay_apart_from_r_groups() {
+        use crate::atom::{GenericLabel, WildcardLabel};
+        let mut builder = MoleculeBuilder::new();
+        let carbon = builder.add_atom(Atom::new(Element::C));
+        let q = builder.add_atom(Atom::new(Element::O));
+        builder.set_generic_label(q, GenericLabel::Q);
+        let r = builder.add_atom(Atom::wildcard());
+        builder.set_r_group(r, RGroupLabel::unnumbered());
+        builder.add_bond(carbon, q, BondOrder::Single).unwrap();
+        let mol = builder.build();
+        assert!(mol.atom(q).wildcard);
+        assert_eq!(mol.generic_label(q), Some(GenericLabel::Q));
+        assert_eq!(mol.r_group_label(q), None);
+        assert_eq!(mol.generic_label(r), None);
+        assert_eq!(
+            mol.wildcard_label(r),
+            Some(WildcardLabel::RGroup(RGroupLabel::unnumbered()))
+        );
+
+        let charged = mol.with_atom_charge(carbon, 1);
+        assert_eq!(charged.generic_label(q), Some(GenericLabel::Q));
+        let (removed, remap) = mol.with_atom_removed(carbon);
+        assert_eq!(
+            removed.generic_label(remap[q.0 as usize].unwrap()),
+            Some(GenericLabel::Q)
+        );
+        assert!(mol.fragments().iter().any(|f| f.generic_label(AtomIdx(1)) == Some(GenericLabel::Q)));
+
+        let mut cleared = mol.clone();
+        cleared.clear_r_group_labels();
+        assert_eq!(cleared.generic_label(q), Some(GenericLabel::Q));
+        assert_eq!(cleared.r_group_label(r), None);
+
+        let mut replaced = mol.clone();
+        replaced.set_element(q, Element::N);
+        assert_eq!(replaced.generic_label(q), None);
+        replaced.set_generic_label(carbon, GenericLabel::X);
+        assert_eq!(replaced.generic_label(carbon), Some(GenericLabel::X));
+        assert!(replaced.atom(carbon).wildcard);
+    }
+
+    #[test]
+    fn generic_label_symbols_and_meaning() {
+        use crate::atom::GenericLabel;
+        for label in GenericLabel::ALL {
+            assert_eq!(GenericLabel::from_symbol(label.symbol()), Some(label));
+        }
+        assert_eq!(GenericLabel::from_symbol("a"), None);
+        assert_eq!(GenericLabel::from_symbol("Foo"), None);
+        assert!(!GenericLabel::Q.matches_atomic_number(6));
+        assert!(!GenericLabel::Q.matches_atomic_number(1));
+        assert!(GenericLabel::Q.matches_atomic_number(8));
+        assert!(GenericLabel::QH.matches_atomic_number(1));
+        assert!(!GenericLabel::A.matches_atomic_number(1));
+        assert!(GenericLabel::AH.matches_atomic_number(1));
+        assert!(GenericLabel::X.matches_atomic_number(85));
+        assert!(!GenericLabel::X.matches_atomic_number(1));
+        assert!(GenericLabel::XH.matches_atomic_number(1));
+        assert!(GenericLabel::M.matches_atomic_number(26));
+        assert!(GenericLabel::M.matches_atomic_number(3));
+        assert!(!GenericLabel::M.matches_atomic_number(14));
+        assert!(!GenericLabel::M.matches_atomic_number(1));
+        assert!(GenericLabel::MH.matches_atomic_number(1));
+    }
+
+    #[test]
     fn r_group_sidecars_survive_index_preserving_and_remapping_edits() {
         let mut builder = MoleculeBuilder::new();
         let carbon = builder.add_atom(Atom::new(Element::C));

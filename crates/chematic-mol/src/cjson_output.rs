@@ -94,6 +94,7 @@ fn validate_graph(mol: &Molecule) -> Result<(), CjsonWriteError> {
     for (index, atom) in mol.atoms() {
         let property = unsupported_atom_property(atom)
             .or_else(|| mol.r_group_label(index).map(|_| "R-group label"))
+            .or_else(|| mol.generic_label(index).map(|_| "generic query label"))
             .or_else(|| mol.atom_tag(index).map(|_| "atom tag"));
         if let Some(property) = property {
             return Err(CjsonWriteError::AtomProperty {

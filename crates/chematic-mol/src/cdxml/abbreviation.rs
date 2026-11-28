@@ -45,7 +45,7 @@ pub struct CdxmlParseDiagnostic {
     /// Index of the molecule (in the returned list) the object belonged to.
     pub molecule_index: usize,
     /// Stable machine-readable code, for example
-    /// `generic_query_atom_as_wildcard`.
+    /// `unrecognized_generic_label`.
     pub code: &'static str,
     /// The CDXML id of the affected object, when it has one.
     pub object_id: Option<String>,
