@@ -104,13 +104,19 @@ fn parse_z_coordinate(line: &str, line_number: usize) -> Result<f64, MolParseErr
 fn parse_atom_identity(
     symbol: &str,
     line_number: usize,
-) -> Result<(Atom, Option<RGroupLabel>), MolParseError> {
+) -> Result<(Atom, Option<WildcardLabel>), MolParseError> {
     let trimmed = symbol.trim();
     if trimmed == "*" {
         return Ok((Atom::wildcard(), None));
     }
     if trimmed == "R" || trimmed == "R#" {
-        return Ok((Atom::wildcard(), Some(RGroupLabel::unnumbered())));
+        return Ok((
+            Atom::wildcard(),
+            Some(WildcardLabel::RGroup(RGroupLabel::unnumbered())),
+        ));
+    }
+    if let Some(label) = GenericLabel::from_symbol(trimmed) {
+        return Ok((Atom::wildcard(), Some(WildcardLabel::Generic(label))));
     }
     if let Some(number) = trimmed.strip_prefix('R')
         && !number.is_empty()
@@ -124,7 +130,7 @@ fn parse_atom_identity(
                 symbol: trimmed.to_string(),
                 line: line_number,
             })?;
-        return Ok((Atom::wildcard(), Some(label)));
+        return Ok((Atom::wildcard(), Some(WildcardLabel::RGroup(label))));
     }
     let element = match symbol {
         "C  " => Some(Element::C),
@@ -147,7 +153,7 @@ fn parse_atom_identity(
 
 struct ParsedAtom {
     atom: Atom,
-    r_group: Option<RGroupLabel>,
+    r_group: Option<WildcardLabel>,
     coords: (f64, f64),
     z: f64,
     valence: Option<u8>,
@@ -259,7 +265,7 @@ fn parse_atom_block(
             block.default_valences.push(index);
         }
         if let Some(label) = parsed.r_group {
-            block.builder.set_r_group(index, label);
+            block.builder.set_wildcard_label(index, label);
         }
     }
     Ok(block)

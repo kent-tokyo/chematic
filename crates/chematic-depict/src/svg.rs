@@ -98,20 +98,138 @@ impl Default for RenderOptions {
     }
 }
 
+/// Background a label palette preset is designed for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LabelPaletteTheme {
+    /// Designed for and checked against a white `#FFFFFF` background.
+    Light,
+    /// Designed for and checked against a dark navy `#0E2231` background.
+    Dark,
+}
+
+impl LabelPaletteTheme {
+    /// The background color the preset's contrast ratios were measured against.
+    pub fn reference_background(self) -> &'static str {
+        match self {
+            Self::Light => "#FFFFFF",
+            Self::Dark => "#0E2231",
+        }
+    }
+}
+
+const ACCESSIBLE_LIGHT: &[(u8, &str)] = &[
+    (1, "#000000"),
+    (5, "#9C4A4A"),
+    (6, "#000000"),
+    (7, "#2D47C8"),
+    (8, "#C41E1E"),
+    (9, "#1D7324"),
+    (14, "#6B5A3A"),
+    (15, "#A84300"),
+    (16, "#806400"),
+    (17, "#1D7324"),
+    (35, "#8B2A0F"),
+    (53, "#6A1B9A"),
+];
+
+const ACCESSIBLE_DARK: &[(u8, &str)] = &[
+    (1, "#FFFFFF"),
+    (5, "#FFB5B5"),
+    (6, "#FFFFFF"),
+    (7, "#8FA8FF"),
+    (8, "#FF8A8A"),
+    (9, "#7CE07C"),
+    (14, "#E0C8A0"),
+    (15, "#FFB366"),
+    (16, "#FFE066"),
+    (17, "#7CE07C"),
+    (35, "#E8A27C"),
+    (53, "#D59BFF"),
+];
+
+/// Atom-label text colors, separate from highlights.
+///
+/// Only the label `<text>` fill changes: no highlight circle is drawn and
+/// bond / highlight colors are untouched ([`RenderOptions::atom_color_map`]
+/// stays a highlight override). Precedence: [`by_atom`](Self::by_atom), then
+/// [`by_element`](Self::by_element), then the default CPK palette (carbon
+/// white in dark mode). Pass to [`render_svg_with_label_colors`] or
+/// [`crate::render_eps_with_label_colors`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct LabelColors {
+    /// Label colors by atomic number (CSS colors), e.g. `8 => "#C41E1E"`.
+    pub by_element: std::collections::HashMap<u8, String>,
+    /// Per-atom label colors (CSS colors); win over `by_element`.
+    pub by_atom: std::collections::HashMap<AtomIdx, String>,
+}
+
+impl LabelColors {
+    /// No overrides: the default palette.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// An accessible element preset for H, B, C, N, O, F, Si, P, S, Cl, Br
+    /// and I; every entry has a WCAG contrast ratio of at least 4.5:1 against
+    /// [`LabelPaletteTheme::reference_background`]. Other elements keep the
+    /// default palette. Contrast on any other background, or for
+    /// caller-chosen colors, is the caller's responsibility.
+    pub fn accessible(theme: LabelPaletteTheme) -> Self {
+        let table = match theme {
+            LabelPaletteTheme::Light => ACCESSIBLE_LIGHT,
+            LabelPaletteTheme::Dark => ACCESSIBLE_DARK,
+        };
+        Self {
+            by_element: table.iter().map(|&(z, c)| (z, c.to_string())).collect(),
+            by_atom: std::collections::HashMap::new(),
+        }
+    }
+
+    /// Set the label color of every atom of `atomic_number`.
+    pub fn with_element(mut self, atomic_number: u8, color: impl Into<String>) -> Self {
+        self.by_element.insert(atomic_number, color.into());
+        self
+    }
+
+    /// Set the label color of one atom.
+    pub fn with_atom(mut self, idx: AtomIdx, color: impl Into<String>) -> Self {
+        self.by_atom.insert(idx, color.into());
+        self
+    }
+
+    /// Resolved label color for atom `idx` of element `atomic_number`
+    /// (not XML-escaped). `dark` is [`RenderOptions::dark`].
+    pub fn resolve(&self, dark: bool, idx: AtomIdx, atomic_number: u8) -> &str {
+        if let Some(c) = self.by_atom.get(&idx) {
+            return c;
+        }
+        if let Some(c) = self.by_element.get(&atomic_number) {
+            return c;
+        }
+        if dark && atomic_number == 6 {
+            "white"
+        } else {
+            atom_color(atomic_number)
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Internal draw context
 // ---------------------------------------------------------------------------
 
 struct DrawCtx<'a> {
+    labels: &'a LabelColors,
+    dark: bool,
     bond_color: &'a str,
     label_rect_fill: Option<&'a str>, // None = skip background rect
-    dark: bool,
     atom_ids: bool,
     show_atom_indices: bool,
 }
 
 impl<'a> DrawCtx<'a> {
-    fn from_opts(opts: &'a RenderOptions) -> Self {
+    fn from_opts(opts: &'a RenderOptions, labels: &'a LabelColors) -> Self {
         let bond_color = if opts.dark { "white" } else { "black" };
         let label_rect_fill = if opts.background == "transparent" {
             None
@@ -119,20 +237,17 @@ impl<'a> DrawCtx<'a> {
             Some(opts.background.as_str())
         };
         DrawCtx {
+            labels,
+            dark: opts.dark,
             bond_color,
             label_rect_fill,
-            dark: opts.dark,
             atom_ids: opts.atom_ids,
             show_atom_indices: opts.show_atom_indices,
         }
     }
 
-    fn text_color(&self, atomic_number: u8) -> &str {
-        if self.dark && atomic_number == 6 {
-            "white"
-        } else {
-            atom_color(atomic_number)
-        }
+    fn text_color(&self, idx: AtomIdx, atomic_number: u8) -> String {
+        escape_xml(self.labels.resolve(self.dark, idx, atomic_number)) // S1: may be user input
     }
 }
 
@@ -247,10 +362,12 @@ fn push_f2(out: &mut String, x: f64) {
 ///
 /// Used by the grid renderer to compose multiple molecules into one SVG.
 pub(crate) fn render_mol_body(mol: &Molecule, layout: &Layout) -> String {
+    let labels = LabelColors::default();
     let ctx = DrawCtx {
+        labels: &labels,
+        dark: false,
         bond_color: "black",
         label_rect_fill: Some("white"),
-        dark: false,
         atom_ids: false,
         show_atom_indices: false,
     };
@@ -276,7 +393,8 @@ pub(crate) fn render_mol_body_opts(
     layout: &Layout,
     opts: &RenderOptions,
 ) -> String {
-    let ctx = DrawCtx::from_opts(opts);
+    let labels = LabelColors::default();
+    let ctx = DrawCtx::from_opts(opts, &labels);
     let mut body = String::new();
 
     // Highlight atom circles (drawn beneath bonds).
@@ -348,6 +466,16 @@ pub fn render_svg_highlighted(
 
 /// Render `mol` with full control over style via [`RenderOptions`].
 pub fn render_svg_opts(mol: &Molecule, layout: &Layout, opts: &RenderOptions) -> String {
+    render_svg_with_label_colors(mol, layout, opts, &LabelColors::default())
+}
+
+/// [`render_svg_opts`] with atom-label text colors from `labels`.
+pub fn render_svg_with_label_colors(
+    mol: &Molecule,
+    layout: &Layout,
+    opts: &RenderOptions,
+    labels: &LabelColors,
+) -> String {
     // R4: cleaner than the uninit-borrow dance; kekulize failure silently falls back to aromatic.
     let maybe_kekule: Option<Molecule> = if opts.kekulize {
         kekulize(mol).ok().map(|kr| apply_kekule(mol, &kr))
@@ -356,7 +484,7 @@ pub fn render_svg_opts(mol: &Molecule, layout: &Layout, opts: &RenderOptions) ->
     };
     let mol: &Molecule = maybe_kekule.as_ref().unwrap_or(mol);
 
-    let ctx = DrawCtx::from_opts(opts);
+    let ctx = DrawCtx::from_opts(opts, labels);
     let mut svg = String::new();
 
     write_svg_header_opts(mol, layout, opts, &mut svg);
@@ -436,7 +564,8 @@ pub fn render_svg_with_metadata(
     };
     let mol: &Molecule = maybe_kekule.as_ref().unwrap_or(mol);
 
-    let ctx = DrawCtx::from_opts(opts);
+    let labels = LabelColors::default();
+    let ctx = DrawCtx::from_opts(opts, &labels);
     let mut svg = String::new();
 
     write_svg_header_opts(mol, layout, opts, &mut svg);
@@ -529,11 +658,29 @@ fn write_svg_header_opts(mol: &Molecule, layout: &Layout, opts: &RenderOptions, 
         view_y = view_y.min(p.y - FONT_SIZE * 0.65);
         bottom = bottom.max(p.y + FONT_SIZE * 0.65);
     }
-    let view_w = right - view_x;
-    let view_h = bottom - view_y;
+    let mut view_w = right - view_x;
+    let mut view_h = bottom - view_y;
 
     let display_w = opts.width.unwrap_or_else(|| view_w.round() as u32);
     let display_h = opts.height.unwrap_or_else(|| view_h.round() as u32);
+
+    // #1328: with a caller-chosen viewport, widen the viewBox (centred) to the
+    // viewport's aspect ratio. Geometry keeps its proportions, and the
+    // background rect below then covers the whole image instead of leaving
+    // the default `preserveAspectRatio` letterbox margins transparent.
+    if (opts.width.is_some() || opts.height.is_some()) && display_w > 0 && display_h > 0 {
+        let target = display_w as f64 / display_h as f64;
+        let current = view_w / view_h;
+        if current < target {
+            let new_w = view_h * target;
+            view_x -= (new_w - view_w) / 2.0;
+            view_w = new_w;
+        } else if current > target {
+            let new_h = view_w / target;
+            view_y -= (new_h - view_h) / 2.0;
+            view_h = new_h;
+        }
+    }
 
     svg.push_str(&format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" \
@@ -599,7 +746,7 @@ fn write_atom_labels_ctx(mol: &Molecule, layout: &Layout, ctx: &DrawCtx, svg: &m
                 F2(p.x),
                 F2(p.y),
                 FONT_SIZE as u32,
-                ctx.text_color(atom.element.atomic_number()),
+                ctx.text_color(idx, atom.element.atomic_number()),
                 data_attrs,
                 escape_xml(&label)
             ));

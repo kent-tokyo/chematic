@@ -1,6 +1,6 @@
 //! Molecule graph: atoms, bonds, and adjacency list.
 
-use crate::atom::{Atom, RGroupLabel};
+use crate::atom::{Atom, RGroupLabel, WildcardLabel};
 use crate::bond::{BondEntry, BondOrder};
 use crate::element::Element;
 use crate::stereo_group::StereoGroup;
@@ -62,10 +62,11 @@ pub struct Molecule {
     bonds: Vec<BondEntry>,
     /// adjacency[atom_idx] = list of (neighbor_atom_idx, bond_idx)
     adjacency: Vec<Vec<(AtomIdx, BondIdx)>>,
-    /// Lossless display/interchange identity for `R`/`R<n>` wildcard atoms.
+    /// Lossless display/interchange identity for `R`/`R<n>` and generic
+    /// (`A`, `Q`, …) wildcard atoms.
     /// Kept outside [`Atom`] so chemistry primitives and the public atom
     /// struct remain stable and element-focused.
-    r_groups: std::collections::HashMap<u32, RGroupLabel>,
+    r_groups: std::collections::HashMap<u32, WildcardLabel>,
     /// Enhanced stereo groups (ChemDraw V3000 Absolute / Or / And).
     stereo_groups: Vec<StereoGroup>,
     /// Bond members aligned one-to-one with `stereo_groups`.

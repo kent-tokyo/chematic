@@ -202,6 +202,116 @@ impl RGroupLabel {
     }
 }
 
+/// A ChemDraw / CTfile generic query-atom label (`A`, `Q`, `X`, `M` and their
+/// `H`-allowing variants).
+///
+/// Like [`RGroupLabel`], this is stored beside a wildcard atom (see
+/// [`crate::Molecule::generic_label`]): chemistry algorithms still see a `*`,
+/// while readers, writers and query builders keep the drawn meaning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum GenericLabel {
+    /// Any atom except hydrogen.
+    A,
+    /// Any atom, including hydrogen.
+    AH,
+    /// Any heteroatom: not carbon, not hydrogen.
+    Q,
+    /// Any atom except carbon (hydrogen allowed).
+    QH,
+    /// Any halogen: F, Cl, Br, I, At.
+    X,
+    /// Halogen or hydrogen.
+    XH,
+    /// Any metal (see [`GenericLabel::matches_atomic_number`]).
+    M,
+    /// Metal or hydrogen.
+    MH,
+}
+
+/// Non-metals and metalloids excluded by [`GenericLabel::M`]; the same set
+/// RDKit uses for its `M` query atom.
+const NON_METALS: [u8; 21] = [
+    1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 33, 34, 35, 36, 52, 53, 54, 86,
+];
+
+impl GenericLabel {
+    /// All labels, in declaration order.
+    pub const ALL: [GenericLabel; 8] = [
+        Self::A,
+        Self::AH,
+        Self::Q,
+        Self::QH,
+        Self::X,
+        Self::XH,
+        Self::M,
+        Self::MH,
+    ];
+
+    /// The label as written in CDXML `GenericNickname` and CTfile atom symbols.
+    pub const fn symbol(self) -> &'static str {
+        match self {
+            Self::A => "A",
+            Self::AH => "AH",
+            Self::Q => "Q",
+            Self::QH => "QH",
+            Self::X => "X",
+            Self::XH => "XH",
+            Self::M => "M",
+            Self::MH => "MH",
+        }
+    }
+
+    /// Parse a label. Case-sensitive: `"a"` is not `A` (lower case reads as
+    /// an aromatic-atom spelling in several formats), so it returns `None`.
+    pub fn from_symbol(symbol: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|label| label.symbol() == symbol)
+    }
+
+    /// Whether an atom with atomic number `z` satisfies this label.
+    pub fn matches_atomic_number(self, z: u8) -> bool {
+        let halogen = matches!(z, 9 | 17 | 35 | 53 | 85);
+        let metal = z != 0 && !NON_METALS.contains(&z);
+        match self {
+            Self::A => z != 1,
+            Self::AH => true,
+            Self::Q => z != 1 && z != 6,
+            Self::QH => z != 6,
+            Self::X => halogen,
+            Self::XH => halogen || z == 1,
+            Self::M => metal,
+            Self::MH => metal || z == 1,
+        }
+    }
+
+    /// The equivalent SMARTS atom expression (e.g. `Q` → `[!#6;!#1]`).
+    pub const fn smarts(self) -> &'static str {
+        match self {
+            Self::A => "[!#1]",
+            Self::AH => "*",
+            Self::Q => "[!#6;!#1]",
+            Self::QH => "[!#6]",
+            Self::X => "[F,Cl,Br,I,At]",
+            Self::XH => "[F,Cl,Br,I,At,#1]",
+            Self::M => {
+                "[!#1;!#2;!#5;!#6;!#7;!#8;!#9;!#10;!#14;!#15;!#16;!#17;!#18;!#33;!#34;!#35;!#36;!#52;!#53;!#54;!#86]"
+            }
+            Self::MH => {
+                "[!#2;!#5;!#6;!#7;!#8;!#9;!#10;!#14;!#15;!#16;!#17;!#18;!#33;!#34;!#35;!#36;!#52;!#53;!#54;!#86]"
+            }
+        }
+    }
+}
+
+/// The label kept beside a wildcard atom: an R-group placeholder or a
+/// generic query label.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WildcardLabel {
+    /// `R` / `R<n>`.
+    RGroup(RGroupLabel),
+    /// `A`, `Q`, `X`, `M`, … .
+    Generic(GenericLabel),
+}
+
 /// A single atom in a molecular graph.
 ///
 /// Caller labels belong to [`crate::Molecule::atom_tag`], keeping this public

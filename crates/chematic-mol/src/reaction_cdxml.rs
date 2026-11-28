@@ -46,7 +46,7 @@ fn check_graph(mol: &Molecule, component: usize) -> Result<(), ReactionCdxmlErro
         return Err(unsupported("enhanced stereo groups are unsupported"));
     }
     for (idx, atom) in mol.atoms() {
-        if atom.wildcard || mol.r_group_label(idx).is_some() || atom.atom_map.is_some() {
+        if atom.wildcard || mol.wildcard_label(idx).is_some() || atom.atom_map.is_some() {
             return Err(unsupported(
                 "query atoms, R groups and atom maps are unsupported",
             ));

@@ -782,6 +782,66 @@ fn depict_svg_opts_transparent_background() {
 }
 
 #[test]
+fn depict_svg_opts_background_covers_letterboxed_viewport() {
+    // #1328 reproduction: water at 320x220 with an opaque white background.
+    let h = parse("O");
+    let mut opts = DepictOptions::new();
+    opts.set_width(320);
+    opts.set_height(220);
+    opts.set_background("#ffffff".to_string());
+    let svg = h.depict_svg_opts(&opts);
+    let vb: Vec<f64> = svg
+        .split("viewBox=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .map(|t| t.parse().unwrap())
+        .collect();
+    assert!((vb[2] / vb[3] - 320.0 / 220.0).abs() < 0.01, "{svg}");
+    let rect = format!(
+        "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\"/>",
+        vb[0], vb[1], vb[2], vb[3]
+    );
+    assert!(svg.contains(&rect), "{svg}");
+}
+
+#[test]
+fn depict_svg_opts_label_colors_are_independent_of_highlights() {
+    // #1327 reproduction: dark background, oxygen label recolored.
+    let h = parse("CCO");
+    let mut opts = DepictOptions::new();
+    opts.set_background("#0e2231".to_string());
+    opts.set_dark(true);
+    opts.set_atom_color(2, "#007a00".to_string());
+    let before = h.depict_svg_opts(&opts);
+    assert!(before.contains("fill=\"#FF0D0D\""), "{before}");
+
+    assert!(opts.use_accessible_label_palette("dark"));
+    let svg = h.depict_svg_opts(&opts);
+    assert!(svg.contains("fill=\"#FF8A8A\""), "{svg}");
+    assert!(!svg.contains("#FF0D0D"), "{svg}");
+    // set_atom_color is still a highlight.
+    assert!(svg.contains("fill=\"#007a00\" opacity=\"0.5\""), "{svg}");
+
+    opts.set_atom_label_color(2, "#FFFFFF".to_string());
+    let svg = h.depict_svg_opts(&opts);
+    assert!(!svg.contains("#FF8A8A"), "atom override wins: {svg}");
+
+    opts.clear_label_colors();
+    opts.set_element_label_color(8, "#C41E1E".to_string());
+    assert!(h.depict_svg_opts(&opts).contains("fill=\"#C41E1E\""));
+    assert!(!opts.use_accessible_label_palette("neon"));
+
+    let n = parse("CCN");
+    let mut light = DepictOptions::new();
+    assert!(light.use_accessible_label_palette("light"));
+    assert!(n.depict_svg_opts(&light).contains("fill=\"#2D47C8\""));
+}
+
+#[test]
 fn depict_svg_co2_keeps_center_carbon_visible_in_both_public_paths() {
     let co2 = parse("O=C=O");
     let default_svg = co2.depict_svg();

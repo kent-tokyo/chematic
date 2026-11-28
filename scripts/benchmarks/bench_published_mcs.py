@@ -26,10 +26,28 @@ CASES = [
     ["C1CC2CCC1C2", "C1CCC2CCCCC2C1"],
     ["c1ccc2ccccc2c1", "c1ccc2c(c1)cco2"],
 ]
-ARMS = ("v120", "v121", "v122", "rdkit", "cosmolkit")
-VERSIONS = {"v120": ("chematic", "1.2.0"), "v121": ("chematic", "1.2.1"),
-            "v122": ("chematic", "1.2.2"), "rdkit": ("rdkit", "2026.9.2"),
-            "cosmolkit": ("cosmolkit", "0.6.2")}
+RELEASE_SETS = {
+    "v122": (("v120", "v121", "v122", "rdkit", "cosmolkit"),
+             {"v120": ("chematic", "1.2.0"), "v121": ("chematic", "1.2.1"),
+              "v122": ("chematic", "1.2.2"), "rdkit": ("rdkit", "2026.9.2"),
+              "cosmolkit": ("cosmolkit", "0.6.2")}),
+    # Every chematic arm in this set has find_mcs_smarts_checked (>= 1.2.2).
+    "v126": (("v124", "v125", "v126", "rdkit", "cosmolkit"),
+             {"v124": ("chematic", "1.2.4"), "v125": ("chematic", "1.2.5"),
+              "v126": ("chematic", "1.2.6"), "rdkit": ("rdkit", "2026.9.2"),
+              "cosmolkit": ("cosmolkit", "0.6.4")}),
+}
+RELEASE_SET = "v122"
+ARMS, VERSIONS = RELEASE_SETS[RELEASE_SET]
+NEWEST = ARMS[2]
+ALL_ARMS = tuple(sorted({arm for arms, _ in RELEASE_SETS.values() for arm in arms}))
+
+
+def select_release_set(name):
+    global RELEASE_SET, ARMS, VERSIONS, NEWEST
+    RELEASE_SET = name
+    ARMS, VERSIONS = RELEASE_SETS[name]
+    NEWEST = ARMS[2]
 
 
 def verify_wheel(arm, wheel_dir, installed_root, version_override=None):
@@ -84,7 +102,7 @@ def worker(arm, v122_smarts=False, uniform_smarts=False):
         lib = importlib.import_module("chematic")
         parse = lib.from_smiles
         def search(mols):
-            if arm == "v122" and (v122_smarts or uniform_smarts):
+            if (arm == NEWEST and (v122_smarts or uniform_smarts)) or (RELEASE_SET != "v122" and uniform_smarts):
                 result, limited = lib.find_mcs_smarts_checked(mols, timeout_ms=2000, bond_count_first=True)
                 return result, limited, "smarts"
             result, limited = lib.find_mcs_checked(mols, timeout_ms=2000)
@@ -132,7 +150,8 @@ def worker(arm, v122_smarts=False, uniform_smarts=False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--worker", choices=ARMS)
+    parser.add_argument("--worker", choices=ALL_ARMS)
+    parser.add_argument("--release-set", choices=tuple(RELEASE_SETS), default="v122")
     parser.add_argument("--blocks", type=int, default=20)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--validate-only", action="store_true")
@@ -141,9 +160,11 @@ def main():
     parser.add_argument("--uniform-smarts", action="store_true")
     parser.add_argument("--cosmolkit-path", type=Path, help="isolated installed COSMolKit package root")
     parser.add_argument("--cosmolkit-version", default="0.6.2", help="wheel version for the COSMolKit arm")
-    for arm in ARMS[:3]:
-        parser.add_argument(f"--{arm}-path", type=Path)
+    for arm in ALL_ARMS:
+        if arm not in ("rdkit", "cosmolkit"):
+            parser.add_argument(f"--{arm}-path", type=Path)
     args = parser.parse_args()
+    select_release_set(args.release_set)
     if args.worker:
         print(json.dumps(worker(args.worker, args.v122_smarts, args.uniform_smarts)))
         return
@@ -180,7 +201,7 @@ def main():
             path = getattr(args, f"{arm}_path", None)
             if path:
                 env["PYTHONPATH"] = str(path)
-            command = [sys.executable, __file__, "--worker", arm]
+            command = [sys.executable, __file__, "--worker", arm, "--release-set", args.release_set]
             if args.v122_smarts:
                 command.append("--v122-smarts")
             if args.uniform_smarts:
@@ -249,21 +270,21 @@ def main():
         report["case_summary"][arm] = cases
     report["paired_repeated_search"] = {}
     for arm in ARMS:
-        if arm == "v122":
+        if arm == NEWEST:
             continue
         comparisons = []
         for index in range(len(CASES)):
             comparable = (report["case_summary"][arm][index]["passes_all_blocks"]
-                          and report["case_summary"]["v122"][index]["passes_all_blocks"])
+                          and report["case_summary"][NEWEST][index]["passes_all_blocks"])
             interval = None
             if comparable:
                 interval = paired_median_ratio_ci(
                     [block[arm]["repeated_ns"][index] for block in report["blocks"]],
-                    [block["v122"]["repeated_ns"][index] for block in report["blocks"]],
+                    [block[NEWEST]["repeated_ns"][index] for block in report["blocks"]],
                     seed=index,
                 )
             comparisons.append({"case": index, "comparable_by_query_predicates_and_input_matches": comparable,
-                                "competitor_over_v122": interval})
+                                f"competitor_over_{NEWEST}": interval})
         report["paired_repeated_search"][arm] = comparisons
     report["protocol"] = {
         "order": f"{args.blocks} rotating blocks of five fresh processes",

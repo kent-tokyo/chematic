@@ -7,7 +7,7 @@
 use chematic_core::{BondOrder, Molecule};
 
 use crate::layout::{BOND_LEN, Layout, Point};
-use crate::svg::{RenderOptions, atom_color_rgb, atom_display_label};
+use crate::svg::{LabelColors, RenderOptions, atom_color_rgb, atom_display_label};
 
 // ---------------------------------------------------------------------------
 // Public entry points
@@ -137,6 +137,7 @@ fn write_eps_labels(
     mol: &Molecule,
     layout: &Layout,
     opts: &RenderOptions,
+    labels: &LabelColors,
     viewport: &EpsViewport,
 ) {
     for (atom_index, atom) in mol.atoms() {
@@ -156,12 +157,18 @@ fn write_eps_labels(
                 14.0,
             ));
         }
-        let text_color = if opts.dark && atom.element.atomic_number() == 6 {
+        let z = atom.element.atomic_number();
+        let default_color = if opts.dark && z == 6 {
             (1.0_f64, 1.0, 1.0)
         } else {
-            let [r, g, b] = atom_color_rgb(atom.element.atomic_number());
+            let [r, g, b] = atom_color_rgb(z);
             (r as f64 / 255.0, g as f64 / 255.0, b as f64 / 255.0)
         };
+        let text_color = labels
+            .by_atom
+            .get(&atom_index)
+            .or_else(|| labels.by_element.get(&z))
+            .map_or(default_color, |c| parse_color_or(c, default_color));
         set_color(out, text_color);
         let approximate_width = label.chars().count() as f64 * 3.5;
         out.push_str(&format!(
@@ -189,12 +196,22 @@ fn write_eps_labels(
 
 /// Compute 2D layout and render as EPS with full style control.
 pub fn render_eps_opts(mol: &Molecule, layout: &Layout, opts: &RenderOptions) -> String {
+    render_eps_with_label_colors(mol, layout, opts, &LabelColors::default())
+}
+
+/// [`render_eps_opts`] with atom-label text colors from `labels`.
+pub fn render_eps_with_label_colors(
+    mol: &Molecule,
+    layout: &Layout,
+    opts: &RenderOptions,
+    labels: &LabelColors,
+) -> String {
     let viewport = EpsViewport::new(layout, opts);
     let mut out = String::with_capacity(8192);
     write_eps_header(&mut out, &viewport);
     write_eps_highlights(&mut out, mol, layout, opts, &viewport);
     write_eps_bonds(&mut out, mol, layout, opts, &viewport);
-    write_eps_labels(&mut out, mol, layout, opts, &viewport);
+    write_eps_labels(&mut out, mol, layout, opts, labels, &viewport);
     out.push_str("showpage\n%%EOF\n");
     out
 }

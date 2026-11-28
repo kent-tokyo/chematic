@@ -84,8 +84,8 @@ impl Molecule {
                         let new_idx = builder.add_atom(atom.clone());
                         builder
                             .set_tag(new_idx, self.atom_tag(aidx).map(core::num::NonZeroU16::get));
-                        if let Some(label) = self.r_group_label(aidx) {
-                            builder.set_r_group(new_idx, label);
+                        if let Some(label) = self.wildcard_label(aidx) {
+                            builder.set_wildcard_label(new_idx, label);
                         }
                         old_to_new.insert(aidx, new_idx);
                         source.push(aidx);
