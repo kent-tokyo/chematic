@@ -389,9 +389,10 @@ impl MolHandle {
 
     /// 2D SVG depiction with style options.
     pub fn depict_svg_opts(&self, opts: &DepictOptions) -> String {
+        let labels = &opts.label_colors;
         let opts = opts.to_render_options();
         chematic_mol::stereo_depiction::with_stereo_depiction(&self.inner, |m, layout| {
-            chematic_depict::render_svg_opts(m, layout, &opts)
+            chematic_depict::render_svg_with_label_colors(m, layout, &opts, labels)
         })
     }
 
@@ -705,6 +706,7 @@ pub struct DepictOptions {
     highlight_atoms: Vec<u32>,
     highlight_bonds: Vec<u32>,
     atom_color_entries: Vec<(u32, String)>,
+    label_colors: chematic_depict::LabelColors,
 }
 
 impl Default for DepictOptions {
@@ -722,6 +724,7 @@ impl DepictOptions {
             highlight_atoms: vec![],
             highlight_bonds: vec![],
             atom_color_entries: vec![],
+            label_colors: chematic_depict::LabelColors::new(),
         }
     }
 
@@ -759,14 +762,14 @@ impl DepictOptions {
     /// (CSS color). Only the label fill changes: no highlight is added and
     /// bond/highlight colors are untouched. Overridden by `set_atom_label_color`.
     pub fn set_element_label_color(&mut self, atomic_number: u8, color: String) {
-        self.inner.element_label_colors.insert(atomic_number, color);
+        self.label_colors.by_element.insert(atomic_number, color);
     }
     /// Set the label text color of one atom (CSS color). Takes precedence over
     /// `set_element_label_color` and the default palette; unlike
     /// `set_atom_color` it does not highlight the atom. Last call wins.
     pub fn set_atom_label_color(&mut self, idx: u32, color: String) {
-        self.inner
-            .atom_label_colors
+        self.label_colors
+            .by_atom
             .insert(chematic_core::AtomIdx(idx), color);
     }
     /// Apply an accessible label palette preset: `"light"` (checked at
@@ -780,13 +783,12 @@ impl DepictOptions {
             "dark" => chematic_depict::LabelPaletteTheme::Dark,
             _ => return false,
         };
-        self.inner.element_label_colors = chematic_depict::accessible_label_palette(theme);
+        self.label_colors.by_element = chematic_depict::LabelColors::accessible(theme).by_element;
         true
     }
     /// Remove all element and per-atom label color overrides.
     pub fn clear_label_colors(&mut self) {
-        self.inner.element_label_colors.clear();
-        self.inner.atom_label_colors.clear();
+        self.label_colors = chematic_depict::LabelColors::new();
     }
     pub fn set_atom_ids(&mut self, v: bool) {
         self.inner.atom_ids = v;

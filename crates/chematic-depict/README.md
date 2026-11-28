@@ -65,21 +65,20 @@ let svg = chematic_depict::depict_molecule(&mol, &opts);
 ### Atom-label colors
 
 Label text colors are separate from highlights. `RenderOptions::atom_color_map`
-(WASM `set_atom_color`) still draws a highlight circle; the label fill is set by:
+(WASM `set_atom_color`) still draws a highlight circle; label fills come from a
+`LabelColors` passed to `render_svg_with_label_colors` /
+`render_eps_with_label_colors`:
 
-1. `atom_label_colors` — per atom (WASM `set_atom_label_color`), highest precedence;
-2. `element_label_colors` — per atomic number (WASM `set_element_label_color`);
+1. `by_atom` — per atom (WASM `set_atom_label_color`), highest precedence;
+2. `by_element` — per atomic number (WASM `set_element_label_color`);
 3. the default CPK palette (carbon white when `dark` is set).
 
 ```rust
-use chematic_depict::{LabelPaletteTheme, RenderOptions, accessible_label_palette};
+use chematic_depict::{LabelColors, LabelPaletteTheme, RenderOptions, render_svg_with_label_colors};
 
-let opts = RenderOptions {
-    background: "#0E2231".into(),
-    dark: true,
-    element_label_colors: accessible_label_palette(LabelPaletteTheme::Dark),
-    ..Default::default()
-};
+let opts = RenderOptions { background: "#0E2231".into(), dark: true, ..Default::default() };
+let labels = LabelColors::accessible(LabelPaletteTheme::Dark).with_element(16, "#FFE066");
+let svg = render_svg_with_label_colors(&mol, &layout, &opts, &labels);
 ```
 
 The presets cover H, B, C, N, O, F, Si, P, S, Cl, Br and I with WCAG contrast

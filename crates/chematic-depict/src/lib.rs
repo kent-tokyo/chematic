@@ -15,7 +15,7 @@ pub mod svg;
 
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Element, Molecule};
 
-pub use eps::{render_eps, render_eps_opts};
+pub use eps::{render_eps, render_eps_opts, render_eps_with_label_colors};
 pub use grid::{
     depict_svg_grid, depict_svg_grid_with_layouts, depict_svg_grid_with_opts,
     depict_svg_grid_with_opts_and_layouts,
@@ -34,9 +34,9 @@ pub use reaction_svg::{
     depict_reaction_svg, depict_reaction_svg_opts, depict_reaction_svg_prepared,
 };
 pub use svg::{
-    AtomLabel, HPosition, LabelPaletteTheme, RenderOptions, accessible_label_palette, atom_color,
+    AtomLabel, HPosition, LabelColors, LabelPaletteTheme, RenderOptions, atom_color,
     atom_color_rgb, atom_display_label, atom_label_with_h, render_svg, render_svg_highlighted,
-    render_svg_opts, render_svg_with_metadata,
+    render_svg_opts, render_svg_with_label_colors, render_svg_with_metadata,
 };
 
 pub mod reaction_svg;

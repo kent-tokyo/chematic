@@ -343,10 +343,11 @@ fn preflight_reports_graph_limits_overlapping_labels_and_crossings_at_their_path
 fn eps_uses_label_palette_and_atom_label_overrides() {
     let mol = chematic_smiles::parse("OCCO").unwrap();
     let layout = crate::layout::compute_layout(&mol);
-    let mut opts = RenderOptions::default();
-    opts.element_label_colors.insert(8, "#336699".into());
-    opts.atom_label_colors.insert(AtomIdx(3), "#00FF00".into());
-    let output = render_eps_opts(&mol, &layout, &opts);
+    let labels = crate::LabelColors::new()
+        .with_element(8, "#336699")
+        .with_atom(AtomIdx(3), "#00FF00");
+    let output =
+        crate::render_eps_with_label_colors(&mol, &layout, &RenderOptions::default(), &labels);
     assert!(
         output.contains("0.2000 0.4000 0.6000 setrgbcolor"),
         "{output}"

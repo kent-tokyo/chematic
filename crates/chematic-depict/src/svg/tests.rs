@@ -500,10 +500,10 @@ fn element_label_colors_change_only_text_fill() {
     let m = mol("OCCNCCO");
     let layout = crate::layout::compute_layout(&m);
     let base = render_svg_opts(&m, &layout, &RenderOptions::default());
-    let mut opts = RenderOptions::default();
-    opts.element_label_colors.insert(8, "#C41E1E".into());
-    opts.element_label_colors.insert(7, "#2D47C8".into());
-    let svg = render_svg_opts(&m, &layout, &opts);
+    let labels = LabelColors::new()
+        .with_element(8, "#C41E1E")
+        .with_element(7, "#2D47C8");
+    let svg = render_svg_with_label_colors(&m, &layout, &RenderOptions::default(), &labels);
     // Both oxygens (repeated element) and the nitrogen are recolored.
     let o: Vec<_> = text_fill(&svg, "OH");
     assert_eq!(o, vec!["#C41E1E", "#C41E1E"], "{svg}");
@@ -521,12 +521,13 @@ fn element_label_colors_change_only_text_fill() {
 fn atom_label_override_beats_element_palette_and_keeps_highlight_semantics() {
     let m = mol("OCCO");
     let layout = crate::layout::compute_layout(&m);
+    let labels = LabelColors::new()
+        .with_element(8, "#C41E1E")
+        .with_atom(AtomIdx(3), "#00AA00");
     let mut opts = RenderOptions::default();
-    opts.element_label_colors.insert(8, "#C41E1E".into());
-    opts.atom_label_colors.insert(AtomIdx(3), "#00AA00".into());
     // atom_color_map still means "highlight this atom".
     opts.atom_color_map.insert(AtomIdx(0), "#007a00".into());
-    let svg = render_svg_opts(&m, &layout, &opts);
+    let svg = render_svg_with_label_colors(&m, &layout, &opts, &labels);
     assert_eq!(text_fill(&svg, "HO").len() + text_fill(&svg, "OH").len(), 2);
     let fills: Vec<_> = [text_fill(&svg, "HO"), text_fill(&svg, "OH")].concat();
     assert!(fills.contains(&"#C41E1E".to_string()), "{svg}");
@@ -539,10 +540,8 @@ fn atom_label_override_beats_element_palette_and_keeps_highlight_semantics() {
 fn label_color_is_xml_escaped() {
     let m = mol("O");
     let layout = crate::layout::compute_layout(&m);
-    let mut opts = RenderOptions::default();
-    opts.element_label_colors
-        .insert(8, "red\" onload=\"x".into());
-    let svg = render_svg_opts(&m, &layout, &opts);
+    let labels = LabelColors::new().with_element(8, "red\" onload=\"x");
+    let svg = render_svg_with_label_colors(&m, &layout, &RenderOptions::default(), &labels);
     assert!(!svg.contains("onload=\"x"), "{svg}");
     assert!(svg.contains("red&quot; onload=&quot;x"), "{svg}");
 }
@@ -551,7 +550,8 @@ fn label_color_is_xml_escaped() {
 fn accessible_presets_meet_wcag_aa_on_their_reference_background() {
     for theme in [LabelPaletteTheme::Light, LabelPaletteTheme::Dark] {
         let bg = theme.reference_background();
-        let palette = accessible_label_palette(theme);
+        let labels = LabelColors::accessible(theme);
+        let palette = &labels.by_element;
         for z in [1u8, 5, 6, 7, 8, 9, 14, 15, 16, 17, 35, 53] {
             let c = &palette[&z];
             let ratio = wcag_contrast(c, bg);
@@ -563,10 +563,9 @@ fn accessible_presets_meet_wcag_aa_on_their_reference_background() {
         let opts = RenderOptions {
             background: bg.into(),
             dark: theme == LabelPaletteTheme::Dark,
-            element_label_colors: palette.clone(),
             ..Default::default()
         };
-        let svg = render_svg_opts(&m, &layout, &opts);
+        let svg = render_svg_with_label_colors(&m, &layout, &opts, &labels);
         let o = &palette[&8];
         let n = &palette[&7];
         assert!(svg.contains(&format!("fill=\"{o}\"")), "{svg}");
@@ -574,7 +573,7 @@ fn accessible_presets_meet_wcag_aa_on_their_reference_background() {
     }
     // Defaults are unchanged.
     assert_eq!(
-        RenderOptions::default().label_color(AtomIdx(0), 8),
+        LabelColors::default().resolve(false, AtomIdx(0), 8),
         "#FF0D0D"
     );
 }
