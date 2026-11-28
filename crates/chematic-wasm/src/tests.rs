@@ -782,6 +782,33 @@ fn depict_svg_opts_transparent_background() {
 }
 
 #[test]
+fn depict_svg_opts_background_covers_letterboxed_viewport() {
+    // #1328 reproduction: water at 320x220 with an opaque white background.
+    let h = parse("O");
+    let mut opts = DepictOptions::new();
+    opts.set_width(320);
+    opts.set_height(220);
+    opts.set_background("#ffffff".to_string());
+    let svg = h.depict_svg_opts(&opts);
+    let vb: Vec<f64> = svg
+        .split("viewBox=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .map(|t| t.parse().unwrap())
+        .collect();
+    assert!((vb[2] / vb[3] - 320.0 / 220.0).abs() < 0.01, "{svg}");
+    let rect = format!(
+        "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#ffffff\"/>",
+        vb[0], vb[1], vb[2], vb[3]
+    );
+    assert!(svg.contains(&rect), "{svg}");
+}
+
+#[test]
 fn depict_svg_co2_keeps_center_carbon_visible_in_both_public_paths() {
     let co2 = parse("O=C=O");
     let default_svg = co2.depict_svg();

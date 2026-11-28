@@ -529,11 +529,29 @@ fn write_svg_header_opts(mol: &Molecule, layout: &Layout, opts: &RenderOptions, 
         view_y = view_y.min(p.y - FONT_SIZE * 0.65);
         bottom = bottom.max(p.y + FONT_SIZE * 0.65);
     }
-    let view_w = right - view_x;
-    let view_h = bottom - view_y;
+    let mut view_w = right - view_x;
+    let mut view_h = bottom - view_y;
 
     let display_w = opts.width.unwrap_or_else(|| view_w.round() as u32);
     let display_h = opts.height.unwrap_or_else(|| view_h.round() as u32);
+
+    // #1328: with a caller-chosen viewport, widen the viewBox (centred) to the
+    // viewport's aspect ratio. Geometry keeps its proportions, and the
+    // background rect below then covers the whole image instead of leaving
+    // the default `preserveAspectRatio` letterbox margins transparent.
+    if (opts.width.is_some() || opts.height.is_some()) && display_w > 0 && display_h > 0 {
+        let target = display_w as f64 / display_h as f64;
+        let current = view_w / view_h;
+        if current < target {
+            let new_w = view_h * target;
+            view_x -= (new_w - view_w) / 2.0;
+            view_w = new_w;
+        } else if current > target {
+            let new_h = view_w / target;
+            view_y -= (new_h - view_h) / 2.0;
+            view_h = new_h;
+        }
+    }
 
     svg.push_str(&format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" \

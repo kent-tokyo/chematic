@@ -351,3 +351,96 @@ fn test_bond_rendering_coverage() {
         let _ = render_bond_c(order, p1, p2, "black");
     }
 }
+
+// #1328: an opaque background must cover the whole requested viewport.
+
+fn parse_attr4(svg: &str, prefix: &str) -> [f64; 4] {
+    let start = svg.find(prefix).unwrap_or_else(|| panic!("{prefix} missing in {svg}")) + prefix.len();
+    let rest = &svg[start..];
+    let end = rest.find('"').unwrap();
+    let v: Vec<f64> = rest[..end]
+        .split_whitespace()
+        .map(|t| t.parse().unwrap())
+        .collect();
+    [v[0], v[1], v[2], v[3]]
+}
+
+fn background_rect(svg: &str) -> Option<[f64; 4]> {
+    let line = svg.lines().nth(1)?.trim();
+    if !line.starts_with("<rect ") {
+        return None;
+    }
+    let get = |name: &str| -> f64 {
+        let key = format!("{name}=\"");
+        let s = line.find(&key).unwrap() + key.len();
+        let e = line[s..].find('"').unwrap();
+        line[s..s + e].parse().unwrap()
+    };
+    Some([get("x"), get("y"), get("width"), get("height")])
+}
+
+#[test]
+fn opaque_background_covers_requested_viewport_for_any_aspect() {
+    for smiles in ["O", "CCO", "c1ccccc1CCCCCC", "C(C)(C)(C)C"] {
+        let m = mol(smiles);
+        let layout = crate::layout::compute_layout(&m);
+        let auto = render_svg_opts(&m, &layout, &RenderOptions::default());
+        let natural = parse_attr4(&auto, "viewBox=\"");
+        for (w, h) in [(320u32, 220u32), (120, 400), (300, 300)] {
+            let opts = RenderOptions {
+                width: Some(w),
+                height: Some(h),
+                background: "#ffffff".into(),
+                ..Default::default()
+            };
+            let svg = render_svg_opts(&m, &layout, &opts);
+            assert!(svg.contains(&format!("width=\"{w}\" height=\"{h}\"")));
+            let vb = parse_attr4(&svg, "viewBox=\"");
+            // Same aspect as the viewport => no letterbox margins.
+            let ratio = vb[2] / vb[3];
+            assert!(
+                (ratio - w as f64 / h as f64).abs() < 0.01,
+                "{smiles} {w}x{h}: viewBox {vb:?}"
+            );
+            // The natural (molecule + padding) box is still fully inside: no clipping,
+            // and only widened, never scaled per axis.
+            assert!(vb[0] <= natural[0] + 0.01 && vb[1] <= natural[1] + 0.01);
+            assert!(vb[0] + vb[2] >= natural[0] + natural[2] - 0.01);
+            assert!(vb[1] + vb[3] >= natural[1] + natural[3] - 0.01);
+            assert!(
+                (vb[2] - natural[2]).abs() < 0.01 || (vb[3] - natural[3]).abs() < 0.01,
+                "{smiles} {w}x{h}: one axis must stay at its natural size"
+            );
+            // The background rect is exactly the viewBox.
+            let rect = background_rect(&svg).expect("background rect");
+            for i in 0..4 {
+                assert!((rect[i] - vb[i]).abs() < 0.011, "{smiles} {w}x{h}: {rect:?} vs {vb:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn transparent_background_stays_transparent_with_explicit_viewport() {
+    let m = mol("O");
+    let layout = crate::layout::compute_layout(&m);
+    let opts = RenderOptions {
+        width: Some(320),
+        height: Some(220),
+        background: "transparent".into(),
+        ..Default::default()
+    };
+    let svg = render_svg_opts(&m, &layout, &opts);
+    assert!(background_rect(&svg).is_none(), "{svg}");
+    assert!(!svg.contains("<rect"), "no label rects either: {svg}");
+}
+
+#[test]
+fn auto_sized_svg_keeps_its_natural_viewbox() {
+    let m = mol("CCO");
+    let layout = crate::layout::compute_layout(&m);
+    let svg = render_svg_opts(&m, &layout, &RenderOptions::default());
+    let vb = parse_attr4(&svg, "viewBox=\"");
+    let w: f64 = svg.split("width=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap();
+    assert!((vb[2].round() - w).abs() < 1e-9);
+}
