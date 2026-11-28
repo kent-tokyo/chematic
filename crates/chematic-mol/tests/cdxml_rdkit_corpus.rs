@@ -123,7 +123,7 @@ fn matches_rdkit_expected_structures() {
 /// Files that now parse strictly (#1331 made generic labels parse) but whose
 /// stereo does not survive the writer yet, independent of the labels: one
 /// molecule of `chemdraw_template1` with several wedges per centre reads back
-/// with its tetrahedral centres moved. Tracked as a separate writer issue.
+/// with its tetrahedral centres moved. Tracked in #1333.
 const KNOWN_STEREO_ROUND_TRIP_GAPS: [&str; 1] = ["chemdraw_template1.cdxml"];
 
 #[test]
