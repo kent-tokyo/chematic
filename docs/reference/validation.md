@@ -65,9 +65,9 @@ remain to be done.
 The source adds Python 3D stereo and square-planar diagnostics, timed and
 checked conformer generation, CDXML abbreviation and query-bond support,
 IUPAC naming refusals and corrections, and SMILES, MOL and CDXML reader fixes.
-Their
-regression tests cover selected examples. Release artifact qualification and
-the published-wheel chemistry gates remain to be run on the tagged source.
+Their regression tests cover selected examples. Release artifact
+qualification and the published-wheel chemistry gates remain to be run on
+the tagged source.
 
 ## Retained package and source evidence
 
