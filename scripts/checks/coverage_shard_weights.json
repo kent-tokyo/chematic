@@ -1,0 +1,21 @@
+{
+  "_comment": "Seconds each instrumented test binary took in the coverage job (run 46156385594). Binaries not listed weigh 1. Refresh when a shard runs much longer than the others.",
+  "chematic-3d::chematic_3d": 531,
+  "chematic-chem::public_api_stress": 170,
+  "chematic-chem::canonical_idempotency_corpus_standardized": 160,
+  "chematic-perception::chematic_perception": 151,
+  "chematic-3d::public_api_stress": 139,
+  "chematic-fp::public_api_stress": 133,
+  "chematic-cip::chematic_cip": 79,
+  "chematic-smiles::rdkit_public_api_stress": 58,
+  "chematic-smiles::chematic_smiles": 35,
+  "chematic-3d::boron_development_diagnostic": 33,
+  "chematic-chem::chematic_chem": 31,
+  "chematic-mol::chematic_mol": 30,
+  "chematic-3d::issue739_platform_stereo": 23,
+  "chematic-smarts::public_api_stress": 23,
+  "chematic-fp::chematic_fp": 21,
+  "chematic-mol::format_roundtrip_stress": 18,
+  "chematic-ff::public_api_stress": 8,
+  "chematic-ff::mmff_type_census": 6
+}
