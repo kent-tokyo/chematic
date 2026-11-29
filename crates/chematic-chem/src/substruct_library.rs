@@ -74,7 +74,7 @@ impl SubstructLibrary {
         match query {
             SubstructQuery::Molecule(q) => {
                 let fp = chematic_fp::rdkit_pattern_fp(q);
-                let compiled = chematic_smarts::query_from_molecule(q);
+                let compiled = chematic_smarts::rdkit_query_from_molecule(q);
                 let options = MolMatchOptions {
                     uniquify: false,
                     max_matches: 1,
@@ -161,7 +161,7 @@ impl TautomerQuery {
         }
         let queries = tautomers
             .iter()
-            .map(chematic_smarts::query_from_molecule)
+            .map(chematic_smarts::rdkit_query_from_molecule)
             .collect();
         Self { tautomers, queries }
     }
