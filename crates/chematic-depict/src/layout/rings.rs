@@ -88,18 +88,48 @@ pub(super) fn place_ring_system(
         .filter(|&(i, _)| i != first_ring_idx)
         .map(|(_, ring)| ring)
         .collect();
+    // A macrocycle whose every bond also belongs to a smaller ring of the
+    // system is drawn by those rings (kekulene's inner 18-membered ring).
+    // Placed early as a regular polygon, it fixes atoms where its
+    // neighbours' hexagons cannot reach them, so it waits until the other
+    // rings are placed and then usually finds all its atoms placed. Rings of
+    // eight atoms or fewer keep their order: deferring the hexagons of a
+    // fullerene redraws the whole cage.
+    let bonds_of = |ring: &[AtomIdx]| -> Vec<(AtomIdx, AtomIdx)> {
+        (0..ring.len())
+            .map(|k| {
+                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+                if a <= b { (a, b) } else { (b, a) }
+            })
+            .collect()
+    };
+    let enveloped = |ring: &[AtomIdx]| {
+        ring.len() > 8
+            && bonds_of(ring).iter().all(|bond| {
+                system
+                    .iter()
+                    .filter(|other| other.as_slice() != ring)
+                    .any(|other| bonds_of(other).contains(bond))
+            })
+    };
+    let mut normal_left = remaining.iter().filter(|ring| !enveloped(ring)).count();
+    let mut allow_enveloped = normal_left == 0;
     let mut iterations = 0;
     // Bounded by the starting count: `remaining` shrinks as rings are
     // placed, and a bound on its current length stopped a fused system
     // before its last ring could anchor (that ring then fell to the
     // origin-centred fallback with stretched bonds).
-    let max_iterations = remaining.len() * 2;
+    let max_iterations = remaining.len() * 2 + 1;
 
     while !remaining.is_empty() && iterations < max_iterations {
         iterations += 1;
         let mut progressed = false;
 
         remaining.retain(|ring| {
+            let is_enveloped = enveloped(ring);
+            if is_enveloped && !allow_enveloped {
+                return true; // Waits for the rings that draw it.
+            }
             // Find atoms of this ring that are already placed.
             let already_placed: Vec<AtomIdx> = ring
                 .iter()
@@ -125,6 +155,7 @@ pub(super) fn place_ring_system(
                 let dir = direction_away_from_centroid(entry_pos, placed);
                 place_first_ring_anchored(ring, entry_atom, entry_pos, dir, placed);
                 progressed = true;
+                normal_left -= usize::from(!is_enveloped);
                 return false;
             }
 
@@ -157,11 +188,19 @@ pub(super) fn place_ring_system(
             }
 
             progressed = true;
+            normal_left -= usize::from(!is_enveloped);
             false // Remove from remaining.
         });
 
+        if normal_left == 0 {
+            allow_enveloped = true;
+        }
         if !progressed {
-            break;
+            if allow_enveloped {
+                break;
+            }
+            // The other rings are stuck: let the enveloped ones try.
+            allow_enveloped = true;
         }
     }
 
@@ -810,22 +849,33 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
     let h = (radius * radius - d * d / 4.0).max(0.0).sqrt();
     let (ux, uy) = ((pb.x - pa.x) / d, (pb.y - pa.y) / d);
     let (px, py) = (-uy, ux);
-    let positions = |center: Point| -> Vec<Point> {
+    // The directions in which to walk from a to b round `center` so that the
+    // run has `run + 1` equal steps: the long or the short way. When a and b
+    // are a diameter apart both ways have that many steps, and only the
+    // clashes tell them apart (pyrene's last ring: its four placed atoms
+    // fill one side, and the free side is the other way round).
+    let walks = |center: Point| -> Vec<f64> {
         let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
         let angle_b = (pb.y - center.y).atan2(pb.x - center.x);
-        // Walk from a to b the long or the short way so the run has
-        // `run + 1` equal steps.
         let step = 2.0 * std::f64::consts::PI / n as f64;
         let mut ccw = angle_b - angle_a;
         while ccw < 0.0 {
             ccw += 2.0 * std::f64::consts::PI;
         }
         let want = step * (run + 1) as f64;
-        let sign = if (ccw - want).abs() < (2.0 * std::f64::consts::PI - ccw - want).abs() {
-            1.0
+        let forward = (ccw - want).abs();
+        let backward = (2.0 * std::f64::consts::PI - ccw - want).abs();
+        if (forward - backward).abs() < 1e-6 {
+            vec![1.0, -1.0]
+        } else if forward < backward {
+            vec![1.0]
         } else {
-            -1.0
-        };
+            vec![-1.0]
+        }
+    };
+    let positions = |center: Point, sign: f64| -> Vec<Point> {
+        let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
+        let step = 2.0 * std::f64::consts::PI / n as f64;
         (1..=run)
             .map(|k| {
                 let angle = angle_a + sign * step * k as f64;
@@ -847,19 +897,28 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
     ];
     let options: Vec<(usize, Vec<Point>)> = centers
         .iter()
-        .map(|&c| {
-            let pts = positions(c);
+        .flat_map(|&c| walks(c).into_iter().map(move |sign| (c, sign)))
+        .map(|(c, sign)| {
+            let pts = positions(c, sign);
             (clashes(&pts), pts)
         })
         .collect();
-    let best = if options[0].0 <= options[1].0 { 0 } else { 1 };
-    let chosen = if options[best].0 < options[1 - best].0 {
-        options[best].1.clone()
+    // The first option with the fewest clashes, kept only when some other
+    // option clashes more.
+    let fewest = options.iter().map(|o| o.0).min().unwrap_or(0);
+    let most = options.iter().map(|o| o.0).max().unwrap_or(0);
+    let chosen = if fewest < most {
+        options
+            .iter()
+            .find(|o| o.0 == fewest)
+            .map(|o| o.1.clone())
+            .unwrap_or_default()
     } else {
-        // Both polygons retrace placed atoms (bicyclo[2.2.2]: the ends are
-        // a diameter apart): bow the bridge across between the ends instead,
-        // the shallowest bow on either side that clears every placed atom.
-        let tie = options[best].0;
+        // Every polygon retraces placed atoms (bicyclo[2.2.2]: the ends are
+        // a diameter apart and both ways round land on a bridge): bow the
+        // bridge across between the ends instead, the shallowest bow on
+        // either side that clears every placed atom.
+        let tie = fewest;
         let bowed = |bulge: f64| -> Vec<Point> {
             (1..=run)
                 .map(|k| {

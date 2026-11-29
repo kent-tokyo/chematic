@@ -583,3 +583,35 @@ fn adamantane_template_keeps_bonds_even() {
         }
     }
 }
+
+/// Peri-fused systems close on rings that already have four or more placed
+/// atoms. Pyrene's and coronene's last hexagon has its two free atoms between
+/// path ends a diameter apart, and kekulene's inner 18-membered ring is drawn
+/// by its twelve hexagons. Every bond stays within 5 % of the bond length.
+#[test]
+fn peri_fused_systems_keep_regular_hexagons() {
+    use chematic_smiles::parse;
+    for (name, smiles) in [
+        ("pyrene", "C1=CC2=C3C(=C1)C=CC4=CC=CC(=C43)C=C2"),
+        (
+            "coronene",
+            "C1=CC2=C3C4=C1C=CC5=C4C6=C(C=C5)C=CC7=C6C3=C(C=C2)C=C7",
+        ),
+        (
+            "kekulene",
+            "C1=CC2=CC3=C4C=C2C5=CC6=C(C=CC7=CC8=C(C=C76)C9=CC2=C(C=CC6=C2C=C2C(=C6)C=CC6=C2C=C4C(=C6)C=C3)C=C9C=C8)C=C51",
+        ),
+    ] {
+        let mol = parse(smiles).unwrap();
+        let layout = compute_layout(&mol);
+        for (_, bond) in mol.bonds() {
+            let length = layout.get(bond.atom1).dist(&layout.get(bond.atom2)) / BOND_LEN;
+            assert!(
+                (length - 1.0).abs() <= 0.05,
+                "{name}: bond {}-{} is {length:.3} bond lengths",
+                bond.atom1.0,
+                bond.atom2.0
+            );
+        }
+    }
+}
