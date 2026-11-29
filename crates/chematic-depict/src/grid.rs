@@ -300,9 +300,10 @@ mod highlighted_grid_boundary_tests {
             .next()
             .unwrap();
         assert!(first.find("red&quot;").unwrap() < first.find("blue&quot;").unwrap());
-        assert!(first.contains("#FF8C00"));
+        assert!(first.contains("class=\"bond-highlight\""));
+        assert!(first.contains("stroke=\"red&quot;&lt;&amp;\" stroke-width=\"8.0\""));
         assert!(!second.contains("<circle "));
-        assert!(!second.contains("#FF8C00"));
+        assert!(!second.contains("bond-highlight"));
         assert!(!svg.contains("NaN") && !svg.contains("inf"));
         for _ in 0..5 {
             assert_eq!(

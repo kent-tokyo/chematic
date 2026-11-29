@@ -237,7 +237,10 @@ pub fn get_atom_info(mol: &MolHandle, idx: u32) -> String {
 ///
 /// `atoms` — 0-based atom indices to highlight (Uint32Array in JS).
 /// `bonds` — 0-based bond indices to highlight (Uint32Array in JS).
-/// `color` — CSS color for highlights (e.g. `"#ef4444"`); empty string uses default yellow.
+/// `color` — CSS color for highlights (e.g. `"#ef4444"`), applied to atom circles
+/// and to the underlay drawn beneath highlighted bonds. Highlighted bonds keep
+/// their double/triple/wedge depiction. Empty string uses the defaults (yellow
+/// atoms, orange `#FF8C00` bonds).
 ///
 /// Returns a JS error on SMILES parse failure.
 #[wasm_bindgen]

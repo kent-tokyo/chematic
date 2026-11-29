@@ -44,6 +44,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`uniquify`, `useChirality`, `maxMatches`); a third positional argument is
   now `useChirality`.
 
+### Fixed
+
+- 2D SVG/EPS depiction: highlighted bonds (`highlight_bonds`, WASM
+  `smiles_to_svg_highlighted` / `DepictOptions.set_highlight_bonds`) keep their
+  double, triple, aromatic and wedge drawing and use the requested
+  `highlight_color` as a wide semi-transparent underlay (SVG
+  `class="bond-highlight"`), instead of being replaced by a fixed orange
+  single line. With the default yellow highlight color the underlay stays
+  `#FF8C00` (#1362).
+
 ## [1.2.7] - 2026-11-29
 
 ### Added
