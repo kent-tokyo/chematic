@@ -9,11 +9,14 @@ on:
   workflow_call:
 
 concurrency:
-  # PRs: a new push cancels the superseded run. main/tags: a running run always
-  # finishes (honest status badge), but when several merges land back to back
-  # only the newest waiting run is kept, so merges do not stack full runs.
+  # A new push to the same PR or to main cancels the superseded run, so a burst
+  # of merges does not keep full runs for intermediate main commits on the
+  # shared runner pool (each change was already tested on its PR). Badges read
+  # the newest non-cancelled main run (ci-status.yml / coverage-status.yml), and
+  # Release falls back to full qualification when the tag commit's main run was
+  # cancelled. Release-called runs use the tag ref and are never superseded.
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 
 permissions:
   contents: read
