@@ -54,9 +54,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and prunes with the atoms still reachable. On 1,778 consecutive ChEMBL
   accuracy-corpus pairs (≤30 heavy atoms) 4 pairs gave a smaller exhaustive
   result in one order; none do now. Found by the Lean differential test in
-  `formal/graph`. Cost: search-node counts stay about the same, but the
-  reachability check makes each node dearer; that pair set (7 MCS runs per
-  pair) takes about 2.2x as long on one cloud core (64 s to 141 s).
+  `formal/graph`. Cost: search-node counts stay about the same; the
+  reachability check runs on a bitset with undo stacks, so that pair set
+  (7 MCS runs per pair) takes about 1.24x as long on one cloud core
+  (64 s to 79 s).
 
 ## [1.2.7] - 2026-11-29
 

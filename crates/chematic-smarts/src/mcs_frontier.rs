@@ -26,6 +26,10 @@ pub(super) fn extend_frontier_atom(
                 .map(|query_idx| (query_idx, mol0.bond(bond_idx).order))
         })
         .collect();
+    if state.mols.len() == 2 {
+        extend_pair(state, mapping, n0, &mapped_parents);
+        return;
+    }
     let mut seen_tuples = (mapped_parents.len() > 1).then(HashSet::new);
 
     for (parent_q, parent_bond_order) in mapped_parents {
@@ -37,6 +41,42 @@ pub(super) fn extend_frontier_atom(
             &candidates_per_mol,
             seen_tuples.as_mut(),
         );
+        if state.timed_out || state.resource_limited || state.proven_optimal {
+            return;
+        }
+    }
+}
+
+/// Two inputs (the common case): the same exploration as the general path,
+/// without a Cartesian product or a tuple allocation per candidate.
+fn extend_pair(
+    state: &mut McsState<'_>,
+    mapping: &mut PartialMapping,
+    n0: AtomIdx,
+    mapped_parents: &[(usize, BondOrder)],
+) {
+    let mut seen: Vec<AtomIdx> = Vec::new();
+    for &(parent_q, parent_bond_order) in mapped_parents {
+        let candidates = build_candidates(state, mapping, n0, parent_q, parent_bond_order);
+        for &candidate in &candidates[0] {
+            if state.timed_out || state.resource_limited || state.proven_optimal {
+                return;
+            }
+            if mapped_parents.len() > 1 {
+                if seen.contains(&candidate) {
+                    continue;
+                }
+                seen.push(candidate);
+            }
+            let Some(extra_bonds) = count_common_new_bonds(state, mapping, n0, &[candidate]) else {
+                continue;
+            };
+            debug_assert!(extra_bonds > 0);
+            let atoms = [n0, candidate];
+            mapping.extend(&atoms, extra_bonds);
+            grow(state, mapping);
+            mapping.retract(&atoms, extra_bonds);
+        }
         if state.timed_out || state.resource_limited || state.proven_optimal {
             return;
         }

@@ -133,6 +133,8 @@ impl BondUpperBound {
 pub(super) struct AtomUpperBound {
     source_classes: Vec<Option<u8>>,
     excluded: Vec<bool>,
+    /// `excluded` as a bitset, for [`ReachBound`].
+    excluded_words: Vec<u64>,
     source_counts: [usize; CLASS_COUNT],
     target_minima: [usize; CLASS_COUNT],
     total: usize,
@@ -169,6 +171,7 @@ impl AtomUpperBound {
         Self {
             source_classes,
             excluded: vec![false; source.atom_count()],
+            excluded_words: vec![0; source.atom_count().div_ceil(64)],
             source_counts,
             target_minima,
             total,
@@ -179,33 +182,6 @@ impl AtomUpperBound {
         self.total
     }
 
-    /// The same per-class bound restricted to the source atoms in `atoms`.
-    /// `counts` (all zero, `CLASS_COUNT` long) and `touched` are scratch
-    /// space and are returned zeroed / empty.
-    pub(super) fn total_for(
-        &self,
-        atoms: impl Iterator<Item = AtomIdx>,
-        counts: &mut Vec<u32>,
-        touched: &mut Vec<u8>,
-    ) -> usize {
-        counts.resize(CLASS_COUNT, 0);
-        let mut total = 0;
-        for atom in atoms {
-            if let Some(class) = self.source_classes[atom.0 as usize] {
-                let count = &mut counts[class as usize];
-                if *count == 0 {
-                    touched.push(class);
-                }
-                *count += 1;
-                total += usize::from(*count as usize <= self.target_minima[class as usize]);
-            }
-        }
-        for class in touched.drain(..) {
-            counts[class as usize] = 0;
-        }
-        total
-    }
-
     pub(super) fn is_excluded(&self, atom: AtomIdx) -> bool {
         self.excluded[atom.0 as usize]
     }
@@ -214,6 +190,7 @@ impl AtomUpperBound {
         let idx = atom.0 as usize;
         debug_assert_ne!(self.excluded[idx], excluded);
         self.excluded[idx] = excluded;
+        self.excluded_words[idx / 64] ^= 1 << (idx % 64);
         let Some(class) = self.source_classes[idx] else {
             return;
         };
@@ -223,6 +200,194 @@ impl AtomUpperBound {
             self.target_minima[class as usize],
             excluded,
         );
+    }
+}
+
+/// Per-class atom bound over the source atoms still reachable from a mapping.
+///
+/// The atom-objective search excludes only edges between the mapping and a
+/// frontier atom, so every edge between two unmapped atoms stays allowed.
+/// Reachability is therefore: allowed edges out of the mapping, then plain
+/// adjacency among atoms that are neither mapped nor excluded. Bitsets keep
+/// the walk to a few word operations per reached atom.
+pub(super) struct ReachBound {
+    words: usize,
+    /// `adjacency[atom * words..][..words]`: neighbour bitset of a source atom.
+    adjacency: Vec<u64>,
+    /// One bitset per atom class present in the source, and its target minimum.
+    class_masks: Vec<u64>,
+    class_minima: Vec<usize>,
+    reach: Vec<u64>,
+    frontier: Vec<u64>,
+    next: Vec<u64>,
+    /// How often each source atom is currently a kept-alive frontier atom
+    /// (its edges to the mapping of that time are excluded).
+    kept: Vec<u16>,
+    kept_mask: u64,
+}
+
+impl ReachBound {
+    pub(super) fn new(source: &Molecule, atoms: &AtomUpperBound) -> Self {
+        let n = source.atom_count();
+        let words = n.div_ceil(64).max(1);
+        let mut adjacency = vec![0u64; n * words];
+        for (_, bond) in source.bonds() {
+            let (a, b) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+            adjacency[a * words + b / 64] |= 1 << (b % 64);
+            adjacency[b * words + a / 64] |= 1 << (a % 64);
+        }
+        let mut classes: Vec<u8> = atoms.source_classes.iter().flatten().copied().collect();
+        classes.sort_unstable();
+        classes.dedup();
+        let mut class_masks = vec![0u64; classes.len() * words];
+        for (atom, class) in atoms.source_classes.iter().enumerate() {
+            if let Some(class) = class {
+                let k = classes.binary_search(class).expect("class collected above");
+                class_masks[k * words + atom / 64] |= 1 << (atom % 64);
+            }
+        }
+        let class_minima = classes
+            .iter()
+            .map(|&class| atoms.target_minima[class as usize])
+            .collect();
+        Self {
+            words,
+            adjacency,
+            class_masks,
+            class_minima,
+            reach: vec![0; words],
+            frontier: vec![0; words],
+            next: vec![0; words],
+            kept: vec![0; n],
+            kept_mask: 0,
+        }
+    }
+
+    /// Whether the source fits the single-word fast path.
+    pub(super) fn small(&self) -> bool {
+        self.words == 1
+    }
+
+    pub(super) fn keep(&mut self, atom: AtomIdx) {
+        let i = atom.0 as usize;
+        self.kept[i] += 1;
+        if i < 64 {
+            self.kept_mask |= 1 << i;
+        }
+    }
+
+    pub(super) fn unkeep(&mut self, atom: AtomIdx) {
+        let i = atom.0 as usize;
+        self.kept[i] -= 1;
+        if i < 64 && self.kept[i] == 0 {
+            self.kept_mask &= !(1 << i);
+        }
+    }
+
+    /// Single-word version of [`Self::total`]. `mapped` is the mapped source
+    /// atom bitset; `allowed_from_mapping(x)` reports whether a kept-alive
+    /// atom `x` still has an allowed edge to the mapping (every other
+    /// unmapped neighbour of the mapping does).
+    pub(super) fn total_small(
+        &self,
+        atoms: &AtomUpperBound,
+        mapped: u64,
+        mut allowed_from_mapping: impl FnMut(usize) -> bool,
+    ) -> usize {
+        let excluded = atoms.excluded_words[0];
+        let mut around = 0u64;
+        let mut bits = mapped;
+        while bits != 0 {
+            around |= self.adjacency[bits.trailing_zeros() as usize];
+            bits &= bits - 1;
+        }
+        let mut frontier = around & !mapped & !excluded;
+        let mut kept = frontier & self.kept_mask;
+        while kept != 0 {
+            let x = kept.trailing_zeros() as usize;
+            kept &= kept - 1;
+            if !allowed_from_mapping(x) {
+                frontier &= !(1 << x);
+            }
+        }
+        let mut reach = mapped | frontier;
+        while frontier != 0 {
+            let mut next = 0u64;
+            let mut bits = frontier;
+            while bits != 0 {
+                next |= self.adjacency[bits.trailing_zeros() as usize];
+                bits &= bits - 1;
+            }
+            frontier = next & !reach & !excluded;
+            reach |= frontier;
+        }
+        self.class_masks
+            .iter()
+            .zip(&self.class_minima)
+            .map(|(mask, &minimum)| ((mask & reach).count_ones() as usize).min(minimum))
+            .sum()
+    }
+
+    /// Bound on the final mapping size. `mapped` are the mapped source atoms,
+    /// `seeds` the unmapped, unexcluded atoms joined to them by allowed edges.
+    pub(super) fn total(
+        &mut self,
+        atoms: &AtomUpperBound,
+        mapped: impl Iterator<Item = AtomIdx>,
+        seeds: impl Iterator<Item = AtomIdx>,
+    ) -> usize {
+        let w = self.words;
+        self.reach.fill(0);
+        self.frontier.fill(0);
+        for atom in mapped {
+            let i = atom.0 as usize;
+            self.reach[i / 64] |= 1 << (i % 64);
+        }
+        for atom in seeds {
+            let i = atom.0 as usize;
+            self.frontier[i / 64] |= 1 << (i % 64);
+        }
+        for k in 0..w {
+            self.frontier[k] &= !self.reach[k];
+            self.reach[k] |= self.frontier[k];
+        }
+        loop {
+            self.next.fill(0);
+            for k in 0..w {
+                let mut bits = self.frontier[k];
+                while bits != 0 {
+                    let atom = k * 64 + bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    let row = &self.adjacency[atom * w..(atom + 1) * w];
+                    for (next, &adj) in self.next.iter_mut().zip(row) {
+                        *next |= adj;
+                    }
+                }
+            }
+            let mut any = false;
+            for k in 0..w {
+                let fresh = self.next[k] & !self.reach[k] & !atoms.excluded_words[k];
+                self.frontier[k] = fresh;
+                self.reach[k] |= fresh;
+                any |= fresh != 0;
+            }
+            if !any {
+                break;
+            }
+        }
+        self.class_minima
+            .iter()
+            .enumerate()
+            .map(|(c, &minimum)| {
+                let mask = &self.class_masks[c * w..(c + 1) * w];
+                let count: usize = mask
+                    .iter()
+                    .zip(&self.reach)
+                    .map(|(m, r)| (m & r).count_ones() as usize)
+                    .sum();
+                count.min(minimum)
+            })
+            .sum()
     }
 }
 
