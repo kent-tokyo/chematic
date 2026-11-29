@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.9] - 2026-11-29
+
+### Added
+
+- Python `chematic.AnnotatedMol` and WASM `AnnotatedMolHandle` expose the
+  metadata-preserving edit API; edits return a new object plus old-to-new
+  index maps and dropped S-groups.
+
 ### Security
 
 - SMILES writing no longer overflows the native stack on graphs the parser
@@ -42,6 +50,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   octahedron from `generate_coords_etkdg`; callers that fall back to UFF on
   `Err` keep the VSEPR shape. SF₄ and SiF₆²⁻/SiF₅⁻ stay typed, as in RDKit
   (#1375).
+- Exhaustive MCS (atom objective) could return a mapping smaller than the
+  true maximum, and the size could depend on input atom order: a frontier
+  atom was excluded for the rest of a branch after one failed attachment,
+  although under non-induced matching it can still join through a later
+  atom. Only the tried edges are now excluded (#1371). The Lean 4
+  specification and differential test for graph edits and MCS report no
+  mismatches on random graph pairs (#1372).
 
 ## [1.2.8] - 2026-11-29
 
@@ -57,9 +72,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   primitives `Molecule::retain_atoms`, `Molecule::append_molecule` and
   `Molecule::with_atom_replaced` return an `EditIndexMap`. See
   [metadata-preserving edits](docs/reference/metadata-preserving-edits.md).
-- Python `chematic.AnnotatedMol` and WASM `AnnotatedMolHandle` expose the
-  metadata-preserving edit API; edits return a new object plus old-to-new
-  index maps and dropped S-groups.
 - `useChirality=True` for molecule-query substructure search and edits:
   `chematic_smarts::substruct_matches_mol_chiral` / `MolStereo`,
   `chematic_chem::substruct_edit::{rdkit_mol_stereo,
