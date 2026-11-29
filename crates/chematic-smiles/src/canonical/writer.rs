@@ -441,7 +441,7 @@ impl<'a> CanonicalWriter<'a> {
                 self.out.push('.');
             }
             first = false;
-            self.write_chain(start, None, None);
+            self.write_chain(start);
         }
 
         (self.out, self.order)
@@ -517,26 +517,58 @@ impl<'a> CanonicalWriter<'a> {
         // for the serialization phase).
         for &start in starts {
             if !visited[start.0 as usize] {
-                self.dfs_mark(start, None, &mut visited, &mut in_stack);
+                self.dfs_mark(start, &mut visited, &mut in_stack);
             }
         }
     }
 
+    /// Iterative (explicit-stack) canonical DFS. Visit order is identical
+    /// to the former recursive pre-order: each frame's neighbours are sorted
+    /// once on entry and scanned lazily, so `visited` / `in_stack` /
+    /// `ring_bonds` are tested at the moment each neighbour is reached. No
+    /// native stack is consumed per DFS level, so any graph the parser
+    /// accepts can be canonicalized (GHSA-54g7-x72h-p42v).
     fn dfs_mark(
         &mut self,
-        atom: AtomIdx,
-        from_bond: Option<BondIdx>,
-        visited: &mut Vec<bool>,
-        in_stack: &mut Vec<bool>,
+        root: AtomIdx,
+        visited: &mut [bool],
+        in_stack: &mut [bool],
     ) {
-        visited[atom.0 as usize] = true;
-        in_stack[atom.0 as usize] = true;
+        struct Frame {
+            atom: AtomIdx,
+            from_bond: Option<BondIdx>,
+            neighbors: SmallVec<[(AtomIdx, BondIdx); 4]>,
+            next: usize,
+        }
+        let enter = |this: &Self,
+                     atom: AtomIdx,
+                     from_bond: Option<BondIdx>,
+                     visited: &mut [bool],
+                     in_stack: &mut [bool]|
+         -> Frame {
+            visited[atom.0 as usize] = true;
+            in_stack[atom.0 as usize] = true;
+            let mut neighbors: SmallVec<[(AtomIdx, BondIdx); 4]> =
+                this.mol.neighbors(atom).collect();
+            this.sort_neighbors_canonical(&mut neighbors);
+            Frame {
+                atom,
+                from_bond,
+                neighbors,
+                next: 0,
+            }
+        };
+        let mut stack = vec![enter(self, root, None, visited, in_stack)];
 
-        let mut neighbors: SmallVec<[(AtomIdx, BondIdx); 4]> = self.mol.neighbors(atom).collect();
-        self.sort_neighbors_canonical(&mut neighbors);
-
-        for (neighbor, bidx) in neighbors {
-            if Some(bidx) == from_bond {
+        while let Some(frame) = stack.last_mut() {
+            let Some(&(neighbor, bidx)) = frame.neighbors.get(frame.next) else {
+                in_stack[frame.atom.0 as usize] = false;
+                stack.pop();
+                continue;
+            };
+            frame.next += 1;
+            let atom = frame.atom;
+            if Some(bidx) == frame.from_bond {
                 continue;
             }
             if self.ring_bonds[bidx.0 as usize] {
@@ -547,7 +579,8 @@ impl<'a> CanonicalWriter<'a> {
                 if !self.canonical_tree_parent.is_empty() {
                     self.canonical_tree_parent[neighbor.0 as usize] = Some((atom, bidx));
                 }
-                self.dfs_mark(neighbor, Some(bidx), visited, in_stack);
+                let child = enter(self, neighbor, Some(bidx), visited, in_stack);
+                stack.push(child);
             } else if in_stack[neighbor.0 as usize] {
                 self.ring_bonds[bidx.0 as usize] = true;
                 let rn = self.next_ring;
@@ -564,21 +597,83 @@ impl<'a> CanonicalWriter<'a> {
                 self.atom_ring_nums[atom.0 as usize].push((rn, false, neighbor, bidx)); // close side; partner = open atom
             }
         }
-
-        in_stack[atom.0 as usize] = false;
     }
 
+    /// Serialize the fragment rooted at `root` in canonical DFS pre-order.
+    ///
+    /// Iterative (explicit stack) so serialization depth is not bounded by
+    /// the native stack (GHSA-54g7-x72h-p42v). Output is byte-identical to
+    /// the former recursive `write_chain` / `write_tree_children` pair:
+    /// children are collected and sorted when their parent is written, and
+    /// each child's bond token is resolved (`normalize_ez` may update
+    /// state) only after the preceding sibling's whole subtree is written.
+    fn write_chain(&mut self, root: AtomIdx) {
+        struct Frame {
+            atom: AtomIdx,
+            children: SmallVec<[(AtomIdx, BondIdx); 4]>,
+            next: usize,
+            /// A non-last child's subtree just finished: close its branch.
+            close_branch: bool,
+        }
+        let children = self.visit_atom(root, None, None);
+        let mut stack = vec![Frame {
+            atom: root,
+            children,
+            next: 0,
+            close_branch: false,
+        }];
+        while let Some(frame) = stack.last_mut() {
+            if frame.close_branch {
+                self.out.push(')');
+                frame.close_branch = false;
+            }
+            let Some(&(child, bidx)) = frame.children.get(frame.next) else {
+                stack.pop();
+                continue;
+            };
+            let atom = frame.atom;
+            frame.next += 1;
+            let is_last = frame.next == frame.children.len();
+            if !is_last {
+                frame.close_branch = true;
+            }
+
+            let normalized = self.normalize_ez(bidx, atom);
+            let bond_order =
+                Self::reorient_for_write(self.raw_direction_anchor(bidx), atom, normalized);
+            let bond_order = self.suppress_lone_marker(bidx, bond_order);
+            let written_bond = if self.bond_is_implicit(atom, child, bond_order) {
+                None
+            } else {
+                Some(bond_token_from(self.mol, bidx, bond_order, atom))
+            };
+            if !is_last {
+                self.out.push('(');
+            }
+            let grandchildren = self.visit_atom(child, Some(atom), written_bond);
+            stack.push(Frame {
+                atom: child,
+                children: grandchildren,
+                next: 0,
+                close_branch: false,
+            });
+        }
+    }
+
+    /// Write one atom (incoming bond, symbol, ring closures) and return its
+    /// tree-edge children in canonical emission order.
+    ///
     /// `incoming_bond` is the already-oriented token for the edge leading to
     /// `atom` (`None` for the root or an implicit bond), not a `BondOrder`:
     /// a dative arrow's direction depends on which endpoint is written
     /// first, and `BondOrder::smiles_char` would truncate `"->"` to `'-'`
     /// anyway (issue #194). See `crate::writer::bond_token_from`.
-    fn write_chain(
+    fn visit_atom(
         &mut self,
         atom: AtomIdx,
         from_atom: Option<AtomIdx>,
         incoming_bond: Option<&'static str>,
-    ) {
+    ) -> SmallVec<[(AtomIdx, BondIdx); 4]> {
         self.written[atom.0 as usize] = true;
 
         if let Some(token) = incoming_bond {
@@ -591,7 +686,7 @@ impl<'a> CanonicalWriter<'a> {
         self.emit_atom(atom, corrected_chirality);
 
         self.write_ring_closures(atom);
-        self.write_tree_children(atom, from_atom);
+        self.tree_children(atom, from_atom)
     }
 
     fn write_ring_closures(&mut self, atom: AtomIdx) {
@@ -640,7 +735,11 @@ impl<'a> CanonicalWriter<'a> {
         }
     }
 
-    fn write_tree_children(&mut self, atom: AtomIdx, from_atom: Option<AtomIdx>) {
+    fn tree_children(
+        &self,
+        atom: AtomIdx,
+        from_atom: Option<AtomIdx>,
+    ) -> SmallVec<[(AtomIdx, BondIdx); 4]> {
         let mut children: SmallVec<[(AtomIdx, BondIdx); 4]> = self
             .mol
             .neighbors(atom)
@@ -652,25 +751,7 @@ impl<'a> CanonicalWriter<'a> {
             .collect();
 
         children.sort_by(|&(a, ..), &(b, ..)| self.canonical_cmp(a, b));
-        let count = children.len();
-        for (i, (child, bidx)) in children.into_iter().enumerate() {
-            let normalized = self.normalize_ez(bidx, atom);
-            let bond_order =
-                Self::reorient_for_write(self.raw_direction_anchor(bidx), atom, normalized);
-            let bond_order = self.suppress_lone_marker(bidx, bond_order);
-            let written_bond = if self.bond_is_implicit(atom, child, bond_order) {
-                None
-            } else {
-                Some(bond_token_from(self.mol, bidx, bond_order, atom))
-            };
-            if i + 1 < count {
-                self.out.push('(');
-                self.write_chain(child, Some(atom), written_bond);
-                self.out.push(')');
-            } else {
-                self.write_chain(child, Some(atom), written_bond);
-            }
-        }
+        children
     }
 
     /// Sort a neighbor list in canonical order (for consistent DFS traversal).

@@ -309,86 +309,123 @@ pub(crate) fn winning_individualized_ranks_with_limits(
     }
 }
 
+/// Depth-first individualize-refine search over `root`'s subtree.
+///
+/// Iterative (explicit stack): the search depth can reach the atom count
+/// -- e.g. `C.C.C...` individualizes one fragment per level -- so the
+/// former recursive formulation overflowed the native stack on large
+/// inputs that the parser accepts (GHSA-54g7-x72h-p42v). Node order,
+/// budget accounting and incumbent updates are those of the recursive
+/// pre-order: a node's children are its orbit representatives in order,
+/// each individualized and refined only when reached. A frame is popped as
+/// soon as its last child is issued (the recursive tail call), so a chain
+/// of single-representative levels holds one rank vector, not one per
+/// level.
 fn search_canonical(
     mol: &Molecule,
     graph: &CanonicalColoredGraph,
-    node: SearchNode,
+    root: SearchNode,
     limits: &CanonicalizationLimits,
     budget: &mut SearchBudget,
     incumbent: &mut Option<Incumbent>,
 ) -> Result<(), CanonicalizationError> {
-    let SearchNode {
-        ranks,
-        target_cell,
-        depth,
-    } = node;
-    budget.nodes_visited += 1;
-    stats::record_node(depth);
-    if let Some(max) = limits.max_search_nodes
-        && budget.nodes_visited > max
-    {
-        stats::record_budget_exhaustion();
-        return Err(CanonicalizationError::SearchBudgetExceeded {
-            nodes_visited: budget.nodes_visited,
-            automorphism_tests: budget.automorphism_tests,
+    struct Frame {
+        ranks: Vec<u64>,
+        representatives: Vec<usize>,
+        next: usize,
+        depth: usize,
+    }
+    let mut stack: Vec<Frame> = Vec::new();
+    let mut pending = Some(root);
+
+    loop {
+        if let Some(node) = pending.take() {
+            let SearchNode {
+                ranks,
+                target_cell,
+                depth,
+            } = node;
+            budget.nodes_visited += 1;
+            stats::record_node(depth);
+            if let Some(max) = limits.max_search_nodes
+                && budget.nodes_visited > max
+            {
+                stats::record_budget_exhaustion();
+                return Err(CanonicalizationError::SearchBudgetExceeded {
+                    nodes_visited: budget.nodes_visited,
+                    automorphism_tests: budget.automorphism_tests,
+                });
+            }
+
+            // Same heuristic as the legacy enumeration (section 10: unchanged in
+            // this PR): the lowest-ranked non-singleton cell.
+            let Some(members) = target_cell.or_else(|| first_non_singleton_cell(&ranks)) else {
+                let s = CanonicalWriter::new(mol, &ranks).write_all();
+                stats::record_leaf();
+                let is_better = incumbent.as_ref().is_none_or(|c| s < c.string);
+                if is_better {
+                    *incumbent = Some(Incumbent { ranks, string: s });
+                }
+                continue;
+            };
+
+            // Exact partition (full writer-visible chemical color, intersected with
+            // the current individualization state carried by `ranks`), refined to a
+            // fixpoint. Used only to decide which members of `members` are provably
+            // in the same automorphism orbit -- NEVER used to alter `ranks` itself
+            // (see module docs).
+            let representatives = if members[1..].iter().all(|&other| {
+                local_twins_without_partition(
+                    graph,
+                    AtomIdx(members[0] as u32),
+                    AtomIdx(other as u32),
+                )
+            }) {
+                // Every member is related to the first by an independently proven
+                // fixed-point swap automorphism.  The entire target cell is
+                // therefore one orbit, without needing exact partition refinement
+                // or the general automorphism backtracker.
+                vec![members[0]]
+            } else {
+                let partition = exact_refine(graph, initial_partition(graph, &ranks));
+                exact_orbit_representatives(
+                    graph,
+                    &partition,
+                    &members,
+                    |atom| branch_signature(mol, &ranks, atom),
+                    limits,
+                    budget,
+                )?
+            };
+            stats::record_target_cell(members.len(), representatives.len());
+            stack.push(Frame {
+                ranks,
+                representatives,
+                next: 0,
+                depth,
+            });
+        }
+
+        let Some(frame) = stack.last_mut() else {
+            return Ok(());
+        };
+        let Some(&rep) = frame.representatives.get(frame.next) else {
+            stack.pop();
+            continue;
+        };
+        frame.next += 1;
+        let individualized = individualize(&frame.ranks, rep);
+        let re_refined = refine_ranks(mol, individualized);
+        let depth = frame.depth + 1;
+        if frame.next == frame.representatives.len() {
+            stack.pop();
+        }
+        pending = Some(SearchNode {
+            ranks: re_refined,
+            target_cell: None,
+            depth,
         });
     }
-
-    // Same heuristic as the legacy enumeration (section 10: unchanged in
-    // this PR): the lowest-ranked non-singleton cell.
-    let Some(members) = target_cell.or_else(|| first_non_singleton_cell(&ranks)) else {
-        let s = CanonicalWriter::new(mol, &ranks).write_all();
-        stats::record_leaf();
-        let is_better = incumbent.as_ref().is_none_or(|c| s < c.string);
-        if is_better {
-            *incumbent = Some(Incumbent { ranks, string: s });
-        }
-        return Ok(());
-    };
-
-    // Exact partition (full writer-visible chemical color, intersected with
-    // the current individualization state carried by `ranks`), refined to a
-    // fixpoint. Used only to decide which members of `members` are provably
-    // in the same automorphism orbit -- NEVER used to alter `ranks` itself
-    // (see module docs).
-    let representatives = if members[1..].iter().all(|&other| {
-        local_twins_without_partition(graph, AtomIdx(members[0] as u32), AtomIdx(other as u32))
-    }) {
-        // Every member is related to the first by an independently proven
-        // fixed-point swap automorphism.  The entire target cell is
-        // therefore one orbit, without needing exact partition refinement
-        // or the general automorphism backtracker.
-        vec![members[0]]
-    } else {
-        let partition = exact_refine(graph, initial_partition(graph, &ranks));
-        exact_orbit_representatives(
-            graph,
-            &partition,
-            &members,
-            |atom| branch_signature(mol, &ranks, atom),
-            limits,
-            budget,
-        )?
-    };
-    stats::record_target_cell(members.len(), representatives.len());
-
-    for rep in representatives {
-        let individualized = individualize(&ranks, rep);
-        let re_refined = refine_ranks(mol, individualized);
-        search_canonical(
-            mol,
-            graph,
-            SearchNode {
-                ranks: re_refined,
-                target_cell: None,
-                depth: depth + 1,
-            },
-            limits,
-            budget,
-            incumbent,
-        )?;
-    }
-    Ok(())
 }
 
 /// Partition `members` (raw atom indices, ascending) into automorphism
