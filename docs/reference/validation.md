@@ -25,9 +25,9 @@ The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/45008
 completed successfully on its second attempt after PyPI index propagation.
 It verified the hashes of 25 wheels and one source distribution, three runtime
 lanes and chemistry comparisons on Linux, Windows and both macOS architectures.
-The GitHub Release, npm and 20 crates were also published. The checked-in
+The GitHub Release, npm and 20 crates were also published. The
 [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.3.json)
-still records the pre-publication state.
+was re-checked against the registries on 2026-11-29 (see below).
 
 ## v1.2.4 published release
 
@@ -36,9 +36,9 @@ The tag points to `c66a7294aeb82f20c30a9365884e8e16a40bb01a`. The
 passed on its second attempt after PyPI index propagation. It verified build
 hashes for 25 wheels and one source distribution, runtime checks, and chemistry
 comparisons on Linux, Windows and both macOS architectures. The GitHub Release,
-npm package and 20 crates were published. The checked-in
+npm package and 20 crates were published. The
 [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.4.json)
-retains its pre-publication state and is not evidence of those later checks.
+was re-checked against the registries on 2026-11-29 (see below).
 
 The [checked ensemble guide](checked-conformer-ensembles.md) describes the
 opt-in Python methods. The [holdout protocol](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-platinum-holdout-protocol.md)
@@ -52,32 +52,46 @@ The tag points to `b8c3c56fc83a580e7b18b4d4391c3f6b719ae46b`. The
 [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/45724794309)
 passed on its second attempt. It ran CI, coverage, package smoke tests,
 published-wheel chemistry gates and the npm and crates.io publication jobs.
-The checked-in
+The
 [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.5.json)
-retains its pre-publication state and is not evidence of those later checks.
+was re-checked against the registries on 2026-11-29 (see below).
 
 The release includes reaction SVG placement and 3D geometry fixes. Their
 regression tests cover selected examples; broader 3D quality measurements
 remain to be done.
 
-## v1.2.7 release candidate
+## v1.2.6 published release
 
-The source keeps CDXML and CTfile generic query atoms (A, Q, X, M and their
-H variants) as labelled wildcards with query meaning, adds molecule-query
-substructure matching and RDKit-style substructure edits, depiction label
-colors and full-viewport SVG backgrounds, and fixes MMFF94 bond-charge
-increment lookups. Their regression tests cover selected examples. Release
-artifact qualification and the published-wheel chemistry gates remain to be
-run on the tagged source.
+The tag points to `fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd`. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46156664987)
+passed on its second attempt after PyPI index propagation, including the
+published-wheel runtime and chemistry jobs. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.6.json)
+lists the verified channels.
 
-## v1.2.6 release candidate
+## v1.2.7 published release
 
-The source adds Python 3D stereo and square-planar diagnostics, timed and
-checked conformer generation, CDXML abbreviation and query-bond support,
-IUPAC naming refusals and corrections, and SMILES, MOL and CDXML reader fixes.
-Their regression tests cover selected examples. Release artifact
-qualification and the published-wheel chemistry gates remain to be run on
-the tagged source.
+The tag points to `ce0bdcd10ac4bc7baf538e21833e029259312ec6`. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46221015864)
+passed on its second attempt, including the published-wheel runtime and
+chemistry jobs. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.7.json)
+lists the verified channels.
+
+## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
+
+The channel records for these releases had kept their pre-publication
+state. On 2026-11-29 they were replaced with registry observations made by
+[`verify_published_channels.py`](https://github.com/kent-tokyo/chematic/blob/main/scripts/release/verify_published_channels.py),
+with one `release-artifacts-v<version>-verification-2026-11-29.json` report
+per release. For each release, all 20 crates match the crates.io index
+checksum and name the tag commit in `.cargo_vcs_info.json`. The npm
+`gitHead` and integrity match. The 25 wheels and the sdist match their PyPI
+digests. The release metadata asset names the tag commit, and docs.rs serves
+the version-pinned page. The site record cites the Pages run that deployed
+each tag commit. Only v1.2.7 was the live site version at check time. PyPI
+digests are compared with PyPI's own records, not with the original build
+artifacts as was done for v1.2.2.
 
 ## Retained package and source evidence
 
