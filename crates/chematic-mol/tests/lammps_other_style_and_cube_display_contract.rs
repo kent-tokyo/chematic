@@ -27,5 +27,5 @@ fn cube_dimension_and_grid_errors_have_messages() {
         points: 10,
         limit: 1,
     };
-    assert_eq!(CubeError::Grid(grid.clone()).to_string(), grid.to_string());
+    assert_eq!(CubeError::Grid(grid).to_string(), grid.to_string());
 }
