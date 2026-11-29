@@ -80,3 +80,25 @@ fn param_table_is_sorted_and_has_common_types() {
         assert!(params_for(l).is_some(), "{l}");
     }
 }
+
+#[test]
+fn restrained_uff_matches_rdkit_constraint_contribs() {
+    use crate::rdkit_mmff::tests::{COORDS, add_reference_restraints, paracetamol};
+    // RDKit 2026.09.2: UFFGetMoleculeForceField + UFFAdd*Constraint +
+    // AddFixedPoint(2) on COORDS; CalcEnergy, then Minimize(maxIts=2000).
+    const RDKIT_RESTRAINED: f64 = 699.941368293819;
+    const RDKIT_MINIMIZED: f64 = 38.74632570870711;
+    let mut field = RdkitUffField::new(&paracetamol(), &COORDS, 10.0, true);
+    let reference = COORDS.as_flattened().to_vec();
+    add_reference_restraints(field.restraints_mut(), &reference);
+    assert_eq!(field.restraints().counts().fixed_points, 1);
+    assert!((field.energy(&reference) - RDKIT_RESTRAINED).abs() < 1e-8);
+    let mut pos = reference.clone();
+    let (status, energy) = field.optimize(&mut pos, 2000);
+    assert_eq!(status, 0);
+    assert!((energy - RDKIT_MINIMIZED).abs() < 1e-5, "{energy}");
+    assert_eq!(&pos[6..9], &reference[6..9]);
+    let mut again = reference.clone();
+    assert_eq!(field.minimize(&mut again, 2000, 1e-4), 0);
+    assert_eq!(again, pos);
+}

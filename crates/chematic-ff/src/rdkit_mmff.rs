@@ -19,6 +19,7 @@
 // negations, so rewriting them would not change any result.
 #![allow(clippy::neg_multiply, clippy::type_complexity)]
 
+use crate::rdkit_restraints::ForceFieldRestraints;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
@@ -202,6 +203,8 @@ pub struct RdkitMmffField {
     /// vdW, electrostatic), as `MMFFMolProperties::SetMMFF*Term`.
     terms: [bool; 7],
     dielectric_constant: f64,
+    /// Caller-added restraints and fixed points (RDKit constraint contribs).
+    restraints: ForceFieldRestraints,
 }
 
 /// MMFF parameter set (RDKit `mmffVariant`).
@@ -527,12 +530,25 @@ impl RdkitMmffField {
             ),
             terms,
             dielectric_constant: 1.0,
+            restraints: ForceFieldRestraints::new(n),
         })
     }
 
     /// Number of atoms.
     pub fn num_atoms(&self) -> usize {
         self.n
+    }
+
+    /// Restraints and fixed points added to this field.
+    pub fn restraints(&self) -> &ForceFieldRestraints {
+        &self.restraints
+    }
+
+    /// Add or clear restraints and fixed points (RDKit `fixedPoints()` and
+    /// `MMFFAdd*Constraint`). They apply to every later energy, gradient and
+    /// minimization call.
+    pub fn restraints_mut(&mut self) -> &mut ForceFieldRestraints {
+        &mut self.restraints
     }
 
     /// `ForceField::calcEnergy(pos)` on a flat `3 * n` position array.
@@ -570,6 +586,9 @@ impl RdkitMmffField {
         }
         if (self.terms[5] || self.terms[6]) && !self.nonbonded.is_empty() {
             res += self.nonbonded_energy(&mut pair_distance);
+        }
+        if self.restraints.has_contributions() {
+            res += self.restraints.energy(pos);
         }
         res
     }
@@ -619,6 +638,10 @@ impl RdkitMmffField {
         }
         if self.terms[5] || self.terms[6] {
             self.nonbonded_grad(pos, grad, &mut pair_distance);
+        }
+        if !self.restraints.is_empty() {
+            self.restraints.add_gradient(pos, grad, &mut pair_distance);
+            self.restraints.zero_fixed_points(grad);
         }
     }
 
@@ -1157,7 +1180,8 @@ impl RdkitMmffField {
             || (self.terms[2] && !self.stretch_bends.is_empty())
             || (self.terms[3] && !self.oops.is_empty())
             || (self.terms[4] && !self.torsions.is_empty())
-            || any_nb)
+            || any_nb
+            || self.restraints.has_contributions())
     }
 
     /// RDKit `MMFFOptimizeMolecule(mol, maxIters)` (forceTol 1e-4) on the

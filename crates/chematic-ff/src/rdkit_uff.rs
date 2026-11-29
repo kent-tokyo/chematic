@@ -17,6 +17,7 @@
 // negations, so rewriting them would not change any result.
 #![allow(clippy::neg_multiply, clippy::type_complexity)]
 
+use crate::rdkit_restraints::ForceFieldRestraints;
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule};
 
 use crate::rdkit_mmff::{
@@ -765,6 +766,8 @@ pub struct RdkitUffField {
     vdw: Vec<(usize, usize, f64, f64, f64)>,
     torsions: Vec<TorsionTerm>,
     inversions: Vec<InversionTerm>,
+    /// Caller-added restraints and fixed points (RDKit constraint contribs).
+    restraints: ForceFieldRestraints,
 }
 
 /// Outcome of cooperatively cancellable UFF minimization.
@@ -1026,6 +1029,7 @@ impl RdkitUffField {
             vdw: Vec::new(),
             torsions: Vec::new(),
             inversions: Vec::new(),
+            restraints: ForceFieldRestraints::new(n),
         };
         add_uff_bonds(&mut field, input, mol, &order, &params);
 
@@ -1170,6 +1174,18 @@ impl RdkitUffField {
         self.n
     }
 
+    /// Restraints and fixed points added to this field.
+    pub fn restraints(&self) -> &ForceFieldRestraints {
+        &self.restraints
+    }
+
+    /// Add or clear restraints and fixed points (RDKit `fixedPoints()` and
+    /// `UFFAdd*Constraint`). They apply to every later energy, gradient and
+    /// minimization call.
+    pub fn restraints_mut(&mut self) -> &mut ForceFieldRestraints {
+        &mut self.restraints
+    }
+
     /// `ForceField::calcEnergy(pos)` on flat coordinates.
     pub fn energy(&self, pos: &[f64]) -> f64 {
         self.energy_with_distances(pos, pos)
@@ -1202,6 +1218,9 @@ impl RdkitUffField {
         }
         for inv in &self.inversions {
             res += inv.energy(pos);
+        }
+        if self.restraints.has_contributions() {
+            res += self.restraints.energy(pos);
         }
         res
     }
@@ -1252,6 +1271,11 @@ impl RdkitUffField {
         for inv in &self.inversions {
             inv.grad(pos, grad);
         }
+        if !self.restraints.is_empty() {
+            self.restraints
+                .add_gradient(pos, grad, &mut |i, j| distance(pos, i, j));
+            self.restraints.zero_fixed_points(grad);
+        }
     }
 
     fn is_empty(&self) -> bool {
@@ -1260,6 +1284,7 @@ impl RdkitUffField {
             && self.vdw.is_empty()
             && self.torsions.is_empty()
             && self.inversions.is_empty()
+            && !self.restraints.has_contributions()
     }
 
     /// `ForceField::minimize(maxIts, forceTol)` on flat coordinates (updated

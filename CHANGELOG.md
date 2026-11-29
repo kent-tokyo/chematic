@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Force-field restraints and fixed points, as in RDKit's `ForceField`:
+  `MolecularForceField.add_fixed_point`, `add_distance_constraint`,
+  `add_angle_constraint`, `add_torsion_constraint` and
+  `add_position_constraint` (RDKit argument order, including `relative`),
+  plus `restraint_counts`, `fixed_points` and `clear_restraints`, for
+  MMFF94, MMFF94s and UFF. Rust: `RdkitMmffField::restraints_mut` /
+  `RdkitUffField::restraints_mut` and `chematic_ff::rdkit_restraints`.
+  Energies, gradients and minimized coordinates match RDKit 2026.09.2; see
+  [force-field restraints](docs/reference/force-field-restraints.md).
+
 - `TautomerQuery` takes `use_chirality` (Rust
   `substruct_matches_with_chirality` / `is_substruct_of_with_chirality`,
   Python `use_chirality=`): stereo on atoms and bonds that are the same in

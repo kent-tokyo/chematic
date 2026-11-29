@@ -160,3 +160,57 @@ fn distance_cache_matches_public_energy_and_gradient() {
     ff.cached_energy(pos, &cache);
     assert_eq!(cache.borrow().generation, generation);
 }
+
+/// The restraint set used by the RDKit reference values below and by
+/// `crates/chematic-py/tests/test_force_field_restraints.py`.
+pub(crate) fn add_reference_restraints(
+    restraints: &mut crate::rdkit_restraints::ForceFieldRestraints,
+    reference: &[f64],
+) {
+    restraints
+        .add_distance(reference, 0, 7, false, 6.0, 6.5, 50.0)
+        .unwrap();
+    restraints
+        .add_distance(reference, 1, 4, true, -0.4, -0.2, 30.0)
+        .unwrap();
+    restraints
+        .add_angle(reference, 0, 1, 3, false, 100.0, 105.0, 2.0)
+        .unwrap();
+    restraints
+        .add_angle(reference, 3, 4, 5, true, 5.0, 8.0, 1.0)
+        .unwrap();
+    restraints
+        .add_torsion(reference, [0, 1, 3, 4], false, 170.0, 190.0, 0.5)
+        .unwrap();
+    restraints
+        .add_torsion(reference, [1, 3, 4, 5], true, 40.0, 45.0, 0.2)
+        .unwrap();
+    restraints.add_position(reference, 8, 0.1, 20.0).unwrap();
+    restraints.add_fixed_point(2).unwrap();
+}
+
+#[test]
+fn restrained_mmff_matches_rdkit_constraint_contribs() {
+    // RDKit 2026.09.2: MMFFGetMoleculeForceField + MMFFAdd*Constraint +
+    // AddFixedPoint(2) on COORDS; CalcEnergy, then Minimize(maxIts=2000).
+    const RDKIT_RESTRAINED: f64 = 682.1114563798113;
+    const RDKIT_MINIMIZED: f64 = -2.4076330613860546;
+    let mut field = RdkitMmffField::new(&paracetamol(), &COORDS, 100.0, true).unwrap();
+    let reference = COORDS.as_flattened().to_vec();
+    add_reference_restraints(field.restraints_mut(), &reference);
+    assert_eq!(field.restraints().counts().torsion, 2);
+    assert!((field.energy(&reference) - RDKIT_RESTRAINED).abs() < 1e-8);
+    let mut grad = vec![0.0; reference.len()];
+    field.gradient(&reference, &mut grad);
+    assert_eq!(&grad[6..9], &[0.0; 3]);
+    let mut pos = reference.clone();
+    let (status, energy) = field.optimize(&mut pos, 2000);
+    assert_eq!(status, 0);
+    assert!((energy - RDKIT_MINIMIZED).abs() < 1e-5, "{energy}");
+    assert_eq!(&pos[6..9], &reference[6..9]);
+    let mut again = reference.clone();
+    assert_eq!(field.minimize(&mut again, 2000, 1e-4), 0);
+    assert_eq!(again, pos);
+    field.restraints_mut().clear();
+    assert!(field.restraints().is_empty());
+}

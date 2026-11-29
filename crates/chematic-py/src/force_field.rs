@@ -51,6 +51,20 @@ impl PreparedField {
         gradient
     }
 
+    fn restraints(&self) -> &chematic_ff::rdkit_restraints::ForceFieldRestraints {
+        match self {
+            Self::Mmff { field, .. } => field.restraints(),
+            Self::Uff(field) => field.restraints(),
+        }
+    }
+
+    fn restraints_mut(&mut self) -> &mut chematic_ff::rdkit_restraints::ForceFieldRestraints {
+        match self {
+            Self::Mmff { field, .. } => field.restraints_mut(),
+            Self::Uff(field) => field.restraints_mut(),
+        }
+    }
+
     fn optimize(&self, positions: &mut [f64], max_iters: u32) -> (i32, f64) {
         match self {
             Self::Mmff { field, .. } => field.optimize(positions, max_iters),
@@ -85,6 +99,14 @@ fn collect_partial_charges(value: &Bound<'_, PyAny>, count: usize) -> PyResult<V
         )));
     }
     Ok(charges)
+}
+
+fn restraint_error(error: chematic_ff::rdkit_restraints::RestraintError) -> PyErr {
+    use chematic_ff::rdkit_restraints::RestraintError;
+    match error {
+        RestraintError::AtomIndexOutOfRange { .. } => PyIndexError::new_err(error.to_string()),
+        _ => PyValueError::new_err(error.to_string()),
+    }
 }
 
 fn nested_positions(flat: &[f64]) -> Vec<[f64; 3]> {
@@ -214,7 +236,155 @@ impl PyMolecularForceField {
         Ok(slf)
     }
 
-    /// Energy at the current coordinates in kcal/mol.
+    /// Keep an atom in place during minimization (RDKit ``AddFixedPoint``).
+    ///
+    /// Its gradient is zeroed after every contribution, so the BFGS
+    /// minimizer never moves it. Adding the same atom twice has no effect.
+    fn add_fixed_point(&mut self, atom_index: usize) -> PyResult<()> {
+        self.field
+            .restraints_mut()
+            .add_fixed_point(atom_index)
+            .map_err(restraint_error)
+    }
+
+    /// Flat-bottom distance restraint (RDKit ``MMFFAddDistanceConstraint`` /
+    /// ``UFFAddDistanceConstraint``, same argument order).
+    ///
+    /// Adds ``0.5 * force_constant * (d - bound)**2`` kcal/mol when the
+    /// distance ``d`` (Å) leaves ``[min_len, max_len]``. With ``relative``
+    /// the bounds are offsets from the current distance, clamped at zero.
+    #[pyo3(signature = (idx1, idx2, relative, min_len, max_len, force_constant))]
+    fn add_distance_constraint(
+        &mut self,
+        idx1: usize,
+        idx2: usize,
+        relative: bool,
+        min_len: f64,
+        max_len: f64,
+        force_constant: f64,
+    ) -> PyResult<()> {
+        let positions = self.positions.clone();
+        self.field
+            .restraints_mut()
+            .add_distance(
+                &positions,
+                idx1,
+                idx2,
+                relative,
+                min_len,
+                max_len,
+                force_constant,
+            )
+            .map_err(restraint_error)
+    }
+
+    /// Flat-bottom angle restraint on ``idx1-idx2-idx3`` (vertex ``idx2``),
+    /// RDKit ``MMFFAddAngleConstraint`` argument order.
+    ///
+    /// Adds ``force_constant * (theta - bound)**2`` kcal/mol with ``theta``
+    /// in degrees. Bounds, after any relative offset, must lie in 0..180.
+    #[pyo3(signature = (idx1, idx2, idx3, relative, min_angle_deg, max_angle_deg, force_constant))]
+    #[allow(clippy::too_many_arguments)]
+    fn add_angle_constraint(
+        &mut self,
+        idx1: usize,
+        idx2: usize,
+        idx3: usize,
+        relative: bool,
+        min_angle_deg: f64,
+        max_angle_deg: f64,
+        force_constant: f64,
+    ) -> PyResult<()> {
+        let positions = self.positions.clone();
+        self.field
+            .restraints_mut()
+            .add_angle(
+                &positions,
+                idx1,
+                idx2,
+                idx3,
+                relative,
+                min_angle_deg,
+                max_angle_deg,
+                force_constant,
+            )
+            .map_err(restraint_error)
+    }
+
+    /// Flat-bottom dihedral restraint, RDKit ``MMFFAddTorsionConstraint``
+    /// argument order.
+    ///
+    /// Adds ``force_constant * (phi - bound)**2`` kcal/mol with ``phi`` in
+    /// degrees. Bounds are normalized to -180..180 after any relative offset,
+    /// so an interval such as ``170..190`` wraps through 180.
+    #[pyo3(signature = (idx1, idx2, idx3, idx4, relative, min_dihedral_deg, max_dihedral_deg, force_constant))]
+    #[allow(clippy::too_many_arguments)]
+    fn add_torsion_constraint(
+        &mut self,
+        idx1: usize,
+        idx2: usize,
+        idx3: usize,
+        idx4: usize,
+        relative: bool,
+        min_dihedral_deg: f64,
+        max_dihedral_deg: f64,
+        force_constant: f64,
+    ) -> PyResult<()> {
+        let positions = self.positions.clone();
+        self.field
+            .restraints_mut()
+            .add_torsion(
+                &positions,
+                [idx1, idx2, idx3, idx4],
+                relative,
+                min_dihedral_deg,
+                max_dihedral_deg,
+                force_constant,
+            )
+            .map_err(restraint_error)
+    }
+
+    /// Restrain an atom to within ``max_displ`` Å of its current position
+    /// (RDKit ``MMFFAddPositionConstraint``): ``0.5 * k * excess**2``.
+    #[pyo3(signature = (idx, max_displ, force_constant))]
+    fn add_position_constraint(
+        &mut self,
+        idx: usize,
+        max_displ: f64,
+        force_constant: f64,
+    ) -> PyResult<()> {
+        let positions = self.positions.clone();
+        self.field
+            .restraints_mut()
+            .add_position(&positions, idx, max_displ, force_constant)
+            .map_err(restraint_error)
+    }
+
+    /// Fixed atom indices, in the order they were added.
+    #[getter]
+    fn fixed_points(&self) -> Vec<usize> {
+        self.field.restraints().fixed_points().to_vec()
+    }
+
+    /// Number of restraints by kind: ``fixed_points``, ``distance``,
+    /// ``angle``, ``torsion`` and ``position``.
+    fn restraint_counts(&self, py: Python<'_>) -> PyResult<Py<PyDict>> {
+        let counts = self.field.restraints().counts();
+        let result = PyDict::new(py);
+        result.set_item("fixed_points", counts.fixed_points)?;
+        result.set_item("distance", counts.distance)?;
+        result.set_item("angle", counts.angle)?;
+        result.set_item("torsion", counts.torsion)?;
+        result.set_item("position", counts.position)?;
+        Ok(result.unbind())
+    }
+
+    /// Remove every restraint and fixed point.
+    fn clear_restraints(&mut self) {
+        self.field.restraints_mut().clear();
+    }
+
+    /// Energy at the current coordinates in kcal/mol, including restraints.
     fn energy(&self) -> f64 {
         self.field.energy(&self.positions)
     }

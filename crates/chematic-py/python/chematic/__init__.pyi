@@ -232,6 +232,62 @@ class MolecularForceField:
         self, atom_index: int, position: list[float]
     ) -> MolecularForceField: ...
 
+    def add_fixed_point(self, atom_index: int) -> None:
+        """Keep an atom in place during minimization (RDKit ``AddFixedPoint``)."""
+        ...
+
+    def add_distance_constraint(
+        self,
+        idx1: int,
+        idx2: int,
+        relative: bool,
+        min_len: float,
+        max_len: float,
+        force_constant: float,
+    ) -> None:
+        """Flat-bottom distance restraint, RDKit ``MMFFAddDistanceConstraint`` order."""
+        ...
+
+    def add_angle_constraint(
+        self,
+        idx1: int,
+        idx2: int,
+        idx3: int,
+        relative: bool,
+        min_angle_deg: float,
+        max_angle_deg: float,
+        force_constant: float,
+    ) -> None:
+        """Flat-bottom angle restraint (vertex ``idx2``), bounds within 0..180 degrees."""
+        ...
+
+    def add_torsion_constraint(
+        self,
+        idx1: int,
+        idx2: int,
+        idx3: int,
+        idx4: int,
+        relative: bool,
+        min_dihedral_deg: float,
+        max_dihedral_deg: float,
+        force_constant: float,
+    ) -> None:
+        """Flat-bottom dihedral restraint; bounds wrap through 180 degrees."""
+        ...
+
+    def add_position_constraint(
+        self, idx: int, max_displ: float, force_constant: float
+    ) -> None:
+        """Restrain an atom to within ``max_displ`` Å of its current position."""
+        ...
+
+    @property
+    def fixed_points(self) -> list[int]: ...
+
+    def restraint_counts(self) -> dict[str, int]: ...
+
+    def clear_restraints(self) -> None: ...
+
     def energy(self) -> float: ...
 
     def gradient(self) -> list[list[float]]: ...
