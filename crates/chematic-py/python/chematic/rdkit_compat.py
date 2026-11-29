@@ -485,35 +485,42 @@ class Mol:
 
     # -- Substructure --------------------------------------------------------
 
-    def HasSubstructMatch(self, query) -> bool:
+    def HasSubstructMatch(self, query, useChirality: bool = False) -> bool:
         """SMARTS query/string, or another Mol matched with RDKit mol-query
-        semantics (atomic number, nonzero charge/isotope, bond type)."""
-        if isinstance(query, _SmartsQuery):
-            return _ch.smarts_match(query._pattern, self._mol)
+        semantics (atomic number, nonzero charge/isotope, bond type). With
+        ``useChirality=True`` tetrahedral and E/Z stereo must also agree."""
         if isinstance(query, Mol):
-            return _ch.has_mol_substruct(self._mol, query._mol)
-        if isinstance(query, str):
-            return _ch.smarts_match(query, self._mol)
+            return _ch.has_mol_substruct(self._mol, query._mol, useChirality)
+        pattern = query._pattern if isinstance(query, _SmartsQuery) else query
+        if isinstance(pattern, str):
+            if useChirality:
+                return self._mol.has_substructure(pattern, use_chirality=True)
+            return _ch.smarts_match(pattern, self._mol)
         return False
 
-    def _smarts_find(self, query, uniquify: bool = True, maxMatches: int = 1000) -> list:
+    def _smarts_find(self, query, uniquify: bool = True, maxMatches: int = 1000,
+                     useChirality: bool = False) -> list:
         if isinstance(query, Mol):
-            return _ch.mol_substruct_matches(self._mol, query._mol, uniquify, maxMatches)
-        if isinstance(query, _SmartsQuery):
-            return _ch.smarts_find(query._pattern, self._mol)
-        if isinstance(query, str):
-            return _ch.smarts_find(query, self._mol)
+            return _ch.mol_substruct_matches(
+                self._mol, query._mol, uniquify, maxMatches, useChirality)
+        pattern = query._pattern if isinstance(query, _SmartsQuery) else query
+        if isinstance(pattern, str):
+            if useChirality:
+                return self._mol.find_matches(pattern, use_chirality=True)
+            return _ch.smarts_find(pattern, self._mol)
         return []
 
-    def GetSubstructMatch(self, query) -> tuple:
+    def GetSubstructMatch(self, query, useChirality: bool = False) -> tuple:
         """First substructure match as a tuple of atom indices (``()`` if none)."""
-        matches = self._smarts_find(query, True, 1)
+        matches = self._smarts_find(query, True, 1, useChirality)
         return tuple(matches[0]) if matches else ()
 
-    def GetSubstructMatches(self, query, uniquify: bool = True, maxMatches: int = 1000) -> tuple:
+    def GetSubstructMatches(self, query, uniquify: bool = True, useChirality: bool = False,
+                            maxMatches: int = 1000) -> tuple:
         """All substructure matches as a tuple of atom-index tuples, in
-        query-atom order."""
-        matches = self._smarts_find(query, uniquify, maxMatches)
+        query-atom order (RDKit's keyword order: ``uniquify``,
+        ``useChirality``, ``useQueryQueryMatches``, ``maxMatches``)."""
+        matches = self._smarts_find(query, uniquify, maxMatches, useChirality)
         if uniquify and not isinstance(query, Mol):
             seen = set()
             unique = []
@@ -834,9 +841,7 @@ def _edit_query(query):
 
 def DeleteSubstructs(mol: Mol, query, onlyFrags: bool = False, useChirality: bool = False) -> Mol:
     """``Chem.DeleteSubstructs``: remove the atoms of every unique match."""
-    if useChirality:
-        raise NotImplementedError("DeleteSubstructs(useChirality=True) is not supported")
-    return Mol(_ch.delete_substructs(mol._mol, _edit_query(query), onlyFrags))
+    return Mol(_ch.delete_substructs(mol._mol, _edit_query(query), onlyFrags, useChirality))
 
 
 def ReplaceSubstructs(mol: Mol, query, replacement: Mol, replaceAll: bool = False,
@@ -845,18 +850,14 @@ def ReplaceSubstructs(mol: Mol, query, replacement: Mol, replaceAll: bool = Fals
     """``Chem.ReplaceSubstructs``: tuple of products, one per unique match
     (one product when ``replaceAll``). Unlike RDKit, a stereocentre next to a
     replaced atom keeps its configuration."""
-    if useChirality:
-        raise NotImplementedError("ReplaceSubstructs(useChirality=True) is not supported")
     return tuple(Mol(m) for m in _ch.replace_substructs(
         mol._mol, _edit_query(query), replacement._mol, replaceAll,
-        replacementConnectionPoint))
+        replacementConnectionPoint, useChirality))
 
 
 def ReplaceSidechains(mol: Mol, coreQuery, useChirality: bool = False) -> Mol | None:
     """``Chem.ReplaceSidechains``: core with ``[n*]`` attachment dummies, or ``None``."""
-    if useChirality:
-        raise NotImplementedError("ReplaceSidechains(useChirality=True) is not supported")
-    out = _ch.replace_sidechains(mol._mol, _edit_query(coreQuery))
+    out = _ch.replace_sidechains(mol._mol, _edit_query(coreQuery), useChirality)
     return Mol(out) if out is not None else None
 
 

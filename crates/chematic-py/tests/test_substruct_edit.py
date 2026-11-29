@@ -95,5 +95,39 @@ def test_rdkit_compat_wrappers():
     core = Chem.ReplaceSidechains(Chem.MolFromSmiles("Oc1ccccc1"), Chem.MolFromSmiles("c1ccccc1"))
     assert core._mol.rdkit_smiles == "[1*]c1ccccc1"
     assert Chem.ReplaceSidechains(mol, Chem.MolFromSmiles("N")) is None
-    with pytest.raises(NotImplementedError):
-        Chem.DeleteSubstructs(mol, Chem.MolFromSmiles("O"), useChirality=True)
+    chiral = Chem.MolFromSmiles("C[C@H](O)CC")
+    assert Chem.DeleteSubstructs(
+        chiral, Chem.MolFromSmiles("C[C@@H](O)CC"), useChirality=True
+    )._mol.atom_count == 5
+    assert Chem.DeleteSubstructs(
+        chiral, Chem.MolFromSmiles("C[C@H](O)CC"), useChirality=True
+    )._mol.atom_count == 0
+
+
+# Expected values: RDKit 2026.09.2 ``GetSubstructMatches(q, useChirality=True)``.
+@pytest.mark.parametrize(
+    "query, target, expected",
+    [
+        ("C[C@H](O)N", "C[C@H](O)N", [[0, 1, 2, 3]]),
+        ("C[C@H](O)N", "C[C@@H](O)N", []),
+        ("C[C@H](O)N", "CC(O)N", []),
+        ("CC(O)N", "C[C@@H](O)N", [[0, 1, 2, 3]]),
+        ("N[C@@H](O)C", "C[C@H](O)N", [[3, 1, 2, 0]]),
+        ("C[C@H](O)N", "C[C@](O)(N)Cl", [[0, 1, 2, 3]]),
+        ("F/C=C/F", "F/C=C\\F", []),
+        ("F/C=C/F", "F/C=C/F", [[0, 1, 2, 3]]),
+        ("C[C@H](C)O", "CC(C)O", [[0, 1, 2, 3]]),
+    ],
+)
+def test_mol_substruct_matches_use_chirality(query, target, expected):
+    got = chematic.mol_substruct_matches(
+        chematic.from_smiles(target), chematic.from_smiles(query), use_chirality=True
+    )
+    assert got == expected
+    assert chematic.has_mol_substruct(
+        chematic.from_smiles(target), chematic.from_smiles(query), use_chirality=True
+    ) == bool(expected)
+    compat = Chem.MolFromSmiles(target).GetSubstructMatches(
+        Chem.MolFromSmiles(query), useChirality=True
+    )
+    assert [list(m) for m in compat] == expected

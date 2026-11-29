@@ -41,26 +41,30 @@ impl Query {
 /// RDKit ``mol.GetSubstructMatches(query_mol)`` semantics: equal atomic
 /// numbers, a charged or isotope-labelled query atom must agree, H counts are
 /// ignored, and bond types (after aromaticity perception) must be equal. Each
-/// match lists target atoms in query-atom order. Radicals and chirality are
-/// not compared.
+/// match lists target atoms in query-atom order. With ``use_chirality=True``
+/// (RDKit ``useChirality``), a tetrahedral centre or E/Z double bond that
+/// RDKit's ``MolFromSmiles`` keeps in the query must have the same
+/// configuration in the target; unspecified query stereo matches anything.
 #[pyfunction]
-#[pyo3(signature = (mol, query, uniquify=true, max_matches=1000))]
+#[pyo3(signature = (mol, query, uniquify=true, max_matches=1000, use_chirality=false))]
 fn mol_substruct_matches(
     py: Python<'_>,
     mol: &Mol,
     query: &Mol,
     uniquify: bool,
     max_matches: usize,
+    use_chirality: bool,
 ) -> Vec<Vec<usize>> {
     let (target, query) = (mol.inner.clone(), query.inner.clone());
     py.detach(|| {
-        chematic_smarts::substruct_matches_mol(
+        substruct_edit::substruct_matches_mol_with_chirality(
             &target,
             &query,
             chematic_smarts::MolMatchOptions {
                 uniquify,
                 max_matches,
             },
+            use_chirality,
         )
     })
 }
@@ -68,8 +72,21 @@ fn mol_substruct_matches(
 /// Whether the concrete molecule ``query`` occurs in ``mol`` (see
 /// :func:`mol_substruct_matches`).
 #[pyfunction]
-fn has_mol_substruct(mol: &Mol, query: &Mol) -> bool {
-    chematic_smarts::has_substruct_mol(&mol.inner, &query.inner)
+#[pyo3(signature = (mol, query, use_chirality=false))]
+fn has_mol_substruct(mol: &Mol, query: &Mol, use_chirality: bool) -> bool {
+    if !use_chirality {
+        return chematic_smarts::has_substruct_mol(&mol.inner, &query.inner);
+    }
+    !substruct_edit::substruct_matches_mol_with_chirality(
+        &mol.inner,
+        &query.inner,
+        chematic_smarts::MolMatchOptions {
+            uniquify: false,
+            max_matches: 1,
+        },
+        true,
+    )
+    .is_empty()
 }
 
 /// ``Chem.DeleteSubstructs``: remove every atom of every unique match.
@@ -77,13 +94,19 @@ fn has_mol_substruct(mol: &Mol, query: &Mol) -> bool {
 /// ``query`` is SMARTS text or a :class:`Mol`. With ``only_frags=True`` only
 /// matches covering a whole fragment are removed.
 #[pyfunction]
-#[pyo3(signature = (mol, query, only_frags=false))]
-fn delete_substructs(mol: &Mol, query: &Bound<'_, PyAny>, only_frags: bool) -> PyResult<Mol> {
+#[pyo3(signature = (mol, query, only_frags=false, use_chirality=false))]
+fn delete_substructs(
+    mol: &Mol,
+    query: &Bound<'_, PyAny>,
+    only_frags: bool,
+    use_chirality: bool,
+) -> PyResult<Mol> {
     let query = Query::extract(query)?;
-    Ok(Mol::bare(substruct_edit::delete_substructs(
+    Ok(Mol::bare(substruct_edit::delete_substructs_with_chirality(
         &mol.inner,
         query.view(),
         only_frags,
+        use_chirality,
     )))
 }
 
@@ -92,21 +115,23 @@ fn delete_substructs(mol: &Mol, query: &Bound<'_, PyAny>, only_frags: bool) -> P
 /// and their outside bonds re-attached to ``replacement`` atom
 /// ``replacement_connection_point``. Stereocentres keep their configuration.
 #[pyfunction]
-#[pyo3(signature = (mol, query, replacement, replace_all=false, replacement_connection_point=0))]
+#[pyo3(signature = (mol, query, replacement, replace_all=false, replacement_connection_point=0, use_chirality=false))]
 fn replace_substructs(
     mol: &Mol,
     query: &Bound<'_, PyAny>,
     replacement: &Mol,
     replace_all: bool,
     replacement_connection_point: usize,
+    use_chirality: bool,
 ) -> PyResult<Vec<Mol>> {
     let query = Query::extract(query)?;
-    substruct_edit::replace_substructs(
+    substruct_edit::replace_substructs_with_chirality(
         &mol.inner,
         query.view(),
         &replacement.inner,
         replace_all,
         replacement_connection_point,
+        use_chirality,
     )
     .map(|products| products.into_iter().map(Mol::bare).collect())
     .map_err(|e| PyValueError::new_err(e.to_string()))
@@ -115,9 +140,17 @@ fn replace_substructs(
 /// ``Chem.ReplaceSidechains``: keep the first ``core`` match and label side
 /// chain attachments as ``[1*]``, ``[2*]``, ...; ``None`` without a match.
 #[pyfunction]
-fn replace_sidechains(mol: &Mol, core: &Bound<'_, PyAny>) -> PyResult<Option<Mol>> {
+#[pyo3(signature = (mol, core, use_chirality=false))]
+fn replace_sidechains(
+    mol: &Mol,
+    core: &Bound<'_, PyAny>,
+    use_chirality: bool,
+) -> PyResult<Option<Mol>> {
     let query = Query::extract(core)?;
-    Ok(substruct_edit::replace_sidechains(&mol.inner, query.view()).map(Mol::bare))
+    Ok(
+        substruct_edit::replace_sidechains_with_chirality(&mol.inner, query.view(), use_chirality)
+            .map(Mol::bare),
+    )
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

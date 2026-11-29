@@ -5012,22 +5012,31 @@ def run_smirks_checked(
     ...
 
 def mol_substruct_matches(
-    mol: Mol, query: Mol, uniquify: bool = True, max_matches: int = 1000
+    mol: Mol,
+    query: Mol,
+    uniquify: bool = True,
+    max_matches: int = 1000,
+    use_chirality: bool = False,
 ) -> list[list[int]]:
     """Matches of a concrete ``query`` molecule in ``mol``, in query-atom order.
 
     RDKit ``GetSubstructMatches(query_mol)`` semantics: equal atomic numbers
     (a dummy matches only a dummy), a nonzero query charge, isotope or radical
     count must agree, H counts are ignored and bond types must be equal after
-    aromaticity perception. Chirality is not compared.
+    aromaticity perception. With ``use_chirality=True`` (RDKit
+    ``useChirality``) a tetrahedral centre or E/Z double bond that RDKit's
+    ``MolFromSmiles`` keeps in the query must have the same configuration in
+    the target; unspecified query stereo matches anything.
     """
     ...
 
-def has_mol_substruct(mol: Mol, query: Mol) -> bool:
+def has_mol_substruct(mol: Mol, query: Mol, use_chirality: bool = False) -> bool:
     """Whether ``query`` (a concrete molecule) occurs in ``mol``."""
     ...
 
-def delete_substructs(mol: Mol, query: str | Mol, only_frags: bool = False) -> Mol:
+def delete_substructs(
+    mol: Mol, query: str | Mol, only_frags: bool = False, use_chirality: bool = False
+) -> Mol:
     """``Chem.DeleteSubstructs``: remove every atom of every unique match.
 
     ``query`` is SMARTS text or a :class:`Mol` (mol-query semantics). With
@@ -5041,6 +5050,7 @@ def replace_substructs(
     replacement: Mol,
     replace_all: bool = False,
     replacement_connection_point: int = 0,
+    use_chirality: bool = False,
 ) -> list[Mol]:
     """``Chem.ReplaceSubstructs``: one product per unique match.
 
@@ -5052,7 +5062,9 @@ def replace_substructs(
     """
     ...
 
-def replace_sidechains(mol: Mol, core: str | Mol) -> Optional[Mol]:
+def replace_sidechains(
+    mol: Mol, core: str | Mol, use_chirality: bool = False
+) -> Optional[Mol]:
     """``Chem.ReplaceSidechains``: the first ``core`` match with side chains
     replaced by ``[1*]``, ``[2*]``, ... dummies; ``None`` without a match."""
     ...
@@ -5068,9 +5080,11 @@ class SubstructLibrary:
     def add_mol(self, mol: Mol) -> int: ...
     def get_mol(self, index: int) -> Mol: ...
     def __len__(self) -> int: ...
-    def get_matches(self, query: str | Mol, max_results: Optional[int] = None) -> list[int]: ...
-    def count_matches(self, query: str | Mol) -> int: ...
-    def has_match(self, query: str | Mol) -> bool: ...
+    def get_matches(
+        self, query: str | Mol, max_results: Optional[int] = None, use_chirality: bool = False
+    ) -> list[int]: ...
+    def count_matches(self, query: str | Mol, use_chirality: bool = False) -> int: ...
+    def has_match(self, query: str | Mol, use_chirality: bool = False) -> bool: ...
 
 class TautomerQuery:
     """``rdTautomerQuery.TautomerQuery``: matches when any tautomer of the
