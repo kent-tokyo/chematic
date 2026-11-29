@@ -577,3 +577,39 @@ fn accessible_presets_meet_wcag_aa_on_their_reference_background() {
         "#FF0D0D"
     );
 }
+
+/// Issue #1362: highlighted bonds use the requested color and keep their order.
+#[test]
+fn highlighted_double_bond_keeps_order_and_requested_color() {
+    let m = mol("CC=C");
+    let layout = crate::layout::compute_layout(&m);
+    let plain = render_svg(&m, &layout);
+    let mut opts = RenderOptions {
+        highlight_color: "#d33d3d".into(),
+        ..Default::default()
+    };
+    opts.highlight_bonds.insert(BondIdx(1));
+    let svg = render_svg_opts(&m, &layout, &opts);
+    assert!(svg.contains("class=\"bond-highlight\""));
+    assert!(svg.contains("stroke=\"#d33d3d\""));
+    assert!(!svg.contains("#FF8C00"));
+    // Same bond strokes as the unhighlighted depiction (two lines for C=C).
+    let strokes = |s: &str| s.matches("stroke=\"black\"").count();
+    assert_eq!(strokes(&svg), strokes(&plain));
+    assert_eq!(strokes(&plain), 3);
+    // Underlay is drawn beneath the bond strokes.
+    assert!(svg.find("bond-highlight").unwrap() < svg.find("stroke=\"black\"").unwrap());
+}
+
+#[test]
+fn highlighted_bond_default_color_stays_orange_and_triple_kept() {
+    let m = mol("CC#N");
+    let layout = crate::layout::compute_layout(&m);
+    let plain = render_svg(&m, &layout);
+    let mut opts = RenderOptions::default();
+    opts.highlight_bonds.insert(BondIdx(1));
+    let svg = render_svg_opts(&m, &layout, &opts);
+    assert!(svg.contains("stroke=\"#FF8C00\""));
+    let strokes = |s: &str| s.matches("stroke=\"black\"").count();
+    assert_eq!(strokes(&svg), strokes(&plain));
+}
