@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # A new push to the same PR cancels the superseded run; other events queue.
+  group: trust-performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   python-frontier-linux:
     name: Python frontier (Linux x86-64)
