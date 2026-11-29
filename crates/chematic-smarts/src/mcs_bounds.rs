@@ -179,6 +179,33 @@ impl AtomUpperBound {
         self.total
     }
 
+    /// The same per-class bound restricted to the source atoms in `atoms`.
+    /// `counts` (all zero, `CLASS_COUNT` long) and `touched` are scratch
+    /// space and are returned zeroed / empty.
+    pub(super) fn total_for(
+        &self,
+        atoms: impl Iterator<Item = AtomIdx>,
+        counts: &mut Vec<u32>,
+        touched: &mut Vec<u8>,
+    ) -> usize {
+        counts.resize(CLASS_COUNT, 0);
+        let mut total = 0;
+        for atom in atoms {
+            if let Some(class) = self.source_classes[atom.0 as usize] {
+                let count = &mut counts[class as usize];
+                if *count == 0 {
+                    touched.push(class);
+                }
+                *count += 1;
+                total += usize::from(*count as usize <= self.target_minima[class as usize]);
+            }
+        }
+        for class in touched.drain(..) {
+            counts[class as usize] = 0;
+        }
+        total
+    }
+
     pub(super) fn is_excluded(&self, atom: AtomIdx) -> bool {
         self.excluded[atom.0 as usize]
     }
