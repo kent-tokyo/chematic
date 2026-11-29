@@ -128,3 +128,31 @@ fn library_use_chirality_filters_enantiomers() {
         vec![3]
     );
 }
+
+#[test]
+fn tautomer_query_use_chirality_checks_only_stable_stereo() {
+    // RDKit 2026.09.2 rdTautomerQuery with useChirality=True.
+    let p = |s: &str| parse(s).unwrap();
+    // Stereocentre away from the keto/enol site: enforced.
+    let tq = TautomerQuery::new(&p("C[C@H](F)CCC(=O)C"));
+    assert!(tq.is_substruct_of_with_chirality(&p("C[C@H](F)CCC(=O)C"), true));
+    assert!(!tq.is_substruct_of_with_chirality(&p("C[C@@H](F)CCC(=O)C"), true));
+    assert!(!tq.is_substruct_of_with_chirality(&p("CC(F)CCC(=O)C"), true));
+    assert!(tq.is_substruct_of_with_chirality(&p("C[C@@H](F)CCC(=O)C"), false));
+    // The alpha carbon loses its H in the enol: its tag is ignored.
+    let tq = TautomerQuery::new(&p("C[C@H](N)C(=O)C"));
+    for t in ["C[C@H](N)C(=O)C", "C[C@@H](N)C(=O)C", "CC(N)C(=O)C"] {
+        assert!(tq.is_substruct_of_with_chirality(&p(t), true), "{t}");
+    }
+    // E/Z outside the tautomeric region is enforced.
+    let tq = TautomerQuery::new(&p("F/C=C/CCC(=O)C"));
+    assert!(tq.is_substruct_of_with_chirality(&p("F/C=C/CCC(=O)C"), true));
+    assert!(!tq.is_substruct_of_with_chirality(&p("F/C=C\\CCC(=O)C"), true));
+    // Swapping P=O/P-OH relabels the same constitution: no enantiomer match.
+    let tq = TautomerQuery::new(&p("CC[P@@](C)(=O)O"));
+    assert!(!tq.is_substruct_of_with_chirality(&p("CC[P@](C)(=O)O"), true));
+    assert!(tq.is_substruct_of_with_chirality(&p("CC[P@@](C)(=O)O"), true));
+    // No tautomers: plain chiral molecule query.
+    let tq = TautomerQuery::new(&p("C[C@H](F)Cl"));
+    assert!(!tq.is_substruct_of_with_chirality(&p("C[C@@H](F)Cl"), true));
+}

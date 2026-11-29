@@ -8,6 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `TautomerQuery` takes `use_chirality` (Rust
+  `substruct_matches_with_chirality` / `is_substruct_of_with_chirality`,
+  Python `use_chirality=`): stereo on atoms and bonds that are the same in
+  every tautomer must agree, as in RDKit's `TautomerQuery` template.
+- `scripts/validation/rdkit_substruct_chirality_scope.py`: `useChirality`
+  differential by category (symmetric, partial, unspecified, E/Z, atom-order
+  permutation, heteroatom, tautomer) with false positives and false
+  negatives counted separately; results and known differences in
+  [substructure edits](docs/reference/substructure-edits.md#validated-scope).
+
+### Fixed
+
+- `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
+  only relabels equivalent atoms no longer duplicates matches.
+
 ## [1.2.8] - 2026-11-29
 
 ### Added
