@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `TautomerQuery` takes `use_chirality` (Rust
+  `substruct_matches_with_chirality` / `is_substruct_of_with_chirality`,
+  Python `use_chirality=`): stereo on atoms and bonds that are the same in
+  every tautomer must agree, as in RDKit's `TautomerQuery` template.
+- `scripts/validation/rdkit_substruct_chirality_scope.py`: `useChirality`
+  differential by category (symmetric, partial, unspecified, E/Z, atom-order
+  permutation, heteroatom, tautomer) with false positives and false
+  negatives counted separately; results and known differences in
+  [substructure edits](docs/reference/substructure-edits.md#validated-scope).
+
 - `chematic_mol::annotated_io` connects metadata-preserving edits to files:
   `read_annotated_mol` / `write_annotated_mol` (MOL V2000 and V3000),
   `read_annotated_sdf` / `write_annotated_sdf` and `read_annotated_cdxml` /
@@ -26,6 +36,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `from_cdxml` / `to_cdxml` / `sgroup_index_fields` and the matching WASM
   `AnnotatedMolHandle` methods read and write the same files from Python and
   JavaScript.
+
+### Fixed
+
+- `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
+  only relabels equivalent atoms no longer duplicates matches.
 
 ## [1.2.9] - 2026-11-29
 

@@ -61,7 +61,10 @@ Only the declarations RDKit's `MolFromSmiles` keeps count: a tag on an atom
 that is not a stereocentre (`C[C@H](C)O`) or E/Z in a small ring is ignored on
 both sides, using chematic's port of RDKit's legacy stereo perception. SMARTS
 queries with the flag enforce their `@`/`@@` and `/`/`\` primitives.
-`TautomerQuery` does not take the flag. `GetSubstructMatches` now follows
+`TautomerQuery.substruct_matches` / `is_substruct_of` also take
+`use_chirality` (after 1.2.9): as in RDKit's template query, stereo on atoms
+whose H count or charge changes in some tautomer, and on bonds whose order
+changes, is ignored; the rest must agree. `GetSubstructMatches` now follows
 RDKit's keyword order (`uniquify`, `useChirality`, ..., `maxMatches`).
 
 `scripts/validation/rdkit_substruct_chirality_differential.py` cuts queries
@@ -80,6 +83,62 @@ molecules each):
 
 (The NCI fixture has no stereo. Fragment queries RDKit cannot parse, such
 as aromatic atoms cut out of their ring, are skipped.)
+
+### Validated scope
+
+`scripts/validation/rdkit_substruct_chirality_scope.py` adds the cases the
+corpus cut does not stress, and counts false positives (FP, embeddings
+chematic reports and RDKit does not) and false negatives (FN) separately,
+again with ordered `uniquify=False` matches. Categories: **symmetric** (meso,
+C2, ring cis/trans and pseudo-asymmetric ring centres, curated plus corpus
+molecules with tied canonical ranks among stereo atoms; every stereoisomer
+against every other), **partial** (half of the query's stereo marks removed),
+**unspecified** (stereo removed from all or half of the target, or from the
+whole query), **ez** (radius 1-3 cuts around double bonds with one end
+flipped, plus imines, oximes, azo, dienes and 8-ring double bonds),
+**permutation** (query and target both in random atom order),
+**heteroatom** (S, S+, P, N+, Si and implicit-H centres) and **tautomer**
+(`TautomerQuery` against `rdTautomerQuery` with `useChirality`; comparisons
+whose tautomer sets already differ without chirality are skipped, so only the
+stereo step is tested). On 2026-11-29 (Linux x86-64, source build, RDKit
+2026.09.2, seed 11, 1,000 molecules per corpus):
+
+| Category | ChEMBL comparisons | FP | FN | Descriptor-census comparisons | FP | FN |
+|---|---:|---:|---:|---:|---:|---:|
+| symmetric | 820 | 0 | 0 | 1,240 | 0 | 0 |
+| partial | 46,332 | 0 | 0 | 47,322 | 0 | 0 |
+| unspecified | 4,722 | 0 | 0 | 4,887 | 0 | 0 |
+| ez | 5,850 | 0 | 0 | 6,750 | 0 | 0 |
+| permutation | 3,148 | 0 | 0 | 3,258 | 0 | 1 |
+| heteroatom | 172 | 0 | 0 | 172 | 0 | 0 |
+| tautomer | 3,724 | 8 | 0 | 4,024 | 0 | 0 |
+| **total** | **64,768** | **8** | **0** | **67,653** | **0** | **1** |
+
+FP and FN are embedding counts; no comparison had a match on one side and
+none on the other except the permutation FN. Before the fix below the
+tautomer lane also had a phosphinic-acid FP.
+
+Known differences:
+
+- **Three-coordinate bridgehead centres with a ring-opening digit.** In
+  small bridged bicycles (1-azabicyclo[2.2.1]heptane and its P and S+
+  analogues), where RDKit keeps lone-pair stereo, RDKit reads `[N@]` on an
+  atom that opens a ring bond with the opposite sense to OpenSMILES (lone
+  pair in the implicit-H position). chematic follows OpenSMILES: the carbon
+  analogue of `C1[N@]2CC[C@@H](C2)C1` (`C1[C@H]2CC[C@@H](C2)C1`) cannot be
+  embedded, yet RDKit treats the N form as the same molecule as
+  `C1[C@H]2CC[N@](C2)C1`. Queries and targets written with the centre on a
+  ring-opening digit can then disagree with RDKit (the single permutation FN).
+  Monocyclic and [2.2.2] centres are unaffected (RDKit drops their stereo).
+- **Tautomer stereo masks follow each enumerator.** chematic enumerates more
+  tautomers than RDKit for some queries (for example an enol across the
+  threonine side chain of `CN[C@H](C(=O)N)[C@@H](C)O`), so a centre RDKit
+  still checks can be tautomerically labile for chematic and is ignored: all
+  8 tautomer FPs are this query against the two diastereomeric halves of
+  actinomycin analogues.
+- A tautomer that only relabels the query (moving H between the equivalent
+  oxygens of `CC[P@@](C)(=O)O`) used to let the enantiomer match under
+  `useChirality`; `TautomerQuery` now keeps one tautomer per constitution.
 
 ## Edit semantics
 

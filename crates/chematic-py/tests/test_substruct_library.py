@@ -58,3 +58,16 @@ def test_substruct_library_use_chirality():
     assert lib.get_matches("C[C@H](O)N", use_chirality=True) == [0]
     assert lib.count_matches(query, use_chirality=True) == 1
     assert lib.has_match(chematic.from_smiles("C[C@@H](O)N"), use_chirality=True)
+
+
+def test_tautomer_query_use_chirality():
+    tq = chematic.TautomerQuery(chematic.from_smiles("C[C@H](F)CCC(=O)C"))
+    same = chematic.from_smiles("C[C@H](F)CCC(=O)C")
+    mirror = chematic.from_smiles("C[C@@H](F)CCC(=O)C")
+    assert tq.is_substruct_of(mirror)
+    assert tq.is_substruct_of(same, use_chirality=True)
+    assert not tq.is_substruct_of(mirror, use_chirality=True)
+    assert tq.substruct_matches(mirror, use_chirality=True) == []
+    # Stereo on a tautomerically labile atom is ignored, as in RDKit.
+    labile = chematic.TautomerQuery(chematic.from_smiles("C[C@H](N)C(=O)C"))
+    assert labile.is_substruct_of(chematic.from_smiles("C[C@@H](N)C(=O)C"), use_chirality=True)

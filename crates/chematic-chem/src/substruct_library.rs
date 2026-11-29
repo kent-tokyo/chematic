@@ -18,9 +18,9 @@
 //! matches are reported in query-atom order; the tautomer set can differ from
 //! RDKit's enumerator.
 
-use chematic_core::Molecule;
+use chematic_core::{AtomIdx, Molecule};
 use chematic_fp::BitVec2048;
-use chematic_smarts::{MolMatchOptions, QueryMolecule};
+use chematic_smarts::{MolMatchOptions, MolStereo, QueryMolecule};
 
 use crate::substruct_edit::SubstructQuery;
 
@@ -171,6 +171,39 @@ impl FromIterator<Molecule> for SubstructLibrary {
 pub struct TautomerQuery {
     tautomers: Vec<Molecule>,
     queries: Vec<QueryMolecule>,
+    /// Stereo a chiral match compares: the query's RDKit-kept stereo minus
+    /// atoms and bonds that change between tautomers.
+    stereo: MolStereo,
+}
+
+/// RDKit's `TautomerQuery` template drops stereo on "modified" atoms (total
+/// H count or formal charge differs in some tautomer) and bonds (bond order
+/// differs), so `useChirality` only compares the stable part of the query.
+fn tautomer_stable_stereo(query: &Molecule, tautomers: &[Molecule]) -> MolStereo {
+    let mut stereo = crate::substruct_edit::rdkit_mol_stereo(query);
+    for t in tautomers {
+        if t.atom_count() != query.atom_count() || t.bond_count() != query.bond_count() {
+            return MolStereo::default();
+        }
+        for (i, flag) in stereo.atoms.iter_mut().enumerate() {
+            let idx = AtomIdx(i as u32);
+            if chematic_core::implicit_hcount(query, idx) != chematic_core::implicit_hcount(t, idx)
+                || query.atom(idx).charge != t.atom(idx).charge
+            {
+                *flag = false;
+            }
+        }
+        for ((flag, (_, qb)), (_, tb)) in stereo.bonds.iter_mut().zip(query.bonds()).zip(t.bonds())
+        {
+            if (qb.atom1, qb.atom2) != (tb.atom1, tb.atom2) {
+                return MolStereo::default();
+            }
+            if qb.order != tb.order {
+                *flag = false;
+            }
+        }
+    }
+    stereo
 }
 
 impl TautomerQuery {
@@ -183,11 +216,25 @@ impl TautomerQuery {
         if tautomers.is_empty() {
             tautomers.push(query.clone());
         }
+        // Keep one tautomer per constitution: a relabelled copy of an earlier
+        // one (e.g. the two P-OH/P=O placements of a phosphinic acid) adds no
+        // matches, but under `useChirality` it would let the enantiomer match.
+        let mut constitutions = rustc_hash::FxHashSet::default();
+        tautomers.retain(|t| {
+            constitutions.insert(chematic_smiles::canonical_smiles(
+                &crate::standardize::remove_stereo(t),
+            ))
+        });
         let queries = tautomers
             .iter()
             .map(chematic_smarts::rdkit_query_from_molecule)
             .collect();
-        Self { tautomers, queries }
+        let stereo = tautomer_stable_stereo(query, &tautomers);
+        Self {
+            tautomers,
+            queries,
+            stereo,
+        }
     }
 
     /// The query tautomers, in enumeration order.
@@ -197,6 +244,23 @@ impl TautomerQuery {
 
     /// Unique matches (by atom set) of any tautomer, in query-atom order.
     pub fn substruct_matches(&self, target: &Molecule, max_matches: usize) -> Vec<Vec<usize>> {
+        self.substruct_matches_with_chirality(target, max_matches, false)
+    }
+
+    /// [`Self::substruct_matches`] with RDKit's `useChirality`: tetrahedral
+    /// and E/Z stereo of query atoms and bonds that are the same in every
+    /// tautomer must agree with the target
+    /// ([`crate::substruct_edit::substruct_matches_mol_with_chirality`]);
+    /// stereo on tautomerically labile atoms and bonds is ignored, as in
+    /// RDKit's template query.
+    pub fn substruct_matches_with_chirality(
+        &self,
+        target: &Molecule,
+        max_matches: usize,
+        use_chirality: bool,
+    ) -> Vec<Vec<usize>> {
+        let chiral = use_chirality && !self.stereo.is_empty();
+        let target_stereo = chiral.then(|| crate::substruct_edit::rdkit_mol_stereo(target));
         let mut out: Vec<Vec<usize>> = Vec::new();
         let mut seen = rustc_hash::FxHashSet::<Vec<usize>>::default();
         for (mol, query) in self.tautomers.iter().zip(&self.queries) {
@@ -207,7 +271,18 @@ impl TautomerQuery {
                 uniquify: true,
                 max_matches: max_matches - out.len(),
             };
-            for m in chematic_smarts::substruct_matches_with_query(target, mol, query, options) {
+            let found = match &target_stereo {
+                Some(t_stereo) => chematic_smarts::substruct_matches_with_query_chiral(
+                    target,
+                    t_stereo,
+                    mol,
+                    &self.stereo,
+                    query,
+                    options,
+                ),
+                None => chematic_smarts::substruct_matches_with_query(target, mol, query, options),
+            };
+            for m in found {
                 let mut key = m.clone();
                 key.sort_unstable();
                 if seen.insert(key) {
@@ -222,6 +297,13 @@ impl TautomerQuery {
     /// Whether any tautomer of the query occurs in `target`.
     pub fn is_substruct_of(&self, target: &Molecule) -> bool {
         !self.substruct_matches(target, 1).is_empty()
+    }
+
+    /// [`Self::is_substruct_of`] with RDKit's `useChirality`.
+    pub fn is_substruct_of_with_chirality(&self, target: &Molecule, use_chirality: bool) -> bool {
+        !self
+            .substruct_matches_with_chirality(target, 1, use_chirality)
+            .is_empty()
     }
 }
 

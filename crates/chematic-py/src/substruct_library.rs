@@ -133,14 +133,25 @@ impl PyTautomerQuery {
     }
 
     /// Unique matches of any tautomer in ``target``, in query-atom order.
-    #[pyo3(signature = (target, max_matches=1000))]
-    fn substruct_matches(&self, target: &Mol, max_matches: usize) -> Vec<Vec<usize>> {
-        self.inner.substruct_matches(&target.inner, max_matches)
+    /// With ``use_chirality=True`` stereo on atoms and bonds that are the
+    /// same in every tautomer must also agree (RDKit ``useChirality``);
+    /// stereo on tautomerically labile atoms and bonds is ignored.
+    #[pyo3(signature = (target, max_matches=1000, use_chirality=false))]
+    fn substruct_matches(
+        &self,
+        target: &Mol,
+        max_matches: usize,
+        use_chirality: bool,
+    ) -> Vec<Vec<usize>> {
+        self.inner
+            .substruct_matches_with_chirality(&target.inner, max_matches, use_chirality)
     }
 
     /// Whether any tautomer of the query occurs in ``target``.
-    fn is_substruct_of(&self, target: &Mol) -> bool {
-        self.inner.is_substruct_of(&target.inner)
+    #[pyo3(signature = (target, use_chirality=false))]
+    fn is_substruct_of(&self, target: &Mol, use_chirality: bool) -> bool {
+        self.inner
+            .is_substruct_of_with_chirality(&target.inner, use_chirality)
     }
 
     fn __repr__(&self) -> String {
