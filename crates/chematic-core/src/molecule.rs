@@ -115,6 +115,7 @@ include!("molecule/graph.rs");
 include!("molecule/metadata.rs");
 include!("molecule/cache.rs");
 include!("molecule/renumber.rs");
+include!("molecule/edit.rs");
 include!("molecule/checked_stereo_groups.rs");
 include!("molecule/builder.rs");
 
