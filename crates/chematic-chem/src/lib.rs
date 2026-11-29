@@ -57,6 +57,7 @@ pub mod standardize;
 pub mod stereo;
 pub mod stereo_group_alternatives;
 pub mod stereo_group_inversion;
+pub mod substruct_edit;
 pub mod tautomer;
 pub mod tetrahedral_cleanup;
 pub mod topo_descriptors;

@@ -1,0 +1,294 @@
+//! RDKit-style substructure edits: delete, replace and side-chain replacement.
+//!
+//! Ports of RDKit's `ChemTransforms` entry points with their default
+//! arguments' semantics:
+//!
+//! - [`delete_substructs`] — `Chem.DeleteSubstructs(mol, query, onlyFrags)`;
+//! - [`replace_substructs`] — `Chem.ReplaceSubstructs(mol, query, replacement,
+//!   replaceAll, replacementConnectionPoint)`;
+//! - [`replace_sidechains`] — `Chem.ReplaceSidechains(mol, coreQuery)`.
+//!
+//! A query is either compiled SMARTS or a concrete molecule
+//! ([`SubstructQuery`]); a molecule query uses RDKit's mol-mol atom/bond
+//! comparison ([`chematic_smarts::mol_query`]). Results are new molecules:
+//! surviving source atoms keep their relative order and attributes, and
+//! organic-subset atoms recompute implicit hydrogens from the new graph, as
+//! RDKit's unsanitized results do. Products are not sanitized; chirality
+//! matching (`useChirality`) is not modelled.
+
+use chematic_core::{AtomIdx, Molecule};
+use chematic_smarts::{MatchConfig, MolMatchOptions, QueryMolecule};
+
+/// A substructure query: compiled SMARTS or a concrete molecule.
+#[derive(Clone, Copy)]
+pub enum SubstructQuery<'a> {
+    /// SMARTS semantics against the target's perceived aromaticity.
+    Smarts(&'a QueryMolecule),
+    /// RDKit mol-as-query semantics (`Atom::Match` / `Bond::Match`).
+    Molecule(&'a Molecule),
+}
+
+impl SubstructQuery<'_> {
+    /// Number of query atoms.
+    pub fn atom_count(&self) -> usize {
+        match self {
+            Self::Smarts(q) => q.atom_count(),
+            Self::Molecule(m) => m.atom_count(),
+        }
+    }
+
+    /// Degree (explicit neighbour count) of query atom `i`.
+    fn degree(&self, i: usize) -> usize {
+        match self {
+            Self::Smarts(q) => q.adj[i].len(),
+            Self::Molecule(m) => m.degree(AtomIdx(i as u32)),
+        }
+    }
+
+    /// Unique matches in query-atom order (`m[i]` is the target atom of query atom `i`).
+    pub fn matches(&self, target: &Molecule) -> Vec<Vec<usize>> {
+        match self {
+            Self::Molecule(q) => {
+                chematic_smarts::substruct_matches_mol(target, q, MolMatchOptions::default())
+            }
+            Self::Smarts(q) => {
+                let n = q.atom_count();
+                chematic_smarts::find_matches_perceived(q, target, &MatchConfig::default())
+                    .into_iter()
+                    .filter_map(|map| (0..n).map(|i| map.get(&i).map(|a| a.0 as usize)).collect())
+                    .collect()
+            }
+        }
+    }
+}
+
+/// Copy of `mol` without the atoms flagged in `remove`.
+fn without_atoms(mol: &Molecule, remove: &[bool]) -> Molecule {
+    let mut out = mol.clone();
+    for idx in (0..remove.len()).rev() {
+        if remove[idx] {
+            out.remove_atom(AtomIdx(idx as u32));
+        }
+    }
+    out
+}
+
+/// `Chem.DeleteSubstructs`: remove every atom of every unique match.
+///
+/// With `only_frags`, a match is removed only when it covers a whole
+/// connected component. Without a match the result is a copy of `mol`.
+pub fn delete_substructs(mol: &Molecule, query: SubstructQuery<'_>, only_frags: bool) -> Molecule {
+    let matches = query.matches(mol);
+    let mut remove = vec![false; mol.atom_count()];
+    if only_frags {
+        let mut sorted: Vec<Vec<usize>> = matches
+            .into_iter()
+            .map(|mut m| {
+                m.sort_unstable();
+                m
+            })
+            .collect();
+        sorted.sort();
+        for (_, source) in mol.fragments_with_source_atoms() {
+            let mut atoms: Vec<usize> = source.iter().map(|a| a.0 as usize).collect();
+            atoms.sort_unstable();
+            if sorted.binary_search(&atoms).is_ok() {
+                for a in atoms {
+                    remove[a] = true;
+                }
+            }
+        }
+    } else {
+        for a in matches.into_iter().flatten() {
+            remove[a] = true;
+        }
+    }
+    without_atoms(mol, &remove)
+}
+
+/// Error from [`replace_substructs`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplaceSubstructsError(pub String);
+
+impl std::fmt::Display for ReplaceSubstructsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for ReplaceSubstructsError {}
+
+/// `Chem.ReplaceSubstructs`: replace matches of `query` with `replacement`.
+///
+/// For each unique match, `replacement` is appended after the source atoms,
+/// every bond from the match's first atom (query atom 0) to an unmatched atom
+/// is re-created from the replacement's `connection_point` atom with the same
+/// bond order, and the matched atoms are removed; one product per match. As
+/// in RDKit, outside bonds of the other matched atoms are dropped, so a
+/// multi-attachment match leaves those substituents as separate fragments.
+/// With `replace_all`, every match receives its own copy of `replacement` in
+/// a single product. Without a match the result is a single copy of `mol`.
+///
+/// A stereocentre bonded to a replaced atom keeps its configuration: the
+/// replacement anchor takes the removed atom's place in its neighbour frame.
+/// RDKit instead keeps the tag with the new bond appended to the neighbour
+/// list, which inverts the configuration whenever that changes the parity.
+pub fn replace_substructs(
+    mol: &Molecule,
+    query: SubstructQuery<'_>,
+    replacement: &Molecule,
+    replace_all: bool,
+    connection_point: usize,
+) -> Result<Vec<Molecule>, ReplaceSubstructsError> {
+    if connection_point >= replacement.atom_count() {
+        return Err(ReplaceSubstructsError(
+            "replacement connection point is out of range".into(),
+        ));
+    }
+    let matches = query.matches(mol);
+    if matches.is_empty() {
+        return Ok(vec![mol.clone()]);
+    }
+    if replace_all {
+        let mut out = mol.clone();
+        let mut remove = vec![false; mol.atom_count()];
+        for m in &matches {
+            attach_replacement(&mut out, mol, m, &remove, replacement, connection_point);
+            for &a in m {
+                remove[a] = true;
+            }
+        }
+        // Atoms matched by any match are gone, including neighbours a later
+        // match removed after an earlier one bonded a replacement to them.
+        remove.resize(out.atom_count(), false);
+        return Ok(vec![without_atoms(&out, &remove)]);
+    }
+    Ok(matches
+        .iter()
+        .map(|m| {
+            let mut out = mol.clone();
+            attach_replacement(&mut out, mol, m, &[], replacement, connection_point);
+            let mut remove = vec![false; out.atom_count()];
+            for &a in m {
+                remove[a] = true;
+            }
+            without_atoms(&out, &remove)
+        })
+        .collect())
+}
+
+/// Append `replacement` to `out` and bond its connection point to every
+/// neighbour of the first matched atom that is neither matched nor already
+/// `removed`.
+fn attach_replacement(
+    out: &mut Molecule,
+    mol: &Molecule,
+    matched: &[usize],
+    removed: &[bool],
+    replacement: &Molecule,
+    connection_point: usize,
+) {
+    let offset = out.atom_count() as u32;
+    for (_, atom) in replacement.atoms() {
+        out.add_atom(atom.clone());
+    }
+    for (_, bond) in replacement.bonds() {
+        let _ = out.add_bond(
+            AtomIdx(bond.atom1.0 + offset),
+            AtomIdx(bond.atom2.0 + offset),
+            bond.order,
+        );
+    }
+    let anchor = AtomIdx(offset + connection_point as u32);
+    // RDKit re-attaches only the bonds of the match's first atom.
+    if let Some(&a) = matched.first() {
+        for (nb, b) in mol.neighbors(AtomIdx(a as u32)) {
+            let n = nb.0 as usize;
+            if matched.contains(&n) || removed.get(n).copied().unwrap_or(false) {
+                continue;
+            }
+            if out.bond_between(anchor, nb).is_none() {
+                let _ = out.add_bond(anchor, nb, mol.bond(b).order);
+                keep_stereo_frame(out, nb, a as u32, anchor.0);
+            }
+        }
+    }
+}
+
+/// Put the replacement anchor where the removed matched atom stood in a
+/// stereocentre's neighbour frame, so the configuration is preserved.
+fn keep_stereo_frame(out: &mut Molecule, centre: AtomIdx, old: u32, new: u32) {
+    if out.atom(centre).chirality == chematic_core::Chirality::None {
+        return;
+    }
+    if let Some(order) = out.stereo_neighbor_order(centre) {
+        let order: Vec<u32> = order
+            .iter()
+            .map(|&v| if v == old { new } else { v })
+            .collect();
+        out.set_stereo_neighbor_order(centre, order);
+    }
+}
+
+/// `Chem.ReplaceSidechains`: keep the first match of `core`, turning each
+/// side-chain attachment into an isotope-labelled dummy atom.
+///
+/// Walking the match in query-atom order, a matched atom whose degree exceeds
+/// its query atom's degree has its unmatched neighbours converted into dummy
+/// atoms labelled `1, 2, ...` in visiting order (a neighbour reached twice
+/// keeps the later label, as in RDKit). Dummies keep their formal charge;
+/// core-dummy bonds become single and dummy-dummy bonds are dropped. All other unmatched atoms are removed.
+/// Returns `None` when `core` does not match.
+pub fn replace_sidechains(mol: &Molecule, core: SubstructQuery<'_>) -> Option<Molecule> {
+    let matched = core.matches(mol).into_iter().next()?;
+    let mut in_core = vec![false; mol.atom_count()];
+    for &a in &matched {
+        in_core[a] = true;
+    }
+    let mut out = mol.clone();
+    let mut keep = in_core.clone();
+    let mut dummies: u16 = 0;
+    for (qi, &a) in matched.iter().enumerate() {
+        let idx = AtomIdx(a as u32);
+        if mol.degree(idx) <= core.degree(qi) {
+            continue;
+        }
+        for (nb, _) in mol.neighbors(idx) {
+            if in_core[nb.0 as usize] {
+                continue;
+            }
+            dummies += 1;
+            out.set_wildcard(nb);
+            out.set_isotope(nb, Some(dummies));
+            keep[nb.0 as usize] = true;
+        }
+    }
+    // RDKit makes every bond between the core and a dummy single.
+    let single: Vec<_> = out
+        .bonds()
+        .filter(|(_, b)| keep[b.atom1.0 as usize] && keep[b.atom2.0 as usize])
+        .filter(|(_, b)| in_core[b.atom1.0 as usize] != in_core[b.atom2.0 as usize])
+        .map(|(i, _)| i)
+        .collect();
+    for bond in single {
+        out.set_bond_order(bond, chematic_core::BondOrder::Single);
+    }
+    // Dummies attach only to the core: drop bonds between two dummies.
+    let mut between_dummies: Vec<_> = out
+        .bonds()
+        .filter(|(_, b)| {
+            let (a, c) = (b.atom1.0 as usize, b.atom2.0 as usize);
+            keep[a] && keep[c] && !in_core[a] && !in_core[c]
+        })
+        .map(|(i, _)| i)
+        .collect();
+    between_dummies.sort_unstable_by(|a, b| b.cmp(a));
+    for bond in between_dummies {
+        out.remove_bond(bond);
+    }
+    let remove: Vec<bool> = keep.iter().map(|&k| !k).collect();
+    Some(without_atoms(&out, &remove))
+}
+
+#[cfg(test)]
+#[path = "substruct_edit_tests.rs"]
+mod tests;

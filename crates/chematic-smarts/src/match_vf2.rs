@@ -381,6 +381,7 @@ fn find_matches_impl(
 }
 
 mod embedding_visitor;
+pub(crate) use embedding_visitor::for_each_embedding_until;
 pub use embedding_visitor::{for_each_embedding, has_at_least_distinct_embeddings};
 
 mod prefilter;

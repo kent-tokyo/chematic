@@ -94,6 +94,19 @@ fn rdkit_radicals(mol: &Molecule, idx: AtomIdx, nouter: i32, total_valence: i32)
     radicals
 }
 
+/// RDKit's radical-electron count of atom `idx` (`assignRadicals`); zero for
+/// organic-subset atoms and elements without an outer-shell model.
+pub(crate) fn rdkit_radical_electrons(mol: &Molecule, idx: AtomIdx) -> i32 {
+    if mol.atom(idx).hydrogen_count.is_none() {
+        return 0;
+    }
+    let Some(nouter) = outer_electrons(mol.atom(idx).element.atomic_number()) else {
+        return 0;
+    };
+    let total_valence = i32::from(crate::match_vf2::total_valence(mol, idx));
+    rdkit_radicals(mol, idx, nouter, total_valence)
+}
+
 /// RDKit's default (first) valence for the elements conjugation looks at.
 fn default_valence(mol: &Molecule, idx: AtomIdx) -> i32 {
     let element = mol.atom(idx).element;
