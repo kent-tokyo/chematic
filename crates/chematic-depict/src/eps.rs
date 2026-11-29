@@ -109,11 +109,15 @@ fn write_eps_bonds(
     viewport: &EpsViewport,
 ) {
     set_color(out, viewport.bond_color);
+    let highlight = parse_color_or(
+        crate::svg::bond_highlight_color(opts),
+        (1.0_f64, 0.549, 0.0),
+    );
     for (bond_index, bond) in mol.bonds() {
         let (start, end) =
             crate::svg::linear_carbon::bond_endpoints(mol, layout, bond.atom1, bond.atom2);
         let color = if opts.highlight_bonds.contains(&bond_index) {
-            (1.0_f64, 0.549, 0.0)
+            highlight
         } else {
             viewport.bond_color
         };

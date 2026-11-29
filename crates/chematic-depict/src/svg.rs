@@ -40,7 +40,11 @@ pub struct RenderOptions {
     pub dark: bool,
     /// Atom indices to highlight (yellow circle background by default).
     pub highlight_atoms: std::collections::HashSet<AtomIdx>,
-    /// Bond indices to highlight (orange thick line by default).
+    /// Bond indices to highlight.  A highlighted bond keeps its normal
+    /// depiction (double/triple lines, wedges, …) and gets a wide
+    /// semi-transparent underlay in [`highlight_color`]; with the default
+    /// yellow `highlight_color` the underlay stays orange (`#FF8C00`) so it
+    /// remains visible on white.
     pub highlight_bonds: std::collections::HashSet<BondIdx>,
     /// Highlight color (CSS hex, default `"#FFFF00"`).
     pub highlight_color: String,
@@ -423,19 +427,7 @@ pub(crate) fn render_mol_body_opts(
         ));
     }
 
-    for (bond_idx, bond) in mol.bonds() {
-        let (p1, p2) = linear_carbon::bond_endpoints(mol, layout, bond.atom1, bond.atom2);
-        if opts.highlight_bonds.contains(&bond_idx) {
-            body.push_str(&render_line(p1, p2, "4.0", "#FF8C00"));
-        } else {
-            body.push_str(&render_bond_c(
-                crate::drawing_bond_order(mol, bond_idx),
-                p1,
-                p2,
-                ctx.bond_color,
-            ));
-        }
-    }
+    write_bonds_highlighted(mol, layout, opts, ctx.bond_color, &mut body);
 
     write_atom_labels_ctx(mol, layout, &ctx, &mut body);
     body
@@ -524,19 +516,7 @@ pub fn render_svg_with_label_colors(
         ));
     }
 
-    for (bond_idx, bond) in mol.bonds() {
-        let (p1, p2) = linear_carbon::bond_endpoints(mol, layout, bond.atom1, bond.atom2);
-        if opts.highlight_bonds.contains(&bond_idx) {
-            svg.push_str(&render_line(p1, p2, "4.0", "#FF8C00")); // R1
-        } else {
-            svg.push_str(&render_bond_c(
-                crate::drawing_bond_order(mol, bond_idx),
-                p1,
-                p2,
-                ctx.bond_color,
-            ));
-        }
-    }
+    write_bonds_highlighted(mol, layout, opts, ctx.bond_color, &mut svg);
 
     write_atom_labels_ctx(mol, layout, &ctx, &mut svg);
 
@@ -615,19 +595,7 @@ pub fn render_svg_with_metadata(
         ));
     }
 
-    for (bond_idx, bond) in mol.bonds() {
-        let (p1, p2) = linear_carbon::bond_endpoints(mol, layout, bond.atom1, bond.atom2);
-        if opts.highlight_bonds.contains(&bond_idx) {
-            svg.push_str(&render_line(p1, p2, "4.0", "#FF8C00"));
-        } else {
-            svg.push_str(&render_bond_c(
-                crate::drawing_bond_order(mol, bond_idx),
-                p1,
-                p2,
-                ctx.bond_color,
-            ));
-        }
-    }
+    write_bonds_highlighted(mol, layout, opts, ctx.bond_color, &mut svg);
 
     write_atom_labels_ctx(mol, layout, &ctx, &mut svg);
 
@@ -781,6 +749,58 @@ fn write_atom_labels_ctx(mol: &Molecule, layout: &Layout, ctx: &DrawCtx, svg: &m
 // ---------------------------------------------------------------------------
 // Bond rendering
 // ---------------------------------------------------------------------------
+
+/// Legacy bond-highlight color used while `highlight_color` is the default yellow.
+pub(crate) const DEFAULT_BOND_HIGHLIGHT_COLOR: &str = "#FF8C00";
+
+/// Color used for highlighted bonds: the caller's `highlight_color`, or
+/// [`DEFAULT_BOND_HIGHLIGHT_COLOR`] when it is still the default yellow.
+pub(crate) fn bond_highlight_color(opts: &RenderOptions) -> &str {
+    let c = opts.highlight_color.trim();
+    if c.is_empty() || c.eq_ignore_ascii_case("#FFFF00") {
+        DEFAULT_BOND_HIGHLIGHT_COLOR
+    } else {
+        c
+    }
+}
+
+/// Write every bond of `mol`; highlighted bonds get an underlay beneath all
+/// bond strokes, then are drawn with their normal bond order (issue #1362).
+fn write_bonds_highlighted(
+    mol: &Molecule,
+    layout: &Layout,
+    opts: &RenderOptions,
+    bond_color: &str,
+    out: &mut String,
+) {
+    if !opts.highlight_bonds.is_empty() {
+        let hc = escape_xml(bond_highlight_color(opts));
+        for (bond_idx, bond) in mol.bonds() {
+            if !opts.highlight_bonds.contains(&bond_idx) {
+                continue;
+            }
+            let (p1, p2) = linear_carbon::bond_endpoints(mol, layout, bond.atom1, bond.atom2);
+            out.push_str(&format!(
+                "  <line class=\"bond-highlight\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" \
+                 stroke=\"{}\" stroke-width=\"8.0\" stroke-opacity=\"0.5\" stroke-linecap=\"round\" fill=\"none\"/>\n",
+                F2(p1.x),
+                F2(p1.y),
+                F2(p2.x),
+                F2(p2.y),
+                hc,
+            ));
+        }
+    }
+    for (bond_idx, bond) in mol.bonds() {
+        let (p1, p2) = linear_carbon::bond_endpoints(mol, layout, bond.atom1, bond.atom2);
+        out.push_str(&render_bond_c(
+            crate::drawing_bond_order(mol, bond_idx),
+            p1,
+            p2,
+            bond_color,
+        ));
+    }
+}
 
 fn render_bond_c(order: BondOrder, p1: Point, p2: Point, color: &str) -> String {
     match order {
