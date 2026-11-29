@@ -86,6 +86,10 @@ export class ConformerHandle {
 export class DepictOptions {
     free(): void;
     [Symbol.dispose](): void;
+    /**
+     * Remove all element and per-atom label color overrides.
+     */
+    clear_label_colors(): void;
     constructor();
     /**
      * Set a per-atom color override (CSS color string).  Calling multiple times
@@ -94,8 +98,20 @@ export class DepictOptions {
      */
     set_atom_color(idx: number, color: string): void;
     set_atom_ids(v: boolean): void;
+    /**
+     * Set the label text color of one atom (CSS color). Takes precedence over
+     * `set_element_label_color` and the default palette; unlike
+     * `set_atom_color` it does not highlight the atom. Last call wins.
+     */
+    set_atom_label_color(idx: number, color: string): void;
     set_background(bg: string): void;
     set_dark(dark: boolean): void;
+    /**
+     * Set the atom-label text color for every atom of `atomic_number`
+     * (CSS color). Only the label fill changes: no highlight is added and
+     * bond/highlight colors are untouched. Overridden by `set_atom_label_color`.
+     */
+    set_element_label_color(atomic_number: number, color: string): void;
     set_height(h: number): void;
     set_highlight_atoms(atoms: Uint32Array | number[]): void;
     set_highlight_bonds(bonds: Uint32Array | number[]): void;
@@ -104,6 +120,14 @@ export class DepictOptions {
     set_padding(p: number): void;
     set_show_atom_indices(v: boolean): void;
     set_width(w: number): void;
+    /**
+     * Apply an accessible label palette preset: `"light"` (checked at
+     * >= 4.5:1 on `#FFFFFF`) or `"dark"` (checked on `#0E2231`). Replaces
+     * any element label colors set before; per-atom label colors still win.
+     * Returns `false` (and changes nothing) for any other name. Contrast on
+     * other backgrounds is the caller's responsibility.
+     */
+    use_accessible_label_palette(theme: string): boolean;
 }
 
 export class MhfpLshHandle {
@@ -3891,11 +3915,14 @@ export interface InitOutput {
     readonly depict_reaction_svg: (a: number, b: number) => [number, number, number, number];
     readonly depict_svg_grid: (a: number, b: number, c: number) => [number, number];
     readonly depict_svg_grid_highlighted: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+    readonly depictoptions_clear_label_colors: (a: number) => void;
     readonly depictoptions_new: () => number;
     readonly depictoptions_set_atom_color: (a: number, b: number, c: number, d: number) => void;
     readonly depictoptions_set_atom_ids: (a: number, b: number) => void;
+    readonly depictoptions_set_atom_label_color: (a: number, b: number, c: number, d: number) => void;
     readonly depictoptions_set_background: (a: number, b: number, c: number) => void;
     readonly depictoptions_set_dark: (a: number, b: number) => void;
+    readonly depictoptions_set_element_label_color: (a: number, b: number, c: number, d: number) => void;
     readonly depictoptions_set_height: (a: number, b: number) => void;
     readonly depictoptions_set_highlight_atoms: (a: number, b: number, c: number) => void;
     readonly depictoptions_set_highlight_bonds: (a: number, b: number, c: number) => void;
@@ -3904,6 +3931,7 @@ export interface InitOutput {
     readonly depictoptions_set_padding: (a: number, b: number) => void;
     readonly depictoptions_set_show_atom_indices: (a: number, b: number) => void;
     readonly depictoptions_set_width: (a: number, b: number) => void;
+    readonly depictoptions_use_accessible_label_palette: (a: number, b: number, c: number) => number;
     readonly detect_functional_groups: (a: number) => [number, number];
     readonly dice_ecfp4: (a: number, b: number) => number;
     readonly dice_ecfp6: (a: number, b: number) => number;
