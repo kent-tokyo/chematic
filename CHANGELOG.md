@@ -28,6 +28,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- 3D: Python `etkdg_embed_multiple_confs_mmff_corrected` no longer raises when
+  MMFF94 cannot be set up (for example untyped Co, B, Hg or Zn). By default
+  (`mmff_unavailable="coordinates"`) it returns the stereo-checked embedded
+  coordinates with status `-1` and `nan` energy and emits a `RuntimeWarning`
+  naming the force-field error, like RDKit `MMFFOptimizeMolecule` returning
+  `-1`. `mmff_unavailable="error"` keeps the previous `ValueError`. Results for
+  MMFF-typable molecules are unchanged. New Rust API
+  `chematic_3d::rdkit_embed::etkdg_embed_multiple_confs_mmff_corrected_with_fallback`
+  returns the same rows with `CheckedEnsembleDiagnostics`. The four
+  MMFF-untyped rows refused in the 2026-11-28 published 3D lane now return
+  status `-1` coordinates.
+
 - `rdkit_compat` `GetSubstructMatches` takes RDKit's keyword order
   (`uniquify`, `useChirality`, `maxMatches`); a third positional argument is
   now `useChirality`.

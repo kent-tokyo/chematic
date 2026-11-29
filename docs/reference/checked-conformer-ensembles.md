@@ -24,8 +24,19 @@ and coordinates and a final MMFF gradient with no component greater than
 0.01 kcal/mol/angstrom in magnitude. A nonzero status means the candidate
 was not confirmed converged; it can still be returned. Some attempts may
 fail or be discarded, so the returned list can be shorter than the requested
-count or empty. Invalid options or force-field setup failures raise
-`ValueError` in the Python binding.
+count or empty. Invalid options raise `ValueError` in the Python binding.
+Force-field setup failures also raise `ValueError` in the checked methods,
+with one exception: since 1.2.8, `etkdg_embed_multiple_confs_mmff_corrected`
+by default (`mmff_unavailable="coordinates"`) returns the stereo-checked
+embedded coordinates when MMFF94 cannot be set up, for example for an atom
+MMFF94 cannot type (Co, B, Hg, Zn). Those rows have status `-1` and `nan`
+energy, have not undergone MMFF optimization or an independent
+geometry-quality screen, and the call emits a `RuntimeWarning` with the
+force-field error. This matches RDKit, whose `MMFFOptimizeMolecule` returns
+`-1` and leaves the embedded coordinates in place. Pass
+`mmff_unavailable="error"` for the previous fail-closed behavior. The Rust
+equivalent is `etkdg_embed_multiple_confs_mmff_corrected_with_fallback`,
+which returns `CheckedEnsembleDiagnostics`.
 
 `etkdg_embed_multiple_confs_mixed_checked_with_fallback` uses the same
 arguments as the mixed checked method and returns `(status, energy,

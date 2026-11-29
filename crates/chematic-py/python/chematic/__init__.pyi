@@ -453,6 +453,7 @@ class Mol:
         max_iterations: int = 0,
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
+        mmff_unavailable: Literal["coordinates", "error"] = "coordinates",
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Generate one corrected-gradient ensemble and optimize it with MMFF94.
 
@@ -461,6 +462,13 @@ class Mol:
         conformers retain a nonzero minimization status. A positive
         ``repair_mmff_iters`` permits that many additional iterations to
         repair a near-linear three-coordinate nitrogen geometry.
+
+        If MMFF94 cannot be set up (for example an untyped Co, B, Hg or Zn
+        atom), the default ``mmff_unavailable="coordinates"`` returns the
+        stereo-checked embedded coordinates unoptimized, with status ``-1``
+        and ``nan`` energy, and emits a ``RuntimeWarning`` naming the
+        force-field error. ``mmff_unavailable="error"`` raises ``ValueError``
+        as before 1.2.8.
         """
         ...
 
