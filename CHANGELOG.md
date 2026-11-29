@@ -8,6 +8,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `chematic_mol::annotated_io` connects metadata-preserving edits to files:
+  `read_annotated_mol` / `write_annotated_mol` (MOL V2000 and V3000),
+  `read_annotated_sdf` / `write_annotated_sdf` and `read_annotated_cdxml` /
+  `write_annotated_cdxml` load a document into an `AnnotatedMolecule`, and
+  save it with its S-groups, coordinates, properties and source mapping.
+  V2000 S-groups, which the plain MOL reader drops, are now typed. Writers
+  return what the target format cannot hold instead of dropping it. Checked
+  against RDKit 2026.09.2 after reversing the atom order.
+- `SGroupIndexField` and `AnnotatedMolecule::add_sgroup_index_field`: S-group
+  fields that name atoms or bonds (attachment points `SAP`, `PATOMS`,
+  `CSTATE`, `XBCORR`, `XBHEAD`, `CBONDS`) are renumbered by every edit,
+  instead of being copied as stale index text.
+
 ### Fixed
 
 - MMFF94 typing no longer types a five- or six-connected phosphorus or

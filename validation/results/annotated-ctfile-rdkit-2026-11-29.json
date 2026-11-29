@@ -1,0 +1,36 @@
+{
+  "edit": "reverse atom order",
+  "rdkit": "2026.09.2",
+  "results": [
+    {
+      "atoms": 8,
+      "formats": {
+        "v2000": {
+          "mismatches": [],
+          "status": "match"
+        },
+        "v3000": {
+          "mismatches": [],
+          "status": "match"
+        }
+      },
+      "input": "sgroups_v2000.mol",
+      "sgroups": 4
+    },
+    {
+      "atoms": 6,
+      "formats": {
+        "v2000": {
+          "mismatches": [],
+          "status": "match"
+        },
+        "v3000": {
+          "mismatches": [],
+          "status": "match"
+        }
+      },
+      "input": "sgroups_v3000.mol",
+      "sgroups": 3
+    }
+  ]
+}
