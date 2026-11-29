@@ -6127,11 +6127,11 @@ def rdkit_detect_chemistry_problems(smiles: str) -> list[tuple[str, list[int]]]:
     ...
 
 def rdkit_reaction_to_smarts(reaction_smarts: str) -> str:
-    """``ReactionToSmarts(ReactionFromSmarts(s))`` (RDKit 2026.03.1)."""
+    """``ReactionToSmarts(ReactionFromSmarts(s))`` (RDKit 2026.09.2)."""
     ...
 
 def rdkit_smarts_to_smarts(smarts: str) -> str:
-    """``Chem.MolToSmarts(Chem.MolFromSmarts(s))`` (RDKit 2026.03.1)."""
+    """``Chem.MolToSmarts(Chem.MolFromSmarts(s))`` (RDKit 2026.09.2)."""
     ...
 
 def explain_rdkit_atom_code(code: int) -> tuple[str, int, int]:

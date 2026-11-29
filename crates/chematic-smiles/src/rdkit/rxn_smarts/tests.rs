@@ -73,3 +73,22 @@ fn reaction_writer_handles_agents_groups_and_dative_arrows() {
         assert!(reaction_to_smarts(input).is_err(), "{input}");
     }
 }
+
+#[test]
+fn composite_second_bond_operand_keeps_every_part() {
+    // RDKit 2026.09.2 `MolToSmarts(MolFromSmarts(s))`; RDKit 2026.03 wrote
+    // `C-,=C`, `C=&@C` and `C-,=C`, losing the ring-bond constraint.
+    for (input, expected) in [
+        ("C!@;-,=C", "C!@;-,=C"),
+        ("C-!@,=@C", "C-&!@,=&@C"),
+        ("C@;-,=C", "C@;-,=C"),
+        ("C!-!:;=,!@C", "C!-&!:;=,!@C"),
+        ("C!-&!-&:@&@C", "C!-&!-&:&@&@C"),
+    ] {
+        assert_eq!(smarts_to_smarts(input).unwrap(), expected, "{input}");
+    }
+    assert_eq!(
+        reaction_to_smarts("[C:1]!@;-,=[C:2]>>[C:1].[C:2]").unwrap(),
+        "[C:1]!@;-,=[C:2]>>[C:1].[C:2]"
+    );
+}
