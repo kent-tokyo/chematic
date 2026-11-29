@@ -46,3 +46,15 @@ def test_tautomer_query():
     assert not tq.is_substruct_of(chematic.from_smiles("c1ccccc1"))
     assert chematic.mol_substruct_matches(pyridone, chematic.from_smiles("Oc1ccccn1")) == []
     assert "tautomers" in repr(tq)
+
+
+def test_substruct_library_use_chirality():
+    lib = chematic.SubstructLibrary(
+        [chematic.from_smiles(s) for s in ("C[C@H](O)N", "C[C@@H](O)N", "CC(O)N")]
+    )
+    query = chematic.from_smiles("C[C@H](O)N")
+    assert lib.get_matches(query) == [0, 1, 2]
+    assert lib.get_matches(query, use_chirality=True) == [0]
+    assert lib.get_matches("C[C@H](O)N", use_chirality=True) == [0]
+    assert lib.count_matches(query, use_chirality=True) == 1
+    assert lib.has_match(chematic.from_smiles("C[C@@H](O)N"), use_chirality=True)

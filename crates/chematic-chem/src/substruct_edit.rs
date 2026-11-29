@@ -13,11 +13,59 @@
 //! comparison ([`chematic_smarts::mol_query`]). Results are new molecules:
 //! surviving source atoms keep their relative order and attributes, and
 //! organic-subset atoms recompute implicit hydrogens from the new graph, as
-//! RDKit's unsanitized results do. Products are not sanitized; chirality
-//! matching (`useChirality`) is not modelled.
+//! RDKit's unsanitized results do. Products are not sanitized.
+//!
+//! The `*_with_chirality` variants take RDKit's `useChirality` flag: a
+//! molecule query then also compares the stereo RDKit keeps after
+//! `MolFromSmiles` perception ([`rdkit_mol_stereo`]), and a SMARTS query
+//! enforces its `@`/`@@` and `/`/`\\` primitives.
 
 use chematic_core::{AtomIdx, Molecule};
-use chematic_smarts::{MatchConfig, MolMatchOptions, QueryMolecule};
+use chematic_smarts::{MatchConfig, MolMatchOptions, MolStereo, QueryMolecule};
+
+/// The stereo declarations RDKit's `useChirality` compares for `mol`: the
+/// tetrahedral tags and E/Z double bonds RDKit's legacy stereo perception
+/// (`MolFromSmiles`) keeps. Where that port cannot model `mol`, every stored
+/// declaration counts ([`MolStereo::declared`]).
+pub fn rdkit_mol_stereo(mol: &Molecule) -> MolStereo {
+    let declared = MolStereo::declared(mol);
+    match chematic_smiles::rdkit_legacy_stereo(mol) {
+        Ok(legacy) if legacy.atom_tagged.len() == mol.atom_count() => MolStereo {
+            atoms: declared
+                .atoms
+                .iter()
+                .zip(&legacy.atom_tagged)
+                .map(|(&a, &b)| a && b)
+                .collect(),
+            bonds: legacy.bond_stereo.iter().map(|&s| s >= 2).collect(),
+        },
+        _ => declared,
+    }
+}
+
+/// Molecule-query matches with RDKit `useChirality` semantics: both
+/// molecules' stereo is taken from [`rdkit_mol_stereo`].
+pub fn substruct_matches_mol_with_chirality(
+    target: &Molecule,
+    query: &Molecule,
+    options: MolMatchOptions,
+    use_chirality: bool,
+) -> Vec<Vec<usize>> {
+    if !use_chirality {
+        return chematic_smarts::substruct_matches_mol(target, query, options);
+    }
+    let query_stereo = rdkit_mol_stereo(query);
+    if query_stereo.is_empty() {
+        return chematic_smarts::substruct_matches_mol(target, query, options);
+    }
+    chematic_smarts::substruct_matches_mol_chiral(
+        target,
+        &rdkit_mol_stereo(target),
+        query,
+        &query_stereo,
+        options,
+    )
+}
 
 /// A substructure query: compiled SMARTS or a concrete molecule.
 #[derive(Clone, Copy)]
@@ -47,13 +95,29 @@ impl SubstructQuery<'_> {
 
     /// Unique matches in query-atom order (`m[i]` is the target atom of query atom `i`).
     pub fn matches(&self, target: &Molecule) -> Vec<Vec<usize>> {
+        self.matches_with_chirality(target, false)
+    }
+
+    /// [`Self::matches`] with RDKit's `useChirality` flag.
+    pub fn matches_with_chirality(
+        &self,
+        target: &Molecule,
+        use_chirality: bool,
+    ) -> Vec<Vec<usize>> {
         match self {
-            Self::Molecule(q) => {
-                chematic_smarts::substruct_matches_mol(target, q, MolMatchOptions::default())
-            }
+            Self::Molecule(q) => substruct_matches_mol_with_chirality(
+                target,
+                q,
+                MolMatchOptions::default(),
+                use_chirality,
+            ),
             Self::Smarts(q) => {
                 let n = q.atom_count();
-                chematic_smarts::find_matches_perceived(q, target, &MatchConfig::default())
+                let config = MatchConfig {
+                    use_chirality,
+                    ..MatchConfig::default()
+                };
+                chematic_smarts::find_matches_perceived(q, target, &config)
                     .into_iter()
                     .filter_map(|map| (0..n).map(|i| map.get(&i).map(|a| a.0 as usize)).collect())
                     .collect()
@@ -78,7 +142,17 @@ fn without_atoms(mol: &Molecule, remove: &[bool]) -> Molecule {
 /// With `only_frags`, a match is removed only when it covers a whole
 /// connected component. Without a match the result is a copy of `mol`.
 pub fn delete_substructs(mol: &Molecule, query: SubstructQuery<'_>, only_frags: bool) -> Molecule {
-    let matches = query.matches(mol);
+    delete_substructs_with_chirality(mol, query, only_frags, false)
+}
+
+/// [`delete_substructs`] with RDKit's `useChirality` flag.
+pub fn delete_substructs_with_chirality(
+    mol: &Molecule,
+    query: SubstructQuery<'_>,
+    only_frags: bool,
+    use_chirality: bool,
+) -> Molecule {
+    let matches = query.matches_with_chirality(mol, use_chirality);
     let mut remove = vec![false; mol.atom_count()];
     if only_frags {
         let mut sorted: Vec<Vec<usize>> = matches
@@ -139,12 +213,31 @@ pub fn replace_substructs(
     replace_all: bool,
     connection_point: usize,
 ) -> Result<Vec<Molecule>, ReplaceSubstructsError> {
+    replace_substructs_with_chirality(
+        mol,
+        query,
+        replacement,
+        replace_all,
+        connection_point,
+        false,
+    )
+}
+
+/// [`replace_substructs`] with RDKit's `useChirality` flag.
+pub fn replace_substructs_with_chirality(
+    mol: &Molecule,
+    query: SubstructQuery<'_>,
+    replacement: &Molecule,
+    replace_all: bool,
+    connection_point: usize,
+    use_chirality: bool,
+) -> Result<Vec<Molecule>, ReplaceSubstructsError> {
     if connection_point >= replacement.atom_count() {
         return Err(ReplaceSubstructsError(
             "replacement connection point is out of range".into(),
         ));
     }
-    let matches = query.matches(mol);
+    let matches = query.matches_with_chirality(mol, use_chirality);
     if matches.is_empty() {
         return Ok(vec![mol.clone()]);
     }
@@ -239,7 +332,19 @@ fn keep_stereo_frame(out: &mut Molecule, centre: AtomIdx, old: u32, new: u32) {
 /// core-dummy bonds become single and dummy-dummy bonds are dropped. All other unmatched atoms are removed.
 /// Returns `None` when `core` does not match.
 pub fn replace_sidechains(mol: &Molecule, core: SubstructQuery<'_>) -> Option<Molecule> {
-    let matched = core.matches(mol).into_iter().next()?;
+    replace_sidechains_with_chirality(mol, core, false)
+}
+
+/// [`replace_sidechains`] with RDKit's `useChirality` flag.
+pub fn replace_sidechains_with_chirality(
+    mol: &Molecule,
+    core: SubstructQuery<'_>,
+    use_chirality: bool,
+) -> Option<Molecule> {
+    let matched = core
+        .matches_with_chirality(mol, use_chirality)
+        .into_iter()
+        .next()?;
     let mut in_core = vec![false; mol.atom_count()];
     for &a in &matched {
         in_core[a] = true;

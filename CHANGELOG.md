@@ -8,6 +8,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `useChirality=True` for molecule-query substructure search and edits:
+  `chematic_smarts::substruct_matches_mol_chiral` / `MolStereo`,
+  `chematic_chem::substruct_edit::{rdkit_mol_stereo,
+  substruct_matches_mol_with_chirality, *_with_chirality}`,
+  `SubstructLibrary::get_matches_with_chirality`, Python `use_chirality=` on
+  `mol_substruct_matches`, `has_mol_substruct`, the edits and
+  `SubstructLibrary`, and `rdkit_compat` `useChirality` (no longer
+  `NotImplementedError`). Tetrahedral and E/Z stereo are compared after the
+  embedding as in RDKit's final check, counting only stereo RDKit's
+  `MolFromSmiles` keeps; 0 mismatches in 310,149 ordered comparisons with
+  RDKit 2026.09.2 (see
+  [substructure queries and edits](docs/reference/substructure-edits.md)).
+- Tautomer rule 45 `oxime-nitroso` (`TautomerRuleId::OximeNitroso`):
+  enumeration reaches the nitroso tautomer of an oxime, as RDKit does.
+  `TautomerQuery` mismatches against RDKit on the NCI fixture drop from 33 to 6.
+
+### Changed
+
+- `rdkit_compat` `GetSubstructMatches` takes RDKit's keyword order
+  (`uniquify`, `useChirality`, `maxMatches`); a third positional argument is
+  now `useChirality`.
+
 ## [1.2.7] - 2026-11-29
 
 ### Added

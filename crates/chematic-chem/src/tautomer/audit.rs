@@ -94,6 +94,8 @@ pub enum TautomerRuleId {
     OneFiveCToNSBridge,
     OneFiveCToSNBridge,
     OneFiveCToSSBridge,
+    /// `oxime-nitroso`: HO-N=C to O=N-C-H (enumeration only).
+    OximeNitroso,
     /// The round 2C-2 exocyclic lactam/lactim shift -- not a `RULES` table
     /// entry (it's a directional step applied alongside them, see
     /// `apply_exocyclic_lactam_shift_tracked`), so it is never produced by
@@ -151,6 +153,7 @@ fn rule_id_for(name: &'static str) -> TautomerRuleId {
         "1,5-C-to-N-S-bridge" => TautomerRuleId::OneFiveCToNSBridge,
         "1,5-C-to-S-N-bridge" => TautomerRuleId::OneFiveCToSNBridge,
         "1,5-C-to-S-S-bridge" => TautomerRuleId::OneFiveCToSSBridge,
+        "oxime-nitroso" => TautomerRuleId::OximeNitroso,
         other => TautomerRuleId::Other(other),
     }
 }

@@ -60,29 +60,45 @@ impl PySubstructLibrary {
     }
 
     /// Indices of molecules containing ``query`` (SMARTS text or :class:`Mol`).
-    #[pyo3(signature = (query, max_results=None))]
+    /// With ``use_chirality=True`` stereo must also agree (RDKit
+    /// ``useChirality``).
+    #[pyo3(signature = (query, max_results=None, use_chirality=false))]
     fn get_matches(
         &self,
         py: Python<'_>,
         query: &Bound<'_, PyAny>,
         max_results: Option<usize>,
+        use_chirality: bool,
     ) -> PyResult<Vec<usize>> {
         let query = Query::extract(query)?;
         let lib = &self.inner;
-        Ok(py.detach(|| lib.get_matches(query.view(), max_results)))
+        Ok(py.detach(|| lib.get_matches_with_chirality(query.view(), max_results, use_chirality)))
     }
 
     /// Number of molecules containing ``query``.
-    fn count_matches(&self, py: Python<'_>, query: &Bound<'_, PyAny>) -> PyResult<usize> {
+    #[pyo3(signature = (query, use_chirality=false))]
+    fn count_matches(
+        &self,
+        py: Python<'_>,
+        query: &Bound<'_, PyAny>,
+        use_chirality: bool,
+    ) -> PyResult<usize> {
         let query = Query::extract(query)?;
         let lib = &self.inner;
-        Ok(py.detach(|| lib.count_matches(query.view())))
+        Ok(py.detach(|| {
+            lib.get_matches_with_chirality(query.view(), None, use_chirality)
+                .len()
+        }))
     }
 
     /// Whether any molecule contains ``query``.
-    fn has_match(&self, query: &Bound<'_, PyAny>) -> PyResult<bool> {
+    #[pyo3(signature = (query, use_chirality=false))]
+    fn has_match(&self, query: &Bound<'_, PyAny>, use_chirality: bool) -> PyResult<bool> {
         let query = Query::extract(query)?;
-        Ok(self.inner.has_match(query.view()))
+        Ok(!self
+            .inner
+            .get_matches_with_chirality(query.view(), Some(1), use_chirality)
+            .is_empty())
     }
 
     fn __repr__(&self) -> String {

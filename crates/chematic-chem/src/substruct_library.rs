@@ -66,6 +66,18 @@ impl SubstructLibrary {
     /// Indices of molecules that contain `query`, ascending, at most
     /// `max_results` of them (`None`: all).
     pub fn get_matches(&self, query: SubstructQuery<'_>, max_results: Option<usize>) -> Vec<usize> {
+        self.get_matches_with_chirality(query, max_results, false)
+    }
+
+    /// [`Self::get_matches`] with RDKit's `useChirality` flag (see
+    /// [`crate::substruct_edit::substruct_matches_mol_with_chirality`]). The
+    /// fingerprint screen is unchanged: it ignores stereo.
+    pub fn get_matches_with_chirality(
+        &self,
+        query: SubstructQuery<'_>,
+        max_results: Option<usize>,
+        use_chirality: bool,
+    ) -> Vec<usize> {
         let limit = max_results.unwrap_or(usize::MAX);
         let mut out = Vec::new();
         if limit == 0 {
@@ -79,13 +91,24 @@ impl SubstructLibrary {
                     uniquify: false,
                     max_matches: 1,
                 };
+                let query_stereo = use_chirality
+                    .then(|| crate::substruct_edit::rdkit_mol_stereo(q))
+                    .filter(|stereo| !stereo.is_empty());
+                let matches = |mol: &Molecule| match &query_stereo {
+                    None => {
+                        chematic_smarts::substruct_matches_with_query(mol, q, &compiled, options)
+                    }
+                    Some(stereo) => chematic_smarts::substruct_matches_with_query_chiral(
+                        mol,
+                        &crate::substruct_edit::rdkit_mol_stereo(mol),
+                        q,
+                        stereo,
+                        &compiled,
+                        options,
+                    ),
+                };
                 for (i, mol) in self.molecules.iter().enumerate() {
-                    if contains_all(&self.fingerprints[i], &fp)
-                        && !chematic_smarts::substruct_matches_with_query(
-                            mol, q, &compiled, options,
-                        )
-                        .is_empty()
-                    {
+                    if contains_all(&self.fingerprints[i], &fp) && !matches(mol).is_empty() {
                         out.push(i);
                         if out.len() >= limit {
                             break;
@@ -97,6 +120,7 @@ impl SubstructLibrary {
                 let config = chematic_smarts::MatchConfig {
                     max_matches: Some(1),
                     uniquify: false,
+                    use_chirality,
                     ..chematic_smarts::MatchConfig::default()
                 };
                 for (i, mol) in self.molecules.iter().enumerate() {

@@ -24,9 +24,26 @@
 //!   (an isolated `[N+](=O)[O-]` query carries a radical on N, so it does
 //!   not match a nitro group, exactly as in RDKit).
 //!
-//! Not modelled: chirality (`useChirality`).
+//! Chirality (`useChirality=True`) is compared by the `*_chiral` entry
+//! points ([`substruct_matches_mol_chiral`]), after a complete embedding, as
+//! RDKit's `MolMatchFinalCheckFunctor` does:
+//!
+//! - a query atom with a counted tetrahedral tag and at least three bonded
+//!   neighbours requires a counted tetrahedral tag on its target atom with
+//!   the same handedness relative to the mapped neighbours (a target ligand
+//!   the query does not map, such as a heavy atom where the query has H,
+//!   takes the query's unmapped position);
+//! - a query double bond with a counted E/Z declaration requires a counted
+//!   declaration on the target bond with the same relative sides of the
+//!   mapped reference substituents.
+//!
+//! Which declarations count is the caller's choice ([`MolStereo`]):
+//! [`MolStereo::declared`] counts every stored one, while `chematic-chem`
+//! builds the set RDKit keeps after `MolFromSmiles` stereo perception.
+//! Unspecified query stereo matches any target.
 
-use chematic_core::{AtomIdx, BondOrder, Molecule};
+use chematic_core::ez_markers::{EzFact, read_ez_facts};
+use chematic_core::{AtomIdx, BondOrder, Molecule, STEREO_H_SENTINEL};
 
 use crate::hybridization::rdkit_radical_electrons;
 
@@ -106,6 +123,199 @@ fn query_radicals(query: &Molecule) -> Vec<i32> {
     })
 }
 
+/// Which stereo declarations of a molecule a chiral match compares.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MolStereo {
+    /// Per atom: its tetrahedral tag counts.
+    pub atoms: Vec<bool>,
+    /// Per bond: its E/Z declaration (as a double bond) counts.
+    pub bonds: Vec<bool>,
+}
+
+impl MolStereo {
+    /// Every stored tetrahedral tag (allene axes excluded) and E/Z declaration.
+    pub fn declared(mol: &Molecule) -> Self {
+        Self {
+            atoms: mol
+                .atoms()
+                .map(|(i, a)| a.chirality.is_tetrahedral() && !mol.is_allene_stereo(i))
+                .collect(),
+            bonds: vec![true; mol.bond_count()],
+        }
+    }
+
+    /// Whether any declaration counts.
+    pub fn is_empty(&self) -> bool {
+        !self.atoms.iter().any(|&a| a) && !self.bonds.iter().any(|&b| b)
+    }
+
+    fn atom(&self, i: usize) -> bool {
+        self.atoms.get(i).copied().unwrap_or(false)
+    }
+
+    fn bond(&self, i: usize) -> bool {
+        self.bonds.get(i).copied().unwrap_or(false)
+    }
+}
+
+/// Placeholder for an implicit fourth ligand (lone pair) of a 3-entry frame.
+const IMPLICIT_LIGAND: u32 = u32::MAX - 2;
+
+/// Tetrahedral reference frame of `atom`: its stored SMILES neighbour order,
+/// else its bonded neighbours; a 3-entry frame gets an implicit last ligand.
+fn frame(mol: &Molecule, atom: AtomIdx) -> Vec<u32> {
+    let mut out: Vec<u32> = match mol.stereo_neighbor_order(atom) {
+        Some(order) => order.to_vec(),
+        None => mol.neighbors(atom).map(|(n, _)| n.0).collect(),
+    };
+    if out.len() == 3 {
+        out.push(IMPLICIT_LIGAND);
+    }
+    out
+}
+
+/// The query-side and target-side checks of one tetrahedral centre.
+fn tetrahedral_agrees(
+    query: &Molecule,
+    q: AtomIdx,
+    target: &Molecule,
+    t: AtomIdx,
+    embedding: &[u32],
+) -> bool {
+    let target_frame = frame(target, t);
+    let mut mapped: Vec<u32> = frame(query, q)
+        .into_iter()
+        .map(|n| {
+            if n == STEREO_H_SENTINEL || n == IMPLICIT_LIGAND {
+                IMPLICIT_LIGAND
+            } else {
+                embedding
+                    .get(n as usize)
+                    .copied()
+                    .unwrap_or(IMPLICIT_LIGAND)
+            }
+        })
+        .collect();
+    if mapped.len() != 4 || target_frame.len() != 4 {
+        return query.atom(q).chirality == target.atom(t).chirality;
+    }
+    // The query's unmapped ligand (H or lone pair) stands for the target
+    // ligand no mapped neighbour reaches.
+    let unmatched: Vec<usize> = (0..4)
+        .filter(|&k| !target_frame.contains(&mapped[k]))
+        .collect();
+    let spare: Vec<u32> = target_frame
+        .iter()
+        .copied()
+        .filter(|x| !mapped.contains(x))
+        .collect();
+    if let ([k], [x]) = (unmatched.as_slice(), spare.as_slice()) {
+        mapped[*k] = *x;
+    }
+    match crate::match_chirality::permutation_parity(&mapped, &target_frame) {
+        Some(even) => (query.atom(q).chirality == target.atom(t).chirality) == even,
+        None => false,
+    }
+}
+
+/// Side (`up`) of the substituent `reference_atom` at `end` of `fact`.
+fn fact_side(mol: &Molecule, fact: &EzFact, end: AtomIdx, reference_atom: AtomIdx) -> Option<bool> {
+    let (bond, _) = mol.bond_between(end, reference_atom)?;
+    let part = fact.ends.iter().find(|part| part.atom == end)?;
+    Some(if part.reference == bond {
+        part.up
+    } else {
+        !part.up
+    })
+}
+
+/// Stereo checks of a complete embedding (`useChirality=True`).
+struct ChiralCheck<'a> {
+    query: &'a Molecule,
+    query_stereo: &'a MolStereo,
+    query_facts: Vec<EzFact>,
+    target: &'a Molecule,
+    target_stereo: &'a MolStereo,
+    target_facts: std::cell::OnceCell<Vec<EzFact>>,
+}
+
+impl<'a> ChiralCheck<'a> {
+    fn new(
+        query: &'a Molecule,
+        query_stereo: &'a MolStereo,
+        target: &'a Molecule,
+        target_stereo: &'a MolStereo,
+    ) -> Self {
+        let query_facts = read_ez_facts(query)
+            .map(|(facts, _)| facts)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|fact| query_stereo.bond(fact.double.0 as usize))
+            .collect();
+        Self {
+            query,
+            query_stereo,
+            query_facts,
+            target,
+            target_stereo,
+            target_facts: std::cell::OnceCell::new(),
+        }
+    }
+
+    fn agrees(&self, embedding: &[u32]) -> bool {
+        let mapped = |a: AtomIdx| AtomIdx(embedding[a.0 as usize]);
+        for (q, _) in self.query.atoms() {
+            if !self.query_stereo.atom(q.0 as usize) || self.query.degree(q) < 3 {
+                continue;
+            }
+            let t = mapped(q);
+            if !self.target_stereo.atom(t.0 as usize)
+                || !tetrahedral_agrees(self.query, q, self.target, t, embedding)
+            {
+                return false;
+            }
+        }
+        for fact in &self.query_facts {
+            let [a, b] = fact.ends;
+            let other = |end: &chematic_core::ez_markers::EzFactEnd| {
+                let bond = self.query.bond(end.reference);
+                if bond.atom1 == end.atom {
+                    bond.atom2
+                } else {
+                    bond.atom1
+                }
+            };
+            let (ra, rb) = (other(&a), other(&b));
+            let (ta, tb) = (mapped(a.atom), mapped(b.atom));
+            let Some((target_bond, _)) = self.target.bond_between(ta, tb) else {
+                return false;
+            };
+            if !self.target_stereo.bond(target_bond.0 as usize) {
+                return false;
+            }
+            let facts = self.target_facts.get_or_init(|| {
+                read_ez_facts(self.target)
+                    .map(|(facts, _)| facts)
+                    .unwrap_or_default()
+            });
+            let Some(target_fact) = facts.iter().find(|f| f.double == target_bond) else {
+                return false;
+            };
+            let sides = fact_side(self.target, target_fact, ta, mapped(ra)).zip(fact_side(
+                self.target,
+                target_fact,
+                tb,
+                mapped(rb),
+            ));
+            match sides {
+                Some((sa, sb)) if (sa == sb) == (a.up == b.up) => {}
+                _ => return false,
+            }
+        }
+        true
+    }
+}
+
 /// Options for [`substruct_matches_mol`].
 #[derive(Clone, Copy, Debug)]
 pub struct MolMatchOptions {
@@ -144,6 +354,49 @@ pub fn substruct_matches_with_query(
     query: &QueryMolecule,
     options: MolMatchOptions,
 ) -> Vec<Vec<usize>> {
+    matches_impl(target, query_mol, query, options, None)
+}
+
+/// [`substruct_matches_mol`] with `useChirality=True`: embeddings must also
+/// agree on the counted stereo declarations (see the module docs).
+pub fn substruct_matches_mol_chiral(
+    target: &Molecule,
+    target_stereo: &MolStereo,
+    query: &Molecule,
+    query_stereo: &MolStereo,
+    options: MolMatchOptions,
+) -> Vec<Vec<usize>> {
+    substruct_matches_with_query_chiral(
+        target,
+        target_stereo,
+        query,
+        query_stereo,
+        &rdkit_query_from_molecule(query),
+        options,
+    )
+}
+
+/// [`substruct_matches_mol_chiral`] with a query already built by
+/// [`rdkit_query_from_molecule`].
+pub fn substruct_matches_with_query_chiral(
+    target: &Molecule,
+    target_stereo: &MolStereo,
+    query_mol: &Molecule,
+    query_stereo: &MolStereo,
+    query: &QueryMolecule,
+    options: MolMatchOptions,
+) -> Vec<Vec<usize>> {
+    let check = ChiralCheck::new(query_mol, query_stereo, target, target_stereo);
+    matches_impl(target, query_mol, query, options, Some(&check))
+}
+
+fn matches_impl(
+    target: &Molecule,
+    query_mol: &Molecule,
+    query: &QueryMolecule,
+    options: MolMatchOptions,
+    chiral: Option<&ChiralCheck<'_>>,
+) -> Vec<Vec<usize>> {
     let mut out: Vec<Vec<usize>> = Vec::new();
     if query.atoms.is_empty() || options.max_matches == 0 {
         return out;
@@ -156,7 +409,9 @@ pub fn substruct_matches_with_query(
     let radicals = query_radicals(query_mol);
     with_perceived_target(target, |view| {
         let _ = for_each_embedding_until(query, view, &config, |m| {
-            if !atoms_agree(query_mol, &radicals, view, m) {
+            if !atoms_agree(query_mol, &radicals, view, m)
+                || chiral.is_some_and(|check| !check.agrees(m))
+            {
                 return true;
             }
             let mapped: Vec<usize> = m.iter().map(|&t| t as usize).collect();
@@ -259,5 +514,68 @@ mod tests {
         assert!(!has_substruct_mol(&m("CCO"), &m("C=O")));
         let empty = chematic_core::MoleculeBuilder::new().build();
         assert!(substruct_matches_mol(&m("CCO"), &empty, MolMatchOptions::default()).is_empty());
+    }
+
+    fn chiral(query: &str, target: &str) -> Vec<Vec<usize>> {
+        let (q, t) = (m(query), m(target));
+        substruct_matches_mol_chiral(
+            &t,
+            &MolStereo::declared(&t),
+            &q,
+            &MolStereo::declared(&q),
+            MolMatchOptions::default(),
+        )
+    }
+
+    // Expected values: RDKit 2026.09.2 `GetSubstructMatches(q, useChirality=True)`.
+    #[test]
+    fn chirality_follows_rdkit_use_chirality() {
+        let none: Vec<Vec<usize>> = Vec::new();
+        assert_eq!(chiral("C[C@H](O)N", "C[C@H](O)N"), vec![vec![0, 1, 2, 3]]);
+        assert_eq!(chiral("C[C@H](O)N", "C[C@@H](O)N"), none);
+        assert_eq!(chiral("C[C@H](O)N", "CC(O)N"), none);
+        assert_eq!(chiral("CC(O)N", "C[C@@H](O)N"), vec![vec![0, 1, 2, 3]]);
+        assert_eq!(chiral("N[C@@H](O)C", "C[C@H](O)N"), vec![vec![3, 1, 2, 0]]);
+        assert_eq!(chiral("C[C@H](O)N", "CC[C@H](O)N"), vec![vec![1, 2, 3, 4]]);
+        assert_eq!(
+            chiral("C[C@H](O)N", "C[C@](O)(N)Cl"),
+            vec![vec![0, 1, 2, 3]]
+        );
+        assert_eq!(chiral("C[C@H](O)N", "C[C@@](O)(N)Cl"), none);
+        assert_eq!(
+            chiral("[C@H](O)(N)Cl", "C[C@](O)(N)Cl"),
+            vec![vec![1, 2, 3, 4]]
+        );
+        assert_eq!(chiral("F/C=C/F", "F/C=C/F"), vec![vec![0, 1, 2, 3]]);
+        assert_eq!(chiral("F/C=C/F", "F/C=C\\F"), none);
+        assert_eq!(chiral("F/C=C/F", "FC=CF"), none);
+        assert_eq!(chiral("FC=CF", "F/C=C\\F"), vec![vec![0, 1, 2, 3]]);
+        assert_eq!(chiral("C/C=C/C", "C/C=C(/C)Cl"), vec![vec![0, 1, 2, 3]]);
+        assert_eq!(chiral("C/C=C/C", "C/C=C(\\C)Cl"), none);
+        assert_eq!(chiral("C[S@](=O)CC", "C[S@@](=O)CC"), none);
+        assert_eq!(
+            chiral("C[S@](=O)CC", "C[S@](=O)CC"),
+            vec![vec![0, 1, 2, 3, 4]]
+        );
+        assert_eq!(chiral("O[C@H](F)Cl", "O[C@@H](F)Cl"), none);
+        assert_eq!(chiral("C[C@@H]1CCCC[C@H]1C", "C[C@@H]1CCCC[C@@H]1C"), none);
+        assert_eq!(
+            chiral("C[C@@H]1CCCC[C@H]1C", "C[C@@H]1CCCC[C@H]1C"),
+            vec![vec![0, 1, 2, 3, 4, 5, 6, 7]]
+        );
+        // Without counted declarations the chiral match is the plain one.
+        let (q, t) = (m("C[C@H](O)N"), m("C[C@@H](O)N"));
+        assert_eq!(
+            substruct_matches_mol_chiral(
+                &t,
+                &MolStereo::default(),
+                &q,
+                &MolStereo::default(),
+                MolMatchOptions::default()
+            ),
+            matches("C[C@H](O)N", "C[C@@H](O)N")
+        );
+        assert!(MolStereo::default().is_empty());
+        assert!(!MolStereo::declared(&q).is_empty());
     }
 }

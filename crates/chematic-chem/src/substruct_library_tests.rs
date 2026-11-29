@@ -92,3 +92,39 @@ fn tautomer_query_matches_any_query_tautomer() {
     ));
     assert!(tq.substruct_matches(&pyridone, 0).is_empty());
 }
+
+#[test]
+fn tautomer_query_reaches_nitroso_from_oxime() {
+    // RDKit 2026.09.2: TautomerQuery("CC=NO") tautomers are CC=NO and CCN=O.
+    let tq = TautomerQuery::new(&parse("CC=NO").unwrap());
+    assert!(tq.is_substruct_of(&parse("CCCN=O").unwrap()));
+    assert!(tq.is_substruct_of(&parse("CC=NO").unwrap()));
+}
+
+#[test]
+fn library_use_chirality_filters_enantiomers() {
+    let l: SubstructLibrary = ["C[C@H](O)N", "C[C@@H](O)N", "CC(O)N", "C[C@H](C)O"]
+        .iter()
+        .map(|s| parse(s).unwrap())
+        .collect();
+    let q = parse("C[C@H](O)N").unwrap();
+    assert_eq!(
+        l.get_matches(SubstructQuery::Molecule(&q), None),
+        vec![0, 1, 2]
+    );
+    assert_eq!(
+        l.get_matches_with_chirality(SubstructQuery::Molecule(&q), None, true),
+        vec![0]
+    );
+    let smarts = chematic_smarts::parse_smarts("C[C@H](O)N").unwrap();
+    assert_eq!(
+        l.get_matches_with_chirality(SubstructQuery::Smarts(&smarts), None, true),
+        vec![0]
+    );
+    // RDKit drops the tag on a non-stereocentre query atom, so it constrains nothing.
+    let q = parse("C[C@H](C)O").unwrap();
+    assert_eq!(
+        l.get_matches_with_chirality(SubstructQuery::Molecule(&q), None, true),
+        vec![3]
+    );
+}

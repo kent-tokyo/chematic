@@ -47,7 +47,7 @@ struct TautomerRule {
     path_len: usize,
 }
 
-/// The 44 tautomer rules.
+/// The 45 tautomer rules.
 static RULES: &[TautomerRule] = &[
     // 1. keto-enol: O-H adjacent to C=C → O=C-C (prefer keto)
     TautomerRule {
@@ -535,5 +535,18 @@ static RULES: &[TautomerRule] = &[
         bridge_acceptor_order: BondOrderMatch::Double,
         prefer_forward: false,
         path_len: 5,
+    },
+    // 45. oxime → nitroso: HO-N=C → O=N-C-H, the reverse of rule 20 (RDKit's
+    //     "oxim/nitroso FG" transform). Enumeration only: canonicalization
+    //     keeps preferring the oxime through rule 20.
+    TautomerRule {
+        name: "oxime-nitroso",
+        donor_elem: 8,
+        bridge_elem: Some(7),
+        acceptor_elem: 6,
+        donor_bridge_order: BondOrderMatch::Single,
+        bridge_acceptor_order: BondOrderMatch::Double,
+        prefer_forward: false,
+        path_len: 3,
     },
 ];

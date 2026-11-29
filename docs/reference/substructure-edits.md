@@ -37,6 +37,50 @@ by default. Before this API, `rdkit_compat` matched a `Mol` query through its
 SMILES as SMARTS, which reported atoms in SMILES-writer order and applied
 SMARTS rules (an aliphatic `C` would not match aromatic carbon).
 
+## Chirality (`useChirality=True`)
+
+`mol_substruct_matches(..., use_chirality=True)` (Rust
+`chematic_chem::substruct_edit::substruct_matches_mol_with_chirality`, or
+`chematic_smarts::substruct_matches_mol_chiral` with explicit stereo sets),
+`has_mol_substruct`, the three edits, `SubstructLibrary.get_matches` /
+`count_matches` / `has_match`, and `rdkit_compat`'s `HasSubstructMatch`,
+`GetSubstructMatch(es)`, `DeleteSubstructs`, `ReplaceSubstructs` and
+`ReplaceSidechains` take RDKit's `useChirality` flag. After a complete
+embedding, as RDKit's final check does:
+
+- a query atom with a tetrahedral tag and at least three bonded neighbours
+  needs a tagged target atom with the same handedness relative to the mapped
+  neighbours; a target ligand the query does not map (a heavy atom where the
+  query has H) takes the query's unmapped position;
+- a query double bond with E/Z needs an E/Z target bond with the same
+  relative sides of the mapped substituents;
+- unspecified query stereo matches any target, and specified query stereo
+  never matches an unspecified target.
+
+Only the declarations RDKit's `MolFromSmiles` keeps count: a tag on an atom
+that is not a stereocentre (`C[C@H](C)O`) or E/Z in a small ring is ignored on
+both sides, using chematic's port of RDKit's legacy stereo perception. SMARTS
+queries with the flag enforce their `@`/`@@` and `/`/`\` primitives.
+`TautomerQuery` does not take the flag. `GetSubstructMatches` now follows
+RDKit's keyword order (`uniquify`, `useChirality`, ..., `maxMatches`).
+
+`scripts/validation/rdkit_substruct_chirality_differential.py` cuts queries
+from stereo-bearing molecules (radius-1/2 environments of each stereocentre
+and E/Z bond), adds each query's enantiomer, its E/Z flip and a
+random-atom-order SMILES, and matches them against the source molecule and 20
+other stereo molecules. It compares ordered matches with `uniquify=False`, so
+symmetric embeddings and query-atom order must agree too. On 2026-11-29 (Linux
+x86-64, source build of this change, RDKit 2026.09.2, seed 7, 1,500
+molecules each):
+
+| Corpus | Comparisons | With RDKit matches | Mismatched |
+|---|---:|---:|---:|
+| `scripts/fixtures/chembl_accuracy_corpus_4999.smi` | 153,111 | 39,728 | 0 |
+| `scripts/fixtures/descriptor_census_corpus.smi` | 157,038 | 47,438 | 0 |
+
+(The NCI fixture has no stereo. Fragment queries RDKit cannot parse, such
+as aromatic atoms cut out of their ring, are skipped.)
+
 ## Edit semantics
 
 - `delete_substructs` removes every atom of every unique match; with
@@ -61,8 +105,6 @@ Differences from RDKit:
   keeps the chiral tag while appending the new bond, which inverts the
   configuration whenever that changes the neighbour parity (for example
   `C[C@H](Cl)CC` with `Cl` replaced by `Br`).
-- `useChirality=True` is not supported; `rdkit_compat` raises
-  `NotImplementedError` for it.
 - The order of `replace_substructs` products follows chematic's match order,
   which can differ from RDKit's for symmetric or multi-match queries.
 
@@ -93,8 +135,10 @@ ascending indices; `count_matches` and `has_match` are also provided.
 `TautomerQuery` matches a target when any tautomer of the query matches it
 with molecule-query semantics, reporting unique matches in query-atom order.
 Tautomers come from chematic's native enumerator, whose rules differ from
-RDKit's: it has no oxime/nitroso rule, so an oxime query does not reach
-nitroso-like targets that RDKit's query matches.
+RDKit's. An oxime query reaches its nitroso tautomer (`oxime-nitroso` rule,
+added after 1.2.7) as in RDKit, but chematic also enumerates the N-hydroxy
+enamine (`CC=NO` to `ONC=C`), which RDKit does not; that tautomer matches the
+`C=C-N-O` part of nitroalkenes.
 
 `scripts/validation/rdkit_substruct_library_differential.py` (2026-11-29,
 same host and RDKit, seed 7, 3,000 rows each):
@@ -103,3 +147,8 @@ same host and RDKit, seed 7, 3,000 rows each):
 |---|---|---|
 | ChEMBL accuracy corpus | 3,000 molecules, 0 mismatched queries (also equal to an unscreened scan) | 45,000 comparisons, 1 mismatched |
 | NCI first 5k | 2,996 molecules, 0 mismatched | 44,940 comparisons, 33 mismatched, all from the oxime query `CC=NO` |
+
+After the `oxime-nitroso` rule (same host and seed): ChEMBL 45,000
+comparisons, 1 mismatched; NCI 44,940 comparisons, 6 mismatched. All 7 are
+the oxime query matching a nitroalkene through the N-hydroxy enamine
+tautomer.
