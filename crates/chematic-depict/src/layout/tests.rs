@@ -541,3 +541,33 @@ fn bridged_and_crowded_layouts_have_no_clash_or_crossing() {
         );
     }
 }
+
+/// A macrocycle that six pyranoses share (alpha-cyclodextrin) or that a
+/// pipecolate ring closes (sirolimus) is redrawn when its polygon drawing
+/// stretches a bond: every bond stays within 35 % of the bond length.
+#[test]
+fn fused_macrocycles_keep_bonds_even() {
+    use chematic_smiles::parse;
+    for (name, smiles) in [
+        (
+            "alpha-cyclodextrin",
+            "C([C@@H]1[C@@H]2[C@@H]([C@H]([C@H](O1)O[C@@H]3[C@H](O[C@@H]([C@@H]([C@H]3O)O)O[C@@H]4[C@H](O[C@@H]([C@@H]([C@H]4O)O)O[C@@H]5[C@H](O[C@@H]([C@@H]([C@H]5O)O)O[C@@H]6[C@H](O[C@@H]([C@@H]([C@H]6O)O)O[C@@H]7[C@H](O[C@H](O2)[C@@H]([C@H]7O)O)CO)CO)CO)CO)CO)O)O)O",
+        ),
+        (
+            "sirolimus",
+            "C[C@@H]1CC[C@H]2C[C@@H](/C(=C/C=C/C=C/[C@H](C[C@H](C(=O)[C@@H]([C@@H](/C(=C/[C@H](C(=O)C[C@H](OC(=O)[C@@H]3CCCCN3C(=O)C(=O)[C@@]1(O2)O)[C@H](C)C[C@@H]4CC[C@H]([C@@H](C4)OC)O)C)/C)O)OC)C)C)/C)OC",
+        ),
+    ] {
+        let mol = parse(smiles).unwrap();
+        let layout = compute_layout(&mol);
+        for (_, bond) in mol.bonds() {
+            let length = layout.get(bond.atom1).dist(&layout.get(bond.atom2)) / BOND_LEN;
+            assert!(
+                (length - 1.0).abs() <= 0.35,
+                "{name}: bond {}-{} is {length:.3} bond lengths",
+                bond.atom1.0,
+                bond.atom2.0
+            );
+        }
+    }
+}

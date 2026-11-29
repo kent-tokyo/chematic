@@ -199,6 +199,10 @@ fn initialize_ring_system(
 /// chelate's fused rings) is redrawn by stress majorization on its
 /// ring-graph distances, started from the polygon drawing and turned back
 /// onto it, and kept only when it has fewer such pairs.
+/// Worst bond deviation, in bond lengths, above which a ring system's
+/// polygon drawing is redrawn by [`untangle_bridged_system`].
+const STRETCHED_BOND: f64 = 0.35;
+
 pub(super) fn untangle_bridged_system(
     mol: &Molecule,
     system: &[Vec<AtomIdx>],
@@ -257,15 +261,29 @@ pub(super) fn untangle_bridged_system(
             return;
         }
     }
-    // No overlapping pair (the usual case): nothing to redraw, and the
-    // distance matrix below is not needed.
-    let any_close = (0..n).any(|i| {
-        let p = placed[atoms[i].0 as usize].unwrap();
-        (i + 1..n).any(|j| {
-            !adj[i].contains(&j) && p.dist(&placed[atoms[j].0 as usize].unwrap()) < 0.5 * BOND_LEN
-        })
-    });
-    if !any_close {
+    // How far the worst bond of a drawing is from one bond length.
+    let bond_spread = |x: &[Point]| {
+        let mut worst: f64 = 0.0;
+        for i in 0..n {
+            for &j in &adj[i] {
+                worst = worst.max((x[i].dist(&x[j]) / BOND_LEN - 1.0).abs());
+            }
+        }
+        worst
+    };
+    let old: Vec<Point> = atoms
+        .iter()
+        .map(|a| placed[a.0 as usize].unwrap())
+        .collect();
+    // A ring drawn round a macrocycle's straight side cannot reach it: the
+    // polygon drawing then stretches the bonds between them (a sugar of
+    // alpha-cyclodextrin, 3.1 bond lengths). Such a system is redrawn too.
+    let stretched = bond_spread(&old) > STRETCHED_BOND;
+    // No overlapping pair and no stretched bond (the usual case): nothing to
+    // redraw, and the distance matrix below is not needed.
+    let any_close = (0..n)
+        .any(|i| (i + 1..n).any(|j| !adj[i].contains(&j) && old[i].dist(&old[j]) < 0.5 * BOND_LEN));
+    if !any_close && !stretched {
         return;
     }
     // Graph distances.
@@ -294,12 +312,8 @@ pub(super) fn untangle_bridged_system(
         }
         overlap
     };
-    let old: Vec<Point> = atoms
-        .iter()
-        .map(|a| placed[a.0 as usize].unwrap())
-        .collect();
     let before = close_pairs(&old);
-    if before == 0.0 {
+    if before == 0.0 && !stretched {
         return;
     }
     let target = |i: usize, j: usize| dist[i][j] as f64 * BOND_LEN;
@@ -454,15 +468,6 @@ pub(super) fn untangle_bridged_system(
         }
         // Then even out bond lengths, keeping the untangled arrangement when
         // that adds no overlap.
-        let bond_spread = |x: &[Point]| {
-            let mut worst: f64 = 0.0;
-            for i in 0..n {
-                for &j in &adj[i] {
-                    worst = worst.max((x[i].dist(&x[j]) / BOND_LEN - 1.0).abs());
-                }
-            }
-            worst
-        };
         let refined = smacof(x.clone(), 8.0, 40);
         if close_pairs(&refined) <= best_key.0 && bond_spread(&refined) < bond_spread(&x) {
             x = refined;
@@ -470,7 +475,31 @@ pub(super) fn untangle_bridged_system(
     }
     // Turn (no mirror) and shift back onto the polygon drawing.
     let aligned = turn_onto(&x, &old);
-    if close_pairs(&aligned) < before {
+    let after = close_pairs(&aligned);
+    // Overlap measured against the drawing's own median bond, which stress
+    // majorization can lengthen: a pair half a nominal bond apart can still
+    // be closer than half a drawn one.
+    let relative_close = |x: &[Point]| {
+        let mut lengths: Vec<f64> = (0..n)
+            .flat_map(|i| adj[i].iter().map(move |&j| (i, j)))
+            .filter(|&(i, j)| i < j)
+            .map(|(i, j)| x[i].dist(&x[j]))
+            .collect();
+        lengths.sort_by(f64::total_cmp);
+        let median = lengths.get(lengths.len() / 2).copied().unwrap_or(BOND_LEN);
+        (0..n)
+            .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
+            .filter(|&(i, j)| !adj[i].contains(&j) && x[i].dist(&x[j]) < 0.5 * median)
+            .count()
+    };
+    // Kept when it removes overlap, or, for a drawing with stretched bonds,
+    // when it shortens the worst bond without bringing any atoms closer than
+    // half a bond.
+    if after < before
+        || (stretched
+            && relative_close(&aligned) <= relative_close(&old)
+            && bond_spread(&aligned) < bond_spread(&old))
+    {
         for (k, a) in atoms.iter().enumerate() {
             placed[a.0 as usize] = Some(aligned[k]);
         }
