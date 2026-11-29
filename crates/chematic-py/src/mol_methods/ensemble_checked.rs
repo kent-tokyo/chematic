@@ -317,7 +317,9 @@ impl Mol {
                 return Err(PyValueError::new_err(message));
             }
             let warning = format!(
-                "{message}; returning {} unoptimized embedded conformer(s) with status -1",
+                "{message}; returning {} unoptimized embedded conformer(s) with status -1 \
+                 and NaN energy (not MMFF minima). Pass mmff_unavailable=\"error\" to raise, \
+                 or use etkdg_embed_multiple_confs_mmff_corrected_report for per-conformer outcomes",
                 diagnostics.conformers.len()
             );
             PyErr::warn(
@@ -417,5 +419,119 @@ impl Mol {
                 .collect()
         })
         .map_err(|error| PyValueError::new_err(error.to_string()))
+    }
+}
+
+/// Convert a Rust checked-ensemble report into the Python report dictionary.
+fn report_to_dict<'py>(
+    py: Python<'py>,
+    report: chematic_3d::rdkit_embed::CheckedEnsembleReport,
+) -> PyResult<Bound<'py, PyDict>> {
+    let diagnostics = report.diagnostics;
+    let rows = PyList::empty(py);
+    for (conformer, outcome) in diagnostics.conformers.into_iter().zip(report.outcomes) {
+        let row = PyDict::new(py);
+        row.set_item("status", conformer.status)?;
+        row.set_item("outcome", outcome.as_str())?;
+        row.set_item("minimized", outcome.is_minimized())?;
+        row.set_item("energy", conformer.energy)?;
+        row.set_item("coordinates", conformer.coords)?;
+        row.set_item("force_field_error", conformer.force_field_error)?;
+        rows.append(row)?;
+    }
+    let result = PyDict::new(py);
+    result.set_item("conformers", rows)?;
+    result.set_item("embedded", diagnostics.embedded)?;
+    result.set_item("force_field_error", diagnostics.force_field_error)?;
+    result.set_item("stereo_violated", diagnostics.stereo_violated)?;
+    result.set_item("stereo_unevaluable", diagnostics.stereo_unevaluable)?;
+    result.set_item("invalid_coordinates", diagnostics.invalid_coordinates)?;
+    Ok(result)
+}
+
+#[pymethods]
+impl Mol {
+    /// Corrected-gradient ensemble as a report that names each conformer's
+    /// outcome. Same embedding, checks and options as
+    /// `etkdg_embed_multiple_confs_mmff_corrected`, but MMFF94 setup failure
+    /// is reported in the result instead of by a warning or exception.
+    ///
+    /// Returns a dict with `conformers` (a list of dicts with `status`,
+    /// `outcome`, `minimized`, `energy`, `coordinates`, `force_field_error`)
+    /// and the counts `embedded`, `force_field_error`, `stereo_violated`,
+    /// `stereo_unevaluable` and `invalid_coordinates`. `outcome` is one of
+    /// `"converged"`, `"not_converged"`, `"line_search_failed"`,
+    /// `"embedded_retained"` (minimization broke declared stereo, embedded
+    /// coordinates kept, energy evaluated there) or `"mmff_unavailable"`
+    /// (MMFF94 could not be set up, no energy).
+    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
+                        max_mmff_iters = 200, repair_mmff_iters = 0))]
+    fn etkdg_embed_multiple_confs_mmff_corrected_report<'py>(
+        &self,
+        py: Python<'py>,
+        num_confs: usize,
+        random_seed: i32,
+        max_iterations: u32,
+        max_mmff_iters: u32,
+        repair_mmff_iters: u32,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::{
+            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_corrected_report,
+        };
+        let options = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        let report = py
+            .detach(move || {
+                etkdg_embed_multiple_confs_mmff_corrected_report(
+                    &mol,
+                    num_confs,
+                    &options,
+                    max_mmff_iters,
+                    repair_mmff_iters,
+                )
+            })
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        report_to_dict(py, report)
+    }
+
+    /// Mixed checked ensemble as a report with a named outcome per
+    /// conformer; see `etkdg_embed_multiple_confs_mmff_corrected_report`
+    /// for the result layout.
+    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
+                        max_mmff_iters = 200, repair_mmff_iters = 0))]
+    fn etkdg_embed_multiple_confs_mixed_checked_report<'py>(
+        &self,
+        py: Python<'py>,
+        num_confs: usize,
+        random_seed: i32,
+        max_iterations: u32,
+        max_mmff_iters: u32,
+        repair_mmff_iters: u32,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::{
+            RdkitEmbedOptions, etkdg_embed_multiple_confs_mixed_checked_report,
+        };
+        let options = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        let report = py
+            .detach(move || {
+                etkdg_embed_multiple_confs_mixed_checked_report(
+                    &mol,
+                    num_confs,
+                    &options,
+                    max_mmff_iters,
+                    repair_mmff_iters,
+                )
+            })
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        report_to_dict(py, report)
     }
 }

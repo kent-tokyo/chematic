@@ -24,10 +24,26 @@ pub(super) fn optimize_checked_ensemble_with_rejections(
     max_iters: u32,
     field: &chematic_ff::rdkit_mmff::RdkitMmffField,
 ) -> Result<(Vec<RdkitMmffConformer>, RejectionCounts), RdkitEmbedMmffError> {
+    let (conformers, rejected, _) =
+        optimize_checked_ensemble_tracked(mh, embedded, max_iters, field)?;
+    Ok((conformers, rejected))
+}
+
+/// Like [`optimize_checked_ensemble_with_rejections`], and also reports, per
+/// returned conformer, whether the optimized geometry was replaced by its
+/// original embedding because minimization violated declared stereo.
+pub(super) fn optimize_checked_ensemble_tracked(
+    mh: &Molecule,
+    embedded: Vec<Vec<[f64; 3]>>,
+    max_iters: u32,
+    field: &chematic_ff::rdkit_mmff::RdkitMmffField,
+) -> Result<(Vec<RdkitMmffConformer>, RejectionCounts, Vec<bool>), RdkitEmbedMmffError> {
     let optimized = optimize_mmff_conformers(field, embedded.clone(), max_iters);
     let mut conformers = Vec::with_capacity(optimized.len());
     let mut rejected = RejectionCounts::default();
+    let mut retained = Vec::with_capacity(conformers.capacity());
     for (mut candidate, original) in optimized.into_iter().zip(embedded) {
+        let mut kept_original = false;
         if !stereo_safe_retry(mh, &candidate.coords) {
             if !stereo_safe_retry(mh, &original) {
                 count_rejected_original(mh, &original, &mut rejected);
@@ -42,8 +58,10 @@ pub(super) fn optimize_checked_ensemble_with_rejections(
                 status: 1,
                 energy,
             };
+            kept_original = true;
         }
         conformers.push(candidate);
+        retained.push(kept_original);
     }
     for conformer in &mut conformers {
         if conformer.status != 0 {
@@ -72,7 +90,7 @@ pub(super) fn optimize_checked_ensemble_with_rejections(
             conformer.status = 1;
         }
     }
-    Ok((conformers, rejected))
+    Ok((conformers, rejected, retained))
 }
 
 fn count_rejected_original(mh: &Molecule, coords: &[[f64; 3]], counts: &mut RejectionCounts) {

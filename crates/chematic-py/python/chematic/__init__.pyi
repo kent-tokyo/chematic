@@ -103,6 +103,29 @@ def write_cml_named_checked(mol: Mol, atom_ids: Iterable[str], coordinates: Opti
     Source-only types, partial charges and metadata are outside this graph API.
     """
 
+CheckedConformerOutcome = Literal[
+    "converged", "not_converged", "line_search_failed", "embedded_retained", "mmff_unavailable"
+]
+
+
+class CheckedConformerRow(TypedDict):
+    status: int
+    outcome: CheckedConformerOutcome
+    minimized: bool
+    energy: float | None
+    coordinates: list[list[float]]
+    force_field_error: str | None
+
+
+class CheckedEnsembleReport(TypedDict):
+    conformers: list[CheckedConformerRow]
+    embedded: int
+    force_field_error: str | None
+    stereo_violated: int | None
+    stereo_unevaluable: int | None
+    invalid_coordinates: int | None
+
+
 class SmartsParityOk(TypedDict):
     status: Literal["ok"]
     reason: None
@@ -468,8 +491,47 @@ class Mol:
         stereo-checked embedded coordinates unoptimized, with status ``-1``
         and ``nan`` energy, and emits a ``RuntimeWarning`` naming the
         force-field error. ``mmff_unavailable="error"`` raises ``ValueError``
-        as before 1.2.8.
+        as before 1.2.8. Status ``-1`` alone does not say why: a minimizer
+        line-search failure also returns ``-1`` (with a finite energy). Use
+        :meth:`etkdg_embed_multiple_confs_mmff_corrected_report` to get a
+        named outcome per conformer.
         """
+        ...
+
+    def etkdg_embed_multiple_confs_mmff_corrected_report(
+        self,
+        num_confs: int,
+        *,
+        random_seed: int = 42,
+        max_iterations: int = 0,
+        max_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+    ) -> CheckedEnsembleReport:
+        """Same ensemble as :meth:`etkdg_embed_multiple_confs_mmff_corrected`,
+        with a named ``outcome`` per conformer and no warning or exception
+        when MMFF94 cannot be set up.
+
+        ``outcome`` is ``"converged"`` (status 0, an MMFF94 minimum),
+        ``"not_converged"`` (status 1, minimized but not confirmed),
+        ``"line_search_failed"`` (status -1 with an energy),
+        ``"embedded_retained"`` (status 1, minimization broke declared stereo
+        so the embedded coordinates are kept; energy evaluated there) or
+        ``"mmff_unavailable"`` (status -1, MMFF94 setup failed; ``energy`` is
+        ``None``). ``minimized`` is true only for the first three.
+        """
+        ...
+
+    def etkdg_embed_multiple_confs_mixed_checked_report(
+        self,
+        num_confs: int,
+        *,
+        random_seed: int = 42,
+        max_iterations: int = 0,
+        max_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+    ) -> CheckedEnsembleReport:
+        """Mixed checked ensemble with a named ``outcome`` per conformer; see
+        :meth:`etkdg_embed_multiple_confs_mmff_corrected_report`."""
         ...
 
     def etkdg_embed_multiple_confs_mmff_compatible_checked(
