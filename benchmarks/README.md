@@ -12,6 +12,7 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 | Question | Best entry | Boundary |
 |---|---|---|
 | Did the current public Python artifacts pass chemistry gates? | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted chemistry jobs; pass/fail evidence, not a speed result or retained row packet |
+| How do the v1.2.8 published wheels compare with 1.2.6, 1.2.7, RDKit and COSMolKit, including `useChirality` search and the default MMFF-unavailable fallback? | [v1.2.8 comparison](2026-11-29-v128-published-comparison.md) | One Linux x86-64 host; descriptor, search, MCS and 3D lanes with outcome counts and timing distributions |
 | How do the v1.2.7 published wheels compare with 1.2.5, 1.2.6, RDKit and COSMolKit, including the new search APIs? | [v1.2.7 comparison](2026-11-29-v127-published-comparison.md) | One Linux x86-64 host; descriptor, search, MCS and 3D lanes with outcome counts and timing distributions |
 | How do the v1.2.6 published wheels compare with 1.2.4, 1.2.5, RDKit and COSMolKit? | [v1.2.6 comparison](2026-11-28-v126-published-comparison.md) | One Linux x86-64 host; descriptor, MCS and 3D lanes with failure counts and timing distributions |
 | How fast are the v1.2.2 published Python artifacts? | [five-package comparison](2026-11-21-v122-published-comparison.md) | One macOS arm64 host; matching outputs and limited MCS cases |

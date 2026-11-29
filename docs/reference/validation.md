@@ -78,14 +78,18 @@ chemistry jobs. The
 [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.7.json)
 lists the verified channels.
 
-## v1.2.8 release candidate
+## v1.2.8 published release
 
-The source returns embedded coordinates with status `-1` when MMFF94 cannot be
-set up in the checked 3D embed, adds `useChirality` for molecule-query search
-and an oxime-nitroso tautomer rule, and keeps bond order and the requested
-color for highlighted bonds in SVG and EPS depiction. Their regression tests
-cover selected examples. Release artifact qualification and the
-published-wheel chemistry gates remain to be run on the tagged source.
+The tag points to `4818e432f098448e438e4d339ca1ec793ceda67b`. crates.io, npm,
+PyPI, docs.rs and the project site serve 1.2.8, and every registry file
+matches its published digest and the tag commit. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.8.json)
+lists the verified channels. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46260770291)
+passed on its first attempt, including the published-wheel runtime and
+chemistry jobs. The
+[v1.2.8 published-wheel comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-29-v128-published-comparison.md)
+measures the published wheel against 1.2.6, 1.2.7, RDKit and COSMolKit.
 
 ## v1.2.9 release candidate
 

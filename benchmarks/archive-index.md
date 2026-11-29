@@ -6,6 +6,11 @@ measurements were removed on 2026-10-23 after confirming that protected release,
 validation, CI, and documentation references remained intact. Deleted records
 through 2026-10-09 remain recoverable from the immutable `v1.0.41` tag.
 
+- [2026-11-29-v128-published-3d-lane.json](2026-11-29-v128-published-3d-lane.json)
+- [2026-11-29-v128-published-mcs-uniform.json](2026-11-29-v128-published-mcs-uniform.json)
+- [2026-11-29-v128-published-search-chembl.json](2026-11-29-v128-published-search-chembl.json)
+- [2026-11-29-v128-published-search-nci.json](2026-11-29-v128-published-search-nci.json)
+- [2026-11-29-v128-published-speed.json](2026-11-29-v128-published-speed.json)
 - [2026-11-29-v127-published-3d-lane.json](2026-11-29-v127-published-3d-lane.json)
 - [2026-11-29-v127-published-mcs-uniform.json](2026-11-29-v127-published-mcs-uniform.json)
 - [2026-11-29-v127-published-mcs-uniform-20block.json](2026-11-29-v127-published-mcs-uniform-20block.json)

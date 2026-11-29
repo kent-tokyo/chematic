@@ -33,7 +33,8 @@ DEFAULT_ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "rdkit", "
 # ``chematic-<v>-fallback`` arms call the coordinate-returning fallback API
 # (>= 1.2.6) of the ``chematic-<v>`` install; they reuse that arm's path.
 KNOWN_ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7",
-              "chematic-1.2.7-fallback", "rdkit", "cosmolkit")
+              "chematic-1.2.7-fallback", "chematic-1.2.8", "chematic-1.2.8-fallback",
+              "rdkit", "cosmolkit")
 ARMS = DEFAULT_ARMS
 SEED = 42
 MMFF_ITERS = 200
