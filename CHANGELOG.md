@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- MMFF94 typing no longer types a five- or six-connected phosphorus or
+  sulfur (PF₅, PCl₅, PF₆⁻, SF₆, SF₅R, OSF₄). It now returns a typed
+  `NumericTypeError`, as RDKit's `MMFFHasAllMoleculeParams` is false for
+  them, so `refine_mmff94_with_explicit_hydrogens` and the strict MMFF94
+  policy return `Err` instead of distorting the trigonal bipyramid or
+  octahedron from `generate_coords_etkdg`; callers that fall back to UFF on
+  `Err` keep the VSEPR shape. SF₄ and SiF₆²⁻/SiF₅⁻ stay typed, as in RDKit
+  (#1375).
+
 ## [1.2.8] - 2026-11-29
 
 ### Added
