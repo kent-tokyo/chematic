@@ -662,22 +662,26 @@ pub(super) fn turn_onto(x: &[Point], old: &[Point]) -> Vec<Point> {
         .collect()
 }
 
-/// RDKit's drawing of adamantane in bond lengths: the four bridgeheads, then
-/// the atom joining each pair of them. The atoms joining bridgeheads 0 and 2
-/// and bridgeheads 3 and 1 are inside the outline.
+/// CoordGen's drawing of adamantane in bond lengths (RDKit 2026.09.2 with
+/// `SetPreferCoordGen(True)`; CoordGen is BSD-3-Clause, see
+/// THIRD_PARTY_NOTICES.md): the four bridgeheads, then the atom joining each
+/// pair of them. The atoms joining bridgeheads 0 and 2 and bridgeheads 3 and
+/// 1 are inside the outline. Every bond is within 10 % of the bond length and
+/// non-bonded atoms stay more than half a bond apart; RDKit's own drawing had
+/// one bond 2.2 bond lengths long.
 const ADAMANTANE_BRIDGEHEADS: [(f64, f64); 4] = [
-    (0.0640, 0.8214),
-    (1.6135, 0.0473),
-    (0.1684, -0.9075),
-    (-1.3811, -0.1334),
+    (-0.7060, -0.9977),
+    (-0.3624, 0.6596),
+    (0.2074, 0.6612),
+    (0.9614, -0.6793),
 ];
 const ADAMANTANE_LINKS: [((usize, usize), (f64, f64)); 6] = [
-    ((0, 2), (-0.3829, -0.0732)),
-    ((0, 1), (1.0622, 0.8816)),
-    ((1, 2), (1.1665, -0.8473)),
-    ((2, 3), (-0.8298, -0.9678)),
-    ((3, 0), (-0.9341, 0.7611)),
-    ((3, 1), (-0.5467, 0.4178)),
+    ((0, 2), (-0.5713, -0.1038)),
+    ((0, 1), (-1.1314, -0.1012)),
+    ((1, 2), (-0.2245, 1.5639)),
+    ((2, 3), (1.1083, 0.2172)),
+    ((3, 0), (0.1903, -1.4411)),
+    ((3, 1), (0.5281, 0.2212)),
 ];
 
 /// The drawing of an adamantane-type cage (ten atoms: four bridgeheads, each

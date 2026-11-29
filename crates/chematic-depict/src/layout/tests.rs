@@ -541,3 +541,45 @@ fn bridged_and_crowded_layouts_have_no_clash_or_crossing() {
         );
     }
 }
+
+/// Adamantane and methenamine are drawn from the adamantane template: every
+/// bond within 10 % of the bond length, and no two non-bonded atoms closer
+/// than half a bond.
+#[test]
+fn adamantane_template_keeps_bonds_even() {
+    use chematic_smiles::parse;
+    for (name, smiles) in [
+        ("adamantane", "C1C2CC3CC1CC(C2)C3"),
+        ("methenamine", "C1N2CN3CN1CN(C2)C3"),
+    ] {
+        let mol = parse(smiles).unwrap();
+        let layout = compute_layout(&mol);
+        let mut bonded = std::collections::HashSet::new();
+        for (_, bond) in mol.bonds() {
+            let length = layout.get(bond.atom1).dist(&layout.get(bond.atom2)) / BOND_LEN;
+            assert!(
+                (length - 1.0).abs() <= 0.10,
+                "{name}: bond {}-{} is {length:.3} bond lengths",
+                bond.atom1.0,
+                bond.atom2.0
+            );
+            bonded.insert((
+                bond.atom1.0.min(bond.atom2.0),
+                bond.atom1.0.max(bond.atom2.0),
+            ));
+        }
+        let n = layout.coords.len();
+        for i in 0..n {
+            for j in i + 1..n {
+                if bonded.contains(&(i as u32, j as u32)) {
+                    continue;
+                }
+                let d = layout.coords[i].dist(&layout.coords[j]) / BOND_LEN;
+                assert!(
+                    d >= 0.5,
+                    "{name}: atoms {i} and {j} are {d:.3} bond lengths apart"
+                );
+            }
+        }
+    }
+}
