@@ -255,3 +255,21 @@ fn all_supported_types_roundtrip_with_matching_element() {
 #[path = "support/upstream_diagnostics.rs"]
 mod upstream_diagnostics;
 use upstream_diagnostics::diagnostic;
+
+#[test]
+fn records_beyond_five_digit_serials_are_refused() {
+    let mut source = parse_pqr(FIXTURE).unwrap();
+    let template = source.atoms[1].clone();
+    source.atoms = vec![template; 100_000];
+    let types = vec!["C"; 100_000];
+    let Err(err) = pqr_to_pdbqt(&source, &types, true) else {
+        panic!("more than 99,999 atoms must be refused");
+    };
+    assert_eq!(
+        err,
+        PqrPdbqtError::InvalidField {
+            atom: 99_999,
+            field: "atom count",
+        }
+    );
+}

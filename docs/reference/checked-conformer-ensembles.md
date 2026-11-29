@@ -61,6 +61,74 @@ candidate is embedded, the counts are `None`. An empty conformer list with an
 `embedded` count greater than zero can therefore be distinguished from a
 failure to embed any candidate.
 
+## Conformer outcomes
+
+The integer status follows RDKit, so `1` and `-1` each cover two cases. The
+report methods name each case. `etkdg_embed_multiple_confs_mmff_corrected_report`
+and `etkdg_embed_multiple_confs_mixed_checked_report` take the same options
+as the corrected and mixed checked methods and return the same coordinates,
+statuses and energies as a dict:
+
+```python
+report = mol.etkdg_embed_multiple_confs_mmff_corrected_report(20, random_seed=42)
+for row in report["conformers"]:
+    print(row["outcome"], row["status"], row["energy"])
+print(report["force_field_error"], report["embedded"])
+```
+
+| `outcome` | status | minimized | energy | meaning |
+|---|---:|:---:|---|---|
+| `converged` | 0 | yes | MMFF94 | Minimum with no final gradient component above 0.01 kcal/mol/angstrom |
+| `not_converged` | 1 | yes | MMFF94 | Minimized, but convergence was not confirmed (iteration limit or gradient check) |
+| `line_search_failed` | -1 | yes | MMFF94 | The minimizer's line search failed |
+| `embedded_retained` | 1 | no | MMFF94 at the embedding | Minimization broke declared stereo, so the stereo-checked embedding is kept |
+| `mmff_unavailable` | -1 | no | `None` | MMFF94 could not be set up; the stereo-checked embedding is returned and the energy cannot be evaluated |
+
+Each row also has `coordinates` and `force_field_error`, which is set only for
+`mmff_unavailable`. The report-level keys are the diagnostic counts described
+above. The report methods never warn or raise because MMFF94 cannot be set up;
+`report["force_field_error"]` names the reason. Only `converged` rows are
+MMFF94 minima. Unminimized rows have not had an independent geometry-quality
+screen. In Rust, `etkdg_embed_multiple_confs_mmff_corrected_report` and
+`etkdg_embed_multiple_confs_mixed_checked_report` return
+`CheckedEnsembleReport`, whose `outcomes` hold one `CheckedConformerOutcome`
+per conformer in `diagnostics.conformers`, with `is_minimized()`,
+`has_energy()` and `as_str()`.
+
+## Migrating from 1.2.7
+
+Up to 1.2.7, `etkdg_embed_multiple_confs_mmff_corrected` raised `ValueError`
+when MMFF94 could not be set up. From 1.2.8 it returns unminimized rows with
+status `-1` and `nan` energy and emits a `RuntimeWarning`. Code that kept every
+returned row, or that sorted by energy, can now see such rows. Pick one of:
+
+```python
+# 1. Keep the 1.2.7 behavior: raise ValueError.
+rows = mol.etkdg_embed_multiple_confs_mmff_corrected(20, mmff_unavailable="error")
+
+# 2. Keep the tuple API and use only converged minima.
+minima = [(e, xyz) for status, e, xyz in
+          mol.etkdg_embed_multiple_confs_mmff_corrected(20) if status == 0]
+
+# 3. Decide per outcome.
+report = mol.etkdg_embed_multiple_confs_mmff_corrected_report(20)
+if report["force_field_error"] is not None:
+    # Unminimized geometries: use them as starting points, or try another
+    # force field.
+    starts = [row["coordinates"] for row in report["conformers"]]
+else:
+    minima = [row for row in report["conformers"] if row["outcome"] == "converged"]
+```
+
+`math.isnan(energy)` also identifies these rows in the tuple API, but `nan`
+sorts unpredictably; filter before sorting. Treat the `RuntimeWarning` as an
+error with `warnings.simplefilter("error", RuntimeWarning)` to find call sites
+that depend on the old behavior. Molecules that MMFF94 can type return the same
+rows in 1.2.7 and 1.2.8. Since #1375, five- and six-connected P and S (PF₅,
+SF₆) are also untyped and take this path.
+
+## Wall-clock limit
+
 For a wall-clock limit around a whole Python call, use the opt-in process
 wrapper:
 

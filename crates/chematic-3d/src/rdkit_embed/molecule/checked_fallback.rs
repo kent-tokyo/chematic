@@ -8,10 +8,74 @@ pub struct CheckedConformer {
     pub coords: Vec<[f64; 3]>,
     /// Zero means converged and one means unfinished. Minus one can mean a
     /// minimizer line-search failure, or unavailable MMFF when accompanied by
-    /// a force-field error and no energy.
+    /// a force-field error and no energy. The `_report` functions return a
+    /// [`CheckedConformerOutcome`] that separates every case.
     pub status: i32,
     pub energy: Option<f64>,
     pub force_field_error: Option<String>,
+}
+
+/// Why a checked conformer has the status it has.
+///
+/// The integer `status` follows RDKit and overloads `1` and `-1`; this keeps
+/// the cases apart. Only [`Converged`](Self::Converged) is a confirmed MMFF94
+/// minimum. [`EmbeddedRetained`](Self::EmbeddedRetained) and
+/// [`MmffUnavailable`](Self::MmffUnavailable) are embedded coordinates that
+/// were not minimized; only the latter has no MMFF94 energy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CheckedConformerOutcome {
+    /// Status 0: minimized, finite energy, and no final gradient component
+    /// above 0.01 kcal/mol/angstrom.
+    Converged,
+    /// Status 1: minimized, but convergence was not confirmed (iteration
+    /// limit, final-gradient check, or nonfinite energy or coordinates).
+    NotConverged,
+    /// Status -1 with an energy: the minimizer's line search failed.
+    LineSearchFailed,
+    /// Status 1: the minimized geometry violated declared stereo, so the
+    /// stereo-checked embedded coordinates are returned unminimized. The
+    /// energy is MMFF94 evaluated at those coordinates.
+    EmbeddedRetained,
+    /// Status -1 without an energy: MMFF94 setup failed (for example an atom
+    /// MMFF94 cannot type), so the energy cannot be evaluated and the
+    /// stereo-checked embedded coordinates are returned unminimized.
+    MmffUnavailable,
+}
+
+impl CheckedConformerOutcome {
+    /// Stable snake_case name, also used by the Python binding.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Converged => "converged",
+            Self::NotConverged => "not_converged",
+            Self::LineSearchFailed => "line_search_failed",
+            Self::EmbeddedRetained => "embedded_retained",
+            Self::MmffUnavailable => "mmff_unavailable",
+        }
+    }
+
+    /// Whether the returned coordinates are the output of MMFF94 minimization.
+    pub const fn is_minimized(self) -> bool {
+        matches!(
+            self,
+            Self::Converged | Self::NotConverged | Self::LineSearchFailed
+        )
+    }
+
+    /// Whether an MMFF94 energy was evaluated for the returned coordinates.
+    pub const fn has_energy(self) -> bool {
+        !matches!(self, Self::MmffUnavailable)
+    }
+}
+
+/// A checked ensemble with one [`CheckedConformerOutcome`] per conformer,
+/// in the same order as `diagnostics.conformers`.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct CheckedEnsembleReport {
+    pub diagnostics: CheckedEnsembleDiagnostics,
+    pub outcomes: Vec<CheckedConformerOutcome>,
 }
 
 /// Counts for a mixed checked ensemble. Rejection counts describe discarded
@@ -79,8 +143,23 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_diagnostics(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleDiagnostics, RdkitEmbedMmffError> {
+    Ok(
+        etkdg_embed_multiple_confs_mixed_checked_report(mh, num_confs, o, max_iters, retry_iters)?
+            .diagnostics,
+    )
+}
+
+/// [`etkdg_embed_multiple_confs_mixed_checked_diagnostics`] with a
+/// [`CheckedConformerOutcome`] for each conformer.
+pub fn etkdg_embed_multiple_confs_mixed_checked_report(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    retry_iters: u32,
+) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
     let embedded = embed_mixed(mh, num_confs, o)?;
-    optimize_embedded_checked_diagnostics_inner(mh, embedded, max_iters, retry_iters)
+    optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)
 }
 
 /// Corrected-gradient ensemble with the same embedding, stereo, final-gradient
@@ -98,8 +177,26 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_with_fallback(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleDiagnostics, RdkitEmbedMmffError> {
+    Ok(
+        etkdg_embed_multiple_confs_mmff_corrected_report(mh, num_confs, o, max_iters, retry_iters)?
+            .diagnostics,
+    )
+}
+
+/// [`etkdg_embed_multiple_confs_mmff_corrected_with_fallback`] with a
+/// [`CheckedConformerOutcome`] for each conformer, so callers can tell a
+/// converged minimum from an unconverged one, a line-search failure, an
+/// unminimized embedding kept for stereo, and coordinates returned because
+/// MMFF94 could not be set up.
+pub fn etkdg_embed_multiple_confs_mmff_corrected_report(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    retry_iters: u32,
+) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
     let embedded = etkdg_embed_multiple_confs_corrected(mh, num_confs, o)?;
-    optimize_embedded_checked_diagnostics_inner(mh, embedded, max_iters, retry_iters)
+    optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)
 }
 
 /// Optimize previously embedded coordinates with the checked MMFF fallback.
@@ -120,26 +217,39 @@ pub fn optimize_embedded_checked_diagnostics(
         )
         .into());
     }
-    optimize_embedded_checked_diagnostics_inner(mh, embedded, max_iters, retry_iters)
+    Ok(optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)?.diagnostics)
 }
 
-fn optimize_embedded_checked_diagnostics_inner(
+/// Outcome of a conformer for which MMFF94 setup succeeded.
+pub(super) fn classify_minimized(status: i32, kept_original: bool) -> CheckedConformerOutcome {
+    match status {
+        0 => CheckedConformerOutcome::Converged,
+        _ if kept_original => CheckedConformerOutcome::EmbeddedRetained,
+        -1 => CheckedConformerOutcome::LineSearchFailed,
+        _ => CheckedConformerOutcome::NotConverged,
+    }
+}
+
+fn optimize_embedded_checked_report(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
     retry_iters: u32,
-) -> Result<CheckedEnsembleDiagnostics, RdkitEmbedMmffError> {
+) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
     use crate::coords::{Coords3D, Point3};
     use crate::stereo_constraints::verify_stereo;
     let count = embedded.len();
     let Some(first) = embedded.first() else {
-        return Ok(CheckedEnsembleDiagnostics {
-            conformers: Vec::new(),
-            embedded: 0,
-            force_field_error: None,
-            stereo_violated: None,
-            stereo_unevaluable: None,
-            invalid_coordinates: None,
+        return Ok(CheckedEnsembleReport {
+            diagnostics: CheckedEnsembleDiagnostics {
+                conformers: Vec::new(),
+                embedded: 0,
+                force_field_error: None,
+                stereo_violated: None,
+                stereo_unevaluable: None,
+                invalid_coordinates: None,
+            },
+            outcomes: Vec::new(),
         });
     };
     let field = match chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, first, 100.0, true) {
@@ -175,23 +285,34 @@ fn optimize_embedded_checked_diagnostics_inner(
                     });
                 }
             }
-            return Ok(CheckedEnsembleDiagnostics {
-                conformers,
-                embedded: count,
-                force_field_error: Some(reason),
-                stereo_violated: Some(violated),
-                stereo_unevaluable: Some(unevaluable),
-                invalid_coordinates: Some(invalid),
+            let outcomes = vec![CheckedConformerOutcome::MmffUnavailable; conformers.len()];
+            return Ok(CheckedEnsembleReport {
+                diagnostics: CheckedEnsembleDiagnostics {
+                    conformers,
+                    embedded: count,
+                    force_field_error: Some(reason),
+                    stereo_violated: Some(violated),
+                    stereo_unevaluable: Some(unevaluable),
+                    invalid_coordinates: Some(invalid),
+                },
+                outcomes,
             });
         }
     };
-    let (mut conformers, rejected) =
-        super::checked_optimization::optimize_checked_ensemble_with_rejections(
+    let (mut conformers, rejected, retained) =
+        super::checked_optimization::optimize_checked_ensemble_tracked(
             mh, embedded, max_iters, &field,
         )?;
     for conformer in &mut conformers {
         repair_linear_nitrogen(mh, conformer, retry_iters);
     }
+    // The nitrogen repair only replaces a conformer with a converged minimum,
+    // so classify after it.
+    let outcomes = conformers
+        .iter()
+        .zip(retained)
+        .map(|(conformer, kept_original)| classify_minimized(conformer.status, kept_original))
+        .collect();
     let conformers = conformers
         .into_iter()
         .map(|conformer| CheckedConformer {
@@ -201,12 +322,15 @@ fn optimize_embedded_checked_diagnostics_inner(
             force_field_error: None,
         })
         .collect();
-    Ok(CheckedEnsembleDiagnostics {
-        conformers,
-        embedded: count,
-        force_field_error: None,
-        stereo_violated: Some(rejected.stereo_violated),
-        stereo_unevaluable: Some(rejected.stereo_unevaluable),
-        invalid_coordinates: Some(rejected.invalid_coordinates),
+    Ok(CheckedEnsembleReport {
+        diagnostics: CheckedEnsembleDiagnostics {
+            conformers,
+            embedded: count,
+            force_field_error: None,
+            stereo_violated: Some(rejected.stereo_violated),
+            stereo_unevaluable: Some(rejected.stereo_unevaluable),
+            invalid_coordinates: Some(rejected.invalid_coordinates),
+        },
+        outcomes,
     })
 }
