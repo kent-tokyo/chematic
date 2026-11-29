@@ -349,3 +349,31 @@ fn preserves_cell_space_group_and_reports_unhandled_columns() {
 #[path = "support/upstream_diagnostics.rs"]
 mod upstream_diagnostics;
 use upstream_diagnostics::diagnostic;
+
+#[test]
+fn formal_charge_outside_i32_is_invalid_field() {
+    let header = FIXTURE.split("HETATM").next().unwrap().replace(
+        "_atom_site.pdbx_PDB_model_num\n",
+        "_atom_site.pdbx_PDB_model_num\n_atom_site.pdbx_formal_charge\n",
+    );
+    let body = rows()
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            format!(
+                "{} {}",
+                r.join(" "),
+                if i == 0 { "9999999999" } else { "0" }
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let input = format!("{header}{body}\n#\n");
+    match parse_mmcif_residues(&input) {
+        Err(MmcifResidueError::InvalidField { field, .. }) => assert_eq!(field, "formal charge"),
+        other => panic!(
+            "expected formal charge error, got {:?}",
+            other.map(|d| d.residues.len())
+        ),
+    }
+}

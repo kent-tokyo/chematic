@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic_core::annotated::AnnotatedMolecule`: a metadata-preserving edit
+  API. Renumbering, atom/bond deletion, sub-graph extraction, fragment
+  insertion and atom replacement keep molecule/atom/bond properties,
+  2D/3D conformers, S-groups, source references and all graph stereo
+  metadata; identity permutations are no-ops (RDKit `RenumberAtoms` drops
+  molecule properties and S-groups). S-groups are removed only when all their
+  members are, and that is reported. Edits are failure-atomic. Graph-only
+  primitives `Molecule::retain_atoms`, `Molecule::append_molecule` and
+  `Molecule::with_atom_replaced` return an `EditIndexMap`. See
+  [metadata-preserving edits](docs/reference/metadata-preserving-edits.md).
 - `useChirality=True` for molecule-query substructure search and edits:
   `chematic_smarts::substruct_matches_mol_chiral` / `MolStereo`,
   `chematic_chem::substruct_edit::{rdkit_mol_stereo,
@@ -43,6 +53,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `rdkit_compat` `GetSubstructMatches` takes RDKit's keyword order
   (`uniquify`, `useChirality`, `maxMatches`); a third positional argument is
   now `useChirality`.
+
+### Fixed
+
+- 2D SVG/EPS depiction: highlighted bonds (`highlight_bonds`, WASM
+  `smiles_to_svg_highlighted` / `DepictOptions.set_highlight_bonds`) keep their
+  double, triple, aromatic and wedge drawing and use the requested
+  `highlight_color` as a wide semi-transparent underlay (SVG
+  `class="bond-highlight"`), instead of being replaced by a fixed orange
+  single line. With the default yellow highlight color the underlay stays
+  `#FF8C00` (#1362).
 
 ## [1.2.7] - 2026-11-29
 

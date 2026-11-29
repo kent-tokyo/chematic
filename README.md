@@ -1,8 +1,8 @@
 # chematic
 
-[![CI](https://github.com/kent-tokyo/chematic/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/kent-tokyo/chematic/actions/workflows/ci.yml)
+[![CI](https://github.com/kent-tokyo/chematic/actions/workflows/ci-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/github/deployments/kent-tokyo/chematic/github-pages?label=docs)](https://kent-tokyo.github.io/chematic/)
-[![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml/badge.svg?branch=main&event=push)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
+[![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 [![codecov](https://codecov.io/gh/kent-tokyo/chematic/branch/main/graph/badge.svg)](https://app.codecov.io/github/kent-tokyo/chematic)
 [![PyPI](https://img.shields.io/pypi/v/chematic?logo=pypi)](https://pypi.org/project/chematic/)
 [![crates.io](https://img.shields.io/crates/v/chematic?logo=rust)](https://crates.io/crates/chematic)
@@ -12,6 +12,11 @@
 
 chematic is a pure-Rust cheminformatics library for searching, analyzing, and drawing molecular structures.
 Python, Rust, Node.js, and browser applications share the same Rust core.
+
+Its aim is **formally specified, independently validated kernels**: results are
+checked against machine-checked mathematical specifications and independent
+reference implementations, not only against another toolkit's output. Each
+claim below says which of these it rests on. [How correctness is established](#how-correctness-is-established)
 
 [日本語](README_ja.md) · [中文](README_zh.md) · [Documentation](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -36,10 +41,29 @@ The current release is **v1.2.7**. See [release notes](https://github.com/kent-t
 - Find the maximum common substructure (MCS) of a set of molecules.
 - Draw molecular structures as SVG for web pages and reports.
 
-In a comparison of the published Python packages on the same 1,000 molecules,
-chematic 1.2.2 and RDKit 2026.9.2 agreed on ring counts and Morgan fingerprints
-(radius 2, 2,048 bits) for every molecule. All TPSA values agreed within the
-specified tolerance. [Comparison methods and results](benchmarks/2026-11-21-v122-published-comparison.md)
+## How correctness is established
+
+chematic separates three levels of assurance and names the level for each claim.
+
+| Level | What it means | Where it applies today |
+|---|---|---|
+| **Proved** | A theorem checked by Lean 4, with no `sorry` and only Lean's standard axioms. | Kekulé assignment (graph part): the checker decides exactly the specification, and the reference search is sound and complete, so it finds no assignment **iff** none exists. [formal/kekule](formal/kekule/README.md) |
+| **Checked against the proof** | The Rust output is judged by the proved checker on generated and real inputs. | Rust `kekulize` on about 2.2 million random graphs and 33,000 molecules: no invalid assignment and no wrong refusal. The run also found a SMILES parser bug (ring closure to itself, `C11`), since fixed. It re-runs in CI whenever the Rust kekulizer changes. |
+| **Differentially tested** | Outputs compared with an independent implementation on pinned corpora, with versions and SHA-256 hashes recorded. | Published 1.2.7 wheel vs RDKit 2026.9.2: 1,000 of 1,000 rows agree for 8 descriptor and fingerprint operations, and every SMARTS, molecule-query and `SubstructLibrary` comparison on 6,000 ChEMBL/NCI rows agrees. [v1.2.7 record](benchmarks/2026-11-29-v127-published-comparison.md) On `main`, chirality-aware substructure search has 0 mismatches in 310,149 ordered comparisons with RDKit. |
+
+Outside a documented domain, APIs **fail closed**: they return a typed error or
+a diagnostic instead of an approximation (for example `rdkit_compat` options,
+`canonical_smiles_stable_key()` and the CDXML parse report).
+
+**What is not guaranteed.** The Rust implementation itself is not formally
+proved; the proof covers the specification and a Lean reference search, and
+Rust is checked against them on the inputs tested. The chemistry rules that
+choose which atoms must take a double bond follow RDKit and have no independent
+specification. Canonicalization, MCS, 3D embedding, force fields and pKa/ADMET
+are tested, not proved. Agreement with RDKit shows parity, not correctness:
+where a mathematical answer exists, the specification decides. Graph editing
+with atom mapping and the validity of MCS solutions are the next formal targets.
+Details and per-release evidence: [Validation](docs/reference/validation.md).
 
 ## Use it
 

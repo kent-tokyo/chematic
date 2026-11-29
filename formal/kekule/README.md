@@ -64,6 +64,7 @@ KEKULE_RANDOM_CASES=50000 formal/kekule/run.sh   # quicker
 * Side finding: the SMILES parser accepts a ring closure from an atom to
   itself (`C11`, `c11`, `n11n11`) and builds a self-loop bond; `kekulize`'s
   N/P exclusion then counts the loop twice. Found via a
-  `heuristic_deviation` on a fuzz seed.
+  `heuristic_deviation` on a fuzz seed. Fixed in #1323: the parser now
+  rejects such ring closures.
 * Upgrading Lean 4.25.0 -> 4.29.1 needed no proof changes; only two
   deprecated `String.trim` calls in `Main.lean`.
