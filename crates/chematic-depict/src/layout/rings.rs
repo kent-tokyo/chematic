@@ -57,6 +57,90 @@ pub(super) fn group_ring_systems(rings: &[Vec<AtomIdx>]) -> Vec<Vec<Vec<AtomIdx>
 // Ring system placement
 // ---------------------------------------------------------------------------
 
+/// A macrocycle of more than eight atoms whose every bond also belongs to
+/// another ring of `system` is drawn by those rings (kekulene's inner
+/// 18-membered ring). Placed early as a regular polygon, it fixes atoms where
+/// its neighbours' hexagons cannot reach them, so it waits until the other
+/// rings are placed and then usually finds all its atoms placed. Rings of
+/// eight atoms or fewer keep their order: deferring the hexagons of a
+/// fullerene redraws the whole cage.
+fn is_enveloped_ring(ring: &[AtomIdx], system: &[Vec<AtomIdx>]) -> bool {
+    let bonds_of = |ring: &[AtomIdx]| -> Vec<(AtomIdx, AtomIdx)> {
+        (0..ring.len())
+            .map(|k| {
+                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+                if a <= b { (a, b) } else { (b, a) }
+            })
+            .collect()
+    };
+    ring.len() > 8
+        && bonds_of(ring).iter().all(|bond| {
+            system
+                .iter()
+                .filter(|other| other.as_slice() != ring)
+                .any(|other| bonds_of(other).contains(bond))
+        })
+}
+
+/// Places the unplaced atoms of one ring of a system from the atoms it shares
+/// with rings already placed. Returns false when it shares none yet.
+fn place_next_ring(ring: &[AtomIdx], placed: &mut [Option<Point>]) -> bool {
+    // Find atoms of this ring that are already placed.
+    let already_placed: Vec<AtomIdx> = ring
+        .iter()
+        .copied()
+        .filter(|&a| placed[a.0 as usize].is_some())
+        .collect();
+
+    if already_placed.is_empty() {
+        return false; // Not ready yet.
+    }
+
+    if already_placed.len() == 1 {
+        // Spiro junction: exactly one atom shared with an
+        // already-placed ring. Anchor a fresh regular polygon at
+        // that atom, extending away from everything placed so far
+        // -- the same collision this whole function's `anchor`
+        // parameter exists to avoid, reached via a different path
+        // (a shared *atom* rather than a shared *edge*).
+        let entry_atom = already_placed[0];
+        let Some(entry_pos) = placed[entry_atom.0 as usize] else {
+            return false; // Not ready (shouldn't happen).
+        };
+        let dir = direction_away_from_centroid(entry_pos, placed);
+        place_first_ring_anchored(ring, entry_atom, entry_pos, dir, placed);
+        return true;
+    }
+
+    // Find the shared edge: two consecutive atoms in the ring that are both placed.
+    let shared_edge = find_shared_edge(ring, placed);
+
+    // A bridged ring can share several already-placed atoms without
+    // sharing a consecutive pair in this ring's traversal order.
+    // Choosing the first two then anchors the regular polygon to a
+    // long diagonal and stretches one or more real bonds. Use the
+    // closest placed pair as the geometric fallback; a true shared
+    // bond is the shortest available pair and this remains
+    // deterministic for equal distances.
+    let (anchor1, anchor2) =
+        shared_edge.unwrap_or_else(|| closest_placed_pair(&already_placed, placed));
+
+    // Both anchors are confirmed placed (either from find_shared_edge or already_placed).
+    let (Some(p1), Some(p2)) = (placed[anchor1.0 as usize], placed[anchor2.0 as usize]) else {
+        return false; // Not ready.
+    };
+
+    // A bridged ring whose placed atoms are one path of two or more
+    // bonds: its unplaced atoms go on the regular polygon through
+    // that path's ends that lands on fewer placed atoms (norbornane's
+    // second ring wraps round the one-atom bridge instead of
+    // retracing the first ring); otherwise the shared-edge placement.
+    if !place_bridged_ring(ring, placed) {
+        place_ring_anchored(ring, anchor1, p1, anchor2, p2, placed);
+    }
+    true
+}
+
 /// Place all atoms of a ring system (a connected group of rings).
 ///
 /// `anchor`, when `Some((entry_atom, entry_pos, dir))`, anchors the ring
@@ -88,30 +172,9 @@ pub(super) fn place_ring_system(
         .filter(|&(i, _)| i != first_ring_idx)
         .map(|(_, ring)| ring)
         .collect();
-    // A macrocycle whose every bond also belongs to a smaller ring of the
-    // system is drawn by those rings (kekulene's inner 18-membered ring).
-    // Placed early as a regular polygon, it fixes atoms where its
-    // neighbours' hexagons cannot reach them, so it waits until the other
-    // rings are placed and then usually finds all its atoms placed. Rings of
-    // eight atoms or fewer keep their order: deferring the hexagons of a
-    // fullerene redraws the whole cage.
-    let bonds_of = |ring: &[AtomIdx]| -> Vec<(AtomIdx, AtomIdx)> {
-        (0..ring.len())
-            .map(|k| {
-                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
-                if a <= b { (a, b) } else { (b, a) }
-            })
-            .collect()
-    };
-    let enveloped = |ring: &[AtomIdx]| {
-        ring.len() > 8
-            && bonds_of(ring).iter().all(|bond| {
-                system
-                    .iter()
-                    .filter(|other| other.as_slice() != ring)
-                    .any(|other| bonds_of(other).contains(bond))
-            })
-    };
+    // Enveloped macrocycles (see `is_enveloped_ring`) wait for the rings
+    // that draw them.
+    let enveloped = |ring: &[AtomIdx]| is_enveloped_ring(ring, system);
     let mut normal_left = remaining.iter().filter(|ring| !enveloped(ring)).count();
     let mut allow_enveloped = normal_left == 0;
     let mut iterations = 0;
@@ -130,63 +193,9 @@ pub(super) fn place_ring_system(
             if is_enveloped && !allow_enveloped {
                 return true; // Waits for the rings that draw it.
             }
-            // Find atoms of this ring that are already placed.
-            let already_placed: Vec<AtomIdx> = ring
-                .iter()
-                .copied()
-                .filter(|&a| placed[a.0 as usize].is_some())
-                .collect();
-
-            if already_placed.is_empty() {
+            if !place_next_ring(ring, placed) {
                 return true; // Not ready yet.
             }
-
-            if already_placed.len() == 1 {
-                // Spiro junction: exactly one atom shared with an
-                // already-placed ring. Anchor a fresh regular polygon at
-                // that atom, extending away from everything placed so far
-                // -- the same collision this whole function's `anchor`
-                // parameter exists to avoid, reached via a different path
-                // (a shared *atom* rather than a shared *edge*).
-                let entry_atom = already_placed[0];
-                let Some(entry_pos) = placed[entry_atom.0 as usize] else {
-                    return true; // Not ready (shouldn't happen).
-                };
-                let dir = direction_away_from_centroid(entry_pos, placed);
-                place_first_ring_anchored(ring, entry_atom, entry_pos, dir, placed);
-                progressed = true;
-                normal_left -= usize::from(!is_enveloped);
-                return false;
-            }
-
-            // Find the shared edge: two consecutive atoms in the ring that are both placed.
-            let shared_edge = find_shared_edge(ring, placed);
-
-            // A bridged ring can share several already-placed atoms without
-            // sharing a consecutive pair in this ring's traversal order.
-            // Choosing the first two then anchors the regular polygon to a
-            // long diagonal and stretches one or more real bonds. Use the
-            // closest placed pair as the geometric fallback; a true shared
-            // bond is the shortest available pair and this remains
-            // deterministic for equal distances.
-            let (anchor1, anchor2) =
-                shared_edge.unwrap_or_else(|| closest_placed_pair(&already_placed, placed));
-
-            // Both anchors are confirmed placed (either from find_shared_edge or already_placed).
-            let (Some(p1), Some(p2)) = (placed[anchor1.0 as usize], placed[anchor2.0 as usize])
-            else {
-                return true; // Not ready.
-            };
-
-            // A bridged ring whose placed atoms are one path of two or more
-            // bonds: its unplaced atoms go on the regular polygon through
-            // that path's ends that lands on fewer placed atoms (norbornane's
-            // second ring wraps round the one-atom bridge instead of
-            // retracing the first ring); otherwise the shared-edge placement.
-            if !place_bridged_ring(ring, placed) {
-                place_ring_anchored(ring, anchor1, p1, anchor2, p2, placed);
-            }
-
             progressed = true;
             normal_left -= usize::from(!is_enveloped);
             false // Remove from remaining.
@@ -806,6 +815,31 @@ pub(super) struct NarrowForks<'a> {
     pub(super) angles: &'a [f64],
 }
 
+/// The directions in which to walk from `pa` to `pb` round `center` so that
+/// the run has `run + 1` equal steps of a regular `n`-gon: the long or the
+/// short way. When the ends are a diameter apart both ways have that many
+/// steps, and only the clashes tell them apart (pyrene's last ring: its four
+/// placed atoms fill one side, and the free side is the other way round).
+fn walk_signs(pa: Point, pb: Point, center: Point, n: usize, run: usize) -> Vec<f64> {
+    let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
+    let angle_b = (pb.y - center.y).atan2(pb.x - center.x);
+    let step = 2.0 * std::f64::consts::PI / n as f64;
+    let mut ccw = angle_b - angle_a;
+    while ccw < 0.0 {
+        ccw += 2.0 * std::f64::consts::PI;
+    }
+    let want = step * (run + 1) as f64;
+    let forward = (ccw - want).abs();
+    let backward = (2.0 * std::f64::consts::PI - ccw - want).abs();
+    if (forward - backward).abs() < 1e-6 {
+        vec![1.0, -1.0]
+    } else if forward < backward {
+        vec![1.0]
+    } else {
+        vec![-1.0]
+    }
+}
+
 /// Places the unplaced atoms of `ring` when its placed atoms form one path of
 /// at least three atoms in ring order and its unplaced atoms the rest: on the
 /// regular polygon through the path's two ends (two centres, one on each side
@@ -845,30 +879,7 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
     let h = (radius * radius - d * d / 4.0).max(0.0).sqrt();
     let (ux, uy) = ((pb.x - pa.x) / d, (pb.y - pa.y) / d);
     let (px, py) = (-uy, ux);
-    // The directions in which to walk from a to b round `center` so that the
-    // run has `run + 1` equal steps: the long or the short way. When a and b
-    // are a diameter apart both ways have that many steps, and only the
-    // clashes tell them apart (pyrene's last ring: its four placed atoms
-    // fill one side, and the free side is the other way round).
-    let walks = |center: Point| -> Vec<f64> {
-        let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
-        let angle_b = (pb.y - center.y).atan2(pb.x - center.x);
-        let step = 2.0 * std::f64::consts::PI / n as f64;
-        let mut ccw = angle_b - angle_a;
-        while ccw < 0.0 {
-            ccw += 2.0 * std::f64::consts::PI;
-        }
-        let want = step * (run + 1) as f64;
-        let forward = (ccw - want).abs();
-        let backward = (2.0 * std::f64::consts::PI - ccw - want).abs();
-        if (forward - backward).abs() < 1e-6 {
-            vec![1.0, -1.0]
-        } else if forward < backward {
-            vec![1.0]
-        } else {
-            vec![-1.0]
-        }
-    };
+    let walks = |center: Point| walk_signs(pa, pb, center, n, run);
     let positions = |center: Point, sign: f64| -> Vec<Point> {
         let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
         let step = 2.0 * std::f64::consts::PI / n as f64;

@@ -41,6 +41,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
   only relabels equivalent atoms no longer duplicates matches.
+- 2D layout draws peri-fused systems (pyrene, coronene, kekulene) with
+  regular hexagons: a ring closed between path ends a diameter apart tries
+  both ways round, and an enveloped macrocycle waits for the rings that draw
+  it ([#1387](https://github.com/kent-tokyo/chematic/issues/1387), thanks to
+  @BridgEnzo).
 
 ## [1.2.9] - 2026-11-29
 
