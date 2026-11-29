@@ -3,10 +3,7 @@ use chematic_rxn::{ReactionTransformLimits, TransformError, run_reactants_with_l
 #[test]
 fn products_summed_across_primitive_variants_respect_the_match_limit() {
     let reactant = chematic_smiles::parse("Nc1ccccn1").unwrap();
-    let limits = ReactionTransformLimits {
-        max_matches: 1,
-        ..Default::default()
-    };
+    let limits = ReactionTransformLimits { max_matches: 1 };
     let result = run_reactants_with_limits("[#7:1]>>[#7:1]", &[&reactant], &limits);
     assert!(
         matches!(
