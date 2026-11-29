@@ -5,8 +5,10 @@ bounds comparisons. These unit tests protect deterministic embedding, atom
 counts, and representative RDKit 2026.09.1 bounds without making all-platform
 bit-identity a unit-test contract.
 """
+import math
 import platform
 import sys
+import warnings
 
 import pytest
 
@@ -180,6 +182,32 @@ def test_mixed_checked_fallback_preserves_boron_coordinates():
         assert energy is None
         assert len(coordinates) > 0
         assert error
+
+
+def test_corrected_ensemble_returns_coordinates_when_mmff_is_unavailable():
+    mol = chematic.from_smiles("CB(C)C").add_hydrogens()
+    with pytest.warns(RuntimeWarning, match="MMFF94"):
+        rows = mol.etkdg_embed_multiple_confs_mmff_corrected(2, random_seed=42)
+    assert rows
+    for status, energy, coordinates in rows:
+        assert status == -1
+        assert math.isnan(energy)
+        assert len(coordinates) == mol.atom_count
+    with pytest.raises(ValueError, match="MMFF94"):
+        mol.etkdg_embed_multiple_confs_mmff_corrected(2, random_seed=42, mmff_unavailable="error")
+    with pytest.raises(ValueError, match="mmff_unavailable"):
+        mol.etkdg_embed_multiple_confs_mmff_corrected(2, mmff_unavailable="skip")
+
+
+def test_corrected_ensemble_does_not_warn_when_mmff_is_available():
+    mol = chematic.from_smiles("C[C@H](O)F").add_hydrogens()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        rows = mol.etkdg_embed_multiple_confs_mmff_corrected(2, random_seed=42)
+    assert rows == mol.etkdg_embed_multiple_confs_mmff_corrected(
+        2, random_seed=42, mmff_unavailable="error"
+    )
+    assert all(status in (0, 1) for status, _, _ in rows)
 
 
 def test_mixed_checked_diagnostics_explain_unevaluable_stereo():

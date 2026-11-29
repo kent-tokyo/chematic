@@ -83,6 +83,25 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_diagnostics(
     optimize_embedded_checked_diagnostics_inner(mh, embedded, max_iters, retry_iters)
 }
 
+/// Corrected-gradient ensemble with the same embedding, stereo, final-gradient
+/// and near-linear nitrogen checks as
+/// [`etkdg_embed_multiple_confs_mmff_corrected_repair`], except that MMFF94
+/// setup failure (for example an atom MMFF94 cannot type, such as Co, B, Hg or
+/// Zn) does not raise. Embedded coordinates that pass the declared-stereo gate
+/// are then returned with status -1, no energy and the force-field error, and
+/// [`CheckedEnsembleDiagnostics::force_field_error`] names the reason. When
+/// MMFF94 setup succeeds the conformers equal those of the repair profile.
+pub fn etkdg_embed_multiple_confs_mmff_corrected_with_fallback(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    retry_iters: u32,
+) -> Result<CheckedEnsembleDiagnostics, RdkitEmbedMmffError> {
+    let embedded = etkdg_embed_multiple_confs_corrected(mh, num_confs, o)?;
+    optimize_embedded_checked_diagnostics_inner(mh, embedded, max_iters, retry_iters)
+}
+
 /// Optimize previously embedded coordinates with the checked MMFF fallback.
 /// Rejects invalid dimensions or nonfinite coordinates before field creation.
 pub fn optimize_embedded_checked_diagnostics(

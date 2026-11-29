@@ -51,6 +51,9 @@ def worker(engine: str, smiles: str) -> dict:
             return {"outcome": "embedding_failed", "version": lib.__version__,
                     "embed_ns": done - prepared}
         status, energy, coords = result[0][0], result[0][1], result[0][2]
+        if not math.isfinite(energy):
+            # 1.2.8+: MMFF94 unavailable -> status -1 embedded coordinates, NaN energy.
+            energy = None
         elements = [a[1] for a in mol.atom_table]
         # Connectivity only: bond-order spelling (Kekule vs aromatic) differs by toolkit.
         bonds = sorted([min(a, b), max(a, b)] for a, b, _order, _ in mol.bond_table)

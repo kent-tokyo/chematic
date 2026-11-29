@@ -48,6 +48,7 @@ pub use molecule::{
     etkdg_embed_multiple_confs_mmff_corrected_checked,
     etkdg_embed_multiple_confs_mmff_corrected_fallback,
     etkdg_embed_multiple_confs_mmff_corrected_repair,
+    etkdg_embed_multiple_confs_mmff_corrected_with_fallback,
     etkdg_embed_multiple_confs_mmff_mixed_checked, etkdg_embed_multiple_confs_mmff_torsion_search,
     etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
     optimize_embedded_checked_diagnostics, rdkit_bounds_matrix,
