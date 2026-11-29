@@ -29,7 +29,12 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "rdkit", "cosmolkit")
+DEFAULT_ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "rdkit", "cosmolkit")
+# ``chematic-<v>-fallback`` arms call the coordinate-returning fallback API
+# (>= 1.2.6) of the ``chematic-<v>`` install; they reuse that arm's path.
+KNOWN_ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7",
+              "chematic-1.2.7-fallback", "rdkit", "cosmolkit")
+ARMS = DEFAULT_ARMS
 SEED = 42
 MMFF_ITERS = 200
 
@@ -40,6 +45,22 @@ def sha(data: bytes) -> str:
 
 def worker(engine: str, smiles: str) -> dict:
     start = time.perf_counter_ns()
+    if engine == "chematic-fallback":
+        import chematic as lib
+        mol = lib.from_smiles(smiles).add_hydrogens()
+        prepared = time.perf_counter_ns()
+        result = mol.etkdg_embed_multiple_confs_mixed_checked_with_fallback(
+            1, random_seed=SEED, max_mmff_iters=MMFF_ITERS)
+        done = time.perf_counter_ns()
+        if not result:
+            return {"outcome": "embedding_failed", "version": lib.__version__,
+                    "embed_ns": done - prepared}
+        status, energy, coords, reason = result[0]
+        elements = [a[1] for a in mol.atom_table]
+        bonds = sorted([min(a, b), max(a, b)] for a, b, _order, _ in mol.bond_table)
+        return {"outcome": "ok", "version": lib.__version__, "embed_ns": done - prepared,
+                "mmff_status": status, "energy": energy, "coordinates": coords,
+                "mmff_unavailable_reason": reason, "elements": elements, "bonds": bonds}
     if engine == "chematic":
         import chematic as lib
         mol = lib.from_smiles(smiles).add_hydrogens()
@@ -96,7 +117,10 @@ def run_one(arm: str, path: Path | None, smiles: str, seconds: float) -> dict:
     env.pop("PYTHONPATH", None)
     if path is not None:
         env["PYTHONPATH"] = str(path)
-    engine = "chematic" if arm.startswith("chematic") else arm
+    if arm.startswith("chematic"):
+        engine = "chematic-fallback" if arm.endswith("-fallback") else "chematic"
+    else:
+        engine = arm
     cmd = [sys.executable, __file__, "--worker", engine, "--smiles", smiles]
     start = time.perf_counter()
     try:
@@ -206,7 +230,9 @@ def summarize(rows: list[dict]) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--worker", choices=("chematic", "rdkit", "cosmolkit"))
+    parser.add_argument("--worker", choices=("chematic", "chematic-fallback", "rdkit", "cosmolkit"))
+    parser.add_argument("--arms", default=",".join(DEFAULT_ARMS),
+                        help="comma-separated subset of " + ",".join(KNOWN_ARMS))
     parser.add_argument("--smiles")
     parser.add_argument("--corpus", type=Path)
     parser.add_argument("--first-row", type=int, default=1000)
@@ -214,9 +240,15 @@ def main() -> None:
     parser.add_argument("--sample-seed", type=int, default=20261128)
     parser.add_argument("--seconds", type=float, default=10.0)
     parser.add_argument("--output", type=Path)
-    for arm in ARMS:
-        parser.add_argument(f"--{arm}-path", type=Path)
+    for arm in KNOWN_ARMS:
+        if not arm.endswith("-fallback"):
+            parser.add_argument(f"--{arm}-path", type=Path)
     args = parser.parse_args()
+    global ARMS
+    ARMS = tuple(args.arms.split(","))
+    unknown = set(ARMS) - set(KNOWN_ARMS)
+    if unknown:
+        parser.error(f"unknown arms: {sorted(unknown)}")
     if args.worker:
         worker_main(args.worker, args.smiles)
         return
@@ -239,9 +271,11 @@ def main() -> None:
                      "timed": "embed_ns covers embedding plus MMFF after hydrogens are added",
                      "order": "arm order rotates per molecule",
                      "chematic_call": "etkdg_embed_multiple_confs_mmff_corrected(1, random_seed=42, max_mmff_iters=200)",
+                     "chematic_fallback_call": "etkdg_embed_multiple_confs_mixed_checked_with_fallback(1, random_seed=42, max_mmff_iters=200)",
                      "rdkit_call": "ETKDGv3 randomSeed=42 numThreads=1; MMFFOptimizeMolecule(maxIters=200)",
                      "cosmolkit_call": "with_3d_conformer(random_seed=42, num_threads=1); with_mmff_optimized_conformers(max_iterations=200)",
                      "scoring": "RDKit 3D CIP/E-Z on all heavy and H coordinates; UFF-reference bond/angle/clash screen"},
+        "arms": list(ARMS),
         "load_average_start": list(os.getloadavg()),
         "rows": [],
     }
@@ -250,7 +284,9 @@ def main() -> None:
         row = {"row": args.first_row + index, "smiles": smiles}
         order = ARMS[count % len(ARMS):] + ARMS[:count % len(ARMS)]
         for arm in order:
-            row[arm] = run_one(arm, getattr(args, f"{arm}_path".replace("-", "_")), smiles, args.seconds)
+            path_arm = arm.removesuffix("-fallback")
+            row[arm] = run_one(arm, getattr(args, f"{path_arm}_path".replace("-", "_")),
+                               smiles, args.seconds)
         score(row, smiles)
         report["rows"].append(row)
         print(f"{count + 1}/{len(selected)}", {a: row[a]["outcome"] for a in ARMS}, flush=True)
