@@ -844,3 +844,125 @@ fn corrected_with_fallback_matches_repair_when_mmff_is_available() {
             .is_empty()
     );
 }
+
+fn assert_outcome_matches_row(outcome: CheckedConformerOutcome, row: &CheckedConformer) {
+    use CheckedConformerOutcome::*;
+    match outcome {
+        Converged => assert_eq!(row.status, 0),
+        NotConverged | EmbeddedRetained => assert_eq!(row.status, 1),
+        LineSearchFailed | MmffUnavailable => assert_eq!(row.status, -1),
+    }
+    assert_eq!(row.energy.is_some(), outcome.has_energy());
+    assert_eq!(row.force_field_error.is_some(), outcome == MmffUnavailable);
+}
+
+#[test]
+fn corrected_report_marks_mmff_unavailable_rows_as_unminimized_without_energy() {
+    let options = RdkitEmbedOptions::default();
+    for smiles in ["CB(C)C", "C[Hg]C", "FP(F)(F)(F)F", "CS(F)(F)(F)(F)F"] {
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let report =
+            etkdg_embed_multiple_confs_mmff_corrected_report(&molecule, 3, &options, 200, 0)
+                .unwrap();
+        let plain =
+            etkdg_embed_multiple_confs_mmff_corrected_with_fallback(&molecule, 3, &options, 200, 0)
+                .unwrap();
+        assert!(report.diagnostics.force_field_error.is_some(), "{smiles}");
+        assert!(!report.outcomes.is_empty(), "{smiles}");
+        assert_eq!(report.outcomes.len(), report.diagnostics.conformers.len());
+        assert_eq!(report.diagnostics.conformers.len(), plain.conformers.len());
+        for ((outcome, row), expected) in report
+            .outcomes
+            .iter()
+            .zip(&report.diagnostics.conformers)
+            .zip(&plain.conformers)
+        {
+            assert_eq!(*outcome, CheckedConformerOutcome::MmffUnavailable);
+            assert!(!outcome.is_minimized());
+            assert!(!outcome.has_energy());
+            assert_eq!(outcome.as_str(), "mmff_unavailable");
+            assert_outcome_matches_row(*outcome, row);
+            assert_eq!(row.coords, expected.coords);
+        }
+    }
+}
+
+#[test]
+fn corrected_report_separates_converged_from_iteration_limited_rows() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)F").unwrap());
+    let options = RdkitEmbedOptions::default();
+    let converged =
+        etkdg_embed_multiple_confs_mmff_corrected_report(&molecule, 3, &options, 500, 0).unwrap();
+    assert!(converged.diagnostics.force_field_error.is_none());
+    assert!(
+        converged
+            .outcomes
+            .contains(&CheckedConformerOutcome::Converged)
+    );
+    let limited =
+        etkdg_embed_multiple_confs_mmff_corrected_report(&molecule, 3, &options, 1, 0).unwrap();
+    assert!(!limited.outcomes.is_empty());
+    for report in [&converged, &limited] {
+        assert_eq!(report.outcomes.len(), report.diagnostics.conformers.len());
+        for (outcome, row) in report.outcomes.iter().zip(&report.diagnostics.conformers) {
+            assert!(outcome.has_energy());
+            assert_outcome_matches_row(*outcome, row);
+        }
+    }
+    assert!(
+        limited
+            .outcomes
+            .iter()
+            .all(|outcome| *outcome != CheckedConformerOutcome::Converged)
+    );
+    let plain =
+        etkdg_embed_multiple_confs_mmff_corrected_with_fallback(&molecule, 3, &options, 1, 0)
+            .unwrap();
+    for (actual, expected) in limited.diagnostics.conformers.iter().zip(&plain.conformers) {
+        assert_eq!(actual.coords, expected.coords);
+        assert_eq!(actual.status, expected.status);
+        assert_eq!(actual.energy, expected.energy);
+    }
+}
+
+#[test]
+fn mixed_report_matches_mixed_diagnostics() {
+    let options = RdkitEmbedOptions::default();
+    for smiles in ["CB(C)C", "C[C@H](O)F"] {
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let report =
+            etkdg_embed_multiple_confs_mixed_checked_report(&molecule, 2, &options, 200, 0)
+                .unwrap();
+        let plain =
+            etkdg_embed_multiple_confs_mixed_checked_diagnostics(&molecule, 2, &options, 200, 0)
+                .unwrap();
+        assert_eq!(report.diagnostics.embedded, plain.embedded);
+        assert_eq!(report.outcomes.len(), plain.conformers.len());
+        for (outcome, row) in report.outcomes.iter().zip(&plain.conformers) {
+            assert_outcome_matches_row(*outcome, row);
+        }
+    }
+}
+
+#[test]
+fn outcome_classifier_keeps_overloaded_statuses_apart() {
+    use super::checked_fallback::classify_minimized;
+    use CheckedConformerOutcome::*;
+    assert_eq!(classify_minimized(0, false), Converged);
+    assert_eq!(classify_minimized(0, true), Converged);
+    assert_eq!(classify_minimized(1, false), NotConverged);
+    assert_eq!(classify_minimized(1, true), EmbeddedRetained);
+    assert_eq!(classify_minimized(-1, false), LineSearchFailed);
+    assert!(EmbeddedRetained.has_energy() && !EmbeddedRetained.is_minimized());
+    assert!(LineSearchFailed.is_minimized() && NotConverged.is_minimized());
+    let names: std::collections::BTreeSet<_> = [
+        Converged,
+        NotConverged,
+        LineSearchFailed,
+        EmbeddedRetained,
+        MmffUnavailable,
+    ]
+    .map(CheckedConformerOutcome::as_str)
+    .into();
+    assert_eq!(names.len(), 5);
+}

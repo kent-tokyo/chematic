@@ -1,6 +1,7 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const __wbg_annotatedmolhandle_free: (a: number, b: number) => void;
 export const __wbg_conformerhandle_free: (a: number, b: number) => void;
 export const __wbg_depictoptions_free: (a: number, b: number) => void;
 export const __wbg_mhfplshhandle_free: (a: number, b: number) => void;
@@ -12,6 +13,29 @@ export const __wbg_smilesbatchstreamhandle_free: (a: number, b: number) => void;
 export const __wbg_tetrahedralcleanupresult_free: (a: number, b: number) => void;
 export const add_hydrogens: (a: number) => number;
 export const admet_profile_json: (a: number, b: number) => [number, number];
+export const annotatedmolhandle_add_conformer: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const annotatedmolhandle_add_sgroup_json: (a: number, b: number, c: number) => [number, number, number];
+export const annotatedmolhandle_atom_count: (a: number) => number;
+export const annotatedmolhandle_atom_properties_json: (a: number, b: number) => [number, number, number, number];
+export const annotatedmolhandle_bond_count: (a: number) => number;
+export const annotatedmolhandle_bond_properties_json: (a: number, b: number) => [number, number, number, number];
+export const annotatedmolhandle_conformers_json: (a: number) => [number, number];
+export const annotatedmolhandle_extract_atoms: (a: number, b: number, c: number) => [number, number, number];
+export const annotatedmolhandle_insert_molecule: (a: number, b: number) => [number, number, number];
+export const annotatedmolhandle_last_edit_json: (a: number) => [number, number];
+export const annotatedmolhandle_molecule: (a: number) => number;
+export const annotatedmolhandle_new: (a: number, b: number) => number;
+export const annotatedmolhandle_properties_json: (a: number) => [number, number];
+export const annotatedmolhandle_property: (a: number, b: number, c: number) => [number, number];
+export const annotatedmolhandle_remove_atoms: (a: number, b: number, c: number) => [number, number, number];
+export const annotatedmolhandle_remove_bonds: (a: number, b: number, c: number) => [number, number, number];
+export const annotatedmolhandle_renumber_atoms: (a: number, b: number, c: number) => [number, number, number];
+export const annotatedmolhandle_replace_atom_element: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const annotatedmolhandle_set_atom_property: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+export const annotatedmolhandle_set_bond_property: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+export const annotatedmolhandle_set_property: (a: number, b: number, c: number, d: number, e: number) => void;
+export const annotatedmolhandle_sgroups_json: (a: number) => [number, number];
+export const annotatedmolhandle_sources_json: (a: number) => [number, number];
 export const atom_pair_bitvec: (a: number) => [number, number];
 export const autocorr_2d_json: (a: number) => [number, number];
 export const autocorr_3d_json: (a: number) => [number, number];

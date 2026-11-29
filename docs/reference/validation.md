@@ -87,6 +87,19 @@ color for highlighted bonds in SVG and EPS depiction. Their regression tests
 cover selected examples. Release artifact qualification and the
 published-wheel chemistry gates remain to be run on the tagged source.
 
+## v1.2.9 release candidate
+
+The source fixes a stack overflow when writing SMILES for long chains that the
+parser accepts ([GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v)).
+The plain and canonical writers, the canonical automorphism search and the
+individualize-refine search are now iterative. Their output is byte-identical
+to v1.2.8 on seven corpora (about 40,000 molecules), and regression tests write
+100,000-atom inputs on a 256 KiB stack. The source also leaves five- and
+six-connected P and S untyped in MMFF94, fixes undersized exhaustive MCS
+results, exposes metadata-preserving edits in Python and WASM, and adds the
+Lean specification for graph edits and MCS. Release artifact qualification
+and the published-wheel chemistry gates remain to be run on the tagged source.
+
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
 The channel records for these releases had kept their pre-publication

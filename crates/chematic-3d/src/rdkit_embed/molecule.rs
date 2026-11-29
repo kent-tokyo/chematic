@@ -8,9 +8,11 @@ use chematic_smiles::RdkitMolView;
 mod checked_fallback;
 use checked_fallback::embed_mixed;
 pub use checked_fallback::{
-    CheckedConformer, CheckedEnsembleDiagnostics,
+    CheckedConformer, CheckedConformerOutcome, CheckedEnsembleDiagnostics, CheckedEnsembleReport,
     etkdg_embed_multiple_confs_mixed_checked_diagnostics,
+    etkdg_embed_multiple_confs_mixed_checked_report,
     etkdg_embed_multiple_confs_mixed_checked_with_fallback,
+    etkdg_embed_multiple_confs_mmff_corrected_report,
     etkdg_embed_multiple_confs_mmff_corrected_with_fallback, optimize_embedded_checked_diagnostics,
 };
 

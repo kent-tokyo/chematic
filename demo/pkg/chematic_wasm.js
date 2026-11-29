@@ -1,6 +1,389 @@
 /* @ts-self-types="./chematic_wasm.d.ts" */
 
 /**
+ * A molecule with properties, conformers, S-groups and source indices that
+ * survive every graph edit (including identity renumbering, where RDKit
+ * drops molecule properties and S-groups).
+ */
+export class AnnotatedMolHandle {
+    static __wrap(ptr) {
+        const obj = Object.create(AnnotatedMolHandle.prototype);
+        obj.__wbg_ptr = ptr;
+        AnnotatedMolHandleFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        AnnotatedMolHandleFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_annotatedmolhandle_free(ptr, 0);
+    }
+    /**
+     * Add a conformer from flat `[x0, y0, z0, x1, ...]` coordinates.
+     * Returns its index.
+     * @param {Float64Array | number[]} xyz
+     * @param {boolean} is_3d
+     * @returns {number}
+     */
+    add_conformer(xyz, is_3d) {
+        const val2 = +is_3d;
+        const ptr0 = passArrayF64ToWasm0(xyz, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_add_conformer(this.__wbg_ptr, ptr0, len0, val2);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Add an S-group from `{"kind", "atoms", "bonds", "parent", "fields"}`
+     * (`fields` is `[[key, value], ...]`; a parent must be an earlier
+     * S-group). Returns its index.
+     * @param {string} sgroup
+     * @returns {number}
+     */
+    add_sgroup_json(sgroup) {
+        const ptr0 = passStringToWasm0(sgroup, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_add_sgroup_json(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    atom_count() {
+        const ret = wasm.annotatedmolhandle_atom_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} idx
+     * @returns {string}
+     */
+    atom_properties_json(idx) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.annotatedmolhandle_atom_properties_json(this.__wbg_ptr, idx);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * @returns {number}
+     */
+    bond_count() {
+        const ret = wasm.annotatedmolhandle_bond_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {number} idx
+     * @returns {string}
+     */
+    bond_properties_json(idx) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.annotatedmolhandle_bond_properties_json(this.__wbg_ptr, idx);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Conformers as `[{"is_3d": bool, "points": [[x, y, z], ...]}, ...]`.
+     * @returns {string}
+     */
+    conformers_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.annotatedmolhandle_conformers_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Induced sub-graph on `atoms`, in that order.
+     * @param {Uint32Array | number[]} atoms
+     * @returns {AnnotatedMolHandle}
+     */
+    extract_atoms(atoms) {
+        const ptr0 = passArray32ToWasm0(atoms, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_extract_atoms(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return AnnotatedMolHandle.__wrap(ret[0]);
+    }
+    /**
+     * Append `other` as a disjoint fragment. `last_edit_json()` maps
+     * `other`'s indices.
+     * @param {AnnotatedMolHandle} other
+     * @returns {AnnotatedMolHandle}
+     */
+    insert_molecule(other) {
+        _assertClass(other, AnnotatedMolHandle);
+        const ret = wasm.annotatedmolhandle_insert_molecule(this.__wbg_ptr, other.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return AnnotatedMolHandle.__wrap(ret[0]);
+    }
+    /**
+     * Index maps of the edit that produced this handle:
+     * `{"atom_map": [new | null, ...], "bond_map": [...], "dropped_sgroups": [...]}`,
+     * or `null` for a handle not produced by an edit.
+     * @returns {string}
+     */
+    last_edit_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.annotatedmolhandle_last_edit_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * The graph as an ordinary molecule handle.
+     * @returns {MolHandle}
+     */
+    molecule() {
+        const ret = wasm.annotatedmolhandle_molecule(this.__wbg_ptr);
+        return MolHandle.__wrap(ret);
+    }
+    /**
+     * Wrap a molecule. Every atom and bond gets the source `[input, index]`.
+     * @param {MolHandle} mol
+     * @param {number} input
+     */
+    constructor(mol, input) {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.annotatedmolhandle_new(mol.__wbg_ptr, input);
+        this.__wbg_ptr = ret;
+        AnnotatedMolHandleFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Molecule properties as `[[key, value], ...]` in insertion order.
+     * @returns {string}
+     */
+    properties_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.annotatedmolhandle_properties_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @param {string} key
+     * @returns {string | undefined}
+     */
+    property(key) {
+        const ptr0 = passStringToWasm0(key, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_property(this.__wbg_ptr, ptr0, len0);
+        let v2;
+        if (ret[0] !== 0) {
+            v2 = getStringFromWasm0(ret[0], ret[1]);
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v2;
+    }
+    /**
+     * Remove atoms and the bonds touching them.
+     * @param {Uint32Array | number[]} atoms
+     * @returns {AnnotatedMolHandle}
+     */
+    remove_atoms(atoms) {
+        const ptr0 = passArray32ToWasm0(atoms, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_remove_atoms(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return AnnotatedMolHandle.__wrap(ret[0]);
+    }
+    /**
+     * Remove bonds; atoms are untouched.
+     * @param {Uint32Array | number[]} bonds
+     * @returns {AnnotatedMolHandle}
+     */
+    remove_bonds(bonds) {
+        const ptr0 = passArray32ToWasm0(bonds, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_remove_bonds(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return AnnotatedMolHandle.__wrap(ret[0]);
+    }
+    /**
+     * Reorder atoms with `order[new] = old`.
+     * @param {Uint32Array | number[]} order
+     * @returns {AnnotatedMolHandle}
+     */
+    renumber_atoms(order) {
+        const ptr0 = passArray32ToWasm0(order, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_renumber_atoms(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return AnnotatedMolHandle.__wrap(ret[0]);
+    }
+    /**
+     * Change atom `idx`'s element, keeping its index and every annotation.
+     * @param {number} idx
+     * @param {string} symbol
+     * @returns {AnnotatedMolHandle}
+     */
+    replace_atom_element(idx, symbol) {
+        const val2 = +idx;
+        const ptr0 = passStringToWasm0(symbol, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_replace_atom_element(this.__wbg_ptr, val2, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return AnnotatedMolHandle.__wrap(ret[0]);
+    }
+    /**
+     * @param {number} idx
+     * @param {string} key
+     * @param {string} value
+     */
+    set_atom_property(idx, key, value) {
+        const val3 = +idx;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(key, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(value, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.annotatedmolhandle_set_atom_property(this.__wbg_ptr, val3, ptr0, len0, ptr1, len1);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * @param {number} idx
+     * @param {string} key
+     * @param {string} value
+     */
+    set_bond_property(idx, key, value) {
+        const val3 = +idx;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(key, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(value, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.annotatedmolhandle_set_bond_property(this.__wbg_ptr, val3, ptr0, len0, ptr1, len1);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * @param {string} key
+     * @param {string} value
+     */
+    set_property(key, value) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(key, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(value, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        wasm.annotatedmolhandle_set_property(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+    }
+    /**
+     * S-groups in the same shape `add_sgroup_json` accepts.
+     * @returns {string}
+     */
+    sgroups_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.annotatedmolhandle_sgroups_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * `{"atoms": [[input, index] | null, ...], "bonds": [...]}`.
+     * @returns {string}
+     */
+    sources_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.annotatedmolhandle_sources_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+}
+if (Symbol.dispose) AnnotatedMolHandle.prototype[Symbol.dispose] = AnnotatedMolHandle.prototype.free;
+
+/**
  * A conformer ensemble: one molecule geometry with multiple 3D coordinate sets.
  *
  * Create with `new(smiles)`, then add conformers with `add_generated_conformer`
@@ -12059,6 +12442,9 @@ function __wbg_get_imports() {
     };
 }
 
+const AnnotatedMolHandleFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_annotatedmolhandle_free(ptr, 1));
 const ConformerHandleFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_conformerhandle_free(ptr, 1));
@@ -12176,6 +12562,13 @@ function passArray32ToWasm0(arg, malloc) {
 function passArray8ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 1, 1) >>> 0;
     getUint8ArrayMemory0().set(arg, ptr / 1);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
+}
+
+function passArrayF64ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 8, 8) >>> 0;
+    getFloat64ArrayMemory0().set(arg, ptr / 8);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }

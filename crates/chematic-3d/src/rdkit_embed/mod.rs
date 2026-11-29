@@ -38,16 +38,18 @@ pub use constraints::{
 pub use dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
 pub use embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 pub use molecule::{
-    CheckedConformer, CheckedEnsembleDiagnostics, PreparedCorrectedEmbedding, RdkitEmbedError,
-    RdkitEmbedMmffError, RdkitEmbedOptions, RdkitMmffConformer, RdkitMmffConformerDiagnostics,
-    etkdg_embed_molecule_corrected, etkdg_embed_multiple_confs_corrected,
-    etkdg_embed_multiple_confs_mixed_checked_diagnostics,
+    CheckedConformer, CheckedConformerOutcome, CheckedEnsembleDiagnostics, CheckedEnsembleReport,
+    PreparedCorrectedEmbedding, RdkitEmbedError, RdkitEmbedMmffError, RdkitEmbedOptions,
+    RdkitMmffConformer, RdkitMmffConformerDiagnostics, etkdg_embed_molecule_corrected,
+    etkdg_embed_multiple_confs_corrected, etkdg_embed_multiple_confs_mixed_checked_diagnostics,
+    etkdg_embed_multiple_confs_mixed_checked_report,
     etkdg_embed_multiple_confs_mixed_checked_with_fallback,
     etkdg_embed_multiple_confs_mmff_best_gradient,
     etkdg_embed_multiple_confs_mmff_compatible_checked, etkdg_embed_multiple_confs_mmff_corrected,
     etkdg_embed_multiple_confs_mmff_corrected_checked,
     etkdg_embed_multiple_confs_mmff_corrected_fallback,
     etkdg_embed_multiple_confs_mmff_corrected_repair,
+    etkdg_embed_multiple_confs_mmff_corrected_report,
     etkdg_embed_multiple_confs_mmff_corrected_with_fallback,
     etkdg_embed_multiple_confs_mmff_mixed_checked, etkdg_embed_multiple_confs_mmff_torsion_search,
     etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,

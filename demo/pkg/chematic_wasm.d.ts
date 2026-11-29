@@ -2,6 +2,90 @@
 /* eslint-disable */
 
 /**
+ * A molecule with properties, conformers, S-groups and source indices that
+ * survive every graph edit (including identity renumbering, where RDKit
+ * drops molecule properties and S-groups).
+ */
+export class AnnotatedMolHandle {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Add a conformer from flat `[x0, y0, z0, x1, ...]` coordinates.
+     * Returns its index.
+     */
+    add_conformer(xyz: Float64Array | number[], is_3d: boolean): number;
+    /**
+     * Add an S-group from `{"kind", "atoms", "bonds", "parent", "fields"}`
+     * (`fields` is `[[key, value], ...]`; a parent must be an earlier
+     * S-group). Returns its index.
+     */
+    add_sgroup_json(sgroup: string): number;
+    atom_count(): number;
+    atom_properties_json(idx: number): string;
+    bond_count(): number;
+    bond_properties_json(idx: number): string;
+    /**
+     * Conformers as `[{"is_3d": bool, "points": [[x, y, z], ...]}, ...]`.
+     */
+    conformers_json(): string;
+    /**
+     * Induced sub-graph on `atoms`, in that order.
+     */
+    extract_atoms(atoms: Uint32Array | number[]): AnnotatedMolHandle;
+    /**
+     * Append `other` as a disjoint fragment. `last_edit_json()` maps
+     * `other`'s indices.
+     */
+    insert_molecule(other: AnnotatedMolHandle): AnnotatedMolHandle;
+    /**
+     * Index maps of the edit that produced this handle:
+     * `{"atom_map": [new | null, ...], "bond_map": [...], "dropped_sgroups": [...]}`,
+     * or `null` for a handle not produced by an edit.
+     */
+    last_edit_json(): string;
+    /**
+     * The graph as an ordinary molecule handle.
+     */
+    molecule(): MolHandle;
+    /**
+     * Wrap a molecule. Every atom and bond gets the source `[input, index]`.
+     */
+    constructor(mol: MolHandle, input: number);
+    /**
+     * Molecule properties as `[[key, value], ...]` in insertion order.
+     */
+    properties_json(): string;
+    property(key: string): string | undefined;
+    /**
+     * Remove atoms and the bonds touching them.
+     */
+    remove_atoms(atoms: Uint32Array | number[]): AnnotatedMolHandle;
+    /**
+     * Remove bonds; atoms are untouched.
+     */
+    remove_bonds(bonds: Uint32Array | number[]): AnnotatedMolHandle;
+    /**
+     * Reorder atoms with `order[new] = old`.
+     */
+    renumber_atoms(order: Uint32Array | number[]): AnnotatedMolHandle;
+    /**
+     * Change atom `idx`'s element, keeping its index and every annotation.
+     */
+    replace_atom_element(idx: number, symbol: string): AnnotatedMolHandle;
+    set_atom_property(idx: number, key: string, value: string): void;
+    set_bond_property(idx: number, key: string, value: string): void;
+    set_property(key: string, value: string): void;
+    /**
+     * S-groups in the same shape `add_sgroup_json` accepts.
+     */
+    sgroups_json(): string;
+    /**
+     * `{"atoms": [[input, index] | null, ...], "bonds": [...]}`.
+     */
+    sources_json(): string;
+}
+
+/**
  * A conformer ensemble: one molecule geometry with multiple 3D coordinate sets.
  *
  * Create with `new(smiles)`, then add conformers with `add_generated_conformer`
@@ -3852,6 +3936,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_annotatedmolhandle_free: (a: number, b: number) => void;
     readonly __wbg_conformerhandle_free: (a: number, b: number) => void;
     readonly __wbg_depictoptions_free: (a: number, b: number) => void;
     readonly __wbg_mhfplshhandle_free: (a: number, b: number) => void;
@@ -3863,6 +3948,29 @@ export interface InitOutput {
     readonly __wbg_tetrahedralcleanupresult_free: (a: number, b: number) => void;
     readonly add_hydrogens: (a: number) => number;
     readonly admet_profile_json: (a: number, b: number) => [number, number];
+    readonly annotatedmolhandle_add_conformer: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly annotatedmolhandle_add_sgroup_json: (a: number, b: number, c: number) => [number, number, number];
+    readonly annotatedmolhandle_atom_count: (a: number) => number;
+    readonly annotatedmolhandle_atom_properties_json: (a: number, b: number) => [number, number, number, number];
+    readonly annotatedmolhandle_bond_count: (a: number) => number;
+    readonly annotatedmolhandle_bond_properties_json: (a: number, b: number) => [number, number, number, number];
+    readonly annotatedmolhandle_conformers_json: (a: number) => [number, number];
+    readonly annotatedmolhandle_extract_atoms: (a: number, b: number, c: number) => [number, number, number];
+    readonly annotatedmolhandle_insert_molecule: (a: number, b: number) => [number, number, number];
+    readonly annotatedmolhandle_last_edit_json: (a: number) => [number, number];
+    readonly annotatedmolhandle_molecule: (a: number) => number;
+    readonly annotatedmolhandle_new: (a: number, b: number) => number;
+    readonly annotatedmolhandle_properties_json: (a: number) => [number, number];
+    readonly annotatedmolhandle_property: (a: number, b: number, c: number) => [number, number];
+    readonly annotatedmolhandle_remove_atoms: (a: number, b: number, c: number) => [number, number, number];
+    readonly annotatedmolhandle_remove_bonds: (a: number, b: number, c: number) => [number, number, number];
+    readonly annotatedmolhandle_renumber_atoms: (a: number, b: number, c: number) => [number, number, number];
+    readonly annotatedmolhandle_replace_atom_element: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly annotatedmolhandle_set_atom_property: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly annotatedmolhandle_set_bond_property: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly annotatedmolhandle_set_property: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly annotatedmolhandle_sgroups_json: (a: number) => [number, number];
+    readonly annotatedmolhandle_sources_json: (a: number) => [number, number];
     readonly atom_pair_bitvec: (a: number) => [number, number];
     readonly autocorr_2d_json: (a: number) => [number, number];
     readonly autocorr_3d_json: (a: number) => [number, number];

@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Wait for the version on this runner's PyPI index
+        run: python scripts/release/wait_for_pypi_version.py "${{ inputs.version }}"
       - name: Install published wheel
         run: >-
           python -m pip install --disable-pip-version-check --only-binary=:all: "chematic==${{ inputs.version }}"
