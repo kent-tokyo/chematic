@@ -17,6 +17,7 @@ pub mod match_vf2;
 pub mod mcs;
 pub mod mcs_smarts;
 pub mod merge_hydrogens;
+pub mod mol_query;
 pub mod parser;
 pub mod perceived;
 pub mod query;
@@ -39,6 +40,10 @@ pub use mcs::{
 };
 pub use mcs_smarts::{McsSmartsError, mcs_query_to_smarts};
 pub use merge_hydrogens::{QueryHydrogenError, merge_query_hydrogens};
+pub use mol_query::{
+    MolMatchOptions, has_substruct_mol, rdkit_query_from_molecule, substruct_matches_mol,
+    substruct_matches_with_query,
+};
 pub use parser::{SmartsError, parse_smarts};
 pub use perceived::{
     find_match_atom_sets_perceived, find_matches_perceived, has_match_perceived,

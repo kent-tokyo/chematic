@@ -325,14 +325,6 @@ pub mod rdkit_compat {
             warnings.push("recursive SMARTS ($(...)) have complex matching behavior".to_string());
         }
 
-        // Check for pipe-separated OR patterns
-        let section_count = seps.len();
-        let has_or_patterns = smarts.contains('|');
-        if has_or_patterns && section_count == 0 {
-            warnings
-                .push("pipe-separated patterns (|) require at least one > delimiter".to_string());
-        }
-
         Ok(RDKitCompatReport {
             is_compatible: warnings.is_empty(),
             warnings,
@@ -463,7 +455,7 @@ pub fn parse_reaction_smarts(
     let product_patterns = flatten_pattern_components(&product_components);
     let agent_patterns = flatten_pattern_components(&agent_components);
 
-    let map_number_info = extract_map_numbers(smarts_str)?;
+    let map_number_info = extract_map_numbers(reactant_strs, agent_strs, product_strs)?;
 
     Ok(ReactionSmartsPattern {
         reactant_patterns,
@@ -477,52 +469,27 @@ pub fn parse_reaction_smarts(
 }
 
 /// Extracts and validates atom map numbers from a reaction SMARTS string.
-fn extract_map_numbers(smarts_str: &str) -> Result<MapNumberInfo, ReactionQueryError> {
+fn extract_map_numbers(
+    reactant_section: &str,
+    agent_section: &str,
+    product_section: &str,
+) -> Result<MapNumberInfo, ReactionQueryError> {
     let mut all_map_numbers = HashSet::new();
     let mut reactant_maps = HashSet::new();
     let mut agent_maps = HashSet::new();
     let mut product_maps = HashSet::new();
 
-    // Find section boundaries (a dative `->` is a bond, not an arrow).
-    let seps = crate::reaction::reaction_separators(smarts_str);
-    let (reactant_end, agent_start, agent_end, product_start) = match seps[..] {
-        [] => {
-            return Ok(MapNumberInfo {
-                all_map_numbers,
-                reactant_maps,
-                agent_maps,
-                product_maps,
-            });
-        }
-        [idx] => (idx, idx + 1, idx + 1, idx + 1),
-        [first, second, ..] => (first, first + 1, second, second + 1),
-    };
-
-    // Extract maps from reactants
-    let reactant_section = &smarts_str[..reactant_end];
     for map_num in extract_map_numbers_from_section(reactant_section) {
         reactant_maps.insert(map_num);
         all_map_numbers.insert(map_num);
     }
-
-    // Extract maps from agents (if present)
-    if agent_start < agent_end && agent_end <= smarts_str.len() {
-        let agent_section = &smarts_str[agent_start..agent_end];
-        if !agent_section.is_empty() {
-            for map_num in extract_map_numbers_from_section(agent_section) {
-                agent_maps.insert(map_num);
-                all_map_numbers.insert(map_num);
-            }
-        }
+    for map_num in extract_map_numbers_from_section(agent_section) {
+        agent_maps.insert(map_num);
+        all_map_numbers.insert(map_num);
     }
-
-    // Extract maps from products
-    if product_start < smarts_str.len() {
-        let product_section = &smarts_str[product_start..];
-        for map_num in extract_map_numbers_from_section(product_section) {
-            product_maps.insert(map_num);
-            all_map_numbers.insert(map_num);
-        }
+    for map_num in extract_map_numbers_from_section(product_section) {
+        product_maps.insert(map_num);
+        all_map_numbers.insert(map_num);
     }
 
     let info = MapNumberInfo {

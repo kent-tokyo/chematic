@@ -5003,6 +5003,52 @@ def run_smirks_checked(
     """
     ...
 
+def mol_substruct_matches(
+    mol: Mol, query: Mol, uniquify: bool = True, max_matches: int = 1000
+) -> list[list[int]]:
+    """Matches of a concrete ``query`` molecule in ``mol``, in query-atom order.
+
+    RDKit ``GetSubstructMatches(query_mol)`` semantics: equal atomic numbers
+    (a dummy matches only a dummy), a nonzero query charge, isotope or radical
+    count must agree, H counts are ignored and bond types must be equal after
+    aromaticity perception. Chirality is not compared.
+    """
+    ...
+
+def has_mol_substruct(mol: Mol, query: Mol) -> bool:
+    """Whether ``query`` (a concrete molecule) occurs in ``mol``."""
+    ...
+
+def delete_substructs(mol: Mol, query: str | Mol, only_frags: bool = False) -> Mol:
+    """``Chem.DeleteSubstructs``: remove every atom of every unique match.
+
+    ``query`` is SMARTS text or a :class:`Mol` (mol-query semantics). With
+    ``only_frags`` only matches covering a whole fragment are removed.
+    """
+    ...
+
+def replace_substructs(
+    mol: Mol,
+    query: str | Mol,
+    replacement: Mol,
+    replace_all: bool = False,
+    replacement_connection_point: int = 0,
+) -> list[Mol]:
+    """``Chem.ReplaceSubstructs``: one product per unique match.
+
+    Bonds from the match's first atom to the rest of ``mol`` are re-attached
+    to ``replacement`` atom ``replacement_connection_point``; the matched atoms
+    are removed. ``replace_all`` replaces every match in one product. Unlike
+    RDKit, a stereocentre next to a replaced atom keeps its configuration.
+    Raises ``ValueError`` for an out-of-range connection point.
+    """
+    ...
+
+def replace_sidechains(mol: Mol, core: str | Mol) -> Optional[Mol]:
+    """``Chem.ReplaceSidechains``: the first ``core`` match with side chains
+    replaced by ``[1*]``, ``[2*]``, ... dummies; ``None`` without a match."""
+    ...
+
 def find_mcs(
     mols: list[Mol],
     match_bonds: bool = True,
