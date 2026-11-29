@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Security
+
+- SMILES writing no longer overflows the native stack on graphs the parser
+  accepts ([GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v),
+  CWE-674). `write`, `write_with_atom_order`, `random_smiles` and
+  `write_cxsmiles` recursed once per atom along the DFS path, so a long chain
+  (e.g. `"C".repeat(20_000)`, a few kilobytes) aborted the process; the
+  canonical writer, its automorphism backtracker and the individualize-refine
+  search (`canonical_smiles`, `C.C.C...`) had the same per-atom recursion.
+  All of these walks now use explicit stacks: 100,000-atom inputs (the parser
+  maximum) are written on a 256 KiB thread stack. Output is byte-identical to
+  1.2.8 (checked on 7 corpora, ~40k molecules). Reported by electrosenpai.
+- The plain writer's ring-closure label counter is `u32` (was `u16`): more
+  than 65,535 ring closures in one call no longer panic in debug builds or
+  wrap to reused labels in release builds.
+
 ## [1.2.8] - 2026-11-29
 
 ### Added

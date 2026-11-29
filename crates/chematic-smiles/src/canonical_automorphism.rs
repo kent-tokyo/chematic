@@ -137,6 +137,23 @@ pub(crate) fn colored_automorphism_mapping_within(
     }
 }
 
+/// Backtracking search extending the partial bijection `image` /
+/// `preimage` to a full colored-graph automorphism.
+///
+/// Iterative (explicit frame stack): the search depth equals the number of
+/// atoms still to be mapped, so a recursive formulation overflowed the
+/// native stack on long chains that the parser accepts
+/// (GHSA-54g7-x72h-p42v). The explored tree, candidate order and `steps`
+/// accounting are those of the former recursive search: one step per
+/// search node, the next vertex `u` is the lowest-index unmapped vertex
+/// with a mapped neighbour (else the lowest-index unmapped vertex), and
+/// candidates are filtered on entry but `feasible`-checked lazily against
+/// the mapping as it stands when each is tried. The frontier is maintained
+/// incrementally (`MappingState`) instead of rescanned per node, so a node
+/// costs O(degree * log n) rather than O(n).
+///
+/// On `false` the contents of `image` / `preimage` are unspecified; every
+/// caller discards them.
 fn extend_mapping(
     graph: &CanonicalColoredGraph,
     coloring: &Partition,
@@ -146,80 +163,203 @@ fn extend_mapping(
     max_steps: usize,
     keys: Option<(&[u64], &[u64])>,
 ) -> bool {
-    *steps += 1;
-    if *steps > max_steps {
-        return false;
+    struct Frame {
+        u: usize,
+        candidates: SmallVec<[u32; 8]>,
+        next: usize,
+        assigned: Option<u32>,
     }
-    let n = image.len();
-    // Extend from the mapped region: the next vertex is an unmapped
-    // neighbour of a mapped one, whose image must then be a neighbour of
-    // that one's image. Taking vertices in index order instead lets a
-    // vertex far from everything mapped so far take any same-cell
-    // candidate, and the search revisits the same conflicts combinatorially
-    // often (a 150-atom explicit-H tri(dodecylthio)methane product took
-    // tens of milliseconds per canonical SMILES in its reaction-product atom
-    // order, 0.6 ms in SMILES order).
-    let anchored = (0..n).find_map(|i| {
-        if image[i] != UNMAPPED {
-            return None;
-        }
-        graph
-            .neighbors(AtomIdx(i as u32))
-            .find(|(nb, _)| image[nb.0 as usize] != UNMAPPED)
-            .map(|(nb, _)| (i, image[nb.0 as usize]))
-    });
-    let (u, anchor_image) = match anchored {
-        Some((u, img)) => (u, Some(img)),
-        None => match (0..n).find(|&i| image[i] == UNMAPPED) {
-            Some(u) => (u, None),
-            None => return true,
-        },
-    };
-    let cell = coloring.cell_of[u];
-    let u_color = graph.vertex_color(AtomIdx(u as u32));
-    // Filter candidates by BOTH partition cell (respects the current search
-    // node's individualization state -- e.g. keeps already-individualized
-    // singletons fixed) AND raw vertex color directly. In production,
-    // `coloring` always comes from `initial_partition` (which bakes vertex
-    // color into the composite cell key), so the two filters agree and this
-    // is redundant defense-in-depth. But this function must not silently
-    // rely on that caller invariant: without the explicit color check here,
-    // a coarser partition (e.g. a single-cell "ignore individualization"
-    // partition, as used by several of this module's own unit tests) could
-    // let the search commit to a color-mismatched candidate, which
-    // `verify_full_bijection` would then reject -- and since this function
-    // does not backtrack past a `verify_full_bijection` failure, that could
-    // spuriously report `false` for a genuinely automorphic pair reachable
-    // via a different candidate. Checking color directly here removes that
-    // dependency entirely.
-    let candidate = |v: u32| {
-        preimage[v as usize] == UNMAPPED
-            && coloring.cell_of[v as usize] == cell
-            && graph.vertex_color(AtomIdx(v)) == u_color
-            && keys.is_none_or(|(dom, cod)| dom[u] == cod[v as usize])
-    };
-    let candidates: SmallVec<[u32; 8]> = match anchor_image {
-        Some(img) => graph
-            .neighbors(AtomIdx(img))
-            .map(|(nb, _)| nb.0)
-            .filter(|&v| candidate(v))
-            .collect(),
-        None => (0..n as u32).filter(|&v| candidate(v)).collect(),
-    };
+    let mut state = MappingState::new(graph, image);
+    let mut stack: SmallVec<[Frame; 16]> = SmallVec::new();
 
-    for v in candidates {
-        if !feasible(graph, image, preimage, u as u32, v) {
-            continue;
+    'node: loop {
+        *steps += 1;
+        if *steps > max_steps {
+            return false;
         }
+        let Some((u, anchor_image)) = state.next_vertex(graph, image) else {
+            return true;
+        };
+        let cell = coloring.cell_of[u];
+        let u_color = graph.vertex_color(AtomIdx(u as u32));
+        // Filter candidates by BOTH partition cell (respects the current search
+        // node's individualization state -- e.g. keeps already-individualized
+        // singletons fixed) AND raw vertex color directly. In production,
+        // `coloring` always comes from `initial_partition` (which bakes vertex
+        // color into the composite cell key), so the two filters agree and this
+        // is redundant defense-in-depth. But this function must not silently
+        // rely on that caller invariant: without the explicit color check here,
+        // a coarser partition (e.g. a single-cell "ignore individualization"
+        // partition, as used by several of this module's own unit tests) could
+        // let the search commit to a color-mismatched candidate, which
+        // `verify_full_bijection` would then reject -- and since this function
+        // does not backtrack past a `verify_full_bijection` failure, that could
+        // spuriously report `false` for a genuinely automorphic pair reachable
+        // via a different candidate. Checking color directly here removes that
+        // dependency entirely.
+        let candidate = |v: u32| {
+            preimage[v as usize] == UNMAPPED
+                && coloring.cell_of[v as usize] == cell
+                && graph.vertex_color(AtomIdx(v)) == u_color
+                && keys.is_none_or(|(dom, cod)| dom[u] == cod[v as usize])
+        };
+        let candidates: SmallVec<[u32; 8]> = match anchor_image {
+            Some(img) => graph
+                .neighbors(AtomIdx(img))
+                .map(|(nb, _)| nb.0)
+                .filter(|&v| candidate(v))
+                .collect(),
+            None => (0..image.len() as u32).filter(|&v| candidate(v)).collect(),
+        };
+        stack.push(Frame {
+            u,
+            candidates,
+            next: 0,
+            assigned: None,
+        });
+
+        // Try the next feasible candidate of the innermost open node,
+        // unwinding exhausted nodes (a recursive call returning `false`).
+        loop {
+            let Some(frame) = stack.last_mut() else {
+                return false;
+            };
+            if let Some(v) = frame.assigned.take() {
+                state.unassign(graph, image, preimage, frame.u, v);
+            }
+            while let Some(&v) = frame.candidates.get(frame.next) {
+                frame.next += 1;
+                if feasible(graph, image, preimage, frame.u as u32, v) {
+                    frame.assigned = Some(v);
+                    state.assign(graph, image, preimage, frame.u, v);
+                    continue 'node;
+                }
+            }
+            stack.pop();
+        }
+    }
+}
+
+/// Incrementally maintained vertex-selection state for [`extend_mapping`]:
+/// which unmapped vertices touch the mapped region (`frontier`), and which
+/// are unmapped at all, as bitsets so "lowest index" is a word scan.
+struct MappingState {
+    mapped_neighbors: SmallVec<[u32; 64]>,
+    frontier: BitSet,
+    unmapped: BitSet,
+}
+
+/// Fixed-size bitset over atom indices; `first` returns the lowest member.
+struct BitSet(SmallVec<[u64; 2]>);
+
+impl BitSet {
+    fn new(n: usize) -> Self {
+        Self(smallvec![0; n.div_ceil(64)])
+    }
+    fn insert(&mut self, i: usize) {
+        self.0[i / 64] |= 1 << (i % 64);
+    }
+    fn remove(&mut self, i: usize) {
+        self.0[i / 64] &= !(1 << (i % 64));
+    }
+    fn first(&self) -> Option<usize> {
+        self.0
+            .iter()
+            .enumerate()
+            .find(|(_, word)| **word != 0)
+            .map(|(w, word)| w * 64 + word.trailing_zeros() as usize)
+    }
+}
+
+impl MappingState {
+    fn new(graph: &CanonicalColoredGraph, image: &[u32]) -> Self {
+        let n = image.len();
+        let mut mapped_neighbors: SmallVec<[u32; 64]> = smallvec![0; n];
+        let mut unmapped = BitSet::new(n);
+        for (i, &img) in image.iter().enumerate() {
+            if img == UNMAPPED {
+                unmapped.insert(i);
+            } else {
+                for (nb, _) in graph.neighbors(AtomIdx(i as u32)) {
+                    mapped_neighbors[nb.0 as usize] += 1;
+                }
+            }
+        }
+        let mut frontier = BitSet::new(n);
+        for (i, &img) in image.iter().enumerate() {
+            if img == UNMAPPED && mapped_neighbors[i] > 0 {
+                frontier.insert(i);
+            }
+        }
+        Self {
+            mapped_neighbors,
+            frontier,
+            unmapped,
+        }
+    }
+
+    /// The next vertex to map and, when it is anchored, the image of its
+    /// first mapped neighbour (in `neighbors` order). `None` once every
+    /// vertex is mapped.
+    fn next_vertex(
+        &self,
+        graph: &CanonicalColoredGraph,
+        image: &[u32],
+    ) -> Option<(usize, Option<u32>)> {
+        if let Some(u) = self.frontier.first() {
+            let anchor = graph
+                .neighbors(AtomIdx(u as u32))
+                .find(|(nb, _)| image[nb.0 as usize] != UNMAPPED)
+                .map(|(nb, _)| image[nb.0 as usize]);
+            debug_assert!(anchor.is_some());
+            return Some((u, anchor));
+        }
+        self.unmapped.first().map(|u| (u, None))
+    }
+
+    fn assign(
+        &mut self,
+        graph: &CanonicalColoredGraph,
+        image: &mut [u32],
+        preimage: &mut [u32],
+        u: usize,
+        v: u32,
+    ) {
         image[u] = v;
         preimage[v as usize] = u as u32;
-        if extend_mapping(graph, coloring, image, preimage, steps, max_steps, keys) {
-            return true;
+        self.unmapped.remove(u);
+        self.frontier.remove(u);
+        for (nb, _) in graph.neighbors(AtomIdx(u as u32)) {
+            let w = nb.0 as usize;
+            self.mapped_neighbors[w] += 1;
+            if image[w] == UNMAPPED && self.mapped_neighbors[w] == 1 {
+                self.frontier.insert(w);
+            }
         }
+    }
+
+    fn unassign(
+        &mut self,
+        graph: &CanonicalColoredGraph,
+        image: &mut [u32],
+        preimage: &mut [u32],
+        u: usize,
+        v: u32,
+    ) {
         image[u] = UNMAPPED;
         preimage[v as usize] = UNMAPPED;
+        for (nb, _) in graph.neighbors(AtomIdx(u as u32)) {
+            let w = nb.0 as usize;
+            self.mapped_neighbors[w] -= 1;
+            if image[w] == UNMAPPED && self.mapped_neighbors[w] == 0 {
+                self.frontier.remove(w);
+            }
+        }
+        self.unmapped.insert(u);
+        if self.mapped_neighbors[u] > 0 {
+            self.frontier.insert(u);
+        }
     }
-    false
 }
 
 /// Incremental feasibility check for tentatively mapping `u -> v`: every
