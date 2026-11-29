@@ -266,8 +266,10 @@ impl<'a> Namer<'a> {
             .collect::<Vec<_>>()
             .join(",");
 
-        // Omit locant for short unambiguous cases (n≤2, single halogen at terminal).
-        if n <= 2 && count == 1 {
+        // Omit locants where they are unambiguous: every position of methane
+        // is locant 1 (dichloromethane, trichloromethane), and a single
+        // halogen on ethane is always at C1 (chloroethane).
+        if n == 1 || (n == 2 && count == 1) {
             Ok(format!("{mult}{}", alkane_suffix(n)))
         } else {
             Ok(format!("{locant_str}-{mult}{}", alkane_suffix(n)))

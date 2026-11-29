@@ -412,6 +412,17 @@ fn test_haloalkane_locants() {
 }
 
 #[test]
+fn test_halomethane_has_no_locants() {
+    // Every position of methane is C1, so no locants are written.
+    assert_eq!(name(&mol("CCl")).unwrap(), "chloromethane");
+    assert_eq!(name(&mol("ClCCl")).unwrap(), "dichloromethane");
+    assert_eq!(name(&mol("ClC(Cl)Cl")).unwrap(), "trichloromethane");
+    assert_eq!(name(&mol("BrCBr")).unwrap(), "dibromomethane");
+    // Ethane keeps locants once there is more than one halogen.
+    assert_eq!(name(&mol("CC(Cl)Cl")).unwrap(), "1,1-dichloroethane");
+}
+
+#[test]
 fn test_cycloalkanol() {
     assert_eq!(name(&mol("OC1CCC1")).unwrap(), "cyclobutanol");
     assert_eq!(name(&mol("OC1CCCC1")).unwrap(), "cyclopentanol");
