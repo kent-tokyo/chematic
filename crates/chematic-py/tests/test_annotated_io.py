@@ -6,8 +6,8 @@ import pytest
 from chematic import AnnotatedMol
 
 FIXTURES = Path(__file__).resolve().parents[2] / "chematic-mol/tests/fixtures/annotated"
-V2000 = (FIXTURES / "sgroups_v2000.mol").read_text()
-V3000 = (FIXTURES / "sgroups_v3000.mol").read_text()
+V2000 = (FIXTURES / "sgroups_v2000.mol").read_text(encoding="utf-8")
+V3000 = (FIXTURES / "sgroups_v3000.mol").read_text(encoding="utf-8")
 
 
 def view(doc):
