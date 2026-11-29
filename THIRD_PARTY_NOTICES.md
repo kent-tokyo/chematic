@@ -258,6 +258,20 @@ RDKit tag `Release_2026_03_1`) is followed in
 `crates/chematic-smiles/src/rdkit/molblock.rs`, covered by the RDKit
 BSD-3-Clause notice above.
 
+## CoordGen adamantane drawing (2026-11-29)
+
+`ADAMANTANE_BRIDGEHEADS` and `ADAMANTANE_LINKS` in
+`crates/chematic-depict/src/layout/rings.rs` are the 2D coordinates that
+CoordGen (Schrodinger's CoordgenLibs, called through RDKit 2026.09.2 with
+`rdDepictor.SetPreferCoordGen(True)`) gives adamantane, scaled to one bond
+length. CoordgenLibs is distributed under the BSD 3-Clause License:
+
+```
+Copyright (c) 2017, Schrodinger, Inc.
+```
+
+Licensed under the BSD 3-Clause License (same text as above).
+
 ## IUPAC InChI source
 
 The optional `native-inchi` feature vendors the IUPAC InChI source under
