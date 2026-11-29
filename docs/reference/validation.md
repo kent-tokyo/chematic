@@ -86,8 +86,8 @@ matches its published digest and the tag commit. The
 [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.8.json)
 lists the verified channels. The
 [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46260770291)
-was still running its post-publish verification jobs when this record was
-written; the GitHub Release is created after they pass. The
+passed on its first attempt, including the published-wheel runtime and
+chemistry jobs. The
 [v1.2.8 published-wheel comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-29-v128-published-comparison.md)
 measures the published wheel against 1.2.6, 1.2.7, RDKit and COSMolKit.
 
