@@ -1,0 +1,425 @@
+{
+ "versions": {
+  "chematic": "1.2.8",
+  "rdkit": "2026.09.2",
+  "python": "3.13.18",
+  "machine": "x86_64"
+ },
+ "options": {
+  "confs": 50,
+  "mmff_iters": 2000,
+  "seed": 42,
+  "threads": 1,
+  "corpus": "validation/benchmark_corpora/3d-categories-v1.tsv (macro and ref rows)"
+ },
+ "summary": {
+  "macro": {
+   "molecules": 9,
+   "chematic": {
+    "errors": 0,
+    "conformers": 450,
+    "converged": 449,
+    "stereo_ok": 450,
+    "seconds": 38.086
+   },
+   "rdkit": {
+    "errors": 0,
+    "conformers": 450,
+    "converged": 450,
+    "stereo_ok": 450,
+    "seconds": 39.426
+   },
+   "min_energy_delta": {
+    "within_0.01": 6,
+    "chematic_lower": 2,
+    "rdkit_lower": 1
+   },
+   "coverage_median_of_medians": 2.609271285657216e-05
+  },
+  "ref": {
+   "molecules": 6,
+   "chematic": {
+    "errors": 0,
+    "conformers": 300,
+    "converged": 300,
+    "stereo_ok": 300,
+    "seconds": 17.961
+   },
+   "rdkit": {
+    "errors": 0,
+    "conformers": 300,
+    "converged": 300,
+    "stereo_ok": 300,
+    "seconds": 20.484
+   },
+   "min_energy_delta": {
+    "within_0.01": 6,
+    "chematic_lower": 0,
+    "rdkit_lower": 0
+   },
+   "coverage_median_of_medians": 3.192566988377019e-05
+  }
+ },
+ "rows": [
+  {
+   "category": "macro",
+   "name": "cyclododecane",
+   "smiles": "C1CCCCCCCCCCC1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 13.383035581974092,
+    "seconds": 0.597772440999961
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 13.383035583245043,
+    "seconds": 0.5120751020001535
+   },
+   "coverage": {
+    "median": 1.8246823406813613e-06,
+    "max": 0.37136493852807956
+   }
+  },
+  {
+   "category": "macro",
+   "name": "18crown6",
+   "smiles": "C1COCCOCCOCCOCCOCCO1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 134.9191698774268,
+    "seconds": 0.8743397929999901
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 49,
+    "stereo_ok": 50,
+    "min_energy": 134.91916986497642,
+    "seconds": 0.7362110470000971
+   },
+   "coverage": {
+    "median": 2.609271285657216e-05,
+    "max": 0.8030114822296666
+   }
+  },
+  {
+   "category": "macro",
+   "name": "cyclooctane",
+   "smiles": "C1CCCCCCC1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 12.139728185352833,
+    "seconds": 0.16233819699982632
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 12.13972818535285,
+    "seconds": 0.13101230699999178
+   },
+   "coverage": {
+    "median": 0.0,
+    "max": 1.0792803145785224e-06
+   }
+  },
+  {
+   "category": "macro",
+   "name": "erythromycin",
+   "smiles": "CC[C@@H]1[C@@]([C@@H]([C@H](C(=O)[C@@H](C[C@@]([C@@H]([C@H]([C@@H]([C@H](C(=O)O1)C)O[C@H]2C[C@@]([C@H]([C@@H](O2)C)O)(C)OC)C)O[C@H]3[C@@H]([C@H](C[C@H](O3)C)N(C)C)O)(C)O)C)C)O)(C)O",
+   "declared_stereo": 18,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 199.36812045738628,
+    "seconds": 25.10080555100012
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 203.03833698208098,
+    "seconds": 25.208529810999835
+   },
+   "coverage": {
+    "median": 1.2764015995518465,
+    "max": 2.746151738409577
+   }
+  },
+  {
+   "category": "macro",
+   "name": "cyclicpentaGly",
+   "smiles": "O=C1CNC(=O)CNC(=O)CNC(=O)CNC(=O)CN1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 28.428250250543158,
+    "seconds": 0.8441286190000028
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 28.428250249101012,
+    "seconds": 0.7558584539999629
+   },
+   "coverage": {
+    "median": 1.288355535869138e-05,
+    "max": 0.8097526049622951
+   }
+  },
+  {
+   "category": "macro",
+   "name": "lactone16",
+   "smiles": "O=C1CCCCCCCCCCCCCCO1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": -3.2706422401995274,
+    "seconds": 1.1142968930000734
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": -3.2706422378451556,
+    "seconds": 0.9873801819999244
+   },
+   "coverage": {
+    "median": 0.20721372133825355,
+    "max": 0.8759860297258519
+   }
+  },
+  {
+   "category": "macro",
+   "name": "cyclohexadecane",
+   "smiles": "C1CCCCCCCCCCCCCCC1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 6.594382579037793,
+    "seconds": 1.299819806999949
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 6.5943825790456,
+    "seconds": 1.0652555720000692
+   },
+   "coverage": {
+    "median": 3.0202562160336587e-06,
+    "max": 2.2471939199259626e-05
+   }
+  },
+  {
+   "category": "macro",
+   "name": "cyclosporin_fragment_macrocycle",
+   "smiles": "CC(C)C[C@@H]1NC(=O)[C@H](C)NC(=O)[C@H](Cc2ccccc2)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](C)NC1=O",
+   "declared_stereo": 5,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 80.53090265999975,
+    "seconds": 7.438683867000009
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 79.80870058472134,
+    "seconds": 7.058375474999821
+   },
+   "coverage": {
+    "median": 0.8691445408696106,
+    "max": 1.4966043362058679
+   }
+  },
+  {
+   "category": "macro",
+   "name": "dibenzo18crown6",
+   "smiles": "C1COc2ccccc2OCCOCCOc2ccccc2OCCO1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 145.12008072762382,
+    "seconds": 1.9935708890000114
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 143.84989527009492,
+    "seconds": 1.6313188520000494
+   },
+   "coverage": {
+    "median": 0.5279259309776103,
+    "max": 0.9230388083874465
+   }
+  },
+  {
+   "category": "ref",
+   "name": "ibuprofen",
+   "smiles": "CC(C)Cc1ccc(cc1)[C@@H](C)C(=O)O",
+   "declared_stereo": 1,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 23.789638216366676,
+    "seconds": 0.6192123779999292
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 23.78963821612712,
+    "seconds": 0.5345635959999981
+   },
+   "coverage": {
+    "median": 8.660198128753826e-06,
+    "max": 3.9575545137085625e-05
+   }
+  },
+  {
+   "category": "ref",
+   "name": "atorvastatin",
+   "smiles": "CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CC[C@@H](O)C[C@@H](O)CC(=O)O",
+   "declared_stereo": 2,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 36.72231092771025,
+    "seconds": 7.052638649999835
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 36.72231098974633,
+    "seconds": 6.1979188239999985
+   },
+   "coverage": {
+    "median": 8.211937932021661e-05,
+    "max": 1.4739570882916972
+   }
+  },
+  {
+   "category": "ref",
+   "name": "imatinib",
+   "smiles": "Cc1ccc(NC(=O)c2ccc(CN3CCN(C)CC3)cc2)cc1Nc1nccc(-c2cccnc2)n1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 66.82812917421893,
+    "seconds": 4.8686071350000475
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 66.82812890790132,
+    "seconds": 4.385672855999928
+   },
+   "coverage": {
+    "median": 0.0001656102130172814,
+    "max": 1.3804012291793977
+   }
+  },
+  {
+   "category": "ref",
+   "name": "celecoxib",
+   "smiles": "Cc1ccc(cc1)-c1cc(nn1-c1ccc(cc1)S(N)(=O)=O)C(F)(F)F",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 59.98745788000886,
+    "seconds": 1.0751038399998833
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 59.987457885687235,
+    "seconds": 0.9322697200000221
+   },
+   "coverage": {
+    "median": 3.1399520885907664e-05,
+    "max": 0.009694590817790253
+   }
+  },
+  {
+   "category": "ref",
+   "name": "sildenafil",
+   "smiles": "CCCc1nn(C)c2c1nc([nH]c2=O)-c1cc(ccc1OCC)S(=O)(=O)N1CCN(C)CC1",
+   "declared_stereo": 0,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": -13.193105572257256,
+    "seconds": 4.586769795000009
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": -13.193105571900695,
+    "seconds": 3.912518344000091
+   },
+   "coverage": {
+    "median": 7.127220385761457e-06,
+    "max": 0.6961438744618796
+   }
+  },
+  {
+   "category": "ref",
+   "name": "oseltamivir",
+   "smiles": "CCC(CC)O[C@@H]1C=C(C[C@@H](N)[C@H]1NC(C)=O)C(=O)OCC",
+   "declared_stereo": 3,
+   "rdkit": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 15.520831636522994,
+    "seconds": 2.2812921099998675
+   },
+   "chematic": {
+    "n": 50,
+    "converged": 50,
+    "stereo_ok": 50,
+    "min_energy": 15.520831632226885,
+    "seconds": 1.9984366500000306
+   },
+   "coverage": {
+    "median": 3.2451818881632714e-05,
+    "max": 0.6327541365767403
+   }
+  }
+ ]
+}

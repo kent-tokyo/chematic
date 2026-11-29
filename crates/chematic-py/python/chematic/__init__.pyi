@@ -469,13 +469,27 @@ class Mol:
         use_macrocycle_14_config: bool = True,
         enforce_chirality: bool = True,
         ignore_smoothing_failures: bool = False,
+        prune_rms_thresh: float = -1.0,
+        use_symmetry_for_pruning: bool = True,
     ) -> list[list[list[float]]]:
         """RDKit 2026.09.1's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
         defaults on this explicit-hydrogen molecule. Failed attempts are
         omitted; reusable setup is shared across conformers. Seed zero uses
         attempts 0, 2, 3, ... to fix RDKit #9738 while preserving the first
         single-conformer result. Positive seeds retain their existing schedule.
-        Different seeds do not guarantee different shapes."""
+        Different seeds do not guarantee different shapes. A positive
+        ``prune_rms_thresh`` drops conformers within that heavy-atom RMS of an
+        earlier kept one, as RDKit's ``pruneRmsThresh``."""
+        ...
+
+    def rdkit_prune_conformers_by_rms(
+        self,
+        conformers: list[list[list[float]]],
+        threshold: float,
+        *,
+        use_symmetry: bool = True,
+    ) -> list[int]:
+        """Indices kept by RDKit's ``pruneRmsThresh`` rule, in input order."""
         ...
 
     def rdkit_embed_multiple_confs_mmff(
