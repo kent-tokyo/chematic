@@ -7,6 +7,8 @@ same SMILES rows, in fresh worker processes with rotating arm order:
 * ``smarts_match``: SMARTS query matching, available in every arm.
 * ``mol_match``: molecule-as-query matching (RDKit ``GetSubstructMatches``
   with a ``MolFromSmiles`` query).
+* ``mol_match_chiral``: the same with ``useChirality=True`` on stereo-bearing
+  queries and their enantiomers / E-Z flips (chematic >= 1.2.8).
 * ``delete`` / ``replace`` / ``sidechain``: ``DeleteSubstructs``,
   ``ReplaceSubstructs`` and ``ReplaceSidechains``.
 * ``library``: ``SubstructLibrary`` build and molecule-query search.
@@ -41,8 +43,11 @@ import subprocess
 import sys
 import time
 
-ARMS = ("chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7", "rdkit", "cosmolkit")
-OPS = ("smarts_match", "mol_match", "delete", "replace", "sidechain",
+KNOWN_ARMS = ("chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7", "chematic-1.2.8",
+              "rdkit", "cosmolkit")
+DEFAULT_ARMS = ("chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7", "rdkit", "cosmolkit")
+ARMS = DEFAULT_ARMS
+OPS = ("smarts_match", "mol_match", "mol_match_chiral", "delete", "replace", "sidechain",
        "library_build", "library_search", "tautomer_build", "tautomer_match")
 
 # Same query sets as the source-build differential scripts.
@@ -51,6 +56,15 @@ QUERIES = [
     "S(=O)(=O)", "CC", "Cl", "C#N", "OC=O", "C(=O)[O-]", "c1ccc2ccccc2c1",
     "C1CCNCC1", "O=C1CCCN1", "CC(C)C", "F", "C=C", "c1ccoc1", "[13C]", "*",
     "C1CC1", "Br", "P", "S", "c1cc[nH]c1", "C(F)(F)F", "NC(=N)N",
+]
+# Tetrahedral and E/Z queries with their enantiomers / flipped isomers, plus
+# two stereo-free controls; matched with useChirality=True.
+CHIRAL_QUERIES = [
+    "C[C@H](N)C=O", "C[C@@H](N)C=O", "N[C@@H](C)C(=O)N", "N[C@H](C)C(=O)N",
+    "C[C@H](O)CC", "C[C@@H](O)CC", "C[C@H]1CCCN1", "C[C@@H]1CCCN1",
+    "O[C@@H]1CCOC1", "O[C@H]1CCOC1", "C[C@H](N)c1ccccc1", "C[C@@H](N)c1ccccc1",
+    "C/C=C/C", "C/C=C\\C", "C/C=C/c1ccccc1", "C/C=C\\c1ccccc1",
+    "C/C=C/C(=O)O", "C/C=C\\C(=O)O", "c1ccccc1", "C=O",
 ]
 EDIT_QUERIES = ["C=O", "Cl", "c1ccccc1", "N", "C(=O)[O-]", "C(=O)N"]
 LIBRARY_QUERIES = [
@@ -119,6 +133,9 @@ class Engine:
             return True
         if self.name == "cosmolkit":
             return op == "smarts_match"
+        if op == "mol_match_chiral":
+            parts = tuple(int(x) for x in self.version.split(".")[:3])
+            return hasattr(self.lib, "mol_substruct_matches") and parts >= (1, 2, 8)
         need = {"smarts_match": "SmartsQuery", "mol_match": "mol_substruct_matches",
                 "delete": "delete_substructs", "replace": "replace_substructs",
                 "sidechain": "replace_sidechains", "library_build": "SubstructLibrary",
@@ -161,6 +178,11 @@ class Engine:
         if self.name == "chematic":
             return self.lib.mol_substruct_matches(mol, query, True, MAX_MATCHES)
         return mol.GetSubstructMatches(query, maxMatches=MAX_MATCHES)
+
+    def mol_match_chiral(self, mol, query):
+        if self.name == "chematic":
+            return self.lib.mol_substruct_matches(mol, query, True, MAX_MATCHES, use_chirality=True)
+        return mol.GetSubstructMatches(query, useChirality=True, maxMatches=MAX_MATCHES)
 
     def delete(self, mol, query):
         if self.name == "chematic":
@@ -263,20 +285,23 @@ def worker(engine_name: str, corpus: Path, limit: int, seed: int, capture: bool)
             outputs.append(column)
         record("smarts_match", total, outputs)
 
-    if out["ops"].get("mol_match", {}).get("supported", True):
+    for op, queries, call in (("mol_match", QUERIES, eng.mol_match),
+                              ("mol_match_chiral", CHIRAL_QUERIES, eng.mol_match_chiral)):
+        if not out["ops"].get(op, {}).get("supported", True):
+            continue
         total, outputs = 0, []
-        for text in QUERIES:
+        for text in queries:
             query = eng.query_mol(text)
             column = []
             for mol in mols:
                 if mol is None:
                     column.append(None)
                     continue
-                ns, value = timed(eng.mol_match, mol, query)
+                ns, value = timed(call, mol, query)
                 total += ns
                 column.append(value if isinstance(value, dict) else match_key(value))
             outputs.append(column)
-        record("mol_match", total, outputs)
+        record(op, total, outputs)
 
     replacement = eng.query_mol("OS") if engine_name != "cosmolkit" else None
     for op in ("delete", "replace", "sidechain"):
@@ -442,7 +467,7 @@ def compare(ref: dict, arm: dict, Chem, rows: list[str]) -> dict:
             counts["shared_rows"] = len(shared)
             result[op] = {"counts": counts, "examples": examples}
             continue
-        queries = {"smarts_match": QUERIES, "mol_match": QUERIES,
+        queries = {"smarts_match": QUERIES, "mol_match": QUERIES, "mol_match_chiral": CHIRAL_QUERIES,
                    "tautomer_match": TAUTOMER_QUERIES}.get(op, EDIT_QUERIES)
         normalize = topo_list if op in ("delete", "replace", "sidechain") else None
         ok_rows = comparable
@@ -477,9 +502,16 @@ def main() -> None:
     parser.add_argument("--blocks", type=int, default=5)
     parser.add_argument("--seconds", type=float, default=1800.0)
     parser.add_argument("--output", type=Path)
-    for arm in ARMS:
+    parser.add_argument("--arms", default=",".join(DEFAULT_ARMS),
+                        help="comma-separated subset of " + ",".join(KNOWN_ARMS))
+    for arm in KNOWN_ARMS:
         parser.add_argument(f"--{arm}-path", type=Path)
     args = parser.parse_args()
+    global ARMS
+    ARMS = tuple(a for a in args.arms.split(",") if a)
+    unknown = set(ARMS) - set(KNOWN_ARMS)
+    if unknown:
+        parser.error(f"unknown arms: {sorted(unknown)}")
     if args.worker:
         print(json.dumps(worker(args.worker, args.corpus, args.limit, args.seed, args.capture)))
         return
@@ -496,7 +528,8 @@ def main() -> None:
         "corpus": {"path": str(args.corpus), "sha256": sha(data), "limit": args.limit,
                    "shuffle_seed": args.seed},
         "script_sha256": sha(Path(__file__).read_bytes()),
-        "queries": {"match": QUERIES, "edit": EDIT_QUERIES, "library": LIBRARY_QUERIES,
+        "arms": list(ARMS),
+        "queries": {"match": QUERIES, "chiral_match": CHIRAL_QUERIES, "edit": EDIT_QUERIES, "library": LIBRARY_QUERIES,
                     "tautomer": TAUTOMER_QUERIES},
         "load_average_start": list(os.getloadavg()),
         "blocks": [],

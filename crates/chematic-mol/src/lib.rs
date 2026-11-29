@@ -16,6 +16,7 @@
 //! let written = write_mol(&mol, &meta);
 //! ```
 
+pub mod annotated_io;
 pub mod bgf;
 pub use bgf::{
     BgfAtom, BgfAtomKind, BgfConnectivity, BgfError, BgfLimits, BgfRecord, bgf_record_from_json,

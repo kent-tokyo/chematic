@@ -5,7 +5,9 @@
 //! original index, so every surviving object can be checked against what it
 //! was before any sequence of edits.
 
-use chematic_core::annotated::{AnnotatedMolecule, Conformer, EditError, SGroup, SourceRef};
+use chematic_core::annotated::{
+    AnnotatedMolecule, Conformer, EditError, SGroup, SGroupIndexField, SourceRef,
+};
 use chematic_core::{
     Atom, AtomIdx, BondIdx, BondOrder, Chirality, Element, MoleculeBuilder, StereoGroup,
     StereoGroupKind,
@@ -106,6 +108,16 @@ fn random_doc(rng: &mut Rng) -> AnnotatedMolecule {
             fields: vec![("label".into(), format!("g{g}"))],
         })
         .unwrap();
+        // An attachment-point style pair (atom, leaving atom) plus a bond
+        // reference, so edits must renumber index-bearing fields too.
+        let mut pick = || AtomIdx(rng.below(n) as u32);
+        let field = SGroupIndexField {
+            key: "SAP".into(),
+            atoms: vec![Some(pick()), Some(pick()), None],
+            bonds: vec![Some(BondIdx(rng.below(bond_count) as u32))],
+            text: format!("g{g}"),
+        };
+        doc.add_sgroup_index_field(g, field).unwrap();
     }
     doc
 }
@@ -150,6 +162,9 @@ fn snapshot(doc: &AnnotatedMolecule) -> String {
     writeln!(s, "rdkit order {:?}", m.rdkit_bond_order()).unwrap();
     writeln!(s, "conformers {:?}", doc.conformers()).unwrap();
     writeln!(s, "sgroups {:?}", doc.sgroups()).unwrap();
+    for g in 0..doc.sgroups().len() {
+        writeln!(s, "sgroup refs {g} {:?}", doc.sgroup_index_fields(g)).unwrap();
+    }
     s
 }
 
@@ -237,6 +252,32 @@ fn assert_traceable(original: &AnnotatedMolecule, doc: &AnnotatedMolecule) {
         }
         if let Some(p) = g.parent {
             assert!(p < doc.sgroups().len());
+        }
+    }
+    // Index-bearing fields still name the original atoms and bonds (or
+    // `None` once removed).
+    for (gi, g) in doc.sgroups().iter().enumerate() {
+        let label = &g.fields[0].1;
+        let og = original
+            .sgroups()
+            .iter()
+            .position(|o| &o.fields[0].1 == label)
+            .unwrap();
+        let fields = doc.sgroup_index_fields(gi);
+        let ofields = original.sgroup_index_fields(og);
+        assert_eq!(fields.len(), ofields.len());
+        for (f, of) in fields.iter().zip(ofields) {
+            assert_eq!((&f.key, &f.text), (&of.key, &of.text));
+            for (a, oa) in f.atoms.iter().zip(&of.atoms) {
+                if let Some(a) = a {
+                    assert_eq!(Some(AtomIdx(doc.atom_source(*a).unwrap().index)), *oa);
+                }
+            }
+            for (b, ob) in f.bonds.iter().zip(&of.bonds) {
+                if let Some(b) = b {
+                    assert_eq!(Some(BondIdx(doc.bond_source(*b).unwrap().index)), *ob);
+                }
+            }
         }
     }
 }

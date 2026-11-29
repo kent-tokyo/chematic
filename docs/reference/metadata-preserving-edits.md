@@ -137,12 +137,90 @@ permutations and insert/remove round trips leave the canonical SMILES of a
 stereo corpus (tetrahedral, E/Z, allene, square-planar, trigonal-bipyramidal,
 atom-mapped) unchanged.
 
+## Files: read, edit, save
+
+`chematic_mol::annotated_io` connects the editor to CTfile and CDXML, so a
+document can be loaded, edited and saved without losing what the file
+carried:
+
+```rust
+use chematic_core::AtomIdx;
+use chematic_mol::MolFormat;
+use chematic_mol::annotated_io::{read_annotated_mol, write_annotated_mol};
+
+let doc = read_annotated_mol(&molblock, 0)?;               // V2000 or V3000
+let n = doc.molecule().atom_count() as u32;
+let order: Vec<AtomIdx> = (0..n).rev().map(AtomIdx).collect();
+let (moved, _) = doc.renumber_atoms(&order)?;
+let written = write_annotated_mol(&moved, MolFormat::V3000)?;
+assert!(written.omitted.is_empty());                      // nothing dropped
+```
+
+| Function | Reads / writes |
+|---|---|
+| `read_annotated_mol(text, input)` / `write_annotated_mol(doc, MolFormat)` | one MOL block, V2000 or V3000 |
+| `read_annotated_sdf(text)` / `write_annotated_sdf(docs, MolFormat)` | SD files; record `i` gets source input `i`, SD data items are molecule properties in file order |
+| `read_annotated_cdxml(text)` / `write_annotated_cdxml(doc)` | CDXML; expanded abbreviations become `SUP` S-groups with their `LABEL` |
+
+| File data | Document |
+|---|---|
+| MOL header name / comment | properties `_Name` / `_MolFileComments` |
+| atom block coordinates | one conformer, 3D when the atom block is not flat |
+| V2000 `M  STY`/`SAL`/`SBL`/`SPL`/`SMT`/`SCN`/`SST`/`SLB`/`SNC`/`SBT`/`SDI`/`SDS`/`SCL`/`SDT`/`SDD`/`SCD`/`SED` | `SGroup` kind, members, parent and fields under the V3000 keyword names (`LABEL`, `MULT`, `CONNECT`, `SUBTYPE`, `EXTINDEX`, `COMPNO`, `BRKTYP`, `BRKXYZ`, `ESTATE`, `CLASS`, `FIELDNAME`, `FIELDTYPE`, `FIELDINFO`, `QUERYTYPE`, `QUERYOP`, `FIELDDISP`, `FIELDDATA`) |
+| V3000 `SGROUP` block | the same `SGroup`s; source atom and bond ids, including non-contiguous ones, are mapped to indices |
+| `SAP`, `PATOMS`/`SPA`, `CSTATE`/`SBV`, `XBCORR`/`CRS`, `XBHEAD`, `CBONDS` | `SGroupIndexField`s, renumbered by every edit |
+| other V3000 atom / bond attributes | atom / bond property `ctfile:v3000` |
+| V3000 haptic `ENDPTS` | bond property `ctfile:endpts`, as source atom indices |
+| file position of every atom and bond | `SourceRef (input, index)` |
+
+### S-group fields that name atoms
+
+`AnnotatedMolecule::add_sgroup_index_field` attaches a field whose value is a
+list of atoms and bonds, for example an attachment point (`SAP`: attachment
+atom, leaving atom, id). Edits renumber these lists together with the graph.
+References are positional: when an edit removes a referenced atom, its slot
+becomes `None` instead of shifting later entries, so the pair keeps its
+meaning. The writers then write a removed leaving atom as `0`, leave out an
+attachment point or `CSTATE` whose anchor was removed, and drop removed
+entries from lists, reporting each case.
+
+### What a write reports
+
+Every writer returns the text plus `omitted`, the list of what the target
+format cannot hold: conformers after the first, an index reference whose atom
+an edit removed, a V3000-only key in a V2000 file (and `FIELDTYPE`, which has
+no V3000 keyword), atom and bond properties other than the `ctfile:` keys, and
+in CDXML every S-group and property. An empty list means the file carries the
+whole document.
+
+### Independent check with RDKit
+
+`scripts/validation/annotated_ctfile_rdkit_check.py` reverses the atom order
+of each fixture in `crates/chematic-mol/tests/fixtures/annotated/` with
+chematic, writes V2000 and V3000, and reads the original and both outputs
+with RDKit. Type, members, crossing bonds, parent, attachment points,
+`CSTATE` bonds and vectors, brackets, parent atoms and string properties all
+match once atom indices are mapped through the permutation
+(`validation/results/annotated-ctfile-rdkit-2026-11-29.json`, RDKit
+2026.09.2, 7 S-groups × 2 formats). RDKit's own writer leaves haptic
+`ENDPTS` atom ids unchanged when its reader renumbers non-contiguous atom
+ids; chematic rewrites them.
+
+`crates/chematic-mol/tests/annotated_io_roundtrip.rs` checks V2000 and V3000
+self round trips, cross-format conversion, 200 seeded sequences of
+renumbering and deletion followed by a file round trip, SDF data item order,
+CDXML abbreviations, line continuation and refusal of malformed S-groups.
+
 ## Scope
 
-- The file readers do not yet return `AnnotatedMolecule`; build one from a
-  parsed molecule and copy the record's fields in.
+- Python `AnnotatedMol` and WASM `AnnotatedMolHandle` do not yet have file
+  readers; use the Rust functions above.
 - `insert_molecule` keeps the receiver's molecule properties and SMILES
   ring-closure parse order; the inserted document's are not merged.
-- S-group fields are copied verbatim; field text that itself encodes atom
-  indices (for example some CTfile `SAP` payloads) is not rewritten. Store
-  members in `atoms` / `bonds` instead.
+- S-group fields other than the index fields above are copied verbatim.
+  Vendor V2000 `M  S**` lines without a V3000 keyword are kept as
+  `V2000:XXX` fields and written back only to V2000.
+- CDXML coordinates are kept in CDXML page units with Y pointing down, as
+  `parse_cdxml_all` returns them; the minimal CDXML writer has no S-groups,
+  so abbreviations are written expanded and reported.
+- A repeated SD data item name keeps its last value.
