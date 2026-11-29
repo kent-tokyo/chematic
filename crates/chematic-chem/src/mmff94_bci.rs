@@ -370,22 +370,20 @@ pub fn assign_mmff94_type(mol: &Molecule, idx: AtomIdx) -> MmffType {
 }
 
 /// BCI for bond (a_type → b_type), charge on the atom typed as `a_type`.
-/// Canonical pair is (lo, hi) by discriminant; result is negated if `a_type` was hi.
+/// Each table row `(x, y)` gives the increment for `x`; the reversed pair
+/// reads the same row negated, so lookups do not depend on type order.
 fn bci_typed(a_type: MmffType, b_type: MmffType, order: BondOrder) -> f64 {
+    let ctx = BondCtx::from_order(order);
+    bci_table(a_type, b_type, ctx)
+        .or_else(|| bci_table(b_type, a_type, ctx).map(|bci| -bci))
+        .unwrap_or(0.0)
+}
+
+/// Tabulated BCI for the ordered pair `(x, y)`, or `None` when no row applies.
+fn bci_table(x: MmffType, y: MmffType, ctx: BondCtx) -> Option<f64> {
     use MmffType::*;
 
-    let (lo, hi, flipped) = {
-        let da = a_type as u8;
-        let db = b_type as u8;
-        if da <= db {
-            (a_type, b_type, false)
-        } else {
-            (b_type, a_type, true)
-        }
-    };
-    let ctx = BondCtx::from_order(order);
-
-    let bci: f64 = match (lo, hi, ctx) {
+    let bci: f64 = match (x, y, ctx) {
         // ── H on C ──────────────────────────────────────────────────────────
         (Hcarbon, Csp3, _) => 0.020,
         (Hcarbon, Csp2, _) => 0.020,
@@ -453,11 +451,9 @@ fn bci_typed(a_type: MmffType, b_type: MmffType, order: BondOrder) -> f64 {
         (Nar, Nar, _) => 0.000,
         (NarH, NarH, _) => 0.000,
         (Oaromatic, Caromatic, _) => 0.100,
-        (Saromatic, Caromatic, _) => 0.060,
-        _ => 0.000,
+        _ => return None,
     };
-
-    if flipped { -bci } else { bci }
+    Some(bci)
 }
 
 /// Compute MMFF94-style partial charges using atom-type–keyed BCI.
@@ -997,12 +993,35 @@ mod tests {
             (Ocarbonyl, P, BondOrder::Double, 0.400),
             (Nar, Nar, BondOrder::Aromatic, 0.0),
             (NarH, NarH, BondOrder::Aromatic, 0.0),
+            // Rows written with the higher discriminant first; these were
+            // unreachable while lookups were keyed by discriminant order.
+            (Hcarbon, Csp3, BondOrder::Single, 0.020),
+            (Hamine, Namine, BondOrder::Single, 0.160),
+            (Hamide, Namide, BondOrder::Single, 0.265),
+            (Hthiol, Sthio, BondOrder::Single, 0.175),
+            (Caromatic, Oether, BondOrder::Single, 0.100),
+            (Caromatic, Ohydroxyl, BondOrder::Single, 0.100),
+            (Caromatic, F, BondOrder::Single, 0.185),
+            (Caromatic, I, BondOrder::Single, -0.010),
+            (Oester, P, BondOrder::Single, 0.300),
+            (Oether, P, BondOrder::Single, 0.300),
+            (Oaromatic, Caromatic, BondOrder::Aromatic, 0.100),
+            (Caromatic, Saromatic, BondOrder::Aromatic, 0.060),
         ];
 
         for (left, right, order, expected) in cases {
             assert_eq!(bci_typed(left, right, order), expected);
             assert_eq!(bci_typed(right, left, order), -expected);
         }
+
+        // Explicit hydrogens and aryl halides now carry their increments.
+        let methane = crate::add_hydrogens(&parse("C").unwrap());
+        let q = mmff94_charges_typed(&methane);
+        assert!((q[0] + 0.080).abs() < 1e-9, "methane C: {}", q[0]);
+        assert!(q[1..].iter().all(|h| (h - 0.020).abs() < 1e-9), "{q:?}");
+        let fluorobenzene = parse("Fc1ccccc1").unwrap();
+        let q = mmff94_charges_typed(&fluorobenzene);
+        assert!((q[0] + 0.185).abs() < 1e-9, "aryl F: {}", q[0]);
 
         let isolated_hydrogen = parse("[H]").unwrap();
         assert_eq!(h_type_for(&isolated_hydrogen, AtomIdx(0)), Hcarbon);

@@ -40,6 +40,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `mmff94_charges_typed`: bond-charge increments written with the higher
+  type first (C–H, N–H, S–H, aryl C–O/F/Cl/Br/I, O–P, furan O–C) were never
+  looked up and contributed 0. Lookups now read either orientation, so these
+  bonds polarize as tabulated; the duplicated thiophene S–C row was dropped so
+  the pair stays antisymmetric.
 - Depiction: with explicit width and height, an opaque SVG background now
   fills the whole viewport instead of leaving transparent letterbox margins
   (#1328). The viewBox is widened to the viewport's aspect ratio; geometry is
