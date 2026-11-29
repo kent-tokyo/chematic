@@ -34,6 +34,7 @@ macro_rules! register_pyfunctions {
 }
 
 mod annotated;
+mod annotated_io;
 mod cml_named;
 mod crystal;
 mod descriptor_distances;
