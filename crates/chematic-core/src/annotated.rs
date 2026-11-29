@@ -15,7 +15,8 @@
 //!    stereo metadata together with that atom;
 //! 3. **moves** each surviving bond's properties, source reference and
 //!    stereo markers together with that bond;
-//! 4. **remaps** S-group atom/bond members, parents and fields; an S-group is
+//! 4. **remaps** S-group atom/bond members, parents and index-bearing fields
+//!    ([`SGroupIndexField`]); an S-group is
 //!    removed only when an edit removes *all* of its atom and bond members,
 //!    and that removal is reported in [`EditOutcome::dropped_sgroups`] — never
 //!    silent;
@@ -59,6 +60,27 @@ pub struct SGroup {
     pub parent: Option<usize>,
     /// Format-specific fields (label, connectivity, subscript, data, …).
     pub fields: Properties,
+}
+
+/// An S-group field whose value names atoms or bonds, such as CTfile
+/// `SAP` (attachment point), `PATOMS`, `CSTATE`, `XBHEAD`, `XBCORR` or
+/// `CBONDS`. Edits renumber these references together with the graph, so
+/// they never go stale the way index text inside [`SGroup::fields`] would.
+///
+/// References are positional: an edit that removes a referenced atom or bond
+/// leaves `None` in its slot instead of shifting later entries, so a pair
+/// such as `SAP`'s (attachment atom, leaving atom) keeps its meaning.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SGroupIndexField {
+    /// Field name, e.g. `SAP`.
+    pub key: String,
+    /// Referenced atoms, in field order.
+    pub atoms: Vec<Option<AtomIdx>>,
+    /// Referenced bonds, in field order.
+    pub bonds: Vec<Option<BondIdx>>,
+    /// The rest of the payload (for example the `SAP` id or the `CSTATE`
+    /// vector), copied verbatim.
+    pub text: String,
 }
 
 /// Where an atom or bond came from: an index into the originating input
@@ -140,6 +162,8 @@ pub struct AnnotatedMolecule {
     bond_props: Vec<Properties>,
     conformers: Vec<Conformer>,
     sgroups: Vec<SGroup>,
+    /// `sgroup_refs[i]` holds the index-bearing fields of `sgroups[i]`.
+    sgroup_refs: Vec<Vec<SGroupIndexField>>,
     atom_sources: Vec<Option<SourceRef>>,
     bond_sources: Vec<Option<SourceRef>>,
 }
@@ -174,6 +198,7 @@ impl AnnotatedMolecule {
             props: Vec::new(),
             conformers: Vec::new(),
             sgroups: Vec::new(),
+            sgroup_refs: Vec::new(),
             atom_sources,
             bond_sources,
         }
@@ -201,6 +226,11 @@ impl AnnotatedMolecule {
     }
     pub fn sgroups(&self) -> &[SGroup] {
         &self.sgroups
+    }
+    /// Index-bearing fields of S-group `sgroup` (empty when it has none or
+    /// `sgroup` is out of range).
+    pub fn sgroup_index_fields(&self, sgroup: usize) -> &[SGroupIndexField] {
+        self.sgroup_refs.get(sgroup).map_or(&[], Vec::as_slice)
     }
     pub fn atom_source(&self, idx: AtomIdx) -> Option<SourceRef> {
         self.atom_sources[idx.0 as usize]
@@ -275,7 +305,26 @@ impl AnnotatedMolecule {
         let index = self.sgroups.len();
         check_sgroup(&self.mol, index, &sgroup)?;
         self.sgroups.push(sgroup);
+        self.sgroup_refs.push(Vec::new());
         Ok(index)
+    }
+
+    /// Attach an index-bearing field to S-group `sgroup` after checking its
+    /// references. Fields keep insertion order.
+    pub fn add_sgroup_index_field(
+        &mut self,
+        sgroup: usize,
+        field: SGroupIndexField,
+    ) -> Result<(), EditError> {
+        if sgroup >= self.sgroups.len() {
+            return Err(EditError::InvalidSGroup {
+                sgroup,
+                reason: "no such S-group",
+            });
+        }
+        check_index_field(&self.mol, sgroup, &field)?;
+        self.sgroup_refs[sgroup].push(field);
+        Ok(())
     }
 
     // ---- edits (pure) ----------------------------------------------------
@@ -361,6 +410,7 @@ impl AnnotatedMolecule {
                 })
                 .collect(),
             sgroups: self.sgroups.clone(),
+            sgroup_refs: self.sgroup_refs.clone(),
             atom_sources: concat(&self.atom_sources, &other.atom_sources),
             bond_sources: concat(&self.bond_sources, &other.bond_sources),
         };
@@ -371,6 +421,13 @@ impl AnnotatedMolecule {
             parent: g.parent.map(|p| p + sgroup_offset),
             fields: g.fields.clone(),
         }));
+        out.sgroup_refs
+            .extend(other.sgroup_refs.iter().map(|fields| {
+                fields
+                    .iter()
+                    .map(|f| remap_index_field(f, |a| map.atom(a), |b| map.bond(b)))
+                    .collect()
+            }));
         Ok((
             out,
             EditOutcome {
@@ -458,6 +515,16 @@ impl AnnotatedMolecule {
         for (i, g) in self.sgroups.iter().enumerate() {
             check_sgroup(&self.mol, i, g)?;
         }
+        expect_len(
+            "S-group index fields",
+            self.sgroups.len(),
+            self.sgroup_refs.len(),
+        )?;
+        for (i, fields) in self.sgroup_refs.iter().enumerate() {
+            for f in fields {
+                check_index_field(&self.mol, i, f)?;
+            }
+        }
         Ok(())
     }
 
@@ -478,6 +545,7 @@ impl AnnotatedMolecule {
         // renumber parents past the dropped ones.
         let mut sgroup_map: Vec<Option<usize>> = vec![None; self.sgroups.len()];
         let mut kept = Vec::new();
+        let mut kept_refs = Vec::new();
         let mut dropped = Vec::new();
         for (i, g) in self.sgroups.iter().enumerate() {
             let atoms: Vec<AtomIdx> = g.atoms.iter().filter_map(|a| map.atom(*a)).collect();
@@ -494,6 +562,12 @@ impl AnnotatedMolecule {
                 parent: g.parent,
                 fields: g.fields.clone(),
             });
+            kept_refs.push(
+                self.sgroup_refs[i]
+                    .iter()
+                    .map(|f| remap_index_field(f, |a| map.atom(a), |b| map.bond(b)))
+                    .collect(),
+            );
         }
         for g in &mut kept {
             // A dropped parent re-attaches the child to the nearest surviving
@@ -527,6 +601,7 @@ impl AnnotatedMolecule {
                 })
                 .collect(),
             sgroups: kept,
+            sgroup_refs: kept_refs,
             atom_sources: pick(order, &self.atom_sources),
             bond_sources: new_to_old_bond
                 .iter()
@@ -597,6 +672,43 @@ fn check_sgroup(mol: &Molecule, index: usize, g: &SGroup) -> Result<(), EditErro
     // Parents precede children, so the hierarchy is acyclic by construction.
     if g.parent.is_some_and(|p| p >= index) {
         return bad("parent must be an earlier S-group");
+    }
+    Ok(())
+}
+
+fn remap_index_field(
+    f: &SGroupIndexField,
+    atom: impl Fn(AtomIdx) -> Option<AtomIdx>,
+    bond: impl Fn(BondIdx) -> Option<BondIdx>,
+) -> SGroupIndexField {
+    SGroupIndexField {
+        key: f.key.clone(),
+        atoms: f.atoms.iter().map(|a| a.and_then(&atom)).collect(),
+        bonds: f.bonds.iter().map(|b| b.and_then(&bond)).collect(),
+        text: f.text.clone(),
+    }
+}
+
+fn check_index_field(mol: &Molecule, index: usize, f: &SGroupIndexField) -> Result<(), EditError> {
+    let bad = |reason| {
+        Err(EditError::InvalidSGroup {
+            sgroup: index,
+            reason,
+        })
+    };
+    if f.atoms
+        .iter()
+        .flatten()
+        .any(|a| a.0 as usize >= mol.atom_count())
+    {
+        return bad("index field atom out of range");
+    }
+    if f.bonds
+        .iter()
+        .flatten()
+        .any(|b| b.0 as usize >= mol.bond_count())
+    {
+        return bad("index field bond out of range");
     }
     Ok(())
 }
