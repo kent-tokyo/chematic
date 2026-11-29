@@ -4,49 +4,74 @@
 //! descriptors like `(1R,2S)-` when the molecule contains CIP-assigned
 //! stereocentres.
 
-use chematic_core::{CipCode, Molecule};
+use chematic_core::{AtomIdx, CipCode, Molecule};
 use chematic_iupac::IupacError;
 
 /// Generate a local IUPAC name with CIP stereochemistry prefix.
 ///
-/// Calls [`chematic_iupac::name`] for the base name, then
-/// [`crate::assign_cip`] to collect R/S assignments.  If any
-/// stereocentres are found, their descriptors are prepended in atom-index
-/// order: `(R)-butane-2-ol`, `(1R,2S)-cyclohexane-1,2-diol`, etc.
+/// Calls [`chematic_iupac::name_with_numbering`] for the base name and its
+/// parent-chain numbering, then [`crate::assign_cip`] to collect R/S
+/// assignments. One stereocentre is written without a locant:
+/// `(R)-butan-2-ol`. Several are written with the parent-chain locants the
+/// base name uses, in locant order: `(2R,3S)-3-methylpentan-2-ol`. When both
+/// numbering directions give the name the same locants, the direction that
+/// gives `R` the lower locant at the first difference is used (IUPAC
+/// P-31.1.4.3.5).
 ///
 /// Returns `Err` for structures outside the current IUPAC naming scope
-/// (same conditions as [`chematic_iupac::name`]).
+/// (same conditions as [`chematic_iupac::name`]), and
+/// `Err(IupacError::NotSupported)` when several stereocentres cannot all be
+/// given parent-chain locants (for example a stereocentre inside a
+/// substituent, or a namer that does not report its numbering) rather than
+/// guessing them.
 pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
-    let base = chematic_iupac::name(mol)?;
+    let numbered = chematic_iupac::name_with_numbering(mol)?;
+    let base = numbered.name;
 
     let cip = crate::assign_cip(mol);
-    let mut rs_pairs: Vec<(u32, &'static str)> = cip
+    let rs_pairs: Vec<(AtomIdx, char)> = cip
         .assignments
         .iter()
         .filter_map(|(idx, code)| match code {
-            CipCode::R => Some((idx.0, "R")),
-            CipCode::S => Some((idx.0, "S")),
+            CipCode::R => Some((*idx, 'R')),
+            CipCode::S => Some((*idx, 'S')),
             _ => None,
         })
         .collect();
 
-    if rs_pairs.is_empty() {
-        return Ok(base);
+    match rs_pairs.as_slice() {
+        [] => return Ok(base),
+        [(_, code)] => return Ok(format!("({code})-{base}")),
+        _ => {}
     }
 
-    rs_pairs.sort_by_key(|(i, _)| *i);
+    // Each valid numbering gives every stereocentre a locant; pick the
+    // lowest locant set, then `R` before `S` at the first difference.
+    let best = numbered
+        .numberings
+        .iter()
+        .filter_map(|chain| {
+            let mut labelled: Vec<(usize, char)> = rs_pairs
+                .iter()
+                .map(|&(atom, code)| chain.iter().position(|&c| c == atom).map(|p| (p + 1, code)))
+                .collect::<Option<_>>()?;
+            labelled.sort_unstable();
+            Some(labelled)
+        })
+        .min_by(|a, b| {
+            let locants = |v: &[(usize, char)]| v.iter().map(|&(l, _)| l).collect::<Vec<_>>();
+            let codes = |v: &[(usize, char)]| v.iter().map(|&(_, c)| c).collect::<Vec<_>>();
+            locants(a)
+                .cmp(&locants(b))
+                .then_with(|| codes(a).cmp(&codes(b)))
+        })
+        .ok_or(IupacError::NotSupported)?;
 
-    let prefix = if rs_pairs.len() == 1 {
-        format!("({})", rs_pairs[0].1)
-    } else {
-        let parts: Vec<String> = rs_pairs
-            .iter()
-            .map(|(atom_idx, code)| format!("{}{}", atom_idx + 1, code))
-            .collect();
-        format!("({})", parts.join(","))
-    };
-
-    Ok(format!("{prefix}-{base}"))
+    let parts: Vec<String> = best
+        .iter()
+        .map(|(locant, code)| format!("{locant}{code}"))
+        .collect();
+    Ok(format!("({})-{base}", parts.join(",")))
 }
 
 #[cfg(test)]
@@ -86,6 +111,47 @@ mod tests {
         assert!(
             !name.starts_with('('),
             "achiral cyclohexane: no prefix, got {name}"
+        );
+    }
+    #[test]
+    fn multi_centre_uses_parent_chain_locants() {
+        // SMILES atom indices of the stereocentres are 1 and 3; the parent
+        // chain locants are 2 and 3 (RDKit CIP: atom 1 = R, atom 3 = S).
+        let mol = parse("C[C@@H](O)[C@@H](C)CC").unwrap();
+        assert_eq!(
+            iupac_name_stereo(&mol).unwrap(),
+            "(2R,3S)-3-methylpentan-2-ol"
+        );
+        let mol = parse("C[C@H](O)[C@@H](C)CC").unwrap();
+        assert_eq!(
+            iupac_name_stereo(&mol).unwrap(),
+            "(2S,3S)-3-methylpentan-2-ol"
+        );
+    }
+
+    #[test]
+    fn symmetric_chain_gives_r_the_lower_locant() {
+        // meso-2,3-dichlorobutane: both numbering directions are valid, so
+        // R takes locant 2 (IUPAC P-31.1.4.3.5).
+        let mol = parse("C[C@H](Cl)[C@@H](C)Cl").unwrap();
+        assert_eq!(
+            iupac_name_stereo(&mol).unwrap(),
+            "(2R,3S)-2,3-dichlorobutane"
+        );
+        let mol = parse("C[C@H](Cl)[C@H](C)Cl").unwrap();
+        assert_eq!(
+            iupac_name_stereo(&mol).unwrap(),
+            "(2S,3S)-2,3-dichlorobutane"
+        );
+    }
+
+    #[test]
+    fn branched_alkane_stereo_locants() {
+        // SMILES indices 2 and 4; chain locants 3 and 4.
+        let mol = parse("CC[C@H](C)[C@@H](C)CC").unwrap();
+        assert_eq!(
+            iupac_name_stereo(&mol).unwrap(),
+            "(3S,4S)-3,4-dimethylhexane"
         );
     }
 }

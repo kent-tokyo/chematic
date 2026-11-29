@@ -17,6 +17,7 @@
 #![forbid(unsafe_code)]
 
 use chematic_core::{AtomIdx, BondOrder, Molecule};
+use std::cell::RefCell;
 use std::collections::HashSet;
 
 mod acyclic;
@@ -68,6 +69,34 @@ pub fn name(mol: &Molecule) -> Result<String, IupacError> {
     Namer::new(mol).name()
 }
 
+/// A generated name together with the parent-chain numbering behind it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NumberedName {
+    /// The same name [`name`] returns.
+    pub name: String,
+    /// Parent-chain atoms in locant order (`chain[0]` has locant 1), one entry
+    /// per numbering direction the naming rules leave equally valid. Empty when
+    /// the namer that produced `name` does not report its numbering.
+    pub numberings: Vec<Vec<AtomIdx>>,
+}
+
+/// Generate a local IUPAC name for `mol` and report the parent-chain
+/// numbering it uses, so callers can attach locants to other atoms (for
+/// example CIP stereodescriptors) consistently with the name.
+///
+/// Returns the same errors as [`name`].
+pub fn name_with_numbering(mol: &Molecule) -> Result<NumberedName, IupacError> {
+    if mol.atom_count() == 0 {
+        return Err(IupacError::Empty);
+    }
+    let namer = Namer::new(mol);
+    let name = namer.name()?;
+    Ok(NumberedName {
+        name,
+        numberings: namer.numberings.into_inner(),
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Internal namer
 //
@@ -83,11 +112,29 @@ pub(crate) const MAX_CARBONS: usize = 20;
 
 struct Namer<'a> {
     mol: &'a Molecule,
+    /// Parent-chain numberings recorded by the namer that produced the name.
+    numberings: RefCell<Vec<Vec<AtomIdx>>>,
 }
 
 impl<'a> Namer<'a> {
     fn new(mol: &'a Molecule) -> Self {
-        Self { mol }
+        Self {
+            mol,
+            numberings: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// Record the chosen parent-chain numbering: `chain` in forward order,
+    /// plus whether the forward and/or reversed direction is used.
+    fn record_numbering(&self, chain: &[AtomIdx], forward: bool, reverse: bool) {
+        let mut numberings = self.numberings.borrow_mut();
+        numberings.clear();
+        if forward {
+            numberings.push(chain.to_vec());
+        }
+        if reverse {
+            numberings.push(chain.iter().rev().copied().collect());
+        }
     }
 
     fn name(&self) -> Result<String, IupacError> {
