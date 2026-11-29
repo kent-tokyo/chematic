@@ -195,19 +195,32 @@ ascending indices; `count_matches` and `has_match` are also provided.
 with molecule-query semantics, reporting unique matches in query-atom order.
 Tautomers come from chematic's native enumerator, whose rules differ from
 RDKit's. An oxime query reaches its nitroso tautomer (`oxime-nitroso` rule,
-added after 1.2.7) as in RDKit, but chematic also enumerates the N-hydroxy
-enamine (`CC=NO` to `ONC=C`), which RDKit does not; that tautomer matches the
-`C=C-N-O` part of nitroalkenes.
+added in 1.2.8) as in RDKit. After 1.2.8, a 1,3 H shift from carbon onto an
+imine nitrogen (`C-C=N` to `C=C-N(H)`) follows RDKit's "aliphatic imine"
+transform: it is made only when that nitrogen already carries an H or an aryl
+group. An oxime therefore no longer reaches its N-hydroxy enamine (`CC=NO` to
+`ONC=C`), which matched the `C=C-N-O` part of nitroalkenes, and N-alkyl imines
+no longer reach enamines. The enamine-to-imine direction is unchanged, and so
+is `canonical_tautomer` (same output before and after for the 1,200 molecules
+with a non-aromatic `C=N` in the three corpora below).
 
 `scripts/validation/rdkit_substruct_library_differential.py` (2026-11-29,
-same host and RDKit, seed 7, 3,000 rows each):
+Linux x86-64, source build, RDKit 2026.09.2, seed 7, 3,000 rows unless noted;
+the imine lane is 10 oxime, imine, enamine and hydrazone queries):
 
-| Corpus | Library: 30 queries | TautomerQuery: 15 queries |
-|---|---|---|
-| ChEMBL accuracy corpus | 3,000 molecules, 0 mismatched queries (also equal to an unscreened scan) | 45,000 comparisons, 1 mismatched |
-| NCI first 5k | 2,996 molecules, 0 mismatched | 44,940 comparisons, 33 mismatched, all from the oxime query `CC=NO` |
+| Corpus | Library: 30 queries | TautomerQuery: 15 queries | Imine lane: 10 queries |
+|---|---|---|---|
+| ChEMBL accuracy corpus | 3,000 molecules, 0 mismatched queries (also equal to an unscreened scan) | 45,000 comparisons, 0 mismatched | 30,000, 1 mismatched |
+| NCI first 5k | 2,996 molecules, 0 mismatched | 44,940, 0 mismatched | 29,960, 4 mismatched |
+| rdkit-js browser 10k (all 10,000 rows, not used while fixing) | 10,000 molecules, 0 mismatched | 150,000, 6 mismatched | 100,000, 20 mismatched |
 
-After the `oxime-nitroso` rule (same host and seed): ChEMBL 45,000
-comparisons, 1 mismatched; NCI 44,940 comparisons, 6 mismatched. All 7 are
-the oxime query matching a nitroalkene through the N-hydroxy enamine
-tautomer.
+In 1.2.7 the TautomerQuery lane had 1 (ChEMBL) and 33 (NCI) mismatches, and
+7 in 1.2.8, all from the oxime query. Every remaining mismatch predates this
+change and is a known enumerator difference, not an oxime: the hydrazone
+query `CC=NN` also reaches its azo tautomer (`N=NCC`), which RDKit does not,
+and so matches azides and azo compounds (all imine-lane mismatches); and
+`Nc1ncccn1` misses an amidine-like imino tautomer that RDKit enumerates in six
+fused 2-iminopyrimidines (rdkit-js lane, missing matches). On the same rows
+the 1.2.8 enumerator had 179 mismatched comparisons across both tautomer
+lanes (1/47, 6/19 and 15/91); this change removes 148 over-matches and adds
+no missing match.

@@ -102,6 +102,21 @@ fn tautomer_query_reaches_nitroso_from_oxime() {
 }
 
 #[test]
+fn oxime_tautomer_query_skips_nitroalkenes() {
+    // RDKit 2026.09.2 has no N-hydroxy enamine tautomer of CC=NO, so the
+    // C=C-N-O part of a nitroalkene is not a match (NCI first 5k rows).
+    let tq = TautomerQuery::new(&parse("CC=NO").unwrap());
+    assert!(!tq.is_substruct_of(&parse("[O-][N+](=O)C=CC(F)(F)F").unwrap()));
+    // Only the nitroso tautomer's C-C-N=O match remains, as in RDKit.
+    let target = parse("CC(=Cc1ccccc1)[N+]([O-])=O").unwrap();
+    assert_eq!(tq.substruct_matches(&target, 10), vec![vec![0, 1, 9, 11]]);
+    // An N-alkyl imine has no enamine tautomer either; an N-H imine keeps it.
+    let imine = TautomerQuery::new(&parse("CC=NC").unwrap());
+    assert!(!imine.is_substruct_of(&parse("C=CNC").unwrap()));
+    assert!(TautomerQuery::new(&parse("CC=N").unwrap()).is_substruct_of(&parse("C=CN").unwrap()));
+}
+
+#[test]
 fn library_use_chirality_filters_enantiomers() {
     let l: SubstructLibrary = ["C[C@H](O)N", "C[C@@H](O)N", "CC(O)N", "C[C@H](C)O"]
         .iter()

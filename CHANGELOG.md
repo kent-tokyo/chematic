@@ -38,6 +38,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Tautomer enumeration moves H from carbon onto an imine nitrogen
+  (`C-C=N` to `C=C-N(H)`) only when that nitrogen already has an H or an aryl
+  group, as RDKit's "aliphatic imine" transform does. Oximes no longer yield
+  an N-hydroxy enamine and N-alkyl imines no longer yield enamines, so
+  `TautomerQuery("CC=NO")` stops matching nitroalkenes: 0 TautomerQuery
+  mismatches against RDKit 2026.09.2 on the ChEMBL and NCI lanes (was 1 and
+  6). `canonical_tautomer` is unchanged.
+
 - MMFF94 typing no longer types a five- or six-connected phosphorus or
   sulfur (PF₅, PCl₅, PF₆⁻, SF₆, SF₅R, OSF₄). It now returns a typed
   `NumericTypeError`, as RDKit's `MMFFHasAllMoleculeParams` is false for
