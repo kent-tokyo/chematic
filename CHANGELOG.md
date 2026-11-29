@@ -24,6 +24,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   than 65,535 ring closures in one call no longer panic in debug builds or
   wrap to reused labels in release builds.
 
+### Fixed
+
+- MMFF94 typing no longer types a five- or six-connected phosphorus or
+  sulfur (PF₅, PCl₅, PF₆⁻, SF₆, SF₅R, OSF₄). It now returns a typed
+  `NumericTypeError`, as RDKit's `MMFFHasAllMoleculeParams` is false for
+  them, so `refine_mmff94_with_explicit_hydrogens` and the strict MMFF94
+  policy return `Err` instead of distorting the trigonal bipyramid or
+  octahedron from `generate_coords_etkdg`; callers that fall back to UFF on
+  `Err` keep the VSEPR shape. SF₄ and SiF₆²⁻/SiF₅⁻ stay typed, as in RDKit
+  (#1375).
+
 ## [1.2.8] - 2026-11-29
 
 ### Added
@@ -38,6 +49,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   primitives `Molecule::retain_atoms`, `Molecule::append_molecule` and
   `Molecule::with_atom_replaced` return an `EditIndexMap`. See
   [metadata-preserving edits](docs/reference/metadata-preserving-edits.md).
+- Python `chematic.AnnotatedMol` and WASM `AnnotatedMolHandle` expose the
+  metadata-preserving edit API; edits return a new object plus old-to-new
+  index maps and dropped S-groups.
 - `useChirality=True` for molecule-query substructure search and edits:
   `chematic_smarts::substruct_matches_mol_chiral` / `MolStereo`,
   `chematic_chem::substruct_edit::{rdkit_mol_stereo,

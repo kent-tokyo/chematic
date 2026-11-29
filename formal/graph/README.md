@@ -1,0 +1,105 @@
+# Graph edits and MCS: Lean 4 specification and differential test
+
+Status: **experimental**, second step after the [Kekulé pilot](../kekule/README.md).
+Not part of the workspace, not a required CI check, not shipped in any
+package. Same model as the pilot: a proved specification in Lean, an
+executable checker proved equal to it, and a Rust harness whose results Lean
+judges.
+
+## What is here
+
+| Path | What |
+| --- | --- |
+| `lean/Graph/Remap.lean` | The two index maps edits use: delete one slot (`dropRemap`) and filter a list (`keepRemap`). Injective, order preserving, onto, and the element at the new index is the one at the old index. |
+| `lean/Graph/Edit.lean` | Reference `removeAtom`, `removeBond`, `renumber` on a model of `Molecule` (atoms, bonds, neighbour slots, bond directions + anchors, unspecified-stereo marks, stereo frames, stereo groups). |
+| `lean/Graph/Embed.lean` | `IsEmbedding Q G f` (a query graph embeds into a labelled graph, non-induced), its checker, size bounds and the "equal counts ⇒ isomorphism" theorem. |
+| `lean/Main.lean` | `graph-check edit` / `graph-check mcs`: judge Rust results read on stdin. |
+| `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
+| `run.sh` | Builds both and runs everything below. |
+
+No `sorry`; `#print axioms` on the main theorems reports only `propext`,
+`Classical.choice`, `Quot.sound`. No Mathlib.
+
+## What is proved, what is tested
+
+**Proved (Lean, about the reference model):**
+
+* Atom removal: atoms and surviving bonds keep their payload under the index
+  maps (`removeAtom_atom`, `removeAtom_bond`); new bond indices are distinct
+  (`atomBondRemap_inj`).
+* No misattribution: every stashed bond direction, anchor-bearing bond and
+  "unspecified" mark of the result sits on the **same physical bond** it sat on
+  in the input (`removeAtom_dir_follows_bond`, `removeAtom_unspec_follows_bond`,
+  `removeBond_dir_follows_bond`, `removeBond_anchor_follows_bond`); no
+  direction of a surviving bond is lost (`removeAtom_dir_kept`); stereo frames
+  stay on their atom and only lose the removed neighbour
+  (`removeAtom_frame_follows_atom`).
+* Renumbering: atom `i` becomes atom `inv[i]` with the same payload
+  (`renumber_atom`), bonds join the renumbered atoms and keep their index
+  (`renumber_bond`, `renumber_dirs`), and the identity order changes nothing at
+  all on a well-formed molecule (`renumber_id`). RDKit drops molecule
+  properties and S-groups on any atom reordering, even the identity; this
+  model makes keeping them a theorem.
+* MCS certificates: `checkEmbedding_iff` (the checker decides `IsEmbedding`),
+  `embedding_atoms_le` / `embedding_bonds_le` (an embedded simple query is no
+  larger than the graph), `embedding_iso` (an embedding with as many atoms and
+  bonds as a simple graph `G` is onto on atoms and bonds, i.e. the query is
+  `G`).
+
+**Tested (differential, Rust vs. Lean):**
+
+* Edits: each Rust step (`remove_atom`, `with_atom_removed`, `remove_bond`,
+  `with_bond_removed`, `renumber_atoms` incl. identity and reversal) is
+  compared field by field with the reference applied to the previous Rust
+  state, plus the remap table `remove_atom` returns. Inputs: random graphs with
+  random side tables, and corpus molecules with extra random side tables.
+* MCS (default options, and `complete_rings_only` + `ring_matches_ring_only`
+  on G vs G): every returned query must embed into both inputs (the Rust
+  matcher's embedding is checked by `checkEmbedding`, so a matcher bug cannot
+  hide a bad query); the SMARTS round trip (`mcs_query_to_smarts` →
+  `parse_smarts`) must have the same size and embed too. For exhaustive runs:
+  the size must reach every verified common subgraph Lean has seen for that
+  pair — planted ones (the input itself, a renumbered copy, a random connected
+  induced subgraph) and the results of the other runs — and swapping the
+  inputs or renumbering either one must not change the size. With a planted
+  subgraph `B`, the bounds and `embedding_iso` give MCS(A, B) ≅ B (counted as
+  `iso_to_planted`).
+
+**Not covered:** chemistry of the edits (valence, implicit H, whether a frame
+still describes the same parity after a neighbour is removed); the Rust
+implementation itself (it is tested, not proved); MCS optimality beyond the
+witnesses above (no independent maximum search); MCS options other than the
+two listed; connectivity of witnesses is checked by an unproved executable
+check; higher-level edits (`delete_substructs`, `replace_substructs`, CDXML
+document edits).
+
+Verdicts that fail the run: edit `MISMATCH`, `BAD_INPUT`; MCS `INVALID_EMBEDDING`,
+`NO_EMBEDDING`, `SMARTS_*`, `NOT_SIMPLE`, `UNDERSIZED`, `NOT_INVARIANT`.
+Runs that hit the search-node limit are only checked for validity.
+
+## Running
+
+```sh
+formal/graph/run.sh                                  # needs lake (elan) and cargo
+GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
+```
+
+## Results (2026-11-29, Lean 4.29.1)
+
+* Edits: about 950 k Rust edit steps (300 k random cases, 11 k corpus
+  molecules): **no mismatch**.
+* MCS: **real bug found.** The atom-objective search could return an
+  `Exhaustive` MCS smaller than a common substructure Lean had verified, and
+  MCS(A, B) ≠ MCS(B, A) in size: 346 of 20 k random pairs, and 4 of 1,778
+  consecutive ChEMBL accuracy-corpus pairs (≤30 heavy atoms). Cause: a frontier
+  atom was excluded for the rest of a branch although, with non-induced
+  matching, it can still join later through another atom. Fixed in #1371;
+  with the fix every run above passes. Molecule-vs-itself and planted-subgraph
+  runs on the corpus never failed, so MCS(G, G) ≅ G held throughout.
+* Mutation check: the edit checker catches each of five injected bugs within
+  20 k cases — `remove_bond` not shifting bond directions (the bug a comment in
+  `remove_bond` records), `remove_atom` keeping the removed neighbour in a
+  stereo frame, `with_atom_removed` dropping unspecified marks, `renumber_atoms`
+  not remapping direction anchors, `remove_bond` keeping emptied stereo
+  groups. Emitting MCS query bonds that are not common to both inputs is
+  caught as `NO_EMBEDDING`; the original MCS search bug as `UNDERSIZED`.

@@ -526,4 +526,29 @@ mod tests {
         assert_eq!(a.heavy_coords.atom_count(), mol.atom_count());
         assert_ne!(a.all_atom_coords, base.all_atom_coords);
     }
+
+    #[test]
+    fn mmff94_refuses_hypervalent_p_and_s_so_callers_fall_back_to_uff() {
+        // Issue #1375: MMFF94 has no type for a five- or six-connected P or
+        // S (RDKit's `MMFFHasAllMoleculeParams` is false), so the explicit-H
+        // MMFF94 refinement must refuse instead of distorting the VSEPR
+        // shape the embedder produced.
+        for smiles in ["ClP(Cl)(Cl)(Cl)Cl", "FP(F)(F)(F)F", "FS(F)(F)(F)(F)F"] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let coords = crate::generate_coords_etkdg(&mol);
+            let error = match refine_mmff94_with_explicit_hydrogens(&mol, &coords, 2000) {
+                Ok(_) => panic!("{smiles}: MMFF94 must refuse"),
+                Err(error) => error,
+            };
+            assert!(
+                matches!(
+                    error,
+                    ExplicitHydrogenMmffError::ForceField(
+                        ForceFieldBridgeError::UnsupportedAtomType(_)
+                    )
+                ),
+                "{smiles}: {error}"
+            );
+        }
+    }
 }
