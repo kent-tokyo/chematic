@@ -26,3 +26,17 @@ fn smarts_tool_reports_match_limit_instead_of_returning_oversized_results() {
         "SMARTS matching produced more than 10,000 matches"
     );
 }
+
+#[test]
+fn smarts_tool_reports_visit_budget_exhaustion() {
+    let smiles = vec!["C"; 30].join(".");
+    let request = json!({
+        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+        "params": {"name": "smarts_match", "arguments": {"smiles": smiles, "smarts": "C.C.C.C.C.C.N"}}
+    });
+    let response = chematic_mcp::handle_line(&request.to_string()).unwrap();
+    assert_eq!(
+        response["error"]["message"], "SMARTS matching exceeded its visit budget",
+        "{response}"
+    );
+}

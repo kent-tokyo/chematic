@@ -14,6 +14,7 @@
 //! - Zero external dependencies: compiles to wasm32-unknown-unknown without modification.
 //! - Domain-aware abstractions: graph types carry chemical semantics, not just topology.
 
+pub mod annotated;
 pub mod atom;
 #[doc(hidden)]
 pub mod atomic_weight;
@@ -46,8 +47,8 @@ pub use kekulization::{
     KekuleError, KekuleResult, apply_kekule, atom_must_be_matched, kekulize, kekulize_with,
 };
 pub use molecule::{
-    AtomIdx, BondIdx, MolError, Molecule, MoleculeBuilder, RenumberError, STEREO_H_SENTINEL,
-    STEREO_VACANT_SENTINEL, StereoGroupError,
+    AtomIdx, BondIdx, EditIndexMap, MolError, Molecule, MoleculeBuilder, RenumberError,
+    STEREO_H_SENTINEL, STEREO_VACANT_SENTINEL, StereoGroupError,
 };
 pub use nontetrahedral::NonTetrahedralClass;
 // `StereoConfiguration`/`CanonicalStereoConfiguration`/`canonicalize_configuration`/

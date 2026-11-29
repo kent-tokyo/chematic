@@ -2,9 +2,9 @@
 
 [English](README.md) | [日本語](README_ja.md)
 
-[![CI](https://github.com/kent-tokyo/chematic/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/kent-tokyo/chematic/actions/workflows/ci.yml)
+[![CI](https://github.com/kent-tokyo/chematic/actions/workflows/ci-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/github/deployments/kent-tokyo/chematic/github-pages?label=docs)](https://kent-tokyo.github.io/chematic/)
-[![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml/badge.svg?branch=main&event=push)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
+[![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 [![codecov](https://codecov.io/gh/kent-tokyo/chematic/branch/main/graph/badge.svg)](https://app.codecov.io/github/kent-tokyo/chematic)
 [![PyPI](https://img.shields.io/pypi/v/chematic?logo=pypi)](https://pypi.org/project/chematic/)
 [![crates.io](https://img.shields.io/crates/v/chematic?logo=rust)](https://crates.io/crates/chematic)
@@ -14,6 +14,9 @@
 
 chematic 是用 Rust 编写的化学信息学库，可用于分子结构的搜索、分析和绘制。
 Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
+
+其目标是**具备形式化规范并经独立验证的计算内核**：结果不仅与其他工具包的输出对比，
+还要用经机器检查的数学规范和独立的参考实现来检验。下文每项结论都注明其依据。[如何确认正确性](#如何确认正确性)
 
 [官方网站](https://chematic.io/) · [文档](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -27,9 +30,9 @@ npm install @kent-tokyo/chematic
 
 安装 Python wheel 无需 C/C++ 编译器。在浏览器中，WebAssembly 可直接在用户设备上处理分子数据。
 
-### v1.2.7 范围
+### v1.2.8 范围
 
-当前版本为 **v1.2.7**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.2.7)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+当前版本为 **v1.2.8**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.2.8)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
 
 ## 分子搜索与分析
 
@@ -38,8 +41,23 @@ npm install @kent-tokyo/chematic
 - 求出多个分子的最大公共子结构（MCS）。
 - 将分子结构绘制为 SVG，用于网页和报告。
 
-使用已发布的 Python 包对同一组 1,000 个分子进行比较时，chematic 1.2.2 与 RDKit 2026.9.2
-对每个分子给出的环数和 Morgan 指纹（半径 2，2,048 位）均一致，所有 TPSA 值的差异也都在指定的容差范围内。[比较方法与结果](benchmarks/2026-11-21-v122-published-comparison.md)
+## 如何确认正确性
+
+chematic 将保证强度分为三个层级，并为每项结论标明层级。
+
+| 层级 | 含义 | 当前适用范围 |
+|---|---|---|
+| **已证明** | 由 Lean 4 检查的定理，没有 `sorry`，只使用 Lean 的标准公理。 | Kekulé 赋值（图论部分）：检查器恰好判定该规范；参考搜索是可靠且完备的，**当且仅当**不存在赋值时才找不到。[formal/kekule](formal/kekule/README.md) |
+| **由已证明的检查器判定** | 用已证明的检查器在生成输入和真实分子上判定 Rust 的输出。 | Rust `kekulize` 在约 220 万个随机图和约 3.3 万个分子上：没有无效赋值，也没有错误拒绝。该过程还发现了 SMILES 解析器的一个缺陷（原子与自身闭环，`C11`），现已修复。每当 Rust 的 Kekulé 化代码变更时都会在 CI 中重新运行。 |
+| **差分测试** | 在固定语料上与独立实现比较输出，并记录版本和 SHA-256。 | 已发布的 1.2.7 wheel 与 RDKit 2026.9.2：8 项描述符和指纹运算在 1,000 行上全部一致；在 6,000 行 ChEMBL/NCI 数据上，所有 SMARTS、分子查询和 `SubstructLibrary` 比较均一致。[v1.2.7 记录](benchmarks/2026-11-29-v127-published-comparison.md) 在 `main` 上，考虑手性的子结构搜索与 RDKit 的 310,149 次有序比较中没有不一致。 |
+
+超出文档范围时，API **安全失败**：返回类型化错误或诊断信息，而不是近似结果
+（例如 `rdkit_compat` 选项、`canonical_smiles_stable_key()` 和 CDXML 解析报告）。
+
+**不保证的内容。** Rust 实现本身没有经过形式化证明；证明覆盖的是规范和 Lean 中的参考搜索，Rust 在已测试的输入上与之对照。
+决定哪些原子必须带双键的化学规则沿用 RDKit，没有独立的规范。规范化、MCS、3D 生成、力场和 pKa/ADMET 经过测试，但未经证明。
+与 RDKit 一致只说明兼容，不等于正确：存在数学上确定答案之处，以规范为准。下一个形式化目标是带原子映射的图编辑和 MCS 解的有效性。
+详情及各版本的验证记录见[验证](docs/reference/validation.md)。
 
 ## 使用
 

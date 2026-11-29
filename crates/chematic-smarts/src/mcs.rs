@@ -14,7 +14,7 @@ use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMole
 
 #[path = "mcs_bounds.rs"]
 mod bounds;
-use bounds::{AtomUpperBound, BondUpperBound};
+use bounds::{AtomUpperBound, BondUpperBound, ReachBound};
 
 #[path = "mcs_frontier.rs"]
 mod frontier;
@@ -348,6 +348,9 @@ struct PartialMapping {
     /// Number of bonds in the common subgraph (for bond-match mode).
     bond_count: usize,
     omitted_bonds: Vec<BondIdx>,
+    /// Rows released by `retract`, reused by `extend` (one allocation fewer
+    /// per search node).
+    spare_rows: Vec<Vec<AtomIdx>>,
 }
 
 impl PartialMapping {
@@ -361,6 +364,7 @@ impl PartialMapping {
             size: 0,
             bond_count: 0,
             omitted_bonds: Vec::new(),
+            spare_rows: Vec::new(),
         }
     }
 
@@ -385,6 +389,7 @@ impl PartialMapping {
             size: 1,
             bond_count: 0,
             omitted_bonds: Vec::new(),
+            spare_rows: Vec::new(),
         }
     }
 
@@ -409,7 +414,10 @@ impl PartialMapping {
         for (mi, &ai) in atoms.iter().enumerate() {
             self.mol_map[mi][ai.0 as usize] = Some(q);
         }
-        self.query_to_mol.push(atoms.to_vec());
+        let mut row = self.spare_rows.pop().unwrap_or_default();
+        row.clear();
+        row.extend_from_slice(atoms);
+        self.query_to_mol.push(row);
         self.size += 1;
         self.bond_count += extra_bonds;
         q
@@ -420,7 +428,9 @@ impl PartialMapping {
         for (mi, &ai) in atoms.iter().enumerate() {
             self.mol_map[mi][ai.0 as usize] = None;
         }
-        self.query_to_mol.pop();
+        if let Some(row) = self.query_to_mol.pop() {
+            self.spare_rows.push(row);
+        }
         self.size -= 1;
         self.bond_count -= extra_bonds;
     }
@@ -450,6 +460,17 @@ struct McsState<'a> {
     ring_sets: Vec<RingSet>,
     atom_bound: AtomUpperBound,
     bond_bound: Option<BondUpperBound>,
+    /// Source bonds excluded by the atom-objective include/exclude search
+    /// (the bond objective keeps the same bookkeeping in `bond_bound`).
+    excluded_source_bonds: Vec<bool>,
+    /// Reachability bound for the atom objective (`None` for bonds first).
+    reach_bound: Option<ReachBound>,
+    /// Undo stacks for the exclusions `grow` makes at each level.
+    undo_atoms: Vec<AtomIdx>,
+    undo_bonds: Vec<BondIdx>,
+    /// Frontier atoms whose edges to the mapping were excluded while the
+    /// atom itself stays reachable through unmapped neighbours.
+    undo_kept: Vec<AtomIdx>,
 }
 
 impl<'a> McsState<'a> {
@@ -471,6 +492,8 @@ impl<'a> McsState<'a> {
         };
 
         let atom_bound = AtomUpperBound::new(mols, &config.atom_compare, rdkit_heavy);
+        let reach_bound =
+            (objective == McsObjective::AtomCount).then(|| ReachBound::new(mols[0], &atom_bound));
         let bond_bound = (objective == McsObjective::BondCount)
             .then(|| BondUpperBound::new(mols, config, rdkit_heavy));
         let (absolute_atom_upper_bound, absolute_bond_upper_bound) = match &bond_bound {
@@ -497,13 +520,19 @@ impl<'a> McsState<'a> {
             ring_sets,
             atom_bound,
             bond_bound,
+            excluded_source_bonds: vec![false; mols.first().map_or(0, |mol| mol.bond_count())],
+            reach_bound,
+            undo_atoms: Vec::new(),
+            undo_bonds: Vec::new(),
+            undo_kept: Vec::new(),
         }
     }
 
     fn source_bond_allowed(&self, bond: BondIdx) -> bool {
-        self.bond_bound
-            .as_ref()
-            .is_none_or(|bound| bound.is_allowed(bond))
+        match &self.bond_bound {
+            Some(bound) => bound.is_allowed(bond),
+            None => !self.excluded_source_bonds[bond.0 as usize],
+        }
     }
 
     fn exclude_prior_seed(&mut self, atom: AtomIdx) {
@@ -614,8 +643,11 @@ fn record_mapping(state: &mut McsState<'_>, mapping: &PartialMapping) {
 }
 
 fn grow(state: &mut McsState<'_>, mapping: &mut PartialMapping) {
-    let mut excluded_atoms = Vec::new();
-    let mut excluded_bonds = Vec::new();
+    // Exclusions made at this level, undone on return. Shared stacks avoid
+    // three allocations per search node.
+    let atoms_mark = state.undo_atoms.len();
+    let bonds_mark = state.undo_bonds.len();
+    let kept_mark = state.undo_kept.len();
     while prepare_growth_node(state, mapping) {
         let Some(frontier) = next_frontier_atom(state, mapping) else {
             break;
@@ -626,20 +658,57 @@ fn grow(state: &mut McsState<'_>, mapping: &mut PartialMapping) {
         }
         match state.objective {
             McsObjective::AtomCount => {
-                state.atom_bound.set_excluded(frontier, true);
-                excluded_atoms.push(frontier);
+                // The include branch only attached `frontier` through a common
+                // edge to the current mapping. A larger mapping can still
+                // contain it through an atom added later, when none of those
+                // edges is common (non-induced MCS). So exclude the edges,
+                // and the atom itself only once no unexplored neighbour can
+                // still reach it.
+                exclude_frontier_edges(state, mapping, frontier);
+                if state.mols[0].neighbors(frontier).all(|(neighbor, bond)| {
+                    !state.source_bond_allowed(bond)
+                        || mapping.is_mapped(0, neighbor)
+                        || state.atom_bound.is_excluded(neighbor)
+                }) {
+                    state.atom_bound.set_excluded(frontier, true);
+                    state.undo_atoms.push(frontier);
+                } else {
+                    if let Some(reach) = &mut state.reach_bound {
+                        reach.keep(frontier);
+                    }
+                    state.undo_kept.push(frontier);
+                }
             }
             McsObjective::BondCount => {
-                exclude_frontier_bonds(state, mapping, frontier, &mut excluded_bonds);
+                exclude_frontier_bonds(state, mapping, frontier);
             }
         }
     }
-    for atom in excluded_atoms.into_iter().rev() {
+    while state.undo_kept.len() > kept_mark {
+        let atom = state.undo_kept.pop().expect("above mark");
+        if let Some(reach) = &mut state.reach_bound {
+            reach.unkeep(atom);
+        }
+    }
+    while state.undo_atoms.len() > atoms_mark {
+        let atom = state.undo_atoms.pop().expect("above mark");
         state.atom_bound.set_excluded(atom, false);
     }
-    if let Some(bonds) = &mut state.bond_bound {
-        for bond in excluded_bonds {
-            bonds.set_excluded(bond, false);
+    while state.undo_bonds.len() > bonds_mark {
+        let bond = state.undo_bonds.pop().expect("above mark");
+        match &mut state.bond_bound {
+            Some(bonds) => bonds.set_excluded(bond, false),
+            None => state.excluded_source_bonds[bond.0 as usize] = false,
+        }
+    }
+}
+
+/// Atom-objective counterpart of [`exclude_frontier_bonds`].
+fn exclude_frontier_edges(state: &mut McsState<'_>, mapping: &PartialMapping, frontier: AtomIdx) {
+    for (neighbor, bond) in state.mols[0].neighbors(frontier) {
+        if mapping.is_mapped(0, neighbor) && !state.excluded_source_bonds[bond.0 as usize] {
+            state.excluded_source_bonds[bond.0 as usize] = true;
+            state.undo_bonds.push(bond);
         }
     }
 }
@@ -675,6 +744,53 @@ fn prepare_growth_node(state: &mut McsState<'_>, mapping: &PartialMapping) -> bo
         && !state.resource_limited
         && !state.proven_optimal
         && state.bounds_can_improve()
+        && reachable_atoms_can_improve(state, mapping)
+}
+
+/// Atom-objective bound: only atoms reachable from the mapping through
+/// source bonds that are still allowed (and atoms not yet excluded) can join
+/// it. Edge exclusion in `grow` makes this much tighter than the global
+/// per-class count.
+fn reachable_atoms_can_improve(state: &mut McsState<'_>, mapping: &PartialMapping) -> bool {
+    // The mapping itself is reachable, so it alone can tie the best.
+    // Without a kept-alive frontier atom the per-class bound is already exact
+    // about what the old atom exclusion could prune.
+    if state.undo_kept.is_empty() || mapping.size >= state.best.size {
+        return true;
+    }
+    let Some(mut reach) = state.reach_bound.take() else {
+        return true;
+    };
+    let source = state.mols[0];
+    let state_ref = &*state;
+    if reach.small() {
+        let mapped = mapping
+            .query_to_mol
+            .iter()
+            .fold(0u64, |bits, row| bits | (1 << row[0].0));
+        let total = reach.total_small(&state_ref.atom_bound, mapped, |x| {
+            source.neighbors(AtomIdx(x as u32)).any(|(neighbor, bond)| {
+                mapped & (1 << neighbor.0) != 0 && state_ref.source_bond_allowed(bond)
+            })
+        });
+        let improves = total >= state.best.size;
+        state.reach_bound = Some(reach);
+        return improves;
+    }
+    let seeds = mapping.query_to_mol.iter().flat_map(|row| {
+        source
+            .neighbors(row[0])
+            .filter(|&(neighbor, bond)| {
+                !mapping.is_mapped(0, neighbor)
+                    && !state_ref.atom_bound.is_excluded(neighbor)
+                    && state_ref.source_bond_allowed(bond)
+            })
+            .map(|(neighbor, _)| neighbor)
+    });
+    let mapped = mapping.query_to_mol.iter().map(|row| row[0]);
+    let improves = reach.total(&state.atom_bound, mapped, seeds) >= state.best.size;
+    state.reach_bound = Some(reach);
+    improves
 }
 
 fn next_frontier_atom(state: &McsState<'_>, mapping: &PartialMapping) -> Option<AtomIdx> {
@@ -691,12 +807,7 @@ fn next_frontier_atom(state: &McsState<'_>, mapping: &PartialMapping) -> Option<
     })
 }
 
-fn exclude_frontier_bonds(
-    state: &mut McsState<'_>,
-    mapping: &PartialMapping,
-    frontier: AtomIdx,
-    excluded: &mut Vec<BondIdx>,
-) {
+fn exclude_frontier_bonds(state: &mut McsState<'_>, mapping: &PartialMapping, frontier: AtomIdx) {
     // The include branch covered every assignment in which any current
     // edge from the mapping to this vertex is common. Exclude those edges.
     // Later vertices can still connect the frontier by other edges.
@@ -704,7 +815,7 @@ fn exclude_frontier_bonds(
         for (neighbor, bond) in state.mols[0].neighbors(frontier) {
             if mapping.is_mapped(0, neighbor) && bonds.is_allowed(bond) {
                 bonds.set_excluded(bond, true);
-                excluded.push(bond);
+                state.undo_bonds.push(bond);
             }
         }
     }

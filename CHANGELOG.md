@@ -8,8 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.8] - 2026-11-29
+
 ### Added
 
+- `chematic_core::annotated::AnnotatedMolecule`: a metadata-preserving edit
+  API. Renumbering, atom/bond deletion, sub-graph extraction, fragment
+  insertion and atom replacement keep molecule/atom/bond properties,
+  2D/3D conformers, S-groups, source references and all graph stereo
+  metadata; identity permutations are no-ops (RDKit `RenumberAtoms` drops
+  molecule properties and S-groups). S-groups are removed only when all their
+  members are, and that is reported. Edits are failure-atomic. Graph-only
+  primitives `Molecule::retain_atoms`, `Molecule::append_molecule` and
+  `Molecule::with_atom_replaced` return an `EditIndexMap`. See
+  [metadata-preserving edits](docs/reference/metadata-preserving-edits.md).
 - `useChirality=True` for molecule-query substructure search and edits:
   `chematic_smarts::substruct_matches_mol_chiral` / `MolStereo`,
   `chematic_chem::substruct_edit::{rdkit_mol_stereo,
@@ -43,6 +55,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `rdkit_compat` `GetSubstructMatches` takes RDKit's keyword order
   (`uniquify`, `useChirality`, `maxMatches`); a third positional argument is
   now `useChirality`.
+
+### Fixed
+
+- MCS: an `Exhaustive` result could be smaller than the true maximum common
+  substructure, and depend on which input came first. The atom-objective
+  search excluded a frontier atom for the rest of a branch after trying to
+  attach it to the current mapping, although with non-induced matching it can
+  still join later through another atom. It now excludes only the tried edges
+  and prunes with the atoms still reachable. On 1,778 consecutive ChEMBL
+  accuracy-corpus pairs (≤30 heavy atoms) 4 pairs gave a smaller exhaustive
+  result in one order; none do now. Found by the Lean differential test in
+  `formal/graph`. Cost: search-node counts stay about the same; the
+  reachability check runs on a bitset with undo stacks, so that pair set
+  (7 MCS runs per pair) takes about 1.24x as long on one cloud core
+  (64 s to 79 s).
+
+- 2D SVG/EPS depiction: highlighted bonds (`highlight_bonds`, WASM
+  `smiles_to_svg_highlighted` / `DepictOptions.set_highlight_bonds`) keep their
+  double, triple, aromatic and wedge drawing and use the requested
+  `highlight_color` as a wide semi-transparent underlay (SVG
+  `class="bond-highlight"`), instead of being replaced by a fixed orange
+  single line. With the default yellow highlight color the underlay stays
+  `#FF8C00` (#1362).
+- Release channel records for v1.2.1 and v1.2.3 to v1.2.7 now hold the
+  verified published state (crates.io checksums and source commit, npm
+  integrity, PyPI digests, docs.rs, GitHub Release, site deployment) instead of
+  their pre-publication placeholders; `scripts/release/verify_published_channels.py`
+  produces the registry part of the record.
 
 ## [1.2.7] - 2026-11-29
 

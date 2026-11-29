@@ -150,7 +150,12 @@ jobs:
         id: shards
         shell: bash
         run: |
-          count=$(find target/coverage/shards -name 'shard-*.info' 2>/dev/null | wc -l)
+          # No artifacts on a documentation-only PR, so the directory may be
+          # missing; under pipefail a failing find would abort this step.
+          count=0
+          if [[ -d target/coverage/shards ]]; then
+            count=$(find target/coverage/shards -name 'shard-*.info' | wc -l)
+          fi
           echo "count=$count" >> "$GITHUB_OUTPUT"
           if [[ "$count" == 0 ]]; then
             echo "No Rust-impacting files changed; the coverage check passes without measurement."
