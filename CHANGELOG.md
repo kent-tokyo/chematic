@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Molecule-as-query substructure matching with RDKit `Atom::Match` /
+  `Bond::Match` semantics (`chematic_smarts::substruct_matches_mol`, Python
+  `mol_substruct_matches` / `has_mol_substruct`), and RDKit-style
+  `delete_substructs`, `replace_substructs` and `replace_sidechains` in Rust
+  (`chematic_chem::substruct_edit`) and Python. `rdkit_compat` gains
+  `DeleteSubstructs`, `ReplaceSubstructs` and `ReplaceSidechains`. See
+  [substructure queries and edits](docs/reference/substructure-edits.md).
+
+### Fixed
+
+- `rdkit_compat` `Mol.HasSubstructMatch` / `GetSubstructMatches` with a `Mol`
+  query now use molecule-query semantics and report atoms in query-atom order,
+  instead of matching the query's SMILES as SMARTS.
+
 ## [1.2.6] - 2026-11-28
 
 ### Added

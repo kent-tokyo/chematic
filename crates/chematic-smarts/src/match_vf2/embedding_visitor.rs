@@ -22,6 +22,16 @@ pub fn for_each_embedding(
     })
 }
 
+/// [`for_each_embedding`] that stops as soon as `visit` returns `false`.
+pub(crate) fn for_each_embedding_until(
+    query: &QueryMolecule,
+    mol: &Molecule,
+    config: &MatchConfig,
+    visit: impl FnMut(&[u32]) -> bool,
+) -> bool {
+    visit_embeddings(query, mol, config, visit)
+}
+
 /// Whether the default matcher finds enough different target-atom sets.
 /// Embeddings with the same target atoms count once, regardless of their order.
 pub fn has_at_least_distinct_embeddings(

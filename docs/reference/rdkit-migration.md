@@ -13,6 +13,7 @@ code that already uses chematic Cleanup, see [Cleanup migration](cleanup-migrati
 | Parse SMILES | `Chem.MolFromSmiles(s)` | `chematic.from_smiles(s)`; Rust `chematic_smiles::parse` | Invalid inputs and error text need not match. |
 | Write SMILES | `Chem.MolToSmiles(m)` | `mol.smiles`; Rust `canonical_smiles` | Text equality is not a general identity test. |
 | Match SMARTS | `mol.HasSubstructMatch(q)` | `mol.has_substructure(q)` / `mol.find_matches(q)`; opt-in `mol.find_matches_rdkit_parity(q)` | Native query interpretation has recorded residuals. The opt-in result distinguishes no-match from typed refusal; match atom order can differ. |
+| Molecule queries and edits | `m.GetSubstructMatches(qmol)`, `DeleteSubstructs`, `ReplaceSubstructs`, `ReplaceSidechains` | `chematic.mol_substruct_matches`, `delete_substructs`, `replace_substructs`, `replace_sidechains` | No `useChirality`; a replaced stereocentre neighbour keeps its configuration. See [scope](substructure-edits.md). |
 | Descriptors | `Descriptors.MolWt(m)`, `rdMolDescriptors.CalcTPSA(m)` | `mol.mw`, `mol.tpsa`, `mol.descriptors()` | Choose native or named RDKit-compatible profiles explicitly. |
 | Fingerprints | `rdFingerprintGenerator.GetMorganGenerator(...)` | `mol.ecfp4()` or named RDKit-compatible Morgan API | Native ECFP and RDKit Morgan bit positions are different profiles. |
 | Path enumeration | `Chem.FindAllPathsOfLengthN` | `mol.rdkit_paths_of_length(length)` | Ordered atom/bond indices, rooted/H/shortest options and bounded search. See [scope](rdkit-path-enumeration.md). |
