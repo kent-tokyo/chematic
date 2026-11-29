@@ -32,6 +32,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   than 65,535 ring closures in one call no longer panic in debug builds or
   wrap to reused labels in release builds.
 
+### Added
+
+- 3D: per-conformer outcomes for the checked ensembles. Status `1` and `-1`
+  each have two meanings, so `status` alone cannot tell an unminimized
+  embedding from an unconverged minimization. New Python
+  `etkdg_embed_multiple_confs_mmff_corrected_report` and
+  `etkdg_embed_multiple_confs_mixed_checked_report` return a dict whose
+  rows carry `outcome` (`converged`, `not_converged`, `line_search_failed`,
+  `embedded_retained`, `mmff_unavailable`), `minimized` and an `energy` that
+  is `None` only when MMFF94 could not be set up; they never warn or raise
+  for MMFF94 setup failure. Rust: `CheckedConformerOutcome`,
+  `CheckedEnsembleReport`,
+  `etkdg_embed_multiple_confs_mmff_corrected_report` and
+  `etkdg_embed_multiple_confs_mixed_checked_report`. Coordinates, statuses
+  and energies equal the existing calls. See the
+  [migration note](docs/reference/checked-conformer-ensembles.md#migrating-from-127)
+  for the 1.2.8 default change.
+
+### Changed
+
+- 3D: the `RuntimeWarning` from `etkdg_embed_multiple_confs_mmff_corrected`
+  for unavailable MMFF94 now says the rows are not MMFF minima and names
+  `mmff_unavailable="error"` and the report method.
+
 ### Fixed
 
 - Tautomer enumeration moves H from carbon onto an imine nitrogen

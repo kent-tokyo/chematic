@@ -436,3 +436,79 @@ def test_rdkit_bounds_matrix_matches_rdkit():
     }
     for (row, column), expected in expected_cells.items():
         assert got[row][column] == pytest.approx(expected, abs=1e-12)
+
+
+_OUTCOME_STATUS = {
+    "converged": 0,
+    "not_converged": 1,
+    "embedded_retained": 1,
+    "line_search_failed": -1,
+    "mmff_unavailable": -1,
+}
+
+
+def _check_report_rows(report, mol):
+    for row in report["conformers"]:
+        assert set(row) == {
+            "status", "outcome", "minimized", "energy", "coordinates", "force_field_error"
+        }
+        assert row["status"] == _OUTCOME_STATUS[row["outcome"]]
+        assert row["minimized"] == (
+            row["outcome"] in ("converged", "not_converged", "line_search_failed")
+        )
+        assert (row["energy"] is None) == (row["outcome"] == "mmff_unavailable")
+        assert (row["force_field_error"] is None) == (row["outcome"] != "mmff_unavailable")
+        assert len(row["coordinates"]) == mol.atom_count
+
+
+@pytest.mark.parametrize("smiles", ["CB(C)C", "C[Hg]C", "FP(F)(F)(F)F"])
+def test_corrected_report_names_mmff_unavailable_rows(smiles):
+    mol = chematic.from_smiles(smiles).add_hydrogens()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        report = mol.etkdg_embed_multiple_confs_mmff_corrected_report(3, random_seed=42)
+    assert report["force_field_error"]
+    assert report["embedded"] == 3
+    assert report["conformers"]
+    assert {row["outcome"] for row in report["conformers"]} == {"mmff_unavailable"}
+    assert not any(row["minimized"] for row in report["conformers"])
+    _check_report_rows(report, mol)
+    with pytest.warns(RuntimeWarning, match="not MMFF minima"):
+        rows = mol.etkdg_embed_multiple_confs_mmff_corrected(3, random_seed=42)
+    assert [coords for _, _, coords in rows] == [
+        row["coordinates"] for row in report["conformers"]
+    ]
+
+
+def test_corrected_report_separates_converged_and_iteration_limited_rows():
+    mol = chematic.from_smiles("C[C@H](O)F").add_hydrogens()
+    full = mol.etkdg_embed_multiple_confs_mmff_corrected_report(
+        3, random_seed=42, max_mmff_iters=500
+    )
+    limited = mol.etkdg_embed_multiple_confs_mmff_corrected_report(
+        3, random_seed=42, max_mmff_iters=1
+    )
+    assert full["force_field_error"] is None
+    assert "converged" in {row["outcome"] for row in full["conformers"]}
+    assert limited["conformers"]
+    assert "converged" not in {row["outcome"] for row in limited["conformers"]}
+    for report in (full, limited):
+        _check_report_rows(report, mol)
+    plain = mol.etkdg_embed_multiple_confs_mmff_corrected(
+        3, random_seed=42, max_mmff_iters=1, mmff_unavailable="error"
+    )
+    assert plain == [
+        (row["status"], row["energy"], row["coordinates"]) for row in limited["conformers"]
+    ]
+
+
+@pytest.mark.parametrize("smiles", ["CB(C)C", "C[C@H](O)F"])
+def test_mixed_report_matches_with_fallback(smiles):
+    mol = chematic.from_smiles(smiles).add_hydrogens()
+    report = mol.etkdg_embed_multiple_confs_mixed_checked_report(2, random_seed=42)
+    rows = mol.etkdg_embed_multiple_confs_mixed_checked_with_fallback(2, random_seed=42)
+    assert rows == [
+        (row["status"], row["energy"], row["coordinates"], row["force_field_error"])
+        for row in report["conformers"]
+    ]
+    _check_report_rows(report, mol)
