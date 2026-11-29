@@ -34,7 +34,9 @@ pub mod valence;
 mod rdkit_isotope_mass_table;
 
 // Re-export the most commonly used types at crate root.
-pub use atom::{Atom, Chirality, CipCode, RGroupLabel, SquarePlanarPermutation};
+pub use atom::{
+    Atom, Chirality, CipCode, GenericLabel, RGroupLabel, SquarePlanarPermutation, WildcardLabel,
+};
 pub use bond::{BondEntry, BondOrder};
 pub use coords3d::{Coords3D, Point3};
 pub use derived_cache::DerivedSlot;

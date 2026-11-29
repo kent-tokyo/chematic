@@ -10,6 +10,7 @@
 pub mod cache;
 pub(crate) mod clock;
 pub mod cx;
+pub mod generic;
 pub(crate) mod hybridization;
 pub(crate) mod match_chirality;
 pub mod match_vf2;
@@ -25,6 +26,7 @@ pub mod rdkit_ring_model;
 
 pub use cache::{SmartsCache, named_pattern};
 pub use cx::{CxQueryAtomProp, CxSmarts, parse_cxsmarts};
+pub use generic::{generic_label_query, query_from_molecule};
 pub use hybridization::{rdkit_bond_is_conjugated, rdkit_hybridization};
 pub use match_vf2::{
     MatchConfig, MatchOutcome, find_matches, find_matches_with_config, find_matches_with_rings,
@@ -39,7 +41,7 @@ pub use mcs::{
 pub use mcs_smarts::{McsSmartsError, mcs_query_to_smarts};
 pub use merge_hydrogens::{QueryHydrogenError, merge_query_hydrogens};
 pub use mol_query::{
-    MolMatchOptions, has_substruct_mol, query_from_molecule, substruct_matches_mol,
+    MolMatchOptions, has_substruct_mol, rdkit_query_from_molecule, substruct_matches_mol,
     substruct_matches_with_query,
 };
 pub use parser::{SmartsError, parse_smarts};

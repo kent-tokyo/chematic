@@ -10,6 +10,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Depiction: atom-label text colors independent of highlights (#1327).
+  `LabelColors` (`by_element`, `by_atom`; per-atom wins) with
+  `render_svg_with_label_colors` / `render_eps_with_label_colors`, and
+  `LabelColors::accessible(LabelPaletteTheme::{Light, Dark})` presets checked
+  at >= 4.5:1 on `#FFFFFF` / `#0E2231`. WASM `DepictOptions` gains
+  `set_element_label_color`, `set_atom_label_color`,
+  `use_accessible_label_palette`, `clear_label_colors`. Defaults,
+  `RenderOptions` and `set_atom_color` (highlight) are unchanged.
+
+- CDXML / CTfile: generic query atoms `A`, `AH`, `Q`, `QH`, `X`, `XH`, `M`,
+  `MH` are kept as `chematic_core::GenericLabel`s on wildcard atoms
+  (`Molecule::generic_label`, `set_generic_label`, `wildcard_label`) instead
+  of collapsing to `*` (#1331). Strict `parse_cdxml_all` now accepts them
+  (ChemDraw's lower-case `a` reads as `A`); `write_cdxml` writes them back,
+  and the V2000/V3000 readers and writers use the matching query symbols.
+  `chematic_smarts::generic_label_query` / `query_from_molecule` give them
+  query meaning (a `Q` atom does not match carbon). The tolerant CDXML
+  diagnostic `generic_query_atom_as_wildcard` is gone; unknown labels still
+  fail strictly and report `unrecognized_generic_label` in tolerant mode.
+
 - Molecule-as-query substructure matching with RDKit `Atom::Match` /
   `Bond::Match` semantics (`chematic_smarts::substruct_matches_mol`, Python
   `mol_substruct_matches` / `has_mol_substruct`), and RDKit-style
@@ -19,6 +39,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   [substructure queries and edits](docs/reference/substructure-edits.md).
 
 ### Fixed
+
+- Depiction: with explicit width and height, an opaque SVG background now
+  fills the whole viewport instead of leaving transparent letterbox margins
+  (#1328). The viewBox is widened to the viewport's aspect ratio; geometry is
+  not stretched and auto-sized output is unchanged.
 
 - `rdkit_compat` `Mol.HasSubstructMatch` / `GetSubstructMatches` with a `Mol`
   query now use molecule-query semantics and report atoms in query-atom order,

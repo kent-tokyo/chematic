@@ -15,7 +15,7 @@
 //! Matching the query's SMILES as SMARTS reproduces none of these exactly
 //! (`C` would refuse aromatic carbon, an unspecified SMARTS bond matches single
 //! *or* aromatic, and the returned indices follow the SMILES writer's atom
-//! order). [`query_from_molecule`] instead builds the [`QueryMolecule`]
+//! order). [`rdkit_query_from_molecule`] instead builds the [`QueryMolecule`]
 //! directly, one query atom per molecule atom in index order, so every match
 //! is reported in query-atom order. The query's own aromaticity is perceived
 //! first, as RDKit sanitizes a SMILES query.
@@ -36,7 +36,7 @@ use crate::perceived::with_perceived_target;
 use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMolecule};
 
 /// Build an RDKit-style molecule query: query atom `i` is molecule atom `i`.
-pub fn query_from_molecule(mol: &Molecule) -> QueryMolecule {
+pub fn rdkit_query_from_molecule(mol: &Molecule) -> QueryMolecule {
     with_perceived_target(mol, build_query)
 }
 
@@ -134,10 +134,10 @@ pub fn substruct_matches_mol(
     query: &Molecule,
     options: MolMatchOptions,
 ) -> Vec<Vec<usize>> {
-    substruct_matches_with_query(target, query, &query_from_molecule(query), options)
+    substruct_matches_with_query(target, query, &rdkit_query_from_molecule(query), options)
 }
 
-/// [`substruct_matches_mol`] with a query already built by [`query_from_molecule`].
+/// [`substruct_matches_mol`] with a query already built by [`rdkit_query_from_molecule`].
 pub fn substruct_matches_with_query(
     target: &Molecule,
     query_mol: &Molecule,

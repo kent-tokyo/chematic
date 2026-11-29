@@ -7,8 +7,8 @@
 //! Reference: MDL/Dassault Systèmes CTfile Formats specification, V3000 section.
 
 use chematic_core::{
-    Atom, AtomIdx, BondIdx, BondOrder, Coords3D, Element, Molecule, MoleculeBuilder, Point3,
-    RGroupLabel, StereoGroup, StereoGroupKind,
+    Atom, AtomIdx, BondIdx, BondOrder, Coords3D, Element, GenericLabel, Molecule, MoleculeBuilder,
+    Point3, RGroupLabel, StereoGroup, StereoGroupKind, WildcardLabel,
 };
 use chematic_perception::apply_ctab_local_parity_from_wedges_with_diagnostics;
 
@@ -258,21 +258,27 @@ fn v3000_atom_identity(
     symbol: &str,
     rgroup_number: Option<u16>,
     line: usize,
-) -> Result<(Atom, Option<RGroupLabel>), MolParseError> {
+) -> Result<(Atom, Option<WildcardLabel>), MolParseError> {
     if symbol == "*" {
         return Ok((Atom::wildcard(), None));
     }
     if symbol == "R" {
-        return Ok((Atom::wildcard(), Some(RGroupLabel::unnumbered())));
+        return Ok((
+            Atom::wildcard(),
+            Some(WildcardLabel::RGroup(RGroupLabel::unnumbered())),
+        ));
+    }
+    if let Some(label) = GenericLabel::from_symbol(symbol) {
+        return Ok((Atom::wildcard(), Some(WildcardLabel::Generic(label))));
     }
     if symbol == "R#" {
         return Ok((
             Atom::wildcard(),
-            Some(
+            Some(WildcardLabel::RGroup(
                 rgroup_number.map_or_else(RGroupLabel::unnumbered, |number| {
                     RGroupLabel::numbered(number).expect("validated non-zero number")
                 }),
-            ),
+            )),
         ));
     }
     if let Some(number) = symbol.strip_prefix('R')
@@ -287,12 +293,14 @@ fn v3000_atom_identity(
                 symbol: symbol.to_string(),
                 line,
             })?;
-        return Ok((Atom::wildcard(), Some(label)));
+        return Ok((Atom::wildcard(), Some(WildcardLabel::RGroup(label))));
     }
     if let Some(number) = rgroup_number {
         return Ok((
             Atom::wildcard(),
-            Some(RGroupLabel::numbered(number).expect("validated non-zero number")),
+            Some(WildcardLabel::RGroup(
+                RGroupLabel::numbered(number).expect("validated non-zero number"),
+            )),
         ));
     }
     let element_symbol = if symbol == "D" { "H" } else { symbol };
@@ -356,7 +364,7 @@ fn parse_v3000_atom_line(
 
     let builder_idx = builder.add_atom(atom);
     if let Some(label) = r_group {
-        builder.set_r_group(builder_idx, label);
+        builder.set_wildcard_label(builder_idx, label);
     }
     atom_idx_map.push((v3k_idx, builder_idx));
     coords.push((x, y));

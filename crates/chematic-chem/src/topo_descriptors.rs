@@ -71,19 +71,6 @@ fn delta(mol: &Molecule, idx: AtomIdx, heavy_set: &FxHashSet<usize>) -> f64 {
         .count() as f64
 }
 
-/// Valence-corrected delta: δᵥ = (Zᵥ − H) / (Z − Zᵥ − 1).
-fn delta_v(mol: &Molecule, idx: AtomIdx) -> f64 {
-    let atom = mol.atom(idx);
-    let z = atom.element.atomic_number() as i32;
-    let zv = valence_electrons(atom.element.atomic_number()) as i32;
-    let h = implicit_hcount(mol, idx) as i32 + atom.hydrogen_count.unwrap_or(0) as i32;
-    let denom = z - zv - 1;
-    if denom <= 0 {
-        return (zv - h).max(1) as f64;
-    }
-    ((zv - h).max(0)) as f64 / denom as f64
-}
-
 fn valence_electrons(z: u8) -> u8 {
     match z {
         1 => 1,
@@ -152,23 +139,13 @@ fn chi_dfs(
 
 /// Compute chi sum for paths of exactly `n` bonds (n ≥ 1).
 /// Each undirected path is counted once (sum divided by 2).
-fn chi_n_with(
-    mol: &Molecule,
-    heavy: &[usize],
-    heavy_set: &FxHashSet<usize>,
-    n: usize,
-    use_valence: bool,
-) -> f64 {
+fn chi_n_with(mol: &Molecule, heavy: &[usize], heavy_set: &FxHashSet<usize>, n: usize) -> f64 {
     // Per-atom deltas and heavy flags, computed once; the DFS visits atoms
     // and sums contributions in exactly the historical order.
     let atom_count = mol.atom_count();
     let mut delta_of = vec![0.0f64; atom_count];
     for &h in heavy {
-        delta_of[h] = if use_valence {
-            delta_v(mol, AtomIdx(h as u32))
-        } else {
-            delta(mol, AtomIdx(h as u32), heavy_set)
-        };
+        delta_of[h] = delta(mol, AtomIdx(h as u32), heavy_set);
     }
     let mut visited = vec![false; atom_count];
     let mut total = 0.0f64;
@@ -184,15 +161,10 @@ fn chi_n_with(
     total / 2.0
 }
 
-fn chi_n(mol: &Molecule, n: usize, use_valence: bool) -> f64 {
+fn chi_n(mol: &Molecule, n: usize) -> f64 {
     let heavy = heavy_indices(mol);
-    // The heavy-atom set only feeds the plain (non-valence) delta.
-    let heavy_set: FxHashSet<usize> = if use_valence {
-        FxHashSet::default()
-    } else {
-        heavy.iter().copied().collect()
-    };
-    chi_n_with(mol, &heavy, &heavy_set, n, use_valence)
+    let heavy_set: FxHashSet<usize> = heavy.iter().copied().collect();
+    chi_n_with(mol, &heavy, &heavy_set, n)
 }
 
 // ─── Wiener Index ────────────────────────────────────────────────────────────
@@ -420,7 +392,7 @@ pub fn chi2(mol: &Molecule) -> f64 {
     if let Some(h) = chematic_smiles::rdkit_hydrogen_suppressed(mol) {
         return chi2(&h);
     }
-    chi_n(mol, 2, false)
+    chi_n(mol, 2)
 }
 
 /// Kier-Hall χ3 connectivity index (3-bond path sum).
@@ -428,7 +400,7 @@ pub fn chi3(mol: &Molecule) -> f64 {
     if let Some(h) = chematic_smiles::rdkit_hydrogen_suppressed(mol) {
         return chi3(&h);
     }
-    chi_n(mol, 3, false)
+    chi_n(mol, 3)
 }
 
 /// Kier-Hall χ4 connectivity index (4-bond path sum).
@@ -436,7 +408,7 @@ pub fn chi4(mol: &Molecule) -> f64 {
     if let Some(h) = chematic_smiles::rdkit_hydrogen_suppressed(mol) {
         return chi4(&h);
     }
-    chi_n(mol, 4, false)
+    chi_n(mol, 4)
 }
 
 /// Valence-corrected χ0v connectivity index (RDKit `CalcChi0v`).
@@ -509,9 +481,9 @@ fn chi_all_with_topology(
     (
         c0,
         rdkit_chi1(mol),
-        chi_n_with(mol, heavy, heavy_set, 2, false),
-        chi_n_with(mol, heavy, heavy_set, 3, false),
-        chi_n_with(mol, heavy, heavy_set, 4, false),
+        chi_n_with(mol, heavy, heavy_set, 2),
+        chi_n_with(mol, heavy, heavy_set, 3),
+        chi_n_with(mol, heavy, heavy_set, 4),
         c0v,
         c1v,
         c2v,
