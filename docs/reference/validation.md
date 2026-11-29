@@ -78,6 +78,15 @@ chemistry jobs. The
 [channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.7.json)
 lists the verified channels.
 
+## v1.2.8 release candidate
+
+The source returns embedded coordinates with status `-1` when MMFF94 cannot be
+set up in the checked 3D embed, adds `useChirality` for molecule-query search
+and an oxime-nitroso tautomer rule, and keeps bond order and the requested
+color for highlighted bonds in SVG and EPS depiction. Their regression tests
+cover selected examples. Release artifact qualification and the
+published-wheel chemistry gates remain to be run on the tagged source.
+
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
 The channel records for these releases had kept their pre-publication
