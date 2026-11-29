@@ -37,16 +37,41 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           test -f "validation/published-wheel-chemistry-gates-expected-v${version}.json"
           python3 scripts/checks/check_publish_graph.py
-          python3 -m unittest scripts.tests.test_check_release_tag -v
+          python3 -m unittest scripts.tests.test_check_release_tag scripts.tests.test_reuse_main_qualification -v
+
+  # The tag names a commit on main, and every push to main already runs CI,
+  # Coverage and Security for it with the same push-event semantics. Reuse
+  # those runs (waiting for them if they are still going) instead of running
+  # the whole qualification a second time on the same commit; fall back to the
+  # full qualification below when any of them is missing, failed or cancelled.
+  main-qualification:
+    name: Reuse main qualification
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      reused: ${{ steps.reuse.outputs.reused }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: reuse
+        name: Find successful main runs for the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release/reuse_main_qualification.py --sha "$GITHUB_SHA" --wait-minutes 120
 
   qualification:
     name: Qualify release source
-    needs: preflight
+    needs: [preflight, main-qualification]
+    if: needs.main-qualification.outputs.reused != 'true'
     uses: ./.github/workflows/ci.yml
 
   coverage:
     name: Qualify coverage
-    needs: preflight
+    needs: [preflight, main-qualification]
+    if: needs.main-qualification.outputs.reused != 'true'
     permissions:
       contents: read
       id-token: write
@@ -54,26 +79,46 @@ jobs:
 
   security:
     name: Qualify security
-    needs: preflight
+    needs: [preflight, main-qualification]
+    if: needs.main-qualification.outputs.reused != 'true'
     uses: ./.github/workflows/security.yml
+
+  qualified:
+    name: Release source qualified
+    needs: [preflight, main-qualification, qualification, coverage, security]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require reused main runs or a passing full qualification
+        env:
+          REUSED: ${{ needs.main-qualification.outputs.reused }}
+          QUALIFICATION: ${{ needs.qualification.result }}
+          COVERAGE: ${{ needs.coverage.result }}
+          SECURITY: ${{ needs.security.result }}
+        run: |
+          echo "reused=$REUSED qualification=$QUALIFICATION coverage=$COVERAGE security=$SECURITY"
+          if [ "$REUSED" = "true" ]; then exit 0; fi
+          test "$QUALIFICATION" = success
+          test "$COVERAGE" = success
+          test "$SECURITY" = success
 
   publish-crates:
     name: Publish crates.io
-    if: ${{ !contains(github.ref_name, '-') }}
-    needs: [preflight, qualification, coverage, security]
+    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [preflight, qualified]
     uses: ./.github/workflows/publish-crates.yml
     secrets: inherit
 
   publish-npm:
     name: Publish npm
-    if: ${{ !contains(github.ref_name, '-') }}
-    needs: [preflight, qualification, coverage, security]
+    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [preflight, qualified]
     uses: ./.github/workflows/publish-npm.yml
     secrets: inherit
 
   linux:
-    if: ${{ !contains(github.ref_name, '-') }}
-    needs: [preflight, qualification, coverage, security]
+    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [preflight, qualified]
     # The tag trigger also matches v1.0.15-rc.2. RCs qualify source only;
     # distribution artifacts and registry publication remain skipped.
     runs-on: ${{ matrix.platform.runner }}
@@ -106,8 +151,8 @@ jobs:
           if-no-files-found: error
 
   macos:
-    if: ${{ !contains(github.ref_name, '-') }}
-    needs: [preflight, qualification, coverage, security]
+    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [preflight, qualified]
     runs-on: macos-latest
     strategy:
       matrix:
@@ -133,8 +178,8 @@ jobs:
           if-no-files-found: error
 
   windows:
-    if: ${{ !contains(github.ref_name, '-') }}
-    needs: [preflight, qualification, coverage, security]
+    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [preflight, qualified]
     runs-on: windows-latest
     strategy:
       matrix:
@@ -168,8 +213,8 @@ jobs:
           if-no-files-found: error
 
   sdist:
-    if: ${{ !contains(github.ref_name, '-') }}
-    needs: [preflight, qualification, coverage, security]
+    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    needs: [preflight, qualified]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -186,7 +231,12 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: ${{ !contains(github.ref_name, '-') }}
+    # Skipped qualification jobs upstream would otherwise skip every later
+    # job, so each post-qualification job states its own success condition.
+    if: >-
+      ${{ !cancelled() && !contains(github.ref_name, '-')
+      && needs.linux.result == 'success' && needs.macos.result == 'success'
+      && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
     name: Publish to PyPI
     runs-on: ubuntu-latest
     needs: [linux, macos, windows, sdist]
@@ -221,6 +271,7 @@ jobs:
   published-wheel-smoke:
     name: Verify published wheels
     needs: [preflight, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     uses: ./.github/workflows/release-package-smoke.yml
     with:
       version: ${{ needs.preflight.outputs.version }}
@@ -228,6 +279,7 @@ jobs:
   published-wheel-chemistry:
     name: Verify published chemistry
     needs: [preflight, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     uses: ./.github/workflows/published-wheel-chemistry-gates.yml
     with:
       version: ${{ needs.preflight.outputs.version }}
@@ -242,6 +294,11 @@ jobs:
       - publish
       - published-wheel-smoke
       - published-wheel-chemistry
+    if: >-
+      ${{ !cancelled() && needs.publish-crates.result == 'success'
+      && needs.publish-npm.result == 'success' && needs.publish.result == 'success'
+      && needs.published-wheel-smoke.result == 'success'
+      && needs.published-wheel-chemistry.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
