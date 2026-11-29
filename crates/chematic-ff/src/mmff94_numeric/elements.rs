@@ -898,6 +898,12 @@ fn assign_s_type(
     let degree = total_degree(mol, idx);
     let nbrs = bonds_of(mol, idx);
 
+    // MMFF94 has no type for a five- or six-connected sulfur (SF6, SF5-R,
+    // OSF4); RDKit leaves it untyped, so `MMFFHasAllMoleculeParams` is false.
+    if degree >= 5 {
+        return Err(untyped_hypervalent(idx, "S", degree));
+    }
+
     // 3- or 4-connected sulfur (sulfoxide/sulfone/thiosulfinate family).
     if degree == 3 || degree == 4 {
         return Ok(multicoordinate_s_type(mol, &nbrs, degree));
@@ -976,11 +982,24 @@ fn terminal_s_type(mol: &Molecule, neighbor: &BondInfo) -> u8 {
 fn assign_p_type(mol: &Molecule, idx: AtomIdx) -> Result<u8, NumericTypeError> {
     // RDKit `setMMFFHeavyAtomType` `case 15`: by total degree only. (The
     // previous "P=O -> 25" rule typed a thiophosphate P(=S)(O)(O)O as 26.)
+    // A five- or six-connected phosphorus (PF5, PCl5, PF6-) has no MMFF94
+    // type, and RDKit leaves it untyped.
     Ok(match total_degree(mol, idx) {
         4 => 25, // PO4 / PO3 / PO2 / PO / PTET
         2 => 75, // -P=C
+        degree @ 5.. => return Err(untyped_hypervalent(idx, "P", degree)),
         _ => 26, // P: tricoordinate phosphorus
     })
+}
+
+/// Typed refusal for a hypervalent P or S centre MMFF94 cannot type, so a
+/// caller that falls back to UFF on `Err` keeps its VSEPR geometry
+/// (issue #1375).
+fn untyped_hypervalent(idx: AtomIdx, element: &str, degree: usize) -> NumericTypeError {
+    NumericTypeError(format!(
+        "no MMFF94 atom type for {degree}-connected {element} at atom {}",
+        idx.0
+    ))
 }
 
 // ── H type assignment ────────────────────────────────────────────────────────
