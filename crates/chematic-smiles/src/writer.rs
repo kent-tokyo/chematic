@@ -5,6 +5,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use smallvec::SmallVec;
+
 use chematic_core::{
     AtomIdx, BondIdx, BondOrder, Chirality, Molecule, STEREO_H_SENTINEL, STEREO_VACANT_SENTINEL,
     remap_square_planar_tag, remap_tetrahedral_parity,
@@ -337,6 +339,15 @@ pub fn write_with_atom_order(mol: &Molecule) -> (String, Vec<AtomIdx>) {
     SmilesWriter::new(mol).write_all()
 }
 
+/// One open atom of [`SmilesWriter::write_chain`]'s explicit DFS stack.
+struct ChainFrame {
+    atom: AtomIdx,
+    children: SmallVec<[(AtomIdx, BondIdx, BondOrder); 4]>,
+    next: usize,
+    /// A non-last child's subtree just finished: close its branch.
+    close_branch: bool,
+}
+
 struct SmilesWriter<'a> {
     mol: &'a Molecule,
     /// Bonds that are back-edges in the DFS tree (ring closures).
@@ -345,10 +356,15 @@ struct SmilesWriter<'a> {
     /// Both the "open" ancestor and "close" descendant of a ring store the same number.
     /// `BondIdx` is kept alongside the order so the emission site can ask
     /// [`bond_token_from`] for a direction-correct token (dative arrows).
-    atom_ring_nums: HashMap<AtomIdx, Vec<(u16, BondOrder, BondIdx)>>,
+    atom_ring_nums: HashMap<AtomIdx, Vec<(u32, BondOrder, BondIdx)>>,
     /// Whether each atom has been serialized in phase 2.
     written: Vec<bool>,
-    next_ring: u16,
+    /// Monotonic per `write` call. `u32` (was `u16`): one call can need more
+    /// than 65 535 ring closures within the parser's atom ceiling, which
+    /// overflowed in debug builds and wrapped (reusing labels) in release
+    /// (reported alongside GHSA-54g7-x72h-p42v). The parser reads `%(n)`
+    /// labels up to `u32::MAX`.
+    next_ring: u32,
     out: String,
     /// Atoms in the order they were emitted.
     order: Vec<AtomIdx>,
@@ -374,13 +390,14 @@ impl<'a> SmilesWriter<'a> {
 
         // Phase 2: DFS serialization, one fragment at a time.
         let mut first = true;
+        let mut stack = Vec::new();
         for i in 0..self.mol.atom_count() {
             if !self.written[i] {
                 if !first {
                     self.out.push('.');
                 }
                 first = false;
-                self.write_chain(AtomIdx(i as u32), None, None);
+                self.write_chain(AtomIdx(i as u32), &mut stack);
             }
         }
 
@@ -394,7 +411,7 @@ impl<'a> SmilesWriter<'a> {
 
         for start in 0..n {
             if !visited[start] {
-                self.dfs_mark(AtomIdx(start as u32), None, &mut visited, &mut in_stack);
+                self.dfs_mark(AtomIdx(start as u32), &mut visited, &mut in_stack);
             }
         }
     }
@@ -402,19 +419,47 @@ impl<'a> SmilesWriter<'a> {
     /// DFS that marks back-edges and assigns ring-closure numbers.
     ///
     /// `from_bond`: the bond used to arrive at `atom` (skip it to avoid re-visiting the parent).
-    fn dfs_mark(
-        &mut self,
-        atom: AtomIdx,
-        from_bond: Option<BondIdx>,
-        visited: &mut Vec<bool>,
-        in_stack: &mut Vec<bool>,
-    ) {
-        visited[atom.0 as usize] = true;
-        in_stack[atom.0 as usize] = true;
+    ///
+    /// Iterative (explicit stack) so that any graph the parser accepts --
+    /// up to its atom ceiling, e.g. a 100 000-atom chain -- is walked
+    /// without consuming native stack proportional to the DFS depth
+    /// (GHSA-54g7-x72h-p42v). The visit order is exactly the recursive
+    /// pre-order: each frame scans its neighbours lazily, in
+    /// `Molecule::neighbors` order, re-checking `visited` / `in_stack` /
+    /// `ring_bonds` at the moment it reaches each neighbour.
+    fn dfs_mark(&mut self, root: AtomIdx, visited: &mut [bool], in_stack: &mut [bool]) {
+        struct Frame {
+            atom: AtomIdx,
+            from_bond: Option<BondIdx>,
+            /// Index of the next entry of `Molecule::neighbors(atom)` to scan.
+            next: usize,
+        }
+        let mol = self.mol;
+        let enter = |atom: AtomIdx,
+                     from_bond: Option<BondIdx>,
+                     visited: &mut [bool],
+                     in_stack: &mut [bool]|
+         -> Frame {
+            visited[atom.0 as usize] = true;
+            in_stack[atom.0 as usize] = true;
+            Frame {
+                atom,
+                from_bond,
+                next: 0,
+            }
+        };
+        let mut stack = vec![enter(root, None, visited, in_stack)];
 
-        for (neighbor, bidx) in self.mol.neighbors(atom) {
+        while let Some(frame) = stack.last_mut() {
+            let Some((neighbor, bidx)) = mol.neighbors(frame.atom).nth(frame.next) else {
+                in_stack[frame.atom.0 as usize] = false;
+                stack.pop();
+                continue;
+            };
+            frame.next += 1;
+            let atom = frame.atom;
             // Skip the edge we came from (undirected graph: would look like a back-edge otherwise).
-            if Some(bidx) == from_bond {
+            if Some(bidx) == frame.from_bond {
                 continue;
             }
             // Skip bonds already classified.
@@ -423,8 +468,9 @@ impl<'a> SmilesWriter<'a> {
             }
 
             if !visited[neighbor.0 as usize] {
-                // Tree edge: recurse.
-                self.dfs_mark(neighbor, Some(bidx), visited, in_stack);
+                // Tree edge: descend.
+                let child = enter(neighbor, Some(bidx), visited, in_stack);
+                stack.push(child);
             } else if in_stack[neighbor.0 as usize] {
                 // Back-edge: `atom` (descendant) closes a ring back to `neighbor` (ancestor).
                 self.ring_bonds.insert(bidx);
@@ -458,21 +504,84 @@ impl<'a> SmilesWriter<'a> {
                     .push((rn, order_at_close, bidx)); // close
             }
         }
-
-        in_stack[atom.0 as usize] = false;
     }
 
-    /// Write `atom` and then recurse into its unvisited tree-edge neighbors.
+    /// Write the fragment rooted at `root` in DFS pre-order.
+    ///
+    /// Each atom is written, followed by its ring-closure digits, then its
+    /// tree-edge children: all but the last are wrapped in parentheses as
+    /// branches. Iterative (explicit stack) so a graph of any depth the
+    /// parser accepts -- e.g. a 100 000-atom chain -- serializes without
+    /// consuming native stack proportional to the chain length
+    /// (GHSA-54g7-x72h-p42v). Output is byte-identical to the former
+    /// recursive writer: children are collected when their parent is
+    /// written, and each child's `(` ... `)` brackets its whole subtree.
+    fn write_chain(&mut self, root: AtomIdx, stack: &mut Vec<ChainFrame>) {
+        let children = self.visit_atom(root, None, None);
+        debug_assert!(stack.is_empty());
+        stack.push(ChainFrame {
+            atom: root,
+            children,
+            next: 0,
+            close_branch: false,
+        });
+        while let Some(frame) = stack.last_mut() {
+            if frame.close_branch {
+                self.out.push(')');
+                frame.close_branch = false;
+            }
+            let Some(&(child, bidx, bond_order)) = frame.children.get(frame.next) else {
+                stack.pop();
+                continue;
+            };
+            let atom = frame.atom;
+            frame.next += 1;
+            let is_last = frame.next == frame.children.len();
+
+            // Determine whether the bond should be written explicitly.
+            let parent_arom = self.mol.atom(atom).aromatic;
+            let child_arom = self.mol.atom(child).aromatic;
+            let implicit = match bond_order {
+                BondOrder::Single => !(parent_arom && child_arom), // single is implicit
+                BondOrder::Aromatic => parent_arom && child_arom,  // aromatic is implicit
+                _ => false,
+            };
+            let written_bond = if implicit {
+                None
+            } else {
+                Some(bond_token_from(self.mol, bidx, bond_order, atom))
+            };
+
+            if !is_last {
+                self.out.push('(');
+                frame.close_branch = true;
+            }
+            let grandchildren = self.visit_atom(child, Some(atom), written_bond);
+            stack.push(ChainFrame {
+                atom: child,
+                children: grandchildren,
+                next: 0,
+                close_branch: false,
+            });
+        }
+    }
+
+    /// Write one atom (incoming bond token, symbol, ring-closure digits) and
+    /// return its tree-edge children in emission order.
+    ///
     /// `incoming_bond`: the already-oriented token for the edge leading to
     /// this atom (None for the root, or when the bond is implicit). It is a
     /// token rather than a `BondOrder` because a dative arrow's direction
     /// depends on which endpoint is written first — see [`bond_token_from`].
-    fn write_chain(
+    // Inlined into the hot DFS loop: measured ~5% of plain `write`
+    // throughput on a 7.7k-molecule corpus.
+    #[inline(always)]
+    fn visit_atom(
         &mut self,
         atom: AtomIdx,
         from_atom: Option<AtomIdx>,
         incoming_bond: Option<&'static str>,
-    ) {
+    ) -> SmallVec<[(AtomIdx, BondIdx, BondOrder); 4]> {
         self.written[atom.0 as usize] = true;
 
         // Write the incoming bond (if explicit / non-default).
@@ -520,19 +629,16 @@ impl<'a> SmilesWriter<'a> {
                     self.out.push(')');
                 } else if rn >= 10 {
                     self.out.push('%');
-                    self.out
-                        .push(char::from_digit((rn / 10) as u32, 10).unwrap());
-                    self.out
-                        .push(char::from_digit((rn % 10) as u32, 10).unwrap());
+                    self.out.push(char::from_digit(rn / 10, 10).unwrap());
+                    self.out.push(char::from_digit(rn % 10, 10).unwrap());
                 } else {
-                    self.out.push(char::from_digit(rn as u32, 10).unwrap());
+                    self.out.push(char::from_digit(rn, 10).unwrap());
                 }
             }
         }
 
         // Collect tree-edge children (unvisited, non-ring-closure bonds).
-        let children: Vec<(AtomIdx, BondIdx, BondOrder)> = self
-            .mol
+        self.mol
             .neighbors(atom)
             .filter(|(nb, bidx)| {
                 Some(*nb) != from_atom
@@ -552,35 +658,7 @@ impl<'a> SmilesWriter<'a> {
                     suppress_standalone_wedge(self.mol, bidx, oriented),
                 )
             })
-            .collect();
-
-        // Write children: all but the last one are branches (wrapped in parentheses).
-        let n = children.len();
-        for (i, (child, bidx, bond_order)) in children.into_iter().enumerate() {
-            let is_last = i == n - 1;
-
-            // Determine whether the bond should be written explicitly.
-            let parent_arom = self.mol.atom(atom).aromatic;
-            let child_arom = self.mol.atom(child).aromatic;
-            let implicit = match bond_order {
-                BondOrder::Single => !(parent_arom && child_arom), // single is implicit
-                BondOrder::Aromatic => parent_arom && child_arom,  // aromatic is implicit
-                _ => false,
-            };
-            let written_bond = if implicit {
-                None
-            } else {
-                Some(bond_token_from(self.mol, bidx, bond_order, atom))
-            };
-
-            if !is_last {
-                self.out.push('(');
-                self.write_chain(child, Some(atom), written_bond);
-                self.out.push(')');
-            } else {
-                self.write_chain(child, Some(atom), written_bond);
-            }
-        }
+            .collect()
     }
 
     /// The atom's stereo tag re-expressed for the neighbour order this
