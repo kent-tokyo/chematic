@@ -12,6 +12,10 @@
 //! as ranks, empty ring information, start at the first non-chiral atom).
 //! Directional (`/`, `\`) and dative bonds, chirality classes and ranges
 //! of `k` are refused.
+//!
+//! The bond-query writer follows RDKit 2026.09.2, which keeps a composite
+//! second operand (`C!@;-,=C`) that RDKit 2026.03 dropped (`C-,=C`);
+//! output is otherwise unchanged between the two releases.
 
 use super::RdkitSmilesError;
 use super::canon::StackElem;
@@ -546,8 +550,9 @@ fn bond_smarts_simple(leaf: &Leaf, reverse_dative: bool, dir: BondDir) -> String
     }
 }
 
-/// `_recurseBondSmarts` (including RDKit's handling of a composite second
-/// child, which overwrites the first child's text).
+/// `_recurseBondSmarts`. RDKit 2026.09 writes a composite second child in
+/// its place; RDKit 2026.03 overwrote the first child's text with it,
+/// dropping part of the query (`C!@;-,=C` was written `C-,=C`).
 fn recurse_bond_smarts(
     node: &Node,
     negate: bool,
@@ -562,7 +567,7 @@ fn recurse_bond_smarts(
     };
     let (mut f1, mut f2) = (0, 0);
     let mut cs1: String;
-    let mut cs2 = String::new();
+    let mut cs2: String;
     match &children[0] {
         Node::Leaf(l, neg) => {
             cs1 = bond_smarts_simple(l, rev, dir);
@@ -579,7 +584,7 @@ fn recurse_bond_smarts(
                 cs2.insert(0, '!');
             }
         }
-        c => cs1 = recurse_bond_smarts(c, negate ^ c.negation(), &mut f2, rev, dir)?,
+        c => cs2 = recurse_bond_smarts(c, negate ^ c.negation(), &mut f2, rev, dir)?,
     }
     if negate {
         how = if how == How::Or { How::And } else { How::Or };
