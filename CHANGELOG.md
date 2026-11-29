@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.8] - 2026-11-29
+
 ### Added
 
 - `chematic_core::annotated::AnnotatedMolecule`: a metadata-preserving edit
@@ -63,6 +65,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `class="bond-highlight"`), instead of being replaced by a fixed orange
   single line. With the default yellow highlight color the underlay stays
   `#FF8C00` (#1362).
+- Release channel records for v1.2.1 and v1.2.3 to v1.2.7 now hold the
+  verified published state (crates.io checksums and source commit, npm
+  integrity, PyPI digests, docs.rs, GitHub Release, site deployment) instead of
+  their pre-publication placeholders; `scripts/release/verify_published_channels.py`
+  produces the registry part of the record.
 
 ## [1.2.7] - 2026-11-29
 
