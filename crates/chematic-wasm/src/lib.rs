@@ -49,6 +49,7 @@ pub use dlpoly::*;
 pub use tinker::*;
 mod molden;
 pub use molden::*;
+mod annotated;
 mod hin;
 mod mol_3d;
 mod mol_depict;

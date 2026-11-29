@@ -75,6 +75,41 @@ assert_eq!(moved.atom_property(o, "label"), Some("carbonyl O"));
 assert_eq!(moved.atom_source(o).unwrap().index, 2);
 ```
 
+## Python and JavaScript
+
+Python `chematic.AnnotatedMol` and WASM/npm `AnnotatedMolHandle` wrap the same
+type. Edits return a new object and leave the receiver unchanged.
+
+```python
+import chematic
+doc = chematic.AnnotatedMol(chematic.from_smiles("CC(=O)O"))
+doc.set_property("_Name", "acetic acid")
+doc.set_atom_property(2, "label", "carbonyl O")
+doc.add_sgroup("SUP", [1, 2, 3], fields=[("label", "COOH")])
+moved, outcome = doc.renumber_atoms([3, 2, 1, 0])
+assert moved.atom_properties(outcome["atom_map"][2]) == [("label", "carbonyl O")]
+assert moved.mol.GetProp("_Name") == "acetic acid"
+```
+
+```js
+const doc = new AnnotatedMolHandle(parse_smiles("CC(=O)O"), 0);
+doc.set_property("_Name", "acetic acid");
+doc.add_sgroup_json('{"kind":"SUP","atoms":[1,2,3],"fields":[["label","COOH"]]}');
+const moved = doc.renumber_atoms(new Uint32Array([3, 2, 1, 0]));
+JSON.parse(moved.last_edit_json()).atom_map; // [3, 2, 1, 0]
+```
+
+| Rust | Python `AnnotatedMol` | WASM `AnnotatedMolHandle` |
+|---|---|---|
+| `AnnotatedMolecule::new(mol, input)` | `AnnotatedMol(mol, input=0)` (copies `mol`'s properties, sorted by key) | `new AnnotatedMolHandle(mol, input)` |
+| `molecule()` | `.mol` (a `Mol` carrying the molecule properties) | `molecule()` |
+| properties | `properties`, `get_property`, `set_property`, `atom_properties`, `set_atom_property`, `bond_properties`, `set_bond_property` | `properties_json`, `property`, `set_property`, `atom_properties_json`, `set_atom_property`, `bond_properties_json`, `set_bond_property` |
+| conformers | `add_conformer(points, is_3d=True)`, `conformers` | `add_conformer(flat_xyz, is_3d)`, `conformers_json` |
+| S-groups | `add_sgroup(kind, atoms, bonds=(), parent=None, fields=())`, `sgroups` | `add_sgroup_json`, `sgroups_json` |
+| sources | `atom_source`, `bond_source` | `sources_json` |
+| edits | return `(AnnotatedMol, {"atom_map", "bond_map", "dropped_sgroups"})` | return a handle; its `last_edit_json()` has the maps |
+| `replace_atom` | `replace_atom_element(idx, symbol)` | `replace_atom_element(idx, symbol)` |
+
 ## Verification
 
 `crates/chematic-core/tests/annotated_edit_contract.rs` checks, on 400 seeded
@@ -93,6 +128,10 @@ random graphs carrying every kind of annotation:
 - `Molecule::retain_atoms` agrees with `renumber_atoms` and
   `with_atom_removed`.
 
+`crates/chematic-py/tests/test_annotated_edits.py` and the `annotated`
+tests in `chematic-wasm` repeat the identity, round-trip, removal/extraction,
+insertion and refusal checks through each binding.
+
 `crates/chematic-smiles/tests/annotated_edit_invariance.rs` checks that
 permutations and insert/remove round trips leave the canonical SMILES of a
 stereo corpus (tetrahedral, E/Z, allene, square-planar, trigonal-bipyramidal,
@@ -100,9 +139,8 @@ atom-mapped) unchanged.
 
 ## Scope
 
-- Python, WASM and the file readers do not yet expose `AnnotatedMolecule`.
-  The Python `Mol.renumber_atoms` and `rdkit_compat.RenumberAtoms` already keep
-  molecule properties (unlike RDKit) but carry no conformers or S-groups.
+- The file readers do not yet return `AnnotatedMolecule`; build one from a
+  parsed molecule and copy the record's fields in.
 - `insert_molecule` keeps the receiver's molecule properties and SMILES
   ring-closure parse order; the inserted document's are not merged.
 - S-group fields are copied verbatim; field text that itself encodes atom
