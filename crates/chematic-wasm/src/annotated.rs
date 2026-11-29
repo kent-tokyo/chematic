@@ -177,10 +177,11 @@ impl AnnotatedMolHandle {
     }
 
     fn try_add_conformer(&mut self, xyz: Vec<f64>, is_3d: bool) -> Result<usize, String> {
-        if !xyz.len().is_multiple_of(3) {
+        let (triples, rest) = xyz.as_chunks::<3>();
+        if !rest.is_empty() {
             return Err("coordinates must be flat x, y, z triples".into());
         }
-        let points = xyz.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect();
+        let points = triples.to_vec();
         self.doc
             .add_conformer(Conformer { is_3d, points })
             .map_err(edit_err)
