@@ -401,10 +401,6 @@ pub(super) fn untangle_bridged_system(
     // Starts: the polygon drawing, and classical MDS of the graph distances
     // (two leading eigenvectors by power iteration), which does not inherit
     // the polygon drawing's folds.
-    let local_rings: Vec<Vec<usize>> = system
-        .iter()
-        .map(|r| r.iter().map(|&a| pos(a)).collect())
-        .collect();
     let mut starts = vec![old.clone()];
     {
         let mut b = vec![vec![0.0; n]; n];
@@ -491,25 +487,15 @@ pub(super) fn untangle_bridged_system(
     }
     // Turn (no mirror) and shift back onto the polygon drawing.
     let aligned = turn_onto(&x, &old);
-    // Still an atom on a bond, a crossing or a close pair (cubane,
-    // fullerenes, twistane, basketane): a Schlegel drawing, which has none.
+    // Still a defect (cubane, fullerenes, twistane): a Schlegel drawing.
     let mut aligned = aligned;
     if close_pairs(&aligned) > 0.0 {
-        // A system that is not a polyhedron (an atom with two ring bonds)
-        // can fold its Tutte drawing onto a separating pair, with bonds
-        // several bond lengths long (morphine): kept only when its bonds
-        // stay within twice the bond length.
-        let polyhedral = adj.iter().all(|nbs| nbs.len() >= 3);
-        let substituted: Vec<bool> = (0..n)
-            .map(|i| mol.degree(atoms[i]) > adj[i].len())
+        let rings: Vec<Vec<usize>> = system
+            .iter()
+            .map(|r| r.iter().map(|&a| pos(a)).collect())
             .collect();
-        if let Some(t) = schlegel_drawing(&adj, &local_rings, &substituted, &old).filter(|t| {
-            polyhedral
-                || graph_bonds(&adj)
-                    .iter()
-                    .all(|&(a, b)| t[a].dist(&t[b]) <= 2.0 * BOND_LEN)
-        }) {
-            aligned = turn_onto(&t, &old);
+        if let Some(t) = schlegel_fallback(mol, &atoms, &adj, &rings, &old) {
+            aligned = t;
         }
     }
     if close_pairs(&aligned) < before {

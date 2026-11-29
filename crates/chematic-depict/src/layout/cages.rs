@@ -541,3 +541,28 @@ fn bend_straight_atoms(adj: &[Vec<usize>], x: &mut [Point]) {
         }
     }
 }
+
+/// The Schlegel drawing ([`schlegel_drawing`]) of a ring system (`atoms`,
+/// its graph `adj` and `rings` in local indices) turned onto `old`, for a
+/// system that stress majorization leaves with a defect. A system that is
+/// not a polyhedron (an atom with two ring bonds) can fold its Tutte drawing
+/// onto a separating pair, with bonds several bond lengths long (morphine):
+/// its drawing is kept only when every bond stays within twice the bond
+/// length.
+pub(super) fn schlegel_fallback(
+    mol: &Molecule,
+    atoms: &[AtomIdx],
+    adj: &[Vec<usize>],
+    rings: &[Vec<usize>],
+    old: &[Point],
+) -> Option<Vec<Point>> {
+    let polyhedral = adj.iter().all(|nbs| nbs.len() >= 3);
+    let substituted: Vec<bool> = (0..atoms.len())
+        .map(|i| mol.degree(atoms[i]) > adj[i].len())
+        .collect();
+    let t = schlegel_drawing(adj, rings, &substituted, old)?;
+    let even = graph_bonds(adj)
+        .iter()
+        .all(|&(a, b)| t[a].dist(&t[b]) <= 2.0 * BOND_LEN);
+    (polyhedral || even).then(|| turn_onto(&t, old))
+}
