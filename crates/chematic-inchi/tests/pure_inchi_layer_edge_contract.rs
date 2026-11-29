@@ -1,0 +1,51 @@
+//! Edges of the pure-Rust InChI approximation (not standard InChI): hydrogen
+//! only molecules, explicit hydrogen atoms, charge layers, short InChIKey
+//! inputs and reaction InChI blocks.
+use chematic_inchi::{inchi, inchi_key, reaction_inchi};
+
+fn parse(s: &str) -> chematic_core::Molecule {
+    chematic_smiles::parse(s).unwrap()
+}
+
+#[test]
+fn hydrogen_only_and_explicit_hydrogen_molecules_have_no_h_layer() {
+    let h2 = inchi(&parse("[H][H]"));
+    assert!(h2.starts_with("InChI=1S/H2") && !h2.contains("/c"), "{h2}");
+    let explicit = inchi(&chematic_chem::add_hydrogens(&parse("C1CC1O")));
+    assert!(
+        explicit.contains("/c") && !explicit.contains("/h"),
+        "{explicit}"
+    );
+    let cf4 = inchi(&parse("FC(F)(F)F"));
+    assert!(!cf4.contains("/h"), "{cf4}");
+}
+
+#[test]
+fn charged_molecules_get_a_charge_layer() {
+    assert!(inchi(&parse("[NH4+]")).ends_with("/q+1"));
+    assert!(inchi(&parse("[O-]C(=O)C")).ends_with("/q-1"));
+}
+
+#[test]
+fn inchi_keys_accept_short_inputs() {
+    for input in ["abc", "InChI=1S/CH4", "InChI=1S/CH4/h1H4", ""] {
+        let key = inchi_key(input);
+        assert_eq!(key.len(), 27, "{input:?}");
+        assert!(key.ends_with("-N"), "{input:?}");
+    }
+    assert_ne!(inchi_key("InChI=1S/CH4"), inchi_key("InChI=1S/CH4/h1H4"));
+}
+
+#[test]
+fn reaction_inchi_blocks_follow_component_roles() {
+    let rinchi = |s| reaction_inchi(&chematic_rxn::parse_reaction(s).unwrap());
+    let full = rinchi("CC>O>CO");
+    assert!(full.contains("/d+!") && full.contains("/d-!") && full.ends_with("/d="));
+    let no_reactants = rinchi(">O>C");
+    assert!(
+        no_reactants.starts_with("RInChI=1.00.1S/d+!"),
+        "{no_reactants}"
+    );
+    let no_products = rinchi("CC>>");
+    assert!(no_products.ends_with("/d+") && !no_products.contains('!'));
+}
