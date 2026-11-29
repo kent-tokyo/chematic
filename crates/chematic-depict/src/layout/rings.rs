@@ -77,9 +77,7 @@ pub(super) fn place_ring_system(
     if system.is_empty() {
         return;
     }
-
     let first_ring_idx = initialize_ring_system(system, anchor, placed);
-
     // For subsequent rings: find two atoms already placed (the shared edge),
     // then reflect unplaced atoms over that shared edge.
     let mut remaining: Vec<&Vec<AtomIdx>> = system
@@ -88,30 +86,7 @@ pub(super) fn place_ring_system(
         .filter(|&(i, _)| i != first_ring_idx)
         .map(|(_, ring)| ring)
         .collect();
-    // A macrocycle whose every bond also belongs to a smaller ring of the
-    // system is drawn by those rings (kekulene's inner 18-membered ring).
-    // Placed early as a regular polygon, it fixes atoms where its
-    // neighbours' hexagons cannot reach them, so it waits until the other
-    // rings are placed and then usually finds all its atoms placed. Rings of
-    // eight atoms or fewer keep their order: deferring the hexagons of a
-    // fullerene redraws the whole cage.
-    let bonds_of = |ring: &[AtomIdx]| -> Vec<(AtomIdx, AtomIdx)> {
-        (0..ring.len())
-            .map(|k| {
-                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
-                if a <= b { (a, b) } else { (b, a) }
-            })
-            .collect()
-    };
-    let enveloped = |ring: &[AtomIdx]| {
-        ring.len() > 8
-            && bonds_of(ring).iter().all(|bond| {
-                system
-                    .iter()
-                    .filter(|other| other.as_slice() != ring)
-                    .any(|other| bonds_of(other).contains(bond))
-            })
-    };
+    let enveloped = |ring: &[AtomIdx]| is_enveloped(system, ring); // see its doc
     let mut normal_left = remaining.iter().filter(|ring| !enveloped(ring)).count();
     let mut allow_enveloped = normal_left == 0;
     let mut iterations = 0;
@@ -214,6 +189,31 @@ pub(super) fn place_ring_system(
     untangle_bridged_system(mol, system, anchor.map(|(a, ..)| a), placed);
 }
 
+/// A macrocycle whose every bond also belongs to a smaller ring of the
+/// system is drawn by those rings (kekulene's inner 18-membered ring).
+/// Placed early as a regular polygon, it fixes atoms where its neighbours'
+/// hexagons cannot reach them, so [`place_ring_system`] makes it wait until
+/// the other rings are placed, and it then usually finds all its atoms
+/// placed. Rings of eight atoms or fewer keep their order: deferring the
+/// hexagons of a fullerene redraws the whole cage.
+fn is_enveloped(system: &[Vec<AtomIdx>], ring: &[AtomIdx]) -> bool {
+    let bonds_of = |ring: &[AtomIdx]| -> Vec<(AtomIdx, AtomIdx)> {
+        (0..ring.len())
+            .map(|k| {
+                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+                if a <= b { (a, b) } else { (b, a) }
+            })
+            .collect()
+    };
+    ring.len() > 8
+        && bonds_of(ring).iter().all(|bond| {
+            system
+                .iter()
+                .filter(|other| other.as_slice() != ring)
+                .any(|other| bonds_of(other).contains(bond))
+        })
+}
+
 fn initialize_ring_system(
     system: &[Vec<AtomIdx>],
     anchor: Option<(AtomIdx, Point, f64)>,
@@ -296,15 +296,9 @@ pub(super) fn untangle_bridged_system(
             return;
         }
     }
-    // No overlapping pair (the usual case): nothing to redraw, and the
-    // distance matrix below is not needed.
-    let any_close = (0..n).any(|i| {
-        let p = placed[atoms[i].0 as usize].unwrap();
-        (i + 1..n).any(|j| {
-            !adj[i].contains(&j) && p.dist(&placed[atoms[j].0 as usize].unwrap()) < 0.5 * BOND_LEN
-        })
-    });
-    if !any_close {
+    // A clean drawing (the usual case): nothing to redraw, and the distance
+    // matrix below is not needed.
+    if defects(&adj, &old_drawing(&atoms, placed)) == 0.0 {
         return;
     }
     // Graph distances.
@@ -321,26 +315,10 @@ pub(super) fn untangle_bridged_system(
             }
         }
     }
-    // How far non-bonded pairs fall inside half a bond, summed.
-    let close_pairs = |x: &[Point]| {
-        let mut overlap = 0.0;
-        for i in 0..n {
-            for j in i + 1..n {
-                if dist[i][j] > 1 {
-                    overlap += (0.5 * BOND_LEN - x[i].dist(&x[j])).max(0.0);
-                }
-            }
-        }
-        overlap
-    };
-    let old: Vec<Point> = atoms
-        .iter()
-        .map(|a| placed[a.0 as usize].unwrap())
-        .collect();
+    // Atoms closer than half a bond, atoms on bonds and crossing bonds.
+    let close_pairs = |x: &[Point]| defects(&adj, x);
+    let old = old_drawing(&atoms, placed);
     let before = close_pairs(&old);
-    if before == 0.0 {
-        return;
-    }
     let target = |i: usize, j: usize| dist[i][j] as f64 * BOND_LEN;
     // Pair targets (graph distance in bonds) and d^-2 weights, flattened;
     // a weight of 0 marks a pair with no path.
@@ -423,6 +401,10 @@ pub(super) fn untangle_bridged_system(
     // Starts: the polygon drawing, and classical MDS of the graph distances
     // (two leading eigenvectors by power iteration), which does not inherit
     // the polygon drawing's folds.
+    let local_rings: Vec<Vec<usize>> = system
+        .iter()
+        .map(|r| r.iter().map(|&a| pos(a)).collect())
+        .collect();
     let mut starts = vec![old.clone()];
     {
         let mut b = vec![vec![0.0; n]; n];
@@ -509,11 +491,40 @@ pub(super) fn untangle_bridged_system(
     }
     // Turn (no mirror) and shift back onto the polygon drawing.
     let aligned = turn_onto(&x, &old);
+    // Still an atom on a bond, a crossing or a close pair (cubane,
+    // fullerenes, twistane, basketane): a Schlegel drawing, which has none.
+    let mut aligned = aligned;
+    if close_pairs(&aligned) > 0.0 {
+        // A system that is not a polyhedron (an atom with two ring bonds)
+        // can fold its Tutte drawing onto a separating pair, with bonds
+        // several bond lengths long (morphine): kept only when its bonds
+        // stay within twice the bond length.
+        let polyhedral = adj.iter().all(|nbs| nbs.len() >= 3);
+        let substituted: Vec<bool> = (0..n)
+            .map(|i| mol.degree(atoms[i]) > adj[i].len())
+            .collect();
+        if let Some(t) = schlegel_drawing(&adj, &local_rings, &substituted, &old).filter(|t| {
+            polyhedral
+                || graph_bonds(&adj)
+                    .iter()
+                    .all(|&(a, b)| t[a].dist(&t[b]) <= 2.0 * BOND_LEN)
+        }) {
+            aligned = turn_onto(&t, &old);
+        }
+    }
     if close_pairs(&aligned) < before {
         for (k, a) in atoms.iter().enumerate() {
             placed[a.0 as usize] = Some(aligned[k]);
         }
     }
+}
+
+/// The placed positions of `atoms` (all placed).
+fn old_drawing(atoms: &[AtomIdx], placed: &[Option<Point>]) -> Vec<Point> {
+    atoms
+        .iter()
+        .map(|a| placed[a.0 as usize].unwrap())
+        .collect()
 }
 
 /// The drawing of a porphyrin core: a ring system of four five-membered
@@ -849,30 +860,7 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
     let h = (radius * radius - d * d / 4.0).max(0.0).sqrt();
     let (ux, uy) = ((pb.x - pa.x) / d, (pb.y - pa.y) / d);
     let (px, py) = (-uy, ux);
-    // The directions in which to walk from a to b round `center` so that the
-    // run has `run + 1` equal steps: the long or the short way. When a and b
-    // are a diameter apart both ways have that many steps, and only the
-    // clashes tell them apart (pyrene's last ring: its four placed atoms
-    // fill one side, and the free side is the other way round).
-    let walks = |center: Point| -> Vec<f64> {
-        let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
-        let angle_b = (pb.y - center.y).atan2(pb.x - center.x);
-        let step = 2.0 * std::f64::consts::PI / n as f64;
-        let mut ccw = angle_b - angle_a;
-        while ccw < 0.0 {
-            ccw += 2.0 * std::f64::consts::PI;
-        }
-        let want = step * (run + 1) as f64;
-        let forward = (ccw - want).abs();
-        let backward = (2.0 * std::f64::consts::PI - ccw - want).abs();
-        if (forward - backward).abs() < 1e-6 {
-            vec![1.0, -1.0]
-        } else if forward < backward {
-            vec![1.0]
-        } else {
-            vec![-1.0]
-        }
-    };
+    let walks = |center: Point| walk_directions(pa, pb, center, n, run);
     let positions = |center: Point, sign: f64| -> Vec<Point> {
         let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
         let step = 2.0 * std::f64::consts::PI / n as f64;
@@ -944,6 +932,32 @@ pub(super) fn place_bridged_ring(ring: &[AtomIdx], placed: &mut [Option<Point>])
         placed[ring[(start + k) % n].0 as usize] = Some(*p);
     }
     true
+}
+
+/// The directions (+1 counter-clockwise, -1 clockwise) in which to walk from
+/// `pa` to `pb` round `center` so that a run of `run` new atoms makes
+/// `run + 1` equal steps of an `n`-gon: the long or the short way. When the
+/// two are a diameter apart both ways have that many steps, and only the
+/// clashes tell them apart (pyrene's last ring: its four placed atoms fill
+/// one side, and the free side is the other way round).
+fn walk_directions(pa: Point, pb: Point, center: Point, n: usize, run: usize) -> Vec<f64> {
+    let angle_a = (pa.y - center.y).atan2(pa.x - center.x);
+    let angle_b = (pb.y - center.y).atan2(pb.x - center.x);
+    let step = 2.0 * std::f64::consts::PI / n as f64;
+    let mut ccw = angle_b - angle_a;
+    while ccw < 0.0 {
+        ccw += 2.0 * std::f64::consts::PI;
+    }
+    let want = step * (run + 1) as f64;
+    let forward = (ccw - want).abs();
+    let backward = (2.0 * std::f64::consts::PI - ccw - want).abs();
+    if (forward - backward).abs() < 1e-6 {
+        vec![1.0, -1.0]
+    } else if forward < backward {
+        vec![1.0]
+    } else {
+        vec![-1.0]
+    }
 }
 
 /// Find the shared edge in a ring: two consecutive atoms in ring order that are both placed.
