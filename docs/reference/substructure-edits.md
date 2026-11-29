@@ -12,6 +12,9 @@ chematic provides RDKit-style molecule-as-query matching and the three common
 | Replace matches | `Chem.ReplaceSubstructs(m, q, r, replaceAll, replacementConnectionPoint)` | `chematic.replace_substructs(m, q, r, replace_all, replacement_connection_point)` | `chematic_chem::substruct_edit::replace_substructs` |
 | Keep a core, label side chains | `Chem.ReplaceSidechains(m, core)` | `chematic.replace_sidechains(m, core)` | `chematic_chem::substruct_edit::replace_sidechains` |
 
+| Screened search over a collection | `rdSubstructLibrary.SubstructLibrary` | `chematic.SubstructLibrary` | `chematic_chem::substruct_library::SubstructLibrary` |
+| Tautomer-insensitive query | `rdTautomerQuery.TautomerQuery` | `chematic.TautomerQuery` | `chematic_chem::substruct_library::TautomerQuery` |
+
 The edit functions take SMARTS text or a `Mol` as the query. In
 `rdkit_compat`, `Mol.HasSubstructMatch`, `GetSubstructMatch` and
 `GetSubstructMatches` with a `Mol` query, and `DeleteSubstructs`,
@@ -76,3 +79,27 @@ build of this change, RDKit 2026.09.2, 29 queries, seed 7, 1,500 rows each):
 | `scripts/fixtures/nci_first_5k_smiles_only.smi` | 43,413 / 0 | 8,982 / 0 | 8,982 / 1 | 8,982 / 0 |
 
 Both replacement mismatches have the same products in a different order.
+
+## Substructure library and tautomer queries
+
+`SubstructLibrary` keeps each molecule's RDKit Pattern fingerprint. A
+molecule query is matched only against molecules whose fingerprint contains
+every query bit; a substructure embedding maps each pattern embedding of the
+query onto a distinct target embedding with the same elements and bond types,
+so the screen skips only molecules that cannot match. SMARTS queries are
+matched without the screen. `get_matches(query, max_results)` returns
+ascending indices; `count_matches` and `has_match` are also provided.
+
+`TautomerQuery` matches a target when any tautomer of the query matches it
+with molecule-query semantics, reporting unique matches in query-atom order.
+Tautomers come from chematic's native enumerator, whose rules differ from
+RDKit's: it has no oxime/nitroso rule, so an oxime query does not reach
+nitroso-like targets that RDKit's query matches.
+
+`scripts/validation/rdkit_substruct_library_differential.py` (2026-11-29,
+same host and RDKit, seed 7, 3,000 rows each):
+
+| Corpus | Library: 30 queries | TautomerQuery: 15 queries |
+|---|---|---|
+| ChEMBL accuracy corpus | 3,000 molecules, 0 mismatched queries (also equal to an unscreened scan) | 45,000 comparisons, 1 mismatched |
+| NCI first 5k | 2,996 molecules, 0 mismatched | 44,940 comparisons, 33 mismatched, all from the oxime query `CC=NO` |

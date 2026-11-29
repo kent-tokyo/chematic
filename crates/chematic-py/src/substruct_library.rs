@@ -1,0 +1,138 @@
+//! Screened substructure search over a molecule collection and
+//! tautomer-insensitive molecule queries.
+use chematic_chem::substruct_library::{SubstructLibrary, TautomerQuery};
+use pyo3::exceptions::PyIndexError;
+use pyo3::prelude::*;
+
+use crate::Mol;
+use crate::substruct_edit::Query;
+
+/// ``rdSubstructLibrary.SubstructLibrary`` with pattern-fingerprint screening.
+///
+/// Molecule queries are screened with the RDKit Pattern fingerprint and then
+/// matched with molecule-query semantics; SMARTS queries are matched without
+/// the fingerprint screen. Results are ascending molecule indices.
+#[pyclass(name = "SubstructLibrary", module = "chematic")]
+struct PySubstructLibrary {
+    inner: SubstructLibrary,
+}
+
+#[pymethods]
+impl PySubstructLibrary {
+    #[new]
+    #[pyo3(signature = (molecules=None))]
+    fn new(molecules: Option<Vec<PyRef<'_, Mol>>>) -> Self {
+        let inner = molecules
+            .unwrap_or_default()
+            .iter()
+            .map(|m| (*m.inner).clone())
+            .collect();
+        Self { inner }
+    }
+
+    /// Build a library from SMILES strings; raises ``ValueError`` on the first invalid one.
+    #[staticmethod]
+    fn from_smiles(smiles: Vec<String>) -> PyResult<Self> {
+        let mut inner = SubstructLibrary::new();
+        for s in &smiles {
+            let mol = chematic_smiles::parse(s)
+                .map_err(|e| crate::errors::malformed("smiles", e.to_string()))?;
+            inner.add(mol);
+        }
+        Ok(Self { inner })
+    }
+
+    /// Add a molecule; returns its index.
+    fn add_mol(&mut self, mol: &Mol) -> usize {
+        self.inner.add((*mol.inner).clone())
+    }
+
+    /// Molecule ``index`` as a new :class:`Mol`.
+    fn get_mol(&self, index: usize) -> PyResult<Mol> {
+        self.inner
+            .molecule(index)
+            .map(|m| Mol::bare(m.clone()))
+            .ok_or_else(|| PyIndexError::new_err("molecule index out of range"))
+    }
+
+    fn __len__(&self) -> usize {
+        self.inner.len()
+    }
+
+    /// Indices of molecules containing ``query`` (SMARTS text or :class:`Mol`).
+    #[pyo3(signature = (query, max_results=None))]
+    fn get_matches(
+        &self,
+        py: Python<'_>,
+        query: &Bound<'_, PyAny>,
+        max_results: Option<usize>,
+    ) -> PyResult<Vec<usize>> {
+        let query = Query::extract(query)?;
+        let lib = &self.inner;
+        Ok(py.detach(|| lib.get_matches(query.view(), max_results)))
+    }
+
+    /// Number of molecules containing ``query``.
+    fn count_matches(&self, py: Python<'_>, query: &Bound<'_, PyAny>) -> PyResult<usize> {
+        let query = Query::extract(query)?;
+        let lib = &self.inner;
+        Ok(py.detach(|| lib.count_matches(query.view())))
+    }
+
+    /// Whether any molecule contains ``query``.
+    fn has_match(&self, query: &Bound<'_, PyAny>) -> PyResult<bool> {
+        let query = Query::extract(query)?;
+        Ok(self.inner.has_match(query.view()))
+    }
+
+    fn __repr__(&self) -> String {
+        format!("SubstructLibrary({} molecules)", self.inner.len())
+    }
+}
+
+/// ``rdTautomerQuery.TautomerQuery``: matches a target when any tautomer of
+/// the query matches it (molecule-query semantics). Tautomers come from
+/// chematic's native enumerator and keep the query's atom order.
+#[pyclass(name = "TautomerQuery", module = "chematic")]
+struct PyTautomerQuery {
+    inner: TautomerQuery,
+}
+
+#[pymethods]
+impl PyTautomerQuery {
+    #[new]
+    fn new(query: &Mol) -> Self {
+        Self {
+            inner: TautomerQuery::new(&query.inner),
+        }
+    }
+
+    /// The query tautomers (the input first).
+    fn tautomers(&self) -> Vec<Mol> {
+        self.inner
+            .tautomers()
+            .iter()
+            .map(|m| Mol::bare(m.clone()))
+            .collect()
+    }
+
+    /// Unique matches of any tautomer in ``target``, in query-atom order.
+    #[pyo3(signature = (target, max_matches=1000))]
+    fn substruct_matches(&self, target: &Mol, max_matches: usize) -> Vec<Vec<usize>> {
+        self.inner.substruct_matches(&target.inner, max_matches)
+    }
+
+    /// Whether any tautomer of the query occurs in ``target``.
+    fn is_substruct_of(&self, target: &Mol) -> bool {
+        self.inner.is_substruct_of(&target.inner)
+    }
+
+    fn __repr__(&self) -> String {
+        format!("TautomerQuery({} tautomers)", self.inner.tautomers().len())
+    }
+}
+
+pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PySubstructLibrary>()?;
+    m.add_class::<PyTautomerQuery>()
+}

@@ -1,0 +1,94 @@
+//! Expected values are RDKit 2026.09.2 `SubstructLibrary` /
+//! `TautomerQuery` results for the same inputs.
+use super::*;
+use chematic_smiles::parse;
+
+fn lib(smiles: &[&str]) -> SubstructLibrary {
+    smiles.iter().map(|s| parse(s).unwrap()).collect()
+}
+
+#[test]
+fn library_matches_molecule_and_smarts_queries() {
+    let l = lib(&["c1ccccc1O", "CCO", "c1ccncc1", "CC(=O)O", "OCCc1ccccc1"]);
+    assert_eq!(l.len(), 5);
+    assert!(!l.is_empty());
+    let benzene = parse("c1ccccc1").unwrap();
+    assert_eq!(
+        l.get_matches(SubstructQuery::Molecule(&benzene), None),
+        vec![0, 4]
+    );
+    assert_eq!(
+        l.get_matches(SubstructQuery::Molecule(&benzene), Some(1)),
+        vec![0]
+    );
+    assert_eq!(l.count_matches(SubstructQuery::Molecule(&benzene)), 2);
+    let oh = chematic_smarts::parse_smarts("[OX2H]").unwrap();
+    assert_eq!(
+        l.get_matches(SubstructQuery::Smarts(&oh), None),
+        vec![0, 1, 3, 4]
+    );
+    let n = parse("N").unwrap();
+    assert!(!l.has_match(SubstructQuery::Molecule(&parse("Cl").unwrap())));
+    assert!(l.has_match(SubstructQuery::Molecule(&n)));
+    assert!(
+        l.get_matches(SubstructQuery::Molecule(&n), Some(0))
+            .is_empty()
+    );
+    assert!(l.screen(&benzene).contains(&0));
+    assert!(l.molecule(1).is_some());
+    assert!(l.molecule(9).is_none());
+}
+
+#[test]
+fn library_screen_never_drops_a_match() {
+    let targets = [
+        "c1ccc2ccccc2c1",
+        "C1=CC=CC=C1C(=O)N",
+        "O=C1CCCN1",
+        "CC[N+](=O)[O-]",
+        "c1ccc(cc1)-c1ccncc1",
+        "C1CC1C#N",
+        "[13CH3]CO",
+        "OC(=O)c1ccccc1Cl",
+    ];
+    let queries = [
+        "c1ccccc1",
+        "C(=O)N",
+        "C1CCCN1",
+        "[N+](=O)[O-]",
+        "c1ccncc1",
+        "C#N",
+        "[13CH3]C",
+        "Cl",
+        "CC",
+        "C=O",
+        "c1ccc2ccccc2c1",
+    ];
+    let l = lib(&targets);
+    for q in queries {
+        let q = parse(q).unwrap();
+        let expected: Vec<usize> = (0..targets.len())
+            .filter(|&i| chematic_smarts::has_substruct_mol(l.molecule(i).unwrap(), &q))
+            .collect();
+        assert_eq!(l.get_matches(SubstructQuery::Molecule(&q), None), expected);
+    }
+}
+
+#[test]
+fn tautomer_query_matches_any_query_tautomer() {
+    let tq = TautomerQuery::new(&parse("Oc1ccccn1").unwrap());
+    assert!(tq.tautomers().len() >= 2);
+    let pyridone = parse("O=c1cccc[nH]1").unwrap();
+    assert_eq!(
+        tq.substruct_matches(&pyridone, 1000),
+        vec![vec![0, 1, 2, 3, 4, 5, 6]]
+    );
+    assert!(tq.is_substruct_of(&parse("Oc1ccccn1").unwrap()));
+    assert!(!tq.is_substruct_of(&parse("c1ccccc1").unwrap()));
+    // A plain molecule query does not see the other tautomer.
+    assert!(!chematic_smarts::has_substruct_mol(
+        &pyridone,
+        &parse("Oc1ccccn1").unwrap()
+    ));
+    assert!(tq.substruct_matches(&pyridone, 0).is_empty());
+}

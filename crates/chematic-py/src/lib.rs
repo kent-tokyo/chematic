@@ -56,6 +56,7 @@ mod rwmol;
 mod similarity;
 mod sparse_similarity;
 mod substruct_edit;
+mod substruct_library;
 mod tautomer_pick;
 mod volumetric;
 

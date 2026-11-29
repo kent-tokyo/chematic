@@ -78,6 +78,8 @@ hits = index.search("CCO", threshold=0.3, k=10)
 | `Chem.DeleteSubstructs(m, q)` | `chematic.delete_substructs(m, q)` |
 | `Chem.ReplaceSubstructs(m, q, r)` | `chematic.replace_substructs(m, q, r)` |
 | `Chem.ReplaceSidechains(m, core)` | `chematic.replace_sidechains(m, core)` |
+| `rdSubstructLibrary.SubstructLibrary()` | `chematic.SubstructLibrary(mols)` |
+| `rdTautomerQuery.TautomerQuery(q)` | `chematic.TautomerQuery(q)` |
 | `rdFMCS.FindMCS(mols)` | `chematic.find_mcs(mols)` |
 | `RGroupDecompose(...)` | `chematic.rgroup_decompose_labeled(...)` |
 | R-group table | `chematic.rgroup_decompose_columns(...)` |
