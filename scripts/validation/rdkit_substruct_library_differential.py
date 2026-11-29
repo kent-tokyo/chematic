@@ -33,6 +33,11 @@ TAUTOMER_QUERIES = [
     "NC(=O)c1ccccc1", "O=c1cc[nH]cc1", "C(=O)N", "OC=C", "c1nc[nH]n1",
     "Oc1ccccc1", "CC=NO", "O=C1NC(=O)CC1", "Nc1ncccn1", "O=c1[nH]cnc2[nH]cnc12",
 ]
+# Oxime and imine queries for the imine/enamine H shift (reported separately).
+IMINE_QUERIES = [
+    "CC(C)=NO", "C1CCC(=NO)CC1", "ON=Cc1ccccc1", "CC(=O)C=NO", "CC(=NO)N",
+    "CC=NC", "CC=N", "C=CN", "CC=NN", "O=[N+]([O-])C=C",
+]
 
 
 def main() -> int:
@@ -66,16 +71,22 @@ def main() -> int:
         got = lib.get_matches(query)
         brute = [i for i, (_, mol) in enumerate(pairs) if chematic.has_mol_substruct(mol, query)]
         lib_bad += expected != got or got != brute
-    taut_total = taut_bad = 0
-    for text in TAUTOMER_QUERIES:
-        ref_q = rdTautomerQuery.TautomerQuery(Chem.MolFromSmiles(text))
-        query = chematic.TautomerQuery(chematic.from_smiles(text))
-        for ref, mol in pairs:
-            taut_total += 1
-            expected = {frozenset(m) for m in ref_q.GetSubstructMatches(ref)}
-            taut_bad += expected != {frozenset(m) for m in query.substruct_matches(mol)}
+    def tautomer_lane(queries):
+        total = bad = 0
+        for text in queries:
+            ref_q = rdTautomerQuery.TautomerQuery(Chem.MolFromSmiles(text))
+            query = chematic.TautomerQuery(chematic.from_smiles(text))
+            for ref, mol in pairs:
+                total += 1
+                expected = {frozenset(m) for m in ref_q.GetSubstructMatches(ref)}
+                bad += expected != {frozenset(m) for m in query.substruct_matches(mol)}
+        return total, bad
+
+    taut_total, taut_bad = tautomer_lane(TAUTOMER_QUERIES)
+    imine_total, imine_bad = tautomer_lane(IMINE_QUERIES)
     print(f"library: {len(LIBRARY_QUERIES)} queries x {len(pairs)} molecules, {lib_bad} mismatched queries")
     print(f"tautomer query: {taut_total} comparisons, {taut_bad} mismatched")
+    print(f"imine tautomer query: {imine_total} comparisons, {imine_bad} mismatched")
     return 0
 
 

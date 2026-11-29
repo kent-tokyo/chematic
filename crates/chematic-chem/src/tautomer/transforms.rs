@@ -407,6 +407,7 @@ fn find_13_shift_matches(
                         .bridge_acceptor_order
                         .matches(mol.bond(acceptor_bond).order)
                     || mol.atom(acceptor).element.atomic_number() != rule.acceptor_elem
+                    || is_non_rdkit_imine_to_enamine(mol, rule, bridge, acceptor)
                 {
                     continue;
                 }
@@ -415,6 +416,30 @@ fn find_13_shift_matches(
         }
     }
     matches
+}
+
+/// Whether a 1,3 C-H to N shift across a carbon (`C-C=N` to `C=C-N(H)`) is
+/// outside RDKit's "aliphatic imine f" transform, which only moves H onto an
+/// imine N that already carries an H or an aryl group. Without this guard
+/// an oxime (`C-C=N-O`) reached its N-hydroxy enamine, so
+/// `TautomerQuery("CC=NO")` matched the `C=C-N-O` part of nitroalkenes, and
+/// N-alkyl imines and hydrazones reached enamines RDKit never makes. The
+/// oxime still reaches its nitroso tautomer through the `oxime-nitroso` rule.
+fn is_non_rdkit_imine_to_enamine(
+    mol: &Molecule,
+    rule: &TautomerRule,
+    bridge: AtomIdx,
+    acceptor: AtomIdx,
+) -> bool {
+    rule.donor_elem == 6
+        && rule.acceptor_elem == 7
+        && rule.path_len == 3
+        && mol.atom(bridge).element.atomic_number() == 6
+        && !mol.atom(bridge).aromatic
+        && implicit_hcount(mol, acceptor) == 0
+        && !mol
+            .neighbors(acceptor)
+            .any(|(n, _)| n != bridge && mol.atom(n).aromatic)
 }
 
 fn find_15_shift_matches(
