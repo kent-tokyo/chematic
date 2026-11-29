@@ -18,8 +18,8 @@ use crate::MolHandle;
 /// drops molecule properties and S-groups).
 #[wasm_bindgen]
 pub struct AnnotatedMolHandle {
-    doc: AnnotatedMolecule,
-    outcome: Option<EditOutcome>,
+    pub(crate) doc: AnnotatedMolecule,
+    pub(crate) outcome: Option<EditOutcome>,
 }
 
 fn edit_err(e: EditError) -> String {

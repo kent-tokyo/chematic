@@ -173,6 +173,22 @@ assert!(written.omitted.is_empty());                      // nothing dropped
 | V3000 haptic `ENDPTS` | bond property `ctfile:endpts`, as source atom indices |
 | file position of every atom and bond | `SourceRef (input, index)` |
 
+Python and WASM have the same readers and writers. Writers return the text
+and the omissions as strings such as `"sgroup 2 field FIELDTYPE"`:
+
+```python
+doc = AnnotatedMol.from_molblock(molblock)          # also from_sdf, from_cdxml
+moved, outcome = doc.renumber_atoms(order)
+text, omitted = moved.to_molblock(v3000=True)       # AnnotatedMol.to_sdf(docs), to_cdxml()
+moved.sgroup_index_fields(0)                         # [(key, atoms, bonds, text)]
+```
+
+```js
+const doc = AnnotatedMolHandle.from_molblock(molblock, 0); // from_sdf, from_cdxml
+const { text, omitted } = JSON.parse(doc.to_molblock_json(true));
+JSON.parse(doc.sgroup_index_fields_json(0));             // [{key, atoms, bonds, text}]
+```
+
 ### S-group fields that name atoms
 
 `AnnotatedMolecule::add_sgroup_index_field` attaches a field whose value is a
@@ -213,8 +229,6 @@ CDXML abbreviations, line continuation and refusal of malformed S-groups.
 
 ## Scope
 
-- Python `AnnotatedMol` and WASM `AnnotatedMolHandle` do not yet have file
-  readers; use the Rust functions above.
 - `insert_molecule` keeps the receiver's molecule properties and SMILES
   ring-closure parse order; the inserted document's are not merged.
 - S-group fields other than the index fields above are copied verbatim.
