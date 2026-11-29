@@ -8,13 +8,13 @@ use pyo3::prelude::*;
 use crate::Mol;
 
 /// A query argument: SMARTS text or a concrete molecule.
-enum Query {
+pub(crate) enum Query {
     Smarts(Arc<chematic_smarts::QueryMolecule>),
     Molecule(Arc<chematic_core::Molecule>),
 }
 
 impl Query {
-    fn extract(query: &Bound<'_, PyAny>) -> PyResult<Self> {
+    pub(crate) fn extract(query: &Bound<'_, PyAny>) -> PyResult<Self> {
         if let Ok(mol) = query.extract::<PyRef<'_, Mol>>() {
             return Ok(Self::Molecule(mol.inner.clone()));
         }
@@ -28,7 +28,7 @@ impl Query {
         ))
     }
 
-    fn view(&self) -> SubstructQuery<'_> {
+    pub(crate) fn view(&self) -> SubstructQuery<'_> {
         match self {
             Self::Smarts(q) => SubstructQuery::Smarts(q),
             Self::Molecule(m) => SubstructQuery::Molecule(m),

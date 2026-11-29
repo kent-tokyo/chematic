@@ -37,6 +37,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (`chematic_chem::substruct_edit`) and Python. `rdkit_compat` gains
   `DeleteSubstructs`, `ReplaceSubstructs` and `ReplaceSidechains`. See
   [substructure queries and edits](docs/reference/substructure-edits.md).
+- `SubstructLibrary` (RDKit Pattern-fingerprint screened search over a
+  molecule collection) and `TautomerQuery` (tautomer-insensitive molecule
+  queries) in Rust (`chematic_chem::substruct_library`) and Python.
 
 ### Fixed
 
