@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Security
+
+- SMILES writing no longer overflows the native stack on graphs the parser
+  accepts ([GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v),
+  CWE-674). `write`, `write_with_atom_order`, `random_smiles` and
+  `write_cxsmiles` recursed once per atom along the DFS path, so a long chain
+  (e.g. `"C".repeat(20_000)`, a few kilobytes) aborted the process; the
+  canonical writer, its automorphism backtracker and the individualize-refine
+  search (`canonical_smiles`, `C.C.C...`) had the same per-atom recursion.
+  All of these walks now use explicit stacks: 100,000-atom inputs (the parser
+  maximum) are written on a 256 KiB thread stack. Output is byte-identical to
+  1.2.8 (checked on 7 corpora, ~40k molecules). Reported by electrosenpai.
+- The plain writer's ring-closure label counter is `u32` (was `u16`): more
+  than 65,535 ring closures in one call no longer panic in debug builds or
+  wrap to reused labels in release builds.
+
 ### Added
 
 - `chematic_mol::annotated_io` connects metadata-preserving edits to files:
@@ -24,6 +40,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   instead of being copied as stale index text.
 
 ### Fixed
+
+- Tautomer enumeration moves H from carbon onto an imine nitrogen
+  (`C-C=N` to `C=C-N(H)`) only when that nitrogen already has an H or an aryl
+  group, as RDKit's "aliphatic imine" transform does. Oximes no longer yield
+  an N-hydroxy enamine and N-alkyl imines no longer yield enamines, so
+  `TautomerQuery("CC=NO")` stops matching nitroalkenes: 0 TautomerQuery
+  mismatches against RDKit 2026.09.2 on the ChEMBL and NCI lanes (was 1 and
+  6). `canonical_tautomer` is unchanged.
 
 - MMFF94 typing no longer types a five- or six-connected phosphorus or
   sulfur (PF₅, PCl₅, PF₆⁻, SF₆, SF₅R, OSF₄). It now returns a typed
