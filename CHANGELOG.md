@@ -32,6 +32,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   fields that name atoms or bonds (attachment points `SAP`, `PATOMS`,
   `CSTATE`, `XBCORR`, `XBHEAD`, `CBONDS`) are renumbered by every edit,
   instead of being copied as stale index text.
+- Python `AnnotatedMol.from_molblock` / `to_molblock` / `from_sdf` / `to_sdf` /
+  `from_cdxml` / `to_cdxml` / `sgroup_index_fields` and the matching WASM
+  `AnnotatedMolHandle` methods read and write the same files from Python and
+  JavaScript.
 
 ### Fixed
 

@@ -126,6 +126,22 @@ pub enum Omission {
     Property(String),
 }
 
+impl std::fmt::Display for Omission {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Conformer(i) => write!(f, "conformer {i}"),
+            Self::SGroup(i) => write!(f, "sgroup {i}"),
+            Self::SGroupField { sgroup, key } => write!(f, "sgroup {sgroup} field {key}"),
+            Self::RemovedReference { sgroup, key } => {
+                write!(f, "sgroup {sgroup} removed reference {key}")
+            }
+            Self::AtomProperty(k) => write!(f, "atom property {k}"),
+            Self::BondProperty(k) => write!(f, "bond property {k}"),
+            Self::Property(k) => write!(f, "property {k}"),
+        }
+    }
+}
+
 /// A written file plus what it could not carry.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnnotatedWrite {

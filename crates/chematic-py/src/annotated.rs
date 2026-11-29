@@ -24,7 +24,7 @@ type SgroupTuple = (String, Vec<u32>, Vec<u32>, Option<usize>, Vec<Pair>);
 #[pyclass(name = "AnnotatedMol", skip_from_py_object)]
 #[derive(Clone)]
 pub struct AnnotatedMol {
-    doc: AnnotatedMolecule,
+    pub(crate) doc: AnnotatedMolecule,
 }
 
 fn edit_err(e: EditError) -> PyErr {
