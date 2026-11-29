@@ -1,0 +1,393 @@
+import Graph.Edit
+import Graph.Embed
+/-!
+# Differential checker
+
+`graph-check edit` and `graph-check mcs` read cases exported by the Rust
+harness (`formal/graph/harness`) on stdin.
+
+## `edit`
+
+Each case is a molecule followed by edit steps. Every step carries the Rust
+result, and the checker compares it with the reference `removeAtom` /
+`removeBond` / `renumber` applied to the **previous Rust state**, so each Rust
+edit is judged on its own.
+
+    c <id>
+    mol ... endmol                 initial state
+    op ra|wa <atom>                Molecule::remove_atom / with_atom_removed
+    rm <new index or -1> ...       remap table Rust returned
+    op rb|wb <bond>                Molecule::remove_bond / with_bond_removed
+    op rn <perm...> / <inv...>     Molecule::renumber_atoms(perm)
+    mol ... endmol                 Rust state after the step
+    end
+
+    mol block:  a <payload> | b <u> <v> <payload> | j <atom> <nb> <bond> ...
+                d <bond> <dir> | k <bond> <atom> | u <bond> | f <atom> <x> ...
+                g <kind> <n> <atoms...> <bonds...>
+
+## `mcs`
+
+    c <id>
+    g <name>; ga <labels...>; gb <u> <v> <class> ...   input graphs
+    cert <from> <to> <f...>        a planted embedding of graph `from` into `to`
+    run <name> <first> <second> exh|lim
+    q <n> <allowed...>; qb <u> <v> <classes> ...       Rust MCS query
+    e1 <f...> | e1 none; e2 ...                        Rust matcher embeddings
+    s ok|err; sq..., sqb..., s1..., s2...              SMARTS round trip
+    endrun
+    same <run> <run>               metamorphic pair: equal sizes expected
+    end
+-/
+open Graph
+
+def nums (ws : List String) : List Nat := ws.filterMap String.toNat?
+
+def words (line : String) : List String :=
+  (line.trimAscii.toString.splitOn " ").filter (· ≠ "")
+
+def sortKey {β} (l : List (Nat × β)) : List (Nat × β) := l.mergeSort (fun a b => a.1 ≤ b.1)
+
+def normalize (M : Mol) : Mol :=
+  { M with dirs := sortKey M.dirs, anchors := sortKey M.anchors,
+           unspec := M.unspec.mergeSort, frames := sortKey M.frames }
+
+def emptyMol : Mol := ⟨[], [], [], [], [], [], [], []⟩
+
+def parseMolLine (M : Mol) (ws : List String) : Mol :=
+  match ws with
+  | ["a", p] => { M with atoms := M.atoms ++ [p] }
+  | ["b", u, v, p] => { M with bonds := M.bonds ++ [⟨u.toNat!, v.toNat!, p⟩] }
+  | "j" :: _ :: rest =>
+    let rec pairs : List Nat → List (Nat × Nat)
+      | a :: b :: r => (a, b) :: pairs r
+      | _ => []
+    { M with adj := M.adj ++ [pairs (nums rest)] }
+  | ["d", b, d] => { M with dirs := M.dirs ++ [(b.toNat!, d)] }
+  | ["k", b, a] => { M with anchors := M.anchors ++ [(b.toNat!, a.toNat!)] }
+  | ["u", b] => { M with unspec := M.unspec ++ [b.toNat!] }
+  | "f" :: c :: rest => { M with frames := M.frames ++ [(c.toNat!, nums rest)] }
+  | "g" :: kind :: n :: rest =>
+    let xs := nums rest
+    { M with groups := M.groups ++ [⟨kind, xs.take n.toNat!, xs.drop n.toNat!⟩] }
+  | _ => M
+
+/-! ## edit -/
+
+inductive Op
+  | removeAtom (k : Nat) (remap : List Int)
+  | removeBond (b : Nat)
+  | renumber (perm inv : List Nat)
+
+structure EditState where
+  id : String := ""
+  prev : Option Mol := none
+  op : Option Op := none
+  opName : String := ""
+  cur : Mol := emptyMol
+  inMol : Bool := false
+  counts : Array Nat := #[0, 0, 0]   -- steps passed, MISMATCH, BAD_INPUT
+
+def isPermB (n : Nat) (perm inv : List Nat) : Bool :=
+  perm.length == n && inv.length == n &&
+  (List.range n).all fun i => match inv[i]? with
+    | some j => perm[j]? == some i
+    | none => false
+
+def diffFields (a b : Mol) : List String :=
+  let a := normalize a
+  let b := normalize b
+  [("atoms", a.atoms == b.atoms), ("bonds", a.bonds == b.bonds), ("adjacency", a.adj == b.adj),
+   ("bond_directions", a.dirs == b.dirs), ("direction_anchors", a.anchors == b.anchors),
+   ("unspecified_bond_stereo", a.unspec == b.unspec),
+   ("stereo_neighbor_order", a.frames == b.frames), ("stereo_groups", a.groups == b.groups)]
+  |>.filterMap fun (n, ok) => if ok then none else some n
+
+/-- Judge one step: `none` = pass, `some msg` = verdict. -/
+def judgeStep (prev : Mol) (op : Op) (rust : Mol) : Option String :=
+  let n := prev.atoms.length
+  match op with
+  | .removeAtom k remap =>
+    if k ≥ n then some "BAD_INPUT atom index" else
+    let expectRemap : List Int := (List.range n).map fun i =>
+      match dropRemap k i with | some j => (j : Int) | none => -1
+    if remap != expectRemap then some "MISMATCH remap" else
+    match diffFields (removeAtom k prev) rust with
+    | [] => none
+    | fs => some s!"MISMATCH {fs}"
+  | .removeBond b =>
+    if b ≥ prev.bonds.length then some "BAD_INPUT bond index" else
+    match diffFields (removeBond b prev) rust with
+    | [] => none
+    | fs => some s!"MISMATCH {fs}"
+  | .renumber perm inv =>
+    if !isPermB n perm inv then some "BAD_INPUT permutation" else
+    match diffFields (renumber perm inv prev) rust with
+    | [] => none
+    | fs => some s!"MISMATCH {fs}"
+
+def parseInts (ws : List String) : List Int := ws.filterMap String.toInt?
+
+def editLine (s : EditState) (ws : List String) : IO EditState := do
+  match ws with
+  | ["c", id] => return { s with id := id, prev := none, op := none }
+  | ["mol"] => return { s with inMol := true, cur := emptyMol }
+  | ["endmol"] =>
+    let s := { s with inMol := false }
+    match s.prev, s.op with
+    | some prev, some op =>
+      match judgeStep prev op s.cur with
+      | none => return { s with prev := some s.cur, op := none, counts := s.counts.modify 0 (· + 1) }
+      | some msg =>
+        IO.println s!"{msg} {s.id} step={s.opName}"
+        let k := if msg.startsWith "BAD_INPUT" then 2 else 1
+        return { s with prev := some s.cur, op := none, counts := s.counts.modify k (· + 1) }
+    | _, _ => return { s with prev := some s.cur }
+  | "op" :: "ra" :: k :: _ | "op" :: "wa" :: k :: _ =>
+    return { s with op := some (.removeAtom k.toNat! []), opName := String.intercalate "_" ws }
+  | "rm" :: rest =>
+    match s.op with
+    | some (.removeAtom k _) => return { s with op := some (.removeAtom k (parseInts rest)) }
+    | _ => return s
+  | "op" :: "rb" :: b :: _ | "op" :: "wb" :: b :: _ =>
+    return { s with op := some (.removeBond b.toNat!), opName := String.intercalate "_" ws }
+  | "op" :: "rn" :: rest =>
+    let perm := nums (rest.takeWhile (· ≠ "/"))
+    let inv := nums ((rest.dropWhile (· ≠ "/")).drop 1)
+    return { s with op := some (.renumber perm inv), opName := "renumber" }
+  | _ => if s.inMol then return { s with cur := parseMolLine s.cur ws } else return s
+
+/-! ## mcs -/
+
+structure Run where
+  name : String := ""
+  first : String := ""
+  second : String := ""
+  exhaustive : Bool := false
+  q : Option Query := some ⟨[], []⟩
+  e1 : Option (List Nat) := none
+  e2 : Option (List Nat) := none
+  smarts : Bool := false
+  sq : Option Query := some ⟨[], []⟩
+  s1 : Option (List Nat) := none
+  s2 : Option (List Nat) := none
+
+structure McsCase where
+  id : String := ""
+  graphs : List (String × LGraph) := []
+  certs : List (String × String × List Nat) := []
+  runs : List Run := []
+  same : List (String × String) := []
+  cur : Option Run := none
+
+def parseAllowed (t : String) : Option (List Nat) :=
+  if t == "-" then none else some (nums (t.splitOn ","))
+
+def triples : List String → List (Nat × Nat × String)
+  | u :: v :: c :: r => (u.toNat!, v.toNat!, c) :: triples r
+  | _ => []
+
+def parseQueryAtoms (ws : List String) : Option Query :=
+  (ws.mapM parseAllowed).map fun atoms => ⟨atoms, []⟩
+
+def parseQueryBonds (q : Option Query) (ws : List String) : Option Query := do
+  let q ← q
+  let bonds ← (triples ws).mapM fun (u, v, c) => (parseAllowed c).map (u, v, ·)
+  return { q with bonds }
+
+def parseEmb (ws : List String) : Option (List Nat) :=
+  if ws == ["none"] then none else some (nums ws)
+
+def modifyLast {α} (l : List α) (f : α → α) : List α :=
+  match l.reverse with
+  | x :: r => (f x :: r).reverse
+  | [] => []
+
+def mcsLine (c : McsCase) (ws : List String) : McsCase :=
+  let upd (f : Run → Run) := { c with cur := c.cur.map f }
+  match ws with
+  | ["c", id] => { c with id := id }
+  | ["g", name] => { c with graphs := c.graphs ++ [(name, ⟨[], []⟩)] }
+  | "ga" :: rest =>
+    { c with graphs := modifyLast c.graphs fun (n, g) => (n, { g with atoms := nums rest }) }
+  | "gb" :: rest =>
+    { c with graphs := modifyLast c.graphs fun (n, g) =>
+        (n, { g with bonds := (triples rest).map fun (u, v, k) => (u, v, k.toNat!) }) }
+  | "cert" :: a :: b :: rest => { c with certs := c.certs ++ [(a, b, nums rest)] }
+  | ["run", name, a, b, st] =>
+    { c with cur := some { name := name, first := a, second := b, exhaustive := st == "exh" } }
+  | "q" :: _ :: rest => upd fun r => { r with q := parseQueryAtoms rest }
+  | "qb" :: rest => upd fun r => { r with q := parseQueryBonds r.q rest }
+  | "e1" :: rest => upd fun r => { r with e1 := parseEmb rest }
+  | "e2" :: rest => upd fun r => { r with e2 := parseEmb rest }
+  | ["s", st] => upd fun r => { r with smarts := st == "ok" }
+  | "sq" :: _ :: rest => upd fun r => { r with sq := parseQueryAtoms rest }
+  | "sqb" :: rest => upd fun r => { r with sq := parseQueryBonds r.sq rest }
+  | "s1" :: rest => upd fun r => { r with s1 := parseEmb rest }
+  | "s2" :: rest => upd fun r => { r with s2 := parseEmb rest }
+  | ["endrun"] => match c.cur with
+    | some r => { c with runs := c.runs ++ [r], cur := none }
+    | none => c
+  | ["same", a, b] => { c with same := c.same ++ [(a, b)] }
+  | _ => c
+
+/-- A graph as the query that matches exactly its own labels. -/
+def Query.ofGraph (G : LGraph) : Query :=
+  ⟨G.atoms.map ([·]), G.bonds.map fun (u, v, k) => (u, v, [k])⟩
+
+def qsimpleB (Q : Query) : Bool :=
+  Q.bonds.all (fun q => q.1 != q.2.1) && (Q.bonds.map fun q => key q.1 q.2.1).Nodup
+
+def connectedB (G : LGraph) : Bool := Id.run do
+  let n := G.atoms.length
+  if n == 0 then return true
+  let mut seen := (List.range n).map (· == 0)
+  for _ in [0:n] do
+    for (u, v, _) in G.bonds do
+      if seen[u]?.getD false || seen[v]?.getD false then
+        seen := (seen.set u true).set v true
+  return seen.all id
+
+/-- Verdicts of one MCS case (bugs are upper case). Also returns the number of
+runs whose result was proved isomorphic to a planted graph. -/
+def judgeMcs (c : McsCase) : List String × Nat := Id.run do
+  let graph := fun n => (c.graphs.lookup n)
+  let mut out : List String := []
+  -- Certificates: identity for every graph plus the planted ones.
+  let ids := c.graphs.map fun (n, g) => (n, n, List.range g.atoms.length)
+  let mut lower : List (String × String × Nat × Nat) := []
+  for (a, b, f) in ids ++ c.certs do
+    match graph a, graph b with
+    | some ga, some gb =>
+      if !checkEmbedding (Query.ofGraph ga) gb f || !connectedB ga ||
+          !qsimpleB (Query.ofGraph ga) then
+        out := out ++ [s!"BAD_INPUT certificate {a}->{b}"]
+      else lower := lower ++ [(a, b, ga.atoms.length, ga.bonds.length)]
+    | _, _ => out := out ++ [s!"BAD_INPUT certificate {a}->{b}"]
+  -- A verified, connected MCS result of one run is also a planted common
+  -- subgraph for every other run on the same pair of inputs, in either order.
+  let mut witnessed : List (String × String × Nat × Nat × String) := []
+  for r in c.runs do
+    match graph r.first, graph r.second, r.q, r.e1, r.e2 with
+    | some g1, some g2, some q, some f1, some f2 =>
+      let shape : LGraph := ⟨q.atoms.map fun _ => 0, q.bonds.map fun (u, v, _) => (u, v, 0)⟩
+      if checkEmbedding q g1 f1 && checkEmbedding q g2 f2 && connectedB shape then
+        witnessed := witnessed ++ [(r.first, r.second, q.atoms.length, q.bonds.length, r.name),
+          (r.second, r.first, q.atoms.length, q.bonds.length, r.name)]
+    | _, _, _, _, _ => pure ()
+  let mut isos := 0
+  for r in c.runs do
+    let (some g1, some g2) := (graph r.first, graph r.second)
+      | out := out ++ [s!"BAD_INPUT run {r.name}"]
+    let some q := r.q
+      | out := out ++ [s!"query_unsupported {r.name}"]
+    if !qsimpleB q then out := out ++ [s!"NOT_SIMPLE {r.name}"]
+    for (lbl, e, g) in [("first", r.e1, g1), ("second", r.e2, g2)] do
+      match e with
+      | none => if q.atoms.length > 0 then out := out ++ [s!"NO_EMBEDDING {r.name} {lbl}"]
+      | some f => if !checkEmbedding q g f then out := out ++ [s!"INVALID_EMBEDDING {r.name} {lbl}"]
+    if r.smarts then
+      match r.sq with
+      | none => out := out ++ [s!"smarts_query_unsupported {r.name}"]
+      | some sq =>
+        if sq.atoms.length != q.atoms.length || sq.bonds.length != q.bonds.length then
+          out := out ++ [s!"SMARTS_MISMATCH {r.name}"]
+        for (lbl, e, g) in [("first", r.s1, g1), ("second", r.s2, g2)] do
+          match e with
+          | none => if sq.atoms.length > 0 then out := out ++ [s!"SMARTS_NO_MATCH {r.name} {lbl}"]
+          | some f =>
+            if !checkEmbedding sq g f then out := out ++ [s!"SMARTS_INVALID_EMBEDDING {r.name} {lbl}"]
+    else if q.atoms.length > 0 then out := out ++ [s!"smarts_err {r.name}"]
+    if r.exhaustive then
+      -- Best planted common subgraph of both inputs (lexicographic atoms, bonds).
+      let cands := lower.filter (fun (_, b, _) => b == r.first) |>.filterMap fun (a, _, na, nb) =>
+        if lower.any (fun (a', b', _) => a' == a && b' == r.second) then some (na, nb) else none
+      let fromRuns := witnessed.filterMap fun (a, b, na, nb, w) =>
+        if a == r.first && b == r.second then some (na, nb, w) else none
+      let all : List (Nat × Nat × String) :=
+        cands.map (fun (na, nb) => (na, nb, "planted")) ++ fromRuns
+      let best : Nat × Nat × String := all.foldl
+        (fun (acc : Nat × Nat × String) (cand : Nat × Nat × String) =>
+          if cand.1 > acc.1 || (cand.1 == acc.1 && cand.2.1 > acc.2.1) then cand else acc)
+        (0, 0, "")
+      let (na, nb) := (q.atoms.length, q.bonds.length)
+      if na < best.1 || (na == best.1 && nb < best.2.1) then
+        out := out ++ [s!"UNDERSIZED {r.name} got {na}/{nb}, {best.2.2} has {best.1}/{best.2.1}"]
+      else if (na == g2.atoms.length && nb == g2.bonds.length) &&
+          (match r.e2 with | some f => checkEmbedding q g2 f | none => false) &&
+          qsimpleB q then
+        isos := isos + 1   -- `embedding_iso`: the MCS is the whole second input
+  for (a, b) in c.same do
+    match c.runs.find? (·.name == a), c.runs.find? (·.name == b) with
+    | some ra, some rb =>
+      if ra.exhaustive && rb.exhaustive then
+        let size := fun (r : Run) => r.q.map fun q => (q.atoms.length, q.bonds.length)
+        if size ra != size rb then out := out ++ [s!"NOT_INVARIANT {a} vs {b}"]
+    | _, _ => out := out ++ [s!"BAD_INPUT same {a} {b}"]
+  return (out, isos)
+
+def isBug (v : String) : Bool := match v.toList.head? with
+  | some ch => ch.isUpper
+  | none => false
+
+/-! ## driver -/
+
+partial def readLines (h : IO.FS.Stream) (acc : Array String) : IO (Array String) := do
+  let line ← h.getLine
+  if line.isEmpty then return acc
+  readLines h (acc.push line)
+
+def runEdit (lines : Array String) : IO UInt32 := do
+  let mut s : EditState := {}
+  let mut cases := 0
+  for line in lines do
+    let ws := words line
+    if ws == ["end"] then cases := cases + 1
+    s ← editLine s ws
+  IO.println s!"cases: {cases}"
+  IO.println s!"steps_pass: {s.counts[0]!}"
+  IO.println s!"MISMATCH: {s.counts[1]!}"
+  IO.println s!"BAD_INPUT: {s.counts[2]!}"
+  return if s.counts[1]! + s.counts[2]! > 0 then 1 else 0
+
+def runMcs (lines : Array String) : IO UInt32 := do
+  let mut c : McsCase := {}
+  let mut cases := 0
+  let mut runs := 0
+  let mut exh := 0
+  let mut isos := 0
+  let mut bugs := 0
+  let mut notes : List (String × Nat) := []
+  for line in lines do
+    let ws := words line
+    if ws == ["end"] then
+      let (vs, k) := judgeMcs c
+      cases := cases + 1
+      runs := runs + c.runs.length
+      exh := exh + (c.runs.filter (·.exhaustive)).length
+      isos := isos + k
+      for v in vs do
+        if isBug v then
+          bugs := bugs + 1
+          IO.println s!"{v} case={c.id}"
+        else
+          let key := (v.splitOn " ").head!
+          notes := match notes.lookup key with
+            | some n => (key, n + 1) :: notes.filter (·.1 != key)
+            | none => (key, 1) :: notes
+      c := {}
+    else
+      c := mcsLine c ws
+  IO.println s!"cases: {cases}"
+  IO.println s!"runs: {runs} (exhaustive {exh})"
+  IO.println s!"iso_to_planted: {isos}"
+  for (k, n) in notes do IO.println s!"{k}: {n}"
+  IO.println s!"BUGS: {bugs}"
+  return if bugs > 0 then 1 else 0
+
+def main (args : List String) : IO UInt32 := do
+  let lines ← readLines (← IO.getStdin) #[]
+  match args with
+  | ["edit"] => runEdit lines
+  | ["mcs"] => runMcs lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs < cases"; return 2

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Differential test: Rust graph edits and MCS vs. the Lean 4 specification.
+# Needs `lake` (Lean 4, version in lean/lean-toolchain) and cargo on PATH.
+# Exit status is non-zero if Lean flags any Rust result as a bug.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
+edit_cases="${GRAPH_EDIT_CASES:-100000}"
+mcs_cases="${GRAPH_MCS_CASES:-5000}"
+mcs_max_atoms="${GRAPH_MCS_MAX_ATOMS:-30}"
+
+(cd "$here/lean" && lake build)
+(cd "$here/harness" && cargo build --release --quiet)
+harness="$CARGO_TARGET_DIR/release/graph-diff-harness"
+check="$here/lean/.lake/build/bin/graph-check"
+
+status=0
+for seed in 1 2 3; do
+  echo "== edit: random seed $seed ($edit_cases cases)"
+  "$harness" edit-random "$seed" "$edit_cases" | "$check" edit || status=1
+done
+echo "== edit: SMILES corpora"
+"$harness" edit-smiles \
+  "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  "$root/validation/rdkit_accuracy_split_v2/development.smi" \
+  "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" | "$check" edit || status=1
+for seed in 1 2; do
+  echo "== mcs: random seed $seed ($mcs_cases cases)"
+  "$harness" mcs-random "$seed" "$mcs_cases" | "$check" mcs || status=1
+done
+echo "== mcs: molecule vs itself and a planted subgraph (<= $mcs_max_atoms atoms)"
+"$harness" mcs-smiles "$mcs_max_atoms" "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  | "$check" mcs || status=1
+echo "== mcs: consecutive molecule pairs (<= 24 atoms)"
+"$harness" mcs-pairs 24 "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  | "$check" mcs || status=1
+exit "$status"

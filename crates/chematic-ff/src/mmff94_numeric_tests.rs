@@ -38,6 +38,39 @@ mod tests {
     }
 
     #[test]
+    fn five_and_six_connected_p_and_s_are_untyped_like_rdkit() {
+        // RDKit 2026.09.2 `MMFFGetMoleculeProperties` returns None for these
+        // (issue #1375): MMFF94 has no five- or six-connected P or S type.
+        for smiles in [
+            "FS(F)(F)(F)(F)F",
+            "FS(F)(F)(F)C",
+            "FS(F)(F)(F)=O",
+            "OS(O)(O)(O)(O)O",
+            "FP(F)(F)(F)F",
+            "ClP(Cl)(Cl)(Cl)Cl",
+            "F[P-](F)(F)(F)(F)F",
+        ] {
+            let error = assign_mmff94_numeric_types(&mol(smiles)).unwrap_err();
+            assert!(
+                error.0.contains("no MMFF94 atom type for"),
+                "{smiles}: {error:?}"
+            );
+        }
+        // RDKit types these, so they stay typed: SF4 (S 18), SO2F2 (S 18),
+        // SiF6^2- and SiF5^- (Si 19), phosphate (P 25).
+        for (smiles, center, expected) in [
+            ("FS(F)(F)F", 1, 18),
+            ("O=S(=O)(F)F", 1, 18),
+            ("F[Si-2](F)(F)(F)(F)F", 1, 19),
+            ("F[Si-](F)(F)(F)F", 1, 19),
+            ("O=P(O)(O)O", 1, 25),
+        ] {
+            let types = assign_mmff94_numeric_types(&mol(smiles)).unwrap();
+            assert_eq!(types[center], expected, "{smiles}");
+        }
+    }
+
+    #[test]
     fn one_neighbor_carbon_uses_rdkit_type_60() {
         // RDKit 2026.09.2 uses total degree, including implicit hydrogens,
         // rather than charge or bond order, for this branch.
