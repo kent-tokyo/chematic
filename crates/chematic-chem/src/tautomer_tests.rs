@@ -2144,4 +2144,30 @@ mod parent_budget_boundary_tests {
             assert_eq!(parents[0], parents[1]);
         }
     }
+    #[test]
+    fn imine_to_enamine_follows_rdkit_aliphatic_imine() {
+        // RDKit 2026.09.2 TautomerEnumerator: H moves onto an imine N only
+        // when it already has an H or an aryl group.
+        let smiles = |s: &str| {
+            let mut out: Vec<String> = enumerate_tautomers(&parse(s).unwrap())
+                .iter()
+                .map(canonical_smiles)
+                .collect();
+            out.sort();
+            out
+        };
+        let expect = |list: &[&str]| {
+            let mut out: Vec<String> =
+                list.iter().map(|s| canonical_smiles(&parse(s).unwrap())).collect();
+            out.sort();
+            out
+        };
+        assert_eq!(smiles("CC=NO"), expect(&["CC=NO", "CCN=O"]));
+        assert_eq!(smiles("CC=NC"), expect(&["CC=NC"]));
+        assert_eq!(smiles("CC=NOC"), expect(&["CC=NOC"]));
+        assert_eq!(smiles("CC=N"), expect(&["CC=N", "C=CN"]));
+        assert!(smiles("CC=Nc1ccccc1").contains(&canonical_smiles(&parse("C=CNc1ccccc1").unwrap())));
+        // The enamine side still reaches the imine.
+        assert!(smiles("C=CNC").contains(&canonical_smiles(&parse("CC=NC").unwrap())));
+    }
 }
