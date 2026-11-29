@@ -796,3 +796,51 @@ fn prepared_corrected_embedding_preserves_nondefault_options() {
         assert_eq!(prepared.embed(seed).unwrap(), single.into_iter().next());
     }
 }
+
+#[test]
+fn corrected_with_fallback_keeps_coordinates_when_mmff_is_unavailable() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CB(C)C").unwrap());
+    let options = RdkitEmbedOptions::default();
+    assert!(matches!(
+        etkdg_embed_multiple_confs_mmff_corrected_repair(&molecule, 2, &options, 200, 0),
+        Err(RdkitEmbedMmffError::ForceField(_))
+    ));
+    let diagnostics =
+        etkdg_embed_multiple_confs_mmff_corrected_with_fallback(&molecule, 2, &options, 200, 0)
+            .unwrap();
+    assert!(diagnostics.force_field_error.is_some());
+    assert_eq!(diagnostics.embedded, 2);
+    let embedded = etkdg_embed_multiple_confs_corrected(&molecule, 2, &options).unwrap();
+    assert_eq!(diagnostics.conformers.len(), embedded.len());
+    for (row, coords) in diagnostics.conformers.iter().zip(&embedded) {
+        assert_eq!(row.status, -1);
+        assert!(row.energy.is_none());
+        assert!(row.force_field_error.is_some());
+        assert_eq!(&row.coords, coords);
+    }
+}
+
+#[test]
+fn corrected_with_fallback_matches_repair_when_mmff_is_available() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)F").unwrap());
+    let options = RdkitEmbedOptions::default();
+    let repaired =
+        etkdg_embed_multiple_confs_mmff_corrected_repair(&molecule, 3, &options, 200, 400).unwrap();
+    let diagnostics =
+        etkdg_embed_multiple_confs_mmff_corrected_with_fallback(&molecule, 3, &options, 200, 400)
+            .unwrap();
+    assert!(!repaired.is_empty());
+    assert!(diagnostics.force_field_error.is_none());
+    assert_eq!(repaired.len(), diagnostics.conformers.len());
+    for (expected, actual) in repaired.iter().zip(&diagnostics.conformers) {
+        assert_eq!(actual.coords, expected.coords);
+        assert_eq!(actual.status, expected.status);
+        assert_eq!(actual.energy, Some(expected.energy));
+    }
+    assert!(
+        etkdg_embed_multiple_confs_mmff_corrected_with_fallback(&molecule, 0, &options, 200, 0)
+            .unwrap()
+            .conformers
+            .is_empty()
+    );
+}
