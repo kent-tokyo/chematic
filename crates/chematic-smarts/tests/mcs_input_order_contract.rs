@@ -39,7 +39,14 @@ fn frontier_atom_reached_through_a_later_atom() {
     // is not commonly bonded to N0 or C2.
     let a = graph(
         &[E::N, E::N, E::C, E::C],
-        &[(0, 1, Ar), (2, 3, D), (3, 1, Ar), (2, 0, D), (1, 2, S), (3, 0, S)],
+        &[
+            (0, 1, Ar),
+            (2, 3, D),
+            (3, 1, Ar),
+            (2, 0, D),
+            (1, 2, S),
+            (3, 0, S),
+        ],
     );
     let b = graph(
         &[E::C, E::N, E::N, E::C, E::O, E::O, E::C, E::C, E::C],
