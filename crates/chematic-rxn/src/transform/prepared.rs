@@ -26,21 +26,6 @@ impl PreparedReaction {
             .as_ref()
     }
 
-    /// Whether a reactant template spells a hydrogen atom (`[H]`, `#1`).
-    fn reactant_side_spells_hydrogen(&self) -> bool {
-        let reactants = self
-            .normalized_smirks
-            .split('>')
-            .next()
-            .unwrap_or_default()
-            .as_bytes();
-        reactants.windows(2).any(|w| w == b"[H")
-            || reactants
-                .windows(3)
-                .any(|w| w[0] == b'#' && w[1] == b'1' && !w[2].is_ascii_digit())
-            || reactants.ends_with(b"#1")
-    }
-
     /// Whether the template text spells any tetrahedral stereo.
     fn has_any_stereo_text(&self) -> bool {
         self.normalized_smirks.contains('@')
@@ -363,48 +348,9 @@ impl PreparedReaction {
         Result<RdkitTracedReactionTransformReport, ReactionCompatibilityUnsupported>,
         TransformError,
     > {
-        // RDKit's SMILES parser removes hydrogen atoms (`removeHs`): the
-        // profile runs on that molecule and maps atom sources back.
-        // A template that spells hydrogen atoms is for explicit-H reactants
-        // (`AddHs`, as BioTransformer runs RDKit): those keep them.
-        let suppressed: Vec<Option<(Molecule, Vec<usize>)>> = match profile {
-            Profile::Rdkit if self.reactant_side_spells_hydrogen() => Vec::new(),
-            Profile::Native => Vec::new(),
-            Profile::Rdkit => reactants
-                .iter()
-                .map(|m| {
-                    // An explicit H atom is part of the caller's molecule,
-                    // as with RDKit `AddHs`; keep it. Suppression is only for
-                    // bracket-H counts that RDKit's SMILES parser folds into
-                    // their heavy atom.
-                    if m.atoms()
-                        .any(|(_, atom)| atom.element == chematic_core::Element::H)
-                    {
-                        None
-                    } else {
-                        chematic_smiles::rdkit_hydrogen_suppressed_with_map(m)
-                    }
-                })
-                .collect(),
-        };
-        let suppressed_refs: Vec<&Molecule>;
-        let reactants: &[&Molecule] = if suppressed.iter().any(Option::is_some) {
-            suppressed_refs = reactants
-                .iter()
-                .zip(&suppressed)
-                .map(|(&m, s)| s.as_ref().map_or(m, |(s, _)| s))
-                .collect();
-            &suppressed_refs
-        } else {
-            reactants
-        };
-        let restore_sources = |product: &mut TracedProduct| {
-            for source in product.atom_sources.iter_mut().flatten() {
-                if let Some(Some((_, kept))) = suppressed.get(source.reactant) {
-                    source.atom = AtomIdx(kept[source.atom.0 as usize] as u32);
-                }
-            }
-        };
+        // Reactants are used as given: an explicit H atom is part of the
+        // caller's molecule, as with RDKit `AddHs` (BioTransformer runs RDKit
+        // on explicit-H reactants), so no hydrogen is suppressed here.
         // RDKit's SMILES parser drops tags on atoms that cannot be centres.
         let cleaned: Vec<std::sync::Arc<Option<Molecule>>> = match profile {
             Profile::Native => Vec::new(),
@@ -435,15 +381,13 @@ impl PreparedReaction {
         let mut rejection_diagnostics = Vec::new();
         for m in &matches {
             match apply_match_profile(self, reactants, m, carry_substituents, profile) {
-                Ok(ProductSetOutcome::Valid(mut product_set)) => {
-                    product_set.iter_mut().for_each(restore_sources);
+                Ok(ProductSetOutcome::Valid(product_set)) => {
                     products.push(product_set);
                 }
-                Ok(ProductSetOutcome::Rejected(mut set, set_diagnostics)) => {
+                Ok(ProductSetOutcome::Rejected(set, set_diagnostics)) => {
                     valence_rejected_matches += 1;
                     rejection_diagnostics.push(set_diagnostics.clone());
                     if profile == Profile::Rdkit {
-                        set.iter_mut().for_each(restore_sources);
                         rejected_products.push(
                             set.into_iter()
                                 .zip(set_diagnostics.iter().map(|item| item.accepted))
