@@ -169,6 +169,12 @@ export class DepictOptions {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_depictoptions_free(ptr, 0);
     }
+    /**
+     * Remove all element and per-atom label color overrides.
+     */
+    clear_label_colors() {
+        wasm.depictoptions_clear_label_colors(this.__wbg_ptr);
+    }
     constructor() {
         const ret = wasm.depictoptions_new();
         this.__wbg_ptr = ret;
@@ -195,6 +201,19 @@ export class DepictOptions {
         wasm.depictoptions_set_atom_ids(this.__wbg_ptr, v);
     }
     /**
+     * Set the label text color of one atom (CSS color). Takes precedence over
+     * `set_element_label_color` and the default palette; unlike
+     * `set_atom_color` it does not highlight the atom. Last call wins.
+     * @param {number} idx
+     * @param {string} color
+     */
+    set_atom_label_color(idx, color) {
+        const val2 = +idx;
+        const ptr0 = passStringToWasm0(color, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.depictoptions_set_atom_label_color(this.__wbg_ptr, val2, ptr0, len0);
+    }
+    /**
      * @param {string} bg
      */
     set_background(bg) {
@@ -207,6 +226,19 @@ export class DepictOptions {
      */
     set_dark(dark) {
         wasm.depictoptions_set_dark(this.__wbg_ptr, dark);
+    }
+    /**
+     * Set the atom-label text color for every atom of `atomic_number`
+     * (CSS color). Only the label fill changes: no highlight is added and
+     * bond/highlight colors are untouched. Overridden by `set_atom_label_color`.
+     * @param {number} atomic_number
+     * @param {string} color
+     */
+    set_element_label_color(atomic_number, color) {
+        const val2 = +atomic_number;
+        const ptr0 = passStringToWasm0(color, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.depictoptions_set_element_label_color(this.__wbg_ptr, val2, ptr0, len0);
     }
     /**
      * @param {number} h
@@ -261,6 +293,21 @@ export class DepictOptions {
      */
     set_width(w) {
         wasm.depictoptions_set_width(this.__wbg_ptr, w);
+    }
+    /**
+     * Apply an accessible label palette preset: `"light"` (checked at
+     * >= 4.5:1 on `#FFFFFF`) or `"dark"` (checked on `#0E2231`). Replaces
+     * any element label colors set before; per-atom label colors still win.
+     * Returns `false` (and changes nothing) for any other name. Contrast on
+     * other backgrounds is the caller's responsibility.
+     * @param {string} theme
+     * @returns {boolean}
+     */
+    use_accessible_label_palette(theme) {
+        const ptr0 = passStringToWasm0(theme, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.depictoptions_use_accessible_label_palette(this.__wbg_ptr, ptr0, len0);
+        return ret !== 0;
     }
 }
 if (Symbol.dispose) DepictOptions.prototype[Symbol.dispose] = DepictOptions.prototype.free;

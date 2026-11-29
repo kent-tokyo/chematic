@@ -60,6 +60,16 @@ The release includes reaction SVG placement and 3D geometry fixes. Their
 regression tests cover selected examples; broader 3D quality measurements
 remain to be done.
 
+## v1.2.7 release candidate
+
+The source keeps CDXML and CTfile generic query atoms (A, Q, X, M and their
+H variants) as labelled wildcards with query meaning, adds molecule-query
+substructure matching and RDKit-style substructure edits, depiction label
+colors and full-viewport SVG backgrounds, and fixes MMFF94 bond-charge
+increment lookups. Their regression tests cover selected examples. Release
+artifact qualification and the published-wheel chemistry gates remain to be
+run on the tagged source.
+
 ## v1.2.6 release candidate
 
 The source adds Python 3D stereo and square-planar diagnostics, timed and
