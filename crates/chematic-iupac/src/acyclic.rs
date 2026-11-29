@@ -9,6 +9,10 @@ use crate::{IupacError, Namer};
 use chematic_core::{AtomIdx, BondOrder};
 use std::collections::HashSet;
 
+/// Substituents `(locant, alkyl_length)` for one candidate chain, plus which
+/// numbering directions (forward, reverse) give those locants.
+type ChainSubs = (Vec<(usize, usize)>, bool, bool);
+
 impl<'a> Namer<'a> {
     // -----------------------------------------------------------------------
     // Acyclic hydrocarbon naming
@@ -84,7 +88,9 @@ impl<'a> Namer<'a> {
         // length (butyl) -- that disqualifies THIS candidate, not the whole
         // molecule, since a differently-chosen tied-length chain might route
         // through what would otherwise be an oversized substituent instead.
-        let subs_for = |chain: &[AtomIdx]| -> Option<Vec<(usize, usize)>> {
+        // Returns the substituents in the chosen numbering and which
+        // directions (forward, reverse) give that numbering.
+        let subs_for = |chain: &[AtomIdx]| -> Option<ChainSubs> {
             let n = chain.len();
             let chain_set: HashSet<AtomIdx> = chain.iter().copied().collect();
             let mut subs: Vec<(usize, usize)> = Vec::new();
@@ -104,10 +110,16 @@ impl<'a> Namer<'a> {
                 subs.iter().map(|&(pos, len)| (n + 1 - pos, len)).collect();
             let first_fwd = subs.iter().map(|&(p, _)| p).min().unwrap_or(usize::MAX);
             let first_rev = subs_rev.iter().map(|&(p, _)| p).min().unwrap_or(usize::MAX);
-            Some(if first_fwd <= first_rev {
-                subs
+            let forward = first_fwd <= first_rev;
+            let mut fwd_sorted = subs.clone();
+            let mut rev_sorted = subs_rev.clone();
+            fwd_sorted.sort_unstable();
+            rev_sorted.sort_unstable();
+            let both = first_fwd == first_rev && fwd_sorted == rev_sorted;
+            Some(if forward {
+                (subs, true, both)
             } else {
-                subs_rev
+                (subs_rev, false, true)
             })
         };
 
@@ -116,8 +128,10 @@ impl<'a> Namer<'a> {
         // not just one arbitrary pick. Picking only one, with no substituent-
         // count comparison, is exactly what caused the Round 14 #4 regression
         // (see find_longest_c_chain_candidates's doc comment for the story).
-        struct Best {
-            chain_len: usize,
+        struct Best<'c> {
+            chain: &'c [AtomIdx],
+            forward: bool,
+            reverse: bool,
             first_locant: usize,
             subs: Vec<(usize, usize)>,
         }
@@ -127,8 +141,7 @@ impl<'a> Namer<'a> {
         for chain in &candidates {
             // A branched molecule has at least 4 carbons, so every candidate
             // chain has at least 3 and at least one substituent.
-            let chain_len = chain.len();
-            let Some(subs) = subs_for(chain) else {
+            let Some((subs, forward, reverse)) = subs_for(chain) else {
                 continue;
             };
             let first_locant = subs.iter().map(|&(p, _)| p).min().unwrap_or(usize::MAX);
@@ -141,7 +154,9 @@ impl<'a> Namer<'a> {
             };
             if is_better {
                 best = Some(Best {
-                    chain_len,
+                    chain,
+                    forward,
+                    reverse,
                     first_locant,
                     subs,
                 });
@@ -155,13 +170,17 @@ impl<'a> Namer<'a> {
         // limitation, consistent with this round's E/Z and standardize.rs
         // precedent (see MAX_CHAIN_CANDIDATES's doc comment).
         let Some(Best {
-            chain_len: n,
+            chain,
+            forward,
+            reverse,
             subs: best_subs,
             ..
         }) = best
         else {
             return Err(IupacError::NotSupported);
         };
+        let n = chain.len();
+        self.record_numbering(chain, forward, reverse);
 
         Ok(format!(
             "{}{}",

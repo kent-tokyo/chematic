@@ -306,14 +306,17 @@ impl<'a> Namer<'a> {
         // middle of the chain do the substituent locants pick the direction.
         let reversed: Vec<(usize, usize)> = subs.iter().map(|&(p, l)| (n + 1 - p, l)).collect();
         let mut best = if pos_fwd > n + 1 - pos_fwd {
+            self.record_numbering(&chain, false, true);
             reversed
         } else if pos_fwd == n + 1 - pos_fwd {
             let mut fwd_locs: Vec<usize> = subs.iter().map(|&(p, _)| p).collect();
             let mut rev_locs: Vec<usize> = reversed.iter().map(|&(p, _)| p).collect();
             fwd_locs.sort_unstable();
             rev_locs.sort_unstable();
+            self.record_numbering(&chain, rev_locs >= fwd_locs, rev_locs <= fwd_locs);
             if rev_locs < fwd_locs { reversed } else { subs }
         } else {
+            self.record_numbering(&chain, true, false);
             subs
         };
         best.sort_unstable();
