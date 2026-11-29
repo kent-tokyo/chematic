@@ -58,6 +58,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MCS: an `Exhaustive` result could be smaller than the true maximum common
+  substructure, and depend on which input came first. The atom-objective
+  search excluded a frontier atom for the rest of a branch after trying to
+  attach it to the current mapping, although with non-induced matching it can
+  still join later through another atom. It now excludes only the tried edges
+  and prunes with the atoms still reachable. On 1,778 consecutive ChEMBL
+  accuracy-corpus pairs (≤30 heavy atoms) 4 pairs gave a smaller exhaustive
+  result in one order; none do now. Found by the Lean differential test in
+  `formal/graph`. Cost: search-node counts stay about the same; the
+  reachability check runs on a bitset with undo stacks, so that pair set
+  (7 MCS runs per pair) takes about 1.24x as long on one cloud core
+  (64 s to 79 s).
+
 - 2D SVG/EPS depiction: highlighted bonds (`highlight_bonds`, WASM
   `smiles_to_svg_highlighted` / `DepictOptions.set_highlight_bonds`) keep their
   double, triple, aromatic and wedge drawing and use the requested
