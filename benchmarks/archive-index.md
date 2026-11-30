@@ -6,6 +6,11 @@ measurements were removed on 2026-10-23 after confirming that protected release,
 validation, CI, and documentation references remained intact. Deleted records
 through 2026-10-09 remain recoverable from the immutable `v1.0.41` tag.
 
+- [2026-11-30-v1210-published-comparison.md](2026-11-30-v1210-published-comparison.md)
+- [2026-11-30-v1210-published-search-chembl.json](2026-11-30-v1210-published-search-chembl.json)
+- [2026-11-30-v1210-published-search-nci.json](2026-11-30-v1210-published-search-nci.json)
+- [2026-11-30-v1210-published-smarts-set.json](2026-11-30-v1210-published-smarts-set.json)
+- [2026-11-30-v1210-published-3d-lane.json](2026-11-30-v1210-published-3d-lane.json)
 - [2026-11-30-smarts-set.md](2026-11-30-smarts-set.md)
 - [2026-11-30-coord-map-embed.md](2026-11-30-coord-map-embed.md)
 - [2026-11-30-coord-map-embed.json](2026-11-30-coord-map-embed.json)

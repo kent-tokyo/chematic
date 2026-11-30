@@ -34,6 +34,7 @@ DEFAULT_ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "rdkit", "
 # (>= 1.2.6) of the ``chematic-<v>`` install; they reuse that arm's path.
 KNOWN_ARMS = ("chematic-1.2.4", "chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7",
               "chematic-1.2.7-fallback", "chematic-1.2.8", "chematic-1.2.8-fallback",
+              "chematic-1.2.9", "chematic-1.2.10", "chematic-1.2.10-fallback",
               "rdkit", "cosmolkit")
 ARMS = DEFAULT_ARMS
 SEED = 42

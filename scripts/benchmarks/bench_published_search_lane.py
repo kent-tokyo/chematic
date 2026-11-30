@@ -44,7 +44,7 @@ import sys
 import time
 
 KNOWN_ARMS = ("chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7", "chematic-1.2.8",
-              "rdkit", "cosmolkit")
+              "chematic-1.2.9", "chematic-1.2.10", "rdkit", "cosmolkit")
 DEFAULT_ARMS = ("chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7", "rdkit", "cosmolkit")
 ARMS = DEFAULT_ARMS
 OPS = ("smarts_match", "mol_match", "mol_match_chiral", "delete", "replace", "sidechain",
@@ -289,19 +289,30 @@ def worker(engine_name: str, corpus: Path, limit: int, seed: int, capture: bool)
                               ("mol_match_chiral", CHIRAL_QUERIES, eng.mol_match_chiral)):
         if not out["ops"].get(op, {}).get("supported", True):
             continue
-        total, outputs = 0, []
-        for text in queries:
+        total, outputs, per_query, calls = 0, [], [], ([], [])
+        for qi, text in enumerate(queries):
             query = eng.query_mol(text)
-            column = []
+            column, query_ns = [], 0
             for mol in mols:
                 if mol is None:
                     column.append(None)
                     continue
                 ns, value = timed(call, mol, query)
                 total += ns
+                query_ns += ns
+                calls[qi > 0].append(ns)
                 column.append(value if isinstance(value, dict) else match_key(value))
             outputs.append(column)
+            per_query.append(query_ns)
         record(op, total, outputs)
+        # The first query is the first stereo-aware call on each molecule, so
+        # it pays any lazy stereo perception; later queries can reuse it.
+        out["ops"][op]["first_query_ns"] = per_query[0]
+        out["ops"][op]["later_queries_ns"] = sum(per_query[1:])
+        out["ops"][op]["call_us"] = {
+            name: {"p50": statistics.median(c) / 1e3,
+                   "p95": sorted(c)[int(0.95 * (len(c) - 1))] / 1e3}
+            for name, c in (("first_query", calls[0]), ("later_queries", calls[1])) if c}
 
     replacement = eng.query_mol("OS") if engine_name != "cosmolkit" else None
     for op in ("delete", "replace", "sidechain"):
@@ -565,6 +576,15 @@ def main() -> None:
                 samples = [b[arm]["ops"][op]["ns"] / 1e6 for b in report["blocks"]
                            if b[arm].get("worker") == "ok" and b[arm]["ops"][op].get("supported")]
                 timing[op + "_ms"] = dist(samples) if samples else "unsupported"
+            for op in ("mol_match", "mol_match_chiral"):
+                ok = [b[arm]["ops"][op] for b in report["blocks"]
+                      if b[arm].get("worker") == "ok" and b[arm]["ops"][op].get("supported")]
+                if ok and "first_query_ns" in ok[0]:
+                    timing[op + "_first_query_ms"] = dist([o["first_query_ns"] / 1e6 for o in ok])
+                    timing[op + "_later_queries_ms"] = dist([o["later_queries_ns"] / 1e6 for o in ok])
+                    timing[op + "_call_us"] = {
+                        name: {k: statistics.median(o["call_us"][name][k] for o in ok) for k in ("p50", "p95")}
+                        for name in ok[0]["call_us"]}
             arm_summary["timing"] = timing
             if ref is not None and arm in captured:
                 arm_summary["vs_rdkit"] = compare(ref, captured[arm], Chem, rows)
