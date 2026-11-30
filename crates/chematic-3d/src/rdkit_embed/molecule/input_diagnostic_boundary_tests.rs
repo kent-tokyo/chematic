@@ -110,10 +110,10 @@ fn plain_distance_geometry_and_stereo_discovery_are_explicit() {
     let molecule =
         chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](F)Cl.C=C=C").unwrap());
     let view = chematic_smiles::rdkit_mol_view(&molecule).unwrap();
-    let (chiral, tetrahedral) = find_chiral_sets(&view);
+    let (chiral, tetrahedral) = find_chiral_sets(&view, None);
     assert!(!chiral.is_empty());
     assert!(tetrahedral.is_empty());
-    let (ends, stereo) = find_double_bonds(&view);
+    let (ends, stereo) = find_double_bonds(&view, None);
     assert!(!ends.is_empty());
     assert!(stereo.is_empty());
 

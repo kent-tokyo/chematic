@@ -492,6 +492,46 @@ class Mol:
         """Indices kept by RDKit's ``pruneRmsThresh`` rule, in input order."""
         ...
 
+    def rdkit_embed_with_coord_map(
+        self,
+        coord_map: dict[int, tuple[float, float, float]],
+        *,
+        random_seed: int = 42,
+        max_iterations: int = 0,
+        enforce_chirality: bool = True,
+        ignore_smoothing_failures: bool = False,
+    ) -> list[list[float]]:
+        """RDKit's ``EmbedMolecule(mh, coordMap=...)``: ETKDGv3 coordinates in
+        which mapped atoms keep their pairwise distances. Not superimposed on
+        the map. Several fragments raise ``ValueError``."""
+        ...
+
+    def rdkit_embed_multiple_confs_with_coord_map(
+        self,
+        num_confs: int,
+        coord_map: dict[int, tuple[float, float, float]],
+        *,
+        random_seed: int = 42,
+        max_iterations: int = 0,
+        enforce_chirality: bool = True,
+        ignore_smoothing_failures: bool = False,
+    ) -> list[list[list[float]]]:
+        """RDKit's ``EmbedMultipleConfs(mh, num_confs, coordMap=...)``."""
+        ...
+
+    def rdkit_constrained_embed(
+        self,
+        coord_map: dict[int, tuple[float, float, float]],
+        *,
+        use_tethers: bool = True,
+        random_seed: int = 2342,
+        max_iterations: int = 0,
+    ) -> tuple[list[list[float]], float]:
+        """RDKit's ``AllChem.ConstrainedEmbed``: embed with ``coord_map``,
+        superimpose on the targets, UFF clean-up, superimpose again. Returns
+        ``(coords, rms)``."""
+        ...
+
     def rdkit_embed_multiple_confs_mmff(
         self,
         num_confs: int,
