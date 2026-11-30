@@ -18,6 +18,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   takes 0.67 s on one thread versus 91 s per pair, with the same 27,723
   pairs as RDKit 2026.09.2 ([record](benchmarks/2026-11-30-smarts-set.md),
   [guide](docs/reference/smarts-set.md)).
+- `chematic_perception::relevant_cycle_count` counts relevant cycles
+  without listing them, in polynomial time and memory. `Mol.num_rings`
+  (RDKit `CalcNumRings`) now uses it. Before, a molecule with more than
+  10^6 relevant cycles silently fell back to the legacy symmetrized SSSR
+  (80 instead of 1,048,596 for 20 fused bicyclo[2.2.2]octane units, after
+  9 s). Now it returns RDKit 2026.09's count in milliseconds; listing the
+  same cycles takes RDKit GiBs of memory (rdkit/rdkit#9756).
+  `num_rings` agrees with RDKit 2026.09.2 on all 41,041 molecules of the
+  rdkit-js 10k, candidates, ChEMBL, NCI, census and stress corpora.
+- `Mol.bottcher_complexity` and `Mol.bottcher_complexity_terms()` (Rust
+  `chematic_chem::bottcher`): Böttcher molecular complexity (J. Chem. Inf.
+  Model. 2016, 56, 462), which RDKit does not provide (rdkit/rdkit#5678).
+  It matches the eight reference scores from the `bottchscore`
+  documentation, including the paper's Fig. S6 value. Kekulé and aromatic
+  spellings, and atom order, do not change the score. See
+  [Böttcher complexity](docs/reference/bottcher-complexity.md).
+- `SaltRemover` (Python `chematic.SaltRemover`, Rust
+  `chematic_chem::salt_remover`): RDKit's `SaltRemover` with its default
+  `Salts.txt` list, `dontRemoveEverything` and `useChirality`.
+  `strip_mol_with_deleted` also reports how many fragments each salt
+  pattern removed and which ones (canonical SMILES with counts), which
+  RDKit's `StripMolWithDeleted` does not. On 6,672 comparisons
+  (`scripts/validation/rdkit_salt_remover_differential.py`, rdkit-js 10k
+  rows with added counterions), the stripped molecule, deleted patterns
+  and counts match RDKit 2026.09.2. The 2 that differ come from RDKit
+  rewriting perchlorate as charge-separated when it parses the input. See
+  [salt remover](docs/reference/salt-remover.md).
+- Core-constrained embedding, as RDKit's `coordMap` and
+  `AllChem.ConstrainedEmbed`: `Mol.rdkit_embed_with_coord_map`,
+  `Mol.rdkit_embed_multiple_confs_with_coord_map` and
+  `Mol.rdkit_constrained_embed` (Rust
+  `chematic_3d::rdkit_embed::rdkit_embed_molecule_with_coord_map`,
+  `rdkit_embed_multiple_confs_with_coord_map`, `rdkit_constrained_embed`).
+  On 12 molecule–core pairs the core distance error and `EmbedRMS` match
+  RDKit 2026.09.2; see [core-constrained embedding](docs/reference/constrained-embedding.md)
+  and the [record](benchmarks/2026-11-30-coord-map-embed.md).
 - `rdkit_embed_multiple_confs(..., prune_rms_thresh=, use_symmetry_for_pruning=)`
   and `Mol.rdkit_prune_conformers_by_rms` apply RDKit's `pruneRmsThresh`
   rule (Rust `chematic_3d::rdkit_prune_conformers_by_rms`). Given the same
@@ -66,6 +102,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `mol_substruct_matches(..., use_chirality=True)` (and the chiral
+  `SubstructLibrary` / `TautomerQuery` paths) compute a target's RDKit
+  legacy stereo only when a complete embedding has to be checked, and skip
+  it for molecules with no tetrahedral tag or E/Z marker. On 3,000 rows of
+  the rdkit-js 10k corpus, stereo queries go from ~205 ms to ~48 ms and
+  queries without stereo cost the same as `use_chirality=False`; results
+  are unchanged (#1390).
+- `write_cdxml` draws each tetrahedral centre with its own wedge, chosen on
+  the given coordinates and checked by re-reading as the MOL writers do.
+  A parsed molecule's stored wedges (non-directional `Bold`/`Hash` glyphs,
+  or a wedge whose narrow end is on another centre) could read back with
+  the stereo moved; every molecule of the CDXML corpus now keeps its
+  canonical SMILES through parse → write → parse (#1333).
+- 2D depiction: a ring system whose polygon drawing stretches a bond more
+  than 35 % (the pyranoses of alpha-cyclodextrin, sirolimus) is now redrawn
+  by stress majorization; alpha-cyclodextrin's worst bond goes from 3.1 to
+  within 1.35 bond lengths. Ported from #1395 by @BridgEnzo.
 - `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
   only relabels equivalent atoms no longer duplicates matches.
 - 2D layout of cages and bridged ring systems (#1393): polyhedral cages

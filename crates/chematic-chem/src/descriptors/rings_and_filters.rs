@@ -47,10 +47,9 @@ fn rdkit_num_rings_uncached(mol: &Molecule) -> usize {
             // RDKit 2026.09 switched its default symmetrized-ring backend to
             // RingDecomposerLib. Its ring families are the relevant cycles;
             // this matters for ring systems with equivalent paths, where the
-            // legacy SSSR under-counts. Keep the legacy port
-            // as a bounded fallback and for organometallic graphs whose
-            // sanitize-time dative rewrite is not represented in the input.
-            const MAX_RELEVANT_RINGS: usize = 1_000_000;
+            // legacy SSSR under-counts. Keep the legacy port for
+            // organometallic graphs whose sanitize-time dative rewrite is not
+            // represented in the input, and for a count past `usize`.
             // A relevant ring family can differ from the legacy symmetrized
             // SSSR even for 11- and 12-member rings in the pinned stress
             // corpus. Simpler ring systems keep the faster legacy path.
@@ -66,13 +65,17 @@ fn rdkit_num_rings_uncached(mol: &Molecule) -> usize {
                     (legacy.len(), may_need)
                 }
             };
+            // Count the relevant cycles without listing them: families of
+            // equally short rings grow exponentially in long fused or cage
+            // chains (rdkit/rdkit#9756), and the count stays polynomial.
             if may_need_ring_families
                 && !chematic_perception::rdkit_organometallic_dative_bonds(mol)
                     .iter()
                     .any(|&dative| dative)
-                && let Ok(rings) = chematic_perception::relevant_cycles(mol, MAX_RELEVANT_RINGS)
+                && let Some(count) = chematic_perception::relevant_cycle_count(mol)
+                && let Ok(count) = usize::try_from(count)
             {
-                return rings.len();
+                return count;
             }
             legacy_count
         }

@@ -1358,6 +1358,7 @@ use double_bond_cip::{absolute_bond_labels, assign_configured_double_bond};
 mod cumulene_ez;
 pub use cumulene_ez::{CumuleneEzAssignment, assign_cumulene_ez};
 mod ez_completeness;
+pub(crate) use ez_completeness::is_potential_ez_bond;
 pub use ez_completeness::{EzCompleteness, ez_completeness};
 
 /// RDKit's canonical atom ranks (`Chem.CanonicalRankAtoms(mol,

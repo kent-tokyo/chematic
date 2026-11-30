@@ -631,6 +631,41 @@ impl Mol {
         chematic_chem::gravitational_index(&self.inner)
     }
 
+    /// Böttcher molecular complexity ``C_m`` (Böttcher, J. Chem. Inf. Model.
+    /// 2016, 56, 462): additive per-atom terms ``d·e·s·log2(V·b)`` with
+    /// symmetry-equivalent atoms counted at half weight. Raises ``ValueError``
+    /// when the aromatic system cannot be kekulized.
+    #[getter]
+    fn bottcher_complexity(&self) -> PyResult<f64> {
+        chematic_chem::bottcher::bottcher_complexity(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+    }
+
+    /// Per-heavy-atom Böttcher terms: dicts with ``atom``, ``d``, ``e``,
+    /// ``s``, ``v``, ``b``, ``complexity`` and ``symmetric`` (half weight).
+    fn bottcher_complexity_terms<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<Vec<Bound<'py, pyo3::types::PyDict>>> {
+        let c = chematic_chem::bottcher::bottcher_complexity_terms(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+        c.atoms
+            .iter()
+            .map(|t| {
+                let d = pyo3::types::PyDict::new(py);
+                d.set_item("atom", t.atom)?;
+                d.set_item("d", t.d)?;
+                d.set_item("e", t.e)?;
+                d.set_item("s", t.s)?;
+                d.set_item("v", t.v)?;
+                d.set_item("b", t.b)?;
+                d.set_item("complexity", t.complexity)?;
+                d.set_item("symmetric", t.symmetric)?;
+                Ok(d)
+            })
+            .collect()
+    }
+
     /// Bertz complexity index — information-theoretic graph complexity.
     #[getter]
     fn bertz_ct(&self) -> f64 {

@@ -88,12 +88,15 @@ nav:
     - Tinker XYZ: reference/tinker-xyz.md
     - DL-POLY CONFIG: reference/dlpoly-config.md
     - Force-Field Restraints: reference/force-field-restraints.md
+    - Core-Constrained Embedding: reference/constrained-embedding.md
     - Molden Geometry & Vibrations: reference/molden-vibrations.md
     - BGF Atom Records: reference/bgf-records.md
     - Language Bindings: reference/language-bindings.md
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md
     - SMARTS Sets: reference/smarts-set.md
+    - Salt Remover: reference/salt-remover.md
+    - Böttcher Complexity: reference/bottcher-complexity.md
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md
     - Compatibility Scope: reference/compatibility-scope.md
     - Cleanup Migration: reference/cleanup-migration.md

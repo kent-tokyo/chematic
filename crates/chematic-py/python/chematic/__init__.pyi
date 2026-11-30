@@ -492,6 +492,46 @@ class Mol:
         """Indices kept by RDKit's ``pruneRmsThresh`` rule, in input order."""
         ...
 
+    def rdkit_embed_with_coord_map(
+        self,
+        coord_map: dict[int, tuple[float, float, float]],
+        *,
+        random_seed: int = 42,
+        max_iterations: int = 0,
+        enforce_chirality: bool = True,
+        ignore_smoothing_failures: bool = False,
+    ) -> list[list[float]]:
+        """RDKit's ``EmbedMolecule(mh, coordMap=...)``: ETKDGv3 coordinates in
+        which mapped atoms keep their pairwise distances. Not superimposed on
+        the map. Several fragments raise ``ValueError``."""
+        ...
+
+    def rdkit_embed_multiple_confs_with_coord_map(
+        self,
+        num_confs: int,
+        coord_map: dict[int, tuple[float, float, float]],
+        *,
+        random_seed: int = 42,
+        max_iterations: int = 0,
+        enforce_chirality: bool = True,
+        ignore_smoothing_failures: bool = False,
+    ) -> list[list[list[float]]]:
+        """RDKit's ``EmbedMultipleConfs(mh, num_confs, coordMap=...)``."""
+        ...
+
+    def rdkit_constrained_embed(
+        self,
+        coord_map: dict[int, tuple[float, float, float]],
+        *,
+        use_tethers: bool = True,
+        random_seed: int = 2342,
+        max_iterations: int = 0,
+    ) -> tuple[list[list[float]], float]:
+        """RDKit's ``AllChem.ConstrainedEmbed``: embed with ``coord_map``,
+        superimpose on the targets, UFF clean-up, superimpose again. Returns
+        ``(coords, rms)``."""
+        ...
+
     def rdkit_embed_multiple_confs_mmff(
         self,
         num_confs: int,
@@ -3195,6 +3235,13 @@ class Mol:
         ...
 
     @property
+    def bottcher_complexity(self) -> float:
+        """Böttcher molecular complexity C_m (J. Chem. Inf. Model. 2016, 56, 462)."""
+        ...
+    def bottcher_complexity_terms(self) -> list[dict[str, Any]]:
+        """Per-heavy-atom Böttcher terms (atom, d, e, s, v, b, complexity, symmetric)."""
+        ...
+    @property
     def bertz_ct(self) -> float:
         """Bertz complexity index — information-theoretic graph complexity."""
         ...
@@ -5239,6 +5286,21 @@ class SmartsSet:
     def get_matches_smiles(
         self, smiles: Iterable[str], n_threads: Optional[int] = None
     ) -> list[Optional[list[int]]]: ...
+
+class SaltRemover:
+    """``rdkit.Chem.SaltRemover.SaltRemover``: removes whole fragments that
+    match salt SMARTS, applied in definition order (RDKit ``Salts.txt``
+    format; ``None`` = RDKit's default list). ``strip_mol_with_deleted`` also
+    reports how many fragments each pattern removed."""
+
+    def __init__(self, defn_data: Optional[str] = None, use_chirality: bool = False) -> None: ...
+    @property
+    def salts(self) -> list[tuple[str, str]]: ...
+    def strip_mol(self, mol: Mol, dont_remove_everything: bool = False) -> Mol: ...
+    def strip_mol_with_deleted(
+        self, mol: Mol, dont_remove_everything: bool = False
+    ) -> tuple[Mol, list[dict[str, Any]]]: ...
+    def __len__(self) -> int: ...
 
 class TautomerQuery:
     """``rdTautomerQuery.TautomerQuery``: matches when any tautomer of the

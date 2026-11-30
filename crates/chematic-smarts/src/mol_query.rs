@@ -235,8 +235,19 @@ struct ChiralCheck<'a> {
     query_stereo: &'a MolStereo,
     query_facts: Vec<EzFact>,
     target: &'a Molecule,
-    target_stereo: &'a MolStereo,
+    target_stereo: TargetStereo<'a>,
     target_facts: std::cell::OnceCell<Vec<EzFact>>,
+}
+
+/// The target's counted stereo: given, or computed on the first complete
+/// embedding (most targets of a search have none, and the computation can
+/// cost far more than the match).
+enum TargetStereo<'a> {
+    Given(&'a MolStereo),
+    Lazy(
+        std::cell::OnceCell<MolStereo>,
+        &'a dyn Fn(&Molecule) -> MolStereo,
+    ),
 }
 
 impl<'a> ChiralCheck<'a> {
@@ -244,7 +255,7 @@ impl<'a> ChiralCheck<'a> {
         query: &'a Molecule,
         query_stereo: &'a MolStereo,
         target: &'a Molecule,
-        target_stereo: &'a MolStereo,
+        target_stereo: TargetStereo<'a>,
     ) -> Self {
         let query_facts = read_ez_facts(query)
             .map(|(facts, _)| facts)
@@ -262,14 +273,30 @@ impl<'a> ChiralCheck<'a> {
         }
     }
 
+    fn target_stereo(&self) -> &MolStereo {
+        match &self.target_stereo {
+            TargetStereo::Given(stereo) => stereo,
+            TargetStereo::Lazy(cell, compute) => cell.get_or_init(|| compute(self.target)),
+        }
+    }
+
     fn agrees(&self, embedding: &[u32]) -> bool {
+        if self.query_facts.is_empty()
+            && !self
+                .query
+                .atoms()
+                .any(|(q, _)| self.query_stereo.atom(q.0 as usize) && self.query.degree(q) >= 3)
+        {
+            return true;
+        }
+        let target_stereo = self.target_stereo();
         let mapped = |a: AtomIdx| AtomIdx(embedding[a.0 as usize]);
         for (q, _) in self.query.atoms() {
             if !self.query_stereo.atom(q.0 as usize) || self.query.degree(q) < 3 {
                 continue;
             }
             let t = mapped(q);
-            if !self.target_stereo.atom(t.0 as usize)
+            if !target_stereo.atom(t.0 as usize)
                 || !tetrahedral_agrees(self.query, q, self.target, t, embedding)
             {
                 return false;
@@ -290,7 +317,7 @@ impl<'a> ChiralCheck<'a> {
             let Some((target_bond, _)) = self.target.bond_between(ta, tb) else {
                 return false;
             };
-            if !self.target_stereo.bond(target_bond.0 as usize) {
+            if !target_stereo.bond(target_bond.0 as usize) {
                 return false;
             }
             let facts = self.target_facts.get_or_init(|| {
@@ -386,7 +413,32 @@ pub fn substruct_matches_with_query_chiral(
     query: &QueryMolecule,
     options: MolMatchOptions,
 ) -> Vec<Vec<usize>> {
-    let check = ChiralCheck::new(query_mol, query_stereo, target, target_stereo);
+    let check = ChiralCheck::new(
+        query_mol,
+        query_stereo,
+        target,
+        TargetStereo::Given(target_stereo),
+    );
+    matches_impl(target, query_mol, query, options, Some(&check))
+}
+
+/// [`substruct_matches_with_query_chiral`] with the target's stereo
+/// computed by `target_stereo`, called at most once and only when a complete
+/// embedding has to be checked against it.
+pub fn substruct_matches_with_query_chiral_lazy(
+    target: &Molecule,
+    target_stereo: &dyn Fn(&Molecule) -> MolStereo,
+    query_mol: &Molecule,
+    query_stereo: &MolStereo,
+    query: &QueryMolecule,
+    options: MolMatchOptions,
+) -> Vec<Vec<usize>> {
+    let check = ChiralCheck::new(
+        query_mol,
+        query_stereo,
+        target,
+        TargetStereo::Lazy(std::cell::OnceCell::new(), target_stereo),
+    );
     matches_impl(target, query_mol, query, options, Some(&check))
 }
 

@@ -56,6 +56,7 @@ mod pipeline_v2;
 mod reactions;
 mod reports;
 mod rwmol;
+mod salt_remover;
 mod similarity;
 mod smarts_set;
 mod sparse_similarity;

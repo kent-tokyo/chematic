@@ -146,6 +146,11 @@ fn bond_ring_counts(view: &RdkitMolView) -> Vec<usize> {
 
 /// RDKit 2026.09.1 applies forced cis/trans amide and ester configurations
 /// before matching the regular experimental torsion table.
+/// `details.constrainedAtoms[i] && ... [l]` (an empty set constrains nothing).
+fn all_constrained(constrained: &[bool], atoms: &[usize; 4]) -> bool {
+    !constrained.is_empty() && atoms.iter().all(|&atom| constrained[atom])
+}
+
 fn add_forced_torsions(
     view: &RdkitMolView,
     details: &mut CrystalFfDetails,
@@ -153,6 +158,7 @@ fn add_forced_torsions(
     excluded: &[bool],
     ring_counts: &[usize],
     forced_torsions: &[ForcedTorsion],
+    constrained: &[bool],
 ) {
     for forced in forced_torsions {
         let [aid1, aid2, aid3, aid4] = forced.atoms;
@@ -162,7 +168,7 @@ fn add_forced_torsions(
         if excluded[central] || ring_counts[central] > 3 {
             done_bonds[central] = true;
         }
-        if done_bonds[central] {
+        if done_bonds[central] || all_constrained(constrained, &forced.atoms) {
             continue;
         }
         done_bonds[central] = true;
@@ -186,6 +192,7 @@ fn add_experimental_torsions(
     use_small_ring_torsions: bool,
     use_macrocycle_torsions: bool,
     version: u32,
+    constrained: &[bool],
 ) {
     let target = Target::new(view);
     for parameter in params(version, use_small_ring_torsions, use_macrocycle_torsions) {
@@ -197,7 +204,8 @@ fn add_experimental_torsions(
             if excluded[central] || ring_counts[central] > 3 {
                 done_bonds[central] = true;
             }
-            if !done_bonds[central] {
+            // No ET term between atoms that are all fixed by a coordMap.
+            if !done_bonds[central] && !all_constrained(constrained, &atoms) {
                 done_bonds[central] = true;
                 details.exp_torsion_atoms.push(atoms);
                 details
@@ -288,6 +296,7 @@ pub fn get_experimental_torsions(
         use_basic_knowledge,
         version,
         &[],
+        &[],
     )
 }
 
@@ -299,6 +308,7 @@ pub(crate) fn get_experimental_torsions_with_forced(
     use_basic_knowledge: bool,
     version: u32,
     forced_torsions: &[ForcedTorsion],
+    constrained: &[bool],
 ) -> CrystalFfDetails {
     let mut d = CrystalFfDetails {
         bounds_mat_force_scaling: 1.0,
@@ -315,6 +325,7 @@ pub(crate) fn get_experimental_torsions_with_forced(
             &excluded,
             &ring_counts,
             forced_torsions,
+            constrained,
         );
     }
     if use_exp_torsions {
@@ -327,6 +338,7 @@ pub(crate) fn get_experimental_torsions_with_forced(
             use_small_ring_torsions,
             use_macrocycle_torsions,
             version,
+            constrained,
         );
     }
     if use_basic_knowledge {
@@ -865,11 +877,13 @@ fn improper_terms(improper: &[[usize; 6]], scale: f64, constrained: &mut [bool])
     out
 }
 
-/// `DistGeom::construct3DForceField` (no CPCI).
+/// `DistGeom::construct3DForceField` (no CPCI). `constrained` is
+/// `CrystalFFDetails::constrainedAtoms` (coordMap atoms; empty for none).
 pub(crate) fn construct_3d_force_field(
     m: &BoundsMatrix,
     pos: &[f64],
     d: &CrystalFfDetails,
+    constrained: &[bool],
 ) -> Etk3dField {
     let n = m.num_rows();
     let mut atom_pairs = vec![false; n * n];
@@ -946,14 +960,21 @@ pub(crate) fn construct_3d_force_field(
     for i in 1..n {
         for j in 0..i {
             if !atom_pairs[j * n + i] {
-                let fdist = d.bounds_mat_force_scaling * 10.0;
-                lr.push(DistC {
+                let mut c = DistC {
                     i,
                     j,
                     min_len: m.lower(i, j),
                     max_len: m.upper(i, j),
-                    fc: fdist,
-                });
+                    fc: d.bounds_mat_force_scaling * 10.0,
+                };
+                if !constrained.is_empty() && constrained[i] && constrained[j] {
+                    // Constrained pair: hold the current distance tightly.
+                    let dd = length(sub(pt(pos, i), pt(pos, j)));
+                    c.min_len = dd - KNOWN_DIST_TOL;
+                    c.max_len = dd + KNOWN_DIST_TOL;
+                    c.fc = KNOWN_DIST_FORCE_CONSTANT;
+                }
+                lr.push(c);
             }
         }
     }
@@ -996,6 +1017,7 @@ pub(crate) fn minimize_with_exp_torsions(
     d: &CrystalFfDetails,
     force_tol: f64,
     use_basic_knowledge: bool,
+    constrained: &[bool],
 ) -> Option<bool> {
     minimize_with_exp_torsions_mode(
         pos3,
@@ -1003,6 +1025,7 @@ pub(crate) fn minimize_with_exp_torsions(
         d,
         force_tol,
         use_basic_knowledge,
+        constrained,
         TorsionGradientMode::Rdkit2026_09,
     )
 }
@@ -1016,6 +1039,7 @@ pub(crate) fn minimize_with_exp_torsions_corrected(
     d: &CrystalFfDetails,
     force_tol: f64,
     use_basic_knowledge: bool,
+    constrained: &[bool],
 ) -> Option<bool> {
     minimize_with_exp_torsions_mode(
         pos3,
@@ -1023,6 +1047,7 @@ pub(crate) fn minimize_with_exp_torsions_corrected(
         d,
         force_tol,
         use_basic_knowledge,
+        constrained,
         TorsionGradientMode::Corrected,
     )
 }
@@ -1033,12 +1058,13 @@ fn minimize_with_exp_torsions_mode(
     d: &CrystalFfDetails,
     force_tol: f64,
     use_basic_knowledge: bool,
+    constrained: &[bool],
     mode: TorsionGradientMode,
 ) -> Option<bool> {
     if !use_basic_knowledge {
         unimplemented!("plain ETDG (constructPlain3DForceField) is not ported");
     }
-    let field = construct_3d_force_field(m, pos3, d);
+    let field = construct_3d_force_field(m, pos3, d, constrained);
     if field.energy(pos3) > ERROR_TOL {
         let status = match mode {
             TorsionGradientMode::Rdkit2026_09 => field.minimize(pos3, 300, force_tol),
@@ -1258,7 +1284,7 @@ mod numerical_contract_tests {
             1.0, 1.0, 0.0, // atom 2
             1.0, 1.0, 1.0, // atom 3
         ];
-        let field = construct_3d_force_field(&bounds, &positions, &details);
+        let field = construct_3d_force_field(&bounds, &positions, &details, &[]);
 
         assert!(field.energy(&positions).is_finite());
         assert!(

@@ -1,0 +1,322 @@
+{
+ "versions": {
+  "chematic": "1.2.9",
+  "rdkit": "2026.09.2",
+  "python": "3.13.18",
+  "machine": "x86_64"
+ },
+ "rows": [
+  {
+   "smiles": "c1ccccc1CCO",
+   "core": "c1ccccc1",
+   "mapped_atoms": 6,
+   "embed": {
+    "max_coord_diff": 6.0981705989199275e-05,
+    "pair_error": {
+     "chematic": 0.011088052998338815,
+     "rdkit": 0.011088346103008684
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 3.128608483393691e-13,
+    "embed_rms": {
+     "chematic": 0.024633918653696036,
+     "rdkit": 0.024633918653685423
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 1.6553231538187725,
+    "embed_rms": {
+     "chematic": 0.01978578015936499,
+     "rdkit": 0.020119573457050646
+    }
+   }
+  },
+  {
+   "smiles": "c1ccccc1C(=O)NCC",
+   "core": "c1ccccc1C(=O)N",
+   "mapped_atoms": 9,
+   "embed": {
+    "max_coord_diff": 0.00436258497052186,
+    "pair_error": {
+     "chematic": 0.0343641357016633,
+     "rdkit": 0.03435779363460911
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 0.011097877356610941,
+    "embed_rms": {
+     "chematic": 0.025047389867505983,
+     "rdkit": 0.025060675289880565
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 5.5758255325333295e-05,
+    "embed_rms": {
+     "chematic": 0.16960722563029956,
+     "rdkit": 0.16961180424378183
+    }
+   }
+  },
+  {
+   "smiles": "CC(=O)Nc1ccc(O)cc1",
+   "core": "c1ccccc1",
+   "mapped_atoms": 6,
+   "embed": {
+    "max_coord_diff": 3.75369810790005e-08,
+    "pair_error": {
+     "chematic": 0.012229609444044831,
+     "rdkit": 0.012229609275562492
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 1.833655047777793,
+    "embed_rms": {
+     "chematic": 0.023765358714012405,
+     "rdkit": 0.02388550390733403
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 0.511902227082444,
+    "embed_rms": {
+     "chematic": 0.018599380359988038,
+     "rdkit": 0.019173319860228855
+    }
+   }
+  },
+  {
+   "smiles": "CC(C)Cc1ccc(cc1)C(C)C(=O)O",
+   "core": "c1ccccc1",
+   "mapped_atoms": 6,
+   "embed": {
+    "max_coord_diff": 0.0036035495008021057,
+    "pair_error": {
+     "chematic": 0.00703260055994237,
+     "rdkit": 0.006802584546228063
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 3.1490977395123867,
+    "embed_rms": {
+     "chematic": 0.017729194003517815,
+     "rdkit": 0.01775261299153985
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 3.2978234673501894,
+    "embed_rms": {
+     "chematic": 0.013970514682101323,
+     "rdkit": 0.014021115570948461
+    }
+   }
+  },
+  {
+   "smiles": "OC(=O)c1ccccc1OC(C)=O",
+   "core": "c1ccccc1C(=O)O",
+   "mapped_atoms": 9,
+   "embed": {
+    "max_coord_diff": 2.03032901713307e-07,
+    "pair_error": {
+     "chematic": 0.03339594109716337,
+     "rdkit": 0.03339594107056154
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 1.219575640697289,
+    "embed_rms": {
+     "chematic": 0.029022925574624783,
+     "rdkit": 0.02919184375357501
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 1.1391431244689794,
+    "embed_rms": {
+     "chematic": 0.07062848052737544,
+     "rdkit": 0.04044180559906329
+    }
+   }
+  },
+  {
+   "smiles": "CN1CCC[C@H]1c1cccnc1",
+   "core": "c1cccnc1",
+   "mapped_atoms": 6,
+   "embed": {
+    "max_coord_diff": 0.15811190553105914,
+    "pair_error": {
+     "chematic": 0.009609996025267797,
+     "rdkit": 0.00963218457414472
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 0.0023207174906203568,
+    "embed_rms": {
+     "chematic": 0.021733321671070695,
+     "rdkit": 0.021732177376856524
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 0.0007081620758713214,
+    "embed_rms": {
+     "chematic": 0.01701125655764342,
+     "rdkit": 0.017010842967651995
+    }
+   }
+  },
+  {
+   "smiles": "c1ccc2[nH]ccc2c1CCN",
+   "core": "c1ccc2[nH]ccc2c1",
+   "mapped_atoms": 9,
+   "embed": {
+    "max_coord_diff": 1.164187056271774,
+    "pair_error": {
+     "chematic": 0.011484983747295896,
+     "rdkit": 0.009444392475001617
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 0.0015740290505034116,
+    "embed_rms": {
+     "chematic": 0.030001606560287407,
+     "rdkit": 0.02999849513379486
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 0.11182101815647472,
+    "embed_rms": {
+     "chematic": 0.024307808444744724,
+     "rdkit": 0.024389241793394974
+    }
+   }
+  },
+  {
+   "smiles": "CCOC(=O)C1CCN(C)CC1",
+   "core": "C1CCNCC1",
+   "mapped_atoms": 6,
+   "embed": {
+    "max_coord_diff": 0.01645804043189747,
+    "pair_error": {
+     "chematic": 0.08037979771519943,
+     "rdkit": 0.08031227139967134
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 0.0014626366857473094,
+    "embed_rms": {
+     "chematic": 0.1430914094767807,
+     "rdkit": 0.14309298454574357
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 3.702102574809629e-05,
+    "embed_rms": {
+     "chematic": 0.20361578364878752,
+     "rdkit": 0.20361645900633701
+    }
+   }
+  },
+  {
+   "smiles": "C/C=C/c1ccccc1",
+   "core": "C/C=C/c1ccccc1",
+   "mapped_atoms": 9,
+   "embed": {
+    "max_coord_diff": 0.001917494656063612,
+    "pair_error": {
+     "chematic": 0.04796282867482393,
+     "rdkit": 0.04795565745459962
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 5.411683991751737e-05,
+    "embed_rms": {
+     "chematic": 0.03113798750603501,
+     "rdkit": 0.031138645166344674
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 0.00027430480045831374,
+    "embed_rms": {
+     "chematic": 0.11177501812339563,
+     "rdkit": 0.11174431364129044
+    }
+   }
+  },
+  {
+   "smiles": "CC12CCC3C(CCC4=CC(=O)CCC34C)C1CCC2O",
+   "core": "C1CCC2CCCC2C1",
+   "mapped_atoms": 9,
+   "embed": {
+    "max_coord_diff": 0.039147877624859495,
+    "pair_error": {
+     "chematic": 0.04666312593621935,
+     "rdkit": 0.046624588710423964
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 0.0003781636923103626,
+    "embed_rms": {
+     "chematic": 0.12169827763689497,
+     "rdkit": 0.12169986761736222
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 7.131316635450302e-05,
+    "embed_rms": {
+     "chematic": 0.1021534777993482,
+     "rdkit": 0.10215180522531814
+    }
+   }
+  },
+  {
+   "smiles": "COc1ccc2nc(S(=O)Cc3ncc(C)c(OC)c3C)[nH]c2c1",
+   "core": "c1ccc2[nH]cnc2c1",
+   "mapped_atoms": 9,
+   "embed": {
+    "max_coord_diff": 0.47805490674193385,
+    "pair_error": {
+     "chematic": 0.014560102894225935,
+     "rdkit": 0.014959787419653203
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 0.031526165276499984,
+    "embed_rms": {
+     "chematic": 0.03320284153363826,
+     "rdkit": 0.03320645091979474
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 3.145075535638367,
+    "embed_rms": {
+     "chematic": 0.025264564894403627,
+     "rdkit": 0.025265852341792613
+    }
+   }
+  },
+  {
+   "smiles": "CC(C)NCC(O)COc1cccc2ccccc12",
+   "core": "c1cccc2ccccc12",
+   "mapped_atoms": 10,
+   "embed": {
+    "max_coord_diff": 0.52737543209921,
+    "pair_error": {
+     "chematic": 0.016320844756297914,
+     "rdkit": 0.016321123594142284
+    }
+   },
+   "constrained_tethers": {
+    "max_coord_diff": 3.797826125670511,
+    "embed_rms": {
+     "chematic": 0.03241735180255678,
+     "rdkit": 0.03256999449801375
+    }
+   },
+   "constrained_distances": {
+    "max_coord_diff": 5.589183836047582,
+    "embed_rms": {
+     "chematic": 0.022778058231786757,
+     "rdkit": 0.02357704918041019
+    }
+   }
+  }
+ ]
+}
