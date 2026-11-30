@@ -13,6 +13,8 @@
 //! | CTfile S-groups (V2000 `M  S**` lines, V3000 `SGROUP` block) | [`SGroup`]s; atom and bond lists become members |
 //! | S-group fields that name atoms or bonds (`SAP`, `PATOMS`/`SPA`, `CSTATE`/`SBV`, `XBCORR`/`CRS`, `XBHEAD`, `CBONDS`) | [`SGroupIndexField`]s, renumbered by every edit |
 //! | Other V3000 atom / bond attributes | atom / bond property `ctfile:v3000` |
+//! | V2000 `M  SUB` / `M  RBC` / `M  UNS` | `SUBST=` / `RBCNT=` / `UNSAT=` in `ctfile:v3000` |
+//! | Atom lists (V2000 `L` + `M  ALS`, V3000 `[C,N]`) | wildcard atom with property `ctfile:atom_list` |
 //! | V3000 haptic bond `ENDPTS` | bond property `ctfile:endpts` (source atom indices) |
 //! | CDXML abbreviations | `SUP` S-groups with a `LABEL` |
 //! | File position of every atom and bond | [`SourceRef`] `(input, index)` |
@@ -41,6 +43,8 @@ use crate::mol2000::{MolFormat, MolMetadata, MolReadReport};
 
 #[path = "annotated_io/cdxml.rs"]
 mod cdxml_io;
+#[path = "annotated_io/query.rs"]
+mod query;
 #[path = "annotated_io/sdf.rs"]
 mod sdf_io;
 #[path = "annotated_io/v2000.rs"]
@@ -50,6 +54,7 @@ mod v3000;
 
 pub use cdxml_io::CDXML_NODE_ID_FIELD;
 pub use cdxml_io::{read_annotated_cdxml, write_annotated_cdxml};
+pub use query::ATOM_LIST_PROPERTY;
 pub use sdf_io::{AnnotatedSdfWrite, read_annotated_sdf, write_annotated_sdf};
 
 /// Molecule property holding the MOL header name.
@@ -157,16 +162,20 @@ pub fn read_annotated_mol(
     input_id: u32,
 ) -> Result<AnnotatedMolecule, AnnotatedIoError> {
     if is_v3000(input) {
-        let report = crate::mol3000::read_mol_v3000_with_diagnostics(input)?;
-        let ids = v3000::ctab_ids(input);
+        let prepared = query::prepare_v3000(input);
+        let report = crate::mol3000::read_mol_v3000_with_diagnostics(&prepared.text)?;
+        let ids = v3000::ctab_ids(&prepared.text);
         let mut doc = base_document(report, input_id);
         v3000::attach_attributes(&mut doc)?;
         v3000::read_sgroups(&mut doc, &ids)?;
+        prepared.attach(&mut doc.doc);
         Ok(doc.doc)
     } else {
-        let report = crate::mol2000::read_mol_with_diagnostics(input)?;
+        let prepared = query::prepare_v2000(input);
+        let report = crate::mol2000::read_mol_with_diagnostics(&prepared.text)?;
         let mut doc = base_document(report, input_id);
-        v2000::read_sgroups(&mut doc.doc, input)?;
+        v2000::read_sgroups(&mut doc.doc, &prepared.text)?;
+        prepared.attach(&mut doc.doc);
         Ok(doc.doc)
     }
 }
@@ -190,21 +199,22 @@ pub fn write_annotated_mol(
     let mut text = match format {
         MolFormat::V2000 => {
             let body = write_ctab(doc, &metadata, MolFormat::V2000);
+            let body = query::place_v2000(&body, doc, &mut omitted);
             v2000::splice_sgroups(&body, doc, &mut omitted)
         }
         MolFormat::V3000 => {
             let mut metadata = metadata;
             v3000::fill_metadata(doc, &mut metadata, &mut omitted)?;
-            write_ctab(doc, &metadata, MolFormat::V3000)
+            let body = write_ctab(doc, &metadata, MolFormat::V3000);
+            query::place_v3000(&body, doc, &mut omitted)
         }
     };
     if !text.ends_with('\n') {
         text.push('\n');
     }
-    omitted.extend(conformer_and_property_omissions(
-        doc,
-        format == MolFormat::V3000,
-    ));
+    for entry in conformer_and_property_omissions(doc, Some(format)) {
+        note(&mut omitted, entry);
+    }
     Ok(AnnotatedWrite { text, omitted })
 }
 
@@ -308,15 +318,28 @@ fn write_ctab(doc: &AnnotatedMolecule, metadata: &MolMetadata, format: MolFormat
 }
 
 /// Conformers past the first and atom/bond properties without a file
-/// representation (the `ctfile:` keys only exist in V3000).
-fn conformer_and_property_omissions(doc: &AnnotatedMolecule, v3000: bool) -> Vec<Omission> {
+/// representation in `ctfile` (`None` for CDXML). The `ctfile:` keys exist
+/// in V3000; V2000 carries atom lists and the `SUBST`/`RBCNT`/`UNSAT`
+/// attributes only.
+fn conformer_and_property_omissions(
+    doc: &AnnotatedMolecule,
+    ctfile: Option<MolFormat>,
+) -> Vec<Omission> {
+    let v3000 = ctfile == Some(MolFormat::V3000);
     let mut out: Vec<Omission> = (1..doc.conformers().len())
         .map(Omission::Conformer)
         .collect();
     let mut atom_keys: Vec<&str> = Vec::new();
     for i in 0..doc.molecule().atom_count() {
-        for (key, _) in doc.atom_properties(chematic_core::AtomIdx(i as u32)) {
-            let modelled = v3000 && key == V3000_ATTRIBUTES_PROPERTY;
+        for (key, value) in doc.atom_properties(chematic_core::AtomIdx(i as u32)) {
+            let modelled = match key.as_str() {
+                V3000_ATTRIBUTES_PROPERTY => {
+                    v3000 || (ctfile.is_some() && query::v2000_carries(value))
+                }
+                // Placed (or reported) by the query writers.
+                ATOM_LIST_PROPERTY => ctfile.is_some(),
+                _ => false,
+            };
             if !modelled && !atom_keys.contains(&key.as_str()) {
                 atom_keys.push(key);
             }

@@ -81,6 +81,6 @@ pub fn write_annotated_cdxml(doc: &AnnotatedMolecule) -> AnnotatedWrite {
     if doc.conformers().first().is_some_and(|c| c.is_3d) {
         omitted.push(Omission::Conformer(0));
     }
-    omitted.extend(conformer_and_property_omissions(doc, false));
+    omitted.extend(conformer_and_property_omissions(doc, None));
     AnnotatedWrite { text, omitted }
 }

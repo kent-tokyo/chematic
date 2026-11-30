@@ -51,6 +51,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chematic-depict` now ships the CoordGen copyright and license with its
+  adamantane drawing. The notice was missing from the 1.2.10 crate archive.
 - `chematic-depict` no longer redraws a bridged ring system into a drawing
   with more close atoms than its polygon drawing. Substituents count too:
   each substituted ring atom gets a stub one bond out. This fixes
@@ -66,6 +68,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   columns are reported instead of written; "either" double bonds stay
   marked either. No write in that run was refused, and every output was
   readable again with every loss named in `omitted`.
+- Annotated MOL/SD reads and writes keep CTfile query atoms: atom lists
+  (V2000 `L` with `M  ALS` or the old list block, V3000 `[C,N,O]` /
+  `"NOT [C,N,O]"`) as wildcard atoms with the new `ctfile:atom_list`
+  property (`chematic_mol::annotated_io::ATOM_LIST_PROPERTY`), and V2000
+  `M  SUB`/`M  RBC`/`M  UNS` as `SUBST`/`RBCNT`/`UNSAT` in `ctfile:v3000`.
+  Both writers put them back. The annotated reader no longer takes
+  `M  SUB` for an S-group line. Real-file records RDKit reads but chematic
+  refused: 45 to 29.
 - MOL/SD readers accept spellings RDKit reads: `D`/`T` atom symbols
   (hydrogen with mass 2/3), element symbols in the wrong case (`BR`), a
   V2000 counts line with no version tag, V3000 continuation lines that split
