@@ -15,7 +15,7 @@
 
 use chematic_core::Molecule;
 use chematic_smarts::{
-    MatchConfig, QueryMolecule,
+    MatchConfig, QueryMolecule, SmartsSet,
     match_vf2::{element_presence, has_at_least_distinct_embeddings, required_element_mask},
     parse_smarts,
 };
@@ -234,25 +234,133 @@ fn count_aromatic_rings(mol: &Molecule) -> usize {
     })
 }
 
-/// MACCS SMARTS parsed once per process (`None` for placeholders and
-/// patterns that fail to parse), index-aligned with `MACCS_SMARTS`.
-fn maccs_queries() -> &'static [Option<(QueryMolecule, u128)>] {
-    static QUERIES: std::sync::OnceLock<Vec<Option<(QueryMolecule, u128)>>> =
-        std::sync::OnceLock::new();
-    QUERIES.get_or_init(|| {
-        MACCS_SMARTS
-            .iter()
-            .map(|&(pattern, _)| {
-                if pattern == "?" || pattern.is_empty() {
-                    None
-                } else {
-                    parse_smarts(pattern).ok().map(|query| {
-                        let required = required_element_mask(&query);
-                        (query, required)
-                    })
+/// MACCS SMARTS parsed once per process, split by how a key is decided.
+struct MaccsQueries {
+    /// Existence keys (`min_count == 0`) as one compiled set, and the MACCS
+    /// bit index of each set entry.
+    existence: SmartsSet,
+    existence_bits: Vec<usize>,
+    /// Count keys: `(bit, query, required element mask, min_count)`.
+    counted: Vec<(usize, QueryMolecule, u128, usize)>,
+    /// Existence keys of the form `*1~*~...~1`: `(bit, ring size)`.
+    any_rings: Vec<(usize, usize)>,
+}
+
+/// The ring size `k` when `pattern` is `*1~*~...~1` (k wildcard atoms joined
+/// by any-bonds into one cycle).
+fn any_ring_size(pattern: &str) -> Option<usize> {
+    let inner = pattern.strip_prefix("*1")?.strip_suffix("~1")?;
+    let k = 1 + inner.matches("~*").count();
+    (k >= 3 && inner.len() == 2 * (k - 1)).then_some(k)
+}
+
+/// `true` when the graph has a simple cycle of exactly `k` atoms, over every
+/// bond (`~` matches any bond and `*` any atom, so this is exactly whether
+/// `*1~*~...~1` has an embedding). Searched in the 2-core, which holds every
+/// cycle, from each atom as the cycle's smallest index.
+fn has_simple_cycle(mol: &Molecule, k: usize) -> bool {
+    let n = mol.atom_count();
+    if n < k {
+        return false;
+    }
+    let adj: Vec<Vec<usize>> = (0..n)
+        .map(|i| {
+            let mut v: Vec<usize> = mol
+                .neighbors(chematic_core::AtomIdx(i as u32))
+                .map(|(nb, _)| nb.0 as usize)
+                .filter(|&nb| nb != i)
+                .collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        })
+        .collect();
+    // 2-core: repeatedly drop atoms with fewer than two live neighbours.
+    let mut degree: Vec<usize> = adj.iter().map(Vec::len).collect();
+    let mut alive = vec![true; n];
+    let mut stack: Vec<usize> = (0..n).filter(|&i| degree[i] < 2).collect();
+    while let Some(a) = stack.pop() {
+        if !alive[a] {
+            continue;
+        }
+        alive[a] = false;
+        for &b in &adj[a] {
+            if alive[b] {
+                degree[b] -= 1;
+                if degree[b] == 1 {
+                    stack.push(b);
                 }
-            })
-            .collect()
+            }
+        }
+    }
+    fn extend(
+        adj: &[Vec<usize>],
+        alive: &[bool],
+        on_path: &mut [bool],
+        start: usize,
+        last: usize,
+        len: usize,
+        k: usize,
+    ) -> bool {
+        if len == k {
+            return adj[last].binary_search(&start).is_ok();
+        }
+        for &next in &adj[last] {
+            if next > start && alive[next] && !on_path[next] {
+                on_path[next] = true;
+                let found = extend(adj, alive, on_path, start, next, len + 1, k);
+                on_path[next] = false;
+                if found {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    let mut on_path = vec![false; n];
+    (0..n).filter(|&s| alive[s]).any(|s| {
+        on_path[s] = true;
+        let found = extend(&adj, &alive, &mut on_path, s, s, 1, k);
+        on_path[s] = false;
+        found
+    })
+}
+
+fn maccs_queries() -> &'static MaccsQueries {
+    static QUERIES: std::sync::OnceLock<MaccsQueries> = std::sync::OnceLock::new();
+    QUERIES.get_or_init(|| {
+        let mut existence = Vec::new();
+        let mut existence_bits = Vec::new();
+        let mut counted = Vec::new();
+        let mut any_rings = Vec::new();
+        for (bit, &(pattern, min_count)) in MACCS_SMARTS.iter().enumerate() {
+            // Placeholder ("?"/empty) and unparsable patterns leave the bit unset.
+            if pattern == "?" || pattern.is_empty() {
+                continue;
+            }
+            if min_count == 0
+                && let Some(k) = any_ring_size(pattern)
+            {
+                any_rings.push((bit, k));
+                continue;
+            }
+            let Ok(query) = parse_smarts(pattern) else {
+                continue;
+            };
+            if min_count == 0 {
+                existence.push(query);
+                existence_bits.push(bit);
+            } else {
+                let required = required_element_mask(&query);
+                counted.push((bit, query, required, min_count));
+            }
+        }
+        MaccsQueries {
+            existence: SmartsSet::new(existence).with_config(FIRST_EMBEDDING),
+            existence_bits,
+            counted,
+            any_rings,
+        }
     })
 }
 
@@ -273,25 +381,28 @@ pub fn maccs(mol: &Molecule) -> BitVec2048 {
 
 fn maccs_on(mol: &Molecule) -> BitVec2048 {
     let mut fp = BitVec2048::new();
-    let elements = element_presence(mol);
+    let queries = maccs_queries();
 
-    for (i, (query, &(_, min_count))) in maccs_queries().iter().zip(MACCS_SMARTS).enumerate() {
-        // Placeholder ("?"/empty) and unparsable patterns leave the bit unset.
-        let Some((query, required)) = query else {
-            continue;
-        };
+    // Uniquified matches are non-empty exactly when any embedding exists, so
+    // "count > 0" is the set's existence answer: one shared pass with the
+    // same result as one `has_match_with_config` call per key.
+    queries
+        .existence
+        .for_each_match(mol, |i| fp.set(queries.existence_bits[i]));
+
+    for &(bit, k) in &queries.any_rings {
+        if has_simple_cycle(mol, k) {
+            fp.set(bit);
+        }
+    }
+
+    let elements = element_presence(mol);
+    for (bit, query, required, min_count) in &queries.counted {
         if elements & *required != *required {
             continue;
         }
-        // Uniquified matches are non-empty exactly when any embedding
-        // exists, so "count > 0" only needs the first embedding.
-        let hit = if min_count == 0 {
-            chematic_smarts::has_match_with_config(query, mol, &FIRST_EMBEDDING)
-        } else {
-            has_at_least_distinct_embeddings(query, mol, min_count + 1)
-        };
-        if hit {
-            fp.set(i);
+        if has_at_least_distinct_embeddings(query, mol, min_count + 1) {
+            fp.set(*bit);
         }
     }
 
@@ -315,6 +426,73 @@ fn maccs_on(mol: &Molecule) -> BitVec2048 {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn any_ring_keys_equal_their_smarts() {
+        assert_eq!(any_ring_size("*1~*~*~1"), Some(3));
+        assert_eq!(any_ring_size("*1~*~*~*~*~*~*~1"), Some(7));
+        assert_eq!(any_ring_size("[#6]1~*~*~1"), None);
+        assert_eq!(any_ring_size("*1~*~*-*~1"), None);
+        let config = FIRST_EMBEDDING;
+        for smiles in [
+            "C1CC1",
+            "C1CCC1",
+            "C12C3C4C1C5C2C3C45",
+            "C1CC2CCC1C2",
+            "C1CCC2(CC1)CCC2",
+            "c1ccc2ccccc2c1",
+            "C1CCCCCCCCCCC1",
+            "C1CCC2CC3CCCC3CC2C1",
+            "[Fe]C1CCC1",
+            "C1CC[Fe]2(CC1)CCC2",
+            "CCCC.c1ccccc1",
+            "C1=CC=CC=C1C1=CC=CC=C1",
+            "[2H]C1([2H])CCC1",
+            "C12CC1C2",
+        ] {
+            let m = parse(smiles).unwrap();
+            for k in 3..=8 {
+                let pattern = format!("*1{}~1", "~*".repeat(k - 1));
+                let query = parse_smarts(&pattern).unwrap();
+                assert_eq!(
+                    has_simple_cycle(&m, k),
+                    chematic_smarts::has_match_with_config(&query, &m, &config),
+                    "{smiles} k={k}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn existence_set_equals_one_match_per_key() {
+        // The compiled set must set exactly the keys a per-key
+        // `has_match_with_config` call sets.
+        let queries = maccs_queries();
+        for smiles in [
+            "CC(=O)Oc1ccccc1C(=O)O",
+            "C1CC1C2CCC2",
+            "O=C1NC(=O)C(c2ccccc2)(CC)C1",
+            "[Fe].ClCCl.C#CC(N)S(=O)(=O)O",
+            "C1CCCCCC1N=C=S",
+            "OC(=O)C(F)(F)F.CN1CCN(CC1)c1ccc2ncccc2c1",
+        ] {
+            let m = parse(smiles).unwrap();
+            chematic_perception::with_rdkit_parity_view(&m, |view| {
+                let view = view.unwrap_or(&m);
+                let by_set = queries.existence.matching_indices(view);
+                let by_key: Vec<usize> = (0..queries.existence.len())
+                    .filter(|&i| {
+                        chematic_smarts::has_match_with_config(
+                            queries.existence.query(i).unwrap(),
+                            view,
+                            &FIRST_EMBEDDING,
+                        )
+                    })
+                    .collect();
+                assert_eq!(by_set, by_key, "{smiles}");
+            });
+        }
+    }
 
     #[test]
     fn maccs_benzene_has_aromatic_bits() {
