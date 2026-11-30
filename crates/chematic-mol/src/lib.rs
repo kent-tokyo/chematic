@@ -97,6 +97,11 @@ pub use fchk::{
     FCHK_BOHR_ANGSTROM, FchkError, FchkGeometry, FchkLimits, FchkRecord, FchkSection, FchkValue,
     parse_fchk, parse_fchk_json, parse_fchk_with_limits, write_fchk,
 };
+pub mod pwscf;
+pub use pwscf::{
+    PWSCF_BOHR_ANGSTROM, PwscfError, PwscfFrame, PwscfFrameSource, PwscfLimits, PwscfOutput,
+    PwscfRun, parse_pwscf_output, parse_pwscf_output_with_limits, pwscf_label_element,
+};
 pub mod shelx;
 pub use shelx::{
     ShelxAtom, ShelxCell, ShelxDocument, ShelxError, ShelxGeometry, ShelxLimits, parse_shelx,

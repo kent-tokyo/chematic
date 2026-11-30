@@ -114,6 +114,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse_fchk,
         write_fchk,
         fchk_geometry,
+        parse_pwscf_output,
         parse_shelx,
         shelx_geometry,
         parse_xsf,

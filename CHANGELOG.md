@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Quantum ESPRESSO `pw.x` output reading (Open Babel `pwscf`). Rust
+  `chematic_mol::{parse_pwscf_output, PwscfOutput}`, Python
+  `parse_pwscf_output`, WASM `parse_pwscf_output_json`. Every configuration
+  of relax/vc-relax/md runs with cell, energy, forces and stress; all 282
+  QE test-suite outputs read, geometry/forces/stress equal to ASE 3.30 on
+  every file ASE reads. Open Babel 3.1.0 leaves `bohr` positions unconverted.
 - SHELX `.ins`/`.res` reading (Open Babel reads them too). Rust
   `chematic_mol::{parse_shelx, write_shelx, ShelxDocument}`, Python
   `parse_shelx`/`shelx_geometry`, WASM `parse_shelx_json`/`shelx_geometry_json`.
