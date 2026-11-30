@@ -237,7 +237,7 @@ ids; chematic rewrites them.
 write and re-read cycle on every MOL, SD and CDXML file under the RDKit and
 Indigo test-data trees, and checks that everything that does not survive is
 named in `omitted`. Results and the issues it found are in
-[the 2026-11-30 record](../../validation/annotated-io-real-files-2026-11-30.md).
+[the 2026-11-30 record](https://github.com/kent-tokyo/chematic/blob/main/validation/annotated-io-real-files-2026-11-30.md).
 
 `crates/chematic-mol/tests/annotated_io_roundtrip.rs` checks V2000 and V3000
 self round trips, cross-format conversion, 200 seeded sequences of
