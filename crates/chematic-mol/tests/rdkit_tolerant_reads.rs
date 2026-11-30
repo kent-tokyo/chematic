@@ -2,7 +2,10 @@
 //! Each case comes from a file in the RDKit or Indigo test-data trees
 //! (`validation/annotated-io-real-files-2026-11-30.md`).
 
-use chematic_mol::annotated_io::read_annotated_mol;
+use chematic_mol::MolFormat;
+use chematic_mol::annotated_io::{
+    ATOM_LIST_PROPERTY, V3000_ATTRIBUTES_PROPERTY, read_annotated_mol, write_annotated_mol,
+};
 use chematic_mol::{read_mol_v3000_with_diagnostics, read_mol_with_diagnostics};
 
 fn smiles(mol: &chematic_core::Molecule) -> String {
@@ -101,4 +104,84 @@ fn sgroup_without_atoms_has_none() {
     );
     let read = read_mol_v3000_with_diagnostics(&text).unwrap();
     assert_eq!(read.metadata.v3000_sgroups.len(), 2);
+}
+
+const LIST_V2000: &str = "\n  test\n\n  3  2  0  0  0  0            999 V2000
+    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    0.0000    0.0000 L   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+M  ALS   2  2 F C   N   
+M  SUB  1   3   2
+M  END
+";
+
+#[test]
+fn v2000_atom_list_and_query_lines_round_trip() {
+    // RDKit test_data list-query.mol and subst1.mol.
+    let doc = read_annotated_mol(LIST_V2000, 0).unwrap();
+    let list = chematic_core::AtomIdx(1);
+    assert_eq!(doc.atom_property(list, ATOM_LIST_PROPERTY), Some("[C,N]"));
+    assert!(doc.molecule().atom(list).wildcard);
+    assert_eq!(
+        doc.atom_property(chematic_core::AtomIdx(2), V3000_ATTRIBUTES_PROPERTY),
+        Some("SUBST=2")
+    );
+    let v2000 = write_annotated_mol(&doc, MolFormat::V2000).unwrap();
+    assert!(v2000.omitted.is_empty(), "{:?}", v2000.omitted);
+    assert!(v2000.text.contains(" L   0"), "{}", v2000.text);
+    assert!(v2000.text.contains("M  ALS   2  2 F C   N   \n"));
+    assert!(v2000.text.contains("M  SUB  1   3   2\n"));
+    let v3000 = write_annotated_mol(&doc, MolFormat::V3000).unwrap();
+    assert!(v3000.omitted.is_empty(), "{:?}", v3000.omitted);
+    assert!(v3000.text.contains("M  V30 2 [C,N] "), "{}", v3000.text);
+    assert!(v3000.text.contains("SUBST=2"));
+    for text in [&v2000.text, &v3000.text] {
+        let again = read_annotated_mol(text, 0).unwrap();
+        assert_eq!(again.atom_property(list, ATOM_LIST_PROPERTY), Some("[C,N]"));
+        assert_eq!(
+            again.atom_property(chematic_core::AtomIdx(2), V3000_ATTRIBUTES_PROPERTY),
+            Some("SUBST=2")
+        );
+    }
+}
+
+#[test]
+fn old_atom_list_block_and_v3000_exclusion_list() {
+    // RDKit lists_plus_values.mol (old block) and a V3000 "NOT" list.
+    let old = LIST_V2000
+        .replace("M  ALS   2  2 F C   N   \n", "  2 T    2   6   7\n")
+        .replace("M  SUB  1   3   2\n", "");
+    let doc = read_annotated_mol(&old, 0).unwrap();
+    let list = chematic_core::AtomIdx(1);
+    assert_eq!(
+        doc.atom_property(list, ATOM_LIST_PROPERTY),
+        Some("NOT [C,N]")
+    );
+    let v3000 = write_annotated_mol(&doc, MolFormat::V3000).unwrap();
+    assert!(
+        v3000.text.contains("M  V30 2 \"NOT [C,N]\" "),
+        "{}",
+        v3000.text
+    );
+    let again = read_annotated_mol(&v3000.text, 0).unwrap();
+    assert_eq!(
+        again.atom_property(list, ATOM_LIST_PROPERTY),
+        Some("NOT [C,N]")
+    );
+    let v2000 = write_annotated_mol(&again, MolFormat::V2000).unwrap();
+    assert!(
+        v2000.text.contains("M  ALS   2  2 T C   N   \n"),
+        "{}",
+        v2000.text
+    );
+}
+
+#[test]
+fn an_l_atom_without_a_list_is_still_refused() {
+    let text = LIST_V2000
+        .replace("M  ALS   2  2 F C   N   \n", "")
+        .replace("M  SUB  1   3   2\n", "");
+    assert!(read_annotated_mol(&text, 0).is_err());
 }

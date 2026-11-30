@@ -8,7 +8,8 @@ Script: [`scripts/validation/annotated_io_real_files.py`](../scripts/validation/
 Raw results:
 [branch](results/annotated-io-real-files-2026-11-30-branch.json),
 [published 1.2.10](results/annotated-io-real-files-2026-11-30-published-1.2.10.json),
-[branch with tolerant reads](results/annotated-io-real-files-2026-11-30-tolerant-reads.json)
+[branch with tolerant reads](results/annotated-io-real-files-2026-11-30-tolerant-reads.json),
+[branch with query atoms](results/annotated-io-real-files-2026-11-30-query-atoms.json)
 (paths are relative to the two checkouts below).
 
 ## Corpus
@@ -141,19 +142,33 @@ refusals and 0 silent losses, now over 1,423 documents (E1) and 1,361
 same canonical SMILES for 1,119. Regression tests:
 `crates/chematic-mol/tests/rdkit_tolerant_reads.rs`.
 
-The 45 still refused: nested CDXML fragments (14, refused by design, see
-#1317), V2000 S-group property lines naming an S-group with no `M  STY`
-(13: seven deliberately malformed Indigo files, and six RDKit files whose
-only such line is `M  SUB`, a substitution-count query that the annotated
-reader takes for an S-group line), atom lists (`L`, `[C,N,O]`; 10), SD
-data after `M  END` in a V3000 block (1), a parent S-group listed after
-its child (2), `M  SAP` with three-number entries (2), and one each of a
-miscounted V3000 S-group block, an R-group number above 32 and a corrupt
-coordinate.
+### Follow-up: query atoms
+
+The annotated readers then took the CTfile query atoms the 45 still
+included. Atom lists (V2000 `L` with `M  ALS` or the old atom-list block,
+V3000 `[C,N,O]` and `"NOT [O]"`) become wildcard atoms with the atom
+property `ctfile:atom_list`; V2000 `M  SUB`, `M  RBC` and `M  UNS` become
+`SUBST=`, `RBCNT=` and `UNSAT=` in `ctfile:v3000`, as V3000 files already
+carry them. Both writers put them back (`L` + `M  ALS`, `[...]`,
+`M  SUB`/`SUBST=`). Before, the annotated reader took `M  SUB` for an
+S-group line and refused six RDKit files with a wrong error. The plain
+readers (`from_mol_block`) still refuse atom lists, because a plain
+`Molecule` has no list atom.
+
+Rerun: chematic refuses 156 records, and RDKit reads 29 of them. Every
+lane still has 0 re-read refusals and 0 silent losses (1,441 E1 and 1,379
+E2 documents). RDKit reads all 1,205 comparable E1 V3000 outputs and gives
+the same canonical SMILES for 1,135; all 16 newly read documents match.
+
+The 29 still refused: nested CDXML fragments (14, refused by design, see
+#1317), deliberately malformed Indigo S-group files (8 name an S-group with
+no `M  STY`, 2 list a parent after its child, 2 write `M  SAP` with three
+numbers), SD data after `M  END` in a V3000 block (1), a miscounted V3000
+S-group block (1) and an R-group number above 32 (1).
 
 ## Not covered
 
-- Records chematic still refuses to read (174; RDKit reads 45), listed
+- Records chematic still refuses to read (156; RDKit reads 29), listed
   above.
 - Test-data trees contain deliberately malformed files, so the refusal
   count is not a real-world rate.
