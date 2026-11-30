@@ -117,6 +117,40 @@ fn oxime_tautomer_query_skips_nitroalkenes() {
 }
 
 #[test]
+fn n_alkyl_enamine_tautomer_query_stays_off_the_imine() {
+    // RDKit 2026.09.3 tautomers of the threonine fragment: the amide, its
+    // iminol and the enol (CNC(=C(N)O)...). The N-methyl enamine of the enol
+    // has no imine tautomer (CN=C(C(N)O)...), so its centres stay checked
+    // under useChirality as in RDKit (8 ChEMBL actinomycin comparisons).
+    let tq = TautomerQuery::new(&parse("CN[C@H](C(=O)N)[C@@H](C)O").unwrap());
+    assert_eq!(tq.tautomers().len(), 3);
+    // An NH2 or NH-aryl enamine still reaches its imine, as in RDKit.
+    assert!(TautomerQuery::new(&parse("C=CN").unwrap()).is_substruct_of(&parse("CC=N").unwrap()));
+    assert!(
+        TautomerQuery::new(&parse("C=CNc1ccccc1").unwrap())
+            .is_substruct_of(&parse("CC=Nc1ccccc1").unwrap())
+    );
+    // Other N-H enamines reach the imine only onto an acyclic CH2/CHR with no
+    // heteroatom neighbour ("special imine f"), as RDKit 2026.09.3 does.
+    let imine = |q: &str, t: &str| {
+        TautomerQuery::new(&parse(q).unwrap()).is_substruct_of(&parse(t).unwrap())
+    };
+    assert!(imine("C=C(C)NC", "CC(C)=NC"));
+    assert!(!imine("OC=CNC", "OCC=NC"));
+    assert!(!imine("C1CC=C(NC)C1", "C1CCC(=NC)C1"));
+}
+
+#[test]
+fn hydrazone_tautomer_query_has_no_azo_form() {
+    // RDKit 2026.09.3 enumerates only CC=NN, so azo compounds such as AIBN
+    // are not matches (NCI first 5k rows).
+    let tq = TautomerQuery::new(&parse("CC=NN").unwrap());
+    assert_eq!(tq.tautomers().len(), 1);
+    assert!(!tq.is_substruct_of(&parse("CC(C)(C#N)N=NC(C)(C)C#N").unwrap()));
+    assert!(tq.is_substruct_of(&parse("C/C=N/N").unwrap()));
+}
+
+#[test]
 fn library_use_chirality_filters_enantiomers() {
     let l: SubstructLibrary = ["C[C@H](O)N", "C[C@@H](O)N", "CC(O)N", "C[C@H](C)O"]
         .iter()

@@ -38,6 +38,12 @@ IMINE_QUERIES = [
     "CC(C)=NO", "C1CCC(=NO)CC1", "ON=Cc1ccccc1", "CC(=O)C=NO", "CC(=NO)N",
     "CC=NC", "CC=N", "C=CN", "CC=NN", "O=[N+]([O-])C=C",
 ]
+# Enamine queries for the reverse shift (N-H onto carbon), including the
+# threonine fragment whose N-methyl enamine RDKit never turns into an imine.
+ENAMINE_QUERIES = [
+    "CNC=C", "CNC(C)=C", "CC(C)NC(C)=CC", "C=CNc1ccccc1", "C1=CNCC1",
+    "CN[C@H](C(=O)N)[C@@H](C)O",
+]
 
 
 def main() -> int:
@@ -79,14 +85,18 @@ def main() -> int:
             for ref, mol in pairs:
                 total += 1
                 expected = {frozenset(m) for m in ref_q.GetSubstructMatches(ref)}
-                bad += expected != {frozenset(m) for m in query.substruct_matches(mol)}
+                if expected != {frozenset(m) for m in query.substruct_matches(mol)}:
+                    bad += 1
+                    print(f"  mismatch: query {text} target {Chem.MolToSmiles(ref)}")
         return total, bad
 
     taut_total, taut_bad = tautomer_lane(TAUTOMER_QUERIES)
     imine_total, imine_bad = tautomer_lane(IMINE_QUERIES)
+    enamine_total, enamine_bad = tautomer_lane(ENAMINE_QUERIES)
     print(f"library: {len(LIBRARY_QUERIES)} queries x {len(pairs)} molecules, {lib_bad} mismatched queries")
     print(f"tautomer query: {taut_total} comparisons, {taut_bad} mismatched")
     print(f"imine tautomer query: {imine_total} comparisons, {imine_bad} mismatched")
+    print(f"enamine tautomer query: {enamine_total} comparisons, {enamine_bad} mismatched")
     return 0
 
 
