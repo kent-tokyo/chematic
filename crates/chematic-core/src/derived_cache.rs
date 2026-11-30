@@ -75,9 +75,12 @@ pub enum DerivedSlot {
     /// Optional sanitized model shared by scalar callbacks; `chematic-smiles`.
     /// Stores `Option<Molecule>`; generic model callbacks do not use it.
     RdkitScalarModel = 18,
+    /// The stereo declarations RDKit's `useChirality` compares (its legacy
+    /// stereo perception); `chematic-chem`.
+    RdkitUseChiralityStereo = 19,
 }
 
-const SLOT_COUNT: usize = 19;
+const SLOT_COUNT: usize = 20;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure
