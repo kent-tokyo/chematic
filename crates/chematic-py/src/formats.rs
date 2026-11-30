@@ -47,6 +47,8 @@ mod fhiaims;
 use fhiaims::*;
 mod fract;
 use fract::*;
+mod fchk;
+use fchk::*;
 mod gpr;
 use gpr::*;
 mod gromos96;

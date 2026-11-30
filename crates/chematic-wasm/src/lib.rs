@@ -38,6 +38,8 @@ mod fract;
 pub use fract::*;
 mod gromos96;
 pub use gromos96::*;
+mod fchk;
+pub use fchk::*;
 mod gpr;
 pub use gpr::*;
 mod unixyz;

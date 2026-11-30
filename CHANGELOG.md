@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Gaussian formatted checkpoint (`.fchk`) read and write (Open Babel reads
+  it only). Rust `chematic_mol::{parse_fchk, write_fchk, FchkRecord}`,
+  Python `parse_fchk`/`write_fchk`/`fchk_geometry`, WASM
+  `parse_fchk_json`/`write_fchk_from_json`/`fchk_geometry_json`. Every
+  section is kept with real numbers as source tokens, so the 74 cclib test
+  files (Gaussian 09/16, Q-Chem) are rewritten byte for byte (3 CRLF files
+  after line-ending normalization); atomic numbers and coordinates match
+  cclib 1.8.1 and Open Babel 3.1.
 - FASTA files and one-letter sequences (Open Babel `fasta`, RDKit
   `MolFromSequence`/`MolFromFASTA`/`MolToSequence`/`MolToFASTA`). Rust
   `chematic_mol::fasta::{sequence_to_molecule, read_annotated_fasta,

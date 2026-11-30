@@ -92,6 +92,11 @@ pub use fasta::{
     read_annotated_fasta_with_limits, sequence_to_molecule, sequence_to_molecule_with_limits,
     write_annotated_fasta,
 };
+pub mod fchk;
+pub use fchk::{
+    FCHK_BOHR_ANGSTROM, FchkError, FchkGeometry, FchkLimits, FchkRecord, FchkSection, FchkValue,
+    parse_fchk, parse_fchk_json, parse_fchk_with_limits, write_fchk,
+};
 pub mod fhiaims;
 pub mod gamess_zmat;
 pub mod gaussian;

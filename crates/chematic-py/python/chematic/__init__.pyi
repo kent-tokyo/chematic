@@ -6430,6 +6430,18 @@ def write_fract(record: dict[str, Any], *, max_input_bytes: Optional[int] = None
     """Write current checked fields; numeric entries must be decimal strings."""
     ...
 
+def parse_fchk(text: str | bytes) -> dict[str, Any]:
+    """Read a Gaussian formatted checkpoint; reals stay source decimal strings."""
+    ...
+
+def write_fchk(record: dict[str, Any]) -> str:
+    """Write a parse_fchk record in Gaussian's layout."""
+    ...
+
+def fchk_geometry(record: dict[str, Any]) -> tuple[list[int], list[list[float]]]:
+    """Atomic numbers and Angstrom positions of a parse_fchk record."""
+    ...
+
 def parse_gpr(text: str | bytes, *, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_bonds: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:
     """Read gpr 100: consecutive atom IDs, bond codes, nm/partial-charge decimal strings."""
     ...
