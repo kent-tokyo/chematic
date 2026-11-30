@@ -6442,6 +6442,14 @@ def fchk_geometry(record: dict[str, Any]) -> tuple[list[int], list[list[float]]]
     """Atomic numbers and Angstrom positions of a parse_fchk record."""
     ...
 
+def parse_shelx(text: str | bytes) -> dict[str, Any]:
+    """Read a SHELX .ins/.res file: cell, LATT, SYMM, SFAC, FVAR, atoms, Q peaks."""
+    ...
+
+def shelx_geometry(text: str | bytes) -> dict[str, Any]:
+    """Decoded asymmetric unit of a SHELX file (Angstrom positions, occupancies)."""
+    ...
+
 def parse_xsf(text: str | bytes) -> dict[str, Any]:
     """Read an XCrySDen XSF/AXSF file; numbers stay source decimal strings."""
     ...

@@ -49,6 +49,8 @@ mod fract;
 use fract::*;
 mod fchk;
 use fchk::*;
+mod shelx;
+use shelx::*;
 mod xsf;
 use xsf::*;
 mod gpr;

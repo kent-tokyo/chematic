@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- SHELX `.ins`/`.res` reading (Open Babel reads them too). Rust
+  `chematic_mol::{parse_shelx, write_shelx, ShelxDocument}`, Python
+  `parse_shelx`/`shelx_geometry`, WASM `parse_shelx_json`/`shelx_geometry_json`.
+  `=` continuations, `FVAR` free-variable codes, `PART`/`AFIX` and `Q` peaks
+  are handled; lines are kept byte for byte. Equal to ASE 3.30 on 7/7
+  AIRSS-style files; Open Babel 3.1.0 reads none of them and drops the atom
+  after each `=` continuation in SHELXL-style files.
 - XCrySDen XSF / AXSF read and write (Open Babel reads them only). Rust
   `chematic_mol::{parse_xsf, write_xsf, XsfRecord}`, Python
   `parse_xsf`/`write_xsf`/`xsf_frame_geometry`, WASM

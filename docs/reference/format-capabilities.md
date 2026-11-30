@@ -63,6 +63,7 @@ means the operation is not exposed on that binding.
 | Gaussian Cube | R/W | R/W | R/W | Volumetric grid profile |
 | [XCrySDen XSF / AXSF](xcrysden-xsf.md) | R/W | R/W | R/W | Periodicity, global and per-step cells, all frames with forces; INFO/DATAGRID blocks kept verbatim; no bonds |
 | [Gaussian formatted checkpoint (`fchk`)](gaussian-fchk.md) | R/W | R/W | R/W | Every section kept, reals as source tokens, byte-identical round trip; geometry in Å; no bonds |
+| [SHELX `.ins` / `.res`](shelx-files.md) | R (source W) | R | R | Cell, LATT/SYMM/SFAC/FVAR, atoms with free-variable decoding, Q peaks apart; lines kept byte for byte; asymmetric unit, no bonds |
 | OpenDX | R/W | R/W | R/W | Strict and explicitly lossy writers |
 | ChemDoodle JSON | bounded R/W | bounded R/W | — | Molecular graph subset |
 | DL-POLY HISTORY, Classic text | bounded R/W | bounded R/W | bounded R/W | [All-frame records in raw source units](dlpoly-history.md); modern/binary layouts refuse |
