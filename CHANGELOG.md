@@ -42,6 +42,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chematic-depict` now ships the CoordGen copyright and license with its
+  adamantane drawing. The notice was missing from the 1.2.10 crate archive.
 - Annotated MOL/SD writes found by a read, edit, write and re-read run over
   the RDKit and Indigo test-data files
   ([record](validation/annotated-io-real-files-2026-11-30.md)): deleting an

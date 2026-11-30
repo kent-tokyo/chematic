@@ -262,15 +262,16 @@ BSD-3-Clause notice above.
 
 `ADAMANTANE_BRIDGEHEADS` and `ADAMANTANE_LINKS` in
 `crates/chematic-depict/src/layout/rings.rs` are the 2D coordinates that
-CoordGen (Schrodinger's CoordgenLibs, called through RDKit 2026.09.2 with
+CoordGen (Schrödinger's CoordgenLibs, called through RDKit 2026.09.2 with
 `rdDepictor.SetPreferCoordGen(True)`) gives adamantane, scaled to one bond
 length. CoordgenLibs is distributed under the BSD 3-Clause License:
 
 ```
-Copyright (c) 2017, Schrodinger, Inc.
+Copyright (c) 2017, Schrödinger, Inc.
 ```
 
-Licensed under the BSD 3-Clause License (same text as above).
+The [BSD 3-Clause conditions and disclaimer](#bsd-3-clause-license) apply.
+The crate archive includes the [CoordgenLibs notice](crates/chematic-depict/THIRD_PARTY_NOTICES.md).
 
 ## IUPAC InChI source
 
