@@ -757,8 +757,10 @@ struct PlanInfo {
     /// `(mask, value, complete)` label of each query atom (see
     /// `set::atom_label`): a target atom can match only when
     /// `props & mask == value`, and when `complete` that test *is* the atom
-    /// query. Only read when the context carries target `props`.
-    label: Vec<(u64, u64, bool)>,
+    /// query. Only read when the context carries target `props`, so it is
+    /// built on first use: per-pair matching builds a plan per call and
+    /// never reads it.
+    label: std::sync::OnceLock<Vec<(u64, u64, bool)>>,
 }
 
 impl PlanInfo {
@@ -809,11 +811,7 @@ impl PlanInfo {
                 .map(|a| implied_atomic_number(&a.query))
                 .collect(),
             qdeg: query.adj.iter().map(|a| a.len() as u32).collect(),
-            label: query
-                .atoms
-                .iter()
-                .map(|a| set::atom_label(&a.query))
-                .collect(),
+            label: std::sync::OnceLock::new(),
         }
     }
 }
@@ -1285,7 +1283,13 @@ fn has_match_recursive(query: &QueryMolecule, ctx: &EvalCtx<'_>, st: &mut MapSta
         }
         let label_decides = match ctx.props.get() {
             Some(props) => {
-                let (mask, value, complete) = st.info.label[q_next];
+                let (mask, value, complete) = st.info.label.get_or_init(|| {
+                    query
+                        .atoms
+                        .iter()
+                        .map(|a| set::atom_label(&a.query))
+                        .collect()
+                })[q_next];
                 if props[t as usize] & mask != value {
                     continue;
                 }

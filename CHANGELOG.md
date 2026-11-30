@@ -40,6 +40,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   took 35% less time, and the slowest rows (peptides, actinomycins) about
   half the time.
 
+### Fixed
+
+- Per-pair SMARTS matching (`SmartsQuery.matches`, `has_match_perceived`)
+  no longer builds the `SmartsSet` atom labels for every call. 1.2.10 built
+  them for each search plan, which made per-pair matching about 10% slower
+  than 1.2.9 (946 RDKit-wheel SMARTS x 3,000 molecules: 1.2.9 faster in 7
+  of 7 blocks). The labels are now built on first use, and the
+  instruction count is back below 1.2.9's.
+
 ## [1.2.10] - 2026-11-30
 
 ### Added
