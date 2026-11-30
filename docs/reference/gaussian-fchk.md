@@ -41,4 +41,4 @@ keys.
 
 `scripts/validation/fchk_real_files.py` runs the 74 `*.fchk` files in cclib's
 test data (Gaussian 09/16, Q-Chem 5.2/5.4/6.0). Record:
-[fchk-real-files-2026-11-30](../../validation/fchk-real-files-2026-11-30.md).
+[fchk-real-files-2026-11-30](https://github.com/kent-tokyo/chematic/blob/main/validation/fchk-real-files-2026-11-30.md).
