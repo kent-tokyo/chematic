@@ -110,7 +110,9 @@ fn main() {
     if let Some(p) = reference {
         let rb = std::fs::read(p).unwrap();
         let set = |b: &[u8]| -> std::collections::BTreeSet<(u32, u32)> {
-            b.chunks_exact(8)
+            b.as_chunks::<8>()
+                .0
+                .iter()
                 .map(|c| {
                     (
                         u32::from_le_bytes(c[..4].try_into().unwrap()),
