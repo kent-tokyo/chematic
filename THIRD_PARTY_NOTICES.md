@@ -264,7 +264,8 @@ BSD-3-Clause notice above.
 `crates/chematic-depict/src/layout/rings.rs` are the 2D coordinates that
 CoordGen (Schrodinger's CoordgenLibs, called through RDKit 2026.09.2 with
 `rdDepictor.SetPreferCoordGen(True)`) gives adamantane, scaled to one bond
-length. CoordgenLibs is distributed under the BSD 3-Clause License:
+length, then moved by at most 0.23 bond lengths per atom so that the
+bridgeheads stay at least 0.9 bond lengths apart. CoordgenLibs is distributed under the BSD 3-Clause License:
 
 ```
 Copyright (c) 2017, Schrodinger, Inc.

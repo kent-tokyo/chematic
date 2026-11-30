@@ -704,24 +704,27 @@ pub(super) fn turn_onto(x: &[Point], old: &[Point]) -> Vec<Point> {
 
 /// CoordGen's drawing of adamantane in bond lengths (RDKit 2026.09.2 with
 /// `SetPreferCoordGen(True)`; CoordGen is BSD-3-Clause, see
-/// THIRD_PARTY_NOTICES.md): the four bridgeheads, then the atom joining each
-/// pair of them. The atoms joining bridgeheads 0 and 2 and bridgeheads 3 and
-/// 1 are inside the outline. Every bond is within 10 % of the bond length and
-/// non-bonded atoms stay more than half a bond apart; RDKit's own drawing had
-/// one bond 2.2 bond lengths long.
+/// THIRD_PARTY_NOTICES.md), adjusted by at most 0.23 bond lengths per atom:
+/// the four bridgeheads, then the atom joining each pair of them. The atoms
+/// joining bridgeheads 0 and 2 and bridgeheads 3 and 1 are inside the
+/// outline. Every bond is within 2 % of the bond length, non-bonded atoms stay
+/// at least 0.6 bond lengths apart, bridgeheads 0.9 apart, and no atom comes
+/// within 0.43 bond lengths of a bond it is not on, so heteroatom labels on
+/// the bridgeheads (methenamine) keep clear of each other. CoordGen's own
+/// drawing had two bridgeheads 0.57 bond lengths apart.
 const ADAMANTANE_BRIDGEHEADS: [(f64, f64); 4] = [
-    (-0.7060, -0.9977),
-    (-0.3624, 0.6596),
-    (0.2074, 0.6612),
-    (0.9614, -0.6793),
+    (-0.6619, -0.9490),
+    (-0.5407, 0.5905),
+    (0.3491, 0.7249),
+    (0.9043, -0.7147),
 ];
 const ADAMANTANE_LINKS: [((usize, usize), (f64, f64)); 6] = [
-    ((0, 2), (-0.5713, -0.1038)),
-    ((0, 1), (-1.1314, -0.1012)),
-    ((1, 2), (-0.2245, 1.5639)),
-    ((2, 3), (1.1083, 0.2172)),
-    ((3, 0), (0.1903, -1.4411)),
-    ((3, 1), (0.5281, 0.2212)),
+    ((0, 2), (-0.3753, 0.0137)),
+    ((0, 1), (-1.2288, -0.1284)),
+    ((1, 2), (-0.2284, 1.5415)),
+    ((2, 3), (1.2139, 0.2326)),
+    ((3, 0), (0.2107, -1.4361)),
+    ((3, 1), (0.3569, 0.1250)),
 ];
 
 /// The drawing of an adamantane-type cage (ten atoms: four bridgeheads, each
