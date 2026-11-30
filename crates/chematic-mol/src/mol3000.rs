@@ -28,6 +28,7 @@ mod atom_scalars;
 mod coordinates;
 mod either_bonds;
 pub use coordinates::parse_mol_v3000_with_coords_3d;
+mod sgroup_defaults;
 mod source;
 pub use source::{
     V3000SourceLimits, roundtrip_mol_v3000_source, roundtrip_mol_v3000_source_with_limits,
@@ -87,10 +88,8 @@ fn collect_v30_lines<'a>(lines: &[(usize, &'a str)]) -> Vec<LogicalLine<'a>> {
                 match iter.next() {
                     Some(&(_, cont_raw)) => {
                         if let Some(cont_payload) = cont_raw.strip_prefix(V30_PREFIX) {
-                            // Join literally, as the CTfile specification and
-                            // RDKit do: writers that break between tokens keep
-                            // the space before the `-`, and writers that break
-                            // inside a token (`15 1-` / `6 17`) rely on it.
+                            // Join literally, as the CTfile spec and RDKit do
+                            // (a `-` may split a token: `15 1-` / `6 17`).
                             text.to_mut().push_str(cont_payload);
                         }
                         // If the continuation line is not a V30 line, stop.
@@ -704,8 +703,7 @@ impl V3000Parser {
         } else if self.expected_bonds == 0
             && (is_marker(tokens, "BEGIN", "SGROUP") || is_marker(tokens, "BEGIN", "COLLECTION"))
         {
-            // A bond-free CTAB may leave the empty BOND block out, as RDKit
-            // and Indigo accept.
+            // A bond-free CTAB may omit the BOND block (RDKit, Indigo).
             return self.after_bond_block(tokens);
         } else {
             return Err(v3k_err(
@@ -786,13 +784,8 @@ impl V3000Parser {
         if is_marker(tokens, "END", "SGROUP") {
             self.state = V3000State::AfterBondBlock;
         } else if tokens.first() == Some(&"DEFAULT") {
-            // CTfile S-group defaults (`M  V30 DEFAULT CLASS=AA`): RDKit reads
-            // them as values for records that leave the key out.
-            self.sgroup_defaults = split_sgroup_fields(&line.payload)
-                .into_iter()
-                .skip(1)
-                .map(str::to_string)
-                .collect();
+            // `M  V30 DEFAULT KEY=VALUE` (see `sgroup_defaults`).
+            self.sgroup_defaults = sgroup_defaults::read_defaults(&line.payload);
         } else {
             validate_known_sgroup_references(
                 &line.payload,
@@ -800,46 +793,13 @@ impl V3000Parser {
                 &mut self.typed_sgroup_ids,
             )
             .map_err(|detail| v3k_err(line.line_num, detail))?;
-            let mut record = line.payload.to_string();
-            for field in &self.sgroup_defaults {
-                let key = field.split('=').next().unwrap_or_default();
-                let present = split_sgroup_fields(&record)
-                    .iter()
-                    .any(|token| token.split('=').next() == Some(key));
-                if !present {
-                    record.push(' ');
-                    record.push_str(field);
-                }
-            }
-            self.sgroups.push(record);
+            self.sgroups.push(sgroup_defaults::apply_defaults(
+                &line.payload,
+                &self.sgroup_defaults,
+            ));
         }
         Ok(())
     }
-}
-
-/// Split an S-group record at whitespace outside parentheses and quotes.
-fn split_sgroup_fields(payload: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let (mut depth, mut quoted, mut start) = (0usize, false, None);
-    for (i, ch) in payload.char_indices() {
-        match ch {
-            '"' => quoted = !quoted,
-            '(' if !quoted => depth += 1,
-            ')' if !quoted => depth = depth.saturating_sub(1),
-            _ => {}
-        }
-        if ch.is_whitespace() && depth == 0 && !quoted {
-            if let Some(s) = start.take() {
-                out.push(&payload[s..i]);
-            }
-        } else if start.is_none() {
-            start = Some(i);
-        }
-    }
-    if let Some(s) = start {
-        out.push(&payload[s..]);
-    }
-    out
 }
 
 // Preserve normal Vec growth capacities where the real input budget allows.
