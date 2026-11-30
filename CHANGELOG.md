@@ -42,6 +42,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chematic-depict` now ships the CoordGen copyright and license with its
+  adamantane drawing. The notice was missing from the 1.2.10 crate archive.
 - `chematic-depict` no longer redraws a bridged ring system into a drawing
   with more close atoms than its polygon drawing. Substituents count too:
   each substituted ring atom gets a stub one bond out. This fixes
