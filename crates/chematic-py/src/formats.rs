@@ -1183,7 +1183,11 @@ fn write_reaction(reaction_smiles: &str) -> PyResult<String> {
 
 ///
 /// atom_economy = MW(desired products) / MW(all reactants) × 100.
-/// Parse a MDL RXN V2000 file and return the canonical reaction SMILES.
+/// Parse a MDL RXN V2000 or V3000 file and return the reaction SMILES.
+///
+/// A `$RXN V3000` header selects the V3000 reader. When a component carries
+/// enhanced stereo groups (V3000 only), the result is reaction CXSMILES with
+/// `a`/`&n`/`on` atom groups.
 ///
 /// Raises ``ValueError`` on parse failure.
 ///
@@ -1193,16 +1197,36 @@ fn write_reaction(reaction_smiles: &str) -> PyResult<String> {
 fn from_rxn_file(text: &str) -> PyResult<String> {
     let rxn =
         chematic_mol::parse_rxn_file(text).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let has_groups = rxn
+        .reactants
+        .iter()
+        .chain(&rxn.agents)
+        .chain(&rxn.products)
+        .any(|mol| !mol.stereo_groups().is_empty());
+    if has_groups {
+        return chematic_rxn::write_reaction_cxsmiles(&rxn, false)
+            .map_err(|e| PyValueError::new_err(e.to_string()));
+    }
     Ok(chematic_rxn::write_reaction(&rxn))
 }
 
-/// Convert a reaction SMILES string to MDL RXN V2000 format.
+/// Convert a reaction SMILES string to MDL RXN V2000 (default) or V3000.
+///
+/// With ``v3000=True`` the input may be reaction CXSMILES with enhanced
+/// stereo atom groups; agents are written to an ``AGENT`` section and stereo
+/// is kept as wedge bonds, 2D geometry and V3000 stereo collections.
 ///
 /// Raises ``ValueError`` on invalid reaction SMILES.
 ///
 ///     block = chematic.to_rxn_file("CC(=O)Cl.[NH3]>>CC(=O)N.HCl")
 #[pyfunction]
-fn to_rxn_file(reaction_smiles: &str) -> PyResult<String> {
+#[pyo3(signature = (reaction_smiles, v3000 = false))]
+fn to_rxn_file(reaction_smiles: &str, v3000: bool) -> PyResult<String> {
+    if v3000 {
+        let rxn = chematic_rxn::parse_reaction_cxsmiles(reaction_smiles)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        return Ok(chematic_mol::write_rxn_v3000(&rxn));
+    }
     let rxn = chematic_rxn::parse_reaction(reaction_smiles)
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
     Ok(chematic_mol::write_rxn_file(&rxn))

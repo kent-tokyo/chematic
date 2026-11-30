@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- MDL RXN V3000 read and write (Rust `chematic_mol::{parse_rxn_v3000,
+  write_rxn_v3000}`, Python `chematic.to_rxn_file(..., v3000=True)`).
+  `parse_rxn_file` and `chematic.from_rxn_file` now accept `$RXN V3000`.
+  Tetrahedral and double-bond stereo, enhanced stereo groups (`a`/`&n`/`on`)
+  and agents survive the round trip. RDKit 2026.09.2's V3000 RXN writer emits
+  zero coordinates without wedges, so its own round trip loses this stereo
+  (rdkit/rdkit#9764). RDKit reads chematic's V3000 RXN blocks back with
+  the same stereo.
+
 ## [1.2.10] - 2026-11-30
 
 ### Added
