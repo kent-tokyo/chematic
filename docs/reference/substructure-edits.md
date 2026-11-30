@@ -14,6 +14,7 @@ chematic provides RDKit-style molecule-as-query matching and the three common
 
 | Screened search over a collection | `rdSubstructLibrary.SubstructLibrary` | `chematic.SubstructLibrary` | `chematic_chem::substruct_library::SubstructLibrary` |
 | Tautomer-insensitive query | `rdTautomerQuery.TautomerQuery` | `chematic.TautomerQuery` | `chematic_chem::substruct_library::TautomerQuery` |
+| Many SMARTS against each molecule | loop of `HasSubstructMatch` | [`chematic.SmartsSet`](smarts-set.md) | `chematic_smarts::SmartsSet` |
 
 The edit functions take SMARTS text or a `Mol` as the query. In
 `rdkit_compat`, `Mol.HasSubstructMatch`, `GetSubstructMatch` and

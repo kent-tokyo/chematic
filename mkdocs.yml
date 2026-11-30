@@ -93,6 +93,7 @@ nav:
     - Language Bindings: reference/language-bindings.md
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md
+    - SMARTS Sets: reference/smarts-set.md
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md
     - Compatibility Scope: reference/compatibility-scope.md
     - Cleanup Migration: reference/cleanup-migration.md

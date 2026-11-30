@@ -94,6 +94,7 @@ fn visit_embeddings(
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(FxHashMap::default()),
         scratch: std::cell::RefCell::new(Vec::new()),
+        props: std::cell::OnceCell::new(),
     };
     let mut st = MapState::new(query, mol.atom_count(), None, &ctx);
     visit_recursive(query, &ctx, &mut st, &mut visit);

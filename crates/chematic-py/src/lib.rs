@@ -57,6 +57,7 @@ mod reactions;
 mod reports;
 mod rwmol;
 mod similarity;
+mod smarts_set;
 mod sparse_similarity;
 mod substruct_edit;
 mod substruct_library;
