@@ -92,6 +92,41 @@ pub use fasta::{
     read_annotated_fasta_with_limits, sequence_to_molecule, sequence_to_molecule_with_limits,
     write_annotated_fasta,
 };
+pub mod castep;
+pub use castep::{
+    CastepError, CastepForces, CastepFrame, CastepLimits, CastepOutput, CastepRun,
+    parse_castep_output, parse_castep_output_with_limits,
+};
+pub mod fchk;
+pub use fchk::{
+    FCHK_BOHR_ANGSTROM, FchkError, FchkGeometry, FchkLimits, FchkRecord, FchkSection, FchkValue,
+    parse_fchk, parse_fchk_json, parse_fchk_with_limits, write_fchk,
+};
+pub mod gamess;
+pub use gamess::{
+    GAMESS_BOHR_ANGSTROM, GamessEnergy, GamessError, GamessFrame, GamessFrameSource, GamessLimits,
+    GamessOutput, parse_gamess_output, parse_gamess_output_with_limits,
+};
+pub mod pwscf;
+pub use pwscf::{
+    PWSCF_BOHR_ANGSTROM, PwscfError, PwscfFrame, PwscfFrameSource, PwscfLimits, PwscfOutput,
+    PwscfRun, parse_pwscf_output, parse_pwscf_output_with_limits, pwscf_label_element,
+};
+pub mod qchem_output;
+pub use qchem_output::{
+    QCHEM_BOHR_ANGSTROM, QchemError, QchemFrame, QchemLimits, QchemOutput, parse_qchem_output,
+    parse_qchem_output_with_limits,
+};
+pub mod shelx;
+pub use shelx::{
+    ShelxAtom, ShelxCell, ShelxDocument, ShelxError, ShelxGeometry, ShelxLimits, parse_shelx,
+    parse_shelx_with_limits, write_shelx,
+};
+pub mod xsf;
+pub use xsf::{
+    XsfAtom, XsfCoordinates, XsfError, XsfFrame, XsfGeometry, XsfLimits, XsfPeriodicity, XsfRecord,
+    XsfVectors, parse_xsf, parse_xsf_json, parse_xsf_with_limits, write_xsf,
+};
 pub mod fhiaims;
 pub mod gamess_zmat;
 pub mod gaussian;

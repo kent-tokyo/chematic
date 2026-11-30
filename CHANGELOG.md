@@ -10,6 +10,50 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Q-Chem log reading (Open Babel `qcout`). Rust
+  `chematic_mol::{parse_qchem_output, QchemOutput}`, Python
+  `parse_qchem_output`, WASM `parse_qchem_output_json`. Every orientation
+  frame with its SCF energy, charge and multiplicity; equal to cclib 1.8.1
+  on all 55 of its Q-Chem test logs.
+- GAMESS (US) / Firefly log reading (Open Babel `gamout`). Rust
+  `chematic_mol::{parse_gamess_output, GamessOutput}`, Python
+  `parse_gamess_output`, WASM `parse_gamess_output_json`. Input geometry,
+  every optimization step with its SCF energy, charge and multiplicity;
+  equal to cclib 1.8.1 on all 37 of its GAMESS/Firefly test logs.
+- CASTEP `.castep` output reading (Open Babel `castep`). Rust
+  `chematic_mol::{parse_castep_output, CastepOutput}`, Python
+  `parse_castep_output`, WASM `parse_castep_output_json`. Every run and
+  ionic step with cell, energies, force tables and stress; equal to ASE 3.30
+  on all 144 frames of 13 real files. Open Babel 3.1.0 returns the starting
+  structure of optimizations and MD runs.
+- Quantum ESPRESSO `pw.x` output reading (Open Babel `pwscf`). Rust
+  `chematic_mol::{parse_pwscf_output, PwscfOutput}`, Python
+  `parse_pwscf_output`, WASM `parse_pwscf_output_json`. Every configuration
+  of relax/vc-relax/md runs with cell, energy, forces and stress; all 282
+  QE test-suite outputs read, geometry/forces/stress equal to ASE 3.30 on
+  every file ASE reads. Open Babel 3.1.0 leaves `bohr` positions unconverted.
+- SHELX `.ins`/`.res` reading (Open Babel reads them too). Rust
+  `chematic_mol::{parse_shelx, write_shelx, ShelxDocument}`, Python
+  `parse_shelx`/`shelx_geometry`, WASM `parse_shelx_json`/`shelx_geometry_json`.
+  `=` continuations, `FVAR` free-variable codes, `PART`/`AFIX` and `Q` peaks
+  are handled; lines are kept byte for byte. Equal to ASE 3.30 on 7/7
+  AIRSS-style files; Open Babel 3.1.0 reads none of them and drops the atom
+  after each `=` continuation in SHELXL-style files.
+- XCrySDen XSF / AXSF read and write (Open Babel reads them only). Rust
+  `chematic_mol::{parse_xsf, write_xsf, XsfRecord}`, Python
+  `parse_xsf`/`write_xsf`/`xsf_frame_geometry`, WASM
+  `parse_xsf_json`/`write_xsf_from_json`/`xsf_frame_geometry_json`. Every
+  AXSF frame, per-step cells and forces are kept; frames match ASE 3.30 on
+  18/18 frames. Open Babel 3.1.0 merges all `PRIMCOORD` frames of an AXSF
+  file into one molecule and returns the third of four `ATOMS` frames.
+- Gaussian formatted checkpoint (`.fchk`) read and write (Open Babel reads
+  it only). Rust `chematic_mol::{parse_fchk, write_fchk, FchkRecord}`,
+  Python `parse_fchk`/`write_fchk`/`fchk_geometry`, WASM
+  `parse_fchk_json`/`write_fchk_from_json`/`fchk_geometry_json`. Every
+  section is kept with real numbers as source tokens, so the 74 cclib test
+  files (Gaussian 09/16, Q-Chem) are rewritten byte for byte (3 CRLF files
+  after line-ending normalization); atomic numbers and coordinates match
+  cclib 1.8.1 and Open Babel 3.1.
 - FASTA files and one-letter sequences (Open Babel `fasta`, RDKit
   `MolFromSequence`/`MolFromFASTA`/`MolToSequence`/`MolToFASTA`). Rust
   `chematic_mol::fasta::{sequence_to_molecule, read_annotated_fasta,

@@ -6430,6 +6430,54 @@ def write_fract(record: dict[str, Any], *, max_input_bytes: Optional[int] = None
     """Write current checked fields; numeric entries must be decimal strings."""
     ...
 
+def parse_fchk(text: str | bytes) -> dict[str, Any]:
+    """Read a Gaussian formatted checkpoint; reals stay source decimal strings."""
+    ...
+
+def write_fchk(record: dict[str, Any]) -> str:
+    """Write a parse_fchk record in Gaussian's layout."""
+    ...
+
+def fchk_geometry(record: dict[str, Any]) -> tuple[list[int], list[list[float]]]:
+    """Atomic numbers and Angstrom positions of a parse_fchk record."""
+    ...
+
+def parse_castep_output(text: str | bytes) -> dict[str, Any]:
+    """Read a CASTEP .castep output: every run and ionic step with cell, energies, forces, stress."""
+    ...
+
+def parse_gamess_output(text: str | bytes) -> dict[str, Any]:
+    """Read a GAMESS (US) or Firefly log: atoms, charge, multiplicity, frames, SCF energies."""
+    ...
+
+def parse_pwscf_output(text: str | bytes) -> dict[str, Any]:
+    """Read a Quantum ESPRESSO pw.x output: every configuration with cell, energy, forces, stress."""
+    ...
+
+def parse_qchem_output(text: str | bytes) -> dict[str, Any]:
+    """Read a Q-Chem log: orientation frames with SCF energies, charge, multiplicity."""
+    ...
+
+def parse_shelx(text: str | bytes) -> dict[str, Any]:
+    """Read a SHELX .ins/.res file: cell, LATT, SYMM, SFAC, FVAR, atoms, Q peaks."""
+    ...
+
+def shelx_geometry(text: str | bytes) -> dict[str, Any]:
+    """Decoded asymmetric unit of a SHELX file (Angstrom positions, occupancies)."""
+    ...
+
+def parse_xsf(text: str | bytes) -> dict[str, Any]:
+    """Read an XCrySDen XSF/AXSF file; numbers stay source decimal strings."""
+    ...
+
+def write_xsf(record: dict[str, Any]) -> str:
+    """Write a parse_xsf record."""
+    ...
+
+def xsf_frame_geometry(record: dict[str, Any], frame: int = 0) -> dict[str, Any]:
+    """Atomic numbers, Angstrom positions, cell and forces of one frame."""
+    ...
+
 def parse_gpr(text: str | bytes, *, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_bonds: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:
     """Read gpr 100: consecutive atom IDs, bond codes, nm/partial-charge decimal strings."""
     ...
