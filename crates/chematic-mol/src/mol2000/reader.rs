@@ -64,7 +64,9 @@ fn parse_header(
 
 pub(super) fn parse_counts(lines: &mut NumberedLines<'_>) -> Result<(usize, usize), MolParseError> {
     let (line_number, line) = next_required(lines)?;
-    if !line.contains("V2000") {
+    // Old writers (MACCS-II, early Open Babel and ACD) leave the version tag
+    // out; RDKit reads such a counts line as V2000, and so does this reader.
+    if !line.contains("V2000") && line.contains("V3000") {
         return Err(MolParseError::InvalidCountLine {
             line: line_number,
             detail: "missing V2000 version tag".to_string(),
@@ -142,7 +144,7 @@ fn parse_atom_identity(
         "F  " => Some(Element::F),
         "Cl " => Some(Element::CL),
         "Br " => Some(Element::BR),
-        _ => Element::from_symbol(trimmed),
+        _ => crate::element_symbol::lenient_element(trimmed),
     }
     .ok_or_else(|| MolParseError::UnknownElement {
         symbol: trimmed.to_string(),
@@ -199,7 +201,8 @@ fn parse_atom_line(
         .unwrap_or(0);
     atom.isotope = line
         .get(34..36)
-        .and_then(|field| decode_mass_difference(atom.element, field));
+        .and_then(|field| decode_mass_difference(atom.element, field))
+        .or_else(|| crate::element_symbol::hydrogen_isotope(symbol.trim()));
     atom.atom_map = line
         .get(60..63)
         .and_then(parse_unsigned_ascii)

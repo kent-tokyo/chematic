@@ -31,6 +31,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   columns are reported instead of written; "either" double bonds stay
   marked either. No write in that run was refused, and every output was
   readable again with every loss named in `omitted`.
+- MOL/SD readers accept spellings RDKit reads: `D`/`T` atom symbols
+  (hydrogen with mass 2/3), element symbols in the wrong case (`BR`), a
+  V2000 counts line with no version tag, V3000 continuation lines that split
+  a token (joined literally, as the CTfile spec says), V3000 S-group
+  `DEFAULT` lines, a V3000 CTAB with no `BOND` block, and a V3000 S-group
+  with no `ATOMS=`. On the RDKit and Indigo test-data files, records RDKit
+  reads but chematic refused fell from 72 to 45, with no re-read refusal or
+  silent loss in the annotated round trip
+  ([record](validation/annotated-io-real-files-2026-11-30.md)).
 - The V2000 reader now applies `M  RAD` radicals (doublet and triplet) to
   hydrogen counts instead of ignoring them.
 - Tautomer enumeration now follows RDKit's enamine-to-imine transforms: an

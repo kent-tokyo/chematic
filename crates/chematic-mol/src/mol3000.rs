@@ -28,6 +28,7 @@ mod atom_scalars;
 mod coordinates;
 mod either_bonds;
 pub use coordinates::parse_mol_v3000_with_coords_3d;
+mod sgroup_defaults;
 mod source;
 pub use source::{
     V3000SourceLimits, roundtrip_mol_v3000_source, roundtrip_mol_v3000_source_with_limits,
@@ -87,9 +88,8 @@ fn collect_v30_lines<'a>(lines: &[(usize, &'a str)]) -> Vec<LogicalLine<'a>> {
                 match iter.next() {
                     Some(&(_, cont_raw)) => {
                         if let Some(cont_payload) = cont_raw.strip_prefix(V30_PREFIX) {
-                            // Append with a separating space so that tokens
-                            // that were split across lines re-join cleanly.
-                            text.to_mut().push(' ');
+                            // Join literally, as the CTfile spec and RDKit do
+                            // (a `-` may split a token: `15 1-` / `6 17`).
                             text.to_mut().push_str(cont_payload);
                         }
                         // If the continuation line is not a V30 line, stop.
@@ -303,12 +303,12 @@ fn v3000_atom_identity(
             )),
         ));
     }
-    let element_symbol = if symbol == "D" { "H" } else { symbol };
-    let element =
-        Element::from_symbol(element_symbol).ok_or_else(|| MolParseError::UnknownElement {
+    let element = crate::element_symbol::lenient_element(symbol).ok_or_else(|| {
+        MolParseError::UnknownElement {
             symbol: symbol.to_string(),
             line,
-        })?;
+        }
+    })?;
     Ok((Atom::new(element), None))
 }
 
@@ -345,12 +345,12 @@ fn parse_v3000_atom_line(
     let kv_tokens = tokens.get(6..).unwrap_or(&[]);
     let rgroup_number = parse_rgroup_number(kv_tokens)
         .map_err(|detail| MolParseError::InvalidAtomLine { line, detail })?;
-    let deuterium = sym == "D";
+    let hydrogen_isotope = crate::element_symbol::hydrogen_isotope(sym);
     let (x, y, z) = parse_v3000_coords(tokens, line)?;
 
     let atom_map = atom_scalars::atom_map(tokens[5], line)?;
     let (charge, isotope) = atom_scalars::charge_and_isotope(kv_tokens, line)?;
-    let isotope = isotope.or_else(|| deuterium.then_some(2));
+    let isotope = isotope.or(hydrogen_isotope);
     let hydrogen_count = parse_kv(kv_tokens, "HCOUNT").and_then(|v| {
         let n: i32 = v.parse().ok()?;
         if n < 0 { None } else { Some(n as u8) }
@@ -577,6 +577,9 @@ struct V3000Parser {
     expected_sgroups: Option<usize>,
     stereo_groups: Vec<ParsedStereoGroup>,
     sgroups: Vec<String>,
+    /// `KEY=VALUE` fields of an `M  V30 DEFAULT` line, added to each later
+    /// S-group record that does not set the key itself.
+    sgroup_defaults: Vec<String>,
     typed_sgroup_ids: std::collections::HashSet<u32>,
     bond_properties: Vec<(u32, String)>,
     atom_properties: Vec<(u32, String)>,
@@ -599,6 +602,7 @@ impl V3000Parser {
             expected_sgroups: None,
             stereo_groups: Vec::new(),
             sgroups: Vec::new(),
+            sgroup_defaults: Vec::new(),
             typed_sgroup_ids: std::collections::HashSet::new(),
             bond_properties: Vec::new(),
             atom_properties: Vec::new(),
@@ -696,6 +700,11 @@ impl V3000Parser {
                 ));
             }
             self.state = V3000State::Done;
+        } else if self.expected_bonds == 0
+            && (is_marker(tokens, "BEGIN", "SGROUP") || is_marker(tokens, "BEGIN", "COLLECTION"))
+        {
+            // A bond-free CTAB may omit the BOND block (RDKit, Indigo).
+            return self.after_bond_block(tokens);
         } else {
             return Err(v3k_err(
                 line,
@@ -774,6 +783,9 @@ impl V3000Parser {
     fn in_sgroup(&mut self, tokens: &[&str], line: &LogicalLine) -> Result<(), MolParseError> {
         if is_marker(tokens, "END", "SGROUP") {
             self.state = V3000State::AfterBondBlock;
+        } else if tokens.first() == Some(&"DEFAULT") {
+            // `M  V30 DEFAULT KEY=VALUE` (see `sgroup_defaults`).
+            self.sgroup_defaults = sgroup_defaults::read_defaults(&line.payload);
         } else {
             validate_known_sgroup_references(
                 &line.payload,
@@ -781,7 +793,10 @@ impl V3000Parser {
                 &mut self.typed_sgroup_ids,
             )
             .map_err(|detail| v3k_err(line.line_num, detail))?;
-            self.sgroups.push(line.payload.to_string());
+            self.sgroups.push(sgroup_defaults::apply_defaults(
+                &line.payload,
+                &self.sgroup_defaults,
+            ));
         }
         Ok(())
     }
@@ -1245,15 +1260,19 @@ pub fn parse_v3000_sgroup_line(line: &str) -> Result<V3000SGroup, MolParseError>
     let parent_raw = tokens[2]
         .parse::<u32>()
         .map_err(|_| v3k_err(0, "SGROUP parent is not a non-negative integer"))?;
-    let atoms_start = line
-        .find("ATOMS=(")
-        .ok_or_else(|| v3k_err(0, "SGROUP line is missing ATOMS=(...)"))?;
-    let atoms_value_start = atoms_start + "ATOMS=(".len();
-    let close = line[atoms_value_start..]
-        .find(')')
-        .map(|offset| atoms_value_start + offset)
-        .ok_or_else(|| v3k_err(0, "SGROUP ATOMS value is not closed"))?;
-    let atoms_inner = &line[atoms_value_start..close];
+    // A record without ATOMS (for example a DAT S-group that only annotates
+    // its parent) has no atoms, as RDKit reads it.
+    let atoms_inner = match line.find("ATOMS=(") {
+        Some(atoms_start) => {
+            let atoms_value_start = atoms_start + "ATOMS=(".len();
+            let close = line[atoms_value_start..]
+                .find(')')
+                .map(|offset| atoms_value_start + offset)
+                .ok_or_else(|| v3k_err(0, "SGROUP ATOMS value is not closed"))?;
+            &line[atoms_value_start..close]
+        }
+        None => "0",
+    };
     let mut atom_values = atoms_inner.split_whitespace();
     let declared = atom_values
         .next()

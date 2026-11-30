@@ -7,7 +7,8 @@ edited and written again, does everything that is lost show up in
 Script: [`scripts/validation/annotated_io_real_files.py`](../scripts/validation/annotated_io_real_files.py).
 Raw results:
 [branch](results/annotated-io-real-files-2026-11-30-branch.json),
-[published 1.2.10](results/annotated-io-real-files-2026-11-30-published-1.2.10.json)
+[published 1.2.10](results/annotated-io-real-files-2026-11-30-published-1.2.10.json),
+[branch with tolerant reads](results/annotated-io-real-files-2026-11-30-tolerant-reads.json)
 (paths are relative to the two checkouts below).
 
 ## Corpus
@@ -118,13 +119,42 @@ survive the renumbering step itself. A plain `MolToV3KMolBlock` without
 renumbering keeps them (66 of 66 MOL files). This is a different API and
 only context for the numbers above.
 
+### Follow-up: reading what RDKit reads
+
+A second change makes the CTfile readers accept spellings RDKit 2026.09.3
+reads and chematic refused:
+
+| Spelling | Example file | Now |
+|---|---|---|
+| `D` / `T` atom symbols | `D_in_CTAB.mol`, `T_in_CTAB.mol` | Hydrogen with mass 2 / 3 |
+| Element symbols in the wrong case (`BR`, `CL`) | `github741.mol` | Read as the element |
+| Counts line with no `V2000` tag | `issue148.mol` (MACCS-II) | Read as V2000 |
+| A V3000 continuation (`-`) splitting a token | Indigo `sgroups-V3000.mol` | Joined literally, as the CTfile spec says |
+| V3000 `DEFAULT` line in an S-group block | Indigo `v3000-default-line.mol` | Fields apply to later records that lack them |
+| V3000 CTAB with no bonds and no `BOND` block | Indigo copolymer file | Read |
+| V3000 S-group with no `ATOMS=` | Indigo `sgroups-V3000.mol` | An S-group with no atoms |
+
+Rerun over the same files: chematic refuses 174 records instead of 208,
+and RDKit reads 45 of them instead of 72. Every lane still has 0 re-read
+refusals and 0 silent losses, now over 1,423 documents (E1) and 1,361
+(E2). RDKit reads all 1,189 E1 V3000 outputs it can compare and gives the
+same canonical SMILES for 1,119. Regression tests:
+`crates/chematic-mol/tests/rdkit_tolerant_reads.rs`.
+
+The 45 still refused: nested CDXML fragments (14, refused by design, see
+#1317), V2000 S-group property lines naming an S-group with no `M  STY`
+(13: seven deliberately malformed Indigo files, and six RDKit files whose
+only such line is `M  SUB`, a substitution-count query that the annotated
+reader takes for an S-group line), atom lists (`L`, `[C,N,O]`; 10), SD
+data after `M  END` in a V3000 block (1), a parent S-group listed after
+its child (2), `M  SAP` with three-number entries (2), and one each of a
+miscounted V3000 S-group block, an R-group number above 32 and a corrupt
+coordinate.
+
 ## Not covered
 
-- 208 records chematic refuses to read; RDKit reads 72 of them. Largest
-  groups: unknown element symbols (`G`, `Ala`, `L`, `T`, `D`; mostly query
-  and peptide files), nested CDXML fragments, S-groups without `M  STY`,
-  V3000 S-group keywords chematic does not take (`LGRP`, `CLASS`), counts
-  lines without a version tag. Tolerating these is separate work.
+- Records chematic still refuses to read (174; RDKit reads 45), listed
+  above.
 - Test-data trees contain deliberately malformed files, so the refusal
   count is not a real-world rate.
 - SD data items are checked through `to_sdf`. `to_molblock` writes no data
