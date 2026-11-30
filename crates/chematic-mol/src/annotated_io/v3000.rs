@@ -91,8 +91,9 @@ pub(super) fn ctab_ids(input: &str) -> CtabIds {
     ids
 }
 
-/// `M  V30` payloads with `-` continuations joined (by a space, as the core
-/// V3000 reader does).
+/// `M  V30` payloads with `-` continuations joined literally (the hyphen is
+/// dropped and the next payload appended as is), as the CTfile specification,
+/// RDKit and the core V3000 reader do.
 fn logical_lines(input: &str) -> Vec<(usize, String)> {
     let mut out: Vec<(usize, String)> = Vec::new();
     let mut open = false;
@@ -106,10 +107,7 @@ fn logical_lines(input: &str) -> Vec<(usize, String)> {
             None => (payload, false),
         };
         match out.last_mut() {
-            Some((_, line)) if open => {
-                line.push(' ');
-                line.push_str(text);
-            }
+            Some((_, line)) if open => line.push_str(text),
             _ => out.push((index + 1, text.to_owned())),
         }
         open = continues;
@@ -250,9 +248,26 @@ fn split_endpoints(raw: &str) -> (String, Option<Vec<u32>>) {
 /// Parse the `SGROUP` block into typed S-groups.
 pub(super) fn read_sgroups(read: &mut ReadDoc, ids: &CtabIds) -> Result<(), AnnotatedIoError> {
     let mut index_of_id: HashMap<u32, usize> = HashMap::new();
+    let mut defaults: Vec<&str> = Vec::new();
     for (line_no, payload) in &ids.sgroups {
         let line_no = *line_no;
-        let t = tokens(payload);
+        let mut t = tokens(payload);
+        if t.first() == Some(&"DEFAULT") {
+            // `M  V30 DEFAULT KEY=VALUE ...` supplies values for later
+            // records that leave the key out (CTfile; RDKit reads it so).
+            defaults = t[1..].to_vec();
+            continue;
+        }
+        for field in &defaults {
+            let key = field.split('=').next().unwrap_or_default();
+            if !t
+                .iter()
+                .skip(3)
+                .any(|token| token.split('=').next() == Some(key))
+            {
+                t.push(field);
+            }
+        }
         let [id, kind, ext, rest @ ..] = &t[..] else {
             return Err(sgroup_error(
                 line_no,
@@ -577,8 +592,8 @@ fn index_fields(line: &mut String, doc: &AnnotatedMolecule, i: usize, omitted: &
 /// Continue long payloads on further `M  V30` lines so each physical line
 /// stays within 80 columns (unless one token is longer). Lines break only
 /// between tokens outside quotes, and the separating space stays before the
-/// `-`: readers that join continuations literally (RDKit) and readers that
-/// insert a space (chematic) both see the same tokens.
+/// `-`, so readers that join continuations literally (the specification,
+/// RDKit, chematic) and readers that insert a space see the same tokens.
 fn wrap(line: &str) -> String {
     let mut out = String::with_capacity(line.len() + 16);
     let mut width = 0usize;

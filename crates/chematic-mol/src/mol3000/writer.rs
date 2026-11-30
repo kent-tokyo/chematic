@@ -950,10 +950,13 @@ M  V30 END CTAB\nM  END\n";
             "0 SUP 0 ATOMS=(1 1)",
             "1 SUP 0 ATOMS=(2 1)",
             "1 SUP 0 ATOMS=(1 0)",
-            "1 SUP 0 LABEL=missing_atoms",
         ] {
             assert!(parse_v3000_sgroup_line(line).is_err(), "must reject {line}");
         }
+        // A record without ATOMS (RDKit test data: a DAT S-group that only
+        // annotates its parent) has no atoms rather than being refused.
+        let typed = parse_v3000_sgroup_line("5 DAT 5 PARENT=1 FIELDNAME=[DUP]").unwrap();
+        assert!(typed.atom_ids.is_empty());
     }
 }
 
