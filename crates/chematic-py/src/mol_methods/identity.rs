@@ -199,11 +199,18 @@ impl Mol {
     /// Failed attempts are omitted, as in RDKit's returned conformer-id list.
     /// Seed zero uses attempts 0, 2, 3, ... (RDKit #9738); the first matches
     /// single embedding. Positive seeds keep their multiplicative schedule.
+    ///
+    /// ``prune_rms_thresh > 0`` applies RDKit's ``pruneRmsThresh``: a
+    /// conformer is dropped when its aligned heavy-atom RMS to an earlier
+    /// kept one is below the threshold (symmetry-aware unless
+    /// ``use_symmetry_for_pruning=False``). Pruned attempts are not replaced,
+    /// so fewer than ``num_confs`` conformers can be returned.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,
                         et_version = 2, use_small_ring_torsions = false,
                         use_macrocycle_torsions = true, use_macrocycle_14_config = true,
-                        enforce_chirality = true, ignore_smoothing_failures = false))]
+                        enforce_chirality = true, ignore_smoothing_failures = false,
+                        prune_rms_thresh = -1.0, use_symmetry_for_pruning = true))]
     #[allow(clippy::too_many_arguments)]
     fn rdkit_embed_multiple_confs(
         &self,
@@ -219,6 +226,8 @@ impl Mol {
         use_macrocycle_14_config: bool,
         enforce_chirality: bool,
         ignore_smoothing_failures: bool,
+        prune_rms_thresh: f64,
+        use_symmetry_for_pruning: bool,
     ) -> PyResult<Vec<Vec<[f64; 3]>>> {
         use chematic_3d::rdkit_embed::rdkit_embed_multiple_confs;
         let opts = rdkit_embed_options(
@@ -233,9 +242,25 @@ impl Mol {
             enforce_chirality,
             ignore_smoothing_failures,
         )?;
+        if prune_rms_thresh.is_nan() {
+            return Err(PyValueError::new_err("prune_rms_thresh must not be NaN"));
+        }
         let mol = self.inner.clone();
-        py.detach(move || rdkit_embed_multiple_confs(&mol, num_confs, &opts))
-            .map_err(map_rdkit_embed_error)
+        py.detach(move || {
+            let confs = rdkit_embed_multiple_confs(&mol, num_confs, &opts)?;
+            if prune_rms_thresh <= 0.0 {
+                return Ok(confs);
+            }
+            let kept = chematic_3d::rdkit_prune_conformers_by_rms(
+                &mol,
+                &confs,
+                prune_rms_thresh,
+                use_symmetry_for_pruning,
+            );
+            let mut confs: Vec<Option<Vec<[f64; 3]>>> = confs.into_iter().map(Some).collect();
+            Ok(kept.into_iter().filter_map(|i| confs[i].take()).collect())
+        })
+        .map_err(map_rdkit_embed_error)
     }
 
     /// Generate a deterministic ETKDG ensemble and optimize all conformers

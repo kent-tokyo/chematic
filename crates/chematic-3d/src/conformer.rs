@@ -437,7 +437,7 @@ fn rmsd_with_mappings(
 /// query/metadata bond kinds that carry no independent topological meaning
 /// for automorphism purposes — `Zero`/`Dative`/`Query*`/`Up`/`Down` are all
 /// mapped to `Any` since none of them changes which atoms are interchangeable).
-fn molecule_self_query(mol: &Molecule) -> QueryMolecule {
+pub(crate) fn molecule_self_query(mol: &Molecule) -> QueryMolecule {
     let (neutral_terminal, either_terminal_bond) = symmetrized_terminal_groups(mol);
     let mut q = QueryMolecule::new();
     for i in 0..mol.atom_count() {

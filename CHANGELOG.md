@@ -10,6 +10,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `rdkit_embed_multiple_confs(..., prune_rms_thresh=, use_symmetry_for_pruning=)`
+  and `Mol.rdkit_prune_conformers_by_rms` apply RDKit's `pruneRmsThresh`
+  rule (Rust `chematic_3d::rdkit_prune_conformers_by_rms`). Given the same
+  conformers, the kept indices match RDKit 2026.09.2 with and without
+  symmetry.
+- [3D by category](benchmarks/2026-11-29-3d-categories-v128.md) record and
+  `scripts/benchmarks/bench_3d_categories.py`: bridged, cage, small-ring,
+  macrocycle and reference ensembles from the 1.2.8 wheel versus RDKit
+  2026.09.2.
+- Force-field restraints and fixed points, as in RDKit's `ForceField`:
+  `MolecularForceField.add_fixed_point`, `add_distance_constraint`,
+  `add_angle_constraint`, `add_torsion_constraint` and
+  `add_position_constraint` (RDKit argument order, including `relative`),
+  plus `restraint_counts`, `fixed_points` and `clear_restraints`, for
+  MMFF94, MMFF94s and UFF. Rust: `RdkitMmffField::restraints_mut` /
+  `RdkitUffField::restraints_mut` and `chematic_ff::rdkit_restraints`.
+  Energies, gradients and minimized coordinates match RDKit 2026.09.2; see
+  [force-field restraints](docs/reference/force-field-restraints.md).
+
 - `TautomerQuery` takes `use_chirality` (Rust
   `substruct_matches_with_chirality` / `is_substruct_of_with_chirality`,
   Python `use_chirality=`): stereo on atoms and bonds that are the same in
