@@ -92,15 +92,15 @@ impl SubstructLibrary {
                     max_matches: 1,
                 };
                 let query_stereo = use_chirality
-                    .then(|| crate::substruct_edit::rdkit_mol_stereo(q))
+                    .then(|| crate::substruct_edit::match_stereo(q))
                     .filter(|stereo| !stereo.is_empty());
                 let matches = |mol: &Molecule| match &query_stereo {
                     None => {
                         chematic_smarts::substruct_matches_with_query(mol, q, &compiled, options)
                     }
-                    Some(stereo) => chematic_smarts::substruct_matches_with_query_chiral(
+                    Some(stereo) => chematic_smarts::substruct_matches_with_query_chiral_lazy(
                         mol,
-                        &crate::substruct_edit::rdkit_mol_stereo(mol),
+                        &crate::substruct_edit::match_stereo,
                         q,
                         stereo,
                         &compiled,
@@ -260,7 +260,7 @@ impl TautomerQuery {
         use_chirality: bool,
     ) -> Vec<Vec<usize>> {
         let chiral = use_chirality && !self.stereo.is_empty();
-        let target_stereo = chiral.then(|| crate::substruct_edit::rdkit_mol_stereo(target));
+        let target_stereo = chiral.then(|| crate::substruct_edit::match_stereo(target));
         let mut out: Vec<Vec<usize>> = Vec::new();
         let mut seen = rustc_hash::FxHashSet::<Vec<usize>>::default();
         for (mol, query) in self.tautomers.iter().zip(&self.queries) {

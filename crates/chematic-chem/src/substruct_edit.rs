@@ -43,6 +43,27 @@ pub fn rdkit_mol_stereo(mol: &Molecule) -> MolStereo {
     }
 }
 
+/// [`rdkit_mol_stereo`] as a chiral match uses it. A molecule with no
+/// tetrahedral tag and no E/Z marker counts nothing: RDKit's legacy
+/// perception (which costs far more than a match) could only clear its
+/// declarations, and a chiral check of a declared bond without E/Z markers
+/// fails either way, so the match result is the same.
+pub(crate) fn match_stereo(mol: &Molecule) -> MolStereo {
+    let atoms: Vec<bool> = mol
+        .atoms()
+        .map(|(i, a)| a.chirality.is_tetrahedral() && !mol.is_allene_stereo(i))
+        .collect();
+    if !atoms.iter().any(|&a| a)
+        && chematic_core::ez_markers::read_ez_facts(mol).is_none_or(|(facts, _)| facts.is_empty())
+    {
+        return MolStereo {
+            atoms,
+            bonds: vec![false; mol.bond_count()],
+        };
+    }
+    rdkit_mol_stereo(mol)
+}
+
 /// Molecule-query matches with RDKit `useChirality` semantics: both
 /// molecules' stereo is taken from [`rdkit_mol_stereo`].
 pub fn substruct_matches_mol_with_chirality(
@@ -54,15 +75,16 @@ pub fn substruct_matches_mol_with_chirality(
     if !use_chirality {
         return chematic_smarts::substruct_matches_mol(target, query, options);
     }
-    let query_stereo = rdkit_mol_stereo(query);
+    let query_stereo = match_stereo(query);
     if query_stereo.is_empty() {
         return chematic_smarts::substruct_matches_mol(target, query, options);
     }
-    chematic_smarts::substruct_matches_mol_chiral(
+    chematic_smarts::substruct_matches_with_query_chiral_lazy(
         target,
-        &rdkit_mol_stereo(target),
+        &match_stereo,
         query,
         &query_stereo,
+        &chematic_smarts::rdkit_query_from_molecule(query),
         options,
     )
 }
