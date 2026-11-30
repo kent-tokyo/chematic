@@ -58,6 +58,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `write_cdxml` draws each tetrahedral centre with its own wedge, chosen on
+  the given coordinates and checked by re-reading as the MOL writers do.
+  A parsed molecule's stored wedges (non-directional `Bold`/`Hash` glyphs,
+  or a wedge whose narrow end is on another centre) could read back with
+  the stereo moved; every molecule of the CDXML corpus now keeps its
+  canonical SMILES through parse → write → parse (#1333).
 - `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
   only relabels equivalent atoms no longer duplicates matches.
 - 2D layout of cages and bridged ring systems (#1393): polyhedral cages

@@ -120,19 +120,9 @@ fn matches_rdkit_expected_structures() {
     }
 }
 
-/// Files that now parse strictly (#1331 made generic labels parse) but whose
-/// stereo does not survive the writer yet, independent of the labels: one
-/// molecule of `chemdraw_template1` with several wedges per centre reads back
-/// with its tetrahedral centres moved. Tracked in #1333.
-const KNOWN_STEREO_ROUND_TRIP_GAPS: [&str; 1] = ["chemdraw_template1.cdxml"];
-
 #[test]
 fn parse_write_parse_keeps_canonical_smiles() {
-    for name in corpus()
-        .iter()
-        .filter(|name| !intentionally_invalid(name))
-        .filter(|name| !KNOWN_STEREO_ROUND_TRIP_GAPS.contains(&name.as_str()))
-    {
+    for name in corpus().iter().filter(|name| !intentionally_invalid(name)) {
         let Ok(first) = parse_cdxml_all(&read(name)) else {
             continue;
         };
