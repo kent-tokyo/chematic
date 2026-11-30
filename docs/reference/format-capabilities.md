@@ -61,6 +61,7 @@ means the operation is not exposed on that binding.
 | ORCA output | R | R | R | No writer |
 | Gaussian input/log | R/W or R | R/W or R | bounded | Input and output are separate APIs |
 | Gaussian Cube | R/W | R/W | R/W | Volumetric grid profile |
+| [XCrySDen XSF / AXSF](xcrysden-xsf.md) | R/W | R/W | R/W | Periodicity, global and per-step cells, all frames with forces; INFO/DATAGRID blocks kept verbatim; no bonds |
 | [Gaussian formatted checkpoint (`fchk`)](gaussian-fchk.md) | R/W | R/W | R/W | Every section kept, reals as source tokens, byte-identical round trip; geometry in Å; no bonds |
 | OpenDX | R/W | R/W | R/W | Strict and explicitly lossy writers |
 | ChemDoodle JSON | bounded R/W | bounded R/W | — | Molecular graph subset |

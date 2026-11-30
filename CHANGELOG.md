@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- XCrySDen XSF / AXSF read and write (Open Babel reads them only). Rust
+  `chematic_mol::{parse_xsf, write_xsf, XsfRecord}`, Python
+  `parse_xsf`/`write_xsf`/`xsf_frame_geometry`, WASM
+  `parse_xsf_json`/`write_xsf_from_json`/`xsf_frame_geometry_json`. Every
+  AXSF frame, per-step cells and forces are kept; frames match ASE 3.30 on
+  18/18 frames. Open Babel 3.1.0 merges all `PRIMCOORD` frames of an AXSF
+  file into one molecule and returns the third of four `ATOMS` frames.
 - Gaussian formatted checkpoint (`.fchk`) read and write (Open Babel reads
   it only). Rust `chematic_mol::{parse_fchk, write_fchk, FchkRecord}`,
   Python `parse_fchk`/`write_fchk`/`fchk_geometry`, WASM

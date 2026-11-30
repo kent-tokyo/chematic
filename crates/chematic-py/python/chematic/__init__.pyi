@@ -6442,6 +6442,18 @@ def fchk_geometry(record: dict[str, Any]) -> tuple[list[int], list[list[float]]]
     """Atomic numbers and Angstrom positions of a parse_fchk record."""
     ...
 
+def parse_xsf(text: str | bytes) -> dict[str, Any]:
+    """Read an XCrySDen XSF/AXSF file; numbers stay source decimal strings."""
+    ...
+
+def write_xsf(record: dict[str, Any]) -> str:
+    """Write a parse_xsf record."""
+    ...
+
+def xsf_frame_geometry(record: dict[str, Any], frame: int = 0) -> dict[str, Any]:
+    """Atomic numbers, Angstrom positions, cell and forces of one frame."""
+    ...
+
 def parse_gpr(text: str | bytes, *, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_bonds: Optional[int] = None, max_line_len: Optional[int] = None) -> dict[str, Any]:
     """Read gpr 100: consecutive atom IDs, bond codes, nm/partial-charge decimal strings."""
     ...

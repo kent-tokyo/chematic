@@ -97,6 +97,11 @@ pub use fchk::{
     FCHK_BOHR_ANGSTROM, FchkError, FchkGeometry, FchkLimits, FchkRecord, FchkSection, FchkValue,
     parse_fchk, parse_fchk_json, parse_fchk_with_limits, write_fchk,
 };
+pub mod xsf;
+pub use xsf::{
+    XsfAtom, XsfCoordinates, XsfError, XsfFrame, XsfGeometry, XsfLimits, XsfPeriodicity, XsfRecord,
+    XsfVectors, parse_xsf, parse_xsf_json, parse_xsf_with_limits, write_xsf,
+};
 pub mod fhiaims;
 pub mod gamess_zmat;
 pub mod gaussian;

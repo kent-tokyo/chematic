@@ -1,0 +1,154 @@
+use chematic_core::Element;
+
+use super::*;
+
+fn el(symbol: &str) -> Element {
+    Element::from_symbol(symbol).unwrap()
+}
+
+const CRYSTAL: &str = "\
+# NaCl primitive cell
+CRYSTAL
+PRIMVEC
+ 0.00000000000000 2.82000000000000 2.82000000000000
+ 2.82000000000000 0.00000000000000 2.82000000000000
+ 2.82000000000000 2.82000000000000 0.00000000000000
+CONVVEC
+ 5.64 0 0
+ 0 5.64 0
+ 0 0 5.64
+PRIMCOORD
+ 2 1
+ 11     0.00000000000000     0.00000000000000     0.00000000000000
+ Cl     2.82000000000000     0.00000000000000     0.00000000000000
+BEGIN_BLOCK_DATAGRID_3D
+ density
+ BEGIN_DATAGRID_3D_rho
+  2 2 2
+  0 0 0
+  1 0 0
+  0 1 0
+  0 0 1
+  0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8
+ END_DATAGRID_3D
+END_BLOCK_DATAGRID_3D
+";
+
+const ANIMATED: &str = "\
+ANIMSTEPS 2
+CRYSTAL
+PRIMVEC 1
+ 3 0 0
+ 0 3 0
+ 0 0 3
+PRIMCOORD 1
+ 1 1
+ 1 0.0 0.0 0.0 0.1 0.0 -0.1
+PRIMVEC 2
+ 3.1 0 0
+ 0 3.1 0
+ 0 0 3.1
+PRIMCOORD 2
+ 1 1
+ 1 0.5 0.0 0.0 0.0 0.0 0.0
+";
+
+const MOLECULE: &str = "\
+ATOMS
+  8     0.0  0.0  0.119262
+  1     0.0  0.763239 -0.477047
+  1     0.0 -0.763239 -0.477047
+";
+
+#[test]
+fn reads_crystal_with_cells_species_and_blocks() {
+    let record = parse_xsf(CRYSTAL).unwrap();
+    assert_eq!(record.comments, [" NaCl primitive cell"]);
+    assert_eq!(record.periodicity, Some(XsfPeriodicity::Crystal));
+    assert_eq!(record.frames.len(), 1);
+    assert_eq!(record.blocks.len(), 1);
+    assert_eq!(record.blocks[0].len(), 11);
+    let geometry = record.frame_geometry(0).unwrap();
+    assert_eq!(geometry.elements, [el("Na"), el("Cl")]);
+    assert_eq!(geometry.positions[1], [2.82, 0.0, 0.0]);
+    assert_eq!(geometry.cell.unwrap()[0], [0.0, 2.82, 2.82]);
+    assert_eq!(geometry.forces, None);
+    assert_eq!(record.frames[0].atoms[0].position[0], "0.00000000000000");
+}
+
+#[test]
+fn reads_animation_with_per_step_cells_and_forces() {
+    let record = parse_xsf(ANIMATED).unwrap();
+    assert_eq!(record.animsteps, Some(2));
+    assert_eq!(record.frames.len(), 2);
+    assert_eq!(record.frames[1].step, Some(2));
+    let first = record.frame_geometry(0).unwrap();
+    assert_eq!(first.forces, Some(vec![[0.1, 0.0, -0.1]]));
+    assert_eq!(
+        record.frame_geometry(1).unwrap().cell.unwrap()[0],
+        [3.1, 0.0, 0.0]
+    );
+}
+
+#[test]
+fn reads_molecule_atoms() {
+    let record = parse_xsf(MOLECULE).unwrap();
+    assert_eq!(record.periodicity, None);
+    assert_eq!(record.frames[0].coordinates, XsfCoordinates::Atoms);
+    let geometry = record.frame_geometry(0).unwrap();
+    assert_eq!(geometry.elements, [el("O"), el("H"), el("H")]);
+    assert_eq!(geometry.cell, None);
+}
+
+#[test]
+fn write_then_read_gives_the_same_record() {
+    for text in [CRYSTAL, ANIMATED, MOLECULE] {
+        let record = parse_xsf(text).unwrap();
+        let written = write_xsf(&record).unwrap();
+        assert_eq!(parse_xsf(&written).unwrap(), record, "{written}");
+        let json = serde_json::to_string(&record).unwrap();
+        assert_eq!(
+            parse_xsf_json(&json, &XsfLimits::default()).unwrap(),
+            record
+        );
+    }
+}
+
+#[test]
+fn malformed_input_is_refused_with_lines() {
+    let short = CRYSTAL.replace(" 2 1\n", " 3 1\n");
+    assert_eq!(parse_xsf(&short).unwrap_err().line, 15);
+    let bad = CRYSTAL.replace("Cl     2.82", "Cl     2.8x");
+    assert_eq!(parse_xsf(&bad).unwrap_err().line, 14);
+    let truncated = "PRIMCOORD\n 2 1\n 1 0 0 0\n";
+    assert!(parse_xsf(truncated).unwrap_err().message.contains("1 of 2"));
+    assert!(
+        parse_xsf("FOO\n")
+            .unwrap_err()
+            .message
+            .contains("unknown keyword")
+    );
+    assert!(parse_xsf("PRIMVEC 3\n 1 0 0\n 0 1 0\n 0 0 1\n").is_err());
+    let open_block = "BEGIN_INFO\n x\n";
+    assert!(parse_xsf(open_block).is_err());
+    let nan = MOLECULE.replace("0.119262", "NaN");
+    assert!(parse_xsf(&nan).is_err());
+    let limits = XsfLimits {
+        max_atoms: 2,
+        ..XsfLimits::default()
+    };
+    assert!(parse_xsf_with_limits(MOLECULE, &limits).is_err());
+}
+
+#[test]
+fn writer_refuses_unwritable_records() {
+    let mut record = parse_xsf(MOLECULE).unwrap();
+    record.frames[0].atoms[0].species = "Qq".into();
+    assert!(write_xsf(&record).is_err());
+    let mut record = parse_xsf(MOLECULE).unwrap();
+    record.frames[0].atoms[0].position[0] = "inf".into();
+    assert!(write_xsf(&record).is_err());
+    let mut record = parse_xsf(CRYSTAL).unwrap();
+    record.blocks[0].pop();
+    assert!(write_xsf(&record).is_err());
+}

@@ -49,6 +49,8 @@ mod fract;
 use fract::*;
 mod fchk;
 use fchk::*;
+mod xsf;
+use xsf::*;
 mod gpr;
 use gpr::*;
 mod gromos96;
