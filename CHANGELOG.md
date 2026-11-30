@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `SmartsSet` (Rust `chematic_smarts::SmartsSet`, Python `chematic.SmartsSet`):
+  compile many SMARTS once and report which occur in each molecule, with
+  exact atom-label / bond / path screens and parallel
+  `get_matches_many` / `get_matches_smiles` in Python. Results equal
+  per-pattern matching; on 50,000 reaction templates x 1,000 reactants it
+  takes 0.67 s on one thread versus 91 s per pair, with the same 27,723
+  pairs as RDKit 2026.09.2 ([record](benchmarks/2026-11-30-smarts-set.md),
+  [guide](docs/reference/smarts-set.md)).
 - `chematic_perception::relevant_cycle_count` counts relevant cycles
   without listing them, in polynomial time and memory. `Mol.num_rings`
   (RDKit `CalcNumRings`) now uses it. Before, a molecule with more than

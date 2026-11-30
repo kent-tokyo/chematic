@@ -29,9 +29,10 @@ pub use cx::{CxQueryAtomProp, CxSmarts, parse_cxsmarts};
 pub use generic::{generic_label_query, query_from_molecule};
 pub use hybridization::{rdkit_bond_is_conjugated, rdkit_hybridization};
 pub use match_vf2::{
-    MatchConfig, MatchOutcome, find_matches, find_matches_with_config, find_matches_with_rings,
-    find_matches_with_rings_and_config, find_matches_with_rings_and_config_checked,
-    first_anchored_match_per_atom, for_each_embedding, has_match_bounded, has_match_with_config,
+    MatchConfig, MatchOutcome, SmartsSet, SmartsSetError, SmartsSetStats, find_matches,
+    find_matches_with_config, find_matches_with_rings, find_matches_with_rings_and_config,
+    find_matches_with_rings_and_config_checked, first_anchored_match_per_atom, for_each_embedding,
+    has_match_bounded, has_match_with_config,
 };
 pub use mcs::{
     AtomCompare, BondCompare, McsConfig, McsObjective, McsOutcome, find_mcs, find_mcs_with_config,

@@ -78,19 +78,23 @@ struct EvalCtx<'a> {
     /// Ring-atom candidate checks done before `cycle_atoms` is computed.
     prune_warmup: std::cell::Cell<u32>,
     /// Search plans keyed by (query address, seeded), see [`PlanInfo`].
-    plans: std::cell::RefCell<FxHashMap<(usize, bool), std::rc::Rc<PlanInfo>>>,
+    plans: std::cell::RefCell<FxHashMap<(usize, bool), std::sync::Arc<PlanInfo>>>,
     /// Reusable `MapState` buffers.
     scratch: std::cell::RefCell<Vec<(Vec<u32>, Vec<bool>)>>,
+    /// Packed per-atom label properties (see `set::target_props`), filled
+    /// only by callers that precompute them ([`SmartsSet`]); when present,
+    /// the existence search tests query-atom labels against them first.
+    props: std::cell::OnceCell<Vec<u64>>,
 }
 
 impl EvalCtx<'_> {
-    fn plan_info(&self, query: &QueryMolecule, seed: Option<usize>) -> std::rc::Rc<PlanInfo> {
+    fn plan_info(&self, query: &QueryMolecule, seed: Option<usize>) -> std::sync::Arc<PlanInfo> {
         debug_assert!(seed.is_none() || seed == Some(0));
         let key = (query as *const QueryMolecule as usize, seed.is_some());
         if let Some(info) = self.plans.borrow().get(&key) {
             return info.clone();
         }
-        let info = std::rc::Rc::new(PlanInfo::build(query, seed));
+        let info = std::sync::Arc::new(PlanInfo::build(query, seed));
         self.plans.borrow_mut().insert(key, info.clone());
         info
     }
@@ -385,9 +389,11 @@ pub(crate) use embedding_visitor::for_each_embedding_until;
 pub use embedding_visitor::{for_each_embedding, has_at_least_distinct_embeddings};
 
 mod prefilter;
+mod set;
 pub(crate) use prefilter::passes_size_and_element_screen;
 use prefilter::{element_counts_allow_match, implied_atomic_number};
 pub use prefilter::{element_presence, required_element_mask};
+pub use set::{SmartsSet, SmartsSetError, SmartsSetStats};
 
 /// Whether `query` has at least one embedding in `mol`.
 ///
@@ -444,6 +450,7 @@ fn exists_match(
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(FxHashMap::default()),
         scratch: std::cell::RefCell::new(Vec::new()),
+        props: std::cell::OnceCell::new(),
     };
     if let [atom] = query.atoms.as_slice()
         && query.bonds.is_empty()
@@ -544,6 +551,7 @@ pub fn first_anchored_match_per_atom(
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(FxHashMap::default()),
         scratch: std::cell::RefCell::new(Vec::new()),
+        props: std::cell::OnceCell::new(),
     };
     (0..mol.atom_count())
         .map(|a| {
@@ -580,6 +588,7 @@ fn run_match_recursive(
         prune_warmup: std::cell::Cell::new(0),
         plans: std::cell::RefCell::new(FxHashMap::default()),
         scratch: std::cell::RefCell::new(Vec::new()),
+        props: std::cell::OnceCell::new(),
     };
     let mut mapping: FxHashMap<usize, AtomIdx> = FxHashMap::default();
     let mut results: Vec<FxHashMap<usize, AtomIdx>> = Vec::new();
@@ -718,7 +727,7 @@ struct MapState {
     q2t: Vec<u32>,
     used: Vec<bool>,
     count: usize,
-    info: std::rc::Rc<PlanInfo>,
+    info: std::sync::Arc<PlanInfo>,
 }
 
 /// Per-(query, seed) search plan; depends only on the query, so it is built
@@ -736,7 +745,7 @@ struct PlanInfo {
     /// Query atoms lying on a cycle of the query graph (empty when the query
     /// is acyclic). Such an atom can only map onto a target atom that lies on
     /// a cycle, since an embedding maps query cycles onto target cycles.
-    q_cyclic: std::cell::OnceCell<Vec<bool>>,
+    q_cyclic: std::sync::OnceLock<Vec<bool>>,
     /// Atomic number every target of query atom `q` must have
     /// ([`implied_atomic_number`]); a cheap pre-filter before the full atom
     /// query, which would reject any other element anyway.
@@ -745,6 +754,11 @@ struct PlanInfo {
     /// bonds of `q` onto distinct target bonds of its image, so a target atom
     /// with fewer neighbours can never complete one (exact pruning).
     qdeg: Vec<u32>,
+    /// `(mask, value, complete)` label of each query atom (see
+    /// `set::atom_label`): a target atom can match only when
+    /// `props & mask == value`, and when `complete` that test *is* the atom
+    /// query. Only read when the context carries target `props`.
+    label: Vec<(u64, u64, bool)>,
 }
 
 impl PlanInfo {
@@ -788,13 +802,18 @@ impl PlanInfo {
         PlanInfo {
             plan,
             plan_anchor,
-            q_cyclic: std::cell::OnceCell::new(),
+            q_cyclic: std::sync::OnceLock::new(),
             implied: query
                 .atoms
                 .iter()
                 .map(|a| implied_atomic_number(&a.query))
                 .collect(),
             qdeg: query.adj.iter().map(|a| a.len() as u32).collect(),
+            label: query
+                .atoms
+                .iter()
+                .map(|a| set::atom_label(&a.query))
+                .collect(),
         }
     }
 }
@@ -881,6 +900,28 @@ impl MapState {
         st.used.clear();
         st.used.resize(target_len, false);
         st
+    }
+
+    /// Like [`MapState::new`] for an unseeded search, with a plan the caller
+    /// already built (compiled pattern sets keep one per pattern).
+    fn with_plan(
+        query: &QueryMolecule,
+        target_len: usize,
+        info: std::sync::Arc<PlanInfo>,
+        ctx: &EvalCtx<'_>,
+    ) -> Self {
+        let n = query.atoms.len();
+        let (mut q2t, mut used) = ctx.scratch.borrow_mut().pop().unwrap_or_default();
+        q2t.clear();
+        q2t.resize(n, UNMAPPED);
+        used.clear();
+        used.resize(target_len, false);
+        Self {
+            q2t,
+            used,
+            count: 0,
+            info,
+        }
     }
 
     /// Return the scratch buffers to `ctx` for reuse by later searches.
@@ -1242,17 +1283,29 @@ fn has_match_recursive(query: &QueryMolecule, ctx: &EvalCtx<'_>, st: &mut MapSta
         if st.used[t as usize] {
             continue;
         }
-        if st.info.implied[q_next]
-            .is_some_and(|z| effective_atomic_number(ctx.mol.atom(t_idx)) != z)
-        {
-            continue;
-        }
+        let label_decides = match ctx.props.get() {
+            Some(props) => {
+                let (mask, value, complete) = st.info.label[q_next];
+                if props[t as usize] & mask != value {
+                    continue;
+                }
+                complete
+            }
+            None => {
+                if st.info.implied[q_next]
+                    .is_some_and(|z| effective_atomic_number(ctx.mol.atom(t_idx)) != z)
+                {
+                    continue;
+                }
+                false
+            }
+        };
         if ctx.prunes_low_degree(st, q_next, t_idx)
             || ctx.prunes_acyclic_target(query, st, q_next, t_idx)
         {
             continue;
         }
-        if !eval_atom_query(&query.atoms[q_next].query, t_idx, ctx) {
+        if !label_decides && !eval_atom_query(&query.atoms[q_next].query, t_idx, ctx) {
             continue;
         }
         if !bonds_compatible(q_next, t_idx, st, query, ctx) {

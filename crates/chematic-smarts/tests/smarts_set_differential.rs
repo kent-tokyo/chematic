@@ -1,0 +1,85 @@
+//! `SmartsSet` must return exactly what per-pattern `has_match_with_config`
+//! returns. Patterns mix reaction-template style labels (`&H`, `&D`, `&+0`),
+//! implicit and explicit bonds, rings, recursion, disjunctions and
+//! negations; molecules are the first rows of the repository's 10k corpus.
+
+use chematic_smarts::{MatchConfig, SmartsSet, has_match_with_config};
+
+const PATTERNS: &[&str] = &[
+    "[C&H2&D2&+0]-[O&H1&D1&+0]",
+    "[c&H0&D3&+0]1:c:c:c:c:c:1",
+    "C(=[O&D1&H0])-[O&D1&H1]",
+    "[N&H1&D2&+0]-C(=O)",
+    "[N&H2&D1&+0]-c",
+    "Cl-[c&H0&D3&+0]",
+    "[O&H0&D2&+0](-C)-c",
+    "[#7]-C-C(-[#7])=[O&D1&H0]",
+    "c1ccccc1",
+    "c1ccncc1",
+    "C1CCNCC1",
+    "[R2]",
+    "[r5]",
+    "[x3]",
+    "[$(C=O)]-[#8]",
+    "[NX3;H2,H1;!$(NC=O)]",
+    "[!#6;!#1]~[!#6;!#1]",
+    "[Cl,Br,I]",
+    "[#6]#[#7]",
+    "[S](=O)(=O)-N",
+    "*~*~*~*~*~*~*~*",
+    "C=,#N",
+    "[O;H1,-1]",
+    "[N+](=O)[O-]",
+    "[a;r6]-[A]",
+    "C-C-C-C-C",
+    "[C@H](N)C(=O)O",
+    "F-C(-F)-F",
+    "[#6;R]-[#6;!R]",
+    "[c&H1&D2&+0]:[n&H0&D2&+0]",
+    "O=C-N-C=O",
+    "[CH3]",
+    "[OH]c1ccccc1",
+    "c-[N&H0&D3&+0](-C)-C",
+];
+
+fn corpus(n: usize) -> Vec<chematic_core::Molecule> {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
+    );
+    std::fs::read_to_string(path)
+        .expect("10k corpus")
+        .lines()
+        .filter_map(|l| l.split_whitespace().next())
+        .filter_map(|s| chematic_smiles::parse(s).ok())
+        .take(n)
+        .collect()
+}
+
+#[test]
+fn smarts_set_equals_per_pattern_matching() {
+    let mols = corpus(400);
+    assert!(mols.len() >= 300);
+    for config in [
+        MatchConfig::default(),
+        MatchConfig {
+            use_chirality: true,
+            ..MatchConfig::default()
+        },
+    ] {
+        let set = SmartsSet::from_smarts(PATTERNS)
+            .unwrap()
+            .with_config(config.clone());
+        let mut matched = 0;
+        for mol in &mols {
+            let expected: Vec<usize> = (0..set.len())
+                .filter(|&i| has_match_with_config(set.query(i).unwrap(), mol, &config))
+                .collect();
+            let candidates = set.candidates(mol);
+            assert!(expected.iter().all(|i| candidates.contains(i)));
+            assert_eq!(set.matching_indices(mol), expected);
+            matched += expected.len();
+        }
+        assert!(matched > 500, "corpus exercises the patterns ({matched})");
+    }
+}

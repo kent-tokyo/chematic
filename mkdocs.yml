@@ -94,6 +94,7 @@ nav:
     - Language Bindings: reference/language-bindings.md
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md
+    - SMARTS Sets: reference/smarts-set.md
     - Salt Remover: reference/salt-remover.md
     - Böttcher Complexity: reference/bottcher-complexity.md
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md

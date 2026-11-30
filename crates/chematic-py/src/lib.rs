@@ -58,6 +58,7 @@ mod reports;
 mod rwmol;
 mod salt_remover;
 mod similarity;
+mod smarts_set;
 mod sparse_similarity;
 mod substruct_edit;
 mod substruct_library;
