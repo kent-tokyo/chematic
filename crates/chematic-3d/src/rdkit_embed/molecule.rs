@@ -27,8 +27,14 @@ mod quality_retry;
 use quality_retry::{refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry};
 mod torsion_search;
 use torsion_search::refine_best_with_torsion_moves;
+mod coord_map;
 #[path = "molecule/ensemble_seed.rs"]
 mod ensemble_seed;
+use coord_map::CoordMap;
+pub use coord_map::{
+    ConstrainedEmbedding, rdkit_constrained_embed, rdkit_embed_molecule_with_coord_map,
+    rdkit_embed_multiple_confs_with_coord_map,
+};
 use ensemble_seed::conformer_seed;
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
@@ -165,8 +171,11 @@ impl From<InternalCoordinateConstraintError> for RdkitEmbedError {
     }
 }
 
-/// `EmbeddingOps::findChiralSets` (no coordMap, no atropisomers).
-fn find_chiral_sets(v: &RdkitMolView) -> (Vec<ChiralSet>, Vec<ChiralSet>) {
+/// `EmbeddingOps::findChiralSets` (no atropisomers).
+fn find_chiral_sets(
+    v: &RdkitMolView,
+    coord_map: Option<&CoordMap>,
+) -> (Vec<ChiralSet>, Vec<ChiralSet>) {
     let mut chiral = Vec::new();
     let mut tet = Vec::new();
     for a in 0..v.num_atoms() {
@@ -202,8 +211,11 @@ fn find_chiral_sets(v: &RdkitMolView) -> (Vec<ChiralSet>, Vec<ChiralSet>) {
                 vol_upper: -vol_lower,
                 in_fused_small_rings: fused,
             });
-        } else if v.num_atom_rings(a) < 2 || v.is_atom_in_ring_of_size(a, 3) {
-            // only ring atoms in two or more rings, not 3-rings
+        } else if coord_map.is_some_and(|map| map.contains(a))
+            || v.num_atom_rings(a) < 2
+            || v.is_atom_in_ring_of_size(a, 3)
+        {
+            // only ring atoms in two or more rings, not 3-rings, not mapped
         } else {
             tet.push(ChiralSet {
                 idx,
@@ -218,8 +230,8 @@ fn find_chiral_sets(v: &RdkitMolView) -> (Vec<ChiralSet>, Vec<ChiralSet>) {
 
 type DoubleBonds = (Vec<(usize, usize, usize)>, Vec<([usize; 4], i32)>);
 
-/// `EmbeddingOps::findDoubleBonds` (no coordMap).
-fn find_double_bonds(v: &RdkitMolView) -> DoubleBonds {
+/// `EmbeddingOps::findDoubleBonds`.
+fn find_double_bonds(v: &RdkitMolView, coord_map: Option<&CoordMap>) -> DoubleBonds {
     let mut ends = Vec::new();
     let mut stereo = Vec::new();
     for (bi, b) in v.bonds.iter().enumerate() {
@@ -242,7 +254,11 @@ fn find_double_bonds(v: &RdkitMolView) -> DoubleBonds {
                 ends.push((nbr, atm, oatm));
             }
         }
-        if b.stereo > 1 {
+        // Stereo whose controlling atoms both come from a coordMap is kept
+        // by those coordinates instead.
+        let mapped =
+            |map: &CoordMap| map.contains(b.stereo_atoms[0]) && map.contains(b.stereo_atoms[1]);
+        if b.stereo > 1 && !coord_map.is_some_and(mapped) {
             // Z (2) is cis-like; E (3) trans-like.
             let sign = if b.stereo == 2 { -1 } else { 1 };
             stereo.push(([b.stereo_atoms[0], b.begin, b.end, b.stereo_atoms[1]], sign));
@@ -251,13 +267,15 @@ fn find_double_bonds(v: &RdkitMolView) -> DoubleBonds {
     (ends, stereo)
 }
 
-/// `EmbeddingOps::setupInitialBoundsMatrix` (no coordMap).
+/// `EmbeddingOps::setupInitialBoundsMatrix`.
 fn setup_initial_bounds(
     v: &RdkitMolView,
     labels: &[String],
     o: &RdkitEmbedOptions,
     constraints: Option<&InternalCoordinateConstraints>,
+    coord_map: Option<&CoordMap>,
 ) -> Result<Option<(BoundsMatrix, Vec<ForcedTorsion>)>, RdkitEmbedError> {
+    let tol = if coord_map.is_some() { 0.05 } else { 0.0 };
     let n = v.num_atoms();
     let mut m = BoundsMatrix::new(n);
     init_bounds_mat(&mut m);
@@ -272,7 +290,10 @@ fn setup_initial_bounds(
     if let Some(constraints) = constraints {
         constraints.apply(&mut m)?;
     }
-    if !triangle_smooth_bounds(&mut m, 0.0) {
+    if let Some(map) = coord_map {
+        map.adjust_bounds(&mut m);
+    }
+    if !triangle_smooth_bounds(&mut m, tol) {
         init_bounds_mat(&mut m);
         set_topol_bounds(
             v,
@@ -285,7 +306,10 @@ fn setup_initial_bounds(
         if let Some(constraints) = constraints {
             constraints.apply(&mut m)?;
         }
-        if !triangle_smooth_bounds(&mut m, 0.0) {
+        if let Some(map) = coord_map {
+            map.adjust_bounds(&mut m);
+        }
+        if !triangle_smooth_bounds(&mut m, tol) {
             if o.ignore_smoothing_failures {
                 init_bounds_mat(&mut m);
                 set_topol_bounds(
@@ -298,6 +322,9 @@ fn setup_initial_bounds(
                 )?;
                 if let Some(constraints) = constraints {
                     constraints.apply(&mut m)?;
+                }
+                if let Some(map) = coord_map {
+                    map.adjust_bounds(&mut m);
                 }
             } else {
                 return Ok(None);
@@ -331,7 +358,7 @@ pub fn rdkit_embed_molecule_with_constraints(
 ) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
     validate_options(mh, o)?;
     constraints.validate(mh)?;
-    let prepared = prepare_fragments_with_constraints(mh, o, Some(constraints))?;
+    let prepared = prepare_fragments_with_constraints(mh, o, Some(constraints), None)?;
     embed_prepared_fragments(&prepared, o, o.random_seed)
 }
 
@@ -1195,19 +1222,22 @@ struct PreparedFragment {
     tetrahedral: Vec<ChiralSet>,
     double_bond_ends: Vec<(usize, usize, usize)>,
     stereo_double_bonds: Vec<([usize; 4], i32)>,
+    /// coordMap atoms (`CrystalFFDetails::constrainedAtoms`); empty for none.
+    constrained: Vec<bool>,
 }
 
 fn prepare_fragments(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
 ) -> Result<Vec<PreparedFragment>, RdkitEmbedError> {
-    prepare_fragments_with_constraints(mh, o, None)
+    prepare_fragments_with_constraints(mh, o, None, None)
 }
 
 fn prepare_fragments_with_constraints(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
     constraints: Option<&InternalCoordinateConstraints>,
+    coord_map: Option<&CoordMap>,
 ) -> Result<Vec<PreparedFragment>, RdkitEmbedError> {
     let view = chematic_smiles::rdkit_mol_view(mh)
         .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
@@ -1220,7 +1250,11 @@ fn prepare_fragments_with_constraints(
             labels,
             o,
             constraints,
+            coord_map,
         )?]);
+    }
+    if coord_map.is_some() {
+        return Err(coord_map::multi_fragment_error());
     }
     frags
         .into_iter()
@@ -1234,7 +1268,14 @@ fn prepare_fragments_with_constraints(
             let local_constraints = constraints
                 .map(|constraints| constraints.remap_fragment(&atoms))
                 .transpose()?;
-            prepare_fragment(atoms, piece, piece_labels, o, local_constraints.as_ref())
+            prepare_fragment(
+                atoms,
+                piece,
+                piece_labels,
+                o,
+                local_constraints.as_ref(),
+                None,
+            )
         })
         .collect()
 }
@@ -1245,9 +1286,11 @@ fn prepare_fragment(
     labels: Vec<String>,
     o: &RdkitEmbedOptions,
     constraints: Option<&InternalCoordinateConstraints>,
+    coord_map: Option<&CoordMap>,
 ) -> Result<PreparedFragment, RdkitEmbedError> {
     let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
-    let Some((bounds, forced_torsions)) = setup_initial_bounds(&view, &labels, o, constraints)?
+    let Some((bounds, forced_torsions)) =
+        setup_initial_bounds(&view, &labels, o, constraints, coord_map)?
     else {
         return Err(RdkitEmbedError::Failed);
     };
@@ -1260,14 +1303,15 @@ fn prepare_fragment(
             o.use_basic_knowledge,
             o.et_version,
             &forced_torsions,
+            coord_map.map_or(&[][..], CoordMap::mapped),
         );
         d.bonds_angles = collect_bonds_and_angles(&view);
         Some(d)
     } else {
         None
     };
-    let (chiral, tetrahedral) = find_chiral_sets(&view);
-    let (double_bond_ends, stereo_double_bonds) = find_double_bonds(&view);
+    let (chiral, tetrahedral) = find_chiral_sets(&view, coord_map);
+    let (double_bond_ends, stereo_double_bonds) = find_double_bonds(&view, coord_map);
     Ok(PreparedFragment {
         source_atoms,
         view,
@@ -1277,6 +1321,7 @@ fn prepare_fragment(
         tetrahedral,
         double_bond_ends,
         stereo_double_bonds,
+        constrained: coord_map.map_or_else(Vec::new, |map| map.mapped().to_vec()),
     })
 }
 
@@ -1342,6 +1387,7 @@ fn embed_prepared_fragment(
             d,
             force_tol,
             o.use_basic_knowledge,
+            &prepared.constrained,
         )
         .ok_or(EmbedError::BadDirection)?;
         for (i, p) in p3.iter_mut().enumerate() {

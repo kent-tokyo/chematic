@@ -39,9 +39,10 @@ pub use dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
 pub use embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 pub use molecule::{
     CheckedConformer, CheckedConformerOutcome, CheckedEnsembleDiagnostics, CheckedEnsembleReport,
-    PreparedCorrectedEmbedding, RdkitEmbedError, RdkitEmbedMmffError, RdkitEmbedOptions,
-    RdkitMmffConformer, RdkitMmffConformerDiagnostics, etkdg_embed_molecule_corrected,
-    etkdg_embed_multiple_confs_corrected, etkdg_embed_multiple_confs_mixed_checked_diagnostics,
+    ConstrainedEmbedding, PreparedCorrectedEmbedding, RdkitEmbedError, RdkitEmbedMmffError,
+    RdkitEmbedOptions, RdkitMmffConformer, RdkitMmffConformerDiagnostics,
+    etkdg_embed_molecule_corrected, etkdg_embed_multiple_confs_corrected,
+    etkdg_embed_multiple_confs_mixed_checked_diagnostics,
     etkdg_embed_multiple_confs_mixed_checked_report,
     etkdg_embed_multiple_confs_mixed_checked_with_fallback,
     etkdg_embed_multiple_confs_mmff_best_gradient,
@@ -54,9 +55,10 @@ pub use molecule::{
     etkdg_embed_multiple_confs_mmff_mixed_checked, etkdg_embed_multiple_confs_mmff_torsion_search,
     etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
     optimize_embedded_checked_diagnostics, rdkit_bounds_matrix,
-    rdkit_bounds_matrix_with_constraints, rdkit_embed_initial_molecule, rdkit_embed_molecule,
-    rdkit_embed_molecule_with_constraints, rdkit_embed_multiple_confs,
+    rdkit_bounds_matrix_with_constraints, rdkit_constrained_embed, rdkit_embed_initial_molecule,
+    rdkit_embed_molecule, rdkit_embed_molecule_with_constraints,
+    rdkit_embed_molecule_with_coord_map, rdkit_embed_multiple_confs,
     rdkit_embed_multiple_confs_mmff, rdkit_embed_multiple_confs_mmff_adaptive,
     rdkit_embed_multiple_confs_mmff_diagnostics, rdkit_embed_multiple_confs_mmff_gradient_rescue,
-    rdkit_embed_multiple_confs_mmff_rescue,
+    rdkit_embed_multiple_confs_mmff_rescue, rdkit_embed_multiple_confs_with_coord_map,
 };

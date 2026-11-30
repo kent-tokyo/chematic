@@ -1101,22 +1101,33 @@ pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
     }
 
     let wavy = wavy_carrier_bonds(mol);
+    let wedges = stereo_wedges(mol, coords);
     for (bond_index, bond) in mol.bonds() {
-        let b = bond.atom1.0 + 1;
-        let e = bond.atom2.0 + 1;
+        let (mut b, mut e) = (bond.atom1.0 + 1, bond.atom2.0 + 1);
+        // With chosen wedges, each centre's wedge is drawn from it and every
+        // other wedge or hash in the molecule becomes a plain bond.
+        let order = match &wedges {
+            Some(wedges) => match wedges.get(&bond_index) {
+                Some(wedge) => {
+                    if wedge.start != bond.atom1 {
+                        (b, e) = (e, b);
+                    }
+                    wedge.order
+                }
+                None if matches!(bond.order, BondOrder::Up | BondOrder::Down) => BondOrder::Single,
+                None => bond.order,
+            },
+            None => bond.order,
+        };
         // Wedge/hash stereo is Single order + Display attribute (mirrors the
         // parser's decoding at is_b_tag handling above); other orders map
         // straight to the Order attribute and ignore Display. Both wedge
         // kinds are written directionally with the narrow end on `B`
         // (`atom1`, the stereo reference endpoint), so the parser never has
         // to treat them as ambiguous non-directional glyphs.
-        let (order_attr, display_attr) = match bond.order {
+        let (order_attr, display_attr) = match order {
             _ if wavy.contains(&bond_index) => (
-                if bond.order == BondOrder::Double {
-                    "2"
-                } else {
-                    "1"
-                },
+                if order == BondOrder::Double { "2" } else { "1" },
                 Some("Wavy"),
             ),
             BondOrder::Double => ("2", None),
@@ -1144,6 +1155,41 @@ pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
 
     out.push_str("</fragment>\n</page>\n</CDXML>\n");
     out
+}
+
+/// Wedges that express `mol`'s tetrahedral centres on `coords` (CDXML,
+/// y down), one per centre drawn from it, chosen and checked by re-reading
+/// as the MOL writers do ([`crate::stereo_depiction::stereo_depiction`]).
+/// The wedges a parsed molecule keeps are not enough: a non-directional
+/// `Bold`/`Hash` glyph, or a wedge whose narrow end is on another centre,
+/// reads back differently once written as a directional `WedgeBegin`
+/// (#1333). `None` (write the bonds as stored) when `mol` has no tetrahedral
+/// centre or `coords` do not place every atom apart from its neighbours.
+fn stereo_wedges(
+    mol: &Molecule,
+    coords: &[(f64, f64)],
+) -> Option<HashMap<chematic_core::BondIdx, crate::stereo_depiction::Wedge>> {
+    let n = mol.atom_count();
+    if coords.len() < n || !mol.atoms().any(|(_, atom)| atom.chirality.is_tetrahedral()) {
+        return None;
+    }
+    let mut lengths: Vec<f64> = Vec::with_capacity(mol.bond_count());
+    for (_, bond) in mol.bonds() {
+        let (a, b) = (coords[bond.atom1.0 as usize], coords[bond.atom2.0 as usize]);
+        let length = (a.0 - b.0).hypot(a.1 - b.1);
+        if !length.is_finite() || length == 0.0 {
+            return None;
+        }
+        lengths.push(length);
+    }
+    lengths.sort_by(f64::total_cmp);
+    let scale = 1.5 / lengths.get(lengths.len() / 2).copied().unwrap_or(1.5);
+    // Å, y up, as the MOL writers take coordinates.
+    let cartesian: Vec<(f64, f64)> = coords[..n]
+        .iter()
+        .map(|&(x, y)| (x * scale, -y * scale))
+        .collect();
+    Some(crate::stereo_depiction::stereo_depiction(mol, &cartesian).wedges)
 }
 
 /// Bonds that should carry `Display="Wavy"` so every double bond whose
