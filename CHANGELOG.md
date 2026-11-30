@@ -65,6 +65,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the rdkit-js 10k corpus, stereo queries go from ~205 ms to ~48 ms and
   queries without stereo cost the same as `use_chirality=False`; results
   are unchanged (#1390).
+- 2D depiction: a ring system whose polygon drawing stretches a bond more
+  than 35 % (the pyranoses of alpha-cyclodextrin, sirolimus) is now redrawn
+  by stress majorization; alpha-cyclodextrin's worst bond goes from 3.1 to
+  within 1.35 bond lengths. Ported from #1395 by @BridgEnzo.
 - `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
   only relabels equivalent atoms no longer duplicates matches.
 - 2D layout of cages and bridged ring systems (#1393): polyhedral cages
