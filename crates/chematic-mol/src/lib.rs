@@ -107,6 +107,12 @@ pub use gamess::{
     GAMESS_BOHR_ANGSTROM, GamessEnergy, GamessError, GamessFrame, GamessFrameSource, GamessLimits,
     GamessOutput, parse_gamess_output, parse_gamess_output_with_limits,
 };
+pub mod nwchem_output;
+pub use nwchem_output::{
+    NWCHEM_ANGSTROM_BOHR, NwchemGradient, NwchemOutput, NwchemOutputEnergy, NwchemOutputError,
+    NwchemOutputFrame, NwchemOutputLimits, nwchem_tag_element, parse_nwchem_output,
+    parse_nwchem_output_with_limits,
+};
 pub mod pwscf;
 pub use pwscf::{
     PWSCF_BOHR_ANGSTROM, PwscfError, PwscfFrame, PwscfFrameSource, PwscfLimits, PwscfOutput,

@@ -53,6 +53,8 @@ mod castep;
 use castep::*;
 mod gamess;
 use gamess::*;
+mod nwchem_output;
+use nwchem_output::*;
 mod pwscf;
 use pwscf::*;
 mod qchem_output;

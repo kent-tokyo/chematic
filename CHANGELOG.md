@@ -15,6 +15,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `parse_qchem_output`, WASM `parse_qchem_output_json`. Every orientation
   frame with its SCF energy, charge and multiplicity; equal to cclib 1.8.1
   on all 55 of its Q-Chem test logs.
+- NWChem log reading (Open Babel `nwo`). Rust
+  `chematic_mol::{parse_nwchem_output, NwchemOutput}`, Python
+  `parse_nwchem_output`, WASM `parse_nwchem_output_json`. Every geometry
+  table with its SCF/DFT energy, total energies (SCF, DFT, MP2, CC),
+  energy-gradient tables (BOMD trajectories), charge and multiplicity;
+  equal to cclib 1.8.1 on all 37 of its NWChem test logs. Open Babel 3.1.0
+  prints broken coordinates for geometry optimizations.
 - GAMESS (US) / Firefly log reading (Open Babel `gamout`). Rust
   `chematic_mol::{parse_gamess_output, GamessOutput}`, Python
   `parse_gamess_output`, WASM `parse_gamess_output_json`. Input geometry,

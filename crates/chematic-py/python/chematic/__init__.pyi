@@ -6450,6 +6450,10 @@ def parse_gamess_output(text: str | bytes) -> dict[str, Any]:
     """Read a GAMESS (US) or Firefly log: atoms, charge, multiplicity, frames, SCF energies."""
     ...
 
+def parse_nwchem_output(text: str | bytes) -> dict[str, Any]:
+    """Read an NWChem log: geometry frames with SCF/DFT energies, total energies, gradients."""
+    ...
+
 def parse_pwscf_output(text: str | bytes) -> dict[str, Any]:
     """Read a Quantum ESPRESSO pw.x output: every configuration with cell, energy, forces, stress."""
     ...

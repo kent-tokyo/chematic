@@ -44,6 +44,8 @@ mod castep;
 pub use castep::*;
 mod gamess;
 pub use gamess::*;
+mod nwchem_output;
+pub use nwchem_output::*;
 mod pwscf;
 pub use pwscf::*;
 mod qchem_output;

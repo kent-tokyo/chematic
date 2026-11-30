@@ -66,6 +66,7 @@ means the operation is not exposed on that binding.
 | [SHELX `.ins` / `.res`](shelx-files.md) | R (source W) | R | R | Cell, LATT/SYMM/SFAC/FVAR, atoms with free-variable decoding, Q peaks apart; lines kept byte for byte; asymmetric unit, no bonds |
 | [Quantum ESPRESSO pw.x output (`pwscf`)](pwscf-output.md) | R | R | R | Every configuration of every run with cell, energy, forces and stress; Å; no bonds; no writer |
 | [CASTEP output (`.castep`)](castep-output.md) | R | R | R | Every run and ionic step with cell, energies, force tables, stress; Å; no bonds; no writer |
+| [NWChem output (`nwo`)](nwchem-output.md) | R | R | R | Every geometry table with its SCF/DFT energy, total energies, gradient tables, charge and multiplicity; no bonds; no writer |
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
 | [Q-Chem output (`qcout`)](qchem-output.md) | R | R | R | Every orientation frame with its SCF energy, charge and multiplicity; no bonds; no writer |
 | OpenDX | R/W | R/W | R/W | Strict and explicitly lossy writers |
