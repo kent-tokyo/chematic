@@ -91,18 +91,28 @@ chemistry jobs. The
 [v1.2.8 published-wheel comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-29-v128-published-comparison.md)
 measures the published wheel against 1.2.6, 1.2.7, RDKit and COSMolKit.
 
-## v1.2.9 release candidate
+## v1.2.9 published release
 
-The source fixes a stack overflow when writing SMILES for long chains that the
-parser accepts ([GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v)).
-The plain and canonical writers, the canonical automorphism search and the
-individualize-refine search are now iterative. Their output is byte-identical
-to v1.2.8 on seven corpora (about 40,000 molecules), and regression tests write
-100,000-atom inputs on a 256 KiB stack. The source also leaves five- and
-six-connected P and S untyped in MMFF94, fixes undersized exhaustive MCS
-results, exposes metadata-preserving edits in Python and WASM, and adds the
-Lean specification for graph edits and MCS. Release artifact qualification
-and the published-wheel chemistry gates remain to be run on the tagged source.
+The tag points to `4987cefe866ff56e2f978ee0b88f920918bdffd7`. crates.io, npm
+and PyPI serve 1.2.9, and every registry file matches its published digest and
+the tag commit; the GitHub Release metadata asset names the same commit. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.9.json)
+lists these channels as verified. docs.rs and the project site were not
+checked from the cloud host. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46316589482)
+succeeded. 1.2.9 carries the fix for
+[GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v).
+
+## v1.2.10 release candidate
+
+The source adds RDKit-compatible force-field restraints and fixed points,
+`pruneRmsThresh` conformer pruning, core-constrained embedding (`coordMap`,
+`ConstrainedEmbed`), `SmartsSet` for matching many SMARTS against streamed
+molecules, `SaltRemover`, Böttcher complexity and relevant-cycle counting. It
+fixes CDXML stereo round-trips, 2D drawings of cages, bridged and stretched
+ring systems, and makes chiral substructure matching compute stereo lazily.
+Release artifact qualification and the published-wheel chemistry gates remain
+to be run on the tagged source.
 
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 

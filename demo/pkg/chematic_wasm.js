@@ -144,6 +144,55 @@ export class AnnotatedMolHandle {
         return AnnotatedMolHandle.__wrap(ret[0]);
     }
     /**
+     * Read every CDXML molecule; abbreviations become `SUP` S-groups.
+     * @param {string} text
+     * @returns {AnnotatedMolHandle[]}
+     */
+    static from_cdxml(text) {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_from_cdxml(ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayJsValueFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
+    }
+    /**
+     * Read one MOL block (V2000 or V3000) with S-groups, coordinates and
+     * header.
+     * @param {string} text
+     * @param {number} input
+     * @returns {AnnotatedMolHandle}
+     */
+    static from_molblock(text, input) {
+        const val2 = +input;
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_from_molblock(ptr0, len0, val2);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return AnnotatedMolHandle.__wrap(ret[0]);
+    }
+    /**
+     * Read every SD record; data items become molecule properties.
+     * @param {string} text
+     * @returns {AnnotatedMolHandle[]}
+     */
+    static from_sdf(text) {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.annotatedmolhandle_from_sdf(ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayJsValueFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
+    }
+    /**
      * Append `other` as a disjoint fragment. `last_edit_json()` maps
      * `other`'s indices.
      * @param {AnnotatedMolHandle} other
@@ -349,6 +398,24 @@ export class AnnotatedMolHandle {
         wasm.annotatedmolhandle_set_property(this.__wbg_ptr, ptr0, len0, ptr1, len1);
     }
     /**
+     * Index-bearing fields of S-group `sgroup` as JSON
+     * `[{"key", "atoms", "bonds", "text"}]` (`null` for a removed atom).
+     * @param {number} sgroup
+     * @returns {string}
+     */
+    sgroup_index_fields_json(sgroup) {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.annotatedmolhandle_sgroup_index_fields_json(this.__wbg_ptr, sgroup);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * S-groups in the same shape `add_sgroup_json` accepts.
      * @returns {string}
      */
@@ -378,6 +445,45 @@ export class AnnotatedMolHandle {
             return getStringFromWasm0(ret[0], ret[1]);
         } finally {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Write a CDXML document: JSON `{"text", "omitted"}`.
+     * @returns {string}
+     */
+    to_cdxml_json() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.annotatedmolhandle_to_cdxml_json(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Write a MOL block: JSON `{"text", "omitted"}`.
+     * @param {boolean} v3000
+     * @returns {string}
+     */
+    to_molblock_json(v3000) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.annotatedmolhandle_to_molblock_json(this.__wbg_ptr, v3000);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
         }
     }
 }
@@ -12377,6 +12483,10 @@ function __wbg_get_imports() {
         },
         __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
+        },
+        __wbg_annotatedmolhandle_new: function(arg0) {
+            const ret = AnnotatedMolHandle.__wrap(arg0);
+            return ret;
         },
         __wbg_error_d1fc0193610e0e39: function(arg0) {
             console.error(arg0);

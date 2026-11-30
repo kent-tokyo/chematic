@@ -3,45 +3,50 @@
   "release": {
     "version": "1.2.9",
     "tag": "v1.2.9",
-    "commit": null
+    "commit": "4987cefe866ff56e2f978ee0b88f920918bdffd7"
   },
+  "checked_at": "2026-11-30T10:15:39+00:00",
   "release_ready": false,
   "channels": [
     {
       "id": "github_release",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://github.com/kent-tokyo/chematic/releases/tag/v1.2.9",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Published non-draft release; the annotated tag (object a50e983b) and release metadata asset identify 4987cefe866ff56e2f978ee0b88f920918bdffd7. Asset SHA-256 e63d9dd46a4570a1474cb19859c1aff73f814a19f61c906995f67f6fed02b5be. GitHub reports the same asset digest. Release run 46316589482 succeeded (https://github.com/kent-tokyo/chematic/actions/runs/46316589482).",
+      "observed_version": "1.2.9"
     },
     {
       "id": "npm",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://www.npmjs.com/package/@kent-tokyo/chematic/v/1.2.9",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Registry gitHead matches the tag commit; tarball SHA-256 6965c74df61d43259b5fcbc8e1a3cb3bd6f5210df21e2fae98a87fe2a494d72f and computed SHA-512 match registry integrity. See release-artifacts-v1.2.9-verification-2026-11-30.json.",
+      "observed_version": "1.2.9"
     },
     {
       "id": "pypi",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://pypi.org/project/chematic/1.2.9/",
-      "detail": "Pending publication and artifact verification."
+      "detail": "25 wheels and 1 sdist; every downloaded file's SHA-256 matches the PyPI digest. See release-artifacts-v1.2.9-verification-2026-11-30.json.",
+      "observed_version": "1.2.9"
     },
     {
       "id": "crates_io",
-      "status": "not_measured",
+      "status": "verified",
       "url": "https://crates.io/crates/chematic/1.2.9",
-      "detail": "Pending publication and artifact verification."
+      "detail": "20 published crates have SHA-256 matching the crates.io index checksum and .cargo_vcs_info.json naming the tag commit; none yanked. See release-artifacts-v1.2.9-verification-2026-11-30.json.",
+      "observed_version": "1.2.9"
     },
     {
       "id": "docs_rs",
       "status": "not_measured",
       "url": "https://docs.rs/chematic/1.2.9/chematic/",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Not checked from the cloud host (no route to this channel); pending a browser check."
     },
     {
       "id": "site",
       "status": "not_measured",
       "url": "https://kent-tokyo.github.io/chematic/",
-      "detail": "Pending publication and artifact verification."
+      "detail": "Not checked from the cloud host (no route to this channel); pending a browser check."
     }
   ]
 }
