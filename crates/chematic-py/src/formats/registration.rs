@@ -117,6 +117,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse_castep_output,
         parse_gamess_output,
         parse_pwscf_output,
+        parse_qchem_output,
         parse_shelx,
         shelx_geometry,
         parse_xsf,

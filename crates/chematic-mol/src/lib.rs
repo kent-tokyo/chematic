@@ -112,6 +112,11 @@ pub use pwscf::{
     PWSCF_BOHR_ANGSTROM, PwscfError, PwscfFrame, PwscfFrameSource, PwscfLimits, PwscfOutput,
     PwscfRun, parse_pwscf_output, parse_pwscf_output_with_limits, pwscf_label_element,
 };
+pub mod qchem_output;
+pub use qchem_output::{
+    QCHEM_BOHR_ANGSTROM, QchemError, QchemFrame, QchemLimits, QchemOutput, parse_qchem_output,
+    parse_qchem_output_with_limits,
+};
 pub mod shelx;
 pub use shelx::{
     ShelxAtom, ShelxCell, ShelxDocument, ShelxError, ShelxGeometry, ShelxLimits, parse_shelx,

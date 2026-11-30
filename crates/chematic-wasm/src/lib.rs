@@ -46,6 +46,8 @@ mod gamess;
 pub use gamess::*;
 mod pwscf;
 pub use pwscf::*;
+mod qchem_output;
+pub use qchem_output::*;
 mod shelx;
 pub use shelx::*;
 mod xsf;

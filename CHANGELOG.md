@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Q-Chem log reading (Open Babel `qcout`). Rust
+  `chematic_mol::{parse_qchem_output, QchemOutput}`, Python
+  `parse_qchem_output`, WASM `parse_qchem_output_json`. Every orientation
+  frame with its SCF energy, charge and multiplicity; equal to cclib 1.8.1
+  on all 55 of its Q-Chem test logs.
 - GAMESS (US) / Firefly log reading (Open Babel `gamout`). Rust
   `chematic_mol::{parse_gamess_output, GamessOutput}`, Python
   `parse_gamess_output`, WASM `parse_gamess_output_json`. Input geometry,

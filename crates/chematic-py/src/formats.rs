@@ -55,6 +55,8 @@ mod gamess;
 use gamess::*;
 mod pwscf;
 use pwscf::*;
+mod qchem_output;
+use qchem_output::*;
 mod shelx;
 use shelx::*;
 mod xsf;

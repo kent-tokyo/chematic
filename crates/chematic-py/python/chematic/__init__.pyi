@@ -6454,6 +6454,10 @@ def parse_pwscf_output(text: str | bytes) -> dict[str, Any]:
     """Read a Quantum ESPRESSO pw.x output: every configuration with cell, energy, forces, stress."""
     ...
 
+def parse_qchem_output(text: str | bytes) -> dict[str, Any]:
+    """Read a Q-Chem log: orientation frames with SCF energies, charge, multiplicity."""
+    ...
+
 def parse_shelx(text: str | bytes) -> dict[str, Any]:
     """Read a SHELX .ins/.res file: cell, LATT, SYMM, SFAC, FVAR, atoms, Q peaks."""
     ...
