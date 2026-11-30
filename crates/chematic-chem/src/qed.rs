@@ -17,7 +17,7 @@
 use std::sync::OnceLock;
 
 use chematic_core::{AtomIdx, BondOrder, Molecule};
-use chematic_smarts::{MatchConfig, QueryMolecule, find_matches, parse_smarts};
+use chematic_smarts::{MatchConfig, QueryMolecule, SmartsSet, find_matches, parse_smarts};
 
 use crate::descriptors::{
     RingBundle, hbd_count, logp_crippen, rdkit_molecular_weight, rdkit_tpsa, rotatable_bond_count,
@@ -256,6 +256,7 @@ static ACCEPTOR_SMARTS: &[&str] = &[
 ];
 
 static ALERT_QUERIES: OnceLock<Vec<QueryMolecule>> = OnceLock::new();
+static ALERT_SET: OnceLock<SmartsSet> = OnceLock::new();
 static ACCEPTOR_QUERIES: OnceLock<Vec<QueryMolecule>> = OnceLock::new();
 
 fn alert_queries() -> &'static [QueryMolecule] {
@@ -276,20 +277,27 @@ fn acceptor_queries() -> &'static [QueryMolecule] {
     })
 }
 
+/// The structural alerts compiled as one [`SmartsSet`]: its answer is the
+/// per-alert `has_match_with_config` answer, with shared per-molecule work
+/// and exact screens.
+fn alert_set() -> &'static SmartsSet {
+    ALERT_SET.get_or_init(|| {
+        SmartsSet::new(alert_queries().iter().cloned()).with_config(MatchConfig {
+            max_matches: Some(1),
+            uniquify: false,
+            use_isotopes: true,
+            ..Default::default()
+        })
+    })
+}
+
 /// `sum(1 for alert in StructuralAlerts if mol.HasSubstructMatch(alert))`.
 /// RDKit SMARTS always honour isotope labels (`[15N]` only matches ¹⁵N), so
 /// the isotope alerts are matched with isotopes enforced.
 fn structural_alert_count(view: &Molecule) -> usize {
-    let config = MatchConfig {
-        max_matches: Some(1),
-        uniquify: false,
-        use_isotopes: true,
-        ..Default::default()
-    };
-    alert_queries()
-        .iter()
-        .filter(|q| chematic_smarts::has_match_with_config(q, view, &config))
-        .count()
+    let mut count = 0;
+    alert_set().for_each_match(view, |_| count += 1);
+    count
 }
 
 /// `sum(len(mol.GetSubstructMatches(p)) for p in Acceptors if mol.HasSubstructMatch(p))`
@@ -547,6 +555,35 @@ mod tests {
         let m = mol("c1ccc([N+](=O)[O-])cc1");
         // RDKit 2026.03.6: QED.properties(nitrobenzene).ALERTS == 2.
         assert_eq!(structural_alert_count(&m), 2);
+    }
+
+    #[test]
+    fn alert_set_count_equals_one_match_per_alert() {
+        // The compiled set must give exactly the per-alert answer, including
+        // the isotope-enforced alerts.
+        let config = MatchConfig {
+            max_matches: Some(1),
+            uniquify: false,
+            use_isotopes: true,
+            ..Default::default()
+        };
+        for smiles in [
+            "c1ccc([N+](=O)[O-])cc1",
+            "CC(=O)Oc1ccccc1C(=O)O",
+            "O=C1C=CC(=O)C=C1",
+            "C=CC(=O)OCC1CO1",
+            "[15NH2]c1ccccc1N=Nc1ccccc1",
+            "[2H]C([2H])([2H])SSC",
+            "ClCC(=O)N1CCN(CC1)C(=O)CBr",
+            "OC1=CC=CC=C1C=NNC(=S)N",
+        ] {
+            let m = mol(smiles);
+            let per_alert = alert_queries()
+                .iter()
+                .filter(|q| chematic_smarts::has_match_with_config(q, &m, &config))
+                .count();
+            assert_eq!(structural_alert_count(&m), per_alert, "{smiles}");
+        }
     }
 
     #[test]

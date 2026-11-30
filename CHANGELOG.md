@@ -21,6 +21,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Faster first-call MACCS keys and QED: MACCS matches its existence keys
+  as one compiled `SmartsSet` and decides the `*1~*~...~1` ring-size keys
+  with a direct simple-cycle search; QED counts its structural alerts with a
+  compiled `SmartsSet`. Both give exactly the per-pattern answers (identical
+  output on 20,000 molecules from the RDKit.js, ChEMBL and NCI corpora). On
+  the first 1,000 RDKit.js rows, MACCS takes about 26% fewer instructions
+  and QED about a third less time.
 - Faster RDKit-compatible BFGS (ETKDG embedding, MMFF94 and UFF
   minimization): the inverse-Hessian products sum eight rows at once as
   independent chains, and the Hessian update shares one pass over the matrix
