@@ -18,6 +18,10 @@
 //! shortest paths to the same two vertices that meet only at `r`.
 
 use chematic_core::{AtomIdx, BondOrder, Molecule};
+use smallvec::{SmallVec, smallvec};
+
+/// An edge bitset; molecules up to 128 ring-eligible bonds need no heap.
+type Bits = SmallVec<[u64; 2]>;
 
 /// More relevant cycles than the caller's cap (families of equally short
 /// rings in large fused or cage systems can grow combinatorially).
@@ -47,13 +51,13 @@ struct Candidate {
     r: usize,
     closure: Closure,
     len: usize,
-    edges: Vec<u64>,
+    edges: Bits,
 }
 
 /// Per-root shortest-path data.
 struct RootSearch {
     dist: Vec<usize>,
-    preds: Vec<Vec<usize>>,
+    preds: Vec<SmallVec<[usize; 2]>>,
 }
 
 // The first predecessor of each vertex defines one rooted tree. Two fixed
@@ -67,7 +71,7 @@ struct FixedTreePaths {
 }
 
 impl FixedTreePaths {
-    fn union(&self, a: usize, b: usize) -> Vec<u64> {
+    fn union(&self, a: usize, b: usize) -> Bits {
         let a = self.rows[a] * self.words;
         let b = self.rows[b] * self.words;
         self.edges[a..a + self.words]
@@ -81,9 +85,14 @@ impl FixedTreePaths {
 const UNREACHED: usize = usize::MAX;
 
 struct CycleGraph {
-    adj: Vec<Vec<(usize, usize)>>,
+    adj: Vec<SmallVec<[(usize, usize); 4]>>,
     alive: Vec<bool>,
     edge_count: usize,
+    /// Biconnected block of every edge of the 2-core (`UNREACHED` for
+    /// edges outside it). Every simple cycle, and every shortest path
+    /// between two vertices of one block, stays inside that block, so a
+    /// root's search only needs the blocks through the root.
+    edge_block: Vec<usize>,
 }
 
 impl CycleGraph {
@@ -102,7 +111,7 @@ impl CycleGraph {
     }
 
     fn from_bonds(n_atoms: usize, bonds: &[(usize, usize, bool)]) -> Self {
-        let mut adj: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n_atoms];
+        let mut adj: Vec<SmallVec<[(usize, usize); 4]>> = vec![SmallVec::new(); n_atoms];
         let mut edge_count = 0usize;
         for &(a, b, eligible) in bonds {
             if !eligible || a == b {
@@ -116,7 +125,7 @@ impl CycleGraph {
         // Retain the 2-core: only atoms on a cycle (or on a path between
         // cycles) can contribute a relevant cycle.
         let mut alive = vec![true; n_atoms];
-        let mut degree: Vec<usize> = adj.iter().map(Vec::len).collect();
+        let mut degree: Vec<usize> = adj.iter().map(|a| a.len()).collect();
         let mut stack: Vec<usize> = (0..n_atoms).filter(|&vertex| degree[vertex] < 2).collect();
         while let Some(vertex) = stack.pop() {
             if !alive[vertex] {
@@ -133,10 +142,12 @@ impl CycleGraph {
             }
         }
 
+        let edge_block = biconnected_edge_blocks(&adj, &alive, edge_count);
         Self {
             adj,
             alive,
             edge_count,
+            edge_block,
         }
     }
 
@@ -158,13 +169,27 @@ impl CycleGraph {
 
     fn search_from(&self, root: usize) -> RootSearch {
         let mut dist = vec![UNREACHED; self.adj.len()];
-        let mut preds: Vec<Vec<usize>> = vec![Vec::new(); self.adj.len()];
+        let mut preds: Vec<SmallVec<[usize; 2]>> = vec![SmallVec::new(); self.adj.len()];
         let mut queue = std::collections::VecDeque::new();
+        // The blocks through the root. A vertex outside them is reached
+        // only through an articulation vertex other than the root, so its
+        // two shortest paths share a first branch and it closes no
+        // candidate; leaving it unreached changes no candidate.
+        let mut root_blocks: Vec<usize> = self.adj[root]
+            .iter()
+            .map(|&(_, edge)| self.edge_block[edge])
+            .filter(|&block| block != UNREACHED)
+            .collect();
+        root_blocks.sort_unstable();
+        root_blocks.dedup();
         dist[root] = 0;
         queue.push_back(root);
         while let Some(vertex) = queue.pop_front() {
-            for &(other, _) in &self.adj[vertex] {
-                if other > root || !self.alive[other] {
+            for &(other, edge) in &self.adj[vertex] {
+                if other > root
+                    || !self.alive[other]
+                    || !root_blocks.contains(&self.edge_block[edge])
+                {
                     continue;
                 }
                 if dist[other] == UNREACHED {
@@ -320,12 +345,75 @@ impl CycleGraph {
     }
 }
 
+/// The biconnected block of every edge between two `alive` vertices
+/// (iterative Hopcroft-Tarjan); `UNREACHED` for the other edges.
+fn biconnected_edge_blocks(
+    adj: &[SmallVec<[(usize, usize); 4]>],
+    alive: &[bool],
+    edge_count: usize,
+) -> Vec<usize> {
+    let n = adj.len();
+    let mut block = vec![UNREACHED; edge_count];
+    let mut disc = vec![UNREACHED; n];
+    let mut low = vec![0usize; n];
+    let mut time = 0usize;
+    let mut blocks = 0usize;
+    let mut edge_stack: Vec<usize> = Vec::new();
+    // (vertex, edge to parent, next adjacency position)
+    let mut stack: Vec<(usize, usize, usize)> = Vec::new();
+    for start in 0..n {
+        if !alive[start] || disc[start] != UNREACHED {
+            continue;
+        }
+        disc[start] = time;
+        low[start] = time;
+        time += 1;
+        stack.push((start, UNREACHED, 0));
+        while let Some(frame) = stack.last_mut() {
+            let (v, parent_edge, pos) = *frame;
+            if pos < adj[v].len() {
+                frame.2 += 1;
+                let (w, edge) = adj[v][pos];
+                if edge == parent_edge || !alive[w] {
+                    continue;
+                }
+                if disc[w] == UNREACHED {
+                    edge_stack.push(edge);
+                    disc[w] = time;
+                    low[w] = time;
+                    time += 1;
+                    stack.push((w, edge, 0));
+                } else if disc[w] < disc[v] {
+                    edge_stack.push(edge);
+                    low[v] = low[v].min(disc[w]);
+                }
+                continue;
+            }
+            stack.pop();
+            let Some(&(u, _, _)) = stack.last() else {
+                continue;
+            };
+            low[u] = low[u].min(low[v]);
+            if low[v] >= disc[u] {
+                while let Some(edge) = edge_stack.pop() {
+                    block[edge] = blocks;
+                    if edge == parent_edge {
+                        break;
+                    }
+                }
+                blocks += 1;
+            }
+        }
+    }
+    block
+}
+
 fn meet_only_at_root(a: &[usize], b: &[usize]) -> bool {
     let (a, b) = (&a[..a.len() - 1], &b[..b.len() - 1]);
     a.iter().all(|vertex| !b.contains(vertex))
 }
 
-fn reduce_by_basis(basis: &[(usize, Vec<u64>)], vector: &mut [u64]) {
+fn reduce_by_basis(basis: &[(usize, Bits)], vector: &mut [u64]) {
     for (pivot, row) in basis {
         if vector[pivot / 64] >> (pivot % 64) & 1 == 1 {
             for (value, basis_value) in vector.iter_mut().zip(row) {
@@ -344,7 +432,7 @@ fn leading_bit(vector: &[u64]) -> Option<usize> {
 }
 
 fn relevant_candidate_indices(candidates: &[Candidate]) -> Vec<usize> {
-    let mut basis: Vec<(usize, Vec<u64>)> = Vec::new();
+    let mut basis: Vec<(usize, Bits)> = Vec::new();
     let mut relevant = Vec::new();
     let mut first = 0;
     while first < candidates.len() {
@@ -412,7 +500,7 @@ fn expand_relevant_families(
                 if let Some(middle) = middle {
                     ring.push(middle);
                 }
-                let mut bits = vec![0u64; graph.words()];
+                let mut bits: Bits = smallvec![0u64; graph.words()];
                 for index in 0..ring.len() {
                     let edge = graph.edge_between(ring[index], ring[(index + 1) % ring.len()]);
                     bits[edge / 64] ^= 1 << (edge % 64);
@@ -750,6 +838,40 @@ mod tests {
         spec.push('1');
         let mol = chematic_smiles::parse(&spec).unwrap();
         assert_eq!(relevant_cycle_count(&mol), Some((1u128 << 24) + 24));
+    }
+
+    // Ring systems joined by a chain, through a shared atom (spiro) and
+    // through a shared bond: each root's search covers only its own blocks,
+    // and the rings are those of a whole-graph search.
+    #[test]
+    fn rings_of_separate_and_spiro_blocks() {
+        // two triangles joined by a 2-atom chain, then a spiro square at atom 5
+        let mol = chematic_smiles_free_parse("10;0-1,1-2,2-0,2-3,3-4,4-5,5-6,6-4,5-7,7-8,8-9,9-5");
+        let graph = CycleGraph::from_molecule(&mol);
+        let blocks = &graph.edge_block;
+        // the chain bonds 2-3 and 3-4 are bridges: blocks of their own
+        assert_ne!(blocks[3], blocks[4]);
+        assert!(![0, 1, 2, 5, 6, 7].contains(&blocks[3]));
+        assert_eq!(blocks[0], blocks[1]);
+        assert_eq!(blocks[5], blocks[6]);
+        assert_ne!(blocks[5], blocks[0]);
+        assert_ne!(blocks[8], blocks[5]);
+        let rings = relevant_cycles(&mol, 100).unwrap();
+        let mut sets: Vec<Vec<u32>> = rings
+            .iter()
+            .map(|r| {
+                let mut s: Vec<u32> = r.iter().map(|a| a.0).collect();
+                s.sort_unstable();
+                s
+            })
+            .collect();
+        sets.sort();
+        assert_eq!(sets, vec![vec![0, 1, 2], vec![4, 5, 6], vec![5, 7, 8, 9]]);
+        assert_eq!(relevant_cycle_count(&mol), Some(3));
+        // fused bicyclo[2.2.2]: three 6-rings through the two bridgeheads
+        let cage = chematic_smiles_free_parse("8;0-2,2-3,3-1,0-4,4-5,5-1,0-6,6-7,7-1");
+        assert_eq!(relevant_cycles(&cage, 100).unwrap().len(), 3);
+        assert_eq!(relevant_cycle_count(&cage), Some(3));
     }
 
     #[test]

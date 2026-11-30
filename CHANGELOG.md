@@ -19,6 +19,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (rdkit/rdkit#9764). RDKit reads chematic's V3000 RXN blocks back with
   the same stereo.
 
+### Changed
+
+- Faster RDKit-compatible stereo perception, which the first
+  `useChirality=True` match on a molecule pays: the relevant-cycle search
+  visits only the biconnected blocks through each root and keeps small
+  bitsets off the heap, CIP rank refinement extends only tied atoms, and a
+  chiral match checks parity and E/Z sides before computing the target's
+  stereo. On the ChEMBL 5k corpus the perception the first chiral query
+  triggers takes 18% fewer instructions. Outputs are unchanged: relevant
+  cycles, SSSR, legacy stereo and RDKit canonical SMILES of 25,000 corpus
+  molecules, and 400,000 chiral match results, are byte-identical before
+  and after.
+- Faster ETKDG embedding and RDKit-compatible BFGS minimization (ETKDG
+  distance-geometry and ETK stages, MMFF94): the BFGS inverse-Hessian update
+  stores and updates only the upper triangle and reads it contiguously, and
+  the distance-geometry eigenvector product reads the packed matrix row by
+  row. Each sum keeps RDKit's order, so coordinates, energies and statuses
+  are bit-identical; on the 300-row published 3D lane, embedding plus MMFF
+  took 35% less time, and the slowest rows (peptides, actinomycins) about
+  half the time.
+
 ### Fixed
 
 - Annotated MOL/SD writes found by a read, edit, write and re-read run over
@@ -52,6 +73,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   changes for 700 of 14,625 corpus molecules; agreement with RDKit's
   canonical tautomer rises from 10,901 to 11,443
   ([details](docs/reference/substructure-edits.md)).
+- Per-pair SMARTS matching (`SmartsQuery.matches`, `has_match_perceived`)
+  no longer builds the `SmartsSet` atom labels for every call. 1.2.10 built
+  them for each search plan, which made per-pair matching about 10% slower
+  than 1.2.9 (946 RDKit-wheel SMARTS x 3,000 molecules: 1.2.9 faster in 7
+  of 7 blocks). The labels are now built on first use, and the
+  instruction count is back below 1.2.9's.
 
 ## [1.2.10] - 2026-11-30
 

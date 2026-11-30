@@ -433,3 +433,24 @@ fn query_same_size_as_target_allowed() {
     let m = find_matches(&q, &mol);
     assert!(!m.is_empty(), "same-size query must be attempted");
 }
+
+// Per-pair matching builds a search plan per call and has no target label
+// properties; the plan's atom labels are built only when a `SmartsSet`
+// search reads them.
+#[test]
+fn plan_atom_labels_are_built_on_first_use() {
+    let query = parse_smarts("[CH3][OX2H]").unwrap();
+    let plan = PlanInfo::build(&query, None);
+    assert!(plan.label.get().is_none());
+    assert_eq!(find_matches(&query, &parse("CCO").unwrap()).len(), 0);
+    assert_eq!(find_matches(&query, &parse("CO").unwrap()).len(), 1);
+    let set = crate::SmartsSet::new([
+        parse_smarts("[CH3][OX2H]").unwrap(),
+        parse_smarts("c1ccccc1").unwrap(),
+    ]);
+    let target = parse("CO").unwrap();
+    assert_eq!(
+        crate::with_perceived_target(&target, |t| set.matching_indices(t)),
+        vec![0]
+    );
+}

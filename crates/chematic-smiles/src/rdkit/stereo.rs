@@ -285,7 +285,9 @@ fn iterate_cip_ranks(mol: &Mol, invars: &[i64], ranks: &mut Vec<u32>, seed_with_
         e.push(v as i32);
     }
     let mut sorted: Vec<usize> = (0..n).collect();
-    sorted.sort_by(|&x, &y| cip[x].cmp(&cip[y]));
+    // Equal entries get equal ranks, so their order within `sorted` never
+    // matters and the sort need not be stable.
+    sorted.sort_unstable_by(|&x, &y| cip[x].cmp(&cip[y]));
     let mut curr_rank = vec![0u32; n];
     let (mut needs_sorting, mut num_ranks) = find_segments_to_resort(&sorted, cip, &mut curr_rank);
     ranks.copy_from_slice(&curr_rank);
@@ -320,11 +322,26 @@ fn iterate_cip_ranks(mol: &Mol, invars: &[i64], ranks: &mut Vec<u32>, seed_with_
     }
     let total_hs: Vec<usize> = (0..n).map(|a| mol.total_num_hs(a) as usize).collect();
     let mut vals: Vec<i32> = Vec::with_capacity(16);
+    let mut tied = vec![false; n];
     while !needs_sorting.is_empty()
         && num_its < max_its
         && (last_num_ranks < 0 || (last_num_ranks as usize) < num_ranks)
     {
+        // Only atoms in a tied section are re-sorted. Every other atom's
+        // rank is unique, so any comparison with it is decided by the
+        // rank already in its entry (`[anum, rank0]` in the first round,
+        // `[anum, rank0, rank]` after) and its neighbour values are never
+        // read: they are not appended.
+        tied.fill(false);
+        for &(first, last) in &needs_sorting {
+            for &atom in &sorted[first..=last] {
+                tied[atom] = true;
+            }
+        }
         for index in 0..n {
+            if !tied[index] {
+                continue;
+            }
             vals.clear();
             for &(count, nbr) in &features[feature_start[index]..feature_start[index + 1]] {
                 for _ in 0..count {
@@ -339,7 +356,7 @@ fn iterate_cip_ranks(mol: &Mol, invars: &[i64], ranks: &mut Vec<u32>, seed_with_
         }
         last_num_ranks = num_ranks as i64;
         for &(first, last) in &needs_sorting {
-            sorted[first..=last].sort_by(|&x, &y| cip[x].cmp(&cip[y]));
+            sorted[first..=last].sort_unstable_by(|&x, &y| cip[x].cmp(&cip[y]));
         }
         let (ns, nr) = find_segments_to_resort(&sorted, cip, &mut curr_rank);
         needs_sorting = ns;
