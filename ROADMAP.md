@@ -6,7 +6,8 @@ chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The 
 
 ## Current position
 
-- Selected SMILES/SMARTS, descriptor, fingerprint, search and MOL/SDF paths are stable. 3D/MMFF94, pKa/ADMET, IUPAC, broad Markush/polymer support and rich CDXML editing remain bounded or experimental.
+- Selected SMILES/SMARTS, descriptor, fingerprint, search and MOL/SDF paths are stable. pKa/ADMET, IUPAC, broad Markush/polymer support and rich CDXML editing remain bounded or experimental.
+- 3D (ETKDGv3, MMFF94, UFF) is active work with RDKit-compatible defaults: on the [3D-by-category record](benchmarks/2026-11-29-3d-categories-v128.md) embedding, MMFF convergence and declared stereo match RDKit 2026.09.2, and restraints, RMS pruning and core-constrained embedding follow RDKit's APIs. Raw ETKDG coordinates are not bit-identical to RDKit for every molecule, and quality on unused inputs is still to be measured.
 - Focused aromatic MCS has a source fix; broad FMCS parity remains open. The earlier frozen v2 holdout is historical candidate evidence.
 - Cross-format meaning preservation is checked by format-specific contracts. Unsupported or lossy conversions report refusal or explicit loss.
 
@@ -26,7 +27,7 @@ See [validation](docs/reference/validation.md), the [benchmark index](benchmarks
 | P0 | Release integrity and evidence | Active |
 | P1 | Parsing, reactions, SMARTS, descriptors, interchange | Maintenance |
 | P2 | Fingerprints, search, stereo, identity | Active |
-| P3 | 2D/3D, force fields, conformer quality | Experimental |
+| P3 | 2D/3D, force fields, conformer quality | Active |
 | P4 | Bindings, CLI, MCP, browser products | Active |
 | P5 | Cross-platform publication and hardening | Active |
 | P6 | Advanced chemistry breadth | Selective |
@@ -41,7 +42,7 @@ See [validation](docs/reference/validation.md), the [benchmark index](benchmarks
 | A3 Fingerprints and retrieval | Maintenance |
 | A4 Workflows and interchange | Active |
 | A5 Independent adjudication | External |
-| A6 3D and force fields | Experimental |
+| A6 3D and force fields | Active |
 
 ## Evidence rules
 
