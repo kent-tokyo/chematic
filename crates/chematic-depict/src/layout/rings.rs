@@ -462,46 +462,51 @@ pub(super) fn untangle_bridged_system(
             );
         }
     }
+    // Close pairs, substituent stubs included: a redraw never adds one.
+    let substituted = substituted_atoms(mol, &atoms, &adj);
+    let crowded = |x: &[Point]| crowding(&adj, &substituted, x);
+    // Fewest close pairs first, then fewest defects, then least stress.
     let mut x = old.clone();
-    {
-        let mut best_key = (f64::MAX, f64::MAX);
-        for start in starts {
-            let result = smacof(start, 1.0, 60);
-            let key = (close_pairs(&result), stress(&result));
-            if key.0 < best_key.0 || (key.0 == best_key.0 && key.1 < best_key.1) {
-                best_key = key;
-                x = result;
-            }
-        }
-        // Then even out bond lengths, keeping the untangled arrangement when
-        // that adds no overlap.
-        let refined = smacof(x.clone(), 8.0, 40);
-        if close_pairs(&refined) <= best_key.0
-            && bond_spread(&adj, &refined) < bond_spread(&adj, &x)
-        {
-            x = refined;
+    let mut best_key = (usize::MAX, f64::MAX, f64::MAX);
+    for start in starts {
+        let result = smacof(start, 1.0, 60);
+        let key = (crowded(&result), close_pairs(&result), stress(&result));
+        if key < best_key {
+            best_key = key;
+            x = result;
         }
     }
+    // Then even out bond lengths when that adds no defect and no close pair
+    // beyond the polygon drawing's (vancomycin: one close substituent).
+    let refined = smacof(x.clone(), 8.0, 40);
+    if crowded(&refined) <= best_key.0.max(crowded(&old))
+        && close_pairs(&refined) <= best_key.1
+        && bond_spread(&adj, &refined) < bond_spread(&adj, &x)
+    {
+        x = refined;
+    }
     // Turn (no mirror) and shift back onto the polygon drawing.
-    let aligned = turn_onto(&x, &old);
-    // Still a defect (cubane, fullerenes, twistane): a Schlegel drawing.
-    let mut aligned = aligned;
+    let mut aligned = turn_onto(&x, &old);
+    // Still a defect (cubane, fullerenes, twistane): a Schlegel drawing, if
+    // its uneven bonds add no close pair (bicyclo[1.1.1]pentane's do).
     if close_pairs(&aligned) > 0.0 {
         let rings: Vec<Vec<usize>> = system
             .iter()
             .map(|r| r.iter().map(|&a| pos(a)).collect())
             .collect();
-        if let Some(t) = schlegel_fallback(mol, &atoms, &adj, &rings, &old) {
+        if let Some(t) = schlegel_fallback(mol, &atoms, &adj, &rings, &old)
+            && crowded(&t) <= crowded(&aligned)
+        {
             aligned = t;
         }
     }
-    // Kept when it removes defects, or, for a drawing with stretched bonds,
-    // when it shortens the worst bond without bringing more atoms closer than
-    // half of the drawing's own median bond.
-    if close_pairs(&aligned) < before
-        || (stretched
-            && relative_close(&adj, &aligned) <= relative_close(&adj, &old)
-            && bond_spread(&adj, &aligned) < bond_spread(&adj, &old))
+    // Kept with fewer close pairs (ginkgolide B: one crossing beats two close
+    // pairs), or as many and fewer defects or, if stretched, a shorter worst bond.
+    let (crowded_old, crowded_new) = (crowded(&old), crowded(&aligned));
+    if crowded_new < crowded_old
+        || (crowded_new == crowded_old
+            && (close_pairs(&aligned) < before
+                || (stretched && bond_spread(&adj, &aligned) < bond_spread(&adj, &old))))
     {
         for (k, a) in atoms.iter().enumerate() {
             placed[a.0 as usize] = Some(aligned[k]);
@@ -704,24 +709,27 @@ pub(super) fn turn_onto(x: &[Point], old: &[Point]) -> Vec<Point> {
 
 /// CoordGen's drawing of adamantane in bond lengths (RDKit 2026.09.2 with
 /// `SetPreferCoordGen(True)`; CoordGen is BSD-3-Clause, see
-/// THIRD_PARTY_NOTICES.md): the four bridgeheads, then the atom joining each
-/// pair of them. The atoms joining bridgeheads 0 and 2 and bridgeheads 3 and
-/// 1 are inside the outline. Every bond is within 10 % of the bond length and
-/// non-bonded atoms stay more than half a bond apart; RDKit's own drawing had
-/// one bond 2.2 bond lengths long.
+/// THIRD_PARTY_NOTICES.md), adjusted by at most 0.23 bond lengths per atom:
+/// the four bridgeheads, then the atom joining each pair of them. The atoms
+/// joining bridgeheads 0 and 2 and bridgeheads 3 and 1 are inside the
+/// outline. Every bond is within 2 % of the bond length, non-bonded atoms stay
+/// at least 0.6 bond lengths apart, bridgeheads 0.9 apart, and no atom comes
+/// within 0.43 bond lengths of a bond it is not on, so heteroatom labels on
+/// the bridgeheads (methenamine) keep clear of each other. CoordGen's own
+/// drawing had two bridgeheads 0.57 bond lengths apart.
 const ADAMANTANE_BRIDGEHEADS: [(f64, f64); 4] = [
-    (-0.7060, -0.9977),
-    (-0.3624, 0.6596),
-    (0.2074, 0.6612),
-    (0.9614, -0.6793),
+    (-0.6619, -0.9490),
+    (-0.5407, 0.5905),
+    (0.3491, 0.7249),
+    (0.9043, -0.7147),
 ];
 const ADAMANTANE_LINKS: [((usize, usize), (f64, f64)); 6] = [
-    ((0, 2), (-0.5713, -0.1038)),
-    ((0, 1), (-1.1314, -0.1012)),
-    ((1, 2), (-0.2245, 1.5639)),
-    ((2, 3), (1.1083, 0.2172)),
-    ((3, 0), (0.1903, -1.4411)),
-    ((3, 1), (0.5281, 0.2212)),
+    ((0, 2), (-0.3753, 0.0137)),
+    ((0, 1), (-1.2288, -0.1284)),
+    ((1, 2), (-0.2284, 1.5415)),
+    ((2, 3), (1.2139, 0.2326)),
+    ((3, 0), (0.2107, -1.4361)),
+    ((3, 1), (0.3569, 0.1250)),
 ];
 
 /// The drawing of an adamantane-type cage (ten atoms: four bridgeheads, each

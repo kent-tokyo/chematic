@@ -2,7 +2,8 @@
 
 The `ADAMANTANE_BRIDGEHEADS` and `ADAMANTANE_LINKS` coordinates in
 `src/layout/rings.rs` come from CoordGen's adamantane drawing, generated
-through RDKit 2026.09.2 and scaled to one bond length.
+through RDKit 2026.09.2, scaled to one bond length and then moved by at
+most 0.23 bond lengths per atom.
 [CoordgenLibs license](https://github.com/schrodinger/coordgenlibs/blob/d20e735d96480385b2e257522288004038a08cc9/LICENSE)
 
 ```

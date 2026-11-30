@@ -44,6 +44,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `chematic-depict` now ships the CoordGen copyright and license with its
   adamantane drawing. The notice was missing from the 1.2.10 crate archive.
+- `chematic-depict` no longer redraws a bridged ring system into a drawing
+  with more close atoms than its polygon drawing. Substituents count too:
+  each substituted ring atom gets a stub one bond out. This fixes
+  alpha-pinene and bicyclo[1.1.1]pentane (a close pair since 1.2.10) and
+  ginkgolide B (two close pairs and three atoms on bonds, now one and none).
 - Annotated MOL/SD writes found by a read, edit, write and re-read run over
   the RDKit and Indigo test-data files
   ([record](validation/annotated-io-real-files-2026-11-30.md)): deleting an
@@ -81,6 +86,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   than 1.2.9 (946 RDKit-wheel SMARTS x 3,000 molecules: 1.2.9 faster in 7
   of 7 blocks). The labels are now built on first use, and the
   instruction count is back below 1.2.9's.
+- Methenamine's nitrogen labels no longer collide. The adamantane template
+  from #1392 put two bridgeheads 0.57 bond lengths apart, so hexamine's N
+  labels overlapped. The template is now CoordGen's drawing moved by at most
+  0.23 bond lengths per atom: bridgeheads at least 0.9 bond lengths apart,
+  every atom at least 0.43 bond lengths from bonds it is not on, every bond
+  within 2 % of the bond length. Contributed by @BridgEnzo.
 
 ## [1.2.10] - 2026-11-30
 
