@@ -51,21 +51,75 @@ pub(super) fn bond_spread(adj: &[Vec<usize>], x: &[Point]) -> f64 {
     worst
 }
 
-/// Non-bonded pairs closer than half of the drawing's own median bond.
-/// Stress majorization can lengthen the median, so a pair half a nominal
-/// bond apart can still be closer than half a drawn one.
-pub(super) fn relative_close(adj: &[Vec<usize>], x: &[Point]) -> usize {
+/// Whether each atom of a ring system has a bond outside it.
+pub(super) fn substituted_atoms(
+    mol: &Molecule,
+    atoms: &[AtomIdx],
+    adj: &[Vec<usize>],
+) -> Vec<bool> {
+    (0..atoms.len())
+        .map(|i| mol.degree(atoms[i]) > adj[i].len())
+        .collect()
+}
+
+/// Non-bonded pairs closer than half of the drawing's own median bond, among
+/// the ring atoms and one stub per substituted atom (`substituted[i]`). A
+/// stub stands one median bond out from its atom, away from the atom's ring
+/// neighbours; when they are in line with the atom, one stub goes out on
+/// each side. A redraw that bends a ring atom inwards can leave its ring
+/// clean but give its substituent no room (alpha-pinene's gem-dimethyl).
+pub(super) fn crowding(adj: &[Vec<usize>], substituted: &[bool], x: &[Point]) -> usize {
     let mut lengths: Vec<f64> = graph_bonds(adj)
         .iter()
         .map(|&(i, j)| x[i].dist(&x[j]))
         .collect();
     lengths.sort_by(f64::total_cmp);
     let median = lengths.get(lengths.len() / 2).copied().unwrap_or(BOND_LEN);
-    let n = x.len();
-    (0..n)
-        .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
-        .filter(|&(i, j)| !adj[i].contains(&j) && x[i].dist(&x[j]) < 0.5 * median)
-        .count()
+    // Points: the ring atoms, then the stubs with the atom they hang from.
+    let mut points: Vec<(Point, Option<usize>)> = x.iter().map(|&p| (p, None)).collect();
+    for (i, nbs) in adj.iter().enumerate() {
+        if !substituted[i] || nbs.is_empty() {
+            continue;
+        }
+        let k = nbs.len() as f64;
+        let (mx, my) = nbs.iter().fold((0.0, 0.0), |(sx, sy), &j| {
+            (sx + x[j].x / k, sy + x[j].y / k)
+        });
+        let (dx, dy) = (x[i].x - mx, x[i].y - my);
+        let len = dx.hypot(dy);
+        let dirs = if len > 0.1 * median {
+            vec![(dx / len, dy / len)]
+        } else {
+            // In line: across the line through the first neighbour.
+            let j = nbs[0];
+            let (ex, ey) = (x[j].x - x[i].x, x[j].y - x[i].y);
+            let e = ex.hypot(ey).max(1e-9);
+            vec![(-ey / e, ex / e), (ey / e, -ex / e)]
+        };
+        for (ux, uy) in dirs {
+            let stub = Point::new(x[i].x + median * ux, x[i].y + median * uy);
+            points.push((stub, Some(i)));
+        }
+    }
+    // Two points are bonded when one is a stub hanging from the other, or
+    // both are ring atoms bonded in the system.
+    let bonded = |(a, sa): (usize, Option<usize>), (b, sb): (usize, Option<usize>)| match (sa, sb) {
+        (None, None) => adj[a].contains(&b),
+        (Some(i), None) => i == b,
+        (None, Some(j)) => j == a,
+        (Some(i), Some(j)) => i == j,
+    };
+    let mut count = 0;
+    for a in 0..points.len() {
+        for b in a + 1..points.len() {
+            if !bonded((a, points[a].1), (b, points[b].1))
+                && points[a].0.dist(&points[b].0) < 0.5 * median
+            {
+                count += 1;
+            }
+        }
+    }
+    count
 }
 
 /// The defects of a drawing of a ring system, as one number: how far
@@ -590,9 +644,7 @@ pub(super) fn schlegel_fallback(
     old: &[Point],
 ) -> Option<Vec<Point>> {
     let polyhedral = adj.iter().all(|nbs| nbs.len() >= 3);
-    let substituted: Vec<bool> = (0..atoms.len())
-        .map(|i| mol.degree(atoms[i]) > adj[i].len())
-        .collect();
+    let substituted = substituted_atoms(mol, atoms, adj);
     let t = schlegel_drawing(adj, rings, &substituted, old)?;
     let even = graph_bonds(adj)
         .iter()

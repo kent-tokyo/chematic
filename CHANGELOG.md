@@ -42,6 +42,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chematic-depict` no longer redraws a bridged ring system into a drawing
+  with more close atoms than its polygon drawing. Substituents count too:
+  each substituted ring atom gets a stub one bond out. This fixes
+  alpha-pinene and bicyclo[1.1.1]pentane (a close pair since 1.2.10) and
+  ginkgolide B (two close pairs and three atoms on bonds, now one and none).
 - Annotated MOL/SD writes found by a read, edit, write and re-read run over
   the RDKit and Indigo test-data files
   ([record](validation/annotated-io-real-files-2026-11-30.md)): deleting an
