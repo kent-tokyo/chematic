@@ -1,0 +1,585 @@
+{
+ "schema": "published-smarts-set-lane/v1",
+ "created_utc": "2026-11-30T12:01:30Z",
+ "host": {
+  "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+  "cpus": 4
+ },
+ "script_sha256": "a36933431ce8c35fe5666379b62cb1ecf90b7c6b198ad6f63e2d9bf5a07880f8",
+ "corpus": {
+  "path": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "rows": 3000
+ },
+ "patterns": {
+  "read": 946,
+  "rdkit_parsed": 946,
+  "by_source": {
+   "pains": 480,
+   "functional_groups": 38,
+   "rlewis": 428
+  },
+  "sha256": "f9d8d3fbd29c2562bc74b0039d34ae0a0cedebe33c8c9befd9d489bd9ed42180"
+ },
+ "arms": [
+  "chematic-1.2.10-set",
+  "chematic-1.2.10-pair",
+  "chematic-1.2.9-pair",
+  "chematic-1.2.8-pair",
+  "rdkit",
+  "cosmolkit"
+ ],
+ "load_average_start": [
+  0.783203125,
+  0.81005859375,
+  0.44775390625
+ ],
+ "blocks": [
+  {
+   "chematic-1.2.10-set": {
+    "version": "1.2.10",
+    "import_ns": 128452787,
+    "compile_ns": 9938320,
+    "parse_ns": 28111879,
+    "parse_refused": 0,
+    "match_ns": 1039615805,
+    "match_repeat_ns": 1218629363,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-pair": {
+    "version": "1.2.10",
+    "import_ns": 186556986,
+    "compile_ns": 7581913,
+    "patterns_refused": 0,
+    "parse_ns": 36095356,
+    "parse_refused": 0,
+    "match_ns": 5488837511,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.9-pair": {
+    "version": "1.2.9",
+    "import_ns": 138767488,
+    "compile_ns": 7257429,
+    "patterns_refused": 0,
+    "parse_ns": 40098628,
+    "parse_refused": 0,
+    "match_ns": 4191606302,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.8-pair": {
+    "version": "1.2.8",
+    "import_ns": 142139052,
+    "compile_ns": 5584749,
+    "patterns_refused": 0,
+    "parse_ns": 30126932,
+    "parse_refused": 0,
+    "match_ns": 5243566461,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "rdkit": {
+    "version": "2026.09.3",
+    "import_ns": 52480613,
+    "compile_ns": 50305885,
+    "patterns_refused": 0,
+    "parse_ns": 652580504,
+    "parse_refused": 0,
+    "match_ns": 17321603891,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "cosmolkit": {
+    "version": "0.6.4",
+    "import_ns": 73402257,
+    "compile_ns": 36708170,
+    "patterns_refused": 0,
+    "parse_ns": 536272166,
+    "parse_refused": 0,
+    "match_ns": 20331220623,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   }
+  },
+  {
+   "chematic-1.2.10-pair": {
+    "version": "1.2.10",
+    "import_ns": 169600154,
+    "compile_ns": 7429107,
+    "patterns_refused": 0,
+    "parse_ns": 36125728,
+    "parse_refused": 0,
+    "match_ns": 5285111742,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.9-pair": {
+    "version": "1.2.9",
+    "import_ns": 186387411,
+    "compile_ns": 5540525,
+    "patterns_refused": 0,
+    "parse_ns": 36791047,
+    "parse_refused": 0,
+    "match_ns": 4029320326,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.8-pair": {
+    "version": "1.2.8",
+    "import_ns": 138093192,
+    "compile_ns": 6343586,
+    "patterns_refused": 0,
+    "parse_ns": 31158959,
+    "parse_refused": 0,
+    "match_ns": 4313178727,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "rdkit": {
+    "version": "2026.09.3",
+    "import_ns": 35302488,
+    "compile_ns": 28264465,
+    "patterns_refused": 0,
+    "parse_ns": 489921673,
+    "parse_refused": 0,
+    "match_ns": 14402259625,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "cosmolkit": {
+    "version": "0.6.4",
+    "import_ns": 66475893,
+    "compile_ns": 38057576,
+    "patterns_refused": 0,
+    "parse_ns": 526491222,
+    "parse_refused": 0,
+    "match_ns": 19556427227,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-set": {
+    "version": "1.2.10",
+    "import_ns": 126753075,
+    "compile_ns": 12415493,
+    "parse_ns": 44326209,
+    "parse_refused": 0,
+    "match_ns": 1210499448,
+    "match_repeat_ns": 957741542,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   }
+  },
+  {
+   "chematic-1.2.9-pair": {
+    "version": "1.2.9",
+    "import_ns": 207910611,
+    "compile_ns": 5507814,
+    "patterns_refused": 0,
+    "parse_ns": 32385753,
+    "parse_refused": 0,
+    "match_ns": 4214775441,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.8-pair": {
+    "version": "1.2.8",
+    "import_ns": 159899786,
+    "compile_ns": 6653562,
+    "patterns_refused": 0,
+    "parse_ns": 44012689,
+    "parse_refused": 0,
+    "match_ns": 4479293491,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "rdkit": {
+    "version": "2026.09.3",
+    "import_ns": 43217111,
+    "compile_ns": 34709243,
+    "patterns_refused": 0,
+    "parse_ns": 513802717,
+    "parse_refused": 0,
+    "match_ns": 17257725407,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "cosmolkit": {
+    "version": "0.6.4",
+    "import_ns": 101432385,
+    "compile_ns": 47139174,
+    "patterns_refused": 0,
+    "parse_ns": 519993685,
+    "parse_refused": 0,
+    "match_ns": 17920141944,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-set": {
+    "version": "1.2.10",
+    "import_ns": 145104059,
+    "compile_ns": 9646604,
+    "parse_ns": 29322314,
+    "parse_refused": 0,
+    "match_ns": 999069981,
+    "match_repeat_ns": 895480676,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-pair": {
+    "version": "1.2.10",
+    "import_ns": 127582997,
+    "compile_ns": 5037086,
+    "patterns_refused": 0,
+    "parse_ns": 33132028,
+    "parse_refused": 0,
+    "match_ns": 4685153354,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   }
+  },
+  {
+   "chematic-1.2.8-pair": {
+    "version": "1.2.8",
+    "import_ns": 155829303,
+    "compile_ns": 7075245,
+    "patterns_refused": 0,
+    "parse_ns": 49672858,
+    "parse_refused": 0,
+    "match_ns": 4574615466,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "rdkit": {
+    "version": "2026.09.3",
+    "import_ns": 41524289,
+    "compile_ns": 38432775,
+    "patterns_refused": 0,
+    "parse_ns": 605984699,
+    "parse_refused": 0,
+    "match_ns": 17482535078,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "cosmolkit": {
+    "version": "0.6.4",
+    "import_ns": 63987534,
+    "compile_ns": 40592850,
+    "patterns_refused": 0,
+    "parse_ns": 581976815,
+    "parse_refused": 0,
+    "match_ns": 18769575988,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-set": {
+    "version": "1.2.10",
+    "import_ns": 129123572,
+    "compile_ns": 10439597,
+    "parse_ns": 36472607,
+    "parse_refused": 0,
+    "match_ns": 1144356190,
+    "match_repeat_ns": 990988739,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-pair": {
+    "version": "1.2.10",
+    "import_ns": 140615161,
+    "compile_ns": 5332724,
+    "patterns_refused": 0,
+    "parse_ns": 31169292,
+    "parse_refused": 0,
+    "match_ns": 4613358362,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.9-pair": {
+    "version": "1.2.9",
+    "import_ns": 141134966,
+    "compile_ns": 5730490,
+    "patterns_refused": 0,
+    "parse_ns": 31086844,
+    "parse_refused": 0,
+    "match_ns": 4414152563,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   }
+  },
+  {
+   "rdkit": {
+    "version": "2026.09.3",
+    "import_ns": 41415803,
+    "compile_ns": 32019903,
+    "patterns_refused": 0,
+    "parse_ns": 634088051,
+    "parse_refused": 0,
+    "match_ns": 16749075145,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "cosmolkit": {
+    "version": "0.6.4",
+    "import_ns": 101120299,
+    "compile_ns": 71086242,
+    "patterns_refused": 0,
+    "parse_ns": 678736236,
+    "parse_refused": 0,
+    "match_ns": 23353037980,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-set": {
+    "version": "1.2.10",
+    "import_ns": 200672454,
+    "compile_ns": 14533256,
+    "parse_ns": 45612307,
+    "parse_refused": 0,
+    "match_ns": 1045376835,
+    "match_repeat_ns": 1056226793,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.10-pair": {
+    "version": "1.2.10",
+    "import_ns": 143714648,
+    "compile_ns": 5844594,
+    "patterns_refused": 0,
+    "parse_ns": 33033386,
+    "parse_refused": 0,
+    "match_ns": 4831099335,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.9-pair": {
+    "version": "1.2.9",
+    "import_ns": 157989798,
+    "compile_ns": 6384383,
+    "patterns_refused": 0,
+    "parse_ns": 30542660,
+    "parse_refused": 0,
+    "match_ns": 4302835553,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "chematic-1.2.8-pair": {
+    "version": "1.2.8",
+    "import_ns": 228395214,
+    "compile_ns": 8910155,
+    "patterns_refused": 0,
+    "parse_ns": 51463131,
+    "parse_refused": 0,
+    "match_ns": 4392038261,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   }
+  }
+ ],
+ "load_average_end": [
+  1.1591796875,
+  1.02099609375,
+  0.64453125
+ ],
+ "summary": {
+  "chematic-1.2.10-set": {
+   "version": "1.2.10",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": null,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 5,
+    "p10": 9.646604,
+    "median": 10.439597,
+    "p90": 14.533256
+   },
+   "parse_ms": {
+    "n": 5,
+    "p10": 28.111879,
+    "median": 36.472607,
+    "p90": 45.612307
+   },
+   "match_ms": {
+    "n": 5,
+    "p10": 999.069981,
+    "median": 1045.376835,
+    "p90": 1210.499448
+   },
+   "match_repeat_ms": {
+    "n": 5,
+    "p10": 895.480676,
+    "median": 990.988739,
+    "p90": 1218.629363
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  },
+  "chematic-1.2.10-pair": {
+   "version": "1.2.10",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": 0,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 5,
+    "p10": 5.037086,
+    "median": 5.844594,
+    "p90": 7.581913
+   },
+   "parse_ms": {
+    "n": 5,
+    "p10": 31.169292,
+    "median": 33.132028,
+    "p90": 36.125728
+   },
+   "match_ms": {
+    "n": 5,
+    "p10": 4613.358362,
+    "median": 4831.099335,
+    "p90": 5488.837511
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  },
+  "chematic-1.2.9-pair": {
+   "version": "1.2.9",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": 0,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 5,
+    "p10": 5.507814,
+    "median": 5.73049,
+    "p90": 7.257429
+   },
+   "parse_ms": {
+    "n": 5,
+    "p10": 30.54266,
+    "median": 32.385753,
+    "p90": 40.098628
+   },
+   "match_ms": {
+    "n": 5,
+    "p10": 4029.320326,
+    "median": 4214.775441,
+    "p90": 4414.152563
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  },
+  "chematic-1.2.8-pair": {
+   "version": "1.2.8",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": 0,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 5,
+    "p10": 5.584749,
+    "median": 6.653562,
+    "p90": 8.910155
+   },
+   "parse_ms": {
+    "n": 5,
+    "p10": 30.126932,
+    "median": 44.012689,
+    "p90": 51.463131
+   },
+   "match_ms": {
+    "n": 5,
+    "p10": 4313.178727,
+    "median": 4479.293491,
+    "p90": 5243.566461
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  },
+  "rdkit": {
+   "version": "2026.09.3",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": 0,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 5,
+    "p10": 28.264465,
+    "median": 34.709243,
+    "p90": 50.305885
+   },
+   "parse_ms": {
+    "n": 5,
+    "p10": 489.921673,
+    "median": 605.984699,
+    "p90": 652.580504
+   },
+   "match_ms": {
+    "n": 5,
+    "p10": 14402.259625,
+    "median": 17257.725407,
+    "p90": 17482.535078
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  },
+  "cosmolkit": {
+   "version": "0.6.4",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": 0,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 5,
+    "p10": 36.70817,
+    "median": 40.59285,
+    "p90": 71.086242
+   },
+   "parse_ms": {
+    "n": 5,
+    "p10": 519.993685,
+    "median": 536.272166,
+    "p90": 678.736236
+   },
+   "match_ms": {
+    "n": 5,
+    "p10": 17920.141944,
+    "median": 19556.427227,
+    "p90": 23353.03798
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  }
+ }
+}
