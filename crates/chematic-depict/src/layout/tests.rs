@@ -584,6 +584,49 @@ fn adamantane_template_keeps_bonds_even() {
     }
 }
 
+/// Methenamine's four nitrogens sit on the template's bridgeheads, so their
+/// labels need room: no two of them closer than 0.8 bond lengths, and none
+/// within 0.35 bond lengths of a bond it is not on.
+#[test]
+fn adamantane_template_keeps_heteroatom_labels_apart() {
+    let mol = chematic_smiles::parse("C1N2CN3CN1CN(C2)C3").unwrap();
+    let layout = compute_layout(&mol);
+    let labelled: Vec<AtomIdx> = mol
+        .atoms()
+        .filter(|(_, atom)| atom.element.atomic_number() != 6)
+        .map(|(idx, _)| idx)
+        .collect();
+    assert_eq!(labelled.len(), 4);
+    for (k, &a) in labelled.iter().enumerate() {
+        for &b in &labelled[k + 1..] {
+            let d = layout.get(a).dist(&layout.get(b)) / BOND_LEN;
+            assert!(
+                d >= 0.8,
+                "N{} and N{} are {d:.3} bond lengths apart",
+                a.0,
+                b.0
+            );
+        }
+        for (_, bond) in mol.bonds() {
+            if bond.atom1 == a || bond.atom2 == a {
+                continue;
+            }
+            let (p, q) = (layout.get(bond.atom1), layout.get(bond.atom2));
+            let (dx, dy) = (q.x - p.x, q.y - p.y);
+            let c = layout.get(a);
+            let t = (((c.x - p.x) * dx + (c.y - p.y) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+            let d = c.dist(&Point::new(p.x + t * dx, p.y + t * dy)) / BOND_LEN;
+            assert!(
+                d >= 0.35,
+                "N{} is {d:.3} bond lengths from bond {}-{}",
+                a.0,
+                bond.atom1.0,
+                bond.atom2.0
+            );
+        }
+    }
+}
+
 /// Peri-fused systems close on rings that already have four or more placed
 /// atoms. Pyrene's and coronene's last hexagon has its two free atoms between
 /// path ends a diameter apart, and kekulene's inner 18-membered ring is drawn
