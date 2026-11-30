@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Core-constrained embedding, as RDKit's `coordMap` and
+  `AllChem.ConstrainedEmbed`: `Mol.rdkit_embed_with_coord_map`,
+  `Mol.rdkit_embed_multiple_confs_with_coord_map` and
+  `Mol.rdkit_constrained_embed` (Rust
+  `chematic_3d::rdkit_embed::rdkit_embed_molecule_with_coord_map`,
+  `rdkit_embed_multiple_confs_with_coord_map`, `rdkit_constrained_embed`).
+  On 12 molecule–core pairs the core distance error and `EmbedRMS` match
+  RDKit 2026.09.2; see [core-constrained embedding](docs/reference/constrained-embedding.md)
+  and the [record](benchmarks/2026-11-30-coord-map-embed.md).
 - `rdkit_embed_multiple_confs(..., prune_rms_thresh=, use_symmetry_for_pruning=)`
   and `Mol.rdkit_prune_conformers_by_rms` apply RDKit's `pruneRmsThresh`
   rule (Rust `chematic_3d::rdkit_prune_conformers_by_rms`). Given the same
