@@ -137,6 +137,7 @@ pub mod rdfile;
 pub mod reaction_cdxml;
 pub mod record;
 pub mod rxn;
+pub mod rxn_v3000;
 pub mod sdf;
 pub mod semantic;
 pub mod smiles_table;
@@ -334,6 +335,7 @@ pub use rxn::{
     RxnDocumentError, RxnFileParseLimits, RxnParseError, parse_rxn_document, parse_rxn_file,
     parse_rxn_file_with_limits, write_rxn_document, write_rxn_file,
 };
+pub use rxn_v3000::{parse_rxn_v3000, parse_rxn_v3000_with_limits, write_rxn_v3000};
 pub use sdf::{
     ConformerEnsemble, SdfBatch, SdfBatchProgress, SdfBatchReader, SdfCompression, SdfDataset,
     SdfFileReader, SdfIndexedBatch, SdfInput, SdfParseLimits, SdfReader, SdfRecord,
