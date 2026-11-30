@@ -128,7 +128,10 @@ impl From<MolParseError> for RxnParseError {
     }
 }
 
-/// Parse an MDL RXN V2000 string into a [`Reaction`].
+/// Parse an MDL RXN string into a [`Reaction`].
+///
+/// V2000 files are parsed here; a `$RXN V3000` header dispatches to
+/// [`crate::parse_rxn_v3000`].
 pub fn parse_rxn_file(text: &str) -> Result<Reaction, RxnParseError> {
     parse_rxn_file_with_limits(text, RxnFileParseLimits::default())
 }
@@ -221,6 +224,10 @@ pub fn parse_rxn_file_with_limits(
             actual: text.len(),
             limit: limits.max_input_bytes,
         });
+    }
+
+    if crate::rxn_v3000::is_rxn_v3000(text) {
+        return crate::rxn_v3000::parse_rxn_v3000_with_limits(text, limits);
     }
 
     let mut lines = text.lines();

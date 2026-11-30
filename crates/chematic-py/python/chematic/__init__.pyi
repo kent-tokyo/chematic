@@ -4701,7 +4701,10 @@ def normalize_reaction_cxsmiles(text: str | bytes, *, canonical: bool = True) ->
     ...
 
 def from_rxn_file(text: str) -> str:
-    """Parse a MDL RXN V2000 file and return the canonical reaction SMILES.
+    """Parse a MDL RXN V2000 or V3000 file and return the reaction SMILES.
+
+    A ``$RXN V3000`` header selects the V3000 reader. When a component carries
+    enhanced stereo groups, the result is reaction CXSMILES with atom groups.
 
     Raises:
         ValueError: on parse failure.
@@ -4714,8 +4717,12 @@ def from_rxn_file(text: str) -> str:
     """
     ...
 
-def to_rxn_file(reaction_smiles: str) -> str:
-    """Convert a reaction SMILES string to MDL RXN V2000 format.
+def to_rxn_file(reaction_smiles: str, v3000: bool = False) -> str:
+    """Convert a reaction SMILES string to MDL RXN V2000 (default) or V3000.
+
+    With ``v3000=True`` the input may be reaction CXSMILES with enhanced
+    stereo atom groups. Agents go to an ``AGENT`` section, and stereo is kept
+    as wedge bonds, 2D geometry and V3000 stereo collections.
 
     Raises:
         ValueError: on invalid reaction SMILES.
