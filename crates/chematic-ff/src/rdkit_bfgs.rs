@@ -305,6 +305,12 @@ fn initialize_bfgs_state(pos: &[f64], grad: &[f64], xi: &mut [f64], hessian: &mu
 }
 
 // Keep the Hessian update's summation order identical to the ordinary path.
+//
+// RDKit's loops are kept term for term; only the memory traversal changes,
+// so every value is bit-identical. The matrix is symmetric and RDKit writes
+// each updated upper entry to its mirror; here only the upper triangle is
+// stored and updated, row by row, and the products read entry `(i, j)` for
+// `j < i` from `(j, i)` (see [`symmetric_upper_times_vector`]).
 fn update_inverse_hessian_and_direction(
     inv_hessian: &mut [f64],
     dgrad: &mut [f64],
@@ -315,17 +321,11 @@ fn update_inverse_hessian_and_direction(
 ) -> bool {
     const EPS: f64 = 3e-8;
     let dim = grad.len();
+    if !symmetric_upper_times_vector(inv_hessian, dim, dgrad, hess_dgrad, false, should_cancel) {
+        return false;
+    }
     let (mut fac, mut fae, mut sum_dgrad, mut sum_xi) = (0.0, 0.0, 0.0, 0.0);
     for i in 0..dim {
-        if i % 16 == 0 && should_cancel() {
-            return false;
-        }
-        let row = &inv_hessian[i * dim..(i + 1) * dim];
-        let mut h = 0.0;
-        for (iv, dg) in row.iter().zip(dgrad.iter()) {
-            h += iv * dg;
-        }
-        hess_dgrad[i] = h;
         fac += dgrad[i] * xi[i];
         fae += dgrad[i] * hess_dgrad[i];
         sum_dgrad += dgrad[i] * dgrad[i];
@@ -344,22 +344,65 @@ fn update_inverse_hessian_and_direction(
             let pxi = fac * xi[i];
             let hdgi = fad * hess_dgrad[i];
             let dgi = fae * dgrad[i];
-            for j in i..dim {
-                inv_hessian[i * dim + j] += pxi * xi[j] - hdgi * hess_dgrad[j] + dgi * dgrad[j];
-                inv_hessian[j * dim + i] = inv_hessian[i * dim + j];
+            let row = &mut inv_hessian[i * dim + i..(i + 1) * dim];
+            for (((h, x), hd), dg) in row
+                .iter_mut()
+                .zip(&xi[i..])
+                .zip(&hess_dgrad[i..])
+                .zip(&dgrad[i..])
+            {
+                *h += pxi * x - hdgi * hd + dgi * dg;
             }
         }
     }
-    for i in 0..dim {
-        if i % 16 == 0 && should_cancel() {
+    symmetric_upper_times_vector(inv_hessian, dim, grad, xi, true, should_cancel)
+}
+
+/// `out = M v` (or `out = -M v` with `negate`, accumulated as
+/// `0.0 - m[i][0] * v[0] - m[i][1] * v[1] - ...`) for the symmetric
+/// `dim` x `dim` matrix whose upper triangle is stored row-major in `m`.
+///
+/// Each `out[i]` is summed over `j` ascending, as a dense row-times-vector
+/// loop would: the terms `j < i` are added while scanning the earlier rows
+/// (row `j` holds `(j, i)` for every `i > j`), then the terms `j >= i` from
+/// row `i`. Every access is contiguous. `false` when `should_cancel` stops it.
+fn symmetric_upper_times_vector(
+    m: &[f64],
+    dim: usize,
+    v: &[f64],
+    out: &mut [f64],
+    negate: bool,
+    should_cancel: &mut impl FnMut() -> bool,
+) -> bool {
+    let (v, out) = (&v[..dim], &mut out[..dim]);
+    out.fill(0.0);
+    for j in 0..dim {
+        if j % 16 == 0 && should_cancel() {
             return false;
         }
-        let row = &inv_hessian[i * dim..(i + 1) * dim];
-        let mut p = 0.0;
-        for (iv, g) in row.iter().zip(grad.iter()) {
-            p -= iv * g;
+        let row = &m[j * dim + j..(j + 1) * dim];
+        let mut s = out[j];
+        if negate {
+            for (a, x) in row.iter().zip(&v[j..]) {
+                s -= a * x;
+            }
+        } else {
+            for (a, x) in row.iter().zip(&v[j..]) {
+                s += a * x;
+            }
         }
-        xi[i] = p;
+        out[j] = s;
+        let xj = v[j];
+        let (later_out, later_row) = (&mut out[j + 1..], &row[1..]);
+        if negate {
+            for (o, a) in later_out.iter_mut().zip(later_row) {
+                *o -= a * xj;
+            }
+        } else {
+            for (o, a) in later_out.iter_mut().zip(later_row) {
+                *o += a * xj;
+            }
+        }
     }
     true
 }
@@ -465,6 +508,102 @@ fn linear_search_controlled(
 
 #[cfg(test)]
 mod tests {
+    // RDKit's `BFGSOpt` update on a dense symmetric matrix, as this module
+    // computed it before the upper-triangle form: the reference the
+    // optimized update must reproduce bit for bit.
+    fn dense_reference_update(
+        inv_hessian: &mut [f64],
+        dgrad: &mut [f64],
+        hess_dgrad: &mut [f64],
+        xi: &mut [f64],
+        grad: &[f64],
+    ) {
+        const EPS: f64 = 3e-8;
+        let dim = grad.len();
+        let (mut fac, mut fae, mut sum_dgrad, mut sum_xi) = (0.0, 0.0, 0.0, 0.0);
+        for i in 0..dim {
+            let mut h = 0.0;
+            for j in 0..dim {
+                h += inv_hessian[i * dim + j] * dgrad[j];
+            }
+            hess_dgrad[i] = h;
+            fac += dgrad[i] * xi[i];
+            fae += dgrad[i] * hess_dgrad[i];
+            sum_dgrad += dgrad[i] * dgrad[i];
+            sum_xi += xi[i] * xi[i];
+        }
+        if fac > (EPS * sum_dgrad * sum_xi).sqrt() {
+            fac = 1.0 / fac;
+            let fad = 1.0 / fae;
+            for i in 0..dim {
+                dgrad[i] = fac * xi[i] - fad * hess_dgrad[i];
+            }
+            for i in 0..dim {
+                let pxi = fac * xi[i];
+                let hdgi = fad * hess_dgrad[i];
+                let dgi = fae * dgrad[i];
+                for j in i..dim {
+                    inv_hessian[i * dim + j] += pxi * xi[j] - hdgi * hess_dgrad[j] + dgi * dgrad[j];
+                    inv_hessian[j * dim + i] = inv_hessian[i * dim + j];
+                }
+            }
+        }
+        for i in 0..dim {
+            let mut p = 0.0;
+            for j in 0..dim {
+                p -= inv_hessian[i * dim + j] * grad[j];
+            }
+            xi[i] = p;
+        }
+    }
+
+    #[test]
+    fn upper_triangle_update_is_bit_identical_to_dense_update() {
+        let mut state: u64 = 0x2545_f491_4f6c_dd1d;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
+        };
+        for dim in [1usize, 2, 5, 17, 40, 67] {
+            let mut dense = vec![0.0; dim * dim];
+            for i in 0..dim {
+                dense[i * dim + i] = 1.0;
+            }
+            let mut upper = dense.clone();
+            let (mut xi_a, mut xi_b) = (vec![0.0; dim], vec![0.0; dim]);
+            for v in &mut xi_a {
+                *v = next();
+            }
+            xi_b.copy_from_slice(&xi_a);
+            for _step in 0..6 {
+                let grad: Vec<f64> = (0..dim).map(|_| next()).collect();
+                let dgrad: Vec<f64> = (0..dim).map(|_| next()).collect();
+                let (mut dg_a, mut dg_b) = (dgrad.clone(), dgrad);
+                let (mut hd_a, mut hd_b) = (vec![0.0; dim], vec![0.0; dim]);
+                dense_reference_update(&mut dense, &mut dg_a, &mut hd_a, &mut xi_a, &grad);
+                assert!(update_inverse_hessian_and_direction(
+                    &mut upper,
+                    &mut dg_b,
+                    &mut hd_b,
+                    &mut xi_b,
+                    &grad,
+                    &mut || false,
+                ));
+                let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                assert_eq!(bits(&xi_a), bits(&xi_b), "dim {dim}");
+                assert_eq!(bits(&hd_a), bits(&hd_b), "dim {dim}");
+                assert_eq!(bits(&dg_a), bits(&dg_b), "dim {dim}");
+                for i in 0..dim {
+                    for j in i..dim {
+                        assert_eq!(dense[i * dim + j].to_bits(), upper[i * dim + j].to_bits());
+                    }
+                }
+            }
+        }
+    }
+
     use super::*;
     use std::cell::Cell;
 

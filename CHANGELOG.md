@@ -31,6 +31,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   cycles, SSSR, legacy stereo and RDKit canonical SMILES of 25,000 corpus
   molecules, and 400,000 chiral match results, are byte-identical before
   and after.
+- Faster ETKDG embedding and RDKit-compatible BFGS minimization (ETKDG
+  distance-geometry and ETK stages, MMFF94): the BFGS inverse-Hessian update
+  stores and updates only the upper triangle and reads it contiguously, and
+  the distance-geometry eigenvector product reads the packed matrix row by
+  row. Each sum keeps RDKit's order, so coordinates, energies and statuses
+  are bit-identical; on the 300-row published 3D lane, embedding plus MMFF
+  took 35% less time, and the slowest rows (peptides, actinomycins) about
+  half the time.
 
 ## [1.2.10] - 2026-11-30
 

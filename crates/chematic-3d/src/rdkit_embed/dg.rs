@@ -195,19 +195,30 @@ pub(crate) fn pick_random_dist_mat(
 }
 
 /// `RDNumeric::multiply(SymmMatrix, Vector, Vector)`.
+///
+/// RDKit sums `y[i]` over `j` ascending: the stored row `i` (`j <= i`),
+/// then column `i` (`j > i`, one element per later row). Here the column
+/// part runs row by row instead (for each `j`, every `i < j`), which keeps
+/// each `y[i]`'s additions in the same order, so the result is bit-identical,
+/// while reading the packed matrix contiguously.
 fn symm_mul(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
     let n = a.n;
+    let (x, y) = (&x[..n], &mut y[..n]);
     for i in 0..n {
-        y[i] = 0.0;
-        let mut id = i * (i + 1) / 2;
-        for j in 0..=i {
-            y[i] += a.data[id] * x[j];
-            id += 1;
+        let start = i * (i + 1) / 2;
+        let row = &a.data[start..start + i + 1];
+        let mut sum = 0.0;
+        for (aij, xj) in row.iter().zip(&x[..=i]) {
+            sum += aij * xj;
         }
-        id -= 1;
-        for j in i + 1..n {
-            id += j;
-            y[i] += a.data[id] * x[j];
+        y[i] = sum;
+    }
+    for j in 1..n {
+        let start = j * (j + 1) / 2;
+        let row = &a.data[start..start + j];
+        let xj = x[j];
+        for (yi, aji) in y[..j].iter_mut().zip(row) {
+            *yi += aji * xj;
         }
     }
 }
@@ -696,4 +707,51 @@ fn dist2(i: usize, j: usize, pos: &[f64], dim: usize) -> f64 {
         d2 += d * d;
     }
     d2
+}
+
+#[cfg(test)]
+mod symm_mul_tests {
+    use super::{SymmMatrix, symm_mul};
+
+    // RDKit's `multiply(SymmMatrix, Vector, Vector)` loop, as ported before
+    // the row-wise column pass.
+    fn reference(a: &SymmMatrix, x: &[f64], y: &mut [f64]) {
+        let n = a.n;
+        for i in 0..n {
+            y[i] = 0.0;
+            let mut id = i * (i + 1) / 2;
+            for j in 0..=i {
+                y[i] += a.data[id] * x[j];
+                id += 1;
+            }
+            id -= 1;
+            for j in i + 1..n {
+                id += j;
+                y[i] += a.data[id] * x[j];
+            }
+        }
+    }
+
+    #[test]
+    fn row_wise_product_is_bit_identical_to_rdkit_loop() {
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1u64 << 53) as f64 * 10.0 - 5.0
+        };
+        for n in [1usize, 2, 3, 8, 33, 90] {
+            let mut a = SymmMatrix::new(n);
+            for v in &mut a.data {
+                *v = next();
+            }
+            let x: Vec<f64> = (0..n).map(|_| next()).collect();
+            let (mut want, mut got) = (vec![1.0; n], vec![2.0; n]);
+            reference(&a, &x, &mut want);
+            symm_mul(&a, &x, &mut got);
+            let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+            assert_eq!(bits(&want), bits(&got), "n {n}");
+        }
+    }
 }
