@@ -112,8 +112,8 @@ stereo step is tested). On 2026-11-29 (Linux x86-64, source build, RDKit
 | ez | 5,850 | 0 | 0 | 6,750 | 0 | 0 |
 | permutation | 3,148 | 0 | 0 | 3,258 | 0 | 1 |
 | heteroatom | 172 | 0 | 0 | 172 | 0 | 0 |
-| tautomer | 3,724 | 8 | 0 | 4,024 | 0 | 0 |
-| **total** | **64,768** | **8** | **0** | **67,653** | **0** | **1** |
+| tautomer | 3,724 | 8 → 0 | 0 | 4,024 | 0 | 0 |
+| **total** | **64,768** | **8 → 0** | **0** | **67,653** | **0** | **1** |
 
 FP and FN are embedding counts; no comparison had a match on one side and
 none on the other except the permutation FN. Before the fix below the
@@ -131,12 +131,13 @@ Known differences:
   `C1[C@H]2CC[N@](C2)C1`. Queries and targets written with the centre on a
   ring-opening digit can then disagree with RDKit (the single permutation FN).
   Monocyclic and [2.2.2] centres are unaffected (RDKit drops their stereo).
-- **Tautomer stereo masks follow each enumerator.** chematic enumerates more
-  tautomers than RDKit for some queries (for example an enol across the
-  threonine side chain of `CN[C@H](C(=O)N)[C@@H](C)O`), so a centre RDKit
-  still checks can be tautomerically labile for chematic and is ignored: all
-  8 tautomer FPs are this query against the two diastereomeric halves of
-  actinomycin analogues.
+- **Tautomer stereo masks follow each enumerator.** A centre that is
+  tautomerically labile for one enumerator and not the other is ignored by
+  one side only. Until 1.2.10 chematic also turned the N-methyl enamine of the
+  threonine side chain of `CN[C@H](C(=O)N)[C@@H](C)O` into an imine, which
+  gave all 8 ChEMBL tautomer FPs (actinomycin analogues). The enamine rule
+  above removed them (re-run 2026-11-30, RDKit 2026.09.3: 3,773 tautomer
+  comparisons, 0 FP, 0 FN).
 - A tautomer that only relabels the query (moving H between the equivalent
   oxygens of `CC[P@@](C)(=O)O`) used to let the enantiomer match under
   `useChirality`; `TautomerQuery` now keeps one tautomer per constitution.
@@ -201,9 +202,18 @@ imine nitrogen (`C-C=N` to `C=C-N(H)`) follows RDKit's "aliphatic imine"
 transform: it is made only when that nitrogen already carries an H or an aryl
 group. An oxime therefore no longer reaches its N-hydroxy enamine (`CC=NO` to
 `ONC=C`), which matched the `C=C-N-O` part of nitroalkenes, and N-alkyl imines
-no longer reach enamines. The enamine-to-imine direction is unchanged, and so
-is `canonical_tautomer` (same output before and after for the 1,200 molecules
-with a non-aromatic `C=N` in the three corpora below).
+no longer reach enamines. That change left `canonical_tautomer` the same for
+the 1,200 molecules with a non-aromatic `C=N` in the three corpora below.
+
+After 1.2.10 the reverse shift, N-H onto carbon (`N(H)-C=C` to `N=C-C(H)`),
+follows RDKit too: from an `NH2` or `NH`-aryl donor ("aliphatic imine r"), or
+from any other N-H whose neighbours are all carbon onto an acyclic CH2/CHR
+with no heteroatom neighbour ("special imine f"). An N-H shift onto carbon
+across a nitrogen (hydrazone `C=N-NH2` to azo `C(H)-N=NH`) is not made, as in
+RDKit. This changes `canonical_tautomer` for 700 of the 14,625 molecules in
+the three corpora, and its agreement with RDKit 2026.09.3's
+`CanonicalTautomer` rises from 10,901 to 11,443 (550 gained, 8 lost, mostly
+anilides that are no longer drawn as dearomatized imines).
 
 `scripts/validation/rdkit_substruct_library_differential.py` (2026-11-29,
 Linux x86-64, source build, RDKit 2026.09.2, seed 7, 3,000 rows unless noted;
@@ -225,3 +235,16 @@ fused 2-iminopyrimidines (rdkit-js lane, missing matches). On the same rows
 the 1.2.8 enumerator had 179 mismatched comparisons across both tautomer
 lanes (1/47, 6/19 and 15/91); this change removes 148 over-matches and adds
 no missing match.
+
+Re-run after the enamine and hydrazone rules (2026-11-30, RDKit 2026.09.3,
+same seeds; the script now also has an enamine lane of 6 queries, including
+the threonine fragment):
+
+| Corpus | Library | TautomerQuery | Imine lane | Enamine lane |
+|---|---|---|---|---|
+| ChEMBL accuracy corpus | 0 mismatched | 45,000, 0 | 30,000, **0** (was 1) | 18,000, 0 |
+| NCI first 5k | 0 mismatched | 44,940, 0 | 29,960, **0** (was 4) | 17,976, 0 |
+| rdkit-js browser 10k | 0 mismatched | 150,000, 6 | 100,000, **0** (was 20) | 60,000, 0 |
+
+The 6 remaining mismatches are the `Nc1ncccn1` fused 2-iminopyrimidine
+tautomers above (missing matches).

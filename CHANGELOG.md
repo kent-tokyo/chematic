@@ -33,6 +33,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   readable again with every loss named in `omitted`.
 - The V2000 reader now applies `M  RAD` radicals (doublet and triplet) to
   hydrogen counts instead of ignoring them.
+- Tautomer enumeration now follows RDKit's enamine-to-imine transforms: an
+  N-H moves onto carbon from an `NH2` or `NH`-aryl donor, or onto an acyclic
+  CH2/CHR with no heteroatom neighbour, and never across a nitrogen
+  (hydrazone to azo). `TautomerQuery` now agrees with RDKit 2026.09.3 on
+  every imine and enamine comparison in the ChEMBL, NCI and rdkit-js 10k
+  lanes (25 mismatches before), and the 8 `useChirality` tautomer false
+  positives on ChEMBL are gone. **Behaviour change:** `canonical_tautomer`
+  changes for 700 of 14,625 corpus molecules; agreement with RDKit's
+  canonical tautomer rises from 10,901 to 11,443
+  ([details](docs/reference/substructure-edits.md)).
 
 ## [1.2.10] - 2026-11-30
 
