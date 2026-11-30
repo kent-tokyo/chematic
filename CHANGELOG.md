@@ -100,7 +100,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   it for molecules with no tetrahedral tag or E/Z marker. On 3,000 rows of
   the rdkit-js 10k corpus, stereo queries go from ~205 ms to ~48 ms and
   queries without stereo cost the same as `use_chirality=False`; results
-  are unchanged (#1390).
+  are unchanged (#1390). The perception result is memoized on the
+  molecule, so further queries on the same target (or the same Python
+  `Mol`) cost about the same as `use_chirality=False`.
 - `write_cdxml` draws each tetrahedral centre with its own wedge, chosen on
   the given coordinates and checked by re-reading as the MOL writers do.
   A parsed molecule's stored wedges (non-directional `Bold`/`Hash` glyphs,

@@ -61,7 +61,12 @@ pub(crate) fn match_stereo(mol: &Molecule) -> MolStereo {
             bonds: vec![false; mol.bond_count()],
         };
     }
-    rdkit_mol_stereo(mol)
+    // Memoized on the molecule: a target searched by many queries (or a
+    // Python `Mol` reused across calls) runs the perception once.
+    MolStereo::clone(&mol.derived(
+        chematic_core::derived_cache::DerivedSlot::RdkitUseChiralityStereo,
+        || rdkit_mol_stereo(mol),
+    ))
 }
 
 /// Molecule-query matches with RDKit `useChirality` semantics: both
