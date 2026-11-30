@@ -79,7 +79,8 @@ pub(super) fn read_sgroups(
         if line.starts_with("M  END") {
             break;
         }
-        if line.starts_with("M  S") || line.starts_with("M  CRS") {
+        // `M  SUB` (substitution count) is an atom query, not an S-group.
+        if (line.starts_with("M  S") && !line.starts_with("M  SUB")) || line.starts_with("M  CRS") {
             read_line(&mut collector, line, offset + 1)?;
         }
     }

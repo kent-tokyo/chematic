@@ -87,6 +87,8 @@ jobs:
         # The Python extension uses PyO3's non-linking extension-module mode.
         # Its Rust unit tests run in the Python job with that feature disabled.
         run: cargo test --workspace --exclude chematic-py --lib --quiet
+      - name: Check packaged CoordGen notice
+        run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract
         run: cargo test -p chematic-depict --features pdf --test pdf_contract --quiet
       - name: Refactor debt ratchet
