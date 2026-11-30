@@ -35,6 +35,39 @@ pub(super) fn segment_distance(p: Point, a: Point, b: Point) -> f64 {
     p.dist(&Point::new(a.x + t * dx, a.y + t * dy))
 }
 
+/// Worst bond deviation, in bond lengths, above which a ring system's
+/// polygon drawing is redrawn by `untangle_bridged_system`.
+pub(super) const STRETCHED_BOND: f64 = 0.35;
+
+/// How far the worst bond of a drawing is from one bond length, in bond
+/// lengths.
+pub(super) fn bond_spread(adj: &[Vec<usize>], x: &[Point]) -> f64 {
+    let mut worst: f64 = 0.0;
+    for (i, row) in adj.iter().enumerate() {
+        for &j in row {
+            worst = worst.max((x[i].dist(&x[j]) / BOND_LEN - 1.0).abs());
+        }
+    }
+    worst
+}
+
+/// Non-bonded pairs closer than half of the drawing's own median bond.
+/// Stress majorization can lengthen the median, so a pair half a nominal
+/// bond apart can still be closer than half a drawn one.
+pub(super) fn relative_close(adj: &[Vec<usize>], x: &[Point]) -> usize {
+    let mut lengths: Vec<f64> = graph_bonds(adj)
+        .iter()
+        .map(|&(i, j)| x[i].dist(&x[j]))
+        .collect();
+    lengths.sort_by(f64::total_cmp);
+    let median = lengths.get(lengths.len() / 2).copied().unwrap_or(BOND_LEN);
+    let n = x.len();
+    (0..n)
+        .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
+        .filter(|&(i, j)| !adj[i].contains(&j) && x[i].dist(&x[j]) < 0.5 * median)
+        .count()
+}
+
 /// The defects of a drawing of a ring system, as one number: how far
 /// non-bonded pairs fall inside half a bond, how far atoms fall inside
 /// [`ON_BOND`] of a bond they are not on, and one bond length for each pair

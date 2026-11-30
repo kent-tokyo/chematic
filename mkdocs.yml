@@ -88,6 +88,7 @@ nav:
     - Tinker XYZ: reference/tinker-xyz.md
     - DL-POLY CONFIG: reference/dlpoly-config.md
     - Force-Field Restraints: reference/force-field-restraints.md
+    - Core-Constrained Embedding: reference/constrained-embedding.md
     - Molden Geometry & Vibrations: reference/molden-vibrations.md
     - BGF Atom Records: reference/bgf-records.md
     - Language Bindings: reference/language-bindings.md
