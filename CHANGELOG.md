@@ -19,6 +19,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (rdkit/rdkit#9764). RDKit reads chematic's V3000 RXN blocks back with
   the same stereo.
 
+### Changed
+
+- Faster RDKit-compatible stereo perception, which the first
+  `useChirality=True` match on a molecule pays: the relevant-cycle search
+  visits only the biconnected blocks through each root and keeps small
+  bitsets off the heap, CIP rank refinement extends only tied atoms, and a
+  chiral match checks parity and E/Z sides before computing the target's
+  stereo. On the ChEMBL 5k corpus the perception the first chiral query
+  triggers takes 18% fewer instructions. Outputs are unchanged: relevant
+  cycles, SSSR, legacy stereo and RDKit canonical SMILES of 25,000 corpus
+  molecules, and 400,000 chiral match results, are byte-identical before
+  and after.
+
 ## [1.2.10] - 2026-11-30
 
 ### Added

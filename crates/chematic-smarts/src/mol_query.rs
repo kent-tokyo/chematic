@@ -289,19 +289,27 @@ impl<'a> ChiralCheck<'a> {
         {
             return true;
         }
-        let target_stereo = self.target_stereo();
+        // Every condition below must hold, so the checks that need only the
+        // two molecules run first, and the target's counted stereo (which
+        // can cost far more than the match) is computed only for an
+        // embedding that passes all of them.
+        let lazy = matches!(self.target_stereo, TargetStereo::Lazy(..));
         let mapped = |a: AtomIdx| AtomIdx(embedding[a.0 as usize]);
         for (q, _) in self.query.atoms() {
             if !self.query_stereo.atom(q.0 as usize) || self.query.degree(q) < 3 {
                 continue;
             }
             let t = mapped(q);
-            if !target_stereo.atom(t.0 as usize)
-                || !tetrahedral_agrees(self.query, q, self.target, t, embedding)
-            {
+            // A lazily computed target stereo counts only declared
+            // tetrahedral centres (see `substruct_matches_with_query_chiral_lazy`).
+            if lazy && !declared_tetrahedral(self.target, t) {
+                return false;
+            }
+            if !tetrahedral_agrees(self.query, q, self.target, t, embedding) {
                 return false;
             }
         }
+        let mut target_bonds: Vec<usize> = Vec::new();
         for fact in &self.query_facts {
             let [a, b] = fact.ends;
             let other = |end: &chematic_core::ez_markers::EzFactEnd| {
@@ -317,9 +325,6 @@ impl<'a> ChiralCheck<'a> {
             let Some((target_bond, _)) = self.target.bond_between(ta, tb) else {
                 return false;
             };
-            if !target_stereo.bond(target_bond.0 as usize) {
-                return false;
-            }
             let facts = self.target_facts.get_or_init(|| {
                 read_ez_facts(self.target)
                     .map(|(facts, _)| facts)
@@ -338,9 +343,25 @@ impl<'a> ChiralCheck<'a> {
                 Some((sa, sb)) if (sa == sb) == (a.up == b.up) => {}
                 _ => return false,
             }
+            target_bonds.push(target_bond.0 as usize);
         }
-        true
+        let target_stereo = self.target_stereo();
+        for (q, _) in self.query.atoms() {
+            if self.query_stereo.atom(q.0 as usize)
+                && self.query.degree(q) >= 3
+                && !target_stereo.atom(mapped(q).0 as usize)
+            {
+                return false;
+            }
+        }
+        target_bonds.iter().all(|&b| target_stereo.bond(b))
     }
+}
+
+/// Whether `atom` carries a tetrahedral declaration that
+/// [`MolStereo::declared`] counts.
+fn declared_tetrahedral(mol: &Molecule, atom: AtomIdx) -> bool {
+    mol.atom(atom).chirality.is_tetrahedral() && !mol.is_allene_stereo(atom)
 }
 
 /// Options for [`substruct_matches_mol`].
@@ -424,7 +445,12 @@ pub fn substruct_matches_with_query_chiral(
 
 /// [`substruct_matches_with_query_chiral`] with the target's stereo
 /// computed by `target_stereo`, called at most once and only when a complete
-/// embedding has to be checked against it.
+/// embedding passes every check that does not need it.
+///
+/// The atoms `target_stereo` counts must be a subset of the atoms
+/// [`MolStereo::declared`] counts (as for RDKit's perception, which only
+/// clears declarations); an embedding that maps a stereo query atom onto an
+/// undeclared target atom is rejected without computing it.
 pub fn substruct_matches_with_query_chiral_lazy(
     target: &Molecule,
     target_stereo: &dyn Fn(&Molecule) -> MolStereo,
@@ -629,5 +655,61 @@ mod tests {
         );
         assert!(MolStereo::default().is_empty());
         assert!(!MolStereo::declared(&q).is_empty());
+    }
+
+    fn lazy_chiral(query: &str, target: &str) -> (Vec<Vec<usize>>, usize) {
+        let (q, t) = (m(query), m(target));
+        let calls = std::cell::Cell::new(0usize);
+        let stereo = |mol: &Molecule| {
+            calls.set(calls.get() + 1);
+            MolStereo::declared(mol)
+        };
+        let out = substruct_matches_with_query_chiral_lazy(
+            &t,
+            &stereo,
+            &q,
+            &MolStereo::declared(&q),
+            &rdkit_query_from_molecule(&q),
+            MolMatchOptions::default(),
+        );
+        (out, calls.get())
+    }
+
+    // The target's stereo is computed only for an embedding that passes
+    // every other check; the matches are those of the eager entry point.
+    #[test]
+    fn lazy_target_stereo_runs_only_when_needed() {
+        let none: Vec<Vec<usize>> = Vec::new();
+        // Undeclared target centre or the opposite configuration: rejected
+        // without the target's stereo.
+        assert_eq!(lazy_chiral("C[C@H](O)N", "CC(O)N"), (none.clone(), 0));
+        assert_eq!(lazy_chiral("C[C@H](O)N", "C[C@@H](O)N"), (none.clone(), 0));
+        assert_eq!(lazy_chiral("F/C=C/F", "F/C=C\\F"), (none.clone(), 0));
+        assert_eq!(lazy_chiral("F/C=C/F", "FC=CF"), (none.clone(), 0));
+        // A matching configuration computes it once.
+        assert_eq!(
+            lazy_chiral("C[C@H](O)N", "C[C@H](O)N"),
+            (vec![vec![0, 1, 2, 3]], 1)
+        );
+        assert_eq!(
+            lazy_chiral("F/C=C/F", "F/C=C/F"),
+            (vec![vec![0, 1, 2, 3]], 1)
+        );
+        for (query, target) in [
+            ("C[C@H](O)N", "C[C@H](O)N"),
+            ("C[C@H](O)N", "C[C@@H](O)N"),
+            ("C[C@H](O)N", "CC(O)N"),
+            ("N[C@@H](O)C", "C[C@H](O)N"),
+            ("C[C@@H]1CCCC[C@H]1C", "C[C@@H]1CCCC[C@@H]1C"),
+            ("C[C@@H]1CCCC[C@H]1C", "C[C@@H]1CCCC[C@H]1C"),
+            ("C/C=C/C", "C/C=C(/C)Cl"),
+            ("C/C=C/C", "C/C=C(\\C)Cl"),
+        ] {
+            assert_eq!(
+                lazy_chiral(query, target).0,
+                chiral(query, target),
+                "{query} {target}"
+            );
+        }
     }
 }

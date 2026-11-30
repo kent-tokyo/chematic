@@ -59,7 +59,7 @@ impl CycleGraph {
                 r: root,
                 closure: Closure::Odd { y, z },
                 len: 2 * search.dist[y] + 1,
-                edges,
+                edges: edges.into(),
             });
         }
     }
@@ -90,7 +90,7 @@ impl CycleGraph {
                     r: root,
                     closure: Closure::Even { p, y, q },
                     len: 2 * search.dist[y],
-                    edges,
+                    edges: edges.into(),
                 });
             }
         }
@@ -102,7 +102,7 @@ fn candidate_key(c: &Candidate) -> (usize, usize, (usize, usize, usize, usize), 
         Closure::Odd { y, z } => (0, y, z, 0),
         Closure::Even { p, y, q } => (1, p, y, q),
     };
-    (c.r, c.len, closure, c.edges.clone())
+    (c.r, c.len, closure, c.edges.to_vec())
 }
 
 fn compare_collectors(graph: &CycleGraph) {
