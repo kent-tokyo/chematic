@@ -285,20 +285,24 @@ fn calc_bond_force_constant(rest_length: f64, p1: &AtomicParams, p2: &AtomicPara
     2.0 * G * p1.z1 * p2.z1 / (rest_length * rest_length * rest_length)
 }
 
-/// RDKit `int_pow<n>`: recursive halving.
+/// RDKit `int_pow<n>`: recursive halving. Written as the equivalent
+/// most-significant-bit-first loop (`v = v * v`, then `v = v * x` for a set
+/// bit) so constant exponents inline to the same multiplications.
+#[inline(always)]
 fn int_pow(x: f64, n: u32) -> f64 {
-    match n {
-        0 => 1.0,
-        1 => x,
-        _ => {
-            let half = int_pow(x, n / 2);
-            if n.is_multiple_of(2) {
-                half * half
-            } else {
-                half * half * x
-            }
-        }
+    if n == 0 {
+        return 1.0;
     }
+    let mut v = x;
+    let mut bit = (u32::BITS - 1 - n.leading_zeros()) as i32 - 1;
+    while bit >= 0 {
+        v *= v;
+        if n & (1 << bit) != 0 {
+            v *= x;
+        }
+        bit -= 1;
+    }
+    v
 }
 
 fn calc_angle_force_constant(
