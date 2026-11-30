@@ -92,6 +92,11 @@ pub use fasta::{
     read_annotated_fasta_with_limits, sequence_to_molecule, sequence_to_molecule_with_limits,
     write_annotated_fasta,
 };
+pub mod castep;
+pub use castep::{
+    CastepError, CastepForces, CastepFrame, CastepLimits, CastepOutput, CastepRun,
+    parse_castep_output, parse_castep_output_with_limits,
+};
 pub mod fchk;
 pub use fchk::{
     FCHK_BOHR_ANGSTROM, FchkError, FchkGeometry, FchkLimits, FchkRecord, FchkSection, FchkValue,

@@ -6442,6 +6442,10 @@ def fchk_geometry(record: dict[str, Any]) -> tuple[list[int], list[list[float]]]
     """Atomic numbers and Angstrom positions of a parse_fchk record."""
     ...
 
+def parse_castep_output(text: str | bytes) -> dict[str, Any]:
+    """Read a CASTEP .castep output: every run and ionic step with cell, energies, forces, stress."""
+    ...
+
 def parse_pwscf_output(text: str | bytes) -> dict[str, Any]:
     """Read a Quantum ESPRESSO pw.x output: every configuration with cell, energy, forces, stress."""
     ...

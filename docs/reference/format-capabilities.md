@@ -65,6 +65,7 @@ means the operation is not exposed on that binding.
 | [Gaussian formatted checkpoint (`fchk`)](gaussian-fchk.md) | R/W | R/W | R/W | Every section kept, reals as source tokens, byte-identical round trip; geometry in Å; no bonds |
 | [SHELX `.ins` / `.res`](shelx-files.md) | R (source W) | R | R | Cell, LATT/SYMM/SFAC/FVAR, atoms with free-variable decoding, Q peaks apart; lines kept byte for byte; asymmetric unit, no bonds |
 | [Quantum ESPRESSO pw.x output (`pwscf`)](pwscf-output.md) | R | R | R | Every configuration of every run with cell, energy, forces and stress; Å; no bonds; no writer |
+| [CASTEP output (`.castep`)](castep-output.md) | R | R | R | Every run and ionic step with cell, energies, force tables, stress; Å; no bonds; no writer |
 | OpenDX | R/W | R/W | R/W | Strict and explicitly lossy writers |
 | ChemDoodle JSON | bounded R/W | bounded R/W | — | Molecular graph subset |
 | DL-POLY HISTORY, Classic text | bounded R/W | bounded R/W | bounded R/W | [All-frame records in raw source units](dlpoly-history.md); modern/binary layouts refuse |

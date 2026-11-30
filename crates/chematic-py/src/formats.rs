@@ -49,6 +49,8 @@ mod fract;
 use fract::*;
 mod fchk;
 use fchk::*;
+mod castep;
+use castep::*;
 mod pwscf;
 use pwscf::*;
 mod shelx;

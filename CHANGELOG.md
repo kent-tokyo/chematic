@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- CASTEP `.castep` output reading (Open Babel `castep`). Rust
+  `chematic_mol::{parse_castep_output, CastepOutput}`, Python
+  `parse_castep_output`, WASM `parse_castep_output_json`. Every run and
+  ionic step with cell, energies, force tables and stress; equal to ASE 3.30
+  on all 144 frames of 13 real files. Open Babel 3.1.0 returns the starting
+  structure of optimizations and MD runs.
 - Quantum ESPRESSO `pw.x` output reading (Open Babel `pwscf`). Rust
   `chematic_mol::{parse_pwscf_output, PwscfOutput}`, Python
   `parse_pwscf_output`, WASM `parse_pwscf_output_json`. Every configuration

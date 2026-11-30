@@ -40,6 +40,8 @@ mod gromos96;
 pub use gromos96::*;
 mod fchk;
 pub use fchk::*;
+mod castep;
+pub use castep::*;
 mod pwscf;
 pub use pwscf::*;
 mod shelx;
