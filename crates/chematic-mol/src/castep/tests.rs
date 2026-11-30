@@ -144,3 +144,29 @@ fn refuses_malformed_input() {
     };
     assert!(parse_castep_output_with_limits(RUN, &limits).is_err());
 }
+
+#[test]
+fn errors_display_their_line() {
+    assert_eq!(error(0, "x").to_string(), ".castep: x");
+    assert_eq!(error(3, "y").to_string(), ".castep line 3: y");
+    let limits = CastepLimits {
+        max_input_bytes: 10,
+        ..CastepLimits::default()
+    };
+    assert!(parse_castep_output_with_limits(RUN, &limits).is_err());
+    let limits = CastepLimits {
+        max_atoms: 1,
+        ..CastepLimits::default()
+    };
+    assert!(parse_castep_output_with_limits(RUN, &limits).is_err());
+    let changed = format!(
+        "{}\n                         Total number of ions in cell =    3\n",
+        RUN.split(" Finalisation").next().unwrap()
+    );
+    assert!(
+        parse_castep_output(&changed)
+            .unwrap_err()
+            .message
+            .contains("changed")
+    );
+}

@@ -152,3 +152,89 @@ fn writer_refuses_unwritable_records() {
     record.blocks[0].pop();
     assert!(write_xsf(&record).is_err());
 }
+
+#[test]
+fn periodicities_and_parse_errors() {
+    for (word, kind) in [
+        ("MOLECULE", XsfPeriodicity::Molecule),
+        ("POLYMER", XsfPeriodicity::Polymer),
+        ("SLAB", XsfPeriodicity::Slab),
+        ("CRYSTAL", XsfPeriodicity::Crystal),
+    ] {
+        assert_eq!(kind.keyword(), word);
+        let text = CRYSTAL.replace("CRYSTAL\n", &format!("{word}\n\n# comment\n"));
+        let record = parse_xsf(&text).unwrap();
+        assert_eq!(record.periodicity, Some(kind));
+        let again = parse_xsf(&write_xsf(&record).unwrap()).unwrap();
+        assert_eq!(again, record);
+    }
+    let cases = [
+        CRYSTAL.replace("CRYSTAL\n", "CRYSTAL extra\n"),
+        CRYSTAL.replace("CRYSTAL\n", "CRYSTAL\nSLAB\n"),
+        CRYSTAL.replace(
+            "CONVVEC\n 5.64 0 0\n 0 5.64 0\n 0 0 5.64\n",
+            "PRIMVEC\n 1 0 0\n 0 1 0\n 0 0 1\n",
+        ),
+        CRYSTAL.replace("PRIMVEC\n", "PRIMVEC 3\n"),
+        CRYSTAL.replace(" 2 1\n", " 2000000000 1\n"),
+        CRYSTAL.replace("END_BLOCK_DATAGRID_3D\n", ""),
+        CRYSTAL.replace(" 5.64 0 0", " 1e999 0 0"),
+        CRYSTAL.replace(" 5.64 0 0", " 1e-999 0 0"),
+        ANIMATED.replace("ANIMSTEPS 2", "ANIMSTEPS 2000000000"),
+    ];
+    for text in &cases {
+        let err = parse_xsf(text).unwrap_err();
+        assert!(err.to_string().starts_with("xsf"), "{err}");
+    }
+    let limits = XsfLimits {
+        max_input_bytes: 10,
+        ..XsfLimits::default()
+    };
+    assert!(parse_xsf_with_limits(CRYSTAL, &limits).is_err());
+    assert!(parse_xsf_json(CRYSTAL, &limits).is_err());
+    let limits = XsfLimits {
+        max_frames: 1,
+        ..XsfLimits::default()
+    };
+    assert!(parse_xsf_with_limits(ANIMATED, &limits).is_err());
+    assert!(write_xsf_with_limits_check(ANIMATED, &limits));
+}
+
+/// Whether the writer refuses `text`'s record under `limits`.
+fn write_xsf_with_limits_check(text: &str, limits: &XsfLimits) -> bool {
+    let record = parse_xsf(text).unwrap();
+    let json = serde_json::to_string(&record).unwrap();
+    parse_xsf_json(&json, limits).is_err()
+}
+
+#[test]
+fn writer_refuses_more_unwritable_records() {
+    let record = parse_xsf(CRYSTAL).unwrap();
+    let mut bad = record.clone();
+    bad.comments.push("a\nb".into());
+    assert!(write_xsf(&bad).is_err());
+    let mut bad = record.clone();
+    bad.frames[0].primvec = bad.primvec.clone();
+    assert!(write_xsf(&bad).is_err());
+    let mut bad = record.clone();
+    bad.frames[0].coordinates = XsfCoordinates::Primcoord { flag: "1 2".into() };
+    assert!(write_xsf(&bad).is_err());
+    let mut bad = record.clone();
+    bad.frames[0].coordinates = XsfCoordinates::Atoms;
+    bad.frames[0].atoms.clear();
+    assert!(write_xsf(&bad).is_err());
+    let mut bad = record.clone();
+    bad.blocks.push(Vec::new());
+    assert!(write_xsf(&bad).is_err());
+    let mut bad = record.clone();
+    bad.blocks[0].push("x\ny".into());
+    assert!(write_xsf(&bad).is_err());
+    let mut many = record.clone();
+    many.frames[0].atoms = vec![many.frames[0].atoms[0].clone(); 3];
+    let limits = XsfLimits {
+        max_atoms: 2,
+        ..XsfLimits::default()
+    };
+    let json = serde_json::to_string(&many).unwrap();
+    assert!(parse_xsf_json(&json, &limits).is_err());
+}

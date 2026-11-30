@@ -66,3 +66,24 @@ fn refuses_malformed_input() {
     };
     assert!(parse_qchem_output_with_limits(LOG, &limits).is_err());
 }
+
+#[test]
+fn errors_display_their_line() {
+    assert_eq!(error(0, "x").to_string(), "Q-Chem output: x");
+    assert_eq!(error(3, "y").to_string(), "Q-Chem output line 3: y");
+    let limits = QchemLimits {
+        max_input_bytes: 10,
+        ..QchemLimits::default()
+    };
+    assert!(parse_qchem_output_with_limits(LOG, &limits).is_err());
+    let limits = QchemLimits {
+        max_atoms: 1,
+        ..QchemLimits::default()
+    };
+    assert!(parse_qchem_output_with_limits(LOG, &limits).is_err());
+    let empty = LOG.replace(
+        "    1      O       0.0000000000     0.0000000000     0.0000000000\n    2      H       0.9700000000     0.0000000000     0.0000000000\n",
+        "",
+    );
+    assert!(parse_qchem_output(&empty).is_err());
+}

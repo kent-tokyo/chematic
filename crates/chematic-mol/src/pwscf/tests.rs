@@ -150,3 +150,88 @@ fn refuses_malformed_input() {
     );
     assert!(parse_pwscf_output(&sg).is_err());
 }
+
+#[test]
+fn cell_units_and_enthalpy() {
+    for (card, scale) in [
+        ("CELL_PARAMETERS (bohr)", PWSCF_BOHR_ANGSTROM),
+        ("CELL_PARAMETERS (angstrom)", 1.0),
+        ("CELL_PARAMETERS (alat)", 12.0 * PWSCF_BOHR_ANGSTROM),
+    ] {
+        let text = RELAX.replace("CELL_PARAMETERS (alat= 12.00000000)", card);
+        let out = parse_pwscf_output(&text).unwrap();
+        assert!(
+            (out.runs[0].frames[1].cell[0][0] - 1.01 * scale).abs() < 1e-12,
+            "{card}"
+        );
+    }
+    let text = RELAX.replace("ATOMIC_POSITIONS (angstrom)", "ATOMIC_POSITIONS (bohr)");
+    let out = parse_pwscf_output(&text).unwrap();
+    assert!((out.runs[0].frames[2].positions[0][0] - PWSCF_BOHR_ANGSTROM).abs() < 1e-12);
+    let text = RELAX.replace("ATOMIC_POSITIONS (angstrom)", "ATOMIC_POSITIONS (alat)");
+    let out = parse_pwscf_output(&text).unwrap();
+    assert!((out.runs[0].frames[2].positions[0][0] - 12.0 * PWSCF_BOHR_ANGSTROM).abs() < 1e-12);
+    let text = RELAX.replace("     Final energy   =", "     Final enthalpy =");
+    assert_eq!(
+        parse_pwscf_output(&text).unwrap().runs[0].final_enthalpy_ry,
+        Some(-43.2)
+    );
+    let two = format!("{RELAX}{RELAX}");
+    assert_eq!(parse_pwscf_output(&two).unwrap().runs.len(), 2);
+}
+
+#[test]
+fn block_errors_name_the_line() {
+    let err = parse_pwscf_output("hello\n").unwrap_err();
+    assert_eq!(err.to_string(), "pw.x output: no 'Program PWSCF' run found");
+    let cases = [
+        ("CELL_PARAMETERS (alat= 12.00000000)", "CELL_PARAMETERS"),
+        ("ATOMIC_POSITIONS (crystal)", "ATOMIC_POSITIONS"),
+        (
+            "     atom    2 type  1   force =     0.21576369",
+            "     bad",
+        ),
+        (
+            "   0.00000000   0.00000000  -0.00001000            0.00        0.00       -1.00",
+            "1 2 3",
+        ),
+        (
+            "number of atoms/cell      =            2",
+            "number of atoms/cell      =            0",
+        ),
+        (
+            "number of atoms/cell      =            2",
+            "number of atoms/cell      =            x",
+        ),
+        ("     celldm(1)=  12.000000", "     celldm(1)=  abc"),
+        (
+            "     lattice parameter (alat)  =      12.0000  a.u.\n",
+            "     Program PWSCF v.7.3 starts\n",
+        ),
+    ];
+    for (from, to) in cases {
+        let text = RELAX.replacen(from, to, 1);
+        let err = parse_pwscf_output(&text).unwrap_err();
+        assert!(err.line > 0, "{to}: {err}");
+        assert!(err.to_string().starts_with("pw.x output line"));
+    }
+    let no_axes = RELAX.replace("     crystal axes:", "     axes:");
+    assert!(
+        parse_pwscf_output(&no_axes)
+            .unwrap_err()
+            .message
+            .contains("crystal axes")
+    );
+    let cut = &RELAX[..RELAX.find("   0.000000000   1.000000000").unwrap()];
+    assert!(
+        parse_pwscf_output(cut)
+            .unwrap_err()
+            .message
+            .contains("end of file")
+    );
+    let limits = PwscfLimits {
+        max_input_bytes: 10,
+        ..PwscfLimits::default()
+    };
+    assert!(parse_pwscf_output_with_limits(RELAX, &limits).is_err());
+}

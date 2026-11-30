@@ -78,3 +78,26 @@ fn refuses_malformed_input() {
     };
     assert!(parse_gamess_output_with_limits(LOG, &limits).is_err());
 }
+
+#[test]
+fn errors_display_their_line() {
+    assert_eq!(error(0, "x").to_string(), "GAMESS output: x");
+    assert_eq!(error(3, "y").to_string(), "GAMESS output line 3: y");
+    let firefly = LOG.replace(
+        "GAMESS VERSION = 30 SEP 2018 (R3)",
+        "Firefly version 8.0.1, build number 8540",
+    );
+    let out = parse_gamess_output(&firefly).unwrap();
+    assert_eq!(out.program, "Firefly");
+    assert_eq!(out.version.as_deref(), Some("8.0.1, build number 8540"));
+    let limits = GamessLimits {
+        max_input_bytes: 10,
+        ..GamessLimits::default()
+    };
+    assert!(parse_gamess_output_with_limits(LOG, &limits).is_err());
+    let limits = GamessLimits {
+        max_atoms: 1,
+        ..GamessLimits::default()
+    };
+    assert!(parse_gamess_output_with_limits(LOG, &limits).is_err());
+}

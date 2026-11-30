@@ -107,3 +107,63 @@ fn malformed_cards_are_refused() {
     doc.atoms[0].sfac = 9;
     assert!(doc.geometry().is_err());
 }
+
+#[test]
+fn json_views_and_less_common_cards() {
+    let doc = parse_shelx(RES).unwrap();
+    let json = doc.to_json();
+    assert_eq!(json["sfac"][3], "O");
+    assert_eq!(json["cell"]["parameters"][0], 7.1234);
+    assert_eq!(json["atoms"][0]["u"].as_array().unwrap().len(), 6);
+    let geometry = doc.geometry_json().unwrap();
+    assert_eq!(geometry["atomic_numbers"][0], 8);
+    assert_eq!(geometry["names"][4], "H1");
+    // Long-form SFAC, deuterium, AIRSS-style indented comment lines.
+    let long = "TITL x\n  comment line ignored\nCELL 1.0 5 5 5 90 90 90\n\
+SFAC D 0.49 10.5 0.32 26.1 0.14 3.1 0.04 57.8 0.003 0 0 0.6 0.37 1.0\n\
+H1 1 0 0 0 11 0.05\nEND\n";
+    let doc = parse_shelx(long).unwrap();
+    assert_eq!(doc.sfac, [el("H")]);
+    assert_eq!(doc.atoms.len(), 1);
+    assert_eq!(doc.lattice().unwrap()[2][2], 5.0);
+}
+
+#[test]
+fn cell_and_limit_errors() {
+    let mut doc = parse_shelx(RES).unwrap();
+    doc.cell = None;
+    let err = doc.geometry().unwrap_err();
+    assert_eq!(err.to_string(), "SHELX: no CELL instruction");
+    doc.cell = Some(ShelxCell {
+        wavelength: 1.0,
+        parameters: [1.0, 1.0, 1.0, 90.0, 90.0, 180.0],
+    });
+    assert!(doc.lattice().is_err());
+    let latt = RES.replace("LATT  1", "LATT  9");
+    let err = parse_shelx(&latt).unwrap_err();
+    assert_eq!(err.to_string(), "SHELX line 4: LATT must be ±1..±7");
+    let part = RES.replace("PART 1", "PART 1.5");
+    assert!(parse_shelx(&part).unwrap_err().message.contains("integer"));
+    let nonfinite = RES.replace("FVAR       0.54321", "FVAR       inf");
+    assert!(parse_shelx(&nonfinite).is_err());
+    let sfac_number = RES.replace("O1    4 ", "O1    x ");
+    assert!(
+        parse_shelx(&sfac_number)
+            .unwrap_err()
+            .message
+            .contains("SFAC number")
+    );
+    let many = RES.replace("0.02345 ! comment", "0.1 0.2 0.3 0.4 0.5 0.6 0.7");
+    assert!(parse_shelx(&many).unwrap_err().message.contains("too many"));
+    let limits = ShelxLimits {
+        max_input_bytes: 10,
+        ..ShelxLimits::default()
+    };
+    assert!(parse_shelx_with_limits(RES, &limits).is_err());
+    let limits = ShelxLimits {
+        max_atoms: 2,
+        ..ShelxLimits::default()
+    };
+    assert!(parse_shelx_with_limits(RES, &limits).is_err());
+    assert!(parse_shelx("").unwrap().lines.is_empty());
+}

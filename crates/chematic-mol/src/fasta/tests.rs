@@ -292,3 +292,45 @@ fn unknown_residue_names_become_x() {
     }
     assert_eq!(molecule_to_sequence(&doc), "AXD");
 }
+
+#[test]
+fn errors_display_and_more_omissions() {
+    let messages = [
+        FastaError::EmptySequence { record: 0 }.to_string(),
+        FastaError::UnknownResidue {
+            record: 1,
+            line: 2,
+            column: 3,
+            letter: 'X',
+        }
+        .to_string(),
+        FastaError::TextAfterStop { record: 0, line: 4 }.to_string(),
+        FastaError::SequenceBeforeHeader { line: 1 }.to_string(),
+        FastaError::TooManyResidues {
+            record: 0,
+            limit: 5,
+        }
+        .to_string(),
+        FastaError::TooManyRecords { limit: 2 }.to_string(),
+        FastaError::NoResidues { molecule: 3 }.to_string(),
+    ];
+    assert!(messages[1].contains("'X'") && messages[1].contains("column 3"));
+    assert!(messages.iter().all(|m| !m.is_empty()));
+
+    let mut doc = sequence_to_molecule("G", SequenceFlavor::Protein).unwrap();
+    let n = doc.molecule().atom_count();
+    doc.add_conformer(chematic_core::annotated::Conformer {
+        is_3d: true,
+        points: vec![[0.0; 3]; n],
+    })
+    .unwrap();
+    doc.set_bond_property(chematic_core::BondIdx(0), "order_note", "x");
+    let written = write_annotated_fasta(&[doc]).unwrap();
+    assert_eq!(
+        written.omitted,
+        [
+            Omission::Conformer(0),
+            Omission::BondProperty("order_note".into())
+        ]
+    );
+}

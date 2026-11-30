@@ -172,3 +172,106 @@ fn geometry_refuses_mismatches_and_dummy_atoms() {
     assert!(record.geometry().is_err());
     assert_eq!(record.atomic_numbers().unwrap(), None);
 }
+
+#[test]
+fn accessors_refuse_the_wrong_section_type() {
+    let mut record = parse_fchk(WATER).unwrap();
+    assert!(record.sections.iter().any(|s| s.value.is_array()));
+    assert!(!FchkValue::Integer(1).is_array());
+    for section in &mut record.sections {
+        section.value = match section.name.as_str() {
+            "Charge" | "Total Energy" | "Atomic numbers" | "Current cartesian coordinates" => {
+                FchkValue::Logical(true)
+            }
+            _ => continue,
+        };
+    }
+    assert!(record.charge().is_err());
+    assert!(record.total_energy().is_err());
+    assert!(record.atomic_numbers().is_err());
+    let err = record.coordinates_bohr().unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "fchk: section 'Current cartesian coordinates' is not a real array"
+    );
+    let mut record = parse_fchk(WATER).unwrap();
+    for section in &mut record.sections {
+        if section.name == "Current cartesian coordinates" {
+            section.value = FchkValue::RealArray(vec!["1.0".into(), "2.0".into()]);
+        }
+    }
+    assert!(record.coordinates_bohr().is_err());
+    assert!(record.geometry().is_err());
+    record.sections.clear();
+    assert_eq!(record.charge().unwrap(), None);
+    assert_eq!(record.total_energy().unwrap(), None);
+    assert_eq!(record.coordinates_bohr().unwrap(), None);
+    assert!(record.geometry().is_err());
+}
+
+#[test]
+fn header_and_value_errors() {
+    let err = parse_fchk(&WATER.replace(
+        "Is linear                                  L                F",
+        "Is linear                                  L                Q",
+    ))
+    .unwrap_err();
+    assert_eq!(err.to_string(), "fchk line 20: invalid logical 'Q'");
+    let bad_code = WATER.replace(
+        "Multiplicity                               I",
+        "Multiplicity                               X",
+    );
+    assert!(parse_fchk(&bad_code).is_err());
+    let no_gap = WATER.replace(
+        "Multiplicity                               I",
+        "Multiplicity                            ABCI",
+    );
+    assert!(parse_fchk(&no_gap).is_err());
+    let underflow = WATER.replace("-7.500228212778517E+01", "1.0E-999");
+    assert!(parse_fchk(&underflow).is_err());
+    let short_logicals = WATER.replace(
+        "Flags                                      L   N=           3\nTFT\n",
+        "Flags                                      L   N=           3\nTF\n",
+    );
+    assert!(parse_fchk(&short_logicals).is_err());
+    let wide_chars = WATER.replace(
+        "Atom Types                                 C   N=           3",
+        "Atom Types                                 C   N=           1",
+    );
+    assert!(parse_fchk(&wide_chars).is_err());
+    let truncated = WATER.replace(
+        " -9.00714333E-01 -1.82975747E-16 -1.49411036E+00 -9.00714333E-01\n",
+        "",
+    );
+    assert!(parse_fchk(&truncated).is_err());
+    let blank = WATER.replace("Charge  ", "\nCharge  ");
+    assert_eq!(parse_fchk(&blank).unwrap().charge().unwrap(), Some(0));
+    let limits = FchkLimits {
+        max_input_bytes: 10,
+        ..FchkLimits::default()
+    };
+    assert!(parse_fchk_with_limits(WATER, &limits).is_err());
+    assert!(parse_fchk_json(&"x".repeat(20), &limits).is_err());
+}
+
+#[test]
+fn writer_refuses_values_that_do_not_fit() {
+    let record = parse_fchk(WATER).unwrap();
+    let mut bad = record.clone();
+    bad.title = "two\nlines".into();
+    assert!(write_fchk(&bad).is_err());
+    let mut bad = record.clone();
+    bad.sections[0].value = FchkValue::Integer(1_234_567_890_123);
+    assert!(write_fchk(&bad).is_err());
+    let mut bad = record.clone();
+    bad.sections[0].value = FchkValue::Real("1.0 E+00".into());
+    assert!(write_fchk(&bad).is_err());
+    let mut bad = record.clone();
+    bad.sections[0].value = FchkValue::Character("x".repeat(100));
+    assert!(write_fchk(&bad).is_err());
+    let mut ok = record.clone();
+    ok.sections[0].value = FchkValue::Character("text".into());
+    ok.sections[1].value = FchkValue::Real("1.5E+00".into());
+    let text = write_fchk(&ok).unwrap();
+    assert_eq!(parse_fchk(&text).unwrap(), ok);
+}
