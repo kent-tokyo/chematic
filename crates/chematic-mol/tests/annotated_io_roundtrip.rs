@@ -467,3 +467,95 @@ fn malformed_sgroups_are_refused() {
     let bad_v3000 = V3000.replace("ATOMS=(2 20 30)", "ATOMS=(2 20 31)");
     assert!(read_annotated_mol(&bad_v3000, 0).is_err());
 }
+
+// Regressions found by scripts/validation/annotated_io_real_files.py on
+// third-party RDKit and Indigo test files.
+
+#[test]
+fn data_sgroup_without_atoms_survives_v3000_round_trip() {
+    // A DAT S-group attached to the whole molecule has no SAL line.
+    let text = "\n  test\n\n  2  1  0  0  0  0            999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.5000    0.0000    0.0000 O   0  0\n  1  2  1  0\nM  STY  1   1 DAT\nM  SDT   1 note\nM  SED   1 whole molecule\nM  END\n";
+    let doc = read_annotated_mol(text, 0).unwrap();
+    assert!(doc.sgroups()[0].atoms.is_empty());
+    let (back, omitted) = reread(&doc, MolFormat::V3000);
+    assert!(omitted.is_empty(), "{omitted:?}");
+    assert_eq!(back.sgroups().len(), 1);
+    assert!(back.sgroups()[0].atoms.is_empty());
+    // V3000 adds the external index; the other fields are unchanged.
+    let fields: Vec<_> = back.sgroups()[0]
+        .fields
+        .iter()
+        .filter(|(k, _)| k != "EXTINDEX")
+        .cloned()
+        .collect();
+    assert_eq!(fields, doc.sgroups()[0].fields);
+}
+
+#[test]
+fn removed_parent_atoms_are_reported() {
+    let doc = read_annotated_mol(V2000, 0).unwrap();
+    // The MUL S-group names atom 1 as its parent atom.
+    let (edited, _) = doc.remove_atoms(&[AtomIdx(0)]).unwrap();
+    for format in [MolFormat::V2000, MolFormat::V3000] {
+        let written = write_annotated_mol(&edited, format).unwrap();
+        assert!(
+            written.omitted.iter().any(|o| matches!(
+                o,
+                Omission::RemovedReference { key, .. } if key == "PATOMS"
+            )),
+            "{format:?}: {:?}",
+            written.omitted
+        );
+        read_annotated_mol(&written.text, 0).unwrap();
+    }
+}
+
+#[test]
+fn bracket_coordinates_wider_than_v2000_columns_are_reported() {
+    let text = "\n  test\n\n  0  0  0     0  0            999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 2 1 1 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0 0 0 0\nM  V30 2 C 1.5 0 0 0\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\nM  V30 END BOND\nM  V30 BEGIN SGROUP\nM  V30 1 GEN 1 ATOMS=(1 1) BRKXYZ=(9 99999.99 -9999.99 0 99999.99 0 0 0 0 0) -\nM  V30 BRKXYZ=(9 0.5 -0.5 0 0.5 0.5 0 0 0 0)\nM  V30 END SGROUP\nM  V30 END CTAB\nM  END\n";
+    let doc = read_annotated_mol(text, 0).unwrap();
+    let written = write_annotated_mol(&doc, MolFormat::V2000).unwrap();
+    // "-9999.9900" fills all ten columns and would glue onto its neighbour.
+    assert!(!written.text.contains("9999.99"), "{}", written.text);
+    assert!(
+        written.text.contains("M  SDI   1  4    0.5000"),
+        "{}",
+        written.text
+    );
+    assert!(written.omitted.contains(&Omission::SGroupField {
+        sgroup: 0,
+        key: "BRKXYZ".into()
+    }));
+    read_annotated_mol(&written.text, 0).unwrap();
+}
+
+#[test]
+fn molecules_over_999_atoms_are_written_as_v3000() {
+    let smiles = "C".repeat(1000);
+    let mol = chematic_smiles::parse(&smiles).unwrap();
+    let doc = AnnotatedMolecule::new(mol, 0);
+    let written = write_annotated_mol(&doc, MolFormat::V2000).unwrap();
+    assert!(written.text.contains("V3000"));
+    let back = read_annotated_mol(&written.text, 0).unwrap();
+    assert_eq!(back.molecule().atom_count(), 1000);
+}
+
+#[test]
+fn either_double_bonds_stay_either_after_a_round_trip() {
+    // RDKit test_data/simple_either.mol: a crossed (stereo 3) double bond
+    // drawn trans. Writing the drawn coordinates without the marker would
+    // let a reader assign E.
+    let text = "\n  Mrv0541 \n\n  4  3  0  0  0  0            999 V2000\n   -1.4143    0.6250    0.0000 C   0  0\n   -0.7000    0.2125    0.0000 C   0  0\n    0.0145    0.6250    0.0000 C   0  0\n   -2.1288    0.2125    0.0000 C   0  0\n  1  2  2  3  0  0  0\n  2  3  1  0  0  0  0\n  1  4  1  0  0  0  0\nM  END\n";
+    let doc = read_annotated_mol(text, 0).unwrap();
+    let smiles = chematic_smiles::canonical_smiles(doc.molecule());
+    assert!(!smiles.contains('/') && !smiles.contains('\\'), "{smiles}");
+    let (moved, _) = doc.renumber_atoms(&reversed(4)).unwrap();
+    for format in [MolFormat::V2000, MolFormat::V3000] {
+        let (back, _) = reread(&moved, format);
+        assert_eq!(
+            chematic_smiles::canonical_smiles(back.molecule()),
+            smiles,
+            "{format:?}"
+        );
+    }
+}

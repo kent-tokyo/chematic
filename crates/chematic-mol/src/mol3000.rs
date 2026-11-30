@@ -990,27 +990,33 @@ fn apply_v3000_radical_hydrogens(mol: &mut Molecule, properties: &[(u32, String)
         if parse_kv(&tokens, "VAL").is_some() {
             continue;
         }
-        let atom = AtomIdx(atom_id - 1);
-        let identity = mol.atom(atom);
-        if identity.charge != 0
-            || identity.hydrogen_count.is_some()
-            || !matches!(identity.element, Element::C | Element::N | Element::O)
-        {
-            continue;
-        }
-        let Some(&normal_valence) = identity.element.normal_valences().first() else {
-            continue;
-        };
-        let aromatic_bonds = mol
-            .neighbors(atom)
-            .filter(|&(_, bond)| mol.bond(bond).order == BondOrder::Aromatic)
-            .count() as u8;
-        let drawn = v3000_valence_bond_order_sum(mol, atom).saturating_add(aromatic_bonds / 2);
-        mol.set_hydrogen_count(
-            atom,
-            Some(normal_valence.saturating_sub(drawn.saturating_add(radical_deficit))),
-        );
+        apply_radical_hydrogens(mol, AtomIdx(atom_id - 1), radical_deficit);
     }
+}
+
+/// Fix the hydrogens of a neutral C, N or O atom that carries
+/// `radical_deficit` unpaired electrons (CTfile RAD 2 = 1, RAD 3 = 2), unless
+/// its hydrogen count is already fixed. Shared by the V2000 `M  RAD` reader.
+pub(crate) fn apply_radical_hydrogens(mol: &mut Molecule, atom: AtomIdx, radical_deficit: u8) {
+    let identity = mol.atom(atom);
+    if identity.charge != 0
+        || identity.hydrogen_count.is_some()
+        || !matches!(identity.element, Element::C | Element::N | Element::O)
+    {
+        return;
+    }
+    let Some(&normal_valence) = identity.element.normal_valences().first() else {
+        return;
+    };
+    let aromatic_bonds = mol
+        .neighbors(atom)
+        .filter(|&(_, bond)| mol.bond(bond).order == BondOrder::Aromatic)
+        .count() as u8;
+    let drawn = v3000_valence_bond_order_sum(mol, atom).saturating_add(aromatic_bonds / 2);
+    mol.set_hydrogen_count(
+        atom,
+        Some(normal_valence.saturating_sub(drawn.saturating_add(radical_deficit))),
+    );
 }
 
 fn finish_v3000_report(

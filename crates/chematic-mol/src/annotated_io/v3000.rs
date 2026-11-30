@@ -479,10 +479,10 @@ fn sgroup_line(
         .find(|(k, _)| k == "EXTINDEX")
         .map_or_else(|| id.to_string(), |(_, v)| v.clone());
     let mut line = format!("{id} {} {ext}", g.kind);
-    if !g.atoms.is_empty() {
-        let atoms: Vec<u32> = g.atoms.iter().map(|a| a.0 + 1).collect();
-        let _ = write!(line, " ATOMS={}", count_list(&atoms));
-    }
+    // Always write ATOMS, as `(0)` for an S-group without atoms (a DAT
+    // group on the whole molecule): the V3000 reader requires the keyword.
+    let atoms: Vec<u32> = g.atoms.iter().map(|a| a.0 + 1).collect();
+    let _ = write!(line, " ATOMS={}", count_list(&atoms));
     if !g.bonds.is_empty() {
         let bonds: Vec<u32> = g.bonds.iter().map(|b| b.0 + 1).collect();
         let _ = write!(line, " XBONDS={}", count_list(&bonds));
@@ -512,12 +512,14 @@ fn index_fields(line: &mut String, doc: &AnnotatedMolecule, i: usize, omitted: &
     for f in doc.sgroup_index_fields(i) {
         match f.key.as_str() {
             "PATOMS" => {
+                super::note_removed_entries(omitted, i, &f.key, &f.atoms);
                 let atoms: Vec<u32> = f.atoms.iter().flatten().map(|a| a.0 + 1).collect();
                 if !atoms.is_empty() {
                     let _ = write!(line, " PATOMS={}", count_list(&atoms));
                 }
             }
             "CBONDS" | "XBHEAD" => {
+                super::note_removed_entries(omitted, i, &f.key, &f.bonds);
                 let bonds: Vec<u32> = f.bonds.iter().flatten().map(|b| b.0 + 1).collect();
                 if !bonds.is_empty() {
                     let _ = write!(line, " {}={}", f.key, count_list(&bonds));

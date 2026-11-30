@@ -428,6 +428,7 @@ fn append_bonds_2d(
     mol: &Molecule,
     metadata: &MolMetadata,
     depiction: Option<&crate::stereo_depiction::StereoDepiction>,
+    either: &[BondIdx],
 ) {
     out.push_str("M  V30 BEGIN BOND\n");
     let kekule = crate::mol2000::kekule_orders_for_writing(mol);
@@ -462,7 +463,8 @@ fn append_bonds_2d(
                 None => (atom1, atom2, ""),
             },
             None => {
-                let cfg = if mol.bond_stereo_is_unspecified(bond_idx) {
+                let cfg = if mol.bond_stereo_is_unspecified(bond_idx) || either.contains(&bond_idx)
+                {
                     " CFG=2"
                 } else {
                     match bond.order {
@@ -614,6 +616,30 @@ pub fn write_mol_v3000(mol: &Molecule, metadata: &MolMetadata, coords: &[(f64, f
     write_v3000_reporting(mol, metadata, coords, false).0
 }
 
+/// [`write_mol_v3000`] for coordinates read from a file: double bonds without
+/// declared stereo are written `CFG=2` ("either"), as
+/// [`crate::mol2000::write_mol_with_file_coords`] does for V2000.
+pub(crate) fn write_mol_v3000_with_file_coords(
+    mol: &Molecule,
+    metadata: &MolMetadata,
+    coords: &[(f64, f64)],
+) -> String {
+    let mut out = writer_buffer(mol, metadata);
+    append_header(&mut out, mol, metadata, "  chematic\n");
+    let depiction = crate::stereo_depiction::needs_stereo_depiction(mol)
+        .then(|| crate::stereo_depiction::stereo_depiction(mol, coords));
+    let either = if depiction.is_none() {
+        crate::stereo_depiction::undeclared_stereo_double_bonds(mol)
+    } else {
+        Vec::new()
+    };
+    let coords = depiction.as_ref().map_or(coords, |value| &value.coords);
+    append_atoms_2d(&mut out, mol, metadata, coords);
+    append_bonds_2d(&mut out, mol, metadata, depiction.as_ref(), &either);
+    finish_ctab(&mut out, mol, metadata);
+    out
+}
+
 /// [`write_mol_v3000`] that also reports the stereo the block does not carry
 /// (see [`crate::MolStereoLoss`]). An empty `coords` lays the molecule out.
 pub fn write_mol_v3000_with_stereo_report(
@@ -638,7 +664,7 @@ fn write_v3000_reporting(
     let coords = depiction.as_ref().map_or(coords, |value| &value.coords);
 
     append_atoms_2d(&mut out, mol, metadata, coords);
-    append_bonds_2d(&mut out, mol, metadata, depiction.as_ref());
+    append_bonds_2d(&mut out, mol, metadata, depiction.as_ref(), &[]);
     finish_ctab(&mut out, mol, metadata);
 
     // Plain output discards this report. Keep depiction and serialization

@@ -15,7 +15,7 @@ fn frozen_reporting(
     let coords = depiction.as_ref().map_or(coords, |value| &value.coords);
 
     append_atoms_2d(&mut out, mol, metadata, coords);
-    append_bonds_2d(&mut out, mol, metadata, depiction.as_ref());
+    append_bonds_2d(&mut out, mol, metadata, depiction.as_ref(), &[]);
     finish_ctab(&mut out, mol, metadata);
 
     let loss = crate::MolStereoLoss::from_depiction(
