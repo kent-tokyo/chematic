@@ -10,6 +10,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic_perception::relevant_cycle_count` counts relevant cycles
+  without listing them, in polynomial time and memory. `Mol.num_rings`
+  (RDKit `CalcNumRings`) now uses it. Before, a molecule with more than
+  10^6 relevant cycles silently fell back to the legacy symmetrized SSSR
+  (80 instead of 1,048,596 for 20 fused bicyclo[2.2.2]octane units, after
+  9 s). Now it returns RDKit 2026.09's count in milliseconds; listing the
+  same cycles takes RDKit GiBs of memory (rdkit/rdkit#9756).
+  `num_rings` agrees with RDKit 2026.09.2 on all 41,041 molecules of the
+  rdkit-js 10k, candidates, ChEMBL, NCI, census and stress corpora.
+- `Mol.bottcher_complexity` and `Mol.bottcher_complexity_terms()` (Rust
+  `chematic_chem::bottcher`): Böttcher molecular complexity (J. Chem. Inf.
+  Model. 2016, 56, 462), which RDKit does not provide (rdkit/rdkit#5678).
+  It matches the eight reference scores from the `bottchscore`
+  documentation, including the paper's Fig. S6 value. Kekulé and aromatic
+  spellings, and atom order, do not change the score. See
+  [Böttcher complexity](docs/reference/bottcher-complexity.md).
+- `SaltRemover` (Python `chematic.SaltRemover`, Rust
+  `chematic_chem::salt_remover`): RDKit's `SaltRemover` with its default
+  `Salts.txt` list, `dontRemoveEverything` and `useChirality`.
+  `strip_mol_with_deleted` also reports how many fragments each salt
+  pattern removed and which ones (canonical SMILES with counts), which
+  RDKit's `StripMolWithDeleted` does not. On 6,672 comparisons
+  (`scripts/validation/rdkit_salt_remover_differential.py`, rdkit-js 10k
+  rows with added counterions), the stripped molecule, deleted patterns
+  and counts match RDKit 2026.09.2. The 2 that differ come from RDKit
+  rewriting perchlorate as charge-separated when it parses the input. See
+  [salt remover](docs/reference/salt-remover.md).
 - Core-constrained embedding, as RDKit's `coordMap` and
   `AllChem.ConstrainedEmbed`: `Mol.rdkit_embed_with_coord_map`,
   `Mol.rdkit_embed_multiple_confs_with_coord_map` and
