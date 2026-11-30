@@ -541,3 +541,77 @@ fn bridged_and_crowded_layouts_have_no_clash_or_crossing() {
         );
     }
 }
+
+/// Adamantane and methenamine are drawn from the adamantane template: every
+/// bond within 10 % of the bond length, and no two non-bonded atoms closer
+/// than half a bond.
+#[test]
+fn adamantane_template_keeps_bonds_even() {
+    use chematic_smiles::parse;
+    for (name, smiles) in [
+        ("adamantane", "C1C2CC3CC1CC(C2)C3"),
+        ("methenamine", "C1N2CN3CN1CN(C2)C3"),
+    ] {
+        let mol = parse(smiles).unwrap();
+        let layout = compute_layout(&mol);
+        let mut bonded = std::collections::HashSet::new();
+        for (_, bond) in mol.bonds() {
+            let length = layout.get(bond.atom1).dist(&layout.get(bond.atom2)) / BOND_LEN;
+            assert!(
+                (length - 1.0).abs() <= 0.10,
+                "{name}: bond {}-{} is {length:.3} bond lengths",
+                bond.atom1.0,
+                bond.atom2.0
+            );
+            bonded.insert((
+                bond.atom1.0.min(bond.atom2.0),
+                bond.atom1.0.max(bond.atom2.0),
+            ));
+        }
+        let n = layout.coords.len();
+        for i in 0..n {
+            for j in i + 1..n {
+                if bonded.contains(&(i as u32, j as u32)) {
+                    continue;
+                }
+                let d = layout.coords[i].dist(&layout.coords[j]) / BOND_LEN;
+                assert!(
+                    d >= 0.5,
+                    "{name}: atoms {i} and {j} are {d:.3} bond lengths apart"
+                );
+            }
+        }
+    }
+}
+
+/// Peri-fused systems close on rings that already have four or more placed
+/// atoms. Pyrene's and coronene's last hexagon has its two free atoms between
+/// path ends a diameter apart, and kekulene's inner 18-membered ring is drawn
+/// by its twelve hexagons. Every bond stays within 5 % of the bond length.
+#[test]
+fn peri_fused_systems_keep_regular_hexagons() {
+    use chematic_smiles::parse;
+    for (name, smiles) in [
+        ("pyrene", "C1=CC2=C3C(=C1)C=CC4=CC=CC(=C43)C=C2"),
+        (
+            "coronene",
+            "C1=CC2=C3C4=C1C=CC5=C4C6=C(C=C5)C=CC7=C6C3=C(C=C2)C=C7",
+        ),
+        (
+            "kekulene",
+            "C1=CC2=CC3=C4C=C2C5=CC6=C(C=CC7=CC8=C(C=C76)C9=CC2=C(C=CC6=C2C=C2C(=C6)C=CC6=C2C=C4C(=C6)C=C3)C=C9C=C8)C=C51",
+        ),
+    ] {
+        let mol = parse(smiles).unwrap();
+        let layout = compute_layout(&mol);
+        for (_, bond) in mol.bonds() {
+            let length = layout.get(bond.atom1).dist(&layout.get(bond.atom2)) / BOND_LEN;
+            assert!(
+                (length - 1.0).abs() <= 0.05,
+                "{name}: bond {}-{} is {length:.3} bond lengths",
+                bond.atom1.0,
+                bond.atom2.0
+            );
+        }
+    }
+}

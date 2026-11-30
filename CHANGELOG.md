@@ -41,6 +41,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
   only relabels equivalent atoms no longer duplicates matches.
+- 2D layout of cages and bridged ring systems (#1393): polyhedral cages
+  (cubane, prismane, dodecahedrane, C60) and bridged systems that stress
+  majorization cannot untangle (twistane, diamantane, basketane) get a
+  Schlegel drawing (one face outside, the rest by a weighted Tutte
+  embedding), with no crossing bonds, no atom on a bond and no atoms closer
+  than half a bond; a substituted face is preferred as the outer one. The
+  redraw of bridged systems now also counts atoms on bonds and crossings,
+  not only close pairs (morphine, artemisinin). Bonds of a Schlegel drawing
+  are uneven by design (C60 up to about 5.7 bond lengths).
+- Peri-fused systems (pyrene, coronene, kekulene) close with regular
+  hexagons (#1387, #1388), and adamantane-type cages use CoordGen's template
+  with every bond within 10 % of the bond length (#1392). Contributed by
+  @BridgEnzo.
 
 ## [1.2.9] - 2026-11-29
 
