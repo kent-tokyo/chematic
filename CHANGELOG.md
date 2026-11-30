@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `Mol.bottcher_complexity` and `Mol.bottcher_complexity_terms()` (Rust
+  `chematic_chem::bottcher`): Böttcher molecular complexity (J. Chem. Inf.
+  Model. 2016, 56, 462), which RDKit does not provide (rdkit/rdkit#5678).
+  It matches the eight reference scores from the `bottchscore`
+  documentation, including the paper's Fig. S6 value. Kekulé and aromatic
+  spellings, and atom order, do not change the score. See
+  [Böttcher complexity](docs/reference/bottcher-complexity.md).
 - `SaltRemover` (Python `chematic.SaltRemover`, Rust
   `chematic_chem::salt_remover`): RDKit's `SaltRemover` with its default
   `Salts.txt` list, `dontRemoveEverything` and `useChirality`.

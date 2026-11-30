@@ -3195,6 +3195,13 @@ class Mol:
         ...
 
     @property
+    def bottcher_complexity(self) -> float:
+        """Böttcher molecular complexity C_m (J. Chem. Inf. Model. 2016, 56, 462)."""
+        ...
+    def bottcher_complexity_terms(self) -> list[dict[str, Any]]:
+        """Per-heavy-atom Böttcher terms (atom, d, e, s, v, b, complexity, symmetric)."""
+        ...
+    @property
     def bertz_ct(self) -> float:
         """Bertz complexity index — information-theoretic graph complexity."""
         ...

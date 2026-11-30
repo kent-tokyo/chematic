@@ -133,3 +133,14 @@ pub fn ez_completeness(mol: &Molecule) -> EzCompleteness {
         total: specified + unspecified,
     }
 }
+
+/// Whether double bond `bidx` can carry E/Z stereo: a non-aromatic double
+/// bond outside rings smaller than 8 whose two ends each have
+/// distinguishable substituents (the test [`ez_completeness`] counts).
+pub(crate) fn is_potential_ez_bond(mol: &Molecule, bidx: BondIdx) -> bool {
+    let bond = mol.bond(bidx);
+    bond.order == BondOrder::Double
+        && !bond_min_ring_size(mol, bidx).is_some_and(|size| size < MIN_STEREOGENIC_RING_SIZE)
+        && stereogenic_end(mol, bond.atom2, bond.atom1)
+        && stereogenic_end(mol, bond.atom1, bond.atom2)
+}
