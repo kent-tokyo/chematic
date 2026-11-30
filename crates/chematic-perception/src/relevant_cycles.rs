@@ -483,6 +483,140 @@ fn relevant_cycle_indices(
     })
 }
 
+/// The number of relevant cycles of `mol`, the count [`relevant_cycles`]
+/// returns, computed without listing them.
+///
+/// A family's cycles are the ordered pairs of shortest paths from its root
+/// to its two closing vertices that meet only at the root. They are counted
+/// by inclusion-exclusion over the first vertex the two paths share, so time
+/// and memory are polynomial even where the cycles themselves are
+/// exponentially many (rdkit/rdkit#9756: RDKit 2026.09 needs about 40 GiB to
+/// list the 16.8 million (2^24 + 24) relevant cycles of a 24-unit bicyclo[2.2.2] chain).
+/// `None` only when the count does not fit in a `u128`.
+pub fn relevant_cycle_count(mol: &Molecule) -> Option<u128> {
+    let graph = CycleGraph::from_molecule(mol);
+    relevant_cycle_count_in(&graph)
+}
+
+/// [`relevant_cycle_count`] for a graph in atom and bond-index order (see
+/// [`relevant_cycles_from_graph`]).
+pub fn relevant_cycle_count_from_graph(
+    n_atoms: usize,
+    bonds: &[(usize, usize, bool)],
+) -> Option<u128> {
+    relevant_cycle_count_in(&CycleGraph::from_bonds(n_atoms, bonds))
+}
+
+fn relevant_cycle_count_in(graph: &CycleGraph) -> Option<u128> {
+    if !graph.has_cycles() {
+        return Some(0);
+    }
+    let (candidates, searches) = graph.collect_candidates();
+    let relevant = relevant_candidate_indices(&candidates);
+    let mut by_root: std::collections::BTreeMap<usize, Vec<(usize, usize)>> = Default::default();
+    for &index in &relevant {
+        let candidate = &candidates[index];
+        let pair = match candidate.closure {
+            Closure::Odd { y, z } => (y, z),
+            Closure::Even { p, q, .. } => (p, q),
+        };
+        by_root.entry(candidate.r).or_default().push(pair);
+    }
+    let mut total: u128 = 0;
+    for (root, pairs) in by_root {
+        let search = searches[root].as_ref().expect("searched");
+        let counter = DisjointPathPairs::new(search, root)?;
+        for (a, b) in pairs {
+            total = total.checked_add(counter.count(a, b)?)?;
+        }
+    }
+    Some(total)
+}
+
+/// Counts of shortest paths in one root's search DAG.
+struct DisjointPathPairs {
+    /// Reached vertices in BFS-depth order (root first).
+    order: Vec<usize>,
+    /// `paths[u][v]`: shortest paths from `u` down to `v` (`u` at depth >= 1).
+    paths: std::collections::HashMap<usize, Vec<u128>>,
+    /// Shortest paths from the root.
+    from_root: Vec<u128>,
+    /// `meet[w]`: ordered pairs of root-to-`w` paths sharing only the root and `w`.
+    meet: Vec<u128>,
+}
+
+impl DisjointPathPairs {
+    fn new(search: &RootSearch, root: usize) -> Option<Self> {
+        let n = search.dist.len();
+        let mut order: Vec<usize> = (0..n).filter(|&v| search.dist[v] != UNREACHED).collect();
+        order.sort_by_key(|&v| search.dist[v]);
+        let count_from = |source: usize| -> Option<Vec<u128>> {
+            let mut c = vec![0u128; n];
+            c[source] = 1;
+            for &v in &order {
+                if search.dist[v] <= search.dist[source] {
+                    continue;
+                }
+                let mut sum: u128 = 0;
+                for &p in &search.preds[v] {
+                    sum = sum.checked_add(c[p])?;
+                }
+                c[v] = sum;
+            }
+            Some(c)
+        };
+        let from_root = count_from(root)?;
+        let mut paths = std::collections::HashMap::new();
+        for &u in &order {
+            if u != root {
+                paths.insert(u, count_from(u)?);
+            }
+        }
+        let mut meet = vec![0u128; n];
+        for &w in &order {
+            if w == root {
+                continue;
+            }
+            let mut shared: u128 = 0;
+            for &u in &order {
+                if u == root || search.dist[u] >= search.dist[w] {
+                    continue;
+                }
+                let k = paths[&u][w];
+                if k != 0 {
+                    shared = shared.checked_add(meet[u].checked_mul(k.checked_mul(k)?)?)?;
+                }
+            }
+            meet[w] = from_root[w]
+                .checked_mul(from_root[w])?
+                .checked_sub(shared)?;
+        }
+        Some(Self {
+            order,
+            paths,
+            from_root,
+            meet,
+        })
+    }
+
+    /// Ordered pairs of root-to-`a` and root-to-`b` paths that meet only at the root.
+    fn count(&self, a: usize, b: usize) -> Option<u128> {
+        let mut shared: u128 = 0;
+        for &u in &self.order {
+            let Some(row) = self.paths.get(&u) else {
+                continue;
+            };
+            let (ka, kb) = (row[a], row[b]);
+            if ka != 0 && kb != 0 {
+                shared = shared.checked_add(self.meet[u].checked_mul(ka.checked_mul(kb)?)?)?;
+            }
+        }
+        self.from_root[a]
+            .checked_mul(self.from_root[b])?
+            .checked_sub(shared)
+    }
+}
+
 /// Every shortest path from `v` back to the search root (root last), or
 /// `None` past `cap` paths.
 fn all_shortest_paths(s: &RootSearch, v: usize, cap: usize) -> Option<Vec<Vec<usize>>> {
@@ -585,6 +719,37 @@ mod tests {
         // K4 relabelled: every triangle is relevant (4), each atom in 3.
         assert_eq!(counts("4;0-1,0-2,0-3,1-2,1-3,2-3"), vec![3; 4]);
         assert_eq!(counts("4;3-2,3-1,3-0,2-1,2-0,1-0"), vec![3; 4]);
+    }
+
+    #[test]
+    fn count_matches_enumeration() {
+        for spec in [
+            "C1CCCCC1",
+            "c1ccc2ccccc2c1",
+            "C12C3C4C1C5C2C3C45",
+            "C1CC2CCC1CC2",
+            "C1CC2CC1C1CCC2C1",
+            "C1CCC2(CC1)CCCC2",
+            "C1CCCCCCCCCCC1",
+            "C1(CC2)CCC2C(CC2)CCC2C(CC2)CCC21",
+        ] {
+            let mol = chematic_smiles::parse(spec).unwrap();
+            let listed = relevant_cycles(&mol, 1_000_000).unwrap().len() as u128;
+            assert_eq!(relevant_cycle_count(&mol), Some(listed), "{spec}");
+        }
+    }
+
+    #[test]
+    fn count_grows_without_listing() {
+        // rdkit/rdkit#9756: 2^n + n relevant cycles for n bicyclo[2.2.2] units
+        // (RDKit 2026.09.2 lists 65,552 at n = 16 and 1,048,596 at n = 20).
+        let mut spec = String::from("C1(CC2)CCC2");
+        for _ in 1..24 {
+            spec.push_str("C(CC2)CCC2");
+        }
+        spec.push('1');
+        let mol = chematic_smiles::parse(&spec).unwrap();
+        assert_eq!(relevant_cycle_count(&mol), Some((1u128 << 24) + 24));
     }
 
     #[test]

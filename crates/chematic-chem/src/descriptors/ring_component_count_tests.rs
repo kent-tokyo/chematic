@@ -415,3 +415,19 @@ fn single_closure_inline_scratch_matches_reference_at_spill_boundaries() {
         }
     }
 }
+
+#[test]
+fn exponential_relevant_ring_families_are_counted_not_listed() {
+    // rdkit/rdkit#9756: n fused bicyclo[2.2.2]octane units have 2^n + n
+    // relevant cycles. RDKit 2026.09.2 reports 65,552 at n = 16 and
+    // 1,048,596 at n = 20 (using GiBs); the count needs no listing.
+    for n in [16usize, 20, 32] {
+        let mut smiles = String::from("C1(CC2)CCC2");
+        for _ in 1..n {
+            smiles.push_str("C(CC2)CCC2");
+        }
+        smiles.push('1');
+        let mol = chematic_smiles::parse(&smiles).unwrap();
+        assert_eq!(rdkit_num_rings(&mol), (1usize << n) + n, "n = {n}");
+    }
+}

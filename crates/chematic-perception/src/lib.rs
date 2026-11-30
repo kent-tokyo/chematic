@@ -55,7 +55,8 @@ pub use rdkit_sssr_order::{
     rdkit_sssr_ring_order, rdkit_symmetrized_sssr,
 };
 pub use relevant_cycles::{
-    RelevantCyclesTooMany, relevant_cycle_counts, relevant_cycles, relevant_cycles_from_graph,
+    RelevantCyclesTooMany, relevant_cycle_count, relevant_cycle_count_from_graph,
+    relevant_cycle_counts, relevant_cycles, relevant_cycles_from_graph,
 };
 pub use ring_family::{RingFamily, RingSystemKind, find_ring_families, find_ring_families_over};
 

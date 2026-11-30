@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic_perception::relevant_cycle_count` counts relevant cycles
+  without listing them, in polynomial time and memory. `Mol.num_rings`
+  (RDKit `CalcNumRings`) now uses it. Before, a molecule with more than
+  10^6 relevant cycles silently fell back to the legacy symmetrized SSSR
+  (80 instead of 1,048,596 for 20 fused bicyclo[2.2.2]octane units, after
+  9 s). Now it returns RDKit 2026.09's count in milliseconds; listing the
+  same cycles takes RDKit GiBs of memory (rdkit/rdkit#9756).
+  `num_rings` agrees with RDKit 2026.09.2 on all 41,041 molecules of the
+  rdkit-js 10k, candidates, ChEMBL, NCI, census and stress corpora.
 - `Mol.bottcher_complexity` and `Mol.bottcher_complexity_terms()` (Rust
   `chematic_chem::bottcher`): Böttcher molecular complexity (J. Chem. Inf.
   Model. 2016, 56, 462), which RDKit does not provide (rdkit/rdkit#5678).
