@@ -180,6 +180,13 @@ pub fn write_annotated_mol(
 ) -> Result<AnnotatedWrite, AnnotatedIoError> {
     let mut omitted = Vec::new();
     let metadata = header_metadata(doc);
+    // A V2000 counts line has three-digit atom and bond counts. Like RDKit's
+    // `MolToMolBlock`, write a V3000 block when the molecule does not fit.
+    let format = if format == MolFormat::V2000 && !fits_v2000(doc.molecule()) {
+        MolFormat::V3000
+    } else {
+        format
+    };
     let mut text = match format {
         MolFormat::V2000 => {
             let body = write_ctab(doc, &metadata, MolFormat::V2000);
@@ -202,6 +209,11 @@ pub fn write_annotated_mol(
 }
 
 // ---- shared helpers -------------------------------------------------------
+
+/// Whether the atom and bond counts fit the three-digit V2000 counts line.
+fn fits_v2000(mol: &chematic_core::Molecule) -> bool {
+    mol.atom_count() <= 999 && mol.bond_count() <= 999
+}
 
 /// A document under construction plus the V3000 metadata it came from.
 struct ReadDoc {
@@ -282,8 +294,14 @@ fn write_ctab(doc: &AnnotatedMolecule, metadata: &MolMetadata, format: MolFormat
                 MolFormat::V2000 if coords.is_empty() => {
                     crate::mol2000::write_laid_out_mol(mol, metadata).0
                 }
-                MolFormat::V2000 => crate::mol2000::write_mol_with_coords(mol, metadata, &coords),
-                MolFormat::V3000 => crate::mol3000::write_mol_v3000(mol, metadata, &coords),
+                // The coordinates come from the file, which drew undeclared
+                // double bonds "either"; keep them "either".
+                MolFormat::V2000 => {
+                    crate::mol2000::write_mol_with_file_coords(mol, metadata, &coords)
+                }
+                MolFormat::V3000 => {
+                    crate::mol3000::write_mol_v3000_with_file_coords(mol, metadata, &coords)
+                }
             }
         }
     }
@@ -340,6 +358,25 @@ fn source_atom_lookup(doc: &AnnotatedMolecule) -> std::collections::HashMap<Sour
 fn note(omitted: &mut Vec<Omission>, entry: Omission) {
     if !omitted.contains(&entry) {
         omitted.push(entry);
+    }
+}
+
+/// Report a list-valued index field (`PATOMS`, `CBONDS`, `XBHEAD`) that lost
+/// entries because an edit removed the atoms or bonds they named.
+fn note_removed_entries<T>(
+    omitted: &mut Vec<Omission>,
+    sgroup: usize,
+    key: &str,
+    entries: &[Option<T>],
+) {
+    if entries.iter().any(Option::is_none) {
+        note(
+            omitted,
+            Omission::RemovedReference {
+                sgroup,
+                key: key.to_owned(),
+            },
+        );
     }
 }
 

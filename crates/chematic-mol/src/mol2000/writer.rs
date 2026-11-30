@@ -229,6 +229,25 @@ pub fn write_mol_with_coords_into(
     write_v2000_reporting(out, mol, metadata, coords, &[], false);
 }
 
+/// [`write_mol_with_coords`] for coordinates read from a file: double bonds
+/// without declared stereo were drawn "either" there (a reader takes a drawn
+/// double bond with stereo 0 as E/Z), so they are written "either" again
+/// instead of letting the drawing assign a configuration.
+pub(crate) fn write_mol_with_file_coords(
+    mol: &Molecule,
+    metadata: &MolMetadata,
+    coords: &[(f64, f64)],
+) -> String {
+    let either = if crate::stereo_depiction::needs_stereo_depiction(mol) {
+        Vec::new()
+    } else {
+        crate::stereo_depiction::undeclared_stereo_double_bonds(mol)
+    };
+    let mut out = String::new();
+    write_v2000_reporting(&mut out, mol, metadata, coords, &either, false);
+    out
+}
+
 /// [`write_mol_with_coords`] that also reports the stereo the block does not
 /// carry. An empty `coords` lays the molecule out (as [`write_mol`] does).
 ///

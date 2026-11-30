@@ -19,6 +19,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (rdkit/rdkit#9764). RDKit reads chematic's V3000 RXN blocks back with
   the same stereo.
 
+### Fixed
+
+- Annotated MOL/SD writes found by a read, edit, write and re-read run over
+  the RDKit and Indigo test-data files
+  ([record](validation/annotated-io-real-files-2026-11-30.md)): deleting an
+  atom now reports dropped `PATOMS`, `CBONDS` and `XBHEAD` entries; a V3000
+  S-group left with no atoms is written with `ATOMS=(0)` instead of an
+  unreadable line; V2000 requests for molecules over 999 atoms or bonds are
+  written as V3000; `M  SDI` bracket coordinates that do not fit the F10.4
+  columns are reported instead of written; "either" double bonds stay
+  marked either. No write in that run was refused, and every output was
+  readable again with every loss named in `omitted`.
+- The V2000 reader now applies `M  RAD` radicals (doublet and triplet) to
+  hydrogen counts instead of ignoring them.
+
 ## [1.2.10] - 2026-11-30
 
 ### Added

@@ -209,6 +209,15 @@ no V3000 keyword), atom and bond properties other than the `ctfile:` keys, and
 in CDXML every S-group and property. An empty list means the file carries the
 whole document.
 
+Also reported: a V2000 `M  SDI` bracket whose coordinates do not fit the
+`F10.4` columns, and a `PATOMS`, `CBONDS` or `XBHEAD` list that lost entries
+to an edit. A molecule with more than 999 atoms or bonds is written as V3000
+even when V2000 is requested, as RDKit's `MolToMolBlock` does, because the
+V2000 counts line cannot hold it. An S-group without atoms (a DAT group on the
+whole molecule) is written with `ATOMS=(0)`. Double bonds without declared
+E/Z are written "either" (V2000 stereo 3, V3000 `CFG=2`): the coordinates come
+from the file, and a reader would otherwise take E/Z from the drawing.
+
 ### Independent check with RDKit
 
 `scripts/validation/annotated_ctfile_rdkit_check.py` reverses the atom order
@@ -221,6 +230,14 @@ match once atom indices are mapped through the permutation
 2026.09.2, 7 S-groups × 2 formats). RDKit's own writer leaves haptic
 `ENDPTS` atom ids unchanged when its reader renumbers non-contiguous atom
 ids; chematic rewrites them.
+
+### Third-party files
+
+`scripts/validation/annotated_io_real_files.py` runs the same read, edit,
+write and re-read cycle on every MOL, SD and CDXML file under the RDKit and
+Indigo test-data trees, and checks that everything that does not survive is
+named in `omitted`. Results and the issues it found are in
+[the 2026-11-30 record](https://github.com/kent-tokyo/chematic/blob/main/validation/annotated-io-real-files-2026-11-30.md).
 
 `crates/chematic-mol/tests/annotated_io_roundtrip.rs` checks V2000 and V3000
 self round trips, cross-format conversion, 200 seeded sequences of
