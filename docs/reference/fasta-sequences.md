@@ -66,7 +66,7 @@ ten flavors plus every single residue and compares chematic with RDKit's
 `MolFromSequence`: graph (RDKit canonical SMILES of chematic's output), the
 element, atom name, residue name and residue number of every atom in order,
 and `MolToSequence`. The record is
-[fasta-sequence-rdkit-2026-11-30](../../validation/fasta-sequence-rdkit-2026-11-30.md).
+[fasta-sequence-rdkit-2026-11-30](https://github.com/kent-tokyo/chematic/blob/main/validation/fasta-sequence-rdkit-2026-11-30.md).
 Residue templates in `crates/chematic-mol/src/fasta/templates.rs` are
 generated from RDKit by `scripts/generators/gen_fasta_templates.py`.
 
