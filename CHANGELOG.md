@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- FASTA files and one-letter sequences (Open Babel `fasta`, RDKit
+  `MolFromSequence`/`MolFromFASTA`/`MolToSequence`/`MolToFASTA`). Rust
+  `chematic_mol::fasta::{sequence_to_molecule, read_annotated_fasta,
+  molecule_to_sequence, write_annotated_fasta}`, Python
+  `AnnotatedMol.from_sequence/from_fasta/to_sequence/to_fasta`, WASM
+  `AnnotatedMolHandle.from_sequence/from_fasta/to_sequence/to_fasta_json`.
+  L/D peptides, RNA and DNA with RDKit's ten flavors build the same graph,
+  atom order and residue labels as RDKit 2026.09.2 on 20,160 random and
+  single-residue sequences. Every record of a multi-record file is read
+  (RDKit reads one and crashes on a second header); whitespace inside a
+  sequence line is ignored and unknown letters are refused with their
+  line and column.
 - MDL RXN V3000 read and write (Rust `chematic_mol::{parse_rxn_v3000,
   write_rxn_v3000}`, Python `chematic.to_rxn_file(..., v3000=True)`).
   `parse_rxn_file` and `chematic.from_rxn_file` now accept `$RXN V3000`.

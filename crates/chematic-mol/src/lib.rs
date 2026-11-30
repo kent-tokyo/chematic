@@ -86,6 +86,12 @@ pub use tinker::{
     TinkerAtom, TinkerCell, TinkerError, TinkerParseLimits, TinkerXyz, parse_tinker_xyz,
     parse_tinker_xyz_with_limits, tinker_xyz_from_json, write_tinker_xyz,
 };
+pub mod fasta;
+pub use fasta::{
+    FastaError, FastaLimits, SequenceFlavor, molecule_to_sequence, read_annotated_fasta,
+    read_annotated_fasta_with_limits, sequence_to_molecule, sequence_to_molecule_with_limits,
+    write_annotated_fasta,
+};
 pub mod fhiaims;
 pub mod gamess_zmat;
 pub mod gaussian;

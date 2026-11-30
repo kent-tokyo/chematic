@@ -161,6 +161,7 @@ assert!(written.omitted.is_empty());                      // nothing dropped
 | `read_annotated_mol(text, input)` / `write_annotated_mol(doc, MolFormat)` | one MOL block, V2000 or V3000 |
 | `read_annotated_sdf(text)` / `write_annotated_sdf(docs, MolFormat)` | SD files; record `i` gets source input `i`, SD data items are molecule properties in file order |
 | `read_annotated_cdxml(text)` / `write_annotated_cdxml(doc)` | CDXML; expanded abbreviations become `SUP` S-groups with their `LABEL` |
+| `chematic_mol::fasta::{read_annotated_fasta(text, flavor, input), write_annotated_fasta(docs)}` | FASTA; every record becomes an all-atom peptide/RNA/DNA whose atoms carry `pdb:atom_name`, `pdb:residue_name`, `pdb:residue_number`, `pdb:chain_id`; the header is `_Name`. See [FASTA sequences](fasta-sequences.md) |
 
 | File data | Document |
 |---|---|
