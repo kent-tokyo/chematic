@@ -213,8 +213,20 @@ pub fn write_rxn_document(document: &ReactionDocument) -> Result<String, RxnDocu
     Ok(write_rxn_file(&reaction))
 }
 
-/// Parse an MDL RXN V2000 string with explicit resource limits.
+/// Parse an MDL RXN string with explicit resource limits.
+///
+/// A `$RXN V3000` header dispatches to [`crate::parse_rxn_v3000_with_limits`].
 pub fn parse_rxn_file_with_limits(
+    text: &str,
+    limits: RxnFileParseLimits,
+) -> Result<Reaction, RxnParseError> {
+    if crate::rxn_v3000::is_rxn_v3000(text) {
+        return crate::rxn_v3000::parse_rxn_v3000_with_limits(text, limits);
+    }
+    parse_rxn_v2000_with_limits(text, limits)
+}
+
+fn parse_rxn_v2000_with_limits(
     text: &str,
     limits: RxnFileParseLimits,
 ) -> Result<Reaction, RxnParseError> {
@@ -224,10 +236,6 @@ pub fn parse_rxn_file_with_limits(
             actual: text.len(),
             limit: limits.max_input_bytes,
         });
-    }
-
-    if crate::rxn_v3000::is_rxn_v3000(text) {
-        return crate::rxn_v3000::parse_rxn_v3000_with_limits(text, limits);
     }
 
     let mut lines = text.lines();

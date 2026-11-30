@@ -34,9 +34,9 @@ const V3000_PREFIX: &str = "M  V30 ";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Section {
-    Reactant,
-    Product,
-    Agent,
+    Reactant = 0,
+    Product = 1,
+    Agent = 2,
 }
 
 impl Section {
@@ -85,6 +85,97 @@ fn check_limit(resource: &'static str, actual: usize, limit: usize) -> Result<()
     Ok(())
 }
 
+/// Declared component counts from `M  V30 COUNTS nr np [na]`.
+fn parse_counts(line: &str, limits: RxnFileParseLimits) -> Result<[usize; 3], RxnParseError> {
+    let mut tokens = line
+        .trim_end()
+        .strip_prefix(V3000_PREFIX)
+        .ok_or(RxnParseError::BadCountLine)?
+        .split_whitespace();
+    if tokens.next() != Some("COUNTS") {
+        return Err(RxnParseError::BadCountLine);
+    }
+    let n_reactants = parse_count(tokens.next())?;
+    let n_products = parse_count(tokens.next())?;
+    let n_agents = tokens
+        .next()
+        .map_or(Ok(0), |token| parse_count(Some(token)))?;
+    check_limit("reactants", n_reactants, limits.max_reactants)?;
+    check_limit("products", n_products, limits.max_products)?;
+    let declared = n_reactants
+        .saturating_add(n_products)
+        .saturating_add(n_agents);
+    check_limit("molecules", declared, limits.max_molecules)?;
+    Ok([n_reactants, n_products, n_agents])
+}
+
+/// Line-by-line state of the RXN V3000 body after the counts line.
+struct BodyParser {
+    limits: RxnFileParseLimits,
+    /// Reactants, products and agents, indexed like [`Section`].
+    sides: [Vec<Molecule>; 3],
+    section: Option<Section>,
+    ctab: Option<String>,
+    actual: usize,
+    ended: bool,
+}
+
+impl BodyParser {
+    fn line(&mut self, raw: &str) -> Result<(), RxnParseError> {
+        let line = raw.trim_end();
+        if self.ctab.is_some() {
+            return self.ctab_line(line);
+        }
+        if line.trim().is_empty() {
+            return Ok(());
+        }
+        if self.ended {
+            return Err(RxnParseError::BadCountLine);
+        }
+        if line == "M  END" {
+            self.ended = true;
+            return Ok(());
+        }
+        let body = line
+            .strip_prefix(V3000_PREFIX)
+            .ok_or(RxnParseError::BadCountLine)?;
+        let mut words = body.split_whitespace();
+        match (words.next(), words.next(), words.next(), self.section) {
+            (Some("BEGIN"), Some("CTAB"), None, Some(_)) => {
+                self.ctab = Some(format!("{line}\n"));
+            }
+            (Some("BEGIN"), Some(kind), None, None) => {
+                self.section = Some(Section::from_token(kind).ok_or(RxnParseError::BadCountLine)?);
+            }
+            (Some("END"), Some(kind), None, Some(open))
+                if Section::from_token(kind) == Some(open) =>
+            {
+                self.section = None;
+            }
+            _ => return Err(RxnParseError::BadCountLine),
+        }
+        Ok(())
+    }
+
+    fn ctab_line(&mut self, line: &str) -> Result<(), RxnParseError> {
+        let Some(block) = self.ctab.as_mut() else {
+            return Ok(());
+        };
+        block.push_str(line);
+        block.push('\n');
+        if line != "M  V30 END CTAB" {
+            return Ok(());
+        }
+        let block = self.ctab.take().unwrap_or_default();
+        self.actual = self.actual.saturating_add(1);
+        check_limit("molecules", self.actual, self.limits.max_molecules)?;
+        let (mol, _meta) = crate::mol3000::parse_mol_v3000(&wrap_ctab(&block))?;
+        let side = self.section.ok_or(RxnParseError::BadCountLine)? as usize;
+        self.sides[side].push(mol);
+        Ok(())
+    }
+}
+
 /// Parse an MDL RXN V3000 string with explicit resource limits.
 ///
 /// Reactant, product and agent `CTAB` blocks are parsed with the MOL V3000
@@ -98,98 +189,28 @@ pub fn parse_rxn_v3000_with_limits(
         return Err(RxnParseError::MissingHeader);
     }
     let mut lines = text.lines().skip(4);
-
-    let count_line = lines.next().ok_or(RxnParseError::BadCountLine)?;
-    let mut tokens = count_line
-        .trim_end()
-        .strip_prefix(V3000_PREFIX)
-        .ok_or(RxnParseError::BadCountLine)?
-        .split_whitespace();
-    if tokens.next() != Some("COUNTS") {
-        return Err(RxnParseError::BadCountLine);
-    }
-    let n_reactants = parse_count(tokens.next())?;
-    let n_products = parse_count(tokens.next())?;
-    let n_agents = match tokens.next() {
-        Some(token) => parse_count(Some(token))?,
-        None => 0,
+    let counts = parse_counts(lines.next().ok_or(RxnParseError::BadCountLine)?, limits)?;
+    let declared = counts.iter().fold(0usize, |sum, n| sum.saturating_add(*n));
+    let mut parser = BodyParser {
+        limits,
+        sides: Default::default(),
+        section: None,
+        ctab: None,
+        actual: 0,
+        ended: false,
     };
-    check_limit("reactants", n_reactants, limits.max_reactants)?;
-    check_limit("products", n_products, limits.max_products)?;
-    let declared = n_reactants
-        .saturating_add(n_products)
-        .saturating_add(n_agents);
-    check_limit("molecules", declared, limits.max_molecules)?;
-
-    let mut reactants = Vec::with_capacity(n_reactants);
-    let mut products = Vec::with_capacity(n_products);
-    let mut agents = Vec::with_capacity(n_agents);
-    let mut section: Option<Section> = None;
-    let mut ctab: Option<String> = None;
-    let mut actual = 0usize;
-    let mut ended = false;
-
-    for raw in lines {
-        let line = raw.trim_end();
-        if ended {
-            if line.trim().is_empty() {
-                continue;
-            }
-            return Err(RxnParseError::BadCountLine);
-        }
-        if let Some(block) = ctab.as_mut() {
-            block.push_str(line);
-            block.push('\n');
-            if line == "M  V30 END CTAB" {
-                let block = ctab.take().unwrap_or_default();
-                actual = actual.saturating_add(1);
-                check_limit("molecules", actual, limits.max_molecules)?;
-                let (mol, _meta) = crate::mol3000::parse_mol_v3000(&wrap_ctab(&block))?;
-                match section {
-                    Some(Section::Reactant) => reactants.push(mol),
-                    Some(Section::Product) => products.push(mol),
-                    Some(Section::Agent) => agents.push(mol),
-                    None => return Err(RxnParseError::BadCountLine),
-                }
-            }
-            continue;
-        }
-        if line == "M  END" {
-            ended = true;
-            continue;
-        }
-        if line.trim().is_empty() {
-            continue;
-        }
-        let Some(body) = line.strip_prefix(V3000_PREFIX) else {
-            return Err(RxnParseError::BadCountLine);
-        };
-        let mut words = body.split_whitespace();
-        match (words.next(), words.next(), words.next()) {
-            (Some("BEGIN"), Some("CTAB"), None) if section.is_some() => {
-                let mut block = String::new();
-                block.push_str(line);
-                block.push('\n');
-                ctab = Some(block);
-            }
-            (Some("BEGIN"), Some(kind), None) if section.is_none() => {
-                section = Some(Section::from_token(kind).ok_or(RxnParseError::BadCountLine)?);
-            }
-            (Some("END"), Some(kind), None)
-                if section.is_some() && Section::from_token(kind) == section =>
-            {
-                section = None;
-            }
-            _ => return Err(RxnParseError::BadCountLine),
-        }
+    for line in lines {
+        parser.line(line)?;
     }
-
-    if ctab.is_some() || section.is_some() || !ended {
-        return Err(RxnParseError::BlockCountMismatch { declared, actual });
+    let complete = parser.ctab.is_none() && parser.section.is_none() && parser.ended;
+    let lengths = parser.sides.each_ref().map(Vec::len);
+    if !complete || lengths != counts {
+        return Err(RxnParseError::BlockCountMismatch {
+            declared,
+            actual: parser.actual,
+        });
     }
-    if reactants.len() != n_reactants || products.len() != n_products || agents.len() != n_agents {
-        return Err(RxnParseError::BlockCountMismatch { declared, actual });
-    }
+    let [reactants, products, agents] = parser.sides;
     Ok(Reaction {
         reactants,
         agents,
