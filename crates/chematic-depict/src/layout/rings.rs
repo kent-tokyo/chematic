@@ -296,9 +296,13 @@ pub(super) fn untangle_bridged_system(
             return;
         }
     }
+    // A ring drawn round a macrocycle's straight side cannot reach it: the
+    // polygon drawing then stretches the bonds between them (a sugar of
+    // alpha-cyclodextrin, 3.1 bond lengths). Such a system is redrawn too.
+    let stretched = bond_spread(&adj, &old_drawing(&atoms, placed)) > STRETCHED_BOND;
     // A clean drawing (the usual case): nothing to redraw, and the distance
     // matrix below is not needed.
-    if defects(&adj, &old_drawing(&atoms, placed)) == 0.0 {
+    if !stretched && defects(&adj, &old_drawing(&atoms, placed)) == 0.0 {
         return;
     }
     // Graph distances.
@@ -471,17 +475,10 @@ pub(super) fn untangle_bridged_system(
         }
         // Then even out bond lengths, keeping the untangled arrangement when
         // that adds no overlap.
-        let bond_spread = |x: &[Point]| {
-            let mut worst: f64 = 0.0;
-            for i in 0..n {
-                for &j in &adj[i] {
-                    worst = worst.max((x[i].dist(&x[j]) / BOND_LEN - 1.0).abs());
-                }
-            }
-            worst
-        };
         let refined = smacof(x.clone(), 8.0, 40);
-        if close_pairs(&refined) <= best_key.0 && bond_spread(&refined) < bond_spread(&x) {
+        if close_pairs(&refined) <= best_key.0
+            && bond_spread(&adj, &refined) < bond_spread(&adj, &x)
+        {
             x = refined;
         }
     }
@@ -498,7 +495,14 @@ pub(super) fn untangle_bridged_system(
             aligned = t;
         }
     }
-    if close_pairs(&aligned) < before {
+    // Kept when it removes defects, or, for a drawing with stretched bonds,
+    // when it shortens the worst bond without bringing more atoms closer than
+    // half of the drawing's own median bond.
+    if close_pairs(&aligned) < before
+        || (stretched
+            && relative_close(&adj, &aligned) <= relative_close(&adj, &old)
+            && bond_spread(&adj, &aligned) < bond_spread(&adj, &old))
+    {
         for (k, a) in atoms.iter().enumerate() {
             placed[a.0 as usize] = Some(aligned[k]);
         }
