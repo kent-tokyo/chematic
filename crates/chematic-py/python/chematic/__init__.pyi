@@ -6446,6 +6446,10 @@ def parse_castep_output(text: str | bytes) -> dict[str, Any]:
     """Read a CASTEP .castep output: every run and ionic step with cell, energies, forces, stress."""
     ...
 
+def parse_gamess_output(text: str | bytes) -> dict[str, Any]:
+    """Read a GAMESS (US) or Firefly log: atoms, charge, multiplicity, frames, SCF energies."""
+    ...
+
 def parse_pwscf_output(text: str | bytes) -> dict[str, Any]:
     """Read a Quantum ESPRESSO pw.x output: every configuration with cell, energy, forces, stress."""
     ...

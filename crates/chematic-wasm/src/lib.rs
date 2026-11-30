@@ -42,6 +42,8 @@ mod fchk;
 pub use fchk::*;
 mod castep;
 pub use castep::*;
+mod gamess;
+pub use gamess::*;
 mod pwscf;
 pub use pwscf::*;
 mod shelx;

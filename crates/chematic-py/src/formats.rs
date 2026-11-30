@@ -51,6 +51,8 @@ mod fchk;
 use fchk::*;
 mod castep;
 use castep::*;
+mod gamess;
+use gamess::*;
 mod pwscf;
 use pwscf::*;
 mod shelx;

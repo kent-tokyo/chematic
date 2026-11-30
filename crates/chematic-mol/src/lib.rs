@@ -102,6 +102,11 @@ pub use fchk::{
     FCHK_BOHR_ANGSTROM, FchkError, FchkGeometry, FchkLimits, FchkRecord, FchkSection, FchkValue,
     parse_fchk, parse_fchk_json, parse_fchk_with_limits, write_fchk,
 };
+pub mod gamess;
+pub use gamess::{
+    GAMESS_BOHR_ANGSTROM, GamessEnergy, GamessError, GamessFrame, GamessFrameSource, GamessLimits,
+    GamessOutput, parse_gamess_output, parse_gamess_output_with_limits,
+};
 pub mod pwscf;
 pub use pwscf::{
     PWSCF_BOHR_ANGSTROM, PwscfError, PwscfFrame, PwscfFrameSource, PwscfLimits, PwscfOutput,

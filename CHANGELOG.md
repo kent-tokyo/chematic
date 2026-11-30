@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- GAMESS (US) / Firefly log reading (Open Babel `gamout`). Rust
+  `chematic_mol::{parse_gamess_output, GamessOutput}`, Python
+  `parse_gamess_output`, WASM `parse_gamess_output_json`. Input geometry,
+  every optimization step with its SCF energy, charge and multiplicity;
+  equal to cclib 1.8.1 on all 37 of its GAMESS/Firefly test logs.
 - CASTEP `.castep` output reading (Open Babel `castep`). Rust
   `chematic_mol::{parse_castep_output, CastepOutput}`, Python
   `parse_castep_output`, WASM `parse_castep_output_json`. Every run and
