@@ -21,6 +21,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Faster RDKit-compatible BFGS (ETKDG embedding, MMFF94 and UFF
+  minimization): the inverse-Hessian products sum eight rows at once as
+  independent chains, and the Hessian update shares one pass over the matrix
+  with the new search direction. UFF's van der Waals powers inline. Every
+  sum keeps RDKit's order, so coordinates, energies and statuses are
+  bit-identical. On the 65 macrocycle/flexible molecules of the unseen 3D
+  set, 10-conformer ETKDG takes 150 s instead of 203 s (RDKit 2026.9.3:
+  165 s on the same host; median per-molecule ratio to RDKit 0.86, down
+  from 1.00). On 210 drug-like ligands, embedding is 11% faster and UFF 17%.
 - Faster RDKit-compatible stereo perception, which the first
   `useChirality=True` match on a molecule pays: the relevant-cycle search
   visits only the biconnected blocks through each root and keeps small

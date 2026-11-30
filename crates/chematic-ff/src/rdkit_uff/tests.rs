@@ -102,3 +102,30 @@ fn restrained_uff_matches_rdkit_constraint_contribs() {
     assert_eq!(field.minimize(&mut again, 2000, 1e-4), 0);
     assert_eq!(again, pos);
 }
+
+#[test]
+fn int_pow_matches_rdkit_recursive_halving_bit_for_bit() {
+    fn reference(x: f64, n: u32) -> f64 {
+        match n {
+            0 => 1.0,
+            1 => x,
+            _ => {
+                let half = reference(x, n / 2);
+                if n.is_multiple_of(2) {
+                    half * half
+                } else {
+                    half * half * x
+                }
+            }
+        }
+    }
+    for x in [0.3, 0.917_234_5, 1.0, 1.000_000_1, 1.733, 2.5e-3, 7.1] {
+        for n in 0..=20 {
+            assert_eq!(
+                int_pow(x, n).to_bits(),
+                reference(x, n).to_bits(),
+                "{x}^{n}"
+            );
+        }
+    }
+}

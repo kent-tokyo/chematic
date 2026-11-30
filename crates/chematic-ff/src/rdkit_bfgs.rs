@@ -310,7 +310,7 @@ fn initialize_bfgs_state(pos: &[f64], grad: &[f64], xi: &mut [f64], hessian: &mu
 // so every value is bit-identical. The matrix is symmetric and RDKit writes
 // each updated upper entry to its mirror; here only the upper triangle is
 // stored and updated, row by row, and the products read entry `(i, j)` for
-// `j < i` from `(j, i)` (see [`symmetric_upper_times_vector`]).
+// `j < i` from `(j, i)` (see [`symmetric_upper_times_vector_with`]).
 fn update_inverse_hessian_and_direction(
     inv_hessian: &mut [f64],
     dgrad: &mut [f64],
@@ -321,7 +321,14 @@ fn update_inverse_hessian_and_direction(
 ) -> bool {
     const EPS: f64 = 3e-8;
     let dim = grad.len();
-    if !symmetric_upper_times_vector(inv_hessian, dim, dgrad, hess_dgrad, false, should_cancel) {
+    if !symmetric_upper_times_vector_with::<false>(
+        inv_hessian,
+        dim,
+        dgrad,
+        hess_dgrad,
+        should_cancel,
+        |_, _, _| {},
+    ) {
         return false;
     }
     let (mut fac, mut fae, mut sum_dgrad, mut sum_xi) = (0.0, 0.0, 0.0, 0.0);
@@ -337,28 +344,55 @@ fn update_inverse_hessian_and_direction(
         for i in 0..dim {
             dgrad[i] = fac * xi[i] - fad * hess_dgrad[i];
         }
-        for i in 0..dim {
-            if i % 16 == 0 && should_cancel() {
-                return false;
-            }
-            let pxi = fac * xi[i];
-            let hdgi = fad * hess_dgrad[i];
-            let dgi = fae * dgrad[i];
-            let row = &mut inv_hessian[i * dim + i..(i + 1) * dim];
-            for (((h, x), hd), dg) in row
-                .iter_mut()
-                .zip(&xi[i..])
-                .zip(&hess_dgrad[i..])
-                .zip(&dgrad[i..])
-            {
-                *h += pxi * x - hdgi * hd + dgi * dg;
-            }
-        }
+        // The update and the new direction share one pass over the matrix:
+        // each block of rows is updated just before the product reads it.
+        // The product overwrites `xi`, so the update reads a copy.
+        let old_xi = xi.to_vec();
+        let (hess_dgrad, dgrad) = (&*hess_dgrad, &*dgrad);
+        symmetric_upper_times_vector_with::<true>(
+            inv_hessian,
+            dim,
+            grad,
+            xi,
+            should_cancel,
+            |m, start, end| {
+                for i in start..end {
+                    let pxi = fac * old_xi[i];
+                    let hdgi = fad * hess_dgrad[i];
+                    let dgi = fae * dgrad[i];
+                    let row = &mut m[i * dim + i..(i + 1) * dim];
+                    for (((h, x), hd), dg) in row
+                        .iter_mut()
+                        .zip(&old_xi[i..])
+                        .zip(&hess_dgrad[i..])
+                        .zip(&dgrad[i..])
+                    {
+                        *h += pxi * x - hdgi * hd + dgi * dg;
+                    }
+                }
+            },
+        )
+    } else {
+        symmetric_upper_times_vector_with::<true>(
+            inv_hessian,
+            dim,
+            grad,
+            xi,
+            should_cancel,
+            |_, _, _| {},
+        )
     }
-    symmetric_upper_times_vector(inv_hessian, dim, grad, xi, true, should_cancel)
 }
 
-/// `out = M v` (or `out = -M v` with `negate`, accumulated as
+/// Rows per block in [`symmetric_upper_times_vector_with`].
+const MATVEC_BLOCK: usize = 8;
+
+#[inline(always)]
+fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
+    if NEG { acc - a * x } else { acc + a * x }
+}
+
+/// `out = M v` (or `out = -M v` with `NEG`, accumulated as
 /// `0.0 - m[i][0] * v[0] - m[i][1] * v[1] - ...`) for the symmetric
 /// `dim` x `dim` matrix whose upper triangle is stored row-major in `m`.
 ///
@@ -366,43 +400,68 @@ fn update_inverse_hessian_and_direction(
 /// loop would: the terms `j < i` are added while scanning the earlier rows
 /// (row `j` holds `(j, i)` for every `i > j`), then the terms `j >= i` from
 /// row `i`. Every access is contiguous. `false` when `should_cancel` stops it.
-fn symmetric_upper_times_vector(
-    m: &[f64],
+///
+/// [`MATVEC_BLOCK`] rows go at a time: their row sums are independent chains,
+/// and one pass over the columns after the block both extends those chains
+/// and adds the block's column terms to the later outputs. Every output still
+/// receives its terms in ascending column order, so the result is
+/// bit-identical to the one-row-at-a-time loop. `before_block(m, start, end)`
+/// runs before rows `start..end` are read; it may change those rows only.
+fn symmetric_upper_times_vector_with<const NEG: bool>(
+    m: &mut [f64],
     dim: usize,
     v: &[f64],
     out: &mut [f64],
-    negate: bool,
     should_cancel: &mut impl FnMut() -> bool,
+    mut before_block: impl FnMut(&mut [f64], usize, usize),
 ) -> bool {
     let (v, out) = (&v[..dim], &mut out[..dim]);
     out.fill(0.0);
-    for j in 0..dim {
-        if j % 16 == 0 && should_cancel() {
+    let mut j0 = 0;
+    while j0 < dim {
+        if j0 % 16 == 0 && should_cancel() {
             return false;
         }
-        let row = &m[j * dim + j..(j + 1) * dim];
-        let mut s = out[j];
-        if negate {
-            for (a, x) in row.iter().zip(&v[j..]) {
-                s -= a * x;
+        let b = MATVEC_BLOCK.min(dim - j0);
+        let end = j0 + b;
+        before_block(m, j0, end);
+        let m = &*m;
+        // Inside the block, in the one-row-at-a-time order: row `j` finishes
+        // its in-block terms, then adds its column terms to the block's later
+        // rows before those rows start their own sums.
+        let mut acc = [0.0f64; MATVEC_BLOCK];
+        for (r, row_sum) in acc.iter_mut().enumerate().take(b) {
+            let j = j0 + r;
+            let row = &m[j * dim..(j + 1) * dim];
+            let mut s = out[j];
+            for k in j..end {
+                s = fma_order::<NEG>(s, row[k], v[k]);
             }
-        } else {
-            for (a, x) in row.iter().zip(&v[j..]) {
-                s += a * x;
-            }
-        }
-        out[j] = s;
-        let xj = v[j];
-        let (later_out, later_row) = (&mut out[j + 1..], &row[1..]);
-        if negate {
-            for (o, a) in later_out.iter_mut().zip(later_row) {
-                *o -= a * xj;
-            }
-        } else {
-            for (o, a) in later_out.iter_mut().zip(later_row) {
-                *o += a * xj;
+            *row_sum = s;
+            let xj = v[j];
+            for k in j + 1..end {
+                out[k] = fma_order::<NEG>(out[k], row[k], xj);
             }
         }
+        if b == MATVEC_BLOCK {
+            let rows: [&[f64]; MATVEC_BLOCK] =
+                std::array::from_fn(|r| &m[(j0 + r) * dim + end..(j0 + r + 1) * dim]);
+            let xs: [f64; MATVEC_BLOCK] = std::array::from_fn(|r| v[j0 + r]);
+            let tail_v = &v[end..];
+            let tail_out = &mut out[end..];
+            for k in 0..tail_v.len() {
+                let x = tail_v[k];
+                let mut o = tail_out[k];
+                for r in 0..MATVEC_BLOCK {
+                    let h = rows[r][k];
+                    acc[r] = fma_order::<NEG>(acc[r], h, x);
+                    o = fma_order::<NEG>(o, h, xs[r]);
+                }
+                tail_out[k] = o;
+            }
+        }
+        out[j0..end].copy_from_slice(&acc[..b]);
+        j0 = end;
     }
     true
 }
@@ -566,7 +625,7 @@ mod tests {
             state ^= state << 17;
             (state >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
         };
-        for dim in [1usize, 2, 5, 17, 40, 67] {
+        for dim in [1usize, 2, 3, 4, 5, 8, 9, 17, 40, 67] {
             let mut dense = vec![0.0; dim * dim];
             for i in 0..dim {
                 dense[i * dim + i] = 1.0;
