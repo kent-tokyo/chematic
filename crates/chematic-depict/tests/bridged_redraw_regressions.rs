@@ -1,0 +1,104 @@
+//! Small bridged systems and ginkgolide B: redrawing a bridged ring system
+//! must not bring atoms closer than half a bond or put an atom on a bond
+//! that the polygon drawing kept clear (regressions seen after #1403).
+//!
+//! Distances are in units of the drawing's median bond, over the whole
+//! molecule (substituents included).
+
+use chematic_depict::compute_layout;
+use chematic_smiles::parse;
+
+const ALPHA_PINENE: &str = "CC1=CCC2CC1C2(C)C";
+const BICYCLO_111_PENTANE: &str = "C1C2CC1C2";
+const GINKGOLIDE_B: &str = "C[C@@H]1C(=O)O[C@@H]2[C@]1([C@@]34C(=O)O[C@H]5[C@]3([C@@H]2O)[C@@]6([C@@H](C5)C(C)(C)C)[C@H](C(=O)O[C@H]6O4)O)O";
+
+#[derive(Debug)]
+struct Overlaps {
+    /// Non-bonded atom pairs closer than half a bond.
+    collisions: usize,
+    /// Carbon atoms within a quarter bond of a bond they are not on.
+    carbon_on_bond: usize,
+    /// Heteroatoms within 0.35 bond of a bond they are not on, or two
+    /// heteroatoms closer than 0.8 bond without a bond.
+    label_clashes: usize,
+}
+
+fn seg_dist(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let len2 = dx * dx + dy * dy;
+    if len2 == 0.0 {
+        return (p.0 - a.0).hypot(p.1 - a.1);
+    }
+    let t = (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / len2).clamp(0.0, 1.0);
+    (p.0 - a.0 - t * dx).hypot(p.1 - a.1 - t * dy)
+}
+
+fn overlaps(smiles: &str) -> Overlaps {
+    let mol = parse(smiles).unwrap();
+    let layout = compute_layout(&mol);
+    let p: Vec<(f64, f64)> = layout.coords.iter().map(|q| (q.x, q.y)).collect();
+    let labelled: Vec<bool> = mol
+        .atoms()
+        .map(|(_, a)| a.element.atomic_number() != 6)
+        .collect();
+    let bonds: Vec<(usize, usize)> = mol
+        .bonds()
+        .map(|(_, b)| (b.atom1.0 as usize, b.atom2.0 as usize))
+        .collect();
+    let d = |i: usize, j: usize| (p[i].0 - p[j].0).hypot(p[i].1 - p[j].1);
+    let mut lens: Vec<f64> = bonds.iter().map(|&(a, b)| d(a, b)).collect();
+    lens.sort_by(f64::total_cmp);
+    let median = lens[lens.len() / 2];
+    let bonded = |i: usize, j: usize| bonds.contains(&(i, j)) || bonds.contains(&(j, i));
+    let n = labelled.len();
+    let mut out = Overlaps {
+        collisions: 0,
+        carbon_on_bond: 0,
+        label_clashes: 0,
+    };
+    for i in 0..n {
+        for j in i + 1..n {
+            if bonded(i, j) {
+                continue;
+            }
+            if d(i, j) < 0.5 * median {
+                out.collisions += 1;
+            }
+            if labelled[i] && labelled[j] && d(i, j) < 0.8 * median {
+                out.label_clashes += 1;
+            }
+        }
+        for &(a, b) in &bonds {
+            if a == i || b == i {
+                continue;
+            }
+            let near = seg_dist(p[i], p[a], p[b]);
+            if labelled[i] && near < 0.35 * median {
+                out.label_clashes += 1;
+            } else if !labelled[i] && near < 0.25 * median {
+                out.carbon_on_bond += 1;
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn alpha_pinene_has_no_overlaps() {
+    let m = overlaps(ALPHA_PINENE);
+    assert_eq!(m.collisions, 0, "{m:?}");
+    assert_eq!(m.carbon_on_bond, 0, "{m:?}");
+}
+
+#[test]
+fn bicyclo_111_pentane_has_no_collision() {
+    let m = overlaps(BICYCLO_111_PENTANE);
+    assert_eq!(m.collisions, 0, "{m:?}");
+}
+
+#[test]
+fn ginkgolide_b_has_one_collision_and_no_carbon_on_bond() {
+    let m = overlaps(GINKGOLIDE_B);
+    assert!(m.collisions <= 1, "{m:?}");
+    assert_eq!(m.carbon_on_bond, 0, "{m:?}");
+}
