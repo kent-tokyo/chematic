@@ -15,7 +15,7 @@ use crate::query::{AtomPrimitive, AtomQuery, QueryMolecule};
 ///
 /// This is the "first matching atom-type pattern wins" primitive used by
 /// atom-typing schemes such as Wildman–Crippen. It is equivalent to running
-/// an unbounded, non-uniquified [`find_matches`] for every query and taking
+/// an unbounded, non-uniquified [`find_matches`](crate::find_matches) for every query and taking
 /// the first query whose match set contains the atom as query atom 0, but it
 /// stops at the first embedding per (atom, query) pair and skips queries whose
 /// first atom cannot match. `None` entries in `queries` never match.
