@@ -58,6 +58,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `mol_substruct_matches(..., use_chirality=True)` (and the chiral
+  `SubstructLibrary` / `TautomerQuery` paths) compute a target's RDKit
+  legacy stereo only when a complete embedding has to be checked, and skip
+  it for molecules with no tetrahedral tag or E/Z marker. On 3,000 rows of
+  the rdkit-js 10k corpus, stereo queries go from ~205 ms to ~48 ms and
+  queries without stereo cost the same as `use_chirality=False`; results
+  are unchanged (#1390).
 - `TautomerQuery` keeps one tautomer per constitution, so a tautomer that
   only relabels equivalent atoms no longer duplicates matches.
 - 2D layout of cages and bridged ring systems (#1393): polyhedral cages
