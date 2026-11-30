@@ -340,6 +340,8 @@ struct PropertyUpdates {
     charges: Vec<(AtomIdx, i8)>,
     isotopes: Vec<(AtomIdx, u16)>,
     r_groups: Vec<(AtomIdx, RGroupLabel)>,
+    /// `M  RAD` doublet (2) and triplet (3) atoms, as unpaired electrons.
+    radicals: Vec<(AtomIdx, u8)>,
     charges_explicit: bool,
     isotopes_explicit: bool,
 }
@@ -497,6 +499,18 @@ fn parse_property_block(
             Some(["M", "RGP"]) => {
                 parse_rgroup_properties(&fields, line_number, atom_count, &mut updates)?
             }
+            Some(["M", "RAD"]) => {
+                for pair in property_pairs(&fields, line_number, "RAD")? {
+                    let atom = property_atom(pair[0], line_number, "RAD", atom_count)?;
+                    // RAD 1 (singlet) is not represented: the core stores
+                    // hydrogens, not spin, as the V3000 reader does.
+                    match pair[1] {
+                        "2" => updates.radicals.push((atom, 1)),
+                        "3" => updates.radicals.push((atom, 2)),
+                        _ => {}
+                    }
+                }
+            }
             _ => {}
         }
         if line.trim_start().starts_with("M  END") {
@@ -576,6 +590,10 @@ fn apply_atom_updates(
     }
     for (atom, label) in updates.r_groups {
         mol.set_r_group(atom, label);
+    }
+    // After explicit valences, which already fix the hydrogen count.
+    for (atom, unpaired) in updates.radicals {
+        crate::mol3000::apply_radical_hydrogens(mol, atom, unpaired);
     }
 }
 

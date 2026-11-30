@@ -488,7 +488,7 @@ fn group_lines(
             "LABEL" | "MULT" => {
                 let _ = writeln!(out, "M  SMT {sss:>3} {value}");
             }
-            "BRKXYZ" => match bracket(value) {
+            "BRKXYZ" => match bracket(value).filter(|xy| xy.iter().all(|&v| fits_f10_4(v))) {
                 Some([x1, y1, x2, y2]) => {
                     let _ = writeln!(
                         out,
@@ -561,6 +561,7 @@ fn index_lines(out: &mut String, doc: &AnnotatedMolecule, i: usize, omitted: &mu
                 ),
             },
             "PATOMS" => {
+                super::note_removed_entries(omitted, i, &f.key, &f.atoms);
                 let atoms: Vec<u32> = f.atoms.iter().flatten().map(|a| a.0 + 1).collect();
                 list_lines(out, "SPA", sss, &atoms);
             }
@@ -618,6 +619,15 @@ fn vector_xy(text: &str) -> Option<(f64, f64)> {
 }
 
 /// The two 2D bracket end points of a V3000 `BRKXYZ=(9 ...)` value.
+/// Whether `v` fits a V2000 `F10.4` column, so that the `M  SDI` line keeps
+/// its fixed layout.
+/// A value the `M  SDI` F10.4 columns can hold *and* the reader can split:
+/// readers tokenize on whitespace, so a value filling all ten columns would
+/// glue onto its neighbour. Keep one leading space.
+fn fits_f10_4(v: f64) -> bool {
+    v.is_finite() && format!("{v:.4}").len() <= 9
+}
+
 fn bracket(value: &str) -> Option<[f64; 4]> {
     let inner = value.strip_prefix('(')?.strip_suffix(')')?;
     let v: Vec<f64> = inner

@@ -42,6 +42,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Annotated MOL/SD writes found by a read, edit, write and re-read run over
+  the RDKit and Indigo test-data files
+  ([record](validation/annotated-io-real-files-2026-11-30.md)): deleting an
+  atom now reports dropped `PATOMS`, `CBONDS` and `XBHEAD` entries; a V3000
+  S-group left with no atoms is written with `ATOMS=(0)` instead of an
+  unreadable line; V2000 requests for molecules over 999 atoms or bonds are
+  written as V3000; `M  SDI` bracket coordinates that do not fit the F10.4
+  columns are reported instead of written; "either" double bonds stay
+  marked either. No write in that run was refused, and every output was
+  readable again with every loss named in `omitted`.
+- The V2000 reader now applies `M  RAD` radicals (doublet and triplet) to
+  hydrogen counts instead of ignoring them.
+- Tautomer enumeration now follows RDKit's enamine-to-imine transforms: an
+  N-H moves onto carbon from an `NH2` or `NH`-aryl donor, or onto an acyclic
+  CH2/CHR with no heteroatom neighbour, and never across a nitrogen
+  (hydrazone to azo). `TautomerQuery` now agrees with RDKit 2026.09.3 on
+  every imine and enamine comparison in the ChEMBL, NCI and rdkit-js 10k
+  lanes (25 mismatches before), and the 8 `useChirality` tautomer false
+  positives on ChEMBL are gone. **Behaviour change:** `canonical_tautomer`
+  changes for 700 of 14,625 corpus molecules; agreement with RDKit's
+  canonical tautomer rises from 10,901 to 11,443
+  ([details](docs/reference/substructure-edits.md)).
 - Per-pair SMARTS matching (`SmartsQuery.matches`, `has_match_perceived`)
   no longer builds the `SmartsSet` atom labels for every call. 1.2.10 built
   them for each search plan, which made per-pair matching about 10% slower

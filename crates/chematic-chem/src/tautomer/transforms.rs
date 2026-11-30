@@ -408,6 +408,7 @@ fn find_13_shift_matches(
                         .matches(mol.bond(acceptor_bond).order)
                     || mol.atom(acceptor).element.atomic_number() != rule.acceptor_elem
                     || is_non_rdkit_imine_to_enamine(mol, rule, bridge, acceptor)
+                    || is_non_rdkit_enamine_to_imine(mol, rule, donor, bridge, acceptor)
                 {
                     continue;
                 }
@@ -440,6 +441,75 @@ fn is_non_rdkit_imine_to_enamine(
         && !mol
             .neighbors(acceptor)
             .any(|(n, _)| n != bridge && mol.atom(n).aromatic)
+}
+
+/// Whether a 1,3 N-H to C shift across a carbon (`N(H)-C=C` to `N=C-C(H)`)
+/// is outside RDKit's enamine-to-imine transforms. RDKit moves the H only
+/// from an `NH2` or `NH`-aryl donor ("aliphatic imine r") or, for any other
+/// N-H whose neighbours are all carbon, onto an acyclic, three-connected
+/// alkene carbon with no heteroatom neighbour ("special imine f"). Without
+/// this guard an N-alkyl enamine such as the enol of an N-methyl amino amide
+/// (`CNC(=C(N)O)C`) reached its imine (`CN=C(C(N)O)C`), so
+/// `TautomerQuery` treated an extra centre as labile.
+fn is_non_rdkit_enamine_to_imine(
+    mol: &Molecule,
+    rule: &TautomerRule,
+    donor: AtomIdx,
+    bridge: AtomIdx,
+    acceptor: AtomIdx,
+) -> bool {
+    if rule.donor_elem != 7 || rule.acceptor_elem != 6 || rule.path_len != 3 {
+        return false;
+    }
+    // RDKit has no N-H to C shift across a nitrogen: a hydrazone
+    // (`C=N-NH2`) does not become an azo compound (`C(H)-N=NH`).
+    if mol.atom(bridge).element.atomic_number() == 7 && !mol.atom(bridge).aromatic {
+        return true;
+    }
+    if mol.atom(bridge).element.atomic_number() != 6 || mol.atom(bridge).aromatic {
+        return false;
+    }
+    let donor_h = implicit_hcount(mol, donor);
+    let aryl = mol
+        .neighbors(donor)
+        .any(|(n, _)| n != bridge && mol.atom(n).aromatic);
+    if donor_h == 2 || (donor_h == 1 && aryl) {
+        return false;
+    }
+    let all_carbon = |atom: AtomIdx| {
+        mol.neighbors(atom)
+            .all(|(n, _)| matches!(mol.atom(n).element.atomic_number(), 1 | 6))
+    };
+    let special = mol.atom(donor).charge == 0
+        && all_carbon(donor)
+        && mol.atom(acceptor).charge == 0
+        && all_carbon(acceptor)
+        && mol.neighbors(acceptor).count() + usize::from(implicit_hcount(mol, acceptor)) == 3
+        && !atom_in_ring(mol, acceptor);
+    !special
+}
+
+/// Whether `atom` lies on a ring: some neighbour is still reachable from it
+/// once the bond between them is ignored.
+fn atom_in_ring(mol: &Molecule, atom: AtomIdx) -> bool {
+    mol.neighbors(atom).any(|(start, _)| {
+        let mut seen = vec![false; mol.atom_count()];
+        seen[atom.0 as usize] = true;
+        seen[start.0 as usize] = true;
+        let mut stack = vec![start];
+        while let Some(current) = stack.pop() {
+            for (next, _) in mol.neighbors(current) {
+                if next == atom && current != start {
+                    return true;
+                }
+                if !seen[next.0 as usize] {
+                    seen[next.0 as usize] = true;
+                    stack.push(next);
+                }
+            }
+        }
+        false
+    })
 }
 
 fn find_15_shift_matches(
