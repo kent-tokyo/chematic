@@ -454,3 +454,41 @@ fn plan_atom_labels_are_built_on_first_use() {
         vec![0]
     );
 }
+
+#[test]
+fn anchored_query_set_equals_per_molecule_first_anchored_match() {
+    let patterns = [
+        "[CH3][C,N]",
+        "[#1]",
+        "[$(c1ccccc1)]",
+        "c[OH]",
+        "[N;!$(N=O)]",
+        "[*]",
+        "[C,c]=O",
+        "O=[#6]~[#7]",
+        "[n;$(n1ccccc1)]",
+    ];
+    let queries: Vec<Option<QueryMolecule>> = patterns
+        .iter()
+        .map(|p| parse_smarts(p).ok())
+        .chain([None])
+        .collect();
+    let set = AnchoredQuerySet::new(queries.clone());
+    let refs: Vec<Option<&QueryMolecule>> = queries.iter().map(Option::as_ref).collect();
+    for smi in [
+        "CCO",
+        "c1ccccc1O",
+        "CC(=O)Nc1ccncc1",
+        "[H]OC([H])([H])C#N",
+        "O=[N+]([O-])c1ccccc1",
+        "*CC*",
+        "C1CC2CCC1C2",
+    ] {
+        let mol = parse(smi).unwrap();
+        let rings = chematic_perception::find_sssr(&mol);
+        let expected = first_anchored_match_per_atom(&refs, &mol, &rings);
+        assert_eq!(set.first_match_per_atom(&mol, &rings), expected, "{smi}");
+        // Plans are reused across molecules; a second run must agree too.
+        assert_eq!(set.first_match_per_atom(&mol, &rings), expected, "{smi}");
+    }
+}
