@@ -103,16 +103,24 @@ checked from the cloud host. The
 succeeded. 1.2.9 carries the fix for
 [GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v).
 
-## v1.2.10 release candidate
+## v1.2.10 published release
 
-The source adds RDKit-compatible force-field restraints and fixed points,
+The tag points to `2aebe95f3a694f5d21b3501d54fa273e5d385586`. crates.io, npm
+and PyPI serve 1.2.10, and every registry file matches its published digest and
+the tag commit; the GitHub Release metadata asset names the same commit. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.10.json)
+lists these channels as verified. docs.rs and the project site were not
+checked from the cloud host. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46403902857)
+succeeded after one re-run of four Windows post-publish verify jobs, which
+had failed because the PyPI index did not yet list 1.2.10.
+
+The release adds RDKit-compatible force-field restraints and fixed points,
 `pruneRmsThresh` conformer pruning, core-constrained embedding (`coordMap`,
 `ConstrainedEmbed`), `SmartsSet` for matching many SMARTS against streamed
 molecules, `SaltRemover`, Böttcher complexity and relevant-cycle counting. It
 fixes CDXML stereo round-trips, 2D drawings of cages, bridged and stretched
 ring systems, and makes chiral substructure matching compute stereo lazily.
-Release artifact qualification and the published-wheel chemistry gates remain
-to be run on the tagged source.
 
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
