@@ -568,6 +568,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::cml_named::register(m)?;
     crate::substruct_edit::register(m)?;
     crate::substruct_library::register(m)?;
+    crate::salt_remover::register(m)?;
     m.add_class::<crate::feature_patterns::PyFeaturePatternSet>()?;
     m.add_class::<PyMoleculeBatch>()?;
     m.add_class::<PySmartsQuery>()?;

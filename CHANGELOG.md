@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `SaltRemover` (Python `chematic.SaltRemover`, Rust
+  `chematic_chem::salt_remover`): RDKit's `SaltRemover` with its default
+  `Salts.txt` list, `dontRemoveEverything` and `useChirality`.
+  `strip_mol_with_deleted` also reports how many fragments each salt
+  pattern removed and which ones (canonical SMILES with counts), which
+  RDKit's `StripMolWithDeleted` does not. On 6,672 comparisons
+  (`scripts/validation/rdkit_salt_remover_differential.py`, rdkit-js 10k
+  rows with added counterions), the stripped molecule, deleted patterns
+  and counts match RDKit 2026.09.2. The 2 that differ come from RDKit
+  rewriting perchlorate as charge-separated when it parses the input. See
+  [salt remover](docs/reference/salt-remover.md).
 - `rdkit_embed_multiple_confs(..., prune_rms_thresh=, use_symmetry_for_pruning=)`
   and `Mol.rdkit_prune_conformers_by_rms` apply RDKit's `pruneRmsThresh`
   rule (Rust `chematic_3d::rdkit_prune_conformers_by_rms`). Given the same

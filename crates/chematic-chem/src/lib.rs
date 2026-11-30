@@ -51,6 +51,7 @@ pub mod recap;
 pub mod resonance;
 pub mod rgroup;
 pub mod sa_score;
+pub mod salt_remover;
 pub mod scaffold;
 pub mod screening;
 pub mod standardize;
