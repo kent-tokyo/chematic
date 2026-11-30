@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.10] - 2026-11-30
+
 ### Added
 
 - `SmartsSet` (Rust `chematic_smarts::SmartsSet`, Python `chematic.SmartsSet`):

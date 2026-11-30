@@ -17,8 +17,10 @@ Rich-document issue boundaries are listed in the
   guessed.
 - Python `RWMol`, RDKit-style APIs, CDXML editing, Markush/polymer expansion,
   and R-group decomposition are documented subsets.
-- 3D generation and MMFF94 are experimental. A successful result does not
-  establish universal parameter coverage, convergence, or conformer quality.
+- 3D generation (ETKDGv3) and MMFF94/UFF follow RDKit's defaults and match
+  RDKit 2026.09.2 on the recorded development sets. A successful result does
+  not establish universal parameter coverage, convergence, or conformer
+  quality on unused inputs.
 - Rust is the reference implementation. Python and WASM/Node expose selected,
   versioned operations rather than every Rust type or RDKit method.
 

@@ -63,7 +63,7 @@ that is not a stereocentre (`C[C@H](C)O`) or E/Z in a small ring is ignored on
 both sides, using chematic's port of RDKit's legacy stereo perception. SMARTS
 queries with the flag enforce their `@`/`@@` and `/`/`\` primitives.
 `TautomerQuery.substruct_matches` / `is_substruct_of` also take
-`use_chirality` (after 1.2.9): as in RDKit's template query, stereo on atoms
+`use_chirality` (since 1.2.10): as in RDKit's template query, stereo on atoms
 whose H count or charge changes in some tautomer, and on bonds whose order
 changes, is ignored; the rest must agree. `GetSubstructMatches` now follows
 RDKit's keyword order (`uniquify`, `useChirality`, ..., `maxMatches`).

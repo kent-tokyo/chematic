@@ -33,6 +33,19 @@ export class AnnotatedMolHandle {
      */
     extract_atoms(atoms: Uint32Array | number[]): AnnotatedMolHandle;
     /**
+     * Read every CDXML molecule; abbreviations become `SUP` S-groups.
+     */
+    static from_cdxml(text: string): AnnotatedMolHandle[];
+    /**
+     * Read one MOL block (V2000 or V3000) with S-groups, coordinates and
+     * header.
+     */
+    static from_molblock(text: string, input: number): AnnotatedMolHandle;
+    /**
+     * Read every SD record; data items become molecule properties.
+     */
+    static from_sdf(text: string): AnnotatedMolHandle[];
+    /**
      * Append `other` as a disjoint fragment. `last_edit_json()` maps
      * `other`'s indices.
      */
@@ -76,6 +89,11 @@ export class AnnotatedMolHandle {
     set_bond_property(idx: number, key: string, value: string): void;
     set_property(key: string, value: string): void;
     /**
+     * Index-bearing fields of S-group `sgroup` as JSON
+     * `[{"key", "atoms", "bonds", "text"}]` (`null` for a removed atom).
+     */
+    sgroup_index_fields_json(sgroup: number): string;
+    /**
      * S-groups in the same shape `add_sgroup_json` accepts.
      */
     sgroups_json(): string;
@@ -83,6 +101,14 @@ export class AnnotatedMolHandle {
      * `{"atoms": [[input, index] | null, ...], "bonds": [...]}`.
      */
     sources_json(): string;
+    /**
+     * Write a CDXML document: JSON `{"text", "omitted"}`.
+     */
+    to_cdxml_json(): string;
+    /**
+     * Write a MOL block: JSON `{"text", "omitted"}`.
+     */
+    to_molblock_json(v3000: boolean): string;
 }
 
 /**
@@ -3956,6 +3982,9 @@ export interface InitOutput {
     readonly annotatedmolhandle_bond_properties_json: (a: number, b: number) => [number, number, number, number];
     readonly annotatedmolhandle_conformers_json: (a: number) => [number, number];
     readonly annotatedmolhandle_extract_atoms: (a: number, b: number, c: number) => [number, number, number];
+    readonly annotatedmolhandle_from_cdxml: (a: number, b: number) => [number, number, number, number];
+    readonly annotatedmolhandle_from_molblock: (a: number, b: number, c: number) => [number, number, number];
+    readonly annotatedmolhandle_from_sdf: (a: number, b: number) => [number, number, number, number];
     readonly annotatedmolhandle_insert_molecule: (a: number, b: number) => [number, number, number];
     readonly annotatedmolhandle_last_edit_json: (a: number) => [number, number];
     readonly annotatedmolhandle_molecule: (a: number) => number;
@@ -3969,8 +3998,11 @@ export interface InitOutput {
     readonly annotatedmolhandle_set_atom_property: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly annotatedmolhandle_set_bond_property: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly annotatedmolhandle_set_property: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly annotatedmolhandle_sgroup_index_fields_json: (a: number, b: number) => [number, number];
     readonly annotatedmolhandle_sgroups_json: (a: number) => [number, number];
     readonly annotatedmolhandle_sources_json: (a: number) => [number, number];
+    readonly annotatedmolhandle_to_cdxml_json: (a: number) => [number, number];
+    readonly annotatedmolhandle_to_molblock_json: (a: number, b: number) => [number, number, number, number];
     readonly atom_pair_bitvec: (a: number) => [number, number];
     readonly autocorr_2d_json: (a: number) => [number, number];
     readonly autocorr_3d_json: (a: number) => [number, number];
