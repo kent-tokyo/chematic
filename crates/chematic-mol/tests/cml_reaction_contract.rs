@@ -591,3 +591,20 @@ fn cml_spectators_and_substances_preserve_agent_order() {
         assert!(write_cml_reaction_geometry(&invalid).is_err());
     }
 }
+
+#[test]
+fn rich_direct_cml_requires_explicit_spectator_agents() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry_direct};
+    let input = include_str!("data/cml-reaction-indigo-agent.xml");
+    let doc = parse_cml_reaction_geometry(input).unwrap();
+    let output = write_cml_reaction_geometry_direct(&doc).unwrap();
+    assert!(output.contains("<spectatorList>\n<molecule"));
+    let parsed = parse_cml_reaction_geometry(&output).unwrap();
+    assert_eq!(parsed.spectator_component_ids, ["agent-1"]);
+    let mut ambiguous = doc.clone();
+    ambiguous.spectator_component_ids.clear();
+    assert!(write_cml_reaction_geometry_direct(&ambiguous).is_err());
+    let mut nonunit = doc;
+    nonunit.reaction.steps[0].components[0].coefficient = 2;
+    assert!(write_cml_reaction_geometry_direct(&nonunit).is_err());
+}

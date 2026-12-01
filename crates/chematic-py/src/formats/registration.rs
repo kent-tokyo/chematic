@@ -129,6 +129,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_cml_reaction_direct,
         parse_cml_reaction_geometry,
         write_cml_reaction_geometry,
+        write_cml_reaction_geometry_direct,
         parse_jaguar_input,
         write_jaguar_input,
         parse_pos,

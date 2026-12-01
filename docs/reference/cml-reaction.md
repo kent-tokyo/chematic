@@ -101,6 +101,10 @@ be unique and refer to agent components. The graph-only API rejects spectator
 lists because its document cannot retain this distinction. An Indigo 1.46.0
 fixture for `CCO>O>CC=O` (SHA-256
 `057b379dbd32e8adce6842930ac0ec75ca75bfa980912c18f88ec6321de308d9`)
-verifies reading its direct spectator molecule and
-round-tripping the distinction through chematic's coordinate-aware API. This
-does not establish that Indigo reads chematic's wrapped spectator output.
+verifies reading its direct spectator molecule. `write_cml_reaction_geometry_direct`
+(and its Python and WASM counterparts) outputs direct molecule children and
+allows agents explicitly identified as spectators; it rejects other agents and
+non-unit coefficients. Indigo reread the direct output with matching canonical
+reactant, product and catalyst SMILES for this fixture. This check does not cover
+coordinates, conditions, reaction metadata, arbitrary substances or stereochemistry.
+Indigo reading chematic's wrapped spectator output is not established.

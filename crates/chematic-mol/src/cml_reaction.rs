@@ -707,6 +707,20 @@ pub fn write_cml_reaction_geometry(doc: &CmlReactionDocument) -> Result<String, 
     )
 }
 
+/// Write rich CML with direct molecule children, including explicit spectators.
+/// Agents without a spectator designation and non-unit coefficients are refused.
+pub fn write_cml_reaction_geometry_direct(doc: &CmlReactionDocument) -> Result<String, String> {
+    write_reaction(
+        &doc.reaction,
+        &doc.geometries,
+        doc.reaction_id.as_deref(),
+        doc.reaction_title.as_deref(),
+        (&doc.condition_metadata, &doc.spectator_component_ids),
+        true,
+        true,
+    )
+}
+
 fn write_reaction(
     doc: &ReactionDocument,
     geometries: &[CmlReactionGeometry],
@@ -725,10 +739,12 @@ fn write_reaction(
         }
         for component in &mut step.components {
             if direct_molecules
-                && (component.role == ComponentRole::Agent || component.coefficient != 1)
+                && ((component.role == ComponentRole::Agent
+                    && !spectator_ids.contains(&component.id))
+                    || component.coefficient != 1)
             {
                 return Err(failure(
-                    "direct-molecule output does not support agents or coefficients",
+                    "direct-molecule output requires spectator agents and unit coefficients",
                 ));
             }
             if component.role == ComponentRole::Agent && component.coefficient != 1 {

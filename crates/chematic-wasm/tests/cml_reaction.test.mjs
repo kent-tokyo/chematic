@@ -106,3 +106,13 @@ test('CML Reaction retains Indigo spectator role', () => {
   assert.deepEqual(result.spectator_component_ids, ['agent-1']);
   assert.throws(() => w.parse_cml_reaction_json(source));
 });
+
+
+test('CML Reaction direct output keeps spectator and rejects ambiguous agents', () => {
+  const source = readFileSync(new URL('../../chematic-mol/tests/data/cml-reaction-indigo-agent.xml', import.meta.url), 'utf8');
+  const doc = JSON.parse(w.parse_cml_reaction_geometry_json(source));
+  const output = w.write_cml_reaction_geometry_direct_json(JSON.stringify(doc));
+  assert.deepEqual(JSON.parse(w.parse_cml_reaction_geometry_json(output)).spectator_component_ids, ['agent-1']);
+  doc.spectator_component_ids = [];
+  assert.throws(() => w.write_cml_reaction_geometry_direct_json(JSON.stringify(doc)));
+});

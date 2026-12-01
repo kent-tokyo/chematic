@@ -72,7 +72,7 @@ pub mod cml_reaction;
 pub use cml_reaction::{
     CmlConditionMetadata, CmlQualifiedName, CmlReactionDocument, CmlReactionGeometry,
     parse_cml_reaction, parse_cml_reaction_geometry, write_cml_reaction, write_cml_reaction_direct,
-    write_cml_reaction_geometry,
+    write_cml_reaction_geometry, write_cml_reaction_geometry_direct,
 };
 pub mod cml_named;
 pub mod conversion;
