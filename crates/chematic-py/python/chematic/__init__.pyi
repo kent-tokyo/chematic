@@ -6450,6 +6450,22 @@ def parse_gamess_output(text: str | bytes) -> dict[str, Any]:
     """Read a GAMESS (US) or Firefly log: atoms, charge, multiplicity, frames, SCF energies."""
     ...
 
+def parse_jaguar_output(text: str | bytes) -> dict[str, Any]:
+    """Read a Jaguar log: geometry frames with SCF energies, LMP2, charge, multiplicity."""
+    ...
+
+def parse_molpro_output(text: str | bytes) -> dict[str, Any]:
+    """Read a Molpro output: geometry frames, ! energy lines, charge, multiplicity."""
+    ...
+
+def parse_adf_output(text: str | bytes) -> dict[str, Any]:
+    """Read an ADF output: ATOMS table, optimization frames, energies, charge, multiplicity."""
+    ...
+
+def parse_nwchem_output(text: str | bytes) -> dict[str, Any]:
+    """Read an NWChem log: geometry frames with SCF/DFT energies, total energies, gradients."""
+    ...
+
 def parse_pwscf_output(text: str | bytes) -> dict[str, Any]:
     """Read a Quantum ESPRESSO pw.x output: every configuration with cell, energy, forces, stress."""
     ...

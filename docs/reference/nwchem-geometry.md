@@ -79,7 +79,8 @@ Full input decks containing START/RESTART, TITLE, CHARGE, BASIS, SCF/DFT, TASK,
 or any other outer directive refuse. This prevents a geometry-only extraction
 from silently dropping calculation settings. In particular, the top-level
 CHARGE directive is separate from a center's nuclear charge and is unsupported
-here. NWChem output files (`nwo`) are a different format and remain unsupported.
+here. NWChem output files (`nwo`) are a different format, read by
+[`parse_nwchem_output`](nwchem-output.md).
 
 This initial profile also refuses periodic lattices, explicit SYMMETRY groups,
 Z-matrices/internal-coordinate edits, ADJUST, LOAD, INCLUDE/EOF, multiple

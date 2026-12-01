@@ -107,6 +107,27 @@ pub use gamess::{
     GAMESS_BOHR_ANGSTROM, GamessEnergy, GamessError, GamessFrame, GamessFrameSource, GamessLimits,
     GamessOutput, parse_gamess_output, parse_gamess_output_with_limits,
 };
+pub mod adf;
+pub use adf::{
+    AdfError, AdfFrame, AdfFrameSource, AdfLimits, AdfOutput, parse_adf_output,
+    parse_adf_output_with_limits,
+};
+pub mod jaguar;
+pub use jaguar::{
+    JaguarEnergy, JaguarError, JaguarFrame, JaguarFrameSource, JaguarLimits, JaguarOutput,
+    parse_jaguar_output, parse_jaguar_output_with_limits,
+};
+pub mod molpro;
+pub use molpro::{
+    MOLPRO_BOHR_ANGSTROM, MolproEnergy, MolproError, MolproFrame, MolproFrameSource, MolproLimits,
+    MolproOutput, parse_molpro_output, parse_molpro_output_with_limits,
+};
+pub mod nwchem_output;
+pub use nwchem_output::{
+    NWCHEM_ANGSTROM_BOHR, NwchemGradient, NwchemOutput, NwchemOutputEnergy, NwchemOutputError,
+    NwchemOutputFrame, NwchemOutputLimits, nwchem_tag_element, parse_nwchem_output,
+    parse_nwchem_output_with_limits,
+};
 pub mod pwscf;
 pub use pwscf::{
     PWSCF_BOHR_ANGSTROM, PwscfError, PwscfFrame, PwscfFrameSource, PwscfLimits, PwscfOutput,
