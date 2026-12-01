@@ -93,3 +93,14 @@ The Open Babel 3.2.1 `-irsmi -ocmlr` probe in this environment produced an
 empty `moleculeList` with unresolved references; its captured output is a
 negative regression fixture (SHA-256
 `379430088a0b49e6be2bd39778f09f90a49213c26ebf2f2d4385ef75f4188a6e`).
+
+The coordinate-aware document also distinguishes agent components read from
+`<spectatorList>` using `spectator_component_ids`. Other agents come from
+`<substanceList>`; writing preserves their order and list distinction. IDs must
+be unique and refer to agent components. The graph-only API rejects spectator
+lists because its document cannot retain this distinction. An Indigo 1.46.0
+fixture for `CCO>O>CC=O` (SHA-256
+`057b379dbd32e8adce6842930ac0ec75ca75bfa980912c18f88ec6321de308d9`)
+verifies reading its direct spectator molecule and
+round-tripping the distinction through chematic's coordinate-aware API. This
+does not establish that Indigo reads chematic's wrapped spectator output.

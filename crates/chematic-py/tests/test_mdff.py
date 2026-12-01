@@ -222,3 +222,14 @@ def test_cml_reaction_indigo_direct_layout():
     doc["steps"][0]["components"][0]["coefficient"] = 2
     with pytest.raises(ValueError):
         chematic.write_cml_reaction_direct(doc)
+
+
+def test_cml_reaction_indigo_spectator():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cml-reaction-indigo-agent.xml').read_text()
+    doc = chematic.parse_cml_reaction_geometry(source)
+    assert doc['spectator_component_ids'] == ['agent-1']
+    result = chematic.parse_cml_reaction_geometry(chematic.write_cml_reaction_geometry(doc))
+    assert result['spectator_component_ids'] == ['agent-1']
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction(source)

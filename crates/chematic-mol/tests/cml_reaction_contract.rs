@@ -556,3 +556,38 @@ fn indigo_reaction_fixtures_read_and_write_in_direct_layout() {
         assert!(write_cml_reaction_direct(&bad).is_err());
     }
 }
+
+#[test]
+fn indigo_spectator_role_is_retained_in_rich_document() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let source = include_str!("data/cml-reaction-indigo-agent.xml");
+    assert!(parse_cml_reaction(source).is_err());
+    let doc = parse_cml_reaction_geometry(source).unwrap();
+    assert_eq!(doc.spectator_component_ids, ["agent-1"]);
+    let output = write_cml_reaction_geometry(&doc).unwrap();
+    assert!(output.contains("<spectatorList>"));
+    let reread = parse_cml_reaction_geometry(&output).unwrap();
+    assert_eq!(reread.spectator_component_ids, doc.spectator_component_ids);
+    assert_eq!(write_cml_reaction_geometry(&reread).unwrap(), output);
+}
+
+#[test]
+fn cml_spectators_and_substances_preserve_agent_order() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let input = r#"<reaction><reactantList><molecule><atomArray><atom id="a" elementType="C"/></atomArray></molecule></reactantList><substanceList><molecule><atomArray><atom id="b" elementType="N"/></atomArray></molecule></substanceList><spectatorList><molecule><atomArray><atom id="c" elementType="O"/></atomArray></molecule></spectatorList><substanceList><molecule><atomArray><atom id="d" elementType="F"/></atomArray></molecule></substanceList><productList><molecule><atomArray><atom id="e" elementType="C"/></atomArray></molecule></productList></reaction>"#;
+    let doc = parse_cml_reaction_geometry(input).unwrap();
+    assert_eq!(doc.spectator_component_ids, ["agent-2"]);
+    let output = write_cml_reaction_geometry(&doc).unwrap();
+    let reread = parse_cml_reaction_geometry(&output).unwrap();
+    assert_eq!(reread.spectator_component_ids, doc.spectator_component_ids);
+    assert_eq!(write_cml_reaction_geometry(&reread).unwrap(), output);
+    for ids in [
+        vec!["missing"],
+        vec!["reactant-1"],
+        vec!["agent-2", "agent-2"],
+    ] {
+        let mut invalid = doc.clone();
+        invalid.spectator_component_ids = ids.into_iter().map(str::to_owned).collect();
+        assert!(write_cml_reaction_geometry(&invalid).is_err());
+    }
+}

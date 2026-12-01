@@ -97,3 +97,12 @@ test('CML Reaction writes direct molecules for Indigo-style layout', () => {
   doc.steps[0].components[0].coefficient = 2;
   assert.throws(() => w.write_cml_reaction_direct_json(JSON.stringify(doc)));
 });
+
+test('CML Reaction retains Indigo spectator role', () => {
+  const source = readFileSync(new URL('../../chematic-mol/tests/data/cml-reaction-indigo-agent.xml', import.meta.url), 'utf8');
+  const doc = JSON.parse(w.parse_cml_reaction_geometry_json(source));
+  assert.deepEqual(doc.spectator_component_ids, ['agent-1']);
+  const result = JSON.parse(w.parse_cml_reaction_geometry_json(w.write_cml_reaction_geometry_json(JSON.stringify(doc))));
+  assert.deepEqual(result.spectator_component_ids, ['agent-1']);
+  assert.throws(() => w.parse_cml_reaction_json(source));
+});

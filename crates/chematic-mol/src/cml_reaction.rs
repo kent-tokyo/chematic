@@ -16,6 +16,9 @@ pub struct CmlReactionDocument {
     /// XML semantics for typed conditions, keyed by `ReactionCondition::key`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_metadata: Vec<CmlConditionMetadata>,
+    /// Agent component IDs represented by CML spectatorList, rather than substanceList.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spectator_component_ids: Vec<String>,
     pub geometries: Vec<CmlReactionGeometry>,
 }
 
@@ -547,6 +550,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     let mut used = std::collections::HashSet::new();
     let mut coefficients: [Vec<u32>; 3] = std::array::from_fn(|_| Vec::new());
     let mut geometries: [Vec<Geometry>; 3] = std::array::from_fn(|_| Vec::new());
+    let mut agent_spectators = Vec::new();
     let mut conditions = Vec::new();
     let mut condition_metadata = Vec::new();
     for list in elements(rxn) {
@@ -613,6 +617,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
             "reactantList" => ComponentRole::Reactant,
             "productList" => ComponentRole::Product,
             "substanceList" => ComponentRole::Agent,
+            "spectatorList" if allow_geometry => ComponentRole::Agent,
             _ => return Err(failure("unsupported reaction element")),
         };
         let role_index = match role {
@@ -620,6 +625,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
             ComponentRole::Agent => 1,
             ComponentRole::Product => 2,
         };
+        let agent_count = geometries[1].len();
         read_list(
             list,
             role,
@@ -629,6 +635,12 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
             &mut reaction,
             allow_geometry,
         )?;
+        if role_index == 1 {
+            agent_spectators.extend(std::iter::repeat_n(
+                list.tag_name().name() == "spectatorList",
+                geometries[1].len() - agent_count,
+            ));
+        }
     }
     if used.len() != known.len() {
         return Err(failure("unreferenced molecule"));
@@ -638,6 +650,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     doc.steps[0].conditions = conditions;
     let mut offsets = [0usize; 3];
     let mut component_geometries = Vec::new();
+    let mut spectator_component_ids = Vec::new();
     for component in &mut doc.steps[0].components {
         component.origin = ContentOrigin::Authored;
         let role_index = match component.role {
@@ -645,6 +658,9 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
             ComponentRole::Agent => 1,
             ComponentRole::Product => 2,
         };
+        if role_index == 1 && agent_spectators[offsets[1]] {
+            spectator_component_ids.push(component.id.clone());
+        }
         component.coefficient = coefficients[role_index][offsets[role_index]];
         let geometry = &geometries[role_index][offsets[role_index]];
         if geometry.coordinates_2d.is_some() || geometry.coordinates_3d.is_some() {
@@ -662,19 +678,20 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
         reaction_id,
         reaction_title,
         condition_metadata,
+        spectator_component_ids,
         geometries: component_geometries,
     })
 }
 /// Write one-step CML Reaction from a lossless graph-based reaction document.
 pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
-    write_reaction(doc, &[], None, None, &[], false, false)
+    write_reaction(doc, &[], None, None, (&[], &[]), false, false)
 }
 
 /// Write graph-only CML with molecules directly inside reactant and product lists.
 /// Agents and non-unit coefficients are refused because this profile has no
 /// lossless representation for them.
 pub fn write_cml_reaction_direct(doc: &ReactionDocument) -> Result<String, String> {
-    write_reaction(doc, &[], None, None, &[], false, true)
+    write_reaction(doc, &[], None, None, (&[], &[]), false, true)
 }
 
 /// Write a CML reaction with complete atom-ordered 2D and/or 3D coordinates.
@@ -684,7 +701,7 @@ pub fn write_cml_reaction_geometry(doc: &CmlReactionDocument) -> Result<String, 
         &doc.geometries,
         doc.reaction_id.as_deref(),
         doc.reaction_title.as_deref(),
-        &doc.condition_metadata,
+        (&doc.condition_metadata, &doc.spectator_component_ids),
         true,
         false,
     )
@@ -695,10 +712,11 @@ fn write_reaction(
     geometries: &[CmlReactionGeometry],
     reaction_id: Option<&str>,
     reaction_title: Option<&str>,
-    condition_metadata: &[CmlConditionMetadata],
+    metadata: (&[CmlConditionMetadata], &[String]),
     allow_conditions: bool,
     direct_molecules: bool,
 ) -> Result<String, String> {
+    let (condition_metadata, spectator_ids) = metadata;
     doc.validate().map_err(|e| failure(e.to_string()))?;
     let mut graph_only = doc.clone();
     for step in &mut graph_only.steps {
@@ -757,6 +775,19 @@ fn write_reaction(
             ));
         }
     }
+    let mut spectators = std::collections::HashSet::new();
+    for id in spectator_ids {
+        if !spectators.insert(id.as_str())
+            || !step
+                .components
+                .iter()
+                .any(|c| c.id == *id && c.role == ComponentRole::Agent)
+        {
+            return Err(failure(
+                "unknown, duplicate, or non-agent spectator component",
+            ));
+        }
+    }
     let mut geometry_by_id = std::collections::HashMap::new();
     for geometry in geometries {
         if geometry.coordinates_2d.is_none() && geometry.coordinates_3d.is_none() {
@@ -789,15 +820,20 @@ fn write_reaction(
         }
     }
     output.push_str(">\n");
-    for (role, tag) in [
-        (ComponentRole::Reactant, "reactantList"),
-        (ComponentRole::Agent, "substanceList"),
-        (ComponentRole::Product, "productList"),
-    ] {
-        let list: Vec<_> = step.components.iter().filter(|c| c.role == role).collect();
-        if list.is_empty() {
-            continue;
+    let mut lists: Vec<(&str, Vec<_>)> = Vec::new();
+    for component in &step.components {
+        let tag = match component.role {
+            ComponentRole::Reactant => "reactantList",
+            ComponentRole::Product => "productList",
+            ComponentRole::Agent if spectators.contains(component.id.as_str()) => "spectatorList",
+            ComponentRole::Agent => "substanceList",
+        };
+        if lists.last().is_none_or(|(previous, _)| *previous != tag) {
+            lists.push((tag, Vec::new()));
         }
+        lists.last_mut().expect("list just added").1.push(component);
+    }
+    for (tag, list) in lists {
         output.push_str(&format!("<{tag}>\n"));
         for component in list {
             let mol =
