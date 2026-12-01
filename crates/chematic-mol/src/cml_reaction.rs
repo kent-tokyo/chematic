@@ -241,3 +241,5 @@ pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
     output.push_str("</reaction></reactionList></cml>\n");
     Ok(output)
 }
+
+// CML reaction document boundary.
