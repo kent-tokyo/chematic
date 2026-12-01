@@ -66,6 +66,25 @@ roundtrip in `cml_reaction_contract.rs` checks role order and graphs; CML
 rewriting makes the implied hydrogen counts explicit in its SMILES. This test
 does not establish general interchange for stereochemistry or metadata.
 
+For example, with an RXN V2000 string `rxn_text`, Python can explicitly opt
+into dropping the derived-origin distinction before writing CML:
+
+```python
+import json
+import chematic
+
+document = json.loads(chematic.from_rxn_document_json(rxn_text))
+step = document["steps"][0]
+step["origin"] = "authored"
+for component in step["components"]:
+    component["origin"] = "authored"
+cml_text = chematic.write_cml_reaction(document)
+```
+
+The reverse direction uses `chematic.to_rxn_document_json(json.dumps(document))`
+with a graph-only CML document. The RXN writer rejects fields such as agents,
+conditions and non-unit coefficients that it cannot represent.
+
 `write_cml_reaction_direct` emits molecules directly in the reactant and product
 lists under `<cml><reaction>`. It rejects agents and coefficients other than one,
 in addition to the graph-only API's metadata and stereo-loss restrictions. This

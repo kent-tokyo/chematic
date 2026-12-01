@@ -11,6 +11,21 @@ test('CML Reaction rejects duplicate molecule IDs', () => {
   assert.throws(() => w.parse_cml_reaction_geometry_json(source), /duplicate molecule id/);
 });
 
+test('CML Reaction and RXN exchange requires explicit origin normalization', () => {
+  const source = '<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList><productList><product><molecule><atomArray><atom id="b1" elementType="O"/></atomArray></molecule></product></productList></reaction>';
+  const original = JSON.parse(w.parse_cml_reaction_json(source));
+  const rich = JSON.parse(JSON.stringify(original));
+  rich.steps[0].conditions = [{key: 'temperature', value: '300 K'}];
+  assert.throws(() => w.rxn_document_to_rxn(JSON.stringify(rich)));
+  const rxn = w.rxn_document_to_rxn(JSON.stringify(original));
+  const document = JSON.parse(w.rxn_document_from_rxn(rxn));
+  assert.throws(() => w.write_cml_reaction_json(JSON.stringify(document)));
+  document.steps[0].origin = 'authored';
+  for (const component of document.steps[0].components) component.origin = 'authored';
+  const result = JSON.parse(w.parse_cml_reaction_json(w.write_cml_reaction_json(JSON.stringify(document))));
+  assert.deepEqual(result.steps[0].components.map(c => [c.role, c.smiles]), [['reactant', '[CH4]'], ['product', '[OH2]']]);
+});
+
 test('CML Reaction direct references retain exact integer counts', () => {
   const source = '<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant ref="m1" count="0.2e1"/></reactantList><productList><product ref="m1"/></productList></reaction></reactionList></cml>';
   const record = JSON.parse(w.parse_cml_reaction_json(source));

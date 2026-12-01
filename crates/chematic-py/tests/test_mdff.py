@@ -1,4 +1,5 @@
 import chematic
+import json
 import pytest
 
 
@@ -41,6 +42,28 @@ def test_cml_reaction_rejects_duplicate_molecule_ids():
     for parse in (chematic.parse_cml_reaction, chematic.parse_cml_reaction_geometry):
         with pytest.raises(ValueError, match="duplicate molecule id"):
             parse(source)
+
+
+def test_cml_reaction_rxn_roundtrip_explicit_origin_normalization():
+    source = ('<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/>'
+              '</atomArray></molecule></reactant></reactantList><productList><product><molecule>'
+              '<atomArray><atom id="b1" elementType="O"/></atomArray></molecule></product></productList></reaction>')
+    original = chematic.parse_cml_reaction(source)
+    rich = json.loads(json.dumps(original))
+    rich["steps"][0]["conditions"] = [{"key": "temperature", "value": "300 K"}]
+    with pytest.raises(ValueError):
+        chematic.to_rxn_document_json(json.dumps(rich))
+    rxn = chematic.to_rxn_document_json(json.dumps(original))
+    document = json.loads(chematic.from_rxn_document_json(rxn))
+    with pytest.raises(ValueError):
+        chematic.write_cml_reaction(document)
+    document["steps"][0]["origin"] = "authored"
+    for component in document["steps"][0]["components"]:
+        component["origin"] = "authored"
+    result = chematic.parse_cml_reaction(chematic.write_cml_reaction(document))
+    components = result["steps"][0]["components"]
+    assert [(c["role"], c["smiles"]) for c in components] == [
+        ("reactant", "[CH4]"), ("product", "[OH2]")]
 
 
 def test_cml_reaction_graph_roundtrip():
