@@ -107,7 +107,18 @@ pub use gamess::{
     GAMESS_BOHR_ANGSTROM, GamessEnergy, GamessError, GamessFrame, GamessFrameSource, GamessLimits,
     GamessOutput, parse_gamess_output, parse_gamess_output_with_limits,
 };
+pub mod alchemy;
+pub use alchemy::{
+    AlchemyAtom, AlchemyBond, AlchemyBondKind, AlchemyError, AlchemyLimits, AlchemyRecord,
+    alchemy_type_element, parse_alchemy, parse_alchemy_with_limits, write_alchemy,
+};
+pub mod cssr;
+pub use cssr::{
+    CssrAtom, CssrCoordinates, CssrError, CssrLimits, CssrRecord, cssr_label_element, parse_cssr,
+    parse_cssr_with_limits, write_cssr,
+};
 pub mod adf;
+mod exact_decimal;
 pub use adf::{
     AdfError, AdfFrame, AdfFrameSource, AdfLimits, AdfOutput, parse_adf_output,
     parse_adf_output_with_limits,

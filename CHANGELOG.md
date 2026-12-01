@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- CSSR reading and writing (Open Babel `cssr`, which only writes it). Rust
+  `chematic_mol::{parse_cssr, write_cssr, CssrRecord}`, Python
+  `parse_cssr`/`write_cssr`, WASM `parse_cssr_json`/`write_cssr_from_json`.
+  Cell, space group, fractional or Cartesian atoms, neighbor lists and
+  charges; 120 of 121 real files read and rewrite unchanged, equal to
+  chemfiles 0.10.4 on the 67 it reads.
+- Alchemy reading and writing (Open Babel `alc`). Rust
+  `chematic_mol::{parse_alchemy, write_alchemy, AlchemyRecord}`, Python
+  `parse_alchemy`/`write_alchemy`, WASM
+  `parse_alchemy_json`/`write_alchemy_from_json`. Typed atoms and bonds in
+  Open Babel's columns; equal to Open Babel 3.1.0 on 24 of 24 files read.
 - Q-Chem log reading (Open Babel `qcout`). Rust
   `chematic_mol::{parse_qchem_output, QchemOutput}`, Python
   `parse_qchem_output`, WASM `parse_qchem_output_json`. Every orientation

@@ -63,6 +63,8 @@ means the operation is not exposed on that binding.
 | Gaussian Cube | R/W | R/W | R/W | Volumetric grid profile |
 | [XCrySDen XSF / AXSF](xcrysden-xsf.md) | R/W | R/W | R/W | Periodicity, global and per-step cells, all frames with forces; INFO/DATAGRID blocks kept verbatim; no bonds |
 | [Gaussian formatted checkpoint (`fchk`)](gaussian-fchk.md) | R/W | R/W | R/W | Every section kept, reals as source tokens, byte-identical round trip; geometry in Å; no bonds |
+| [CSSR (`cssr`)](cssr.md) | R/W | R/W | R/W | Cell, space-group text, titles, fractional or Cartesian atoms with neighbor lists and charges; CCDC columns |
+| [Alchemy (`alc`)](alchemy.md) | R/W | R/W | R/W | Typed atoms with charges and typed bonds; Open Babel columns, byte-identical rewrite |
 | [SHELX `.ins` / `.res`](shelx-files.md) | R (source W) | R | R | Cell, LATT/SYMM/SFAC/FVAR, atoms with free-variable decoding, Q peaks apart; lines kept byte for byte; asymmetric unit, no bonds |
 | [Quantum ESPRESSO pw.x output (`pwscf`)](pwscf-output.md) | R | R | R | Every configuration of every run with cell, energy, forces and stress; Å; no bonds; no writer |
 | [CASTEP output (`.castep`)](castep-output.md) | R | R | R | Every run and ionic step with cell, energies, force tables, stress; Å; no bonds; no writer |
