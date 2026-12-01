@@ -330,3 +330,13 @@ def test_feat_openbabel_ethanol():
     assert chematic.parse_feat(chematic.write_feat(doc)) == doc
     with pytest.raises(ValueError):
         chematic.parse_feat(source + source)
+
+
+def test_pubchem_xml_structure():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pubchem-cid223-2d.xml').read_text()
+    doc = chematic.parse_pubchem_xml(source)
+    assert doc['source_xml'] == source
+    assert doc['compounds'][0]['cid'] == 223
+    assert doc['compounds'][0]['atoms'][0]['charge'] == 1
+    assert doc['compounds'][0]['conformers'][0]['two_d'] is True

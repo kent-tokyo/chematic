@@ -147,7 +147,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `outmol` | DMol3 coordinates format | unannotated | R/W | R/W | — |
 | `output` | Generic Output file format | read-only | unmapped | unmapped | unmapped |
 | `paint` | Painter format | write-only | unmapped | unmapped | unmapped |
-| `pc` | PubChem format | read-only | unmapped | unmapped | unmapped |
+| `pc` | PubChem format | read-only | bounded R | bounded R | bounded R |
 | `pcjson` | PubChem JSON | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `pcm` | PCModel Format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `pdb` | Protein Data Bank format | unannotated | R/W | R/W | R/W |

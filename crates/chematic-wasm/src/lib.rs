@@ -79,6 +79,8 @@ pub use mdff::*;
 mod pos;
 pub use pos::*;
 
+mod pubchem_xml;
+pub use pubchem_xml::*;
 mod pubchem_json;
 pub use pubchem_json::*;
 mod castep;

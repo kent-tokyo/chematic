@@ -598,3 +598,9 @@ pub use pcmodel::{PcmodelAtom, PcmodelBond, PcmodelRecord, parse_pcmodel, write_
 /// Feature single-frame coordinate records.
 pub mod feat;
 pub use feat::{FeatAtom, FeatRecord, parse_feat, write_feat};
+
+/// PubChem XML compound structure projection.
+pub mod pubchem_xml;
+pub use pubchem_xml::{
+    PubchemXmlCompound, PubchemXmlConformer, PubchemXmlDocument, parse_pubchem_xml,
+};

@@ -88,6 +88,8 @@ use mdff::*;
 mod pos;
 use pos::*;
 
+mod pubchem_xml;
+use pubchem_xml::*;
 mod pubchem_json;
 use pubchem_json::*;
 mod castep;
