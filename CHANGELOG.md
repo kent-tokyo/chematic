@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- 2D depiction keeps a terminal substituent clear of nearby bonds when rotating it to remove a crossing, including a methyl group in paclitaxel.
+
 ## [1.2.11] - 2026-12-01
 
 ### Added

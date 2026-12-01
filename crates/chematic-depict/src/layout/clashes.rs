@@ -588,6 +588,11 @@ pub(super) fn relieve_clashes_pass(
                                 if no_stacking && stacks(&index, &snapshot, &new, &mut in_moved) {
                                     continue;
                                 }
+                                if let [(atom, point)] = new.as_slice()
+                                    && index.lands_on_foreign_bond(*atom, *point, &snapshot, &bonds)
+                                {
+                                    continue;
+                                }
                                 best = Some((key, new.clone()));
                             }
                         }
@@ -750,6 +755,31 @@ pub(super) fn boxes_meet(pa: Point, pb: Point, pc: Point, pd: Point) -> bool {
 }
 
 impl RoundIndex {
+    /// A turn of a terminal atom can remove a crossing by putting its tip
+    /// on the middle of the other bond. Only reject newly crowded positions.
+    fn lands_on_foreign_bond(
+        &self,
+        atom: AtomIdx,
+        point: Point,
+        old: &[Point],
+        bonds: &[(AtomIdx, AtomIdx)],
+    ) -> bool {
+        let clearance = 0.25 * BOND_LEN;
+        let lo = Point::new(point.x - clearance, point.y - clearance);
+        let hi = Point::new(point.x + clearance, point.y + clearance);
+        box_cells(lo, hi).any(|cell| {
+            self.bond_grid.get(cell).into_iter().flatten().any(|&k| {
+                let (a, b) = bonds[k];
+                if atom == a || atom == b {
+                    return false;
+                }
+                let (p, q) = (old[a.0 as usize], old[b.0 as usize]);
+                cages::segment_distance(point, p, q) < clearance
+                    && cages::segment_distance(old[atom.0 as usize], p, q) >= clearance
+            })
+        })
+    }
+
     pub(super) fn new(
         atoms: &[AtomIdx],
         bonds: &[(AtomIdx, AtomIdx)],
