@@ -65,6 +65,8 @@ pub mod cjson;
 pub mod cjson_output;
 pub mod cjson_record;
 pub mod cml;
+pub mod cml_reaction;
+pub use cml_reaction::{parse_cml_reaction, write_cml_reaction};
 pub mod cml_named;
 pub mod conversion;
 pub mod cube;

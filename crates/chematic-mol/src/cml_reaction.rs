@@ -1,0 +1,235 @@
+//! CML reaction exchange for single-step molecular reactions.
+use chematic_rxn::{ComponentRole, ContentOrigin, Reaction, ReactionDocument};
+use roxmltree::{Document, Node};
+
+fn failure(detail: impl Into<String>) -> String {
+    format!("CML reaction: {}", detail.into())
+}
+fn elements<'a, 'input>(node: Node<'a, 'input>) -> Vec<Node<'a, 'input>> {
+    node.children().filter(|n| n.is_element()).collect()
+}
+fn has_text(node: Node<'_, '_>) -> bool {
+    node.children()
+        .any(|n| n.is_text() && !n.text().unwrap_or("").trim().is_empty())
+}
+fn plain(node: Node<'_, '_>, tag: &str, attributes: &[&str]) -> Result<(), String> {
+    if !node.is_element()
+        || node.tag_name().name() != tag
+        || node
+            .tag_name()
+            .namespace()
+            .is_some_and(|ns| ns != "http://www.xml-cml.org/schema")
+        || node.attributes().any(|a| !attributes.contains(&a.name()))
+        || has_text(node)
+    {
+        return Err(failure(format!("unsupported {tag} content")));
+    }
+    Ok(())
+}
+fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
+    if node.tag_name().name() != "molecule" || node.attributes().any(|a| a.name() != "id") {
+        return Err(failure("unsupported molecule attributes"));
+    }
+    for child in elements(node) {
+        match child.tag_name().name() {
+            "atomArray" if child.attributes().len() == 0 => {
+                for atom in elements(child) {
+                    plain(
+                        atom,
+                        "atom",
+                        &[
+                            "id",
+                            "elementType",
+                            "formalCharge",
+                            "isotopeNumber",
+                            "hydrogenCount",
+                        ],
+                    )?;
+                }
+            }
+            "bondArray" if child.attributes().len() == 0 => {
+                for bond in elements(child) {
+                    plain(bond, "bond", &["atomRefs2", "order"])?;
+                }
+            }
+            _ => return Err(failure("unsupported molecule content")),
+        }
+    }
+    let source = &node.document().input_text()[node.range()];
+    let (mol, coords) = crate::parse_cml_strict(source).map_err(|e| failure(e.to_string()))?;
+    if node.descendants().any(|n| {
+        n.is_element()
+            && ["x2", "y2", "x3", "y3", "z3"]
+                .iter()
+                .any(|key| n.attribute(*key).is_some())
+    }) {
+        return Err(failure(
+            "molecular coordinates are not represented in the reaction document",
+        ));
+    }
+    let _ = coords;
+    let smiles = chematic_smiles::write(&mol);
+    let roundtrip = chematic_smiles::parse(&smiles).map_err(|e| failure(e.to_string()))?;
+    if !mol
+        .atoms()
+        .map(|(_, a)| a)
+        .eq(roundtrip.atoms().map(|(_, a)| a))
+        || !mol
+            .bonds()
+            .map(|(_, b)| b)
+            .eq(roundtrip.bonds().map(|(_, b)| b))
+        || !mol.stereo_groups().is_empty()
+    {
+        return Err(failure(
+            "molecule has attributes unsupported by reaction SMILES",
+        ));
+    }
+    Ok(roundtrip)
+}
+fn read_list(
+    node: Node<'_, '_>,
+    tag: &str,
+    role: ComponentRole,
+    known: &std::collections::HashMap<String, Node<'_, '_>>,
+    used: &mut std::collections::HashSet<String>,
+    reaction: &mut Reaction,
+) -> Result<(), String> {
+    plain(node, tag, &[])?;
+    for component in elements(node) {
+        plain(component, tag.trim_end_matches("List"), &[])?;
+        let children = elements(component);
+        if children.len() != 1 {
+            return Err(failure("component needs exactly one molecule"));
+        }
+        let molnode = children[0];
+        let mol = if let Some(id) = molnode.attribute("ref") {
+            if molnode.attributes().len() != 1
+                || !elements(molnode).is_empty()
+                || !used.insert(id.to_string())
+            {
+                return Err(failure("invalid or reused molecule reference"));
+            }
+            molecule(
+                *known
+                    .get(id)
+                    .ok_or_else(|| failure("unknown molecule reference"))?,
+            )?
+        } else {
+            molecule(molnode)?
+        };
+        match role {
+            ComponentRole::Reactant => reaction.reactants.push(mol),
+            ComponentRole::Agent => reaction.agents.push(mol),
+            ComponentRole::Product => reaction.products.push(mol),
+        }
+    }
+    Ok(())
+}
+/// Read or write a single-step CML Reaction graph using inline molecules or moleculeList references.
+/// Metadata, coordinates and reaction features not represented by ReactionDocument are refused.
+pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
+    let xml = Document::parse(text).map_err(|e| failure(e.to_string()))?;
+    let root = xml.root_element();
+    plain(root, "cml", &[])?;
+    let mut known = std::collections::HashMap::new();
+    let mut reaction_node = None;
+    for child in elements(root) {
+        match child.tag_name().name() {
+            "moleculeList" => {
+                plain(child, "moleculeList", &[])?;
+                for m in elements(child) {
+                    if m.tag_name().name() != "molecule" || m.attribute("ref").is_some() {
+                        return Err(failure("moleculeList requires inline molecules"));
+                    }
+                    let id = m
+                        .attribute("id")
+                        .filter(|s| !s.is_empty())
+                        .ok_or_else(|| failure("moleculeList molecule requires id"))?;
+                    if known.insert(id.to_string(), m).is_some() {
+                        return Err(failure("duplicate molecule id"));
+                    }
+                }
+            }
+            "reactionList" if reaction_node.replace(child).is_none() => {}
+            _ => return Err(failure("unsupported or repeated root content")),
+        }
+    }
+    let reaction_node = reaction_node.ok_or_else(|| failure("missing reactionList"))?;
+    plain(reaction_node, "reactionList", &[])?;
+    let children = elements(reaction_node);
+    if children.len() != 1 {
+        return Err(failure("reactionList requires exactly one reaction"));
+    }
+    let rxn = children[0];
+    plain(rxn, "reaction", &[])?;
+    let mut reaction = Reaction {
+        reactants: Vec::new(),
+        agents: Vec::new(),
+        products: Vec::new(),
+    };
+    let mut used = std::collections::HashSet::new();
+    for list in elements(rxn) {
+        let role = match list.tag_name().name() {
+            "reactantList" => ComponentRole::Reactant,
+            "productList" => ComponentRole::Product,
+            "substanceList" => ComponentRole::Agent,
+            _ => return Err(failure("unsupported reaction element")),
+        };
+        read_list(
+            list,
+            list.tag_name().name(),
+            role,
+            &known,
+            &mut used,
+            &mut reaction,
+        )?;
+    }
+    if used.len() != known.len() {
+        return Err(failure("unreferenced molecule"));
+    }
+    let mut doc = ReactionDocument::from_reaction(&reaction);
+    doc.steps[0].origin = ContentOrigin::Authored;
+    for component in &mut doc.steps[0].components {
+        component.origin = ContentOrigin::Authored;
+    }
+    doc.validate().map_err(|e| failure(e.to_string()))?;
+    Ok(doc)
+}
+/// Write one-step CML Reaction from a lossless graph-based reaction document.
+pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
+    doc.to_reaction_smiles()
+        .map_err(|e| failure(e.to_string()))?;
+    let step = &doc.steps[0];
+    let mut output = String::from(
+        "<?xml version=\"1.0\"?>\n<cml xmlns=\"http://www.xml-cml.org/schema\">\n<reactionList><reaction>\n",
+    );
+    for (role, tag) in [
+        (ComponentRole::Reactant, "reactantList"),
+        (ComponentRole::Agent, "substanceList"),
+        (ComponentRole::Product, "productList"),
+    ] {
+        let list: Vec<_> = step.components.iter().filter(|c| c.role == role).collect();
+        if list.is_empty() {
+            continue;
+        }
+        output.push_str(&format!("<{tag}>\n"));
+        for component in list {
+            let mol =
+                chematic_smiles::parse(&component.smiles).map_err(|e| failure(e.to_string()))?;
+            let xml = crate::write_cml(&mol, None);
+            let start = xml
+                .find("<molecule")
+                .ok_or_else(|| failure("generated molecule missing"))?;
+            let xml = &xml[start..];
+            output.push_str(&format!(
+                "<{}>{}</{}>\n",
+                tag.trim_end_matches("List"),
+                xml,
+                tag.trim_end_matches("List")
+            ));
+        }
+        output.push_str(&format!("</{tag}>\n"));
+    }
+    output.push_str("</reaction></reactionList></cml>\n");
+    Ok(output)
+}

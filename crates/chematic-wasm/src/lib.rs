@@ -50,6 +50,9 @@ mod chem3d;
 pub use chem3d::*;
 mod biosym_car;
 pub use biosym_car::*;
+mod cml_reaction;
+pub use cml_reaction::*;
+
 mod mdff;
 pub use mdff::*;
 
