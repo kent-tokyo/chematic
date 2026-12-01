@@ -1,8 +1,9 @@
 //! CML text readers exposed to Python.
-use super::serialized_input::owned_serialized_text;
+use super::serialized_input::{owned_serialized_text, serialized_text};
 use crate::Mol;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyDict;
 use std::sync::Arc;
 
 type CmlWith3d = (Mol, Option<Vec<Vec<f64>>>);

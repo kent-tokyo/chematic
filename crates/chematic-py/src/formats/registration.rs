@@ -122,6 +122,8 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_chem3d,
         parse_biosym_car,
         write_biosym_car,
+        parse_cml_reaction,
+        write_cml_reaction,
         parse_mdff,
         write_mdff,
         parse_mdff_with_ions,

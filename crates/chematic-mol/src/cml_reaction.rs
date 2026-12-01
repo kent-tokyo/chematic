@@ -19,7 +19,9 @@ fn plain(node: Node<'_, '_>, tag: &str, attributes: &[&str]) -> Result<(), Strin
             .tag_name()
             .namespace()
             .is_some_and(|ns| ns != "http://www.xml-cml.org/schema")
-        || node.attributes().any(|a| !attributes.contains(&a.name()))
+        || node
+            .attributes()
+            .any(|a| a.namespace().is_some() || !attributes.contains(&a.name()))
         || has_text(node)
     {
         return Err(failure(format!("unsupported {tag} content")));
@@ -128,7 +130,13 @@ fn read_list(
 /// Read or write a single-step CML Reaction graph using inline molecules or moleculeList references.
 /// Metadata, coordinates and reaction features not represented by ReactionDocument are refused.
 pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
+    if text.len() > 16 * 1024 * 1024 {
+        return Err(failure("input exceeds byte limit"));
+    }
     let xml = Document::parse(text).map_err(|e| failure(e.to_string()))?;
+    if xml.descendants().filter(|n| n.is_element()).count() > 200_000 {
+        return Err(failure("XML element limit exceeded"));
+    }
     let root = xml.root_element();
     plain(root, "cml", &[])?;
     let mut known = std::collections::HashMap::new();
