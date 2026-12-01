@@ -53,6 +53,9 @@ pub use biosym_car::*;
 mod cml_reaction;
 pub use cml_reaction::*;
 
+mod jaguar_input;
+pub use jaguar_input::*;
+
 mod mdff;
 pub use mdff::*;
 

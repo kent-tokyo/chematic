@@ -26,3 +26,12 @@ def test_cml_reaction_graph_roundtrip():
     assert chematic.parse_cml_reaction(chematic.write_cml_reaction(doc))["steps"][0]["components"][0]["smiles"] == "[CH4]"
     with pytest.raises(ValueError):
         chematic.parse_cml_reaction(source.replace('elementType="C"', 'elementType="C" x2="1" y2="2"'))
+
+
+def test_jaguar_input_sections():
+    input = {"charge": 0, "multiplicity": 1, "atoms": [
+        {"atomic_number": 8, "position": [0, 0, 0]},
+        {"atomic_number": 1, "position": [1, 0, 0]},
+        {"atomic_number": 1, "position": [-0.24, 0.93, 0]},
+    ]}
+    assert chematic.parse_jaguar_input(chematic.write_jaguar_input(input)) == input

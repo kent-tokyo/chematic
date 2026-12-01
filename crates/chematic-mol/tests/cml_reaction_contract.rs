@@ -9,6 +9,7 @@ fn cml_reaction_inline_and_references() {
     <productList><product><molecule ref="m1"/></product></productList></reaction></reactionList></cml>"#;
     let doc = parse_cml_reaction(input).unwrap();
     assert_eq!(doc.steps[0].components.len(), 2);
+    assert_eq!(doc.steps[0].components[0].smiles, "[CH4]");
     let output = write_cml_reaction(&doc).unwrap();
     let again = parse_cml_reaction(&output).unwrap();
     assert_eq!(write_cml_reaction(&again).unwrap(), output);

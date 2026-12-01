@@ -124,6 +124,8 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_biosym_car,
         parse_cml_reaction,
         write_cml_reaction,
+        parse_jaguar_input,
+        write_jaguar_input,
         parse_mdff,
         write_mdff,
         parse_mdff_with_ions,
