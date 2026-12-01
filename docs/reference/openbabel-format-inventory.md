@@ -14,9 +14,9 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `adfout` | ADF output format | read-only | R | R | R |
 | `alc` | Alchemy format | unannotated | R/W | R/W | R/W |
 | `aoforce` | Turbomole AOFORCE output format | read-only | unmapped | unmapped | unmapped |
-| `arc` | Accelrys/MSI Biosym/Insight II CAR format | read-only | unmapped | unmapped | unmapped |
+| `arc` | Accelrys/MSI Biosym/Insight II CAR format | read-only | bounded R/W | bounded R/W | bounded R/W |
 | `ascii` | ASCII format | write-only | unmapped | unmapped | unmapped |
-| `axsf` | XCrySDen Structure Format | read-only | unmapped | unmapped | unmapped |
+| `axsf` | XCrySDen Structure Format | read-only | R/W | R/W | R/W |
 | `bgf` | MSI BGF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `box` | Dock 3.5 Box format | unannotated | unmapped | unmapped | unmapped |
 | `bs` | Ball and Stick format | unannotated | unmapped | unmapped | unmapped |
@@ -41,9 +41,9 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `cml` | Chemical Markup Language | unannotated | R/W | R/W | R/W |
 | `cmlr` | CML Reaction format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `cof` | Culgi object file format | unannotated | unmapped | unmapped | unmapped |
-| `com` | Gaussian Input | write-only | unmapped | unmapped | unmapped |
+| `com` | Gaussian Input | write-only | R/W | R/W | bounded |
 | `confabreport` | Confab report format | write-only | unmapped | unmapped | unmapped |
-| `CONFIG` | DL-POLY CONFIG | unannotated | unmapped | unmapped | unmapped |
+| `CONFIG` | DL-POLY CONFIG | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `CONTCAR` | VASP format | unannotated | unmapped | unmapped | unmapped |
 | `CONTFF` | MDFF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `copy` | Copy raw text | write-only | unmapped | unmapped | unmapped |
@@ -57,47 +57,47 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `dallog` | DALTON output format | read-only | unmapped | unmapped | unmapped |
 | `dalmol` | DALTON input format | unannotated | unmapped | unmapped | unmapped |
 | `dat` | Generic Output file format | read-only | unmapped | unmapped | unmapped |
-| `dmol` | DMol3 coordinates format | unannotated | unmapped | unmapped | unmapped |
+| `dmol` | DMol3 coordinates format | unannotated | R/W | R/W | — |
 | `dx` | OpenDX cube format for APBS | unannotated | R/W | R/W | R/W |
 | `ent` | Protein Data Bank format | unannotated | R/W | R/W | R/W |
 | `exyz` | Extended XYZ cartesian coordinates format | unannotated | R/W | R/bounded W | R/W |
 | `fa` | FASTA format | unannotated | R/W | R/W | R/W |
 | `fasta` | FASTA format | unannotated | R/W | R/W | R/W |
-| `fch` | Gaussian formatted checkpoint file format | read-only | unmapped | unmapped | unmapped |
+| `fch` | Gaussian formatted checkpoint file format | read-only | R/W | R/W | R/W |
 | `fchk` | Gaussian formatted checkpoint file format | read-only | R/W | R/W | R/W |
-| `fck` | Gaussian formatted checkpoint file format | read-only | unmapped | unmapped | unmapped |
+| `fck` | Gaussian formatted checkpoint file format | read-only | R/W | R/W | R/W |
 | `feat` | Feature format | unannotated | unmapped | unmapped | unmapped |
 | `fh` | Fenske-Hall Z-Matrix format | write-only | unmapped | unmapped | unmapped |
-| `fhiaims` | FHIaims XYZ format | unannotated | unmapped | unmapped | unmapped |
+| `fhiaims` | FHIaims XYZ format | unannotated | R/W | R/W | — |
 | `fix` | SMILES FIX format | write-only | unmapped | unmapped | unmapped |
 | `fps` | FPS text fingerprint format (Dalke) | write-only | unmapped | unmapped | unmapped |
 | `fpt` | Fingerprint format | write-only | unmapped | unmapped | unmapped |
 | `fract` | Free Form Fractional format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `fs` | Fastsearch format | unannotated | unmapped | unmapped | unmapped |
 | `fsa` | FASTA format | unannotated | R/W | R/W | R/W |
-| `g03` | Gaussian Output | read-only | unmapped | unmapped | unmapped |
-| `g09` | Gaussian Output | read-only | unmapped | unmapped | unmapped |
-| `g16` | Gaussian Output | read-only | unmapped | unmapped | unmapped |
-| `g92` | Gaussian Output | read-only | unmapped | unmapped | unmapped |
-| `g94` | Gaussian Output | read-only | unmapped | unmapped | unmapped |
-| `g98` | Gaussian Output | read-only | unmapped | unmapped | unmapped |
-| `gal` | Gaussian Output | read-only | unmapped | unmapped | unmapped |
-| `gam` | GAMESS Output | read-only | unmapped | unmapped | unmapped |
-| `gamess` | GAMESS Output | read-only | unmapped | unmapped | unmapped |
+| `g03` | Gaussian Output | read-only | R | R | bounded |
+| `g09` | Gaussian Output | read-only | R | R | bounded |
+| `g16` | Gaussian Output | read-only | R | R | bounded |
+| `g92` | Gaussian Output | read-only | R | R | bounded |
+| `g94` | Gaussian Output | read-only | R | R | bounded |
+| `g98` | Gaussian Output | read-only | R | R | bounded |
+| `gal` | Gaussian Output | read-only | R | R | bounded |
+| `gam` | GAMESS Output | read-only | R | R | R |
+| `gamess` | GAMESS Output | read-only | R | R | R |
 | `gamin` | GAMESS Input | unannotated | unmapped | unmapped | unmapped |
 | `gamout` | GAMESS Output | read-only | R | R | R |
-| `gau` | Gaussian Input | write-only | unmapped | unmapped | unmapped |
-| `gjc` | Gaussian Input | write-only | unmapped | unmapped | unmapped |
-| `gjf` | Gaussian Input | write-only | unmapped | unmapped | unmapped |
+| `gau` | Gaussian Input | write-only | R/W | R/W | bounded |
+| `gjc` | Gaussian Input | write-only | R/W | R/W | bounded |
+| `gjf` | Gaussian Input | write-only | R/W | R/W | bounded |
 | `got` | GULP format | read-only | unmapped | unmapped | unmapped |
 | `gpr` | Ghemical format | unannotated | bounded R/W | bounded R/W | bounded R/W |
-| `gr96` | GROMOS96 format | write-only | unmapped | unmapped | unmapped |
-| `gro` | GRO format | unannotated | unmapped | unmapped | unmapped |
+| `gr96` | GROMOS96 format | write-only | bounded R/W | bounded R/W | bounded R/W |
+| `gro` | GRO format | unannotated | bounded R | bounded R | — |
 | `gukin` | GAMESS-UK Input | unannotated | unmapped | unmapped | unmapped |
 | `gukout` | GAMESS-UK Output | unannotated | unmapped | unmapped | unmapped |
 | `gzmat` | Gaussian Z-Matrix Input | unannotated | unmapped | unmapped | unmapped |
 | `hin` | HyperChem HIN format | unannotated | bounded R/source W | bounded R/source W | inspect/source W |
-| `HISTORY` | DL-POLY HISTORY | read-only | unmapped | unmapped | unmapped |
+| `HISTORY` | DL-POLY HISTORY | read-only | bounded R/W | bounded R/W | bounded R/W |
 | `inchi` | InChI format | unannotated | unmapped | unmapped | unmapped |
 | `inchikey` | InChIKey | write-only | unmapped | unmapped | unmapped |
 | `inp` | GAMESS Input | unannotated | unmapped | unmapped | unmapped |
@@ -106,31 +106,31 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `jout` | Jaguar output format | read-only | R | R | R |
 | `k` | Compare molecules using InChI | write-only | unmapped | unmapped | unmapped |
 | `ket` | Ketcher KET JSON format | unannotated | unmapped | unmapped | unmapped |
-| `lmpdat` | The LAMMPS data format | write-only | unmapped | unmapped | unmapped |
+| `lmpdat` | The LAMMPS data format | write-only | R/W | R/W | R/W |
 | `log` | Generic Output file format | read-only | unmapped | unmapped | unmapped |
-| `lpmd` | LPMD format | unannotated | unmapped | unmapped | unmapped |
+| `lpmd` | LPMD format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `mcdl` | MCDL format | unannotated | unmapped | unmapped | unmapped |
-| `mcif` | Macromolecular Crystallographic Info | unannotated | unmapped | unmapped | unmapped |
-| `MDFF` | MDFF format | unannotated | unmapped | unmapped | unmapped |
-| `mdl` | MDL MOL format | unannotated | unmapped | unmapped | unmapped |
-| `ml2` | Sybyl Mol2 format | unannotated | unmapped | unmapped | unmapped |
-| `mmcif` | Macromolecular Crystallographic Info | unannotated | unmapped | unmapped | unmapped |
+| `mcif` | Macromolecular Crystallographic Info | unannotated | R/W | R/W | R/W |
+| `MDFF` | MDFF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
+| `mdl` | MDL MOL format | unannotated | R/W | R/W | R/W |
+| `ml2` | Sybyl Mol2 format | unannotated | R/W | R/W | R/W |
+| `mmcif` | Macromolecular Crystallographic Info | unannotated | R/W | R/W | R/W |
 | `mmd` | MacroModel format | unannotated | unmapped | unmapped | unmapped |
 | `mmod` | MacroModel format | unannotated | unmapped | unmapped | unmapped |
 | `mna` | Multilevel Neighborhoods of Atoms (MNA) | write-only | unmapped | unmapped | unmapped |
-| `mol` | MDL MOL format | unannotated | unmapped | unmapped | unmapped |
+| `mol` | MDL MOL format | unannotated | R/W | R/W | R/W |
 | `mol2` | Sybyl Mol2 format | unannotated | R/W | R/W | R/W |
-| `mold` | Molden format | unannotated | unmapped | unmapped | unmapped |
-| `molden` | Molden format | unannotated | unmapped | unmapped | unmapped |
-| `molf` | Molden format | unannotated | unmapped | unmapped | unmapped |
+| `mold` | Molden format | unannotated | bounded R/W | bounded R/W | bounded R/W |
+| `molden` | Molden format | unannotated | bounded R/W | bounded R/W | bounded R/W |
+| `molf` | Molden format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `molreport` | Open Babel molecule report | write-only | unmapped | unmapped | unmapped |
 | `moo` | MOPAC Output format | read-only | unmapped | unmapped | unmapped |
-| `mop` | MOPAC Cartesian format | unannotated | unmapped | unmapped | unmapped |
-| `mopcrt` | MOPAC Cartesian format | unannotated | unmapped | unmapped | unmapped |
+| `mop` | MOPAC Cartesian format | unannotated | R/W | R/W | — |
+| `mopcrt` | MOPAC Cartesian format | unannotated | R/W | R/W | — |
 | `mopin` | MOPAC Internal | unannotated | unmapped | unmapped | unmapped |
 | `mopout` | MOPAC Output format | read-only | unmapped | unmapped | unmapped |
 | `mp` | Molpro input format | write-only | W | W | W |
-| `mpc` | MOPAC Cartesian format | unannotated | unmapped | unmapped | unmapped |
+| `mpc` | MOPAC Cartesian format | unannotated | R/W | R/W | — |
 | `mpd` | MolPrint2D format | write-only | unmapped | unmapped | unmapped |
 | `mpo` | Molpro output format | read-only | R | R | R |
 | `mpqc` | MPQC output format | read-only | unmapped | unmapped | unmapped |
@@ -141,10 +141,10 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `nul` | Outputs nothing | write-only | unmapped | unmapped | unmapped |
 | `nw` | NWChem input format | write-only | bounded R/W | bounded R/W | bounded R/W |
 | `nwo` | NWChem output format | read-only | R | R | R |
-| `orca` | ORCA output format | read-only | unmapped | unmapped | unmapped |
-| `orcainp` | ORCA input format | write-only | unmapped | unmapped | unmapped |
+| `orca` | ORCA output format | read-only | R | R | R |
+| `orcainp` | ORCA input format | write-only | W | W | W |
 | `out` | Generic Output file format | read-only | unmapped | unmapped | unmapped |
-| `outmol` | DMol3 coordinates format | unannotated | unmapped | unmapped | unmapped |
+| `outmol` | DMol3 coordinates format | unannotated | R/W | R/W | — |
 | `output` | Generic Output file format | read-only | unmapped | unmapped | unmapped |
 | `paint` | Painter format | write-only | unmapped | unmapped | unmapped |
 | `pc` | PubChem format | read-only | unmapped | unmapped | unmapped |
@@ -167,17 +167,17 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `report` | Open Babel report format | write-only | unmapped | unmapped | unmapped |
 | `res` | ShelX format | read-only | R (source W) | R | R |
 | `rinchi` | RInChI | write-only | unmapped | unmapped | unmapped |
-| `rsmi` | Reaction SMILES format | unannotated | unmapped | unmapped | unmapped |
-| `rxn` | MDL RXN format | unannotated | unmapped | unmapped | unmapped |
-| `sd` | MDL MOL format | unannotated | unmapped | unmapped | unmapped |
-| `sdf` | MDL MOL format | unannotated | unmapped | unmapped | unmapped |
+| `rsmi` | Reaction SMILES format | unannotated | bounded R/W | bounded R/W | bounded R/W |
+| `rxn` | MDL RXN format | unannotated | bounded R/W | bounded R/W | bounded R/W |
+| `sd` | MDL MOL format | unannotated | R/W | R/W | R/W |
+| `sdf` | MDL MOL format | unannotated | R/W | R/W | R/W |
 | `siesta` | SIESTA format | read-only | unmapped | unmapped | unmapped |
 | `smi` | SMILES format | unannotated | R/W | R/W | R/W |
-| `smiles` | SMILES format | unannotated | unmapped | unmapped | unmapped |
-| `smy` | SMILES format using Smiley parser | read-only | unmapped | unmapped | unmapped |
+| `smiles` | SMILES format | unannotated | R/W | R/W | R/W |
+| `smy` | SMILES format using Smiley parser | read-only | R/W | R/W | R/W |
 | `stl` | STL 3D-printing format | write-only | unmapped | unmapped | unmapped |
 | `svg` | SVG 2D depiction | write-only | unmapped | unmapped | unmapped |
-| `sy2` | Sybyl Mol2 format | unannotated | unmapped | unmapped | unmapped |
+| `sy2` | Sybyl Mol2 format | unannotated | R/W | R/W | R/W |
 | `t41` | ADF TAPE41 format | read-only | unmapped | unmapped | unmapped |
 | `tdd` | Thermo format | unannotated | unmapped | unmapped | unmapped |
 | `text` | Read and write raw text | unannotated | unmapped | unmapped | unmapped |
@@ -191,7 +191,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `wln` | Wiswesser Line Notation | read-only | unmapped | unmapped | unmapped |
 | `xed` | XED format | write-only | unmapped | unmapped | unmapped |
 | `xml` | General XML format | read-only | unmapped | unmapped | unmapped |
-| `xsf` | XCrySDen Structure Format | read-only | unmapped | unmapped | unmapped |
+| `xsf` | XCrySDen Structure Format | read-only | R/W | R/W | R/W |
 | `xyz` | XYZ cartesian coordinates format | unannotated | R/W | R/bounded W | R/W |
 | `yob` | YASARA.org YOB format | unannotated | unmapped | unmapped | unmapped |
 | `zin` | ZINDO input format | write-only | unmapped | unmapped | unmapped |

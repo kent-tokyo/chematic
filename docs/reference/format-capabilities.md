@@ -36,6 +36,9 @@ means the operation is not exposed on that binding.
 | SMARTS | match | validate/match | match | Query evaluation, not a general writer |
 | [FASTA / one-letter sequence](fasta-sequences.md) | R/W | R/W | R/W | Peptide (L/D), RNA, DNA as all-atom `AnnotatedMolecule`; every record of a file; same graph and atom order as RDKit `MolFromSequence` |
 | BGF / BIOGRF 200 | bounded R/W | bounded R/W | bounded R/W | [Editable nonperiodic atom/connectivity records](bgf-records.md); periodic/extended dialects refuse |
+| GRO (`gro`) | bounded R | bounded R | — | Fixed-width single-frame records; no writer |
+| MDL RXN (`rxn`) | bounded R/W | bounded R/W | bounded R/W | V2000 document profile across bindings; Rust and Python additionally expose V3000 |
+| Reaction SMILES (`rsmi`) | bounded R/W | bounded R/W | bounded R/W | Reaction graph representation; checked conversion limits apply |
 | Ghemical (`gpr`) | bounded R/W | bounded R/W | bounded R/W | [Version 100, one nm coordinate set and optional partial charges](gpr-preservation.md); CLI also available |
 | HIN | bounded R/source W | bounded R/source W | inspect/source W | No edited-graph writer |
 | MOL/SDF V2000/V3000 | R/W | R/W | R/W | Use checked/source routes for stereo and SD fields |
