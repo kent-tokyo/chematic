@@ -91,7 +91,7 @@ means the operation is not exposed on that binding.
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
 | Q-Chem input (`qcin`) | W | W | W | Cartesian atoms in angstroms, charge, multiplicity and REM lines. `INPUT_BOHR` overrides refuse |
 | [Open Babel ADF (`adf`)](adf-input.md) | bounded R/W | bounded R/W | bounded R/W | Open Babel Cartesian template with title, charge and spin; flat Basis/Geometry lines retained as opaque text |
-| Molpro input (`mp`) | W | W | W | Angstrom Cartesian geometry declaration |
+| [Molpro input (`mp`)](molpro-input.md) | bounded W | bounded W | bounded W | Explicit angstrom XYZ geometry only; no electronic state or calculation settings |
 | Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Optional title and element-plus-number atom labels, Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
 | MDFF (`POSFF`, `CONTFF`) | bounded R/W | bounded R/W | bounded R/W | Cartesian/fractional coordinates and cells, Fortran exponents and common mode aliases; atoms must be grouped by type; optional per-type IONS.POT through separate API |
 | [CML Reaction (`cmlr`)](cml-reaction.md) | bounded R/W | bounded R/W | bounded R/W | Single-step molecular graph with positive integer reactant/product counts; cml, reactionList or reaction root; fractional counts, coordinates and unrepresented metadata refuse |

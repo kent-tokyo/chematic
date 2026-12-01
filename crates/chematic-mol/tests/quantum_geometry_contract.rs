@@ -9,7 +9,7 @@ fn writes_water_and_rejects_invalid_coordinates() {
     );
     assert_eq!(
         write_molpro_geometry(&atoms).unwrap(),
-        "geometry={angstrom;\nO, 0, 0, 0;\nH, 0.96, 0, 0;\n}\n"
+        "geomtyp=xyz\nangstrom\ngeometry={\n2\nCartesian geometry\nO 0 0 0\nH 0.96 0 0\n}\n"
     );
     assert!(
         write_openbabel_adf(&atoms, 0, 1)

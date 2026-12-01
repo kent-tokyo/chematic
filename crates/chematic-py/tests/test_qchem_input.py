@@ -57,3 +57,11 @@ def test_adf_flat_basis_and_geometry_retained():
     assert record["basis_lines"] == ["Type TZP", "Core Small"]
     assert record["geometry_lines"] == ["Optim Deloc"]
     assert chematic.parse_adf_input(chematic.write_adf_input(record)) == record
+
+
+def test_molpro_geometry_xyz():
+    atoms = [{"atomic_number": 8, "position": [0.0, 0.0, 0.0]}, {"atomic_number": 1, "position": [0.96, 0.0, 0.0]}]
+    text = chematic.write_molpro_geometry(atoms)
+    assert text == "geomtyp=xyz\nangstrom\ngeometry={\n2\nCartesian geometry\nO 0 0 0\nH 0.96 0 0\n}\n"
+    with pytest.raises(ValueError):
+        chematic.write_molpro_geometry([{"atomic_number": 0, "position": [0, 0, 0]}])

@@ -70,14 +70,17 @@ pub fn write_openbabel_adf(
 pub fn write_molpro_geometry(atoms: &[(u8, [f64; 3])]) -> Result<String, String> {
     use std::fmt::Write;
     validate_atoms(atoms)?;
-    let mut output = String::from("geometry={angstrom;\n");
+    let mut output = format!(
+        "geomtyp=xyz\nangstrom\ngeometry={{\n{}\nCartesian geometry\n",
+        atoms.len()
+    );
     for (number, position) in atoms {
         let symbol = Element::from_atomic_number(*number)
             .expect("validated element")
             .symbol();
         writeln!(
             output,
-            "{}, {}, {}, {};",
+            "{} {} {} {}",
             symbol, position[0], position[1], position[2]
         )
         .unwrap();

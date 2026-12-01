@@ -129,7 +129,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `mopcrt` | MOPAC Cartesian format | unannotated | R/W | R/W | — |
 | `mopin` | MOPAC Internal | unannotated | unmapped | unmapped | unmapped |
 | `mopout` | MOPAC Output format | read-only | unmapped | unmapped | unmapped |
-| `mp` | Molpro input format | write-only | W | W | W |
+| `mp` | Molpro input format | write-only | bounded W | bounded W | bounded W |
 | `mpc` | MOPAC Cartesian format | unannotated | R/W | R/W | — |
 | `mpd` | MolPrint2D format | write-only | unmapped | unmapped | unmapped |
 | `mpo` | Molpro output format | read-only | R | R | R |

@@ -69,3 +69,22 @@ pub(super) fn write_adf_input(record: &Bound<'_, PyDict>) -> PyResult<String> {
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_adf_input(&input).map_err(PyValueError::new_err)
 }
+
+/// Write a Molpro XYZ geometry block from atom records (no electronic state).
+#[pyfunction]
+pub(super) fn write_molpro_geometry(atoms: &Bound<'_, pyo3::types::PyList>) -> PyResult<String> {
+    let kwargs = PyDict::new(atoms.py());
+    kwargs.set_item("allow_nan", false)?;
+    let json: String = atoms
+        .py()
+        .import("json")?
+        .call_method("dumps", (atoms,), Some(&kwargs))?
+        .extract()?;
+    let atoms: Vec<chematic_mol::QchemAtom> =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let atoms: Vec<_> = atoms
+        .iter()
+        .map(|a| (a.atomic_number, a.position))
+        .collect();
+    chematic_mol::write_molpro_geometry(&atoms).map_err(PyValueError::new_err)
+}

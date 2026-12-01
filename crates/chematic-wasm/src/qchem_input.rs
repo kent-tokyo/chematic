@@ -81,3 +81,25 @@ pub fn write_adf_input_json(text: &str) -> Result<String, JsValue> {
     }
     Ok(output)
 }
+
+/// Write a Molpro XYZ geometry from a JSON array of atoms; no electronic state is inferred.
+#[wasm_bindgen]
+pub fn molpro_geometry_from_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > crate::WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("Molpro input limit exceeded"));
+    }
+    let atoms: Vec<chematic_mol::QchemAtom> =
+        serde_json::from_str(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if atoms.len() > crate::WASM_MAX_ATOMS {
+        return Err(JsValue::from_str("Molpro atom limit exceeded"));
+    }
+    let rows: Vec<_> = atoms
+        .iter()
+        .map(|a| (a.atomic_number, a.position))
+        .collect();
+    let output = chematic_mol::write_molpro_geometry(&rows).map_err(|e| JsValue::from_str(&e))?;
+    if output.len() > crate::WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("Molpro output limit exceeded"));
+    }
+    Ok(output)
+}
