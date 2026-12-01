@@ -4,6 +4,69 @@ mod tests {
     use crate::parser::parse;
 
     #[test]
+    fn edge_refinement_matches_neighbor_reference() {
+        // The previous atom-wise implementation is the oracle for arbitrary
+        // starting ranks, including individualization states.
+        fn reference(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
+            let n = ranks.len();
+            let mut scratch = Vec::new();
+            let mut old_distinct = count_distinct(&ranks, &mut scratch);
+            for _ in 0..n + 2 {
+                let mut next = Vec::with_capacity(n);
+                for i in 0..n {
+                    let mut values: Vec<_> = mol
+                        .neighbors(AtomIdx(i as u32))
+                        .map(|(neighbor, bond)| {
+                            fnv_hash_sequence(
+                                ranks[neighbor.0 as usize],
+                                &[bond_order_value(mol.bond(bond).order)],
+                            )
+                        })
+                        .collect();
+                    values.sort_unstable();
+                    next.push(fnv_hash_sequence(ranks[i], &values));
+                }
+                let new_distinct = count_distinct(&next, &mut scratch);
+                ranks = next;
+                if new_distinct <= old_distinct {
+                    break;
+                }
+                old_distinct = new_distinct;
+            }
+            count_distinct(&ranks, &mut scratch);
+            ranks.iter().map(|rank| scratch.binary_search(rank).unwrap() as u64).collect()
+        }
+
+        let mut molecules: Vec<_> = ["C", "CC(=O)O", "c1ccccc1", "C/C=C\\C", "C.CN"]
+            .iter()
+            .map(|s| parse(s).unwrap())
+            .collect();
+        molecules.push(chematic_core::MoleculeBuilder::new().build());
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        let center = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
+        // Include a self-loop and more than eight neighbors, exercising both
+        // ends of one bond and the old implementation's overflow path.
+        builder.add_bond(center, center, BondOrder::Single).unwrap();
+        for i in 0..12 {
+            let atom = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
+            builder.add_bond(center, atom, if i % 2 == 0 { BondOrder::Single } else { BondOrder::Double }).unwrap();
+        }
+        molecules.push(builder.build());
+        let mut state = 0x1234_5678_9abc_def0_u64;
+        for mol in molecules {
+            for modulus in [1, 2, 7, u64::MAX] {
+                for _ in 0..16 {
+                    let ranks: Vec<_> = (0..mol.atom_count()).map(|_| {
+                        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                        state % modulus
+                    }).collect();
+                    assert_eq!(refine_ranks(&mol, ranks.clone()), reference(&mol, ranks));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn element_emission_preserves_all_symbols_and_aromatic_case() {
         for atomic_number in 1..=118 {
             let element = chematic_core::Element::from_atomic_number(atomic_number).unwrap();

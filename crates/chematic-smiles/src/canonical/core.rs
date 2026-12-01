@@ -491,45 +491,24 @@ pub(crate) fn refine_ranks(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
     // unchanged `ranks` at the top of every iteration needlessly cloned and
     // sorted the same vector a second time.
     let mut old_distinct = count_distinct_fast(&ranks, &mut distinct_scratch);
+    // Visit each bond once per refinement and accumulate its contribution at
+    // both endpoints. Reuse these buffers on subsequent iterations; self-loops
+    // contribute twice, just as they do in the molecule's adjacency lists.
+    let mut contributions: Vec<SmallVec<[u64; 4]>> = vec![SmallVec::new(); n];
     for _ in 0..max_iter {
-        for (i, next) in next_ranks.iter_mut().enumerate() {
-            let idx = AtomIdx(i as u32);
-            // Include bond order in the neighbor contribution so that atoms
-            // bonded via different bond types (e.g. O= vs O-H in acetic acid)
-            // receive distinct Morgan ranks even when neighbor atom ranks are
-            // otherwise identical.
-            // Molecular graphs overwhelmingly have degree <= 8. Keep
-            // the per-atom refinement scratch space on the stack for
-            // that common case; fall back to a Vec only for unusual
-            // highly branched atoms.
-            let mut inline = [0_u64; 8];
-            let mut inline_len = 0usize;
-            let mut overflow: Option<Vec<u64>> = None;
-            for (nb, bidx) in mol.neighbors(idx) {
-                let bond_val = bond_order_value(mol.bond(bidx).order);
-                let contribution = fnv_hash_sequence(ranks[nb.0 as usize], &[bond_val]);
-                if let Some(values) = overflow.as_mut() {
-                    values.push(contribution);
-                } else if inline_len < inline.len() {
-                    inline[inline_len] = contribution;
-                    inline_len += 1;
-                } else {
-                    let mut values = Vec::with_capacity(mol.degree(idx));
-                    values.extend_from_slice(&inline);
-                    values.push(contribution);
-                    overflow = Some(values);
-                }
-            }
-            *next = match overflow {
-                Some(mut values) => {
-                    values.sort_unstable();
-                    fnv_hash_sequence(ranks[i], &values)
-                }
-                None => {
-                    inline[..inline_len].sort_unstable();
-                    fnv_hash_sequence(ranks[i], &inline[..inline_len])
-                }
-            };
+        for values in &mut contributions {
+            values.clear();
+        }
+        for (_, bond) in mol.bonds() {
+            let a = bond.atom1.0 as usize;
+            let b = bond.atom2.0 as usize;
+            let bond_val = bond_order_value(bond.order);
+            contributions[a].push(fnv_hash_sequence(ranks[b], &[bond_val]));
+            contributions[b].push(fnv_hash_sequence(ranks[a], &[bond_val]));
+        }
+        for (i, values) in contributions.iter_mut().enumerate() {
+            values.sort_unstable();
+            next_ranks[i] = fnv_hash_sequence(ranks[i], values);
         }
 
         let new_distinct = count_distinct_fast(&next_ranks, &mut distinct_scratch);
