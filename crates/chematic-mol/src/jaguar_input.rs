@@ -119,10 +119,10 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
         }
         match section {
             "gen" => {
-                if tokens.len() % 2 != 0 {
+                if !tokens.len().is_multiple_of(2) {
                     return Err(err("keyword needs a value"));
                 }
-                for pair in tokens.chunks_exact(2) {
+                for pair in tokens.as_chunks::<2>().0 {
                     match pair[0].to_ascii_lowercase().as_str() {
                         "iunit" if pair[1] == "1" => {}
                         "molchg" => {
