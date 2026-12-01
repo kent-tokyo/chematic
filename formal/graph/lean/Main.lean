@@ -292,7 +292,9 @@ def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
       if g1.atoms.length > 6 || g2.atoms.length > 6 then
         out := out ++ [s!"BAD_INPUT exact size bound {r.name}"]
       else if q.atoms.length > min g1.atoms.length g2.atoms.length ||
-          !(q.atoms.all (·.length == 1) && q.bonds.all (·.2.2.length == 1)) then
+          !q.atoms.all (·.length == 1) ||
+          !q.bonds.all (fun (u, v, labels) =>
+            u < q.atoms.length && v < q.atoms.length && labels.length == 1) then
         out := out ++ [s!"INVALID_DEFAULT_QUERY {r.name}"]
       else
         let vertices := List.range q.atoms.length
