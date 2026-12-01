@@ -340,3 +340,20 @@ def test_pubchem_xml_structure():
     assert doc['compounds'][0]['cid'] == 223
     assert doc['compounds'][0]['atoms'][0]['charge'] == 1
     assert doc['compounds'][0]['conformers'][0]['two_d'] is True
+
+
+def test_pubchem_xml_coordinate_edit():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pubchem-cid702-3d.xml').read_text()
+    doc = chematic.parse_pubchem_xml(source)
+    assert chematic.write_pubchem_xml(doc) == source
+    doc['compounds'][0]['conformers'][0]['positions'][0][0] = 12.25
+    output = chematic.write_pubchem_xml(doc)
+    assert chematic.parse_pubchem_xml(output)['compounds'] == doc['compounds']
+    doc['compounds'][0]['atoms'][0]['atomic_number'] = 6
+    with pytest.raises(ValueError):
+        chematic.write_pubchem_xml(doc)
+    doc['compounds'][0]['atoms'][0]['atomic_number'] = 8
+    doc['compounds'][0]['atoms'][0]['unknown_field'] = 1
+    with pytest.raises(ValueError):
+        chematic.write_pubchem_xml(doc)

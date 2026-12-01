@@ -12,9 +12,15 @@ fields. Multiple compounds and conformers are supported within the limits.
 The returned `source_xml` is the original complete XML snapshot, including
 stereo descriptions, properties, labels, coordinate annotations and other
 metadata that the structural projection does not interpret. Changing the
-projection does **not** change `source_xml`; there is no XML writer or stereo
-application in this API. For example, 2D coordinates with `units-unknown`
-are not claimed to be angstroms. The parser does not perform complete XSD
+projection does not mutate `source_xml`. `write_pubchem_xml` applies supported
+coordinate edits to that snapshot, preserving all other bytes. It refuses
+changes to atom or bond structure, charges, isotopes, conformer counts,
+dimension or unit codes; 2D Z coordinates cannot be edited. The edited result
+is reparsed and checked. Coordinate-derived properties such as conformer
+energies and fingerprints remain unchanged and may no longer describe edited
+coordinates; they are not recalculated. WASM exposes
+`write_pubchem_xml_json`. No stereochemistry is applied. For example, 2D
+coordinates with `units-unknown` are not claimed to be angstroms. The parser does not perform complete XSD
 validation. It rejects mixed element namespaces, mismatched known enum
 name/code pairs, duplicate structural blocks and atom IDs, invalid bonds,
 incomplete conformers, ambiguous dimensions, conflicting units and non-finite
@@ -32,7 +38,9 @@ bond endpoints/orders and coordinates at SDF output precision. Its SDF output
 for ammonium did not contain the XML's +1 atom charge, and its output for heavy
 water did not contain the two deuterium isotope labels; chematic's projection
 retains both. Multiple compounds and conformers were also checked using a
-synthetic duplication of the ethanol fixture. These checks do not establish
+synthetic duplication of the ethanol fixture. A coordinate-edited ethanol XML
+was also read by Open Babel: its changed coordinate, remaining atoms and bonds
+matched the expected SDF at output precision. These checks do not establish
 complete PubChem XML or Open Babel stereo/metadata compatibility.
 
 Fixture SHA-256: CID 702

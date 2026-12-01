@@ -1,8 +1,10 @@
 //! PubChem XML structural projection with original XML retained.
+mod writer;
 use crate::{PubchemAtom, PubchemBond, PubchemJsonLimits};
 use roxmltree::{Document, Node};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+pub use writer::write_pubchem_xml;
 
 const NS: &str = "http://www.ncbi.nlm.nih.gov";
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -17,7 +19,9 @@ pub struct PubchemXmlConformer {
 #[serde(deny_unknown_fields)]
 pub struct PubchemXmlCompound {
     pub cid: Option<u64>,
+    #[serde(deserialize_with = "strict_atoms")]
     pub atoms: Vec<PubchemAtom>,
+    #[serde(deserialize_with = "strict_bonds")]
     pub bonds: Vec<PubchemBond>,
     pub total_charge: Option<i64>,
     pub conformers: Vec<PubchemXmlConformer>,
@@ -25,9 +29,39 @@ pub struct PubchemXmlCompound {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PubchemXmlDocument {
-    /// Original document; parsed fields are a projection and edits do not change this snapshot.
+    /// Original document; parsed fields are a projection. Use `write_pubchem_xml` to apply supported coordinate edits.
     pub source_xml: String,
     pub compounds: Vec<PubchemXmlCompound>,
+}
+fn strict_records<'de, D, T>(deserializer: D, keys: &[&str]) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned,
+{
+    use serde::de::Error;
+    let records = Vec::<Value>::deserialize(deserializer)?;
+    for item in &records {
+        let obj = item
+            .as_object()
+            .ok_or_else(|| D::Error::custom("expected a record object"))?;
+        if obj.keys().any(|key| !keys.contains(&key.as_str())) {
+            return Err(D::Error::custom("unknown structural record field"));
+        }
+    }
+    serde_json::from_value(Value::Array(records)).map_err(D::Error::custom)
+}
+fn strict_atoms<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<PubchemAtom>, D::Error> {
+    strict_records(
+        deserializer,
+        &["aid", "atomic_number", "charge", "isotope", "radical"],
+    )
+}
+fn strict_bonds<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<PubchemBond>, D::Error> {
+    strict_records(deserializer, &["aid1", "aid2", "order"])
 }
 fn err(s: impl std::fmt::Display) -> String {
     format!("PubChem XML: {s}")

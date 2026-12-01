@@ -603,4 +603,5 @@ pub use feat::{FeatAtom, FeatRecord, parse_feat, write_feat};
 pub mod pubchem_xml;
 pub use pubchem_xml::{
     PubchemXmlCompound, PubchemXmlConformer, PubchemXmlDocument, parse_pubchem_xml,
+    write_pubchem_xml,
 };

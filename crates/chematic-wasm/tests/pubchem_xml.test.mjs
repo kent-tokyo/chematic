@@ -14,3 +14,16 @@ test('PubChem XML retains source and projects molecular structure', () => {
   assert.equal(doc.compounds[0].bonds.length, 8);
   assert.equal(doc.compounds[0].conformers[0].positions.length, 9);
 });
+
+test('PubChem XML edits only supported coordinate values', () => {
+  const source = readFileSync(new URL('../../chematic-mol/tests/data/pubchem-cid702-3d.xml', import.meta.url), 'utf8');
+  const doc = JSON.parse(w.parse_pubchem_xml_json(source));
+  doc.compounds[0].conformers[0].positions[0][0] = 12.25;
+  const output = w.write_pubchem_xml_json(JSON.stringify(doc));
+  assert.equal(JSON.parse(w.parse_pubchem_xml_json(output)).compounds[0].conformers[0].positions[0][0], 12.25);
+  doc.compounds[0].atoms[0].atomic_number = 6;
+  assert.throws(() => w.write_pubchem_xml_json(JSON.stringify(doc)));
+  doc.compounds[0].atoms[0].atomic_number = 8;
+  doc.compounds[0].atoms[0].unknown_field = 1;
+  assert.throws(() => w.write_pubchem_xml_json(JSON.stringify(doc)));
+});
