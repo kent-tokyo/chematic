@@ -21,6 +21,17 @@ checked by `mdff_contract.rs`; each output XYZ has SHA-256
 This check uses one synthetic geometry and does not establish full MDFF
 interoperability or independently verify all cell properties.
 
+An additional synthetic fractional POSFF has a skew cell with Si/O types in
+that order. Open Babel 3.2.1 read the chematic output, with trailing line
+whitespace removed, using `-ab` and
+produced XYZ and CIF. The fixed Rust contract compares XYZ atoms and Cartesian
+coordinates against the matrix product, and compares CIF cell lengths and
+angles against calculations from the original vectors at output precision.
+This probe did not use IONS.POT. Fixture SHA-256 values, in POSFF/XYZ/CIF order,
+are `1941bd58416573c6c1423560cd71c5430c3dab95854b594bffc717e47a04cf13`,
+`52023fc82c743dab29836a075380c96088b769f0f61cfb09b489a7e8636b9eef`, and
+`b4ce94911be4ed8e91e1b1258599959966562505d76a59a79290feb6840cc97b`.
+
 The Open Babel reader opens a named input file; piping MDFF on standard input
 returned zero molecules in this environment. When a chematic-generated IONS.POT
 containing per-type masses and fractional charges was placed next to `POSFF`,

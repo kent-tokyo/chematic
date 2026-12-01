@@ -20,6 +20,48 @@ fn mdff_preserves_skew_cell_and_species_order() {
     assert_eq!(record.atoms[2].position, [0.7, 0.8, 0.9]);
     assert!(record.fractional);
     assert_eq!(parse_mdff(&write_mdff(&record).unwrap()).unwrap(), record);
+    let fixed = include_str!("data/mdff-chematic-skew-fractional.posff");
+    let normalized = write_mdff(&record)
+        .unwrap()
+        .lines()
+        .map(str::trim_end)
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n";
+    assert_eq!(normalized, fixed);
+
+    // Open Babel 3.2.1 read the named POSFF, with bonding disabled. Compare
+    // independently calculated Cartesian coordinates and cell parameters at
+    // the external XYZ/CIF writers' displayed precision.
+    let external =
+        chematic_mol::parse_xyz(include_str!("data/mdff-openbabel-skew-fractional.xyz")).unwrap();
+    for (i, atom) in external.atoms.iter().enumerate() {
+        assert_eq!(atom.element.atomic_number(), [14, 8, 8][i]);
+        for (axis, value) in [atom.x, atom.y, atom.z].into_iter().enumerate() {
+            let expected: f64 = (0..3)
+                .map(|v| record.atoms[i].position[v] * record.cell[v][axis])
+                .sum();
+            assert!((value - expected).abs() < 1e-5);
+        }
+    }
+    assert_eq!(external.atoms.len(), 3);
+    let cif =
+        chematic_mol::parse_cif(include_str!("data/mdff-openbabel-skew-fractional.cif")).unwrap();
+    let cell = cif.cell.unwrap();
+    let dot = |x: [f64; 3], y: [f64; 3]| -> f64 { (0..3).map(|i| x[i] * y[i]).sum() };
+    let length = |x| dot(x, x).sqrt();
+    let angle = |x, y| (dot(x, y) / (length(x) * length(y))).acos().to_degrees();
+    let [a, b, c] = record.cell;
+    for (actual, expected) in [
+        (cell.a, length(a)),
+        (cell.b, length(b)),
+        (cell.c, length(c)),
+        (cell.alpha, angle(b, c)),
+        (cell.beta, angle(a, c)),
+        (cell.gamma, angle(a, b)),
+    ] {
+        assert!((actual - expected).abs() < 0.00006);
+    }
 }
 
 #[test]
