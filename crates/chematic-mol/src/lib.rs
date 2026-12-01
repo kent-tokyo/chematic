@@ -124,6 +124,7 @@ pub use biosym_car::{
     biosym_car_element, parse_biosym_car, parse_biosym_car_with_limits, write_biosym_car,
 };
 pub mod pubchem_json;
+pub use pubchem_json::write_pubchem_json;
 pub use pubchem_json::{
     PubchemAtom, PubchemBond, PubchemCompound, PubchemConformer, PubchemJsonError,
     PubchemJsonLimits, parse_pubchem_json, parse_pubchem_json_with_limits,

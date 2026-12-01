@@ -20,3 +20,35 @@ fn writes_water_and_rejects_invalid_coordinates() {
     assert!(write_adf_atoms(&[(0, [0.0; 3])]).is_err());
     assert!(write_molpro_geometry(&[(1, [f64::INFINITY, 0.0, 0.0])]).is_err());
 }
+
+#[test]
+fn pubchem_writer_preserves_source_and_refuses_noncoordinate_edits() {
+    let input = r#"{\"PC_Compounds\":[{\"id\":{\"id\":{\"cid\":123}},\"atoms\":{\"aid\":[2,1],\"element\":[8,1]},\"coords\":[{\"type\":[1],\"aid\":[1,2],\"conformers\":[{\"x\":[1,2],\"y\":[3,4]}]}],\"props\":[{\"value\":\"preserve me\"}]}]}"# .replace("\\\"", "\"");
+    let mut compound = chematic_mol::parse_pubchem_json(&input).unwrap().remove(0);
+    compound.conformers[0].positions[0] = [9.0, 7.0, 0.0];
+    let output = chematic_mol::write_pubchem_json(&[compound.clone()]).unwrap();
+    let decoded: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(
+        decoded["PC_Compounds"][0]["coords"][0]["conformers"][0]["x"],
+        serde_json::json!([1.0, 9.0])
+    );
+    assert_eq!(
+        decoded["PC_Compounds"][0]["props"][0]["value"],
+        "preserve me"
+    );
+    compound.atoms[0].charge = 1;
+    assert!(chematic_mol::write_pubchem_json(&[compound]).is_err());
+}
+
+#[test]
+fn pubchem_writer_accepts_absent_conformer_list() {
+    let input = r#"{"atoms":{"aid":[1],"element":[8]},"coords":[{"type":[1],"aid":[1]}]}"#;
+    let compound = chematic_mol::parse_pubchem_json(input).unwrap().remove(0);
+    assert!(
+        chematic_mol::write_pubchem_json(&[compound]).is_ok(),
+        "{:?}",
+        chematic_mol::write_pubchem_json(&[chematic_mol::parse_pubchem_json(input)
+            .unwrap()
+            .remove(0)])
+    );
+}

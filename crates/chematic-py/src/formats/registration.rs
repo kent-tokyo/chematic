@@ -123,6 +123,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse_biosym_car,
         write_biosym_car,
         parse_pubchem_json,
+        write_pubchem_json,
         parse_castep_output,
         parse_gamess_output,
         parse_nwchem_output,

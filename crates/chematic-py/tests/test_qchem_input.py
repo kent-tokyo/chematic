@@ -31,3 +31,11 @@ def test_openbabel_adf_charge_and_spin():
     record["rem"] = ["method hf"]
     with pytest.raises(ValueError):
         chematic.write_openbabel_adf(record)
+
+
+def test_pubchem_json_coordinate_edit():
+    text = '{"atoms":{"aid":[1],"element":[8]},"coords":[{"type":[1],"aid":[1],"conformers":[{"x":[1],"y":[2]}]}]}'
+    records = chematic.parse_pubchem_json(text)
+    records[0]["conformers"][0]["positions"][0] = [5.0, 6.0, 0.0]
+    result = chematic.write_pubchem_json(records)
+    assert '"x":[5.0]' in result
