@@ -5,6 +5,12 @@ import {readFileSync} from 'node:fs';
 const require = createRequire(import.meta.url);
 const w = require(process.env.CHEMATIC_WASM_MODULE || '../pkg-node/chematic_wasm.js');
 
+test('CML Reaction rejects duplicate molecule IDs', () => {
+  const source = '<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule><molecule id="m1"><atomArray><atom id="a2" elementType="O"/></atomArray></molecule></moleculeList><reaction><reactantList><reactant><molecule ref="m1"/></reactant></reactantList></reaction></cml>';
+  assert.throws(() => w.parse_cml_reaction_json(source), /duplicate molecule id/);
+  assert.throws(() => w.parse_cml_reaction_geometry_json(source), /duplicate molecule id/);
+});
+
 test('CML Reaction direct references retain exact integer counts', () => {
   const source = '<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant ref="m1" count="0.2e1"/></reactantList><productList><product ref="m1"/></productList></reaction></reactionList></cml>';
   const record = JSON.parse(w.parse_cml_reaction_json(source));

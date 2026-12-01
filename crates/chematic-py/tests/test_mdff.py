@@ -14,10 +14,33 @@ def test_mdff_roundtrip():
         chematic.write_mdff(data)
 
 
+def test_mdff_skew_cell_and_companion_roundtrip():
+    from pathlib import Path
+
+    path = Path(__file__).parents[2] / "chematic-mol/tests/data/mdff-chematic-skew-fractional.posff"
+    source = path.read_text(encoding="utf-8")
+    ions = "! Si O\nmass = 28.085d0 15.999d0\nqch = 1d0 -0.5d0\n"
+    record = chematic.parse_mdff_with_ions(source, ions)
+    assert record["cell"] == [[4.1, 0, 0], [1.2, 5.3, 0], [0.4, 0.8, 6.7]]
+    assert record["types"] == [14, 8]
+    assert [atom["type_index"] for atom in record["atoms"]] == [0, 1, 1]
+    text, companion = chematic.write_mdff_with_ions(record)
+    assert chematic.parse_mdff_with_ions(text, companion) == record
+
+
 def test_cml_reaction_graph():
     text = '<cml><reactionList><reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction></reactionList></cml>'
     doc = chematic.parse_cml_reaction(text)
     assert chematic.write_cml_reaction(doc).startswith('<?xml')
+
+
+def test_cml_reaction_rejects_duplicate_molecule_ids():
+    source = ('<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule>'
+              '<molecule id="m1"><atomArray><atom id="a2" elementType="O"/></atomArray></molecule></moleculeList>'
+              '<reaction><reactantList><reactant><molecule ref="m1"/></reactant></reactantList></reaction></cml>')
+    for parse in (chematic.parse_cml_reaction, chematic.parse_cml_reaction_geometry):
+        with pytest.raises(ValueError, match="duplicate molecule id"):
+            parse(source)
 
 
 def test_cml_reaction_graph_roundtrip():
