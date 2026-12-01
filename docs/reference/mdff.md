@@ -32,6 +32,29 @@ are `1941bd58416573c6c1423560cd71c5430c3dab95854b594bffc717e47a04cf13`,
 `52023fc82c743dab29836a075380c96088b769f0f61cfb09b489a7e8636b9eef`, and
 `b4ce94911be4ed8e91e1b1258599959966562505d76a59a79290feb6840cc97b`.
 
+## Upstream MDFF examples
+
+The [MDFF Google Code source archive](https://storage.googleapis.com/google-code-archive-source/v2/code.google.com/mdff/source-archive.zip)
+contains original project examples. Its SHA-256 is
+`83bbc6d751909359a1b8df891abf8736c4823805a230f05aa3ebf7458428b4ad`.
+The archive is not bundled here; its [project metadata](https://storage.googleapis.com/google-code-archive/v2/code.google.com/mdff/project.json)
+identifies the source license as GPL-2.0. With a locally built Python binding,
+run `python tools/format_audit/check_mdff_archive.py /path/to/source-archive.zip --openbabel`
+to verify the pinned archive and example hashes without unpacking the archive.
+The `--openbabel` check writes the geometry to a temporary POSFF, requires Open
+Babel, and runs it without an IONS.POT companion. It may need to run outside
+environments that block Open Babel's plugin loading.
+
+In the local run, trunk example `ex9` preserved all 200 positions, O/Si/B
+type order, cell, masses and charges through chematic's POSFF/IONS.POT
+roundtrip. Without the companion, Open Babel 3.2.1's XYZ output had the same
+ordered elements and coordinates, with maximum difference `0.000004996` Å
+at its five-decimal output precision. Trunk example `ex6`, with 256 argon
+atoms, also roundtripped through chematic. Example `ex1/ref/CONTFF` uses a
+generic atom type `A`; the current element-based API rejects it rather than
+inventing an atomic number. These results do not establish Open Babel
+companion-file interoperability or support for arbitrary MDFF types.
+
 The Open Babel reader opens a named input file; piping MDFF on standard input
 returned zero molecules in this environment. When a chematic-generated IONS.POT
 containing per-type masses and fractional charges was placed next to `POSFF`,
