@@ -86,3 +86,31 @@ fn cml_reaction_writer_refuses_lost_stereochemistry_and_maps() {
         assert!(write_cml_reaction(&doc).is_err(), "accepted: {smiles}");
     }
 }
+
+#[test]
+fn cml_reaction_accepts_standalone_reaction_and_reaction_list() {
+    let reaction = r#"<reaction xmlns="http://www.xml-cml.org/schema"><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList><productList><product><molecule><atomArray><atom id="a2" elementType="O"/></atomArray></molecule></product></productList></reaction>"#;
+    let expected = parse_cml_reaction(reaction).unwrap();
+    assert_eq!(expected.steps[0].components.len(), 2);
+    let wrapped = format!("<reactionList>{reaction}</reactionList>");
+    assert_eq!(parse_cml_reaction(&wrapped).unwrap(), expected);
+    assert_eq!(
+        parse_cml_reaction(&write_cml_reaction(&expected).unwrap())
+            .unwrap()
+            .steps[0]
+            .components
+            .len(),
+        2
+    );
+    assert!(parse_cml_reaction("<reactionList><reaction/><reaction/></reactionList>").is_err());
+    assert!(
+        parse_cml_reaction(&reaction.replace("http://www.xml-cml.org/schema", "urn:other"))
+            .is_err()
+    );
+    assert!(
+        parse_cml_reaction(
+            &reaction.replace("<reaction xmlns=", "<reaction extra=\"lost\" xmlns=")
+        )
+        .is_err()
+    );
+}

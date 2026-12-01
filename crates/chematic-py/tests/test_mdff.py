@@ -81,3 +81,10 @@ def test_jaguar_uppercase_element_label():
     assert chematic.parse_jaguar_input(chematic.write_jaguar_input(record)) == record
     with pytest.raises(ValueError):
         chematic.parse_jaguar_input(source.replace("CL1", "Cfoo1"))
+
+
+def test_cml_reaction_standalone_root():
+    source = '<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction>'
+    doc = chematic.parse_cml_reaction(source)
+    assert len(doc["steps"][0]["components"]) == 1
+    assert chematic.parse_cml_reaction(chematic.write_cml_reaction(doc))["steps"][0]["components"][0]["smiles"] == "[CH4]"

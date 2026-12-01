@@ -154,6 +154,14 @@ fn read_list(
     }
     Ok(())
 }
+fn single_reaction<'a, 'input>(list: Node<'a, 'input>) -> Result<Node<'a, 'input>, String> {
+    plain(list, "reactionList", &[])?;
+    let children = elements(list);
+    if children.len() != 1 {
+        return Err(failure("reactionList requires exactly one reaction"));
+    }
+    Ok(children[0])
+}
 /// Read or write a single-step CML Reaction graph using inline molecules or moleculeList references.
 /// Metadata, coordinates and reaction features not represented by ReactionDocument are refused.
 pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
@@ -165,37 +173,39 @@ pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
         return Err(failure("XML element limit exceeded"));
     }
     let root = xml.root_element();
-    plain(root, "cml", &[])?;
     let mut known = std::collections::HashMap::new();
-    let mut reaction_node = None;
-    for child in elements(root) {
-        match child.tag_name().name() {
-            "moleculeList" => {
-                plain(child, "moleculeList", &[])?;
-                for m in elements(child) {
-                    if m.tag_name().name() != "molecule" || m.attribute("ref").is_some() {
-                        return Err(failure("moleculeList requires inline molecules"));
+    let rxn = match root.tag_name().name() {
+        "cml" => {
+            plain(root, "cml", &[])?;
+            let mut reaction_list = None;
+            for child in elements(root) {
+                match child.tag_name().name() {
+                    "moleculeList" => {
+                        plain(child, "moleculeList", &[])?;
+                        for m in elements(child) {
+                            if m.tag_name().name() != "molecule" || m.attribute("ref").is_some() {
+                                return Err(failure("moleculeList requires inline molecules"));
+                            }
+                            let id = m
+                                .attribute("id")
+                                .filter(|s| !s.is_empty())
+                                .ok_or_else(|| failure("moleculeList molecule requires id"))?;
+                            if known.insert(id.to_string(), m).is_some() {
+                                return Err(failure("duplicate molecule id"));
+                            }
+                        }
                     }
-                    let id = m
-                        .attribute("id")
-                        .filter(|s| !s.is_empty())
-                        .ok_or_else(|| failure("moleculeList molecule requires id"))?;
-                    if known.insert(id.to_string(), m).is_some() {
-                        return Err(failure("duplicate molecule id"));
-                    }
+                    "reactionList" if reaction_list.replace(child).is_none() => {}
+                    _ => return Err(failure("unsupported or repeated root content")),
                 }
             }
-            "reactionList" if reaction_node.replace(child).is_none() => {}
-            _ => return Err(failure("unsupported or repeated root content")),
+            let list = reaction_list.ok_or_else(|| failure("missing reactionList"))?;
+            single_reaction(list)?
         }
-    }
-    let reaction_node = reaction_node.ok_or_else(|| failure("missing reactionList"))?;
-    plain(reaction_node, "reactionList", &[])?;
-    let children = elements(reaction_node);
-    if children.len() != 1 {
-        return Err(failure("reactionList requires exactly one reaction"));
-    }
-    let rxn = children[0];
+        "reactionList" => single_reaction(root)?,
+        "reaction" => root,
+        _ => return Err(failure("expected cml, reactionList, or reaction root")),
+    };
     plain(rxn, "reaction", &[])?;
     let mut reaction = Reaction {
         reactants: Vec::new(),
