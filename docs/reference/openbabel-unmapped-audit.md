@@ -16,6 +16,32 @@ entry-point and preservation checks before changing the main matrix.
 | Automatic dispatchers | `dat`, `log`, `out`, `output`, `xml` | Open Babel describes the first four as automatic computational-output detection, and `xml` as namespace-based dispatch. Existing dedicated parsers do not by themselves prove equivalent dispatch. |
 | Canonical SMILES and conformer coordinates | `fix` | The installed help gives no grammar. The 3.2.1 source and a local probe are described below; no matching chematic FIX writer has been established. |
 
+## Named export and contract check for selected utilities
+
+The installed Open Babel 3.2.1 help describes the following write-only
+utilities. At commit `502ff0426fb5d25fdddb7f7b8570fc839817b7f3`, a search of
+Rust source and Python stubs under `chematic-mol`, `chematic-py`,
+`chematic-wasm`, `chematic-depict`, `chematic-3d` and `chematic-fp` found no
+`parse_<id>` or `write_<id>` export for the IDs below; searches for
+`confabreport`, `molprint2d`, `povray`, `pov-ray` and `stereolithography`
+also returned no match. This is a named-export check, not proof that no
+equivalent capability exists under a different name. In particular, a general
+depiction, shape descriptor or fingerprint is not evidence that it emits the
+Open Babel output grammar. No corresponding format-level test is established
+by this check, so these IDs remain unmapped.
+
+| ID | Open Babel output contract to match |
+|---|---|
+| `ascii` | ASCII 2D depiction of a single molecule. |
+| `confabreport` | Conformer-generator performance against reference structures. |
+| `mna` | Multilevel Neighborhoods of Atoms descriptors. |
+| `molreport` | A summary of the atoms and bonds in a molecule. |
+| `mpd` | MolPrint2D atom-environment fingerprint. |
+| `msms` | Input for the MSMS molecular-surface program. |
+| `pointcloud` | Points on a van der Waals surface with a probe radius. |
+| `pov` | POV-Ray scene input. |
+| `stl` | Stereolithography mesh for 3D printing. |
+
 The following distinctions matter when comparing nearby chematic APIs:
 
 - `pc` is PubChem **XML** and `pcjson` is JSON; the separate bounded readers retain their respective source documents.
