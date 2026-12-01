@@ -2,7 +2,11 @@
 
 `parse_mdff` and `write_mdff` exchange bounded POSFF/CONTFF geometry records
 in Rust, Python and WASM. An explicit companion API accepts or returns IONS.POT
-per-type masses and charges. Both Cartesian and fractional coordinates are
+per-type masses and charges. A companion without a label line is accepted
+when it contains `mass` or `qch`: values are associated by the POSFF/CONTFF
+type order. A labeled companion must match that order. An unlabeled file does
+not identify its own types, so callers must provide the matching companion.
+Both Cartesian and fractional coordinates are
 represented, together with the cell and ordered atom types. The writer rejects
 atom order that would break the type groups. See the format capability matrix
 for the supported subset.
@@ -23,3 +27,19 @@ containing per-type masses and fractional charges was placed next to `POSFF`,
 the local Open Babel process terminated with signal 10 for both XYZ and MOL2
 output. This is an observed tool/environment result, not a general statement
 about MDFF or Open Babel versions. No reverse IONS.POT compatibility is claimed.
+
+Additional local Open Babel 3.2.1 probes isolate two distinct issues. With the
+fixed chematic water POSFF and a qch-only IONS.POT containing
+`qch = -0.8d0 0.4d0` **without** a final newline, Open Babel completed, but
+its SDF output contained formal charges `[0, 0, 0]`. With integer values
+`qch = -1d0 1d0`, the same procedure gave formal charges `[-1, 1, 1]`.
+The corresponding SDF files are retained as regression observations; this is
+not preservation of fractional partial charge semantics. Adding a final
+newline to the fractional qch-only input terminated the local process by
+signal 11, while the chematic-generated companion containing a comment line
+terminated it by signal 10. The input variants were run from a temporary
+directory with a file named `POSFF` and a four-second timeout; core dumps were
+disabled. Other Open Babel versions and platforms may behave differently.
+The [Open Babel 3.2.1 MDFF reader](https://github.com/openbabel/openbabel/blob/openbabel-3-2-1/src/formats/mdffformat.cpp)
+assigns the parsed per-type value to its formal-charge field. Do not treat the
+qch-only case as a lossless companion-file workaround.

@@ -139,3 +139,48 @@ fn open_babel_reads_chematic_cartesian_and_fractional_water() {
         }
     }
 }
+
+#[test]
+fn open_babel_ions_probe_exposes_formal_charge_conversion() {
+    // These SDF outputs came from Open Babel 3.2.1 reading the fixed POSFF
+    // with qch-only IONS.POT and no terminal newline. Fractional per-type
+    // values are not preserved as formal charges by that external converter.
+    let (fractional, _) =
+        chematic_mol::parse_mol(include_str!("data/mdff-openbabel-ions-fractional.sdf")).unwrap();
+    assert_eq!(
+        fractional
+            .atoms()
+            .map(|(_, a)| a.charge)
+            .collect::<Vec<_>>(),
+        [0, 0, 0]
+    );
+    let (integer, _) =
+        chematic_mol::parse_mol(include_str!("data/mdff-openbabel-ions-integer.sdf")).unwrap();
+    assert_eq!(
+        integer.atoms().map(|(_, a)| a.charge).collect::<Vec<_>>(),
+        [-1, 1, 1]
+    );
+    let source = include_str!("data/mdff-chematic-water-cartesian.posff");
+    let ions = include_str!("data/mdff-chematic-water-ions.pot");
+    let record = chematic_mol::parse_mdff_with_ions(source, Some(ions)).unwrap();
+    assert_eq!(record.charges.unwrap(), [-0.8, 0.4]);
+    assert_eq!(record.masses.unwrap(), [15.9994, 1.00794]);
+}
+
+#[test]
+fn mdff_unlabeled_ions_use_declared_posff_type_order() {
+    let source = include_str!("data/mdff-chematic-water-cartesian.posff");
+    let record = chematic_mol::parse_mdff_with_ions(source, Some("qch = -0.8d0 0.4d0")).unwrap();
+    assert_eq!(record.types, [8, 1]);
+    assert_eq!(record.charges.as_deref(), Some(&[-0.8, 0.4][..]));
+    assert!(record.masses.is_none());
+    let (geometry, ions) = chematic_mol::write_mdff_with_ions(&record).unwrap();
+    assert_eq!(
+        chematic_mol::parse_mdff_with_ions(&geometry, ions.as_deref()).unwrap(),
+        record
+    );
+    assert!(chematic_mol::parse_mdff_with_ions(source, Some("qch = -0.8d0")).is_err());
+    assert!(chematic_mol::parse_mdff_with_ions(source, Some("")).is_err());
+    assert!(chematic_mol::parse_mdff_with_ions(source, Some("! O H\n")).is_ok());
+    assert!(chematic_mol::parse_mdff_with_ions(source, Some("! H O\nqch = -0.8d0 0.4d0")).is_err());
+}

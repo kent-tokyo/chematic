@@ -361,9 +361,12 @@ pub fn parse_mdff_with_ions(text: &str, ions: Option<&str>) -> Result<MdffRecord
             labels_seen = true;
         }
     }
-    if !labels_seen {
-        return Err(err("missing IONS.POT labels"));
+    if !labels_seen && !saw_mass && !saw_charge {
+        return Err(err("IONS.POT requires labels, mass or qch values"));
     }
+    // Unlabeled companions follow POSFF's declared atom-type order. When
+    // labels are present they are checked above; without them, callers must
+    // ensure they supplied the matching companion file.
     record.validate()?;
     Ok(record)
 }

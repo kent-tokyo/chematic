@@ -22,3 +22,12 @@ test('MDFF enforces the same WASM atom limit with or without IONS.POT', () => {
   assert.throws(() => w.parse_mdff_with_ions_json(tooMany, null), /MDFF atom limit exceeded/);
   assert.throws(() => w.parse_mdff_with_ions_json(tooMany, '! H\nmass = 1d0\n'), /MDFF atom limit exceeded/);
 });
+
+test('MDFF reads unlabeled charges in POSFF type order', () => {
+  const record = JSON.parse(w.parse_mdff_with_ions_json(water, 'qch = -0.8d0 0.4d0'));
+  assert.deepEqual(record.types, [8, 1]);
+  assert.deepEqual(record.charges, [-0.8, 0.4]);
+  const [geometry, companion] = JSON.parse(w.write_mdff_with_ions_json(JSON.stringify(record)));
+  assert.deepEqual(JSON.parse(w.parse_mdff_with_ions_json(geometry, companion)), record);
+  assert.throws(() => w.parse_mdff_with_ions_json(water, 'qch = -0.8d0'));
+});

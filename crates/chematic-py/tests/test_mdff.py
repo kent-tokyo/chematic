@@ -198,3 +198,14 @@ def test_cml_reaction_document_qualified_conditions():
     assert again["reaction"]["steps"][0]["conditions"] == doc["reaction"]["steps"][0]["conditions"]
     with pytest.raises(ValueError):
         chematic.parse_cml_reaction_geometry(source.replace("u:kelvin", "missing:kelvin"))
+
+
+def test_mdff_unlabeled_companion_uses_declared_type_order():
+    source = "3\nwater\n0 0 0\n0 0 0\n0 0 0\n2\nO H\n1 2\nCartesian\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n"
+    record = chematic.parse_mdff_with_ions(source, "qch = -0.8d0 0.4d0")
+    assert record["types"] == [8, 1]
+    assert record["charges"] == [-0.8, 0.4]
+    text, ions = chematic.write_mdff_with_ions(record)
+    assert chematic.parse_mdff_with_ions(text, ions) == record
+    with pytest.raises(ValueError):
+        chematic.parse_mdff_with_ions(source, "qch = -0.8d0")
