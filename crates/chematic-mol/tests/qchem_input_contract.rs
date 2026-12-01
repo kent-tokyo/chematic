@@ -132,3 +132,45 @@ fn accepts_explicit_angstrom_bohr_false_without_unit_ambiguity() {
         .replace("VALUE", "FALSE");
     assert!(chematic_mol::parse_qchem_input(&duplicate).is_err());
 }
+
+#[test]
+fn reads_open_babel_qchem_generated_from_pubchem_3d_records() {
+    // Open Babel 3.2.1: obabel -ipcjson <fixture> -oqcin.
+    for (cid, pubchem, qchem) in [
+        (
+            702,
+            include_str!("data/pubchem-cid702-3d.json"),
+            include_str!("data/qchem-openbabel-cid702.in"),
+        ),
+        (
+            2519,
+            include_str!("data/pubchem-cid2519-3d.json"),
+            include_str!("data/qchem-openbabel-cid2519.in"),
+        ),
+    ] {
+        let source = chematic_mol::parse_pubchem_json(pubchem).unwrap().remove(0);
+        let record = chematic_mol::parse_qchem_input(qchem).unwrap();
+        assert_eq!(source.cid, Some(cid));
+        assert_eq!(record.comment.as_ref().unwrap(), &[cid.to_string()]);
+        assert_eq!((record.charge, record.multiplicity), (0, 1));
+        let mut expected: Vec<_> = source
+            .atoms
+            .iter()
+            .zip(&source.conformers[0].positions)
+            .map(|(atom, position)| (atom.atomic_number.unwrap(), *position))
+            .collect();
+        assert_eq!(expected.len(), record.atoms.len());
+        for atom in &record.atoms {
+            let index = expected
+                .iter()
+                .position(|entry| *entry == (atom.atomic_number, atom.position))
+                .expect("Open Babel output differs from source atom/coordinates");
+            expected.swap_remove(index);
+        }
+        assert!(expected.is_empty());
+        assert_eq!(
+            chematic_mol::parse_qchem_input(&write_qchem_input(&record).unwrap()).unwrap(),
+            record
+        );
+    }
+}

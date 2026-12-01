@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
 const w = require(process.env.CHEMATIC_WASM_MODULE || '../pkg-node/chematic_wasm.js');
@@ -38,4 +39,21 @@ test('Q-Chem accepts explicit angstrom selection and refuses bohr', () => {
   const record = JSON.parse(w.parse_qchem_input_json(source));
   assert.deepEqual(JSON.parse(w.parse_qchem_input_json(w.qchem_input_from_json(JSON.stringify(record)))), record);
   assert.throws(() => w.parse_qchem_input_json(source.replace('false', 'true')));
+});
+
+
+test('Open Babel Q-Chem output retains PubChem atom positions', () => {
+  for (const cid of [702, 2519]) {
+    const root = new URL('../../chematic-mol/tests/data/', import.meta.url);
+    const source = readFileSync(new URL(`pubchem-cid${cid}-3d.json`, root), 'utf8');
+    const output = readFileSync(new URL(`qchem-openbabel-cid${cid}.in`, root), 'utf8');
+    const pubchem = JSON.parse(w.parse_pubchem_json_json(source))[0];
+    const qchem = JSON.parse(w.parse_qchem_input_json(output));
+    assert.deepEqual(qchem.comment, [String(cid)]);
+    const key = (number, pos) => `${number}:${pos.join(',')}`;
+    const expected = pubchem.atoms.map((a, i) => key(a.atomic_number, pubchem.conformers[0].positions[i])).sort();
+    const actual = qchem.atoms.map(a => key(a.atomic_number, a.position)).sort();
+    assert.deepEqual(actual, expected);
+    assert.deepEqual(JSON.parse(w.parse_qchem_input_json(w.qchem_input_from_json(JSON.stringify(qchem)))), qchem);
+  }
 });
