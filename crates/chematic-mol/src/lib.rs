@@ -206,8 +206,11 @@ pub use lpmd::{
     LpmdDocument, LpmdError, LpmdFrame, LpmdParseLimits, parse_lpmd, parse_lpmd_json,
     parse_lpmd_with_limits, write_lpmd, write_lpmd_with_limits,
 };
+pub mod mdff;
 pub mod mmcif;
 pub mod mmcif_pdb;
+pub use mdff::{MdffAtom, MdffRecord, parse_mdff, write_mdff};
+
 pub mod mol2000;
 pub mod mol2_kekule;
 pub mod mol2_rmsd;

@@ -1,0 +1,222 @@
+//! MDFF POSFF/CONTFF Cartesian and fractional coordinate records.
+use chematic_core::Element;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MdffAtom {
+    /// Index into `MdffRecord::types`.
+    pub type_index: usize,
+    /// Coordinates in angstroms if Cartesian, otherwise fractional.
+    pub position: [f64; 3],
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MdffRecord {
+    pub title: String,
+    /// Cell vectors, in angstroms.
+    pub cell: [[f64; 3]; 3],
+    pub types: Vec<u8>,
+    pub atoms: Vec<MdffAtom>,
+    pub fractional: bool,
+}
+
+fn err(detail: &str) -> String {
+    format!("MDFF: {detail}")
+}
+
+impl MdffRecord {
+    fn validate(&self) -> Result<(), String> {
+        if self.title.contains(['\n', '\r'])
+            || self.atoms.is_empty()
+            || self.atoms.len() > 100_000
+            || self.types.is_empty()
+            || self.types.len() > 100_000
+        {
+            return Err(err("invalid title or count"));
+        }
+        for &t in &self.types {
+            if Element::from_atomic_number(t).is_none() {
+                return Err(err("invalid atom type"));
+            }
+        }
+        if self.cell.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(err("nonfinite cell"));
+        }
+        for atom in &self.atoms {
+            if atom.type_index >= self.types.len() || atom.position.iter().any(|x| !x.is_finite()) {
+                return Err(err("invalid atom type or position"));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Write a POSFF/CONTFF record, preserving atom order and cell vectors.
+/// Charges and masses require a separate IONS.POT file.
+pub fn write_mdff(record: &MdffRecord) -> Result<String, String> {
+    use std::fmt::Write;
+    record.validate()?;
+    let mut out = format!("{}\n", record.atoms.len());
+    out.push_str(&record.title);
+    out.push('\n');
+    for row in record.cell {
+        writeln!(out, "{} {} {}", row[0], row[1], row[2]).unwrap();
+    }
+    writeln!(out, "{}", record.types.len()).unwrap();
+    for &t in &record.types {
+        write!(out, "{} ", Element::from_atomic_number(t).unwrap().symbol()).unwrap();
+    }
+    out.push('\n');
+    let counts: Vec<usize> = (0..record.types.len())
+        .map(|i| record.atoms.iter().filter(|a| a.type_index == i).count())
+        .collect();
+    if counts.contains(&0) {
+        return Err(err("every atom type must be used"));
+    }
+    for count in counts {
+        write!(out, "{count} ").unwrap();
+    }
+    out.push('\n');
+    out.push_str(if record.fractional {
+        "Fractional\n"
+    } else {
+        "Cartesian\n"
+    });
+    for atom in &record.atoms {
+        writeln!(
+            out,
+            "{} {} {} {}",
+            Element::from_atomic_number(record.types[atom.type_index])
+                .unwrap()
+                .symbol(),
+            atom.position[0],
+            atom.position[1],
+            atom.position[2]
+        )
+        .unwrap();
+    }
+    Ok(out)
+}
+
+/// Read a POSFF/CONTFF record without guessing a companion IONS.POT file.
+pub fn parse_mdff(text: &str) -> Result<MdffRecord, String> {
+    if text.len() > 16 * 1024 * 1024 {
+        return Err(err("input exceeds byte limit"));
+    }
+    let mut lines = text.lines();
+    let count: usize = lines
+        .next()
+        .ok_or_else(|| err("missing atom count"))?
+        .trim()
+        .parse()
+        .map_err(|_| err("invalid atom count"))?;
+    if count == 0 || count > 100_000 {
+        return Err(err("invalid atom count"));
+    }
+    let title = lines
+        .next()
+        .ok_or_else(|| err("missing title"))?
+        .to_string();
+    let mut cell = [[0.; 3]; 3];
+    for row in &mut cell {
+        let fields: Vec<_> = lines
+            .next()
+            .ok_or_else(|| err("missing cell vector"))?
+            .split_whitespace()
+            .collect();
+        if fields.len() != 3 {
+            return Err(err("invalid cell vector"));
+        }
+        for (value, field) in row.iter_mut().zip(fields) {
+            *value = field.parse().map_err(|_| err("invalid cell vector"))?;
+        }
+    }
+    let count_types: usize = lines
+        .next()
+        .ok_or_else(|| err("missing type count"))?
+        .trim()
+        .parse()
+        .map_err(|_| err("invalid type count"))?;
+    if count_types == 0 || count_types > count {
+        return Err(err("invalid type count"));
+    }
+    let labels: Vec<_> = lines
+        .next()
+        .ok_or_else(|| err("missing atom type labels"))?
+        .split_whitespace()
+        .collect();
+    let counts: Vec<_> = lines
+        .next()
+        .ok_or_else(|| err("missing atom type counts"))?
+        .split_whitespace()
+        .collect();
+    if labels.len() != count_types || counts.len() != count_types {
+        return Err(err("invalid type labels or counts"));
+    }
+    let types: Vec<u8> = labels
+        .iter()
+        .map(|s| {
+            Element::from_symbol(s)
+                .map(|e| e.atomic_number())
+                .ok_or_else(|| err("invalid element symbol"))
+        })
+        .collect::<Result<_, _>>()?;
+    let mut expanded = Vec::with_capacity(count);
+    for (idx, n) in counts.iter().enumerate() {
+        let n: usize = n.parse().map_err(|_| err("invalid atom type count"))?;
+        if n == 0 || n > count.saturating_sub(expanded.len()) {
+            return Err(err("invalid atom type count"));
+        }
+        expanded.extend(std::iter::repeat_n(idx, n));
+    }
+    if expanded.len() != count {
+        return Err(err("atom type counts do not match atom count"));
+    }
+    let mode = match lines
+        .next()
+        .ok_or_else(|| err("missing coordinate mode"))?
+        .trim()
+    {
+        "Cartesian" | "cartesian" => false,
+        "Fractional" | "fractional" => true,
+        _ => return Err(err("unknown coordinate mode")),
+    };
+    let mut atoms = Vec::with_capacity(count);
+    for type_index in expanded {
+        let fields: Vec<_> = lines
+            .next()
+            .ok_or_else(|| err("missing atom coordinate"))?
+            .split_whitespace()
+            .collect();
+        if fields.len() != 4
+            || Element::from_symbol(fields[0]).map(|e| e.atomic_number()) != Some(types[type_index])
+        {
+            return Err(err("coordinate element mismatch"));
+        }
+        let mut position = [0.; 3];
+        for (v, field) in position.iter_mut().zip(&fields[1..]) {
+            *v = field
+                .replace(['D', 'd'], "E")
+                .parse()
+                .map_err(|_| err("invalid atom position"))?;
+        }
+        atoms.push(MdffAtom {
+            type_index,
+            position,
+        });
+    }
+    if lines.any(|l| !l.trim().is_empty()) {
+        return Err(err("unexpected trailing records"));
+    }
+    let record = MdffRecord {
+        title,
+        cell,
+        types,
+        atoms,
+        fractional: mode,
+    };
+    record.validate()?;
+    Ok(record)
+}

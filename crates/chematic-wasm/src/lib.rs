@@ -50,6 +50,9 @@ mod chem3d;
 pub use chem3d::*;
 mod biosym_car;
 pub use biosym_car::*;
+mod mdff;
+pub use mdff::*;
+
 mod pubchem_json;
 pub use pubchem_json::*;
 mod castep;
