@@ -207,7 +207,41 @@ pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
 pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
     doc.to_reaction_smiles()
         .map_err(|e| failure(e.to_string()))?;
+    if doc.id != "step-1"
+        || doc.steps[0].id != "step-1"
+        || doc.steps[0].origin != ContentOrigin::Authored
+    {
+        return Err(failure(
+            "document identifiers or origin cannot be represented in CML Reaction",
+        ));
+    }
     let step = &doc.steps[0];
+    let mut prior = 0;
+    let mut counts = [0; 3];
+    for component in &step.components {
+        let role = match component.role {
+            ComponentRole::Reactant => 0,
+            ComponentRole::Agent => 1,
+            ComponentRole::Product => 2,
+        };
+        if role < prior {
+            return Err(failure("component role order cannot be represented"));
+        }
+        prior = role;
+        counts[role] += 1;
+        if component.id
+            != format!(
+                "{}-{}",
+                ["reactant", "agent", "product"][role],
+                counts[role]
+            )
+            || component.origin != ContentOrigin::Authored
+        {
+            return Err(failure(
+                "component identifier or origin cannot be represented",
+            ));
+        }
+    }
     let mut output = String::from(
         "<?xml version=\"1.0\"?>\n<cml xmlns=\"http://www.xml-cml.org/schema\">\n<reactionList><reaction>\n",
     );

@@ -19,3 +19,15 @@ fn cml_reaction_refuses_unrepresented_coordinates_and_metadata() {
     let input = r#"<cml><reactionList><reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C" x2="2" y2="1"/></atomArray></molecule></reactant></reactantList></reaction></reactionList></cml>"#;
     assert!(parse_cml_reaction(input).is_err());
 }
+
+#[test]
+fn cml_reaction_rejects_unsupported_and_reordered_content() {
+    let duplicate = r#"<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant><molecule ref="m1"/></reactant><reactant><molecule ref="m1"/></reactant></reactantList></reaction></reactionList></cml>"#;
+    assert!(parse_cml_reaction(duplicate).is_err());
+    let mut doc = parse_cml_reaction(r#"<cml><reactionList><reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList><productList><product><molecule><atomArray><atom id="b1" elementType="O"/></atomArray></molecule></product></productList></reaction></reactionList></cml>"#).unwrap();
+    doc.steps[0].components.reverse();
+    assert!(write_cml_reaction(&doc).is_err());
+    doc.steps[0].components.reverse();
+    doc.steps[0].components[0].id = "custom".into();
+    assert!(write_cml_reaction(&doc).is_err());
+}
