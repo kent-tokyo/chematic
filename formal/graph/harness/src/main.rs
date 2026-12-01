@@ -7,9 +7,12 @@
 //! graph-diff-harness mcs-exact <seed> <count>     # fixed and random small graph pairs
 //! graph-diff-harness mcs-smiles <limit> <file>... # molecule vs itself / planted subgraph
 //! graph-diff-harness mcs-pairs <limit> <file>...  # consecutive molecules as pairs
+//! graph-diff-harness screen <seed> <count>        # atom-only SMARTS screens
 //! ```
 //!
 //! Output formats are documented in `../lean/Main.lean`.
+
+mod screen;
 
 use std::io::{BufWriter, Write};
 
@@ -825,6 +828,8 @@ fn main() -> std::io::Result<()> {
             }
             Ok(())
         }
+        Some("screen") => screen::run(&mut out, seed, count),
+
         Some("mcs-exact") => {
             exact_fixtures(&mut out)?;
             let mut rng = Rng(seed);
@@ -863,7 +868,7 @@ fn main() -> std::io::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact) <seed> <count> | edit-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
+                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen) <seed> <count> | edit-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
             );
             std::process::exit(2)
         }
