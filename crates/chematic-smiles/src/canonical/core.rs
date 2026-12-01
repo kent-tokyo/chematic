@@ -490,7 +490,7 @@ pub(crate) fn refine_ranks(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
     // Carry the previous distinct-count forward.  Recomputing it from the
     // unchanged `ranks` at the top of every iteration needlessly cloned and
     // sorted the same vector a second time.
-    let mut old_distinct = count_distinct(&ranks, &mut distinct_scratch);
+    let mut old_distinct = count_distinct_fast(&ranks, &mut distinct_scratch);
     for _ in 0..max_iter {
         for (i, next) in next_ranks.iter_mut().enumerate() {
             let idx = AtomIdx(i as u32);
@@ -532,7 +532,7 @@ pub(crate) fn refine_ranks(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
             };
         }
 
-        let new_distinct = count_distinct(&next_ranks, &mut distinct_scratch);
+        let new_distinct = count_distinct_fast(&next_ranks, &mut distinct_scratch);
         std::mem::swap(&mut ranks, &mut next_ranks);
 
         if new_distinct <= old_distinct {
@@ -541,8 +541,7 @@ pub(crate) fn refine_ranks(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
         old_distinct = new_distinct;
     }
 
-    // The final distinct-count pass already sorted/deduplicated these exact
-    // ranks. Reuse its dictionary instead of sorting an index vector again.
+    count_distinct(&ranks, &mut distinct_scratch);
     for rank in &mut ranks {
         *rank = distinct_scratch
             .binary_search(rank)
@@ -716,6 +715,56 @@ fn count_distinct(ranks: &[u64], scratch: &mut Vec<u64>) -> usize {
     scratch.sort_unstable();
     scratch.dedup();
     scratch.len()
+}
+
+fn count_distinct_fast(ranks: &[u64], scratch: &mut Vec<u64>) -> usize {
+    // At most half full, including in the presence of hash collisions.
+    // Larger inputs use the existing sort-based implementation.
+    if ranks.len() > 128 {
+        return count_distinct(ranks, scratch);
+    }
+    let mut keys = [0_u64; 256];
+    let mut occupied = [false; 256];
+    let mut count = 0;
+    for &rank in ranks {
+        let mut mixed = rank ^ (rank >> 33);
+        mixed = mixed.wrapping_mul(0xff51afd7ed558ccd);
+        let mut slot = (mixed ^ (mixed >> 33)) as usize & 255;
+        while occupied[slot] && keys[slot] != rank {
+            slot = (slot + 1) & 255;
+        }
+        if !occupied[slot] {
+            occupied[slot] = true;
+            keys[slot] = rank;
+            count += 1;
+        }
+    }
+    count
+}
+
+#[cfg(test)]
+mod distinct_count_tests {
+    use super::{count_distinct, count_distinct_fast};
+
+    #[test]
+    fn fast_count_matches_sort_with_duplicates_and_large_inputs() {
+        let mut state = 42_u64;
+        for len in 0..=160 {
+            for modulus in [1, 2, 7, 129, u64::MAX] {
+                let values: Vec<_> = (0..len)
+                    .map(|_| {
+                        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                        state % modulus
+                    })
+                    .collect();
+                assert_eq!(
+                    count_distinct_fast(&values, &mut Vec::new()),
+                    count_distinct(&values, &mut Vec::new()),
+                    "len={len}, modulus={modulus}"
+                );
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
