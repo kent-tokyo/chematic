@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Chem3D Cartesian reading and writing (Open Babel `c3d1`, `c3d2`). Rust
+  `chematic_mol::{parse_chem3d, write_chem3d, Chem3dRecord}`, Python
+  `parse_chem3d`/`write_chem3d`, WASM
+  `parse_chem3d_json`/`write_chem3d_from_json`. Atoms with type numbers
+  and neighbor lists in Open Babel's columns; 46 of 46 files read and
+  rewrite unchanged, equal to Open Babel 3.1.0 on the 45 it finishes.
+- Biosym / Materials Studio CAR reading and writing (Open Babel `car`,
+  which only reads it). Rust
+  `chematic_mol::{parse_biosym_car, write_biosym_car, BiosymCarRecord}`,
+  Python `parse_biosym_car`/`write_biosym_car`, WASM
+  `parse_biosym_car_json`/`write_biosym_car_from_json`. Header, PBC cell
+  and molecules of atoms with residue, potential type, element and charge.
 - CSSR reading and writing (Open Babel `cssr`, which only writes it). Rust
   `chematic_mol::{parse_cssr, write_cssr, CssrRecord}`, Python
   `parse_cssr`/`write_cssr`, WASM `parse_cssr_json`/`write_cssr_from_json`.

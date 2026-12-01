@@ -6458,6 +6458,22 @@ def write_alchemy(record: dict[str, Any]) -> str:
     """Write a parse_alchemy record in Open Babel's column layout."""
     ...
 
+def parse_chem3d(text: str | bytes) -> dict[str, Any]:
+    """Read a Chem3D Cartesian file (c3d1/c3d2): atoms with types and neighbours, plus atomic_numbers and bonds."""
+    ...
+
+def write_chem3d(record: dict[str, Any]) -> str:
+    """Write a parse_chem3d record in Open Babel's column layout."""
+    ...
+
+def parse_biosym_car(text: str | bytes) -> dict[str, Any]:
+    """Read a Biosym/Materials Studio CAR file: header, cell, molecules of atoms, plus atomic_numbers."""
+    ...
+
+def write_biosym_car(record: dict[str, Any]) -> str:
+    """Write a parse_biosym_car record in the Materials Studio layout."""
+    ...
+
 def parse_castep_output(text: str | bytes) -> dict[str, Any]:
     """Read a CASTEP .castep output: every run and ionic step with cell, energies, forces, stress."""
     ...
