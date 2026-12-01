@@ -48,4 +48,12 @@ def test_adf_input_roundtrip():
     assert record["atoms"][1]["position"] == [0.96, 0.0, 0.0]
     assert chematic.parse_adf_input(chematic.write_adf_input(record)) == record
     with pytest.raises(ValueError):
-        chematic.parse_adf_input(source.replace("Basis\nEnd", "Basis\nType TZP\nEnd"))
+        chematic.parse_adf_input(source.replace("Basis\nEnd", "Basis\nNested\nEnd\nEnd"))
+
+
+def test_adf_flat_basis_and_geometry_retained():
+    source = "TITLE oxygen\nCHARGE 0 0\nNumber of atoms\n1\nATOMS Cartesian\nO 0 0 0\nEnd\nBasis\n Type TZP\n Core Small\nEnd\nGeometry\n Optim Deloc\nEnd\n"
+    record = chematic.parse_adf_input(source)
+    assert record["basis_lines"] == ["Type TZP", "Core Small"]
+    assert record["geometry_lines"] == ["Optim Deloc"]
+    assert chematic.parse_adf_input(chematic.write_adf_input(record)) == record

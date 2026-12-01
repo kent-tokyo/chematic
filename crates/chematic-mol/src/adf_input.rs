@@ -11,14 +11,71 @@ pub struct AdfInput {
     pub charge: i32,
     pub multiplicity: u32,
     pub atoms: Vec<QchemAtom>,
+    /// Uninterpreted, nonempty lines inside the Basis block.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub basis_lines: Vec<String>,
+    /// Uninterpreted, nonempty lines inside the Geometry block.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub geometry_lines: Vec<String>,
 }
 
 fn err(message: &str) -> String {
     format!("ADF input: {message}")
 }
 
-/// Read the Open Babel Cartesian ADF template with empty Basis and Geometry blocks.
-/// Unsupported controls or section contents are refused.
+fn validate_block(lines: &[String]) -> Result<(), String> {
+    let mut bytes = 0usize;
+    if lines.len() > 10_000 {
+        return Err(err("block line limit exceeded"));
+    }
+    for line in lines {
+        bytes = bytes
+            .checked_add(line.len())
+            .ok_or_else(|| err("block size limit exceeded"))?;
+        if bytes > 1_000_000
+            || line.is_empty()
+            || line.trim() != line
+            || line.chars().any(char::is_control)
+            || line
+                .split_whitespace()
+                .next()
+                .is_some_and(|part| part.eq_ignore_ascii_case("end"))
+        {
+            return Err(err("invalid block line"));
+        }
+    }
+    Ok(())
+}
+
+fn read_block<'a>(
+    lines: &mut impl Iterator<Item = &'a str>,
+    name: &str,
+) -> Result<Vec<String>, String> {
+    if !lines
+        .next()
+        .is_some_and(|line| line.eq_ignore_ascii_case(name))
+    {
+        return Err(err("missing template block"));
+    }
+    let mut content = Vec::new();
+    loop {
+        let line = lines
+            .next()
+            .ok_or_else(|| err("unterminated template block"))?;
+        if line.eq_ignore_ascii_case("end") {
+            break;
+        }
+        content.push(line.to_string());
+        if content.len() > 10_000 {
+            return Err(err("block line limit exceeded"));
+        }
+    }
+    validate_block(&content)?;
+    Ok(content)
+}
+
+/// Read the Cartesian Open Babel ADF template and retain flat Basis/Geometry lines.
+/// Unrecognized top-level controls and nested blocks are refused.
 pub fn parse_adf_input(text: &str) -> Result<AdfInput, String> {
     if text.len() > 16 * 1024 * 1024 {
         return Err(err("input exceeds byte limit"));
@@ -109,14 +166,14 @@ pub fn parse_adf_input(text: &str) -> Result<AdfInput, String> {
             position,
         });
     }
-    for expected in ["End", "Basis", "End", "Geometry", "End"] {
-        if !lines
-            .next()
-            .is_some_and(|line| line.eq_ignore_ascii_case(expected))
-        {
-            return Err(err("unsupported or incomplete template section"));
-        }
+    if !lines
+        .next()
+        .is_some_and(|line| line.eq_ignore_ascii_case("end"))
+    {
+        return Err(err("unterminated ATOMS section"));
     }
+    let basis_lines = read_block(&mut lines, "Basis")?;
+    let geometry_lines = read_block(&mut lines, "Geometry")?;
     if lines.next().is_some() {
         return Err(err("unexpected trailing content"));
     }
@@ -125,6 +182,8 @@ pub fn parse_adf_input(text: &str) -> Result<AdfInput, String> {
         charge,
         multiplicity,
         atoms,
+        basis_lines,
+        geometry_lines,
     })
 }
 
@@ -133,6 +192,8 @@ pub fn write_adf_input(input: &AdfInput) -> Result<String, String> {
     if input.title.trim() != input.title || input.title.chars().any(char::is_control) {
         return Err(err("invalid title"));
     }
+    validate_block(&input.basis_lines)?;
+    validate_block(&input.geometry_lines)?;
     let mut output = crate::write_openbabel_adf(
         &input
             .atoms
@@ -145,5 +206,21 @@ pub fn write_adf_input(input: &AdfInput) -> Result<String, String> {
     if !input.title.is_empty() {
         output.insert_str("TITLE".len(), &format!(" {}", input.title));
     }
+    let block = |name: &str, lines: &[String]| {
+        let mut text = format!("{name}\n");
+        for line in lines {
+            text.push_str("  ");
+            text.push_str(line);
+            text.push('\n');
+        }
+        text.push_str("End");
+        text
+    };
+    let replacement = format!(
+        "{}\n\n{}",
+        block("Basis", &input.basis_lines),
+        block("Geometry", &input.geometry_lines)
+    );
+    output = output.replacen("Basis\nEnd\n\nGeometry\nEnd", &replacement, 1);
     Ok(output)
 }
