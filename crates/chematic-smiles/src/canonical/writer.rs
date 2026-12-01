@@ -836,12 +836,7 @@ impl<'a> CanonicalWriter<'a> {
             if let Some(iso) = atom.isotope {
                 self.out.push_str(&iso.to_string());
             }
-            let sym = if atom.aromatic {
-                atom.element.symbol().to_lowercase()
-            } else {
-                atom.element.symbol().to_string()
-            };
-            self.out.push_str(&sym);
+            push_canonical_element(&mut self.out, atom.element.symbol(), atom.aromatic);
 
             match chirality {
                 Chirality::CounterClockwise if self.mol.is_allene_stereo(idx) => {
@@ -872,7 +867,7 @@ impl<'a> CanonicalWriter<'a> {
 
             self.out.push(']');
         } else if atom.aromatic {
-            self.out.push_str(&atom.element.symbol().to_lowercase());
+            push_canonical_element(&mut self.out, atom.element.symbol(), true);
         } else {
             self.out.push_str(atom.element.symbol());
         }
@@ -1075,5 +1070,15 @@ impl<'a> CanonicalWriter<'a> {
             Chirality::None => Chirality::None,
             other => crate::writer::remap_nontetrahedral(other, original, canonical),
         }
+    }
+}
+
+/// Element symbols are ASCII; write the aromatic form without allocating a
+/// temporary lowercase string for every aromatic atom.
+fn push_canonical_element(out: &mut String, symbol: &str, aromatic: bool) {
+    if aromatic {
+        out.extend(symbol.bytes().map(|byte| char::from(byte.to_ascii_lowercase())));
+    } else {
+        out.push_str(symbol);
     }
 }

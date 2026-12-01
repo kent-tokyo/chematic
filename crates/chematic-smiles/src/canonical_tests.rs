@@ -4,6 +4,20 @@ mod tests {
     use crate::parser::parse;
 
     #[test]
+    fn element_emission_preserves_all_symbols_and_aromatic_case() {
+        for atomic_number in 1..=118 {
+            let element = chematic_core::Element::from_atomic_number(atomic_number).unwrap();
+            let symbol = element.symbol();
+            assert!(symbol.is_ascii());
+            for aromatic in [false, true] {
+                let mut out = String::new();
+                push_canonical_element(&mut out, symbol, aromatic);
+                assert_eq!(out, if aromatic { symbol.to_lowercase() } else { symbol.to_owned() });
+            }
+        }
+    }
+
+    #[test]
     fn aromatic_plan_template_matches_full_candidate_writes_after_edits() {
         use chematic_core::{Atom, Element};
         let source = parse(
