@@ -117,6 +117,11 @@ pub use biosym_car::{
     BiosymCarAtom, BiosymCarCell, BiosymCarError, BiosymCarLimits, BiosymCarRecord,
     biosym_car_element, parse_biosym_car, parse_biosym_car_with_limits, write_biosym_car,
 };
+pub mod pubchem_json;
+pub use pubchem_json::{
+    PubchemAtom, PubchemBond, PubchemCompound, PubchemConformer, PubchemJsonError,
+    PubchemJsonLimits, parse_pubchem_json, parse_pubchem_json_with_limits,
+};
 pub mod chem3d;
 pub use chem3d::{
     Chem3dAtom, Chem3dError, Chem3dLimits, Chem3dRecord, chem3d_symbol_element, parse_chem3d,

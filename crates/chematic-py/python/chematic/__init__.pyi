@@ -6474,6 +6474,10 @@ def write_biosym_car(record: dict[str, Any]) -> str:
     """Write a parse_biosym_car record in the Materials Studio layout."""
     ...
 
+def parse_pubchem_json(text: str | bytes) -> list[dict[str, Any]]:
+    """Read PubChem compound JSON: per compound atoms, bonds, charge, conformers, source and smiles."""
+    ...
+
 def parse_castep_output(text: str | bytes) -> dict[str, Any]:
     """Read a CASTEP .castep output: every run and ionic step with cell, energies, forces, stress."""
     ...

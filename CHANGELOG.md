@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- PubChem compound JSON reading (Open Babel `pcjson`). Rust
+  `chematic_mol::{parse_pubchem_json, PubchemCompound}` with
+  `to_molecule`, Python `parse_pubchem_json`, WASM
+  `parse_pubchem_json_json`. Numeric or named enum codes, all conformers,
+  source object kept; equal to PubChem's own connectivity SMILES on 122 of
+  122 real records and to Open Babel 3.1.0 on 171 of 171.
 - Chem3D Cartesian reading and writing (Open Babel `c3d1`, `c3d2`). Rust
   `chematic_mol::{parse_chem3d, write_chem3d, Chem3dRecord}`, Python
   `parse_chem3d`/`write_chem3d`, WASM
