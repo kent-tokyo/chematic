@@ -1,0 +1,6 @@
+{PCM ethene
+NA 2
+ATOMTYPES 1
+AT 1,2:0,0,0 B 2,2 C 0
+AT 2,2:0,0,0 B 1,2 C 0
+}

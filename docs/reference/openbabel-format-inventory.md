@@ -149,7 +149,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `paint` | Painter format | write-only | unmapped | unmapped | unmapped |
 | `pc` | PubChem format | read-only | unmapped | unmapped | unmapped |
 | `pcjson` | PubChem JSON | unannotated | bounded R/W | bounded R/W | bounded R/W |
-| `pcm` | PCModel Format | unannotated | unmapped | unmapped | unmapped |
+| `pcm` | PCModel Format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `pdb` | Protein Data Bank format | unannotated | R/W | R/W | R/W |
 | `pdbqt` | AutoDock PDBQT format | unannotated | R/W | R/W | R/W |
 | `png` | PNG 2D depiction | unannotated | optional W | — | — |

@@ -309,3 +309,14 @@ def test_macromodel_openbabel_ethanol():
     doc['atoms'][0]['connections'][0]['atom'] = 10
     with pytest.raises(ValueError):
         chematic.write_macromodel(doc)
+
+
+def test_pcmodel_openbabel_ethanol():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pcmodel-openbabel-ethanol.pcm').read_text()
+    doc = chematic.parse_pcmodel(source)
+    assert len(doc['atoms']) == 9 and doc['atoms'][0]['atom_type'] == 6
+    assert chematic.parse_pcmodel(chematic.write_pcmodel(doc)) == doc
+    doc['atoms'][0]['bonds'][0]['atom'] = 99
+    with pytest.raises(ValueError):
+        chematic.write_pcmodel(doc)

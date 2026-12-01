@@ -92,6 +92,7 @@ means the operation is not exposed on that binding.
 | [NWChem output (`nwo`)](nwchem-output.md) | R | R | R | Every geometry table with its SCF/DFT energy, total energies, gradient tables, charge and multiplicity; no bonds; no writer |
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
 | [DALTON molecular input (`dalmol`)](dalton-input.md) | bounded R/W | bounded R/W | bounded R/W | NoSymmetry Cartesian groups; global or per-type basis, charge, Å or bohr retained |
+| [PCModel (`pcm`)](pcmodel.md) | bounded R/W | bounded R/W | bounded R/W | ATOMTYPES 1, type codes, XYZ, connection/orders and partial charges; no inferred elements |
 | [MacroModel (`mmd`, `mmod`)](macromodel.md) | bounded R/W | bounded R/W | bounded R/W | 19-field atoms, type codes, connection/order slots, XYZ and partial charge; fixed-column exact output |
 | [Cacao Cartesian (`caccrt`)](cacao-cartesian.md) | bounded R/W | bounded R/W | bounded R/W | `DIST 0 0 0`, title, six CELL values and XYZ; cell/coordinate semantics not inferred |
 | [Ball and Stick (`bs`)](ball-stick.md) | bounded R/W | bounded R/W | bounded R/W | Title, elements, XYZ and neighbor lists; no bond order, atom charge or stereo |

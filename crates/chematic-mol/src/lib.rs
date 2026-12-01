@@ -590,3 +590,7 @@ pub mod macromodel;
 pub use macromodel::{
     MacroModelAtom, MacroModelConnection, MacroModelRecord, parse_macromodel, write_macromodel,
 };
+
+/// PCModel typed molecular records.
+pub mod pcmodel;
+pub use pcmodel::{PcmodelAtom, PcmodelBond, PcmodelRecord, parse_pcmodel, write_pcmodel};
