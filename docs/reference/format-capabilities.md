@@ -91,6 +91,7 @@ means the operation is not exposed on that binding.
 | [ADF output (`adfout`)](adf-output.md) | R | R | R | `ATOMS` table, optimization steps, step and bonding energies, charge and multiplicity; no bonds; no writer |
 | [NWChem output (`nwo`)](nwchem-output.md) | R | R | R | Every geometry table with its SCF/DFT energy, total energies, gradient tables, charge and multiplicity; no bonds; no writer |
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
+| [PQS Cartesian input (`pqs`)](pqs-input.md) | bounded R/W | bounded R/W | bounded R/W | Inline `TEXT` and `GEOM=PQS` Cartesian template in Å; other cards and external geometry refuse |
 | [Q-Chem input (`qcin`)](qchem-input.md) | bounded R/W | bounded R/W | bounded R/W | Single Cartesian job with optional comment and REM lines; bohr or ambiguous unit settings refuse |
 | [Open Babel ADF (`adf`)](adf-input.md) | bounded R/W | bounded R/W | bounded R/W | Open Babel Cartesian template with title, charge and spin; flat Basis/Geometry lines retained as opaque text |
 | [Molpro input (`mp`)](molpro-input.md) | bounded W | bounded W | bounded W | Explicit angstrom XYZ geometry only; no electronic state or calculation settings |

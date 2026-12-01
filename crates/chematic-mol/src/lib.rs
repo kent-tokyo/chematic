@@ -562,3 +562,7 @@ pub use viewmol::{
     ViewmolAtom, ViewmolError, ViewmolParseLimits, ViewmolRecord, parse_viewmol,
     parse_viewmol_json, parse_viewmol_with_limits, write_viewmol, write_viewmol_with_limits,
 };
+
+/// Parallel Quantum Solutions Cartesian input.
+pub mod pqs;
+pub use pqs::{PqsAtom, PqsInput, parse_pqs, write_pqs};

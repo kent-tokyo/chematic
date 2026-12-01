@@ -244,3 +244,13 @@ def test_cml_reaction_indigo_direct_spectator():
     doc['spectator_component_ids'] = []
     with pytest.raises(ValueError):
         chematic.write_cml_reaction_geometry_direct(doc)
+
+
+def test_pqs_openbabel_water():
+    from pathlib import Path
+    text = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pqs-openbabel-water.pqs').read_text()
+    doc = chematic.parse_pqs(text)
+    assert [a['atomic_number'] for a in doc['atoms']] == [8, 1, 1]
+    assert chematic.parse_pqs(chematic.write_pqs(doc)) == doc
+    with pytest.raises(ValueError):
+        chematic.parse_pqs(text.replace('GEOM=PQS', 'GEOM=PQS BOHR'))

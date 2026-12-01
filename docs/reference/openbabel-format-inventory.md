@@ -159,7 +159,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `POSFF` | MDFF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `pov` | POV-Ray input format | write-only | unmapped | unmapped | unmapped |
 | `pqr` | PQR format | unannotated | R/W | R/W | R/W |
-| `pqs` | Parallel Quantum Solutions format | unannotated | unmapped | unmapped | unmapped |
+| `pqs` | Parallel Quantum Solutions format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `prep` | Amber Prep format | read-only | unmapped | unmapped | unmapped |
 | `pwscf` | PWscf format | read-only | R | R | R |
 | `qcin` | Q-Chem input format | write-only | bounded R/W | bounded R/W | bounded R/W |
