@@ -5,7 +5,7 @@ import chematic
 
 def test_openbabel_fps_document_edit_roundtrip():
     fixture = Path(__file__).resolve().parents[2] / "chematic-fp" / "tests" / "data" / "openbabel-fp2.fps"
-    doc = chematic.parse_fps_document(fixture.read_text())
+    doc = chematic.parse_fps_document(fixture.read_text(encoding="utf-8"))
     assert doc["header"]["num_bits"] == 1021
     assert [r["id"] for r in doc["records"]] == ["ethanol", "ethane"]
     doc["records"][0]["id"] = "edited"

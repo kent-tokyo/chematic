@@ -4,7 +4,7 @@ import chematic
 
 
 def test_parse_pos_basis_and_primitive_vectors():
-    source = (Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" / "data" / "pos-synthetic-crystal.pos").read_text()
+    source = (Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" / "data" / "pos-synthetic-crystal.pos").read_text(encoding="utf-8")
     record = chematic.parse_pos(source)
     assert record["title"] == "Synthetic example #221"
     assert record["primitive_vectors"][1] == [0.0, 4.0, 0.0]

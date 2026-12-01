@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 mod conversion_format;
 mod dispatch;
+mod format_record;
 mod fract;
 mod gpr;
 mod gromos96;
@@ -57,6 +58,24 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
+    /// Inspect or rewrite one bounded format-specific record without graph projection.
+    FormatRecord {
+        /// Open Babel format ID of the record.
+        #[arg(long, value_enum)]
+        format: format_record::RecordFormat,
+        #[arg(short, long)]
+        input: Option<PathBuf>,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Emit represented data as JSON; POS is inspect-only.
+        #[arg(long, conflicts_with = "from_json")]
+        inspect: bool,
+        /// Read record JSON and write the selected format.
+        #[arg(long)]
+        from_json: bool,
+        #[arg(long, default_value_t = 16 * 1024 * 1024)]
+        max_input_bytes: usize,
+    },
     /// Retain checked GROMOS96 blocks, labels and all coordinate frames.
     Gromos96 {
         #[arg(short, long)]

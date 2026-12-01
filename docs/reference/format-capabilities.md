@@ -1,5 +1,9 @@
 # Format capability matrix
 
+The [format-record CLI](format-record-cli.md) exposes bounded inspection and
+rewriting for selected format-specific records; POS is inspect-only.
+
+
 This page is the short map of chematic's format surfaces. A check mark means an
 API exists; it does not mean that every feature of the external format is
 supported or preserved. Use checked APIs and format-specific references when

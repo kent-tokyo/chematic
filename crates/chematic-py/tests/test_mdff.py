@@ -144,8 +144,8 @@ def test_cml_reaction_geometry_openbabel_molecule_fixtures():
     from pathlib import Path
     data = Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" / "data"
     for cid in (702, 2519):
-        cml = (data / f"cml-reaction-openbabel-cid{cid}.xml").read_text()
-        source = chematic.parse_pubchem_json((data / f"pubchem-cid{cid}-3d.json").read_text())[0]
+        cml = (data / f"cml-reaction-openbabel-cid{cid}.xml").read_text(encoding="utf-8")
+        source = chematic.parse_pubchem_json((data / f"pubchem-cid{cid}-3d.json").read_text(encoding="utf-8"))[0]
         record = chematic.parse_cml_reaction_geometry(cml)
         assert sorted(record["geometries"][0]["coordinates_3d"]) == sorted(source["conformers"][0]["positions"])
         reread = chematic.parse_cml_reaction_geometry(chematic.write_cml_reaction_geometry(record))
@@ -214,7 +214,7 @@ def test_mdff_unlabeled_companion_uses_declared_type_order():
 def test_cml_reaction_indigo_direct_layout():
     from pathlib import Path
     data = Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" / "data"
-    source = (data / "cml-reaction-indigo-ethanol.xml").read_text()
+    source = (data / "cml-reaction-indigo-ethanol.xml").read_text(encoding="utf-8")
     doc = chematic.parse_cml_reaction(source)
     output = chematic.write_cml_reaction_direct(doc)
     assert "<reactionList>" not in output
@@ -226,7 +226,7 @@ def test_cml_reaction_indigo_direct_layout():
 
 def test_cml_reaction_indigo_spectator():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cml-reaction-indigo-agent.xml').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cml-reaction-indigo-agent.xml').read_text(encoding="utf-8")
     doc = chematic.parse_cml_reaction_geometry(source)
     assert doc['spectator_component_ids'] == ['agent-1']
     result = chematic.parse_cml_reaction_geometry(chematic.write_cml_reaction_geometry(doc))
@@ -237,7 +237,7 @@ def test_cml_reaction_indigo_spectator():
 
 def test_cml_reaction_indigo_direct_spectator():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cml-reaction-indigo-agent.xml').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cml-reaction-indigo-agent.xml').read_text(encoding="utf-8")
     doc = chematic.parse_cml_reaction_geometry(source)
     output = chematic.write_cml_reaction_geometry_direct(doc)
     assert chematic.parse_cml_reaction_geometry(output)['spectator_component_ids'] == ['agent-1']
@@ -248,7 +248,7 @@ def test_cml_reaction_indigo_direct_spectator():
 
 def test_pqs_openbabel_water():
     from pathlib import Path
-    text = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pqs-openbabel-water.pqs').read_text()
+    text = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pqs-openbabel-water.pqs').read_text(encoding="utf-8")
     doc = chematic.parse_pqs(text)
     assert [a['atomic_number'] for a in doc['atoms']] == [8, 1, 1]
     assert chematic.parse_pqs(chematic.write_pqs(doc)) == doc
@@ -260,7 +260,7 @@ def test_dalton_openbabel_basis_modes():
     from pathlib import Path
     root = Path(__file__).parents[2] / 'chematic-mol/tests/data'
     for suffix, angstrom in [('', True), ('-atomic', False)]:
-        doc = chematic.parse_dalton_input((root / f'dalton-openbabel-ethanol{suffix}.mol').read_text())
+        doc = chematic.parse_dalton_input((root / f'dalton-openbabel-ethanol{suffix}.mol').read_text(encoding="utf-8"))
         assert doc['angstrom'] == angstrom
         assert sum(len(group['atoms']) for group in doc['atom_types']) == 9
         assert chematic.parse_dalton_input(chematic.write_dalton_input(doc)) == doc
@@ -273,7 +273,7 @@ def test_crk_openbabel_2d_and_3d():
     from pathlib import Path
     root = Path(__file__).parents[2] / 'chematic-mol/tests/data'
     for dim in ('2d', '3d'):
-        doc = chematic.parse_crk((root / f'crk-openbabel-ethanol-{dim}.xml').read_text())
+        doc = chematic.parse_crk((root / f'crk-openbabel-ethanol-{dim}.xml').read_text(encoding="utf-8"))
         assert doc['is_3d'] == (dim == '3d')
         assert len(doc['atoms']) == 9 and len(doc['bonds']) == 8
         assert chematic.parse_crk(chematic.write_crk(doc)) == doc
@@ -281,7 +281,7 @@ def test_crk_openbabel_2d_and_3d():
 
 def test_ball_stick_openbabel_ethanol():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/ball-stick-openbabel-ethanol.bs').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/ball-stick-openbabel-ethanol.bs').read_text(encoding="utf-8")
     doc = chematic.parse_ball_stick(source)
     assert len(doc['atoms']) == 9 and doc['atoms'][0]['neighbors'] == [2, 9]
     assert chematic.parse_ball_stick(chematic.write_ball_stick(doc)) == doc
@@ -292,7 +292,7 @@ def test_ball_stick_openbabel_ethanol():
 
 def test_cacao_openbabel_ethanol():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cacao-openbabel-ethanol.caccrt').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cacao-openbabel-ethanol.caccrt').read_text(encoding="utf-8")
     doc = chematic.parse_cacao(source)
     assert len(doc['atoms']) == 9 and doc['cell'] == [1, 1, 1, 90, 90, 90]
     assert chematic.parse_cacao(chematic.write_cacao(doc)) == doc
@@ -302,7 +302,7 @@ def test_cacao_openbabel_ethanol():
 
 def test_macromodel_openbabel_ethanol():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/macromodel-openbabel-ethanol.mmd').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/macromodel-openbabel-ethanol.mmd').read_text(encoding="utf-8")
     doc = chematic.parse_macromodel(source)
     assert len(doc['atoms']) == 9 and doc['atoms'][0]['atom_type'] == 16
     assert chematic.parse_macromodel(chematic.write_macromodel(doc)) == doc
@@ -313,7 +313,7 @@ def test_macromodel_openbabel_ethanol():
 
 def test_pcmodel_openbabel_ethanol():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pcmodel-openbabel-ethanol.pcm').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pcmodel-openbabel-ethanol.pcm').read_text(encoding="utf-8")
     doc = chematic.parse_pcmodel(source)
     assert len(doc['atoms']) == 9 and doc['atoms'][0]['atom_type'] == 6
     assert chematic.parse_pcmodel(chematic.write_pcmodel(doc)) == doc
@@ -324,7 +324,7 @@ def test_pcmodel_openbabel_ethanol():
 
 def test_feat_openbabel_ethanol():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/feat-openbabel-ethanol.feat').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/feat-openbabel-ethanol.feat').read_text(encoding="utf-8")
     doc = chematic.parse_feat(source)
     assert len(doc['atoms']) == 9 and doc['title'] == '702'
     assert chematic.parse_feat(chematic.write_feat(doc)) == doc
@@ -334,7 +334,7 @@ def test_feat_openbabel_ethanol():
 
 def test_pubchem_xml_structure():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pubchem-cid223-2d.xml').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pubchem-cid223-2d.xml').read_text(encoding="utf-8")
     doc = chematic.parse_pubchem_xml(source)
     assert doc['source_xml'] == source
     assert doc['compounds'][0]['cid'] == 223
@@ -344,7 +344,7 @@ def test_pubchem_xml_structure():
 
 def test_pubchem_xml_coordinate_edit():
     from pathlib import Path
-    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pubchem-cid702-3d.xml').read_text()
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/pubchem-cid702-3d.xml').read_text(encoding="utf-8")
     doc = chematic.parse_pubchem_xml(source)
     assert chematic.write_pubchem_xml(doc) == source
     doc['compounds'][0]['conformers'][0]['positions'][0][0] = 12.25
