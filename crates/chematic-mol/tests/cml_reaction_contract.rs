@@ -270,3 +270,68 @@ fn geometry_api_preserves_2d_3d_and_referenced_molecule_coordinates() {
     bad.geometries.push(bad.geometries[0].clone());
     assert!(write_cml_reaction_geometry(&bad).is_err());
 }
+
+#[test]
+fn open_babel_molecules_keep_pubchem_coordinates_through_reaction_smiles_order() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    for (pubchem, cml) in [
+        (
+            include_str!("data/pubchem-cid702-3d.json"),
+            include_str!("data/cml-reaction-openbabel-cid702.xml"),
+        ),
+        (
+            include_str!("data/pubchem-cid2519-3d.json"),
+            include_str!("data/cml-reaction-openbabel-cid2519.xml"),
+        ),
+    ] {
+        let source = chematic_mol::parse_pubchem_json(pubchem).unwrap().remove(0);
+        let doc = parse_cml_reaction_geometry(cml).unwrap();
+        let component = &doc.reaction.steps[0].components[0];
+        let molecule = chematic_smiles::parse(&component.smiles).unwrap();
+        let coordinates = doc.geometries[0].coordinates_3d.as_ref().unwrap();
+        let mut expected: Vec<_> = source
+            .atoms
+            .iter()
+            .zip(&source.conformers[0].positions)
+            .map(|(a, p)| (a.aid, a.atomic_number.unwrap(), *p))
+            .collect();
+        let mut mapped_aids = Vec::new();
+        assert_eq!(molecule.atom_count(), expected.len());
+        assert_eq!(coordinates.len(), expected.len());
+        for ((_, atom), position) in molecule.atoms().zip(coordinates) {
+            let index = expected
+                .iter()
+                .position(|(_, number, pos)| {
+                    *number == atom.element.atomic_number() && pos == position
+                })
+                .expect("element and position were not preserved together");
+            mapped_aids.push(expected.swap_remove(index).0);
+        }
+        assert!(expected.is_empty());
+        let mut source_bonds: Vec<_> = source
+            .bonds
+            .iter()
+            .map(|bond| {
+                (
+                    bond.aid1.min(bond.aid2),
+                    bond.aid1.max(bond.aid2),
+                    bond.order,
+                )
+            })
+            .collect();
+        let mut actual_bonds: Vec<_> = molecule
+            .bonds()
+            .map(|(_, bond)| {
+                let a = mapped_aids[bond.atom1.0 as usize];
+                let b = mapped_aids[bond.atom2.0 as usize];
+                (a.min(b), a.max(b), bond.order.order_value().unwrap() as u32)
+            })
+            .collect();
+        source_bonds.sort_unstable();
+        actual_bonds.sort_unstable();
+        assert_eq!(actual_bonds, source_bonds);
+        let reread =
+            parse_cml_reaction_geometry(&write_cml_reaction_geometry(&doc).unwrap()).unwrap();
+        assert_eq!(reread.geometries, doc.geometries);
+    }
+}

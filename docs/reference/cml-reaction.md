@@ -38,3 +38,13 @@ The reader preserves molecule graphs, not original XML bytes.
 
 See [Open Babel format observations](openbabel-new-format-observations.md) for
 the limited interoperability probes and their unresolved results.
+
+Open Babel 3.2.1 CML molecule output for PubChem 3D ethanol (CID 702) and
+caffeine (CID 2519) was placed inside hand-built reaction wrappers. Rust
+checks the resulting elements, bonds and coordinates against the frozen
+PubChem records; Rust, Python and WASM check coordinate roundtrip. This tests
+molecule content and atom-order mapping, not Open Babel's reaction writer or
+reader. Fixture SHA-256 values are
+`d0eb75ad0f9d5fd4948c083e2f0326e78eb3b0df778520a91daa22495b6f34b9`
+and `4120a3d0c153a8ae2c02cbd97f9d4e9266231e6e204a9bfde9418c4d59396242`,
+respectively.

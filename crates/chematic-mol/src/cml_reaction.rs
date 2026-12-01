@@ -159,27 +159,61 @@ fn molecule(
     let mut source = String::new();
     write_projection(node, &mut source);
     let (mol, _coords) = crate::parse_cml_strict(&source).map_err(|e| failure(e.to_string()))?;
-    let smiles = chematic_smiles::write(&mol);
+    // SMILES DFS may visit atoms and bonds in a different order than CML.
+    // Use the writer's explicit permutation and verify the mapped graph before
+    // associating coordinates with the resulting component SMILES.
+    let (smiles, order) = chematic_smiles::write_with_atom_order(&mol);
     let roundtrip = chematic_smiles::parse(&smiles).map_err(|e| failure(e.to_string()))?;
-    if !mol
-        .atoms()
-        .map(|(_, a)| a)
-        .eq(roundtrip.atoms().map(|(_, a)| a))
-        || !mol
-            .bonds()
-            .map(|(_, b)| b)
-            .eq(roundtrip.bonds().map(|(_, b)| b))
+    if order.len() != mol.atom_count()
+        || roundtrip.atom_count() != mol.atom_count()
+        || roundtrip.bond_count() != mol.bond_count()
         || !mol.stereo_groups().is_empty()
     {
         return Err(failure(
             "molecule has attributes unsupported by reaction SMILES",
         ));
     }
+    let mut inverse = vec![usize::MAX; order.len()];
+    for (new_index, old_index) in order.iter().enumerate() {
+        let old = old_index.0 as usize;
+        if old >= inverse.len()
+            || inverse[old] != usize::MAX
+            || mol.atom(*old_index) != roundtrip.atom(chematic_core::AtomIdx(new_index as u32))
+        {
+            return Err(failure(
+                "molecule has attributes unsupported by reaction SMILES",
+            ));
+        }
+        inverse[old] = new_index;
+    }
+    let mut edges = std::collections::HashMap::new();
+    for (_, bond) in mol.bonds() {
+        let a = inverse[bond.atom1.0 as usize];
+        let b = inverse[bond.atom2.0 as usize];
+        if edges.insert((a.min(b), a.max(b)), bond.order).is_some() {
+            return Err(failure("multiple bonds between the same atoms"));
+        }
+    }
+    for (_, bond) in roundtrip.bonds() {
+        let a = bond.atom1.0 as usize;
+        let b = bond.atom2.0 as usize;
+        if edges.remove(&(a.min(b), a.max(b))) != Some(bond.order) {
+            return Err(failure("molecule has bonds unsupported by reaction SMILES"));
+        }
+    }
+    if !edges.is_empty() {
+        return Err(failure("molecule has bonds unsupported by reaction SMILES"));
+    }
     let geometry = Geometry {
-        coordinates_2d: dimensions.and_then(|d| d.0.then_some(coordinates_2d)),
-        coordinates_3d: dimensions.and_then(|d| d.1.then_some(coordinates_3d)),
+        coordinates_2d: dimensions.and_then(|d| {
+            d.0.then(|| order.iter().map(|i| coordinates_2d[i.0 as usize]).collect())
+        }),
+        coordinates_3d: dimensions.and_then(|d| {
+            d.1.then(|| order.iter().map(|i| coordinates_3d[i.0 as usize]).collect())
+        }),
     };
-    Ok((roundtrip, geometry))
+    // from_reaction uses the same SMILES writer and thus this same atom order.
+    Ok((mol, geometry))
 }
 // Convert a decimal/scientific spelling exactly; binary floats can round a
 // fractional count into an integer and silently alter stoichiometry.

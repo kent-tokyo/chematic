@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
 const require = createRequire(import.meta.url);
 const w = require(process.env.CHEMATIC_WASM_MODULE || '../pkg-node/chematic_wasm.js');
 
@@ -24,4 +25,18 @@ test('CML Reaction geometry retains per-component 2D and 3D coordinates', () => 
   assert.throws(() => w.parse_cml_reaction_geometry_json(source.replace(' z3="5"', '')));
   record.geometries[0].coordinates_3d.push([1, 2, 3]);
   assert.throws(() => w.write_cml_reaction_geometry_json(JSON.stringify(record)));
+});
+
+test('CML Reaction geometry accepts Open Babel CML molecule fixtures', () => {
+  const root = new URL('../../chematic-mol/tests/data/', import.meta.url);
+  for (const cid of [702, 2519]) {
+    const cml = readFileSync(new URL(`cml-reaction-openbabel-cid${cid}.xml`, root), 'utf8');
+    const source = readFileSync(new URL(`pubchem-cid${cid}-3d.json`, root), 'utf8');
+    const pubchem = JSON.parse(w.parse_pubchem_json_json(source))[0];
+    const doc = JSON.parse(w.parse_cml_reaction_geometry_json(cml));
+    const positions = a => a.map(p => p.join(',')).sort();
+    assert.deepEqual(positions(doc.geometries[0].coordinates_3d), positions(pubchem.conformers[0].positions));
+    const reread = JSON.parse(w.parse_cml_reaction_geometry_json(w.write_cml_reaction_geometry_json(JSON.stringify(doc))));
+    assert.deepEqual(reread.geometries, doc.geometries);
+  }
 });

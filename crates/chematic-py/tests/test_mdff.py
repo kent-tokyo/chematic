@@ -138,3 +138,15 @@ def test_cml_reaction_geometry_preserves_coordinates():
     record['geometries'][0]['coordinates_3d'].append([1, 2, 3])
     with pytest.raises(ValueError):
         chematic.write_cml_reaction_geometry(record)
+
+
+def test_cml_reaction_geometry_openbabel_molecule_fixtures():
+    from pathlib import Path
+    data = Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" / "data"
+    for cid in (702, 2519):
+        cml = (data / f"cml-reaction-openbabel-cid{cid}.xml").read_text()
+        source = chematic.parse_pubchem_json((data / f"pubchem-cid{cid}-3d.json").read_text())[0]
+        record = chematic.parse_cml_reaction_geometry(cml)
+        assert sorted(record["geometries"][0]["coordinates_3d"]) == sorted(source["conformers"][0]["positions"])
+        reread = chematic.parse_cml_reaction_geometry(chematic.write_cml_reaction_geometry(record))
+        assert reread["geometries"] == record["geometries"]
