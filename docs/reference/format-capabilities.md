@@ -41,6 +41,9 @@ means the operation is not exposed on that binding.
 | Standard InChIKey (`inchikey`) | optional W | optional W | — | Standard generation requires native-inchi; default pure-Rust key is not standard |
 | SVG depiction (`svg`) | W | W | W | Depiction, not structure-preserving exchange |
 | PNG depiction (`png`) | optional W | — | — | Rust renderer requires png feature; not an editable structure |
+| Ketcher KET (`ket`) | bounded R/W | — | — | Rust molecular graph and coordinate subset; rich KET and reactions are not covered by this row |
+| Gaussian Z-matrix (`gzmat`) | bounded W | bounded W | — | Geometry template from caller-selected references; no deck parser |
+| GAMESS input (`gamin`, `inp`) | bounded W | bounded W | — | Geometry template; calculation controls are not inferred |
 | GRO (`gro`) | bounded R | bounded R | — | Fixed-width single-frame records; no writer |
 | MDL RXN (`rxn`) | bounded R/W | bounded R/W | bounded R/W | V2000 document profile across bindings; Rust and Python additionally expose V3000 |
 | Reaction SMILES (`rsmi`) | bounded R/W | bounded R/W | bounded R/W | Reaction graph representation; checked conversion limits apply |

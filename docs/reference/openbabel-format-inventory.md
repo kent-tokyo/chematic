@@ -1,6 +1,6 @@
 # Open Babel 3.2.1 format inventory
 
-The installed `obabel -L formats` lists 191 format IDs. The listing identifies read-only and write-only formats; an unannotated entry has not been independently checked for direction. chematic columns copy the [capability matrix](format-capabilities.md) for matching names and IDs. `Unmapped` means the entry has not yet been matched, not that support is absent. Similar names do not establish equivalent data preservation.
+The installed `obabel -L formats` lists 191 format IDs. The listing identifies read-only and write-only formats; an unannotated entry has not been independently checked for direction. chematic columns copy the [capability matrix](format-capabilities.md) for matching names and IDs. `Unmapped` means the entry has not yet been matched, not that support is absent. Similar names do not establish equivalent data preservation. Open Babel maps `mrv` to CML in this build; it is not evidence that its MRV ID implements the Marvin XML profile.
 
 | Open Babel ID | Format | Open Babel listing | chematic Rust | chematic Python | chematic WASM |
 |---|---|---|---|---|---|
@@ -84,7 +84,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `gal` | Gaussian Output | read-only | R | R | bounded |
 | `gam` | GAMESS Output | read-only | R | R | R |
 | `gamess` | GAMESS Output | read-only | R | R | R |
-| `gamin` | GAMESS Input | unannotated | unmapped | unmapped | unmapped |
+| `gamin` | GAMESS Input | unannotated | bounded W | bounded W | — |
 | `gamout` | GAMESS Output | read-only | R | R | R |
 | `gau` | Gaussian Input | write-only | R/W | R/W | bounded |
 | `gjc` | Gaussian Input | write-only | R/W | R/W | bounded |
@@ -95,17 +95,17 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `gro` | GRO format | unannotated | bounded R | bounded R | — |
 | `gukin` | GAMESS-UK Input | unannotated | unmapped | unmapped | unmapped |
 | `gukout` | GAMESS-UK Output | unannotated | unmapped | unmapped | unmapped |
-| `gzmat` | Gaussian Z-Matrix Input | unannotated | unmapped | unmapped | unmapped |
+| `gzmat` | Gaussian Z-Matrix Input | unannotated | bounded W | bounded W | — |
 | `hin` | HyperChem HIN format | unannotated | bounded R/source W | bounded R/source W | inspect/source W |
 | `HISTORY` | DL-POLY HISTORY | read-only | bounded R/W | bounded R/W | bounded R/W |
 | `inchi` | InChI format | unannotated | bounded R / optional W | bounded R / optional W | — |
 | `inchikey` | InChIKey | write-only | optional W | optional W | — |
-| `inp` | GAMESS Input | unannotated | unmapped | unmapped | unmapped |
+| `inp` | GAMESS Input | unannotated | bounded W | bounded W | — |
 | `ins` | ShelX format | read-only | R (source W) | R | R |
 | `jin` | Jaguar input format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `jout` | Jaguar output format | read-only | R | R | R |
 | `k` | Compare molecules using InChI | write-only | unmapped | unmapped | unmapped |
-| `ket` | Ketcher KET JSON format | unannotated | unmapped | unmapped | unmapped |
+| `ket` | Ketcher KET JSON format | unannotated | bounded R/W | — | — |
 | `lmpdat` | The LAMMPS data format | write-only | R/W | R/W | R/W |
 | `log` | Generic Output file format | read-only | unmapped | unmapped | unmapped |
 | `lpmd` | LPMD format | unannotated | bounded R/W | bounded R/W | bounded R/W |
@@ -135,7 +135,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `mpo` | Molpro output format | read-only | R | R | R |
 | `mpqc` | MPQC output format | read-only | unmapped | unmapped | unmapped |
 | `mpqcin` | MPQC simplified input format | write-only | unmapped | unmapped | unmapped |
-| `mrv` | Chemical Markup Language | unannotated | unmapped | unmapped | unmapped |
+| `mrv` | Chemical Markup Language | unannotated | R/W | R/W | R/W |
 | `msi` | Accelrys/MSI Cerius II MSI format | read-only | unmapped | unmapped | unmapped |
 | `msms` | M.F. Sanner's MSMS input format | write-only | unmapped | unmapped | unmapped |
 | `nul` | Outputs nothing | write-only | unmapped | unmapped | unmapped |
