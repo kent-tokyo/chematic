@@ -60,3 +60,32 @@ fn writer_rejects_width_mismatch_without_emitting_a_record() {
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].id, "good");
 }
+
+#[test]
+fn editable_document_validates_and_roundtrips_open_babel_data() {
+    use chematic_fp::{parse_fps_document, write_fps_document};
+    let source = include_str!("data/openbabel-fp2.fps");
+    let mut doc = parse_fps_document(source).unwrap();
+    assert_eq!(doc.header.num_bits, 1021);
+    assert_eq!(doc.records.len(), 2);
+    assert_eq!(doc.records[0].id, "ethanol");
+    doc.records[0].id = "edited".into();
+    let output = write_fps_document(&doc).unwrap();
+    assert_eq!(parse_fps_document(&output).unwrap(), doc);
+    assert!(parse_fps_document("#FPS1\n#num_bits=9\n00fe\tx\n").is_err());
+    assert!(parse_fps_document("#FPS1\n#num_bits=8\n#num_bits=16\n0000\tx\n").is_err());
+    assert!(parse_fps_document("#num_bits=9999999999999999\n").is_err());
+    assert!(parse_fps_document("#num_bits=8\n00\tx\textra\n").is_err());
+    let mut bad = doc.clone();
+    bad.records[0].hex = "00".into();
+    assert!(write_fps_document(&bad).is_err());
+    let mut bad = doc.clone();
+    bad.header.comments.push("safe\n#num_bits=8".into());
+    assert!(write_fps_document(&bad).is_err());
+    let mut bad = doc.clone();
+    bad.header.extra.push("num_bits=8".into());
+    assert!(write_fps_document(&bad).is_err());
+    let mut bad = doc;
+    bad.records[0].id = "bad\tname".into();
+    assert!(write_fps_document(&bad).is_err());
+}

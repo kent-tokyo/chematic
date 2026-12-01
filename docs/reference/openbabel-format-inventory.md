@@ -70,7 +70,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `fh` | Fenske-Hall Z-Matrix format | write-only | unmapped | unmapped | unmapped |
 | `fhiaims` | FHIaims XYZ format | unannotated | R/W | R/W | — |
 | `fix` | SMILES FIX format | write-only | unmapped | unmapped | unmapped |
-| `fps` | FPS text fingerprint format (Dalke) | write-only | bounded R/W | — | — |
+| `fps` | FPS text fingerprint format (Dalke) | write-only | bounded R/W | bounded R/W | bounded R/W |
 | `fpt` | Fingerprint format | write-only | unmapped | unmapped | unmapped |
 | `fract` | Free Form Fractional format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `fs` | Fastsearch format | unannotated | unmapped | unmapped | unmapped |

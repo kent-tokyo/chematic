@@ -14,6 +14,8 @@ use gaussian::*;
 
 mod cml;
 use cml::*;
+mod fps;
+use fps::*;
 
 mod serialized_input;
 use serialized_input::serialized_text;

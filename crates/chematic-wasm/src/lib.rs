@@ -52,6 +52,8 @@ mod biosym_car;
 pub use biosym_car::*;
 mod cml_reaction;
 pub use cml_reaction::*;
+mod fps;
+pub use fps::*;
 
 mod jaguar_input;
 pub use jaguar_input::*;

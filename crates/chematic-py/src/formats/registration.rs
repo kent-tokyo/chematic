@@ -101,6 +101,8 @@ fn register_interchange_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
 fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
     register_pyfunctions!(
         m,
+        parse_fps_document,
+        write_fps_document,
         parse_ccd_json,
         from_ccd,
         parse_mmcif,

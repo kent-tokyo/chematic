@@ -37,7 +37,7 @@ means the operation is not exposed on that binding.
 | [FASTA / one-letter sequence](fasta-sequences.md) | R/W | R/W | R/W | Peptide (L/D), RNA, DNA as all-atom `AnnotatedMolecule`; every record of a file; same graph and atom order as RDKit `MolFromSequence` |
 | BGF / BIOGRF 200 | bounded R/W | bounded R/W | bounded R/W | [Editable nonperiodic atom/connectivity records](bgf-records.md); periodic/extended dialects refuse |
 | VASP structure (`POSCAR`, `CONTCAR`, `VASP`) | bounded R/W | bounded R/W | — | [VASP 5 structure profile](crystal_scope.md); explicit species required |
-| [FPS fingerprints (`fps`)](fps-interchange.md) | bounded R/W | — | — | Streaming fingerprint records and header fields; no fingerprint-algorithm compatibility claim |
+| [FPS fingerprints (`fps`)](fps-interchange.md) | bounded R/W | bounded R/W | bounded R/W | Streaming fingerprint records and header fields; no fingerprint-algorithm compatibility claim |
 | Standard InChI (`inchi`) | bounded R / optional W | bounded R / optional W | — | Standard generation requires native-inchi; default pure-Rust output is InChI-like, not standard |
 | Standard InChIKey (`inchikey`) | optional W | optional W | — | Standard generation requires native-inchi; default pure-Rust key is not standard |
 | SVG depiction (`svg`) | W | W | W | Depiction, not structure-preserving exchange |

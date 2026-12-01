@@ -62,7 +62,8 @@ use crate::bitvec::{BitVec2048, BitVecN};
 /// after the recognized fields. This does not affect fingerprint round-trip
 /// fidelity (only the informational header), and keeps this struct a plain
 /// field bag instead of a single ordered enum-of-header-line-kinds list.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FpsHeader {
     /// Bits per fingerprint. Required — reading a file with no `#num_bits=`
     /// line fails with [`FpsError::MissingNumBits`].
@@ -493,6 +494,146 @@ impl<W: Write> FpsWriter<W> {
     pub fn write_record_2048(&mut self, id: &str, fingerprint: &BitVec2048) -> std::io::Result<()> {
         self.write_record(id, &fingerprint.to_bitvecn())
     }
+}
+
+/// An editable bounded FPS document. Hex strings encode bits in FPS byte order.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FpsDocument {
+    pub header: FpsHeader,
+    pub records: Vec<FpsHexRecord>,
+}
+
+/// A fingerprint record represented as an FPS hexadecimal string and identifier.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FpsHexRecord {
+    pub id: String,
+    pub hex: String,
+}
+
+const DOCUMENT_MAX_BYTES: usize = 16 * 1024 * 1024;
+const DOCUMENT_MAX_BITS: usize = 1_048_576;
+const DOCUMENT_MAX_RECORDS: usize = 100_000;
+
+fn validate_document_header(header: &FpsHeader) -> Result<(), String> {
+    if header.num_bits == 0 || header.num_bits > DOCUMENT_MAX_BITS {
+        return Err("FPS document fingerprint width limit exceeded".into());
+    }
+    let lines = header
+        .fp_type
+        .iter()
+        .chain(header.software.iter())
+        .chain(&header.source)
+        .chain(&header.comments)
+        .chain(&header.extra);
+    if lines.clone().any(|s| s.contains(['\r', '\n'])) {
+        return Err("FPS header fields cannot contain line breaks".into());
+    }
+    if header.extra.iter().any(|s| {
+        split_header_kv(s).is_some_and(|(key, _)| {
+            matches!(key, "num_bits" | "type" | "software" | "source" | "comment")
+        })
+    }) || header.extra.iter().filter(|s| is_version_line(s)).count() > 1
+    {
+        return Err("FPS extra header conflicts with a recognized field".into());
+    }
+    Ok(())
+}
+
+/// Parse an FPS document with explicit finite size, record and width limits.
+/// Duplicate singleton headers and nonzero padding bits are rejected.
+pub fn parse_fps_document(text: &str) -> Result<FpsDocument, String> {
+    if text.len() > DOCUMENT_MAX_BYTES {
+        return Err("FPS input byte limit exceeded".into());
+    }
+    let mut seen = std::collections::HashSet::new();
+    for line in text.lines().take_while(|line| line.starts_with('#')) {
+        if let Some((key, _)) = split_header_kv(&line[1..])
+            && matches!(key, "num_bits" | "type" | "software")
+            && !seen.insert(key)
+        {
+            return Err("FPS duplicate singleton header".into());
+        }
+    }
+    let reader = FpsReader::new(std::io::Cursor::new(text)).map_err(|e| e.to_string())?;
+    let header = reader.header().clone();
+    validate_document_header(&header)?;
+    let mut records = Vec::new();
+    for record in reader {
+        if records.len() >= DOCUMENT_MAX_RECORDS {
+            return Err("FPS record limit exceeded".into());
+        }
+        let record = record.map_err(|e| e.to_string())?;
+        if record.id.contains(['\t', '\n', '\r']) {
+            return Err("FPS identifier contains a separator".into());
+        }
+        records.push(FpsHexRecord {
+            id: record.id,
+            hex: bitvecn_to_hex(&record.fingerprint),
+        });
+    }
+    // Compare source fingerprint bits against the normalized projection so set
+    // bits outside num_bits cannot be silently discarded by the lenient reader.
+    let source_records = text
+        .lines()
+        .skip_while(|line| line.starts_with('#'))
+        .filter(|line| !line.trim().is_empty());
+    for (line, record) in source_records.zip(&records) {
+        let (source_hex, _) = line
+            .trim_end_matches('\r')
+            .split_once('\t')
+            .ok_or("invalid FPS record")?;
+        if !source_hex.eq_ignore_ascii_case(&record.hex) {
+            return Err("FPS nonzero padding bits".into());
+        }
+    }
+    Ok(FpsDocument { header, records })
+}
+
+/// Validate and write an editable FPS document, normalizing header order and hex case.
+pub fn write_fps_document(doc: &FpsDocument) -> Result<String, String> {
+    validate_document_header(&doc.header)?;
+    if doc.records.len() > DOCUMENT_MAX_RECORDS {
+        return Err("FPS record limit exceeded".into());
+    }
+    let header_bytes = doc
+        .header
+        .fp_type
+        .iter()
+        .chain(doc.header.software.iter())
+        .chain(&doc.header.source)
+        .chain(&doc.header.comments)
+        .chain(&doc.header.extra)
+        .map(|s| s.len() + 16)
+        .sum::<usize>();
+    let estimated = doc
+        .records
+        .iter()
+        .try_fold(header_bytes.saturating_add(64), |sum, record| {
+            sum.checked_add(record.id.len())?
+                .checked_add(record.hex.len())?
+                .checked_add(2)
+        })
+        .ok_or("FPS output byte limit exceeded")?;
+    if estimated > DOCUMENT_MAX_BYTES {
+        return Err("FPS output byte limit exceeded".into());
+    }
+    let mut output = Vec::new();
+    {
+        let mut writer = FpsWriter::new(&mut output, &doc.header).map_err(|e| e.to_string())?;
+        for record in &doc.records {
+            let bits =
+                hex_to_bitvecn(&record.hex, doc.header.num_bits).map_err(|e| e.to_string())?;
+            if !record.hex.eq_ignore_ascii_case(&bitvecn_to_hex(&bits)) {
+                return Err("FPS nonzero padding bits".into());
+            }
+            writer
+                .write_record(&record.id, &bits)
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    String::from_utf8(output).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
