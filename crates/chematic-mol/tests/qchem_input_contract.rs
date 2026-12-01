@@ -90,3 +90,22 @@ fn reads_cartesian_comma_and_equals_separators() {
     );
     assert!(chematic_mol::parse_qchem_input(&input.replace("0,1", "0,1,2")).is_err());
 }
+
+#[test]
+fn qchem_element_symbols_are_case_insensitive() {
+    let input = "$molecule\n0 2\nCL 0 0 0\n$end\n$rem\nmethod hf\n$end\n";
+    for symbol in ["CL", "cl", "Cl", "cL"] {
+        let record = chematic_mol::parse_qchem_input(&input.replace("CL", symbol)).unwrap();
+        assert_eq!(record.atoms[0].atomic_number, 17, "{symbol}");
+        assert_eq!(
+            chematic_mol::parse_qchem_input(&write_qchem_input(&record).unwrap()).unwrap(),
+            record
+        );
+    }
+    for symbol in ["Cfoo", "Xx", "0", "é"] {
+        assert!(
+            chematic_mol::parse_qchem_input(&input.replace("CL", symbol)).is_err(),
+            "{symbol}"
+        );
+    }
+}

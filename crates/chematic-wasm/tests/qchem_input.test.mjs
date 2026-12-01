@@ -22,3 +22,12 @@ test('Q-Chem Cartesian comma and equals separators', () => {
   assert.deepEqual(JSON.parse(w.parse_qchem_input_json(w.qchem_input_from_json(JSON.stringify(record)))), record);
   assert.throws(() => w.parse_qchem_input_json(source.replace('method,hf', 'INPUT_BOHR,TRUE')));
 });
+
+
+test('Q-Chem element symbols are case insensitive', () => {
+  const source = '$molecule\n0 2\nCL 0 0 0\n$end\n$rem\nmethod hf\n$end\n';
+  const record = JSON.parse(w.parse_qchem_input_json(source));
+  assert.equal(record.atoms[0].atomic_number, 17);
+  assert.deepEqual(JSON.parse(w.parse_qchem_input_json(w.qchem_input_from_json(JSON.stringify(record)))), record);
+  assert.throws(() => w.parse_qchem_input_json(source.replace('CL', 'Cfoo')));
+});

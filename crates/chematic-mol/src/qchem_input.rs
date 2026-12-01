@@ -173,7 +173,19 @@ pub fn parse_qchem_input(text: &str) -> Result<QchemInput, String> {
         let atomic_number = if let Ok(number) = fields[0].parse::<u8>() {
             number
         } else {
-            Element::from_symbol(fields[0])
+            let symbol = fields[0];
+            if symbol.is_empty()
+                || symbol.len() > 2
+                || !symbol.bytes().all(|b| b.is_ascii_alphabetic())
+            {
+                return Err("invalid element symbol".into());
+            }
+            let mut canonical = symbol.to_ascii_lowercase();
+            canonical
+                .get_mut(0..1)
+                .ok_or("invalid element symbol")?
+                .make_ascii_uppercase();
+            Element::from_symbol(&canonical)
                 .ok_or("invalid element symbol")?
                 .atomic_number()
         };

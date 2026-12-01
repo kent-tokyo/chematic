@@ -3,7 +3,7 @@
 Rust and Python expose `parse_qchem_input` and `write_qchem_input`. WASM
 exposes `parse_qchem_input_json` and `qchem_input_from_json`. These APIs handle
 one job containing a `$molecule` section, a `$rem` section and an optional
-`$comment` section. Atom rows use element symbols or atomic numbers on input;
+`$comment` section. Atom rows use case-insensitive element symbols or atomic numbers on input;
 the writer uses atomic numbers. Positions are in angstroms, and Fortran `D`
 exponents, commas and equals signs as field separators are accepted on input.
 The [Q-Chem manual](https://manual.q-chem.com/5.0/sect-molinput.html) describes

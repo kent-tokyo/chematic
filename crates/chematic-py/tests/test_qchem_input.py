@@ -84,3 +84,10 @@ def test_qchem_input_comma_and_equals():
     record = chematic.parse_qchem_input(text)
     assert record["atoms"][1]["position"] == [0.96, 0.0, 0.0]
     assert chematic.parse_qchem_input(chematic.write_qchem_input(record)) == record
+
+
+def test_qchem_symbol_case():
+    text = "$molecule\n0 2\nCL 0 0 0\n$end\n$rem\nmethod hf\n$end\n"
+    record = chematic.parse_qchem_input(text)
+    assert record["atoms"][0]["atomic_number"] == 17
+    assert chematic.parse_qchem_input(chematic.write_qchem_input(record)) == record
