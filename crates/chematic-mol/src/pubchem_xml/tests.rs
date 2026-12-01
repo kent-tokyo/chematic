@@ -120,3 +120,15 @@ fn serde_rejects_unknown_and_non_object_structure_records() {
     let input = serde_json::json!({"cid":null,"atoms":[],"bonds":[{"aid1":1,"aid2":2,"order":1,"surprise":1}],"total_charge":null,"conformers":[]});
     assert!(serde_json::from_value::<PubchemXmlCompound>(input).is_err());
 }
+
+#[test]
+fn malformed_scalar_and_enum_values_are_rejected() {
+    let empty = Document::parse("<x>  </x>").unwrap();
+    assert!(scalar(empty.root_element()).is_err());
+    let nonfinite = Document::parse("<list><x>NaN</x></list>").unwrap();
+    assert!(reals(nonfinite.root_element(), "x").is_err());
+    let unexpected = Document::parse("<list><unknown value=\"one\">1</unknown></list>").unwrap();
+    assert!(numbers(unexpected.root_element(), "unknown").is_err());
+    let unknown_radical = Document::parse("<list><PC-AtomRadical><PC-AtomRadical_aid>1</PC-AtomRadical_aid><PC-AtomRadical_type value=\"unknown\">99</PC-AtomRadical_type></PC-AtomRadical></list>").unwrap();
+    assert!(radical_projection(unknown_radical.root_element()).is_err());
+}

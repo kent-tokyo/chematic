@@ -86,3 +86,48 @@ fn malformed_companion_and_invalid_record_are_rejected() {
             .contains("invalid atom type or position")
     );
 }
+
+#[test]
+fn geometry_headers_and_companion_limits_are_checked() {
+    for (input, message) in [
+        (
+            "1\nwater\n1 0 0\n0 1 0\n0 0 1\n1\n",
+            "missing atom type labels",
+        ),
+        (
+            "1\nwater\n1 0 0\n0 1 0\n0 0 1\n1\nO\n",
+            "missing atom type counts",
+        ),
+        (
+            "1\nwater\n1 0 0\n0 1 0\n0 0 1\n1\nO\n1\n",
+            "missing coordinate mode",
+        ),
+        (
+            "2\nwater\n1 0 0\n0 1 0\n0 0 1\n1\nO\n1\nCartesian\nO 0 0 0\n",
+            "atom type counts do not match atom count",
+        ),
+    ] {
+        assert!(
+            parse_mdff(input).unwrap_err().contains(message),
+            "{message}"
+        );
+    }
+    let oversized = " ".repeat(16 * 1024 * 1024 + 1);
+    assert!(
+        parse_mdff(&oversized)
+            .unwrap_err()
+            .contains("input exceeds byte limit")
+    );
+    assert!(
+        parse_mdff_with_ions(WATER, Some(&oversized))
+            .unwrap_err()
+            .contains("IONS.POT exceeds byte limit")
+    );
+    let mut unused = parse_mdff(WATER).unwrap();
+    unused.types.push(1);
+    assert!(
+        write_mdff(&unused)
+            .unwrap_err()
+            .contains("every atom type must be used")
+    );
+}
