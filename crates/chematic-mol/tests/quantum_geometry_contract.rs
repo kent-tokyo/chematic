@@ -56,6 +56,7 @@ fn pubchem_writer_accepts_absent_conformer_list() {
 #[test]
 fn jaguar_sections_roundtrip_and_reject_unknown_controls() {
     let input = chematic_mol::JaguarInput {
+        title: None,
         charge: 0,
         multiplicity: 1,
         atoms: vec![
@@ -81,6 +82,7 @@ fn jaguar_sections_roundtrip_and_reject_unknown_controls() {
 #[test]
 fn jaguar_rejects_duplicate_keywords_and_constraints() {
     let input = chematic_mol::JaguarInput {
+        title: None,
         charge: 0,
         multiplicity: 1,
         atoms: vec![chematic_mol::JaguarAtom {
@@ -98,4 +100,20 @@ fn jaguar_rejects_duplicate_keywords_and_constraints() {
             .is_err()
     );
     assert!(chematic_mol::parse_jaguar_input(&format!("# comment\n{text}")).is_ok());
+}
+
+#[test]
+fn reads_and_preserves_open_babel_jaguar_title() {
+    let text = "water\n\n&gen\n&\n&zmat\n  O1      0.0000000     0.0000000     0.0000000\n  H2      0.9600000     0.0000000     0.0000000\n  H3     -0.2400000     0.9300000     0.0000000\n&\n";
+    let input = chematic_mol::parse_jaguar_input(text).unwrap();
+    assert_eq!(input.title.as_deref(), Some("water"));
+    assert_eq!(
+        chematic_mol::parse_jaguar_input(&chematic_mol::write_jaguar_input(&input).unwrap())
+            .unwrap(),
+        input
+    );
+    assert!(chematic_mol::parse_jaguar_input(&format!("water\nsecond title\n{text}")).is_err());
+    let mut bad = input;
+    bad.title = Some("title\n&zmat".into());
+    assert!(chematic_mol::write_jaguar_input(&bad).is_err());
 }

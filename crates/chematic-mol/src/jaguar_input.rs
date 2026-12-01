@@ -11,6 +11,9 @@ pub struct JaguarAtom {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JaguarInput {
+    /// Optional title preceding the input sections.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub charge: i32,
     pub multiplicity: u32,
     pub atoms: Vec<JaguarAtom>,
@@ -23,6 +26,13 @@ impl JaguarInput {
     fn validate(&self) -> Result<(), String> {
         if self.atoms.is_empty() || self.atoms.len() > 100_000 || self.multiplicity == 0 {
             return Err(err("invalid atom count or multiplicity"));
+        }
+        if self.title.as_ref().is_some_and(|title| {
+            title.trim().is_empty()
+                || title.contains(['\n', '\r', '#'])
+                || title.trim_start().starts_with('&')
+        }) {
+            return Err(err("invalid title"));
         }
         let electrons = self
             .atoms
@@ -51,10 +61,16 @@ impl JaguarInput {
 pub fn write_jaguar_input(input: &JaguarInput) -> Result<String, String> {
     use std::fmt::Write;
     input.validate()?;
-    let mut out = format!(
+    let mut out = String::new();
+    if let Some(title) = &input.title {
+        writeln!(out, "{title}").unwrap();
+    }
+    write!(
+        out,
         "&gen\niunit=1 molchg={} multip={}\n&\n&zmat\n",
         input.charge, input.multiplicity
-    );
+    )
+    .unwrap();
     for (i, atom) in input.atoms.iter().enumerate() {
         let element = Element::from_atomic_number(atom.atomic_number).expect("validated element");
         writeln!(
@@ -81,6 +97,7 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
     let mut saw_gen = false;
     let mut saw_zmat = false;
     let mut closed = false;
+    let mut title = None;
     let mut charge = 0;
     let mut multiplicity = 1;
     let mut seen_gen = std::collections::HashSet::new();
@@ -176,6 +193,9 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
                     position,
                 });
             }
+            "" if !saw_gen && !saw_zmat && title.is_none() => {
+                title = Some(original.to_string());
+            }
             _ => return Err(err("records must occur inside a section")),
         }
     }
@@ -183,6 +203,7 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
         return Err(err("incomplete Jaguar input"));
     }
     let input = JaguarInput {
+        title,
         charge,
         multiplicity,
         atoms,

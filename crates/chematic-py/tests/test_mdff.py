@@ -45,3 +45,10 @@ def test_jaguar_input():
     ]}
     text = chematic.write_jaguar_input(record)
     assert chematic.parse_jaguar_input(text) == record
+
+
+def test_jaguar_title_roundtrip():
+    source = "water\n\n&gen\n&\n&zmat\nO1 0 0 0\nH2 0.96 0 0\nH3 -0.24 0.93 0\n&\n"
+    record = chematic.parse_jaguar_input(source)
+    assert record["title"] == "water"
+    assert chematic.parse_jaguar_input(chematic.write_jaguar_input(record)) == record

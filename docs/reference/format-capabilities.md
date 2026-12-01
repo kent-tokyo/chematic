@@ -79,7 +79,7 @@ means the operation is not exposed on that binding.
 | Q-Chem input (`qcin`) | W | W | W | Cartesian atoms in angstroms, charge, multiplicity and REM lines. `INPUT_BOHR` overrides refuse |
 | Open Babel ADF (`adf`) | W | W | W | Open Babel ADF Cartesian record with total charge and unpaired spins |
 | Molpro input (`mp`) | W | W | W | Angstrom Cartesian geometry declaration |
-| Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
+| Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Optional title, Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
 | MDFF (`POSFF`, `CONTFF`) | bounded R/W | bounded R/W | bounded R/W | Cartesian/fractional coordinates and cells; atoms must be grouped by type; optional per-type IONS.POT through separate API |
 | CML Reaction (`cmlr`) | bounded R/W | bounded R/W | bounded R/W | Single-step molecular graph; unrepresented coordinates and metadata refuse |
 | [Q-Chem output (`qcout`)](qchem-output.md) | R | R | R | Every orientation frame with its SCF energy, charge and multiplicity; no bonds; no writer |
