@@ -55,6 +55,17 @@ retain the represented atom and bond fields; atom maps or stereochemistry that
 would be dropped are refused. Atom identifiers and XML layout are normalized.
 The reader preserves molecule graphs, not original XML bytes.
 
+For the graph-only subset, `write_rxn_document` can write a parsed CML
+document as RXN V2000. RXN cannot carry CML conditions, non-unit coefficients,
+agents, or CML identifiers. The RXN reader assigns `Derived` origins to the
+new document, whereas the CML writer requires `Authored` origins because CML
+has no field for that distinction. To convert an RXN document back to CML,
+the caller must explicitly set the step and component origins to `Authored`,
+acknowledging that the origin is not preserved. The fixed ethanol/water
+roundtrip in `cml_reaction_contract.rs` checks role order and graphs; CML
+rewriting makes the implied hydrogen counts explicit in its SMILES. This test
+does not establish general interchange for stereochemistry or metadata.
+
 `write_cml_reaction_direct` emits molecules directly in the reactant and product
 lists under `<cml><reaction>`. It rejects agents and coefficients other than one,
 in addition to the graph-only API's metadata and stereo-loss restrictions. This

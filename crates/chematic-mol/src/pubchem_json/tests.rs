@@ -27,6 +27,19 @@ const NAMED: &str = r#"{"atoms": {"aid": [1, 2, 3], "element": ["o", "c", "lp"]}
   "stereo": [], "charge": 0}"#;
 
 #[test]
+fn writer_preserves_and_edits_multiple_coordinate_sets() {
+    let mut record = parse_pubchem_json(NUMERIC).unwrap().remove(0);
+    record.conformers[0].positions[0] = [8.0, 9.0, 0.0];
+    record.conformers[1].positions[3] = [7.0, 6.0, 5.0];
+    let output = write_pubchem_json(&[record.clone()]).unwrap();
+    let roundtrip = parse_pubchem_json(&output).unwrap().remove(0);
+    assert_eq!(roundtrip.conformers, record.conformers);
+    assert_eq!(roundtrip.atoms, record.atoms);
+    assert_eq!(roundtrip.bonds, record.bonds);
+    assert_eq!(roundtrip.source["props"], record.source["props"]);
+}
+
+#[test]
 fn reads_numeric_codes_and_builds_a_molecule() {
     let c = parse_pubchem_json(NUMERIC).unwrap();
     assert_eq!(c.len(), 1);

@@ -1,6 +1,49 @@
 use chematic_mol::{parse_cml_reaction, write_cml_reaction};
 
 #[test]
+fn cml_reaction_and_rxn_exchange_preserves_roles_and_graphs() {
+    let cml = r#"<cml><moleculeList><molecule id="ethanol"><atomArray><atom id="a1" elementType="C"/><atom id="a2" elementType="C"/><atom id="a3" elementType="O"/></atomArray><bondArray><bond atomRefs2="a1 a2" order="1"/><bond atomRefs2="a2 a3" order="1"/></bondArray></molecule><molecule id="oxygen"><atomArray><atom id="b1" elementType="O"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant><molecule ref="ethanol"/></reactant><reactant><molecule ref="oxygen"/></reactant></reactantList><productList><product><molecule ref="ethanol"/></product></productList></reaction></reactionList></cml>"#;
+    let original = parse_cml_reaction(cml).unwrap();
+    let rxn = chematic_mol::write_rxn_document(&original).unwrap();
+    let mut from_rxn = chematic_mol::parse_rxn_document(&rxn).unwrap();
+    assert!(write_cml_reaction(&from_rxn).is_err());
+    from_rxn.steps[0].origin = chematic_rxn::ContentOrigin::Authored;
+    for component in &mut from_rxn.steps[0].components {
+        component.origin = chematic_rxn::ContentOrigin::Authored;
+    }
+    let output = write_cml_reaction(&from_rxn).unwrap();
+    let result = parse_cml_reaction(&output).unwrap();
+    let fields = |doc: &chematic_rxn::ReactionDocument| {
+        doc.steps[0]
+            .components
+            .iter()
+            .map(|c| (c.role, c.smiles.clone(), c.coefficient))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(fields(&from_rxn), fields(&original));
+    assert_eq!(
+        result.steps[0]
+            .components
+            .iter()
+            .map(|c| c.smiles.as_str())
+            .collect::<Vec<_>>(),
+        ["[CH3][CH2][OH]", "[OH2]", "[CH3][CH2][OH]"]
+    );
+    assert_eq!(
+        result.steps[0]
+            .components
+            .iter()
+            .map(|c| (&c.role, c.coefficient))
+            .collect::<Vec<_>>(),
+        original.steps[0]
+            .components
+            .iter()
+            .map(|c| (&c.role, c.coefficient))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
 fn cml_reaction_inline_and_references() {
     let input = r#"<cml xmlns="http://www.xml-cml.org/schema"><moleculeList>
     <molecule id="m0"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule>

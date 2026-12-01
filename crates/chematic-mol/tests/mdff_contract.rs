@@ -1,6 +1,28 @@
 use chematic_mol::{MdffAtom, MdffRecord, parse_mdff, write_mdff};
 
 #[test]
+fn mdff_preserves_skew_cell_and_species_order() {
+    let source = "3\nskew\n4.1 0 0\n1.2 5.3 0\n0.4 0.8 6.7\n2\nSi O\n1 2\nFractional\nSi 0.1 0.2 0.3\nO 0.4 0.5 0.6\nO 0.7 0.8 0.9\n";
+    let record = parse_mdff(source).unwrap();
+    assert_eq!(
+        record.cell,
+        [[4.1, 0., 0.], [1.2, 5.3, 0.], [0.4, 0.8, 6.7]]
+    );
+    assert_eq!(record.types, [14, 8]);
+    assert_eq!(
+        record
+            .atoms
+            .iter()
+            .map(|a| a.type_index)
+            .collect::<Vec<_>>(),
+        [0, 1, 1]
+    );
+    assert_eq!(record.atoms[2].position, [0.7, 0.8, 0.9]);
+    assert!(record.fractional);
+    assert_eq!(parse_mdff(&write_mdff(&record).unwrap()).unwrap(), record);
+}
+
+#[test]
 fn mdff_round_trip_cartesian_and_fractional() {
     let record = MdffRecord {
         title: "water".into(),
