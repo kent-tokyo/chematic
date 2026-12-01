@@ -48,6 +48,8 @@ mod chem3d;
 pub use chem3d::*;
 mod biosym_car;
 pub use biosym_car::*;
+mod pubchem_json;
+pub use pubchem_json::*;
 mod castep;
 pub use castep::*;
 mod gamess;
