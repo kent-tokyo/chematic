@@ -76,7 +76,6 @@ means the operation is not exposed on that binding.
 | [ADF output (`adfout`)](adf-output.md) | R | R | R | `ATOMS` table, optimization steps, step and bonding energies, charge and multiplicity; no bonds; no writer |
 | [NWChem output (`nwo`)](nwchem-output.md) | R | R | R | Every geometry table with its SCF/DFT energy, total energies, gradient tables, charge and multiplicity; no bonds; no writer |
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
-| Q-Chem input (`qcin`) | W | W | W | Cartesian atoms in angstroms, charge, multiplicity and REM lines |
 | Q-Chem input (`qcin`) | W | W | W | Cartesian atoms in angstroms, charge, multiplicity and REM lines. `INPUT_BOHR` overrides refuse |
 | Open Babel ADF (`adf`) | — | W | W | Open Babel ADF Cartesian record with total charge and unpaired spins |
 | Molpro input (`mp`) | — | W | W | Angstrom Cartesian geometry declaration |
