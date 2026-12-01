@@ -6442,6 +6442,22 @@ def fchk_geometry(record: dict[str, Any]) -> tuple[list[int], list[list[float]]]
     """Atomic numbers and Angstrom positions of a parse_fchk record."""
     ...
 
+def parse_cssr(text: str | bytes) -> dict[str, Any]:
+    """Read a CSSR file: cell, title, atoms with neighbours, plus atomic_numbers and cartesian_positions."""
+    ...
+
+def write_cssr(record: dict[str, Any]) -> str:
+    """Write a parse_cssr record in the CCDC column layout."""
+    ...
+
+def parse_alchemy(text: str | bytes) -> dict[str, Any]:
+    """Read an Alchemy file: header, typed atoms and bonds, plus atomic_numbers."""
+    ...
+
+def write_alchemy(record: dict[str, Any]) -> str:
+    """Write a parse_alchemy record in Open Babel's column layout."""
+    ...
+
 def parse_castep_output(text: str | bytes) -> dict[str, Any]:
     """Read a CASTEP .castep output: every run and ionic step with cell, energies, forces, stress."""
     ...
