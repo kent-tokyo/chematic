@@ -45,3 +45,11 @@ fn cml_reaction_accepts_external_namespace_prefix_and_rejects_extra_data() {
         .is_err()
     );
 }
+
+#[test]
+fn cml_reaction_can_reuse_molecule_reference_in_multiple_roles() {
+    let input = r#"<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="O"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant><molecule ref="m1"/></reactant></reactantList><productList><product><molecule ref="m1"/></product></productList></reaction></reactionList></cml>"#;
+    let doc = parse_cml_reaction(input).unwrap();
+    assert_eq!(doc.steps[0].components.len(), 2);
+    assert!(parse_cml_reaction(&write_cml_reaction(&doc).unwrap()).is_ok());
+}

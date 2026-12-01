@@ -84,6 +84,7 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
     let mut charge = 0;
     let mut multiplicity = 1;
     let mut atoms = Vec::new();
+    let mut labels = std::collections::HashSet::new();
     for original in text.lines() {
         let line = original
             .split('#')
@@ -147,6 +148,9 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
                     return Err(err("invalid atom label or coordinates"));
                 }
                 let label = tokens[0];
+                if !labels.insert(label.to_ascii_lowercase()) {
+                    return Err(err("duplicate atom label"));
+                }
                 let symbol = (1..=2)
                     .rev()
                     .filter_map(|n| label.get(..n).and_then(Element::from_symbol))

@@ -105,12 +105,10 @@ fn read_list(
         }
         let molnode = children[0];
         let mol = if let Some(id) = molnode.attribute("ref") {
-            if molnode.attributes().len() != 1
-                || !elements(molnode).is_empty()
-                || !used.insert(id.to_string())
-            {
+            if molnode.attributes().len() != 1 || !elements(molnode).is_empty() {
                 return Err(failure("invalid or reused molecule reference"));
             }
+            used.insert(id.to_string());
             molecule(
                 *known
                     .get(id)
