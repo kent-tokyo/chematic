@@ -155,11 +155,7 @@ impl SubstructQuery<'_> {
 
 /// Remove the flagged atoms from an owned molecule.
 fn without_atoms(mut out: Molecule, remove: &[bool]) -> Molecule {
-    for idx in (0..remove.len()).rev() {
-        if remove[idx] {
-            out.remove_atom(AtomIdx(idx as u32));
-        }
-    }
+    out.remove_atoms_mask(remove);
     out
 }
 

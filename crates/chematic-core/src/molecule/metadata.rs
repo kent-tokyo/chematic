@@ -45,15 +45,11 @@ fn atom_remap_after_removal(atom_count: usize, removed: usize) -> Vec<Option<Ato
 
 fn remap_bonds_after_atom_removal(
     molecule: &mut Molecule,
-    removed_atom: AtomIdx,
     atom_remap: &[Option<AtomIdx>],
 ) -> Vec<Option<u32>> {
     let mut new_bonds = Vec::new();
     let mut bond_remap = vec![None; molecule.bonds.len()];
     for (old_bidx, bond) in molecule.bonds.iter().enumerate() {
-        if bond.atom1 == removed_atom || bond.atom2 == removed_atom {
-            continue;
-        }
         if let (Some(a1), Some(a2)) = (
             atom_remap[bond.atom1.0 as usize],
             atom_remap[bond.atom2.0 as usize],
@@ -97,23 +93,17 @@ fn remap_bond_metadata_after_atom_removal(
 
 fn remap_atom_metadata_after_atom_removal(
     molecule: &mut Molecule,
-    removed: usize,
     atom_remap: &[Option<AtomIdx>],
     bond_remap: &[Option<u32>],
 ) {
     for (old_key, order) in std::mem::take(&mut molecule.stereo_neighbor_order) {
         let old_atom = old_key as usize;
-        if old_atom == removed {
-            continue;
-        }
         if let Some(Some(new_key)) = atom_remap.get(old_atom) {
             let new_order = order
                 .iter()
                 .filter_map(|&value| {
                     if matches!(value, STEREO_H_SENTINEL | STEREO_VACANT_SENTINEL) {
                         Some(value)
-                    } else if value as usize == removed {
-                        None
                     } else {
                         atom_remap
                             .get(value as usize)
@@ -191,11 +181,61 @@ impl Molecule {
             let _ = self.atom_tags.drain(removed..=removed).next();
         }
 
-        let bond_remap = remap_bonds_after_atom_removal(self, idx, &remap);
+        let bond_remap = remap_bonds_after_atom_removal(self, &remap);
         remap_bond_metadata_after_atom_removal(self, &remap, &bond_remap);
         rebuild_adjacency(self);
-        remap_atom_metadata_after_atom_removal(self, removed, &remap, &bond_remap);
+        remap_atom_metadata_after_atom_removal(self, &remap, &bond_remap);
 
+        remap
+    }
+
+    /// Remove all flagged atoms and their bonds, preserving survivor order.
+    ///
+    /// `remove` must have one entry per atom. The returned mapping uses the
+    /// original atom indices and is equivalent to removing flagged atoms in
+    /// descending order.
+    #[doc(hidden)]
+    pub fn remove_atoms_mask(&mut self, remove: &[bool]) -> Vec<Option<AtomIdx>> {
+        assert_eq!(remove.len(), self.atom_count());
+        let mut removed = remove.iter().enumerate().filter_map(|(i, &flag)| flag.then_some(i));
+        match (removed.next(), removed.next()) {
+            (None, _) => return (0..remove.len()).map(|i| Some(AtomIdx(i as u32))).collect(),
+            (Some(i), None) => return self.remove_atom(AtomIdx(i as u32)),
+            (Some(_), Some(_)) => {}
+        }
+        self.invalidate_derived();
+        self.smiles_ring_closure_keys.clear();
+        let mut next = 0_u32;
+        let remap: Vec<_> = remove
+            .iter()
+            .map(|&flag| {
+                if flag {
+                    None
+                } else {
+                    let mapped = AtomIdx(next);
+                    next += 1;
+                    Some(mapped)
+                }
+            })
+            .collect();
+        let mut index = 0;
+        self.atoms.retain(|_| {
+            let keep = !remove[index];
+            index += 1;
+            keep
+        });
+        if !self.atom_tags.is_empty() {
+            let mut index = 0;
+            self.atom_tags.retain(|_| {
+                let keep = !remove[index];
+                index += 1;
+                keep
+            });
+        }
+        let bond_remap = remap_bonds_after_atom_removal(self, &remap);
+        remap_bond_metadata_after_atom_removal(self, &remap, &bond_remap);
+        rebuild_adjacency(self);
+        remap_atom_metadata_after_atom_removal(self, &remap, &bond_remap);
         remap
     }
 
