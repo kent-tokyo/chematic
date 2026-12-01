@@ -123,6 +123,10 @@ jobs:
     # distribution artifacts and registry publication remain skipped.
     runs-on: ${{ matrix.platform.runner }}
     strategy:
+      # One wheel job failing (e.g. a transient maturin download error in
+      # the manylinux container) must not cancel the other wheel builds;
+      # re-running only the failed job is then enough.
+      fail-fast: false
       matrix:
         platform:
           - runner: ubuntu-24.04
@@ -155,6 +159,7 @@ jobs:
     needs: [preflight, qualified]
     runs-on: macos-latest
     strategy:
+      fail-fast: false
       matrix:
         target: [x86_64, aarch64]
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
@@ -182,6 +187,7 @@ jobs:
     needs: [preflight, qualified]
     runs-on: windows-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
     steps:
