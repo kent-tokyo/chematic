@@ -122,6 +122,19 @@ molecules, `SaltRemover`, Böttcher complexity and relevant-cycle counting. It
 fixes CDXML stereo round-trips, 2D drawings of cages, bridged and stretched
 ring systems, and makes chiral substructure matching compute stereo lazily.
 
+## v1.2.11 release candidate
+
+The source adds an MDL RXN V3000 reader and writer that keep stereo, and
+reads and writes more Open Babel formats: FASTA, Chem3D Cartesian, Biosym
+CAR, CSSR, Alchemy and PubChem compound JSON, plus outputs of fchk, XSF,
+SHELX, pw.x, CASTEP, GAMESS, Q-Chem, NWChem, Jaguar, Molpro and ADF.
+Annotated MOL/SD/CDXML I/O was checked on third-party files: it now reads
+the CTfile spellings RDKit reads and keeps query atoms. Tautomer enumeration
+follows RDKit's enamine-to-imine rules. Stereo perception, chiral matching,
+RDKit-compatible BFGS, MACCS, QED, Crippen LogP/MR and rotatable bonds are
+faster with bit-identical output. Release artifact qualification and the
+published-wheel chemistry gates remain to be run on the tagged source.
+
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
 The channel records for these releases had kept their pre-publication

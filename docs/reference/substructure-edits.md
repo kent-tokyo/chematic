@@ -205,7 +205,7 @@ group. An oxime therefore no longer reaches its N-hydroxy enamine (`CC=NO` to
 no longer reach enamines. That change left `canonical_tautomer` the same for
 the 1,200 molecules with a non-aromatic `C=N` in the three corpora below.
 
-After 1.2.10 the reverse shift, N-H onto carbon (`N(H)-C=C` to `N=C-C(H)`),
+Since 1.2.11 the reverse shift, N-H onto carbon (`N(H)-C=C` to `N=C-C(H)`),
 follows RDKit too: from an `NH2` or `NH`-aryl donor ("aliphatic imine r"), or
 from any other N-H whose neighbours are all carbon onto an acyclic CH2/CHR
 with no heteroatom neighbour ("special imine f"). An N-H shift onto carbon
