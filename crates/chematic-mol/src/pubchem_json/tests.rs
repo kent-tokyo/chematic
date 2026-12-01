@@ -90,6 +90,36 @@ fn reads_enum_names_and_a_bare_compound() {
 }
 
 #[test]
+fn rejects_ambiguous_or_out_of_range_per_atom_ids() {
+    for (field, value) in [("charge", "1"), ("isotope", "13"), ("radical", "2")] {
+        let prop = if field == "radical" { "type" } else { "value" };
+        let record = |entries: &str| {
+            format!(r#"{{"atoms":{{"aid":[1],"element":[6],"{field}":[{entries}]}}}}"#)
+        };
+        let duplicate = format!(r#"{{"aid":1,"{prop}":{value}}},{{"aid":1,"{prop}":{value}}}"#);
+        assert!(
+            parse_pubchem_json(&record(&duplicate))
+                .unwrap_err()
+                .to_string()
+                .contains("duplicate")
+        );
+        let overflow = format!(r#"{{"aid":4294967297,"{prop}":{value}}}"#);
+        assert!(parse_pubchem_json(&record(&overflow)).is_err());
+    }
+}
+
+#[test]
+fn rejects_duplicate_coordinate_atom_ids() {
+    let source = r#"{"atoms":{"aid":[1],"element":[6]},"coords":[{"type":[1],"aid":[1,1],"conformers":[{"x":[0,5],"y":[0,0]}]}]}"#;
+    assert!(
+        parse_pubchem_json(source)
+            .unwrap_err()
+            .to_string()
+            .contains("coords.aid values are not unique")
+    );
+}
+
+#[test]
 fn molecule_refuses_unknown_orders_and_bad_values() {
     let mut c = parse_pubchem_json(NUMERIC).unwrap().remove(0);
     for (code, ok) in [(2, true), (3, true), (4, true), (5, true), (6, true)] {
