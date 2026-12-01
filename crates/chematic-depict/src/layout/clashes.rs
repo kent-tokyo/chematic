@@ -578,23 +578,18 @@ pub(super) fn relieve_clashes_pass(
                             &mut epoch,
                             &mut touched,
                         );
-                        if (clashes, crossings) < current {
-                            let key = (clashes, crossings, moved.len());
-                            if best.as_ref().is_none_or(|(k0, _)| key < *k0) {
-                                // A move that stacks a moved atom on one that
-                                // stays (within a fifth of a bond) can lower
-                                // the clash count and still draw two atoms as
-                                // one.
-                                if no_stacking && stacks(&index, &snapshot, &new, &mut in_moved) {
-                                    continue;
-                                }
-                                if let [(atom, point)] = new.as_slice()
-                                    && index.lands_on_foreign_bond(*atom, *point, &snapshot, &bonds)
-                                {
-                                    continue;
-                                }
-                                best = Some((key, new.clone()));
-                            }
+                        let key = (clashes, crossings, moved.len());
+                        if (clashes, crossings) < current
+                            && best.as_ref().is_none_or(|(k0, _)| key < *k0)
+                            && !index.crowds_drawing(
+                                &new,
+                                &snapshot,
+                                &bonds,
+                                &mut in_moved,
+                                no_stacking,
+                            )
+                        {
+                            best = Some((key, new.clone()));
                         }
                     }
                 }
@@ -755,15 +750,22 @@ pub(super) fn boxes_meet(pa: Point, pb: Point, pc: Point, pd: Point) -> bool {
 }
 
 impl RoundIndex {
-    /// A turn of a terminal atom can remove a crossing by putting its tip
-    /// on the middle of the other bond. Only reject newly crowded positions.
-    fn lands_on_foreign_bond(
+    /// A lower clash count can still stack atoms, or put a terminal atom
+    /// on the middle of a foreign bond when turning it away from a crossing.
+    fn crowds_drawing(
         &self,
-        atom: AtomIdx,
-        point: Point,
+        new: &[(AtomIdx, Point)],
         old: &[Point],
         bonds: &[(AtomIdx, AtomIdx)],
+        in_moved: &mut [bool],
+        no_stacking: bool,
     ) -> bool {
+        if no_stacking && stacks(self, old, new, in_moved) {
+            return true;
+        }
+        let &[(atom, point)] = new else {
+            return false;
+        };
         let clearance = 0.25 * BOND_LEN;
         let lo = Point::new(point.x - clearance, point.y - clearance);
         let hi = Point::new(point.x + clearance, point.y + clearance);
