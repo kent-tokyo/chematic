@@ -32,3 +32,16 @@ fn cml_reaction_rejects_unsupported_and_reordered_content() {
     doc.steps[0].components[0].id = "custom".into();
     assert!(write_cml_reaction(&doc).is_err());
 }
+
+#[test]
+fn cml_reaction_accepts_external_namespace_prefix_and_rejects_extra_data() {
+    let text = r#"<cml:cml xmlns:cml="http://www.xml-cml.org/schema"><cml:reactionList><cml:reaction><cml:reactantList><cml:reactant><cml:molecule><cml:atomArray><cml:atom id="a1" elementType="C"/></cml:atomArray></cml:molecule></cml:reactant></cml:reactantList></cml:reaction></cml:reactionList></cml:cml>"#;
+    assert!(parse_cml_reaction(text).is_ok());
+    assert!(
+        parse_cml_reaction(&text.replace(
+            "elementType=\"C\"",
+            "elementType=\"C\" x3=\"1\" y3=\"2\" z3=\"3\""
+        ))
+        .is_err()
+    );
+}
