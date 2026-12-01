@@ -507,8 +507,29 @@ pub(crate) fn refine_ranks(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
             contributions[b].push(fnv_hash_sequence(ranks[a], &[bond_val]));
         }
         for (i, values) in contributions.iter_mut().enumerate() {
-            values.sort_unstable();
-            next_ranks[i] = fnv_hash_sequence(ranks[i], values);
+            // Most atoms have at most three neighbors. Sort those values with
+            // comparisons and unroll the same FNV fold used by the fallback.
+            const P: u64 = 0x0000_0100_0000_01B3;
+            const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+            let h = OFFSET ^ ranks[i].wrapping_mul(P);
+            next_ranks[i] = match values.as_slice() {
+                [] => h,
+                &[a] => (h ^ a).wrapping_mul(P),
+                &[a, b] => {
+                    let (a, b) = (a.min(b), a.max(b));
+                    ((h ^ a).wrapping_mul(P) ^ b).wrapping_mul(P)
+                }
+                &[a, b, c] => {
+                    let (a, b) = (a.min(b), a.max(b));
+                    let (b, c) = (b.min(c), b.max(c));
+                    let (a, b) = (a.min(b), a.max(b));
+                    (((h ^ a).wrapping_mul(P) ^ b).wrapping_mul(P) ^ c).wrapping_mul(P)
+                }
+                _ => {
+                    values.sort_unstable();
+                    fnv_hash_sequence(ranks[i], values)
+                }
+            };
         }
 
         let new_distinct = count_distinct_fast(&next_ranks, &mut distinct_scratch);
