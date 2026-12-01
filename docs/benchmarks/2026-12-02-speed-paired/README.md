@@ -28,11 +28,30 @@ and input parsing from the reported time. Each block compares parse outcomes and
 all captured result digests between the arms; all matched. These are measurements
 on fixed samples, not a claim about every input or platform.
 
+After the deletion no-op optimization at `0e5edc511`, replacement was measured
+again in two conditions, with 20 alternating pairs per corpus and matching
+output and parse digests in every pair:
+
+| Condition | Corpus | Baseline median | Candidate median | Paired ratio (95% interval) |
+| --- | --- | ---: | ---: | ---: |
+| After the search-lane benchmark's preceding operations | ChEMBL | 688.750 ms | 448.272 ms | 1.537 (1.532–1.541) |
+| After the search-lane benchmark's preceding operations | NCI | 246.697 ms | 107.745 ms | 2.294 (2.280–2.307) |
+| Freshly parsed molecules, no preceding operations | ChEMBL | 715.680 ms | 505.891 ms | 1.409 (1.388–1.417) |
+| Freshly parsed molecules, no preceding operations | NCI | 261.506 ms | 138.159 ms | 1.901 (1.887–1.912) |
+
+Each fresh-molecule run still executes six queries sequentially, so later
+queries can use per-molecule caches. Sharing an unchanged molecule during the
+preceding deletion stage can warm the candidate's cache; the NCI result above
+does not establish a 2x improvement for the fresh-molecule condition. The 2x
+replacement target remains unmet on ChEMBL in both conditions and on NCI in the
+fresh-molecule condition.
+
 The JSON files retain individual blocks, input and wheel hashes, parse outcomes,
-result digests and confidence intervals. Files without the `-f23` suffix record
-the earlier candidate `c0d2e84e1`. Reproduce using
+result digests and confidence intervals. Files without a commit suffix record
+the earlier candidate `c0d2e84e1`; `-f23` and `-0e5` identify later candidates.
+The new `replace_cold` mode measures the fresh-molecule condition. Reproduce using
 `scripts/benchmarks/bench_three_operations_paired.py --help`, with RDKit installed
 and the baseline and candidate wheels extracted into separate site directories.
 The supporting benchmark scripts and workload definitions are at the measured
-commit. The hash of the paired harness was
+commit. The hash of the paired harness at `f23a59e00` was
 `9f06b695db7317eaa293d283e732209e931f0989a70547d4576f2731d3e3b9d8`.

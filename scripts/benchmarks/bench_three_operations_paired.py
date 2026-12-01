@@ -3,8 +3,11 @@
 
 Each arm runs in a fresh process. Blocks alternate the order of the arms.
 The replace measurement includes conversion of products to canonical SMILES,
-matching the public search-lane benchmark. The JSON output includes every
-block, matching-output digests, input hashes and paired bootstrap intervals.
+matching the public search-lane benchmark. The replace_cold mode starts with
+freshly parsed molecules and runs the same six replacement queries without
+the earlier search-lane operations; later queries may reuse per-molecule caches.
+The JSON output includes every block, matching-output digests, input hashes and
+paired bootstrap intervals.
 """
 
 from __future__ import annotations
@@ -79,6 +82,37 @@ def worker(mode: str, corpus: str) -> dict:
 
     engine = bench["Engine"]("chematic")
     rows = bench["load_rows"](Path(corpus), 3000, 7)
+    if mode == "replace_cold":
+        molecules, outcomes = [], []
+        for row in rows:
+            try:
+                molecule, count = engine.parse(row)
+            except Exception as error:
+                molecules.append(None)
+                outcomes.append(bench["error_record"](error))
+            else:
+                molecules.append(molecule)
+                outcomes.append(count)
+        replacement = engine.query_mol("OS")
+        elapsed_ns, outputs = 0, []
+        for text in bench["EDIT_QUERIES"]:
+            query = engine.query_mol(text)
+            column = []
+            for molecule in molecules:
+                if molecule is None:
+                    column.append(None)
+                    continue
+                duration, value = bench["timed"](
+                    engine.replace, molecule, query, replacement, text == "Cl"
+                )
+                elapsed_ns += duration
+                column.append(value)
+            outputs.append(column)
+        return {
+            "elapsed_ns": elapsed_ns,
+            "digest": digest(outputs),
+            "parse_outcomes_digest": digest(outcomes),
+        }
     molecules = []
     outcomes = []
     for row in rows:
@@ -118,7 +152,7 @@ def main() -> None:
     parser.add_argument("--baseline-revision")
     parser.add_argument("--candidate-revision")
     parser.add_argument("--blocks", type=int, default=20)
-    parser.add_argument("--mode", choices=("smarts", "index", "replace"), default="smarts")
+    parser.add_argument("--mode", choices=("smarts", "index", "replace", "replace_cold"), default="smarts")
     parser.add_argument("--corpus", action="append")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
@@ -136,6 +170,7 @@ def main() -> None:
         "mode": args.mode,
         "host": platform.platform(),
         "python": sys.version,
+        "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "threads": 1,
         "blocks_per_corpus": args.blocks,
         "revisions": {"baseline": args.baseline_revision, "candidate": args.candidate_revision},
