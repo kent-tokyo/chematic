@@ -20,6 +20,10 @@ pub struct MdffRecord {
     pub types: Vec<u8>,
     pub atoms: Vec<MdffAtom>,
     pub fractional: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub masses: Option<Vec<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charges: Option<Vec<f64>>,
 }
 
 fn err(detail: &str) -> String {
@@ -44,6 +48,18 @@ impl MdffRecord {
         if self.cell.iter().flatten().any(|v| !v.is_finite()) {
             return Err(err("nonfinite cell"));
         }
+        for values in [&self.masses, &self.charges].into_iter().flatten() {
+            if values.len() != self.types.len() || values.iter().any(|v| !v.is_finite()) {
+                return Err(err("IONS.POT values must be finite and match type count"));
+            }
+        }
+        if self
+            .masses
+            .as_ref()
+            .is_some_and(|v| v.iter().any(|x| *x <= 0.))
+        {
+            return Err(err("IONS.POT masses must be positive"));
+        }
         for atom in &self.atoms {
             if atom.type_index >= self.types.len() || atom.position.iter().any(|x| !x.is_finite()) {
                 return Err(err("invalid atom type or position"));
@@ -58,6 +74,9 @@ impl MdffRecord {
 pub fn write_mdff(record: &MdffRecord) -> Result<String, String> {
     use std::fmt::Write;
     record.validate()?;
+    if record.masses.is_some() || record.charges.is_some() {
+        return Err(err("IONS.POT data requires write_mdff_with_ions"));
+    }
     let mut out = format!("{}\n", record.atoms.len());
     out.push_str(&record.title);
     out.push('\n');
@@ -216,7 +235,113 @@ pub fn parse_mdff(text: &str) -> Result<MdffRecord, String> {
         types,
         atoms,
         fractional: mode,
+        masses: None,
+        charges: None,
     };
+    record.validate()?;
+    Ok(record)
+}
+
+/// Write a POSFF/CONTFF and, when provided, its separate IONS.POT companion.
+pub fn write_mdff_with_ions(record: &MdffRecord) -> Result<(String, Option<String>), String> {
+    use std::fmt::Write;
+    record.validate()?;
+    let mut geometry = record.clone();
+    geometry.masses = None;
+    geometry.charges = None;
+    let primary = write_mdff(&geometry)?;
+    if record.masses.is_none() && record.charges.is_none() {
+        return Ok((primary, None));
+    }
+    let mut ions = String::from("! ");
+    for &number in &record.types {
+        write!(
+            ions,
+            "{} ",
+            Element::from_atomic_number(number).unwrap().symbol()
+        )
+        .unwrap();
+    }
+    ions.push('\n');
+    for (prefix, values) in [("mass", &record.masses), ("qch", &record.charges)] {
+        if let Some(values) = values {
+            write!(ions, " {prefix} = ").unwrap();
+            for value in values {
+                write!(ions, "{value}d0 ").unwrap();
+            }
+            ions.push('\n');
+        }
+    }
+    Ok((primary, Some(ions)))
+}
+
+/// Read a POSFF/CONTFF record and an optional IONS.POT companion.
+pub fn parse_mdff_with_ions(text: &str, ions: Option<&str>) -> Result<MdffRecord, String> {
+    let mut record = parse_mdff(text)?;
+    let Some(ions) = ions else {
+        return Ok(record);
+    };
+    if ions.len() > 16 * 1024 * 1024 {
+        return Err(err("IONS.POT exceeds byte limit"));
+    }
+    let mut saw_mass = false;
+    let mut saw_charge = false;
+    let mut labels_seen = false;
+    for line in ions.lines() {
+        let trimmed = line.trim();
+        let line = if !labels_seen && trimmed.starts_with('!') && !trimmed.contains('=') {
+            trimmed.trim_start_matches('!').trim()
+        } else {
+            line.split('!').next().unwrap_or("").trim()
+        };
+        if line.is_empty() {
+            continue;
+        }
+        if let Some((key, values)) = line.split_once('=') {
+            let target = match key.trim().to_ascii_lowercase().as_str() {
+                "mass" if !saw_mass => {
+                    saw_mass = true;
+                    &mut record.masses
+                }
+                "qch" if !saw_charge => {
+                    saw_charge = true;
+                    &mut record.charges
+                }
+                _ => return Err(err("unknown or duplicate IONS.POT entry")),
+            };
+            let parsed: Vec<f64> = values
+                .split_whitespace()
+                .map(|v| {
+                    let token = v
+                        .strip_suffix("d0")
+                        .or_else(|| v.strip_suffix("D0"))
+                        .unwrap_or(v);
+                    token
+                        .replace(['d', 'D'], "E")
+                        .parse::<f64>()
+                        .map_err(|_| err("invalid IONS.POT numeric value"))
+                })
+                .collect::<Result<_, _>>()?;
+            *target = Some(parsed);
+        } else {
+            if labels_seen {
+                return Err(err("duplicate IONS.POT labels"));
+            }
+            let labels: Vec<_> = line.split_whitespace().collect();
+            if labels.len() != record.types.len()
+                || labels
+                    .iter()
+                    .zip(&record.types)
+                    .any(|(s, n)| Element::from_symbol(s).map(|e| e.atomic_number()) != Some(*n))
+            {
+                return Err(err("IONS.POT labels must match atom types"));
+            }
+            labels_seen = true;
+        }
+    }
+    if !labels_seen {
+        return Err(err("missing IONS.POT labels"));
+    }
     record.validate()?;
     Ok(record)
 }

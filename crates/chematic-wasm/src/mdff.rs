@@ -14,6 +14,36 @@ pub fn parse_mdff_json(text: &str) -> Result<String, JsValue> {
     serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
+/// Read geometry and optional IONS.POT as JSON.
+#[wasm_bindgen]
+pub fn parse_mdff_with_ions_json(text: &str, ions: Option<String>) -> Result<String, JsValue> {
+    if text.len() > WASM_MAX_INPUT_BYTES
+        || ions
+            .as_ref()
+            .is_some_and(|v| v.len() > WASM_MAX_INPUT_BYTES)
+    {
+        return Err(JsValue::from_str("MDFF input limit exceeded"));
+    }
+    let record = chematic_mol::parse_mdff_with_ions(text, ions.as_deref())
+        .map_err(|e| JsValue::from_str(&e))?;
+    serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Write geometry and optional IONS.POT from a JSON record.
+#[wasm_bindgen]
+pub fn write_mdff_with_ions_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("MDFF JSON limit exceeded"));
+    }
+    let record: chematic_mol::MdffRecord =
+        serde_json::from_str(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if record.atoms.len() > WASM_MAX_ATOMS {
+        return Err(JsValue::from_str("MDFF atom limit exceeded"));
+    }
+    let out = chematic_mol::write_mdff_with_ions(&record).map_err(|e| JsValue::from_str(&e))?;
+    serde_json::to_string(&out).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
 /// Write an MDFF POSFF/CONTFF geometry record without a companion IONS.POT file.
 #[wasm_bindgen]
 pub fn write_mdff_json(text: &str) -> Result<String, JsValue> {
