@@ -112,6 +112,16 @@ pub use alchemy::{
     AlchemyAtom, AlchemyBond, AlchemyBondKind, AlchemyError, AlchemyLimits, AlchemyRecord,
     alchemy_type_element, parse_alchemy, parse_alchemy_with_limits, write_alchemy,
 };
+pub mod biosym_car;
+pub use biosym_car::{
+    BiosymCarAtom, BiosymCarCell, BiosymCarError, BiosymCarLimits, BiosymCarRecord,
+    biosym_car_element, parse_biosym_car, parse_biosym_car_with_limits, write_biosym_car,
+};
+pub mod chem3d;
+pub use chem3d::{
+    Chem3dAtom, Chem3dError, Chem3dLimits, Chem3dRecord, chem3d_symbol_element, parse_chem3d,
+    parse_chem3d_with_limits, write_chem3d,
+};
 pub mod cssr;
 pub use cssr::{
     CssrAtom, CssrCoordinates, CssrError, CssrLimits, CssrRecord, cssr_label_element, parse_cssr,
