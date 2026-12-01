@@ -1,6 +1,6 @@
 # Open Babel 3.2.1 format inventory
 
-The installed `obabel -L formats` lists 191 format IDs. The listing identifies read-only and write-only formats; an unannotated entry has not been independently checked for direction. chematic columns copy the [capability matrix](format-capabilities.md) for matching names and IDs. `Unmapped` means the entry has not yet been matched, not that support is absent. Similar names do not establish equivalent data preservation. Open Babel maps `mrv` to CML in this build; it is not evidence that its MRV ID implements the Marvin XML profile.
+The installed `obabel -L formats` lists 191 format IDs. The listing identifies read-only and write-only formats; an unannotated entry has not been independently checked for direction. chematic columns copy the [capability matrix](format-capabilities.md) for matching names and IDs. `Unmapped` means the entry has not yet been matched, not that support is absent. Similar names do not establish equivalent data preservation. The FPS entry was verified separately against Open Babel output; see [FPS interchange](fps-interchange.md). Open Babel maps `mrv` to CML in this build; it is not evidence that its MRV ID implements the Marvin XML profile.
 
 | Open Babel ID | Format | Open Babel listing | chematic Rust | chematic Python | chematic WASM |
 |---|---|---|---|---|---|
@@ -70,7 +70,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `fh` | Fenske-Hall Z-Matrix format | write-only | unmapped | unmapped | unmapped |
 | `fhiaims` | FHIaims XYZ format | unannotated | R/W | R/W | — |
 | `fix` | SMILES FIX format | write-only | unmapped | unmapped | unmapped |
-| `fps` | FPS text fingerprint format (Dalke) | write-only | unmapped | unmapped | unmapped |
+| `fps` | FPS text fingerprint format (Dalke) | write-only | bounded R/W | — | — |
 | `fpt` | Fingerprint format | write-only | unmapped | unmapped | unmapped |
 | `fract` | Free Form Fractional format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `fs` | Fastsearch format | unannotated | unmapped | unmapped | unmapped |

@@ -444,26 +444,43 @@ fn bitvecn_to_hex(bv: &BitVecN) -> String {
 /// whole output.
 pub struct FpsWriter<W: Write> {
     inner: W,
+    num_bits: usize,
 }
 
 impl<W: Write> FpsWriter<W> {
     /// Write the header block and return a writer ready for
     /// [`write_record`](Self::write_record) calls.
     pub fn new(mut inner: W, header: &FpsHeader) -> std::io::Result<Self> {
+        if header.num_bits == 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "FPS num_bits must be positive",
+            ));
+        }
         header.write_to(&mut inner)?;
-        Ok(Self { inner })
+        Ok(Self {
+            inner,
+            num_bits: header.num_bits,
+        })
     }
 
     /// Write one `<hex>\t<id>` data line.
     ///
     /// # Errors
     /// Returns an [`std::io::ErrorKind::InvalidInput`] error if `id`
-    /// contains a tab or newline (the FPS identifier field forbids both).
+    /// contains a tab or newline, or the fingerprint width differs from
+    /// the header's declared width.
     pub fn write_record(&mut self, id: &str, fingerprint: &BitVecN) -> std::io::Result<()> {
         if id.contains(['\t', '\n', '\r']) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
                 "FPS identifier must not contain a tab or newline",
+            ));
+        }
+        if fingerprint.bit_width() != self.num_bits {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "FPS fingerprint width differs from header",
             ));
         }
         let hex = bitvecn_to_hex(fingerprint);
