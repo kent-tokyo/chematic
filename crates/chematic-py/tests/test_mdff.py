@@ -320,3 +320,13 @@ def test_pcmodel_openbabel_ethanol():
     doc['atoms'][0]['bonds'][0]['atom'] = 99
     with pytest.raises(ValueError):
         chematic.write_pcmodel(doc)
+
+
+def test_feat_openbabel_ethanol():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/feat-openbabel-ethanol.feat').read_text()
+    doc = chematic.parse_feat(source)
+    assert len(doc['atoms']) == 9 and doc['title'] == '702'
+    assert chematic.parse_feat(chematic.write_feat(doc)) == doc
+    with pytest.raises(ValueError):
+        chematic.parse_feat(source + source)

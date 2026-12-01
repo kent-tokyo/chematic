@@ -594,3 +594,7 @@ pub use macromodel::{
 /// PCModel typed molecular records.
 pub mod pcmodel;
 pub use pcmodel::{PcmodelAtom, PcmodelBond, PcmodelRecord, parse_pcmodel, write_pcmodel};
+
+/// Feature single-frame coordinate records.
+pub mod feat;
+pub use feat::{FeatAtom, FeatRecord, parse_feat, write_feat};

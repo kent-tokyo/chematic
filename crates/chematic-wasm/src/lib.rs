@@ -57,6 +57,8 @@ pub use fps::*;
 
 mod dalton_input;
 pub use dalton_input::*;
+mod feat;
+pub use feat::*;
 mod pcmodel;
 pub use pcmodel::*;
 mod macromodel;

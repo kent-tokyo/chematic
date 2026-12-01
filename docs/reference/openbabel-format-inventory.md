@@ -66,7 +66,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `fch` | Gaussian formatted checkpoint file format | read-only | R/W | R/W | R/W |
 | `fchk` | Gaussian formatted checkpoint file format | read-only | R/W | R/W | R/W |
 | `fck` | Gaussian formatted checkpoint file format | read-only | R/W | R/W | R/W |
-| `feat` | Feature format | unannotated | unmapped | unmapped | unmapped |
+| `feat` | Feature format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `fh` | Fenske-Hall Z-Matrix format | write-only | unmapped | unmapped | unmapped |
 | `fhiaims` | FHIaims XYZ format | unannotated | R/W | R/W | — |
 | `fix` | SMILES FIX format | write-only | unmapped | unmapped | unmapped |
