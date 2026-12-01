@@ -280,15 +280,23 @@ pub fn bertz_ct(mol: &Molecule) -> f64 {
 
     // _AssignSymmetryClasses on the "Balaban" (bond-order) distance matrix.
     let d = rdkit_distance_matrix(view, true);
-    let mut keys_seen: HashMap<Vec<String>, usize> = HashMap::new();
+    let mut formatted_values: HashMap<u64, usize> = HashMap::new();
+    let mut formatted_ids: HashMap<String, usize> = HashMap::new();
+    let mut keys_seen: HashMap<Vec<usize>, usize> = HashMap::new();
     let mut sym = vec![0usize; n];
     for i in 0..n {
         let mut row: Vec<f64> = d[i * n..(i + 1) * n].to_vec();
         row.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        let key: Vec<String> = row
+        let key: Vec<usize> = row
             .iter()
             .take(CUTOFF)
-            .map(|x| python_percent_4f(*x))
+            .map(|x| {
+                *formatted_values.entry(x.to_bits()).or_insert_with(|| {
+                    let formatted = python_percent_4f(*x);
+                    let next = formatted_ids.len();
+                    *formatted_ids.entry(formatted).or_insert(next)
+                })
+            })
             .collect();
         let next = keys_seen.len();
         sym[i] = *keys_seen.entry(key).or_insert(next) + 1;
