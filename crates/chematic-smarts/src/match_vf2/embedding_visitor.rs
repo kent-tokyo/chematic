@@ -75,6 +75,16 @@ pub fn has_at_least_distinct_embeddings(
             .is_some();
     }
     let config = MatchConfig::default();
+    if let [atom] = query.atoms.as_slice()
+        && query.bonds.is_empty()
+    {
+        let ctx = super::set::new_ctx(mol, &config);
+        return mol
+            .atoms()
+            .filter(|(index, _)| eval_atom_query(&atom.query, *index, &ctx))
+            .nth(count - 1)
+            .is_some();
+    }
     if count == 1 {
         return has_match_with_config(query, mol, &config);
     }

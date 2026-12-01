@@ -15,7 +15,7 @@
 
 use chematic_core::Molecule;
 use chematic_smarts::{
-    MatchConfig, QueryMolecule, SmartsSet,
+    AtomPrimitive, AtomQuery, MatchConfig, QueryMolecule, SmartsSet,
     match_vf2::{element_presence, has_at_least_distinct_embeddings, required_element_mask},
     parse_smarts,
 };
@@ -216,22 +216,50 @@ static MACCS_SMARTS: &[(&str, usize)] = &[
     ("?", 0),                 // key 166 - fragments > 1 (special)
 ];
 
+// Two distinct aromatic simple cycles require cycle rank at least two in
+// the aromatic-bond subgraph. Parallel edges and loops can only weaken this
+// necessary condition, so unusual multigraphs remain safe to pass through.
+fn aromatic_cycle_rank_at_least_two(mol: &Molecule) -> bool {
+    let mut parent: Vec<usize> = (0..mol.atom_count()).collect();
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    let mut cycles = 0;
+    for (_, bond) in mol.bonds() {
+        if bond.order != chematic_core::BondOrder::Aromatic {
+            continue;
+        }
+        let a = root(&mut parent, bond.atom1.0 as usize);
+        let b = root(&mut parent, bond.atom2.0 as usize);
+        if a == b {
+            cycles += 1;
+            if cycles == 2 {
+                return true;
+            }
+        } else {
+            parent[a] = b;
+        }
+    }
+    false
+}
+
 fn count_aromatic_rings(mol: &Molecule) -> usize {
     // RDKit key 125 counts rings of the molecule's RingInfo (symmetrized
     // SSSR) whose *bonds* are all aromatic, after RDKit aromaticity.
-    chematic_perception::with_rdkit_parity_view(mol, |view| {
-        let view = view.unwrap_or(mol);
-        chematic_perception::find_symmetrized_sssr(view)
-            .rings()
-            .iter()
-            .filter(|ring| {
-                (0..ring.len()).all(|i| {
-                    view.bond_between(ring[i], ring[(i + 1) % ring.len()])
-                        .is_some_and(|(_, b)| b.order == chematic_core::BondOrder::Aromatic)
-                })
+    chematic_perception::find_symmetrized_sssr(mol)
+        .rings()
+        .iter()
+        .filter(|ring| {
+            (0..ring.len()).all(|i| {
+                mol.bond_between(ring[i], ring[(i + 1) % ring.len()])
+                    .is_some_and(|(_, bond)| bond.order == chematic_core::BondOrder::Aromatic)
             })
-            .count()
-    })
+        })
+        .count()
 }
 
 /// MACCS SMARTS parsed once per process, split by how a key is decided.
@@ -244,6 +272,9 @@ struct MaccsQueries {
     counted: Vec<(usize, QueryMolecule, u128, usize)>,
     /// Existence keys of the form `*1~*~...~1`: `(bit, ring size)`.
     any_rings: Vec<(usize, usize)>,
+    ring_shapes: SmartsSet,
+    ring_shape_bits: Vec<usize>,
+    recursive_sets: Vec<(usize, SmartsSet)>,
 }
 
 /// The ring size `k` when `pattern` is `*1~*~...~1` (k wildcard atoms joined
@@ -258,11 +289,8 @@ fn any_ring_size(pattern: &str) -> Option<usize> {
 /// bond (`~` matches any bond and `*` any atom, so this is exactly whether
 /// `*1~*~...~1` has an embedding). Searched in the 2-core, which holds every
 /// cycle, from each atom as the cycle's smallest index.
-fn has_simple_cycle(mol: &Molecule, k: usize) -> bool {
+fn cycle_core(mol: &Molecule) -> (Vec<Vec<usize>>, Vec<bool>) {
     let n = mol.atom_count();
-    if n < k {
-        return false;
-    }
     let adj: Vec<Vec<usize>> = (0..n)
         .map(|i| {
             let mut v: Vec<usize> = mol
@@ -292,6 +320,14 @@ fn has_simple_cycle(mol: &Molecule, k: usize) -> bool {
                 }
             }
         }
+    }
+    (adj, alive)
+}
+
+fn has_simple_cycle_in_core(adj: &[Vec<usize>], alive: &[bool], k: usize) -> bool {
+    let n = adj.len();
+    if n < k {
+        return false;
     }
     fn extend(
         adj: &[Vec<usize>],
@@ -326,6 +362,80 @@ fn has_simple_cycle(mol: &Molecule, k: usize) -> bool {
     })
 }
 
+// Key 145 counts different sets of six atoms participating in a simple
+// six-cycle. Different traversals on the same atoms are one match.
+fn has_two_six_cycles(adj: &[Vec<usize>], alive: &[bool]) -> bool {
+    fn extend(
+        adj: &[Vec<usize>],
+        alive: &[bool],
+        path: &mut [usize; 6],
+        len: usize,
+        first: &mut Option<[usize; 6]>,
+    ) -> bool {
+        if len == 6 {
+            if adj[path[5]].binary_search(&path[0]).is_err() {
+                return false;
+            }
+            let mut atoms = *path;
+            atoms.sort_unstable();
+            if let Some(previous) = first {
+                return *previous != atoms;
+            }
+            *first = Some(atoms);
+            return false;
+        }
+        for &next in &adj[path[len - 1]] {
+            if next > path[0] && alive[next] && !path[..len].contains(&next) {
+                path[len] = next;
+                if extend(adj, alive, path, len + 1, first) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    if alive.iter().filter(|&&x| x).count() < 6 {
+        return false;
+    }
+    let mut first = None;
+    let mut path = [0; 6];
+    for start in 0..adj.len() {
+        if alive[start] {
+            path[0] = start;
+            if extend(adj, alive, &mut path, 1, &mut first) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+fn has_simple_cycle(mol: &Molecule, k: usize) -> bool {
+    let (adjacency, alive) = cycle_core(mol);
+    has_simple_cycle_in_core(&adjacency, &alive, k)
+}
+
+// Each alternative of a single-atom recursive disjunction can be searched
+// independently, stopping at the first match.
+fn recursive_alternatives(query: &QueryMolecule) -> Option<Vec<QueryMolecule>> {
+    fn collect(atom: &AtomQuery, out: &mut Vec<QueryMolecule>) -> bool {
+        match atom {
+            AtomQuery::Or(a, b) => collect(a, out) && collect(b, out),
+            AtomQuery::Primitive(AtomPrimitive::Recursive(inner)) => {
+                out.push((**inner).clone());
+                true
+            }
+            _ => false,
+        }
+    }
+    if query.atoms.len() != 1 || !query.bonds.is_empty() {
+        return None;
+    }
+    let mut alternatives = Vec::new();
+    collect(&query.atoms[0].query, &mut alternatives).then_some(alternatives)
+}
+
 fn maccs_queries() -> &'static MaccsQueries {
     static QUERIES: std::sync::OnceLock<MaccsQueries> = std::sync::OnceLock::new();
     QUERIES.get_or_init(|| {
@@ -333,6 +443,9 @@ fn maccs_queries() -> &'static MaccsQueries {
         let mut existence_bits = Vec::new();
         let mut counted = Vec::new();
         let mut any_rings = Vec::new();
+        let mut ring_shapes = Vec::new();
+        let mut ring_shape_bits = Vec::new();
+        let mut recursive_sets = Vec::new();
         for (bit, &(pattern, min_count)) in MACCS_SMARTS.iter().enumerate() {
             // Placeholder ("?"/empty) and unparsable patterns leave the bit unset.
             if pattern == "?" || pattern.is_empty() {
@@ -347,7 +460,19 @@ fn maccs_queries() -> &'static MaccsQueries {
             let Ok(query) = parse_smarts(pattern) else {
                 continue;
             };
-            if min_count == 0 {
+            if bit == 100 || bit == 144 {
+                continue;
+            } else if [61, 104, 149].contains(&bit) {
+                ring_shapes.push(query);
+                ring_shape_bits.push(bit);
+            } else if (bit == 127 || bit == 128)
+                && let Some(alternatives) = recursive_alternatives(&query)
+            {
+                recursive_sets.push((
+                    bit,
+                    SmartsSet::new(alternatives).with_config(FIRST_EMBEDDING),
+                ));
+            } else if min_count == 0 {
                 existence.push(query);
                 existence_bits.push(bit);
             } else {
@@ -360,6 +485,9 @@ fn maccs_queries() -> &'static MaccsQueries {
             existence_bits,
             counted,
             any_rings,
+            ring_shapes: SmartsSet::new(ring_shapes).with_config(FIRST_EMBEDDING),
+            ring_shape_bits,
+            recursive_sets,
         }
     })
 }
@@ -379,6 +507,85 @@ pub fn maccs(mol: &Molecule) -> BitVec2048 {
     chematic_perception::with_rdkit_parity_view(mol, |view| maccs_on(view.unwrap_or(mol)))
 }
 
+// Key 101 is a simple 8–14 atom cycle whose atoms and bonds satisfy
+// the same ring predicates as SMARTS [R] and @.
+fn has_large_smarts_ring(mol: &Molecule) -> bool {
+    let rings = chematic_perception::find_sssr_shared(mol);
+    let ring_atoms = chematic_perception::ring_atom_flags(mol);
+    let mut adjacency = vec![Vec::new(); mol.atom_count()];
+    for (_, bond) in mol.bonds() {
+        let a = bond.atom1.0 as usize;
+        let b = bond.atom2.0 as usize;
+        if a != b
+            && ring_atoms[a]
+            && ring_atoms[b]
+            && bond.order != chematic_core::BondOrder::Dative
+            && rings
+                .rings()
+                .iter()
+                .any(|ring| ring.contains(&bond.atom1) && ring.contains(&bond.atom2))
+        {
+            adjacency[a].push(b);
+            adjacency[b].push(a);
+        }
+    }
+    for neighbors in &mut adjacency {
+        neighbors.sort_unstable();
+        neighbors.dedup();
+    }
+    (8..=14).any(|size| has_simple_cycle_in_core(&adjacency, &ring_atoms, size))
+}
+
+// Handle three wildcard-only ring patterns using the same SSSR-based
+// bond predicate as SMARTS @. Unusual multigraphs use the matcher.
+fn ring_shape_keys(mol: &Molecule) -> Option<[bool; 3]> {
+    let rings = chematic_perception::find_sssr_shared(mol);
+    let mut adjacency: Vec<Vec<(usize, bool)>> = vec![Vec::new(); mol.atom_count()];
+    for (_, bond) in mol.bonds() {
+        let a = bond.atom1.0 as usize;
+        let b = bond.atom2.0 as usize;
+        if a == b || adjacency[a].iter().any(|&(other, _)| other == b) {
+            return None;
+        }
+        let in_ring = bond.order != chematic_core::BondOrder::Dative
+            && rings
+                .rings()
+                .iter()
+                .any(|ring| ring.contains(&bond.atom1) && ring.contains(&bond.atom2));
+        adjacency[a].push((b, in_ring));
+        adjacency[b].push((a, in_ring));
+    }
+    let mut hits = [false; 3];
+    for a in 0..adjacency.len() {
+        if adjacency[a].iter().filter(|(_, in_ring)| *in_ring).count() >= 3 {
+            hits[1] = true;
+        }
+        for &(b, middle_ring) in &adjacency[a] {
+            if (middle_ring && hits[2]) || (!middle_ring && hits[0]) {
+                continue;
+            }
+            for &(left, left_ring) in &adjacency[a] {
+                if left == b || left_ring == middle_ring {
+                    continue;
+                }
+                for &(right, right_ring) in &adjacency[b] {
+                    if right != a && right != left && right_ring == left_ring {
+                        if middle_ring {
+                            hits[2] = true;
+                        } else {
+                            hits[0] = true;
+                        }
+                    }
+                }
+            }
+        }
+        if hits.iter().all(|&hit| hit) {
+            break;
+        }
+    }
+    Some(hits)
+}
+
 fn maccs_on(mol: &Molecule) -> BitVec2048 {
     let mut fp = BitVec2048::new();
     let queries = maccs_queries();
@@ -390,9 +597,38 @@ fn maccs_on(mol: &Molecule) -> BitVec2048 {
         .existence
         .for_each_match(mol, |i| fp.set(queries.existence_bits[i]));
 
+    let (ring_adjacency, ring_core) = cycle_core(mol);
+    if ring_core.iter().any(|&alive| alive) || mol.bonds().any(|(_, bond)| bond.atom1 == bond.atom2)
+    {
+        if let Some(hits) = ring_shape_keys(mol) {
+            for (index, hit) in hits.into_iter().enumerate() {
+                if hit {
+                    fp.set(queries.ring_shape_bits[index]);
+                }
+            }
+        } else {
+            queries
+                .ring_shapes
+                .for_each_match(mol, |index| fp.set(queries.ring_shape_bits[index]));
+        }
+    }
     for &(bit, k) in &queries.any_rings {
-        if has_simple_cycle(mol, k) {
+        if has_simple_cycle_in_core(&ring_adjacency, &ring_core, k) {
             fp.set(bit);
+        }
+    }
+
+    if has_two_six_cycles(&ring_adjacency, &ring_core) {
+        fp.set(144);
+    }
+
+    if ring_core.iter().filter(|&&alive| alive).count() >= 8 && has_large_smarts_ring(mol) {
+        fp.set(100);
+    }
+
+    for (bit, set) in &queries.recursive_sets {
+        if set.any_match(mol) {
+            fp.set(*bit);
         }
     }
 
@@ -410,7 +646,7 @@ fn maccs_on(mol: &Molecule) -> BitVec2048 {
     // as unimplemented ('?') and never sets it.
 
     // Key 125 (index 124): aromatic ring count > 1
-    if count_aromatic_rings(mol) > 1 {
+    if aromatic_cycle_rank_at_least_two(mol) && count_aromatic_rings(mol) > 1 {
         fp.set(124);
     }
 
@@ -426,6 +662,102 @@ fn maccs_on(mol: &Molecule) -> BitVec2048 {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn six_cycle_count_matches_original_smarts() {
+        let query = parse_smarts(MACCS_SMARTS[144].0).unwrap();
+        for text in [
+            "CCCC",
+            "C1CCCCC1",
+            "C1CCCCC1.C1CCCCC1",
+            "c1ccc2ccccc2c1",
+            "C12C3C4C1C5C2C3C45",
+            "C1CCC2(CC1)CCCC2",
+            "C1CC2CCC1C2",
+        ] {
+            let molecule = parse(text).unwrap();
+            let (adj, core) = cycle_core(&molecule);
+            assert_eq!(
+                has_two_six_cycles(&adj, &core),
+                has_at_least_distinct_embeddings(&query, &molecule, 2),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn aromatic_cycle_screen_preserves_ring_count() {
+        for text in [
+            "CCCC",
+            "c1ccccc1",
+            "c1ccccc1.c1ccccc1",
+            "c1ccc2ccccc2c1",
+            "C1CCCCC1",
+            "C1=CC=CC=C1",
+        ] {
+            let molecule = parse(text).unwrap();
+            assert!(
+                !(!aromatic_cycle_rank_at_least_two(&molecule)
+                    && count_aromatic_rings(&molecule) > 1),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn ring_shapes_match_original_patterns() {
+        let bits = [61, 104, 149];
+        let queries: Vec<_> = bits
+            .iter()
+            .map(|&bit| parse_smarts(MACCS_SMARTS[bit].0).unwrap())
+            .collect();
+        for text in [
+            "C1CCCCC1",
+            "C1CC1CC1CC1",
+            "C1CCC2CCCCC2C1",
+            "C12CCCCC1CCCC2",
+            "C1CC1.C1CC1",
+            "C1CCCCC1CC1CCCCC1",
+            "C1C2C3C1C23",
+        ] {
+            let molecule = parse(text).unwrap();
+            let actual = ring_shape_keys(&molecule).unwrap();
+            for i in 0..3 {
+                let expected = chematic_smarts::has_match_with_config(
+                    &queries[i],
+                    &molecule,
+                    &FIRST_EMBEDDING,
+                );
+                assert_eq!(actual[i], expected, "{text}, key {}", bits[i] + 1);
+            }
+        }
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        let atom = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
+        builder
+            .add_bond(atom, atom, chematic_core::BondOrder::Single)
+            .unwrap();
+        assert!(ring_shape_keys(&builder.build()).is_none());
+    }
+
+    #[test]
+    fn large_ring_screen_matches_original_smarts() {
+        let query = parse_smarts(MACCS_SMARTS[100].0).unwrap();
+        for text in [
+            "CCCC",
+            "C1CCCCC1",
+            "C1CCCCCCC1",
+            "C1CCCCCCCCCCCCC1",
+            "C1CCCCC1.C1CCCCC1",
+            "C12CCCCC1CCCCCC2",
+            "C1CC2CCC1C2",
+        ] {
+            let molecule = parse(text).unwrap();
+            let actual = maccs(&molecule).get(100);
+            let expected =
+                chematic_smarts::has_match_with_config(&query, &molecule, &FIRST_EMBEDDING);
+            assert_eq!(actual, expected, "{text}");
+        }
+    }
 
     #[test]
     fn any_ring_keys_equal_their_smarts() {
