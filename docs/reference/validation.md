@@ -122,9 +122,21 @@ molecules, `SaltRemover`, Böttcher complexity and relevant-cycle counting. It
 fixes CDXML stereo round-trips, 2D drawings of cages, bridged and stretched
 ring systems, and makes chiral substructure matching compute stereo lazily.
 
-## v1.2.11 release candidate
+## v1.2.11 published release
 
-The source adds an MDL RXN V3000 reader and writer that keep stereo, and
+The tag points to `79d5efed7d2b795ce263319da02038315aaf5ac0`. crates.io, npm
+and PyPI serve 1.2.11, and every registry file matches its published digest and
+the tag commit; the GitHub Release metadata asset names the same commit. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.11.json)
+lists these channels as verified. docs.rs and the project site were not
+checked from the cloud host. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46573382598)
+succeeded after re-runs: Linux wheel jobs failed intermittently downloading
+maturin and were re-run one at a time, the PyPI upload was re-run once after a
+PyPI-side attestation error, and one macOS post-publish verify job was re-run
+after PyPI index lag.
+
+The release adds an MDL RXN V3000 reader and writer that keep stereo, and
 reads and writes more Open Babel formats: FASTA, Chem3D Cartesian, Biosym
 CAR, CSSR, Alchemy and PubChem compound JSON, plus outputs of fchk, XSF,
 SHELX, pw.x, CASTEP, GAMESS, Q-Chem, NWChem, Jaguar, Molpro and ADF.
@@ -132,8 +144,7 @@ Annotated MOL/SD/CDXML I/O was checked on third-party files: it now reads
 the CTfile spellings RDKit reads and keeps query atoms. Tautomer enumeration
 follows RDKit's enamine-to-imine rules. Stereo perception, chiral matching,
 RDKit-compatible BFGS, MACCS, QED, Crippen LogP/MR and rotatable bonds are
-faster with bit-identical output. Release artifact qualification and the
-published-wheel chemistry gates remain to be run on the tagged source.
+faster with bit-identical output.
 
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
