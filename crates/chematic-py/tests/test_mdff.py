@@ -106,3 +106,13 @@ def test_cml_reaction_scientific_count_is_exact():
     assert record["steps"][0]["components"][0]["coefficient"] == 2
     with pytest.raises(ValueError):
         chematic.parse_cml_reaction(source.replace("0.2e1", "2.0000000000000001"))
+
+
+def test_mdff_open_babel_ions_companion():
+    source = "3\nwater\n0 0 0\n0 0 0\n0 0 0\n2\nO H\n1 2\nCartesian\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n"
+    ions = " ! O  H  \n mass = 15.9994d0 1.00794d0 \n ! O  H  \n qch = 0d0 0d0 \n"
+    record = chematic.parse_mdff_with_ions(source, ions)
+    assert record["masses"] == [15.9994, 1.00794]
+    assert record["charges"] == [0.0, 0.0]
+    text, companion = chematic.write_mdff_with_ions(record)
+    assert chematic.parse_mdff_with_ions(text, companion) == record

@@ -81,6 +81,16 @@ fn reads_open_babel_321_cartesian_mdff_fixture() {
     assert_eq!(record.atoms[1].position, [0.96, 0.0, 0.0]);
     assert_eq!(record.atoms[2].position, [-0.24, 0.93, 0.0]);
     assert_eq!(parse_mdff(&write_mdff(&record).unwrap()).unwrap(), record);
+    // Open Babel 3.2.1 companion produced with -xi for the same water input.
+    let ions = " ! O  H  \n mass = 15.9994d0 1.00794d0 \n ! O  H  \n qch = 0d0 0d0 \n";
+    let with_ions = chematic_mol::parse_mdff_with_ions(source, Some(ions)).unwrap();
+    assert_eq!(with_ions.masses, Some(vec![15.9994, 1.00794]));
+    assert_eq!(with_ions.charges, Some(vec![0.0, 0.0]));
+    let (written, companion) = chematic_mol::write_mdff_with_ions(&with_ions).unwrap();
+    assert_eq!(
+        chematic_mol::parse_mdff_with_ions(&written, companion.as_deref()).unwrap(),
+        with_ions
+    );
 }
 
 #[test]

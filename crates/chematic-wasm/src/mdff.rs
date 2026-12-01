@@ -11,7 +11,11 @@ pub fn parse_mdff_json(text: &str) -> Result<String, JsValue> {
     if record.atoms.len() > WASM_MAX_ATOMS {
         return Err(JsValue::from_str("MDFF atom limit exceeded"));
     }
-    serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))
+    let out = serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("MDFF output limit exceeded"));
+    }
+    Ok(out)
 }
 
 /// Read geometry and optional IONS.POT as JSON.
@@ -26,7 +30,14 @@ pub fn parse_mdff_with_ions_json(text: &str, ions: Option<String>) -> Result<Str
     }
     let record = chematic_mol::parse_mdff_with_ions(text, ions.as_deref())
         .map_err(|e| JsValue::from_str(&e))?;
-    serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))
+    if record.atoms.len() > WASM_MAX_ATOMS {
+        return Err(JsValue::from_str("MDFF atom limit exceeded"));
+    }
+    let out = serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("MDFF output limit exceeded"));
+    }
+    Ok(out)
 }
 
 /// Write geometry and optional IONS.POT from a JSON record.
@@ -40,8 +51,12 @@ pub fn write_mdff_with_ions_json(text: &str) -> Result<String, JsValue> {
     if record.atoms.len() > WASM_MAX_ATOMS {
         return Err(JsValue::from_str("MDFF atom limit exceeded"));
     }
-    let out = chematic_mol::write_mdff_with_ions(&record).map_err(|e| JsValue::from_str(&e))?;
-    serde_json::to_string(&out).map_err(|e| JsValue::from_str(&e.to_string()))
+    let pair = chematic_mol::write_mdff_with_ions(&record).map_err(|e| JsValue::from_str(&e))?;
+    let out = serde_json::to_string(&pair).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("MDFF output limit exceeded"));
+    }
+    Ok(out)
 }
 
 /// Write an MDFF POSFF/CONTFF geometry record without a companion IONS.POT file.
