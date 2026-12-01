@@ -65,6 +65,18 @@ fn cml_reaction_refuses_unrepresented_coordinates_and_metadata() {
 }
 
 #[test]
+fn cml_reaction_rejects_missing_elements_and_extra_bond_references() {
+    let source = r#"<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/><atom id="a2" elementType="O"/><atom id="a3" elementType="N"/></atomArray><bondArray><bond atomRefs2="a1 a2" order="1"/></bondArray></molecule></reactant></reactantList></reaction>"#;
+    let missing_element = source.replace(" elementType=\"C\"", "");
+    let extra_reference = source.replace("a1 a2\"", "a1 a2 a3\"");
+    for invalid in [&missing_element, &extra_reference] {
+        assert!(parse_cml_reaction(invalid).is_err());
+        assert!(chematic_mol::parse_cml_reaction_geometry(invalid).is_err());
+    }
+    assert!(parse_cml_reaction(source).is_ok());
+}
+
+#[test]
 fn cml_reaction_rejects_unsupported_and_reordered_content() {
     let duplicate = r#"<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant><molecule ref="m1"/></reactant><reactant><molecule ref="m1"/></reactant></reactantList></reaction></reactionList></cml>"#;
     assert_eq!(

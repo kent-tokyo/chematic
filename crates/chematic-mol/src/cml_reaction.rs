@@ -212,6 +212,9 @@ fn molecule(
                             "z3",
                         ],
                     )?;
+                    if atom.attribute("elementType").is_none_or(str::is_empty) {
+                        return Err(failure("atom requires elementType"));
+                    }
                     let parse_coordinates = |keys: &[&str]| -> Result<Option<Vec<f64>>, String> {
                         let present = keys
                             .iter()
@@ -260,6 +263,12 @@ fn molecule(
                 plain(child, "bondArray", &[])?;
                 for bond in elements(child) {
                     plain(bond, "bond", &["atomRefs2", "order"])?;
+                    if bond
+                        .attribute("atomRefs2")
+                        .is_none_or(|refs| refs.split_whitespace().count() != 2)
+                    {
+                        return Err(failure("bond requires exactly two atom references"));
+                    }
                     if !elements(bond).is_empty() {
                         return Err(failure("unsupported bond child content"));
                     }

@@ -44,6 +44,17 @@ def test_cml_reaction_rejects_duplicate_molecule_ids():
             parse(source)
 
 
+def test_cml_reaction_requires_element_and_two_bond_refs():
+    source = ('<reaction><reactantList><reactant><molecule><atomArray>'
+              '<atom id="a1" elementType="C"/><atom id="a2" elementType="O"/>'
+              '<atom id="a3" elementType="N"/></atomArray><bondArray>'
+              '<bond atomRefs2="a1 a2"/></bondArray></molecule></reactant></reactantList></reaction>')
+    for invalid in (source.replace(' elementType="C"', ''), source.replace('a1 a2"', 'a1 a2 a3"')):
+        for parse in (chematic.parse_cml_reaction, chematic.parse_cml_reaction_geometry):
+            with pytest.raises(ValueError):
+                parse(invalid)
+
+
 def test_cml_reaction_rxn_roundtrip_explicit_origin_normalization():
     source = ('<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/>'
               '</atomArray></molecule></reactant></reactantList><productList><product><molecule>'

@@ -11,6 +11,14 @@ test('CML Reaction rejects duplicate molecule IDs', () => {
   assert.throws(() => w.parse_cml_reaction_geometry_json(source), /duplicate molecule id/);
 });
 
+test('CML Reaction requires element and exactly two bond references', () => {
+  const source = '<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/><atom id="a2" elementType="O"/><atom id="a3" elementType="N"/></atomArray><bondArray><bond atomRefs2="a1 a2"/></bondArray></molecule></reactant></reactantList></reaction>';
+  for (const invalid of [source.replace(' elementType="C"', ''), source.replace('a1 a2"', 'a1 a2 a3"')]) {
+    assert.throws(() => w.parse_cml_reaction_json(invalid));
+    assert.throws(() => w.parse_cml_reaction_geometry_json(invalid));
+  }
+});
+
 test('CML Reaction and RXN exchange requires explicit origin normalization', () => {
   const source = '<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList><productList><product><molecule><atomArray><atom id="b1" elementType="O"/></atomArray></molecule></product></productList></reaction>';
   const original = JSON.parse(w.parse_cml_reaction_json(source));

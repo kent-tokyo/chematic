@@ -30,6 +30,10 @@ coordinates to each referencing component. XML identifiers and layout are
 normalized; the existing CML conversion can make inferred hydrogens explicit in
 SMILES on rewrite.
 
+Every represented atom requires an `elementType`, and each bond's `atomRefs2`
+must name exactly two atoms. Missing elements and extra bond references are
+rejected instead of being interpreted as carbon or partially discarded.
+
 The coordinate-aware document also retains the reaction element's optional
 `id` and `title` attributes as `reaction_id` and `reaction_title`. These are
 separate from the internal `ReactionDocument` IDs. Attribute escaping and XML
