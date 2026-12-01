@@ -387,15 +387,22 @@ fn search_canonical(
                 // or the general automorphism backtracker.
                 vec![members[0]]
             } else {
-                let partition = exact_refine(graph, initial_partition(graph, &ranks));
-                exact_orbit_representatives(
-                    graph,
-                    &partition,
-                    &members,
-                    |atom| branch_signature(mol, &ranks, atom),
-                    limits,
-                    budget,
-                )?
+                let initial = initial_partition(graph, &ranks);
+                let quick_equivalent = quick_pair_orbit(graph, &initial, &members, limits);
+                if quick_equivalent {
+                    stats::record_orbit_test(true);
+                    vec![members[0]]
+                } else {
+                    let partition = exact_refine(graph, initial);
+                    exact_orbit_representatives(
+                        graph,
+                        &partition,
+                        &members,
+                        |atom| branch_signature(mol, &ranks, atom),
+                        limits,
+                        budget,
+                    )?
+                }
             };
             stats::record_target_cell(members.len(), representatives.len());
             stack.push(Frame {
@@ -426,6 +433,25 @@ fn search_canonical(
             depth,
         });
     }
+}
+
+/// Prove a two-member orbit before exact refinement, when no budget is set.
+fn quick_pair_orbit(
+    graph: &CanonicalColoredGraph,
+    initial: &Partition,
+    members: &[usize],
+    limits: &CanonicalizationLimits,
+) -> bool {
+    members.len() == 2
+        && limits.max_search_nodes.is_none()
+        && limits.max_automorphism_tests.is_none()
+        && colored_automorphism_mapping_within(
+            graph,
+            initial,
+            AtomIdx(members[0] as u32),
+            AtomIdx(members[1] as u32),
+            QUICK_AUTOMORPHISM_STEPS_PER_ATOM * graph.n() + 64,
+        ) == Some(true)
 }
 
 /// Partition `members` (raw atom indices, ascending) into automorphism
