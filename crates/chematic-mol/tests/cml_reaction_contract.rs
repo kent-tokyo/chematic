@@ -513,3 +513,46 @@ fn rich_cml_conditions_preserve_qualified_units_and_types() {
     bad.condition_metadata[0].units.as_mut().unwrap().local_name = "kelvin\" bad=\"1".into();
     assert!(write_cml_reaction_geometry(&bad).is_err());
 }
+
+#[test]
+fn indigo_reaction_fixtures_read_and_write_in_direct_layout() {
+    use chematic_mol::write_cml_reaction_direct;
+    for (source, expected) in [
+        (
+            include_str!("data/cml-reaction-indigo-ethanol.xml"),
+            vec!["CCO", "O", "CC=O"],
+        ),
+        (
+            include_str!("data/cml-reaction-indigo-benzene.xml"),
+            vec!["c1ccccc1", "c1ccccc1"],
+        ),
+        (
+            include_str!("data/cml-reaction-indigo-ammonium.xml"),
+            vec!["[NH4+]", "[NH4+]"],
+        ),
+    ] {
+        let doc = parse_cml_reaction(source).unwrap();
+        assert_eq!(
+            doc.steps[0]
+                .components
+                .iter()
+                .map(|c| c.smiles.as_str())
+                .collect::<Vec<_>>(),
+            expected
+        );
+        let output = write_cml_reaction_direct(&doc).unwrap();
+        assert!(!output.contains("<reactionList>"));
+        assert!(!output.contains("<reactant>"));
+        let reread = parse_cml_reaction(&output).unwrap();
+        assert_eq!(
+            reread.steps[0].components.len(),
+            doc.steps[0].components.len()
+        );
+        let mut bad = doc.clone();
+        bad.steps[0].components[0].coefficient = 2;
+        assert!(write_cml_reaction_direct(&bad).is_err());
+        let mut bad = doc.clone();
+        bad.steps[0].components[0].role = chematic_rxn::ComponentRole::Agent;
+        assert!(write_cml_reaction_direct(&bad).is_err());
+    }
+}

@@ -285,10 +285,15 @@ fn molecule(
     let mut inverse = vec![usize::MAX; order.len()];
     for (new_index, old_index) in order.iter().enumerate() {
         let old = old_index.0 as usize;
-        if old >= inverse.len()
-            || inverse[old] != usize::MAX
-            || mol.atom(*old_index) != roundtrip.atom(chematic_core::AtomIdx(new_index as u32))
-        {
+        if old >= inverse.len() || inverse[old] != usize::MAX {
+            return Err(failure("invalid SMILES atom order"));
+        }
+        let new_atom = chematic_core::AtomIdx(new_index as u32);
+        let mut before = mol.atom(*old_index).clone();
+        let mut after = roundtrip.atom(new_atom).clone();
+        before.hydrogen_count = Some(chematic_core::implicit_hcount(&mol, *old_index));
+        after.hydrogen_count = Some(chematic_core::implicit_hcount(&roundtrip, new_atom));
+        if before != after {
             return Err(failure(
                 "molecule has attributes unsupported by reaction SMILES",
             ));
@@ -662,7 +667,14 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
 }
 /// Write one-step CML Reaction from a lossless graph-based reaction document.
 pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
-    write_reaction(doc, &[], None, None, &[], false)
+    write_reaction(doc, &[], None, None, &[], false, false)
+}
+
+/// Write graph-only CML with molecules directly inside reactant and product lists.
+/// Agents and non-unit coefficients are refused because this profile has no
+/// lossless representation for them.
+pub fn write_cml_reaction_direct(doc: &ReactionDocument) -> Result<String, String> {
+    write_reaction(doc, &[], None, None, &[], false, true)
 }
 
 /// Write a CML reaction with complete atom-ordered 2D and/or 3D coordinates.
@@ -674,6 +686,7 @@ pub fn write_cml_reaction_geometry(doc: &CmlReactionDocument) -> Result<String, 
         doc.reaction_title.as_deref(),
         &doc.condition_metadata,
         true,
+        false,
     )
 }
 
@@ -684,6 +697,7 @@ fn write_reaction(
     reaction_title: Option<&str>,
     condition_metadata: &[CmlConditionMetadata],
     allow_conditions: bool,
+    direct_molecules: bool,
 ) -> Result<String, String> {
     doc.validate().map_err(|e| failure(e.to_string()))?;
     let mut graph_only = doc.clone();
@@ -692,6 +706,13 @@ fn write_reaction(
             step.conditions.clear();
         }
         for component in &mut step.components {
+            if direct_molecules
+                && (component.role == ComponentRole::Agent || component.coefficient != 1)
+            {
+                return Err(failure(
+                    "direct-molecule output does not support agents or coefficients",
+                ));
+            }
             if component.role == ComponentRole::Agent && component.coefficient != 1 {
                 return Err(failure("agent coefficient is unsupported"));
             }
@@ -752,9 +773,12 @@ fn write_reaction(
             return Err(failure("unknown or duplicate geometry component"));
         }
     }
-    let mut output = String::from(
-        "<?xml version=\"1.0\"?>\n<cml xmlns=\"http://www.xml-cml.org/schema\">\n<reactionList><reaction",
-    );
+    let mut output =
+        String::from("<?xml version=\"1.0\"?>\n<cml xmlns=\"http://www.xml-cml.org/schema\">\n");
+    if !direct_molecules {
+        output.push_str("<reactionList>");
+    }
+    output.push_str("<reaction");
     for (name, value) in [("id", reaction_id), ("title", reaction_title)] {
         if let Some(value) = value {
             output.push(' ');
@@ -819,12 +843,17 @@ fn write_reaction(
             } else {
                 format!(" count=\"{}\"", component.coefficient)
             };
-            output.push_str(&format!(
-                "<{}{count}>{}</{}>\n",
-                tag.trim_end_matches("List"),
-                xml,
-                tag.trim_end_matches("List")
-            ));
+            if direct_molecules {
+                output.push_str(xml);
+                output.push('\n');
+            } else {
+                output.push_str(&format!(
+                    "<{}{count}>{}</{}>\n",
+                    tag.trim_end_matches("List"),
+                    xml,
+                    tag.trim_end_matches("List")
+                ));
+            }
         }
         output.push_str(&format!("</{tag}>\n"));
     }
@@ -880,7 +909,11 @@ fn write_reaction(
         }
         output.push_str("</conditionList>\n");
     }
-    output.push_str("</reaction></reactionList></cml>\n");
+    output.push_str("</reaction>");
+    if !direct_molecules {
+        output.push_str("</reactionList>");
+    }
+    output.push_str("</cml>\n");
     Ok(output)
 }
 

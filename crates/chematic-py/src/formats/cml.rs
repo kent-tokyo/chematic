@@ -140,3 +140,20 @@ pub(super) fn write_cml_reaction_geometry(
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_cml_reaction_geometry(&doc).map_err(PyValueError::new_err)
 }
+
+/// Write a graph-only CML reaction with direct molecule list children.
+#[pyfunction]
+pub(super) fn write_cml_reaction_direct(
+    py: Python<'_>,
+    document: &Bound<'_, PyDict>,
+) -> PyResult<String> {
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("allow_nan", false)?;
+    let json: String = py
+        .import("json")?
+        .call_method("dumps", (document,), Some(&kwargs))?
+        .extract()?;
+    let doc: chematic_rxn::ReactionDocument =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    chematic_mol::write_cml_reaction_direct(&doc).map_err(PyValueError::new_err)
+}

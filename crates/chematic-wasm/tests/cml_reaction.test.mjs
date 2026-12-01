@@ -86,3 +86,14 @@ test('CML Reaction preserves qualified condition units and types', () => {
   doc.condition_metadata[0].units.local_name = 'invalid:name';
   assert.throws(() => w.write_cml_reaction_geometry_json(JSON.stringify(doc)));
 });
+
+test('CML Reaction writes direct molecules for Indigo-style layout', () => {
+  const root = new URL('../../chematic-mol/tests/data/', import.meta.url);
+  const source = readFileSync(new URL('cml-reaction-indigo-ethanol.xml', root), 'utf8');
+  const doc = JSON.parse(w.parse_cml_reaction_json(source));
+  const output = w.write_cml_reaction_direct_json(JSON.stringify(doc));
+  assert.ok(!output.includes('<reactionList>'));
+  assert.equal(JSON.parse(w.parse_cml_reaction_json(output)).steps[0].components.length, 3);
+  doc.steps[0].components[0].coefficient = 2;
+  assert.throws(() => w.write_cml_reaction_direct_json(JSON.stringify(doc)));
+});

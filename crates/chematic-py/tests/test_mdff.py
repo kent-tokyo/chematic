@@ -209,3 +209,16 @@ def test_mdff_unlabeled_companion_uses_declared_type_order():
     assert chematic.parse_mdff_with_ions(text, ions) == record
     with pytest.raises(ValueError):
         chematic.parse_mdff_with_ions(source, "qch = -0.8d0")
+
+
+def test_cml_reaction_indigo_direct_layout():
+    from pathlib import Path
+    data = Path(__file__).resolve().parents[2] / "chematic-mol" / "tests" / "data"
+    source = (data / "cml-reaction-indigo-ethanol.xml").read_text()
+    doc = chematic.parse_cml_reaction(source)
+    output = chematic.write_cml_reaction_direct(doc)
+    assert "<reactionList>" not in output
+    assert len(chematic.parse_cml_reaction(output)["steps"][0]["components"]) == 3
+    doc["steps"][0]["components"][0]["coefficient"] = 2
+    with pytest.raises(ValueError):
+        chematic.write_cml_reaction_direct(doc)
