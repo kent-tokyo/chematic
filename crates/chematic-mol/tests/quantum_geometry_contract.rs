@@ -77,3 +77,20 @@ fn jaguar_sections_roundtrip_and_reject_unknown_controls() {
     assert_eq!(chematic_mol::parse_jaguar_input(&text).unwrap(), input);
     assert!(chematic_mol::parse_jaguar_input(&text.replace("iunit=1", "iunit=0")).is_err());
 }
+
+#[test]
+fn jaguar_rejects_duplicate_keywords_and_constraints() {
+    let input = chematic_mol::JaguarInput {
+        charge: 0,
+        multiplicity: 1,
+        atoms: vec![chematic_mol::JaguarAtom {
+            atomic_number: 8,
+            position: [0., 0., 0.],
+        }],
+    };
+    let text = chematic_mol::write_jaguar_input(&input).unwrap();
+    assert!(
+        chematic_mol::parse_jaguar_input(&text.replace("molchg=0", "molchg=0 MOLCHG=1")).is_err()
+    );
+    assert!(chematic_mol::parse_jaguar_input(&text.replace("O1", "O1#")).is_err());
+}

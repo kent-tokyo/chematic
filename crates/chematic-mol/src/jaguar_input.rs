@@ -83,6 +83,7 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
     let mut closed = false;
     let mut charge = 0;
     let mut multiplicity = 1;
+    let mut seen_gen = std::collections::HashSet::new();
     let mut atoms = Vec::new();
     let mut labels = std::collections::HashSet::new();
     for original in text.lines() {
@@ -124,6 +125,9 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
                     return Err(err("keyword needs a value"));
                 }
                 for pair in tokens.as_chunks::<2>().0 {
+                    if !seen_gen.insert(pair[0].to_ascii_lowercase()) {
+                        return Err(err("repeated Jaguar keyword"));
+                    }
                     match pair[0].to_ascii_lowercase().as_str() {
                         "iunit" if pair[1] == "1" => {}
                         "molchg" => {
