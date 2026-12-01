@@ -32,7 +32,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `castep` | CASTEP format | read-only | R | R | R |
 | `ccc` | CCC format | read-only | unmapped | unmapped | unmapped |
 | `cdjson` | ChemDoodle JSON | unannotated | bounded R/W | bounded R/W | — |
-| `cdx` | ChemDraw binary format | read-only | unmapped | unmapped | unmapped |
+| `cdx` | ChemDraw binary format | read-only | bounded R | bounded R | bounded R |
 | `cdxml` | ChemDraw CDXML format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `cht` | Chemtool format | write-only | unmapped | unmapped | unmapped |
 | `cif` | Crystallographic Information File | unannotated | R/W | R | — |
@@ -182,7 +182,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `tdd` | Thermo format | unannotated | unmapped | unmapped | unmapped |
 | `text` | Read and write raw text | unannotated | unmapped | unmapped | unmapped |
 | `therm` | Thermo format | unannotated | unmapped | unmapped | unmapped |
-| `tmol` | TurboMole Coordinate format | unannotated | unmapped | unmapped | unmapped |
+| `tmol` | TurboMole Coordinate format | unannotated | bounded R/W | bounded R/W | — |
 | `txt` | Title format | unannotated | unmapped | unmapped | unmapped |
 | `txyz` | Tinker XYZ format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `unixyz` | UniChem XYZ format | unannotated | bounded R/W | bounded R/W | bounded R/W |

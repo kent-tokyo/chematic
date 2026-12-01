@@ -135,3 +135,22 @@ fn jaguar_preserves_noncanonical_atom_labels() {
     record.atom_labels.as_mut().unwrap()[1] = "H4".into();
     assert!(chematic_mol::write_jaguar_input(&record).is_err());
 }
+
+#[test]
+fn jaguar_labels_resolve_whole_case_insensitive_element_symbol() {
+    let input = "chlorine\n&gen\nmultip=2\n&\n&zmat\nCL1 0 0 0\n&\n";
+    let record = chematic_mol::parse_jaguar_input(input).unwrap();
+    assert_eq!(record.atoms[0].atomic_number, 17);
+    assert_eq!(
+        record.atom_labels.as_deref(),
+        Some(["CL1".into()].as_slice())
+    );
+    assert_eq!(
+        chematic_mol::parse_jaguar_input(&chematic_mol::write_jaguar_input(&record).unwrap())
+            .unwrap(),
+        record
+    );
+    for label in ["Cfoo1", "C1foo", "Xx1", "1C"] {
+        assert!(chematic_mol::parse_jaguar_input(&input.replace("CL1", label)).is_err());
+    }
+}

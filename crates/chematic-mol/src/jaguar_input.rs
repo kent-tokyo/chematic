@@ -26,17 +26,24 @@ fn err(s: &str) -> String {
     format!("Jaguar: {s}")
 }
 fn label_element(label: &str) -> Option<Element> {
-    if label.is_empty()
-        || label.len() > 8
-        || !label.is_ascii()
-        || !label.bytes().all(|b| b.is_ascii_alphanumeric())
+    if label.is_empty() || label.len() > 8 || !label.is_ascii() {
+        return None;
+    }
+    let symbol_end = label
+        .bytes()
+        .position(|b| b.is_ascii_digit())
+        .unwrap_or(label.len());
+    let (symbol, number) = label.split_at(symbol_end);
+    if symbol.is_empty()
+        || symbol.len() > 2
+        || !symbol.bytes().all(|b| b.is_ascii_alphabetic())
+        || !number.bytes().all(|b| b.is_ascii_digit())
     {
         return None;
     }
-    (1..=2)
-        .rev()
-        .filter_map(|n| label.get(..n).and_then(Element::from_symbol))
-        .next()
+    let mut canonical = symbol.to_ascii_lowercase();
+    canonical.get_mut(0..1)?.make_ascii_uppercase();
+    Element::from_symbol(&canonical)
 }
 
 impl JaguarInput {

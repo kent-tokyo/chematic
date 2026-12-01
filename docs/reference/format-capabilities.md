@@ -41,6 +41,8 @@ means the operation is not exposed on that binding.
 | Standard InChIKey (`inchikey`) | optional W | optional W | — | Standard generation requires native-inchi; default pure-Rust key is not standard |
 | SVG depiction (`svg`) | W | W | W | Depiction, not structure-preserving exchange |
 | PNG depiction (`png`) | optional W | — | — | Rust renderer requires png feature; not an editable structure |
+| ChemDraw binary (`cdx`) | bounded R | bounded R | bounded R | Concrete-molecule projection; unsupported chemistry or unapproved metadata loss refuses |
+| TURBOMOLE coordinates (`tmol`) | bounded R/W | bounded R/W | — | Standalone nonperiodic or 3D coordinate documents; explicit units and frozen flags |
 | Ketcher KET (`ket`) | bounded R/W | — | — | Rust molecular graph and coordinate subset; rich KET and reactions are not covered by this row |
 | Gaussian Z-matrix (`gzmat`) | bounded W | bounded W | — | Geometry template from caller-selected references; no deck parser |
 | GAMESS input (`gamin`, `inp`) | bounded W | bounded W | — | Geometry template; calculation controls are not inferred |
@@ -90,7 +92,7 @@ means the operation is not exposed on that binding.
 | Q-Chem input (`qcin`) | W | W | W | Cartesian atoms in angstroms, charge, multiplicity and REM lines. `INPUT_BOHR` overrides refuse |
 | Open Babel ADF (`adf`) | W | W | W | Open Babel ADF Cartesian record with total charge and unpaired spins |
 | Molpro input (`mp`) | W | W | W | Angstrom Cartesian geometry declaration |
-| Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Optional title and atom labels, Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
+| Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Optional title and element-plus-number atom labels, Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
 | MDFF (`POSFF`, `CONTFF`) | bounded R/W | bounded R/W | bounded R/W | Cartesian/fractional coordinates and cells, Fortran exponents and common mode aliases; atoms must be grouped by type; optional per-type IONS.POT through separate API |
 | CML Reaction (`cmlr`) | bounded R/W | bounded R/W | bounded R/W | Single-step molecular graph; unrepresented coordinates and metadata refuse |
 | [Q-Chem output (`qcout`)](qchem-output.md) | R | R | R | Every orientation frame with its SCF energy, charge and multiplicity; no bonds; no writer |

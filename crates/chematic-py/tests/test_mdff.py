@@ -71,3 +71,13 @@ def test_mdff_fortran_cell_and_direct_coordinates():
     assert record["fractional"] is True
     assert record["atoms"][0]["position"] == [0.2, 0.3, 0.4]
     assert chematic.parse_mdff(chematic.write_mdff(record)) == record
+
+
+def test_jaguar_uppercase_element_label():
+    source = "chlorine\n&gen\nmultip=2\n&\n&zmat\nCL1 0 0 0\n&\n"
+    record = chematic.parse_jaguar_input(source)
+    assert record["atoms"][0]["atomic_number"] == 17
+    assert record["atom_labels"] == ["CL1"]
+    assert chematic.parse_jaguar_input(chematic.write_jaguar_input(record)) == record
+    with pytest.raises(ValueError):
+        chematic.parse_jaguar_input(source.replace("CL1", "Cfoo1"))
