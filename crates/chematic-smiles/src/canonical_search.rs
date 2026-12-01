@@ -25,7 +25,7 @@ use smallvec::{SmallVec, smallvec};
 use crate::canonical::{CanonicalWriter, bond_order_value, individualize, refine_ranks};
 use crate::canonical_automorphism::{
     colored_automorphism_mapping_within, has_colored_automorphism_mapping_keyed,
-    is_cell_preserving_automorphism,
+    is_cell_preserving_automorphism, verify_full_bijection,
 };
 use crate::canonical_partition::{
     CanonicalColoredGraph, Partition, exact_refine, initial_partition,
@@ -386,6 +386,12 @@ fn search_canonical(
                 // therefore one orbit, without needing exact partition refinement
                 // or the general automorphism backtracker.
                 vec![members[0]]
+            } else if limits.max_search_nodes.is_none()
+                && limits.max_automorphism_tests.is_none()
+                && quick_rank_pair_swaps(graph, &ranks, &members)
+            {
+                stats::record_orbit_test(true);
+                vec![members[0]]
             } else {
                 let initial = initial_partition(graph, &ranks);
                 let quick_equivalent = quick_pair_orbit(graph, &initial, &members, limits);
@@ -433,6 +439,31 @@ fn search_canonical(
             depth,
         });
     }
+}
+
+/// Try the involution that swaps every two-atom rank cell and fixes every
+/// singleton. This is only a proposed mapping; a full graph verification is
+/// required before it may prune a branch.
+fn quick_rank_pair_swaps(graph: &CanonicalColoredGraph, ranks: &[u64], members: &[usize]) -> bool {
+    if members.len() != 2 {
+        return false;
+    }
+    let n = ranks.len();
+    let mut first: SmallVec<[u32; 64]> = smallvec![u32::MAX; n];
+    let mut image: SmallVec<[u32; 64]> = (0..n as u32).collect();
+    for (atom, &rank) in ranks.iter().enumerate() {
+        let slot = rank as usize;
+        let prior = first[slot];
+        if prior == u32::MAX {
+            first[slot] = atom as u32;
+        } else if image[prior as usize] == prior {
+            image[prior as usize] = atom as u32;
+            image[atom] = prior;
+        } else {
+            return false;
+        }
+    }
+    image[members[0]] == members[1] as u32 && verify_full_bijection(graph, &image)
 }
 
 /// Prove a two-member orbit before exact refinement, when no budget is set.
@@ -811,6 +842,18 @@ mod tests {
     use super::*;
     use crate::canonical::canonical_smiles_exhaustive_oracle;
     use crate::parser::parse;
+
+    #[test]
+    fn rank_pair_shortcut_requires_a_full_color_preserving_automorphism() {
+        let ring = parse("C1CCC1").unwrap();
+        let graph = CanonicalColoredGraph::new(&ring);
+        assert!(quick_rank_pair_swaps(&graph, &[0, 1, 0, 1], &[0, 2]));
+        assert!(!quick_rank_pair_swaps(&graph, &[0, 0, 0, 1], &[0, 1]));
+
+        let asymmetric = parse("C1CCN1").unwrap();
+        let graph = CanonicalColoredGraph::new(&asymmetric);
+        assert!(!quick_rank_pair_swaps(&graph, &[0, 1, 0, 1], &[0, 2]));
+    }
 
     #[test]
     fn unbounded_matches_exhaustive_oracle_on_symmetric_molecules() {
