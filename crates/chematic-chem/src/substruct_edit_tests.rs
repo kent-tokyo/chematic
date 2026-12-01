@@ -5,6 +5,20 @@
 use super::*;
 use chematic_smiles::{parse, write};
 
+#[test]
+fn deletion_change_reports_only_actual_removals() {
+    let source = parse("CCO").unwrap();
+    let nitrogen = parse("N").unwrap();
+    let carbon_pair = parse("CC").unwrap();
+    let missing = SubstructQuery::Molecule(&nitrogen);
+    let partial = SubstructQuery::Molecule(&carbon_pair);
+    assert!(delete_substructs_changed(&source, missing, false, false).is_none());
+    assert!(delete_substructs_changed(&source, partial, true, false).is_none());
+    let changed = delete_substructs_changed(&source, partial, false, false).unwrap();
+    assert_eq!(write(&changed), "O");
+    assert_eq!(write(&source), "CCO");
+}
+
 /// (operation, molecule, query, query is SMARTS, replacement, flag, expected)
 type Case = (
     &'static str,

@@ -178,7 +178,21 @@ pub fn delete_substructs_with_chirality(
     only_frags: bool,
     use_chirality: bool,
 ) -> Molecule {
+    delete_substructs_changed(mol, query, only_frags, use_chirality).unwrap_or_else(|| mol.clone())
+}
+
+/// Return `None` when no atoms would be deleted.
+#[doc(hidden)]
+pub fn delete_substructs_changed(
+    mol: &Molecule,
+    query: SubstructQuery<'_>,
+    only_frags: bool,
+    use_chirality: bool,
+) -> Option<Molecule> {
     let matches = query.matches_with_chirality(mol, use_chirality);
+    if matches.is_empty() {
+        return None;
+    }
     let mut remove = vec![false; mol.atom_count()];
     if only_frags {
         let mut sorted: Vec<Vec<usize>> = matches
@@ -203,7 +217,10 @@ pub fn delete_substructs_with_chirality(
             remove[a] = true;
         }
     }
-    without_atoms(mol.clone(), &remove)
+    if !remove.iter().any(|&remove| remove) {
+        return None;
+    }
+    Some(without_atoms(mol.clone(), &remove))
 }
 
 /// Error from [`replace_substructs`].

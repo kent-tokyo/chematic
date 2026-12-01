@@ -102,12 +102,21 @@ fn delete_substructs(
     use_chirality: bool,
 ) -> PyResult<Mol> {
     let query = Query::extract(query)?;
-    Ok(Mol::bare(substruct_edit::delete_substructs_with_chirality(
-        &mol.inner,
-        query.view(),
-        only_frags,
-        use_chirality,
-    )))
+    Ok(
+        match substruct_edit::delete_substructs_changed(
+            &mol.inner,
+            query.view(),
+            only_frags,
+            use_chirality,
+        ) {
+            Some(result) => Mol::bare(result),
+            None => Mol {
+                inner: mol.inner.clone(),
+                props: Default::default(),
+                num_rings_cache: Default::default(),
+            },
+        },
+    )
 }
 
 /// ``Chem.ReplaceSubstructs``: one product per unique match (one product
