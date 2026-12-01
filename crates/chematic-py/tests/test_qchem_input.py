@@ -77,3 +77,10 @@ def test_qchem_input_read_open_babel_template():
         chematic.parse_qchem_input(text.replace("method hf", "INPUT_BOHR true"))
     with pytest.raises(ValueError):
         chematic.write_openbabel_adf(record)
+
+
+def test_qchem_input_comma_and_equals():
+    text = "$molecule\n0,1\nO=0,0,0\nH,0.96,0,0\n$end\n$rem\nmethod,hf\n$end\n"
+    record = chematic.parse_qchem_input(text)
+    assert record["atoms"][1]["position"] == [0.96, 0.0, 0.0]
+    assert chematic.parse_qchem_input(chematic.write_qchem_input(record)) == record

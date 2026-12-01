@@ -46,6 +46,8 @@ fn rejects_rem_unit_override_and_section_breakout() {
     assert!(write_qchem_input(&input).is_err());
     input.rem = vec!["input_bohr TRUE".into()];
     assert!(write_qchem_input(&input).is_err());
+    input.rem = vec!["INPUT_BOHR,TRUE".into()];
+    assert!(write_qchem_input(&input).is_err());
     input.rem = vec!["method hf\n$end".into()];
     assert!(write_qchem_input(&input).is_err());
     input.rem = vec!["method hf # comment".into()];
@@ -72,4 +74,19 @@ fn reads_open_babel_qchem_comments_and_cartesian_symbols() {
     assert!(chematic_mol::parse_qchem_input(&text.replace("H 0.96 0 0", "H 0.96 0")).is_err());
     assert!(chematic_mol::parse_qchem_input(&text.replace("H 0.96 0 0", "H NaN 0 0")).is_err());
     assert!(chematic_mol::parse_qchem_input(&format!("{text}$rem\n$end\n")).is_err());
+}
+
+#[test]
+fn reads_cartesian_comma_and_equals_separators() {
+    let input = "$molecule\n0,1\n8=0.0, 0.0, -0.212195\nH,1.370265,0,0.848778\nH,-1.370265,0,0.848778\n$end\n$rem\nmethod,hf\n$end\n";
+    let record = chematic_mol::parse_qchem_input(input).unwrap();
+    assert_eq!((record.charge, record.multiplicity), (0, 1));
+    assert_eq!(record.atoms[0].atomic_number, 8);
+    assert_eq!(record.atoms[1].position, [1.370265, 0.0, 0.848778]);
+    assert_eq!(record.atoms[2].position, [-1.370265, 0.0, 0.848778]);
+    assert_eq!(
+        chematic_mol::parse_qchem_input(&write_qchem_input(&record).unwrap()).unwrap(),
+        record
+    );
+    assert!(chematic_mol::parse_qchem_input(&input.replace("0,1", "0,1,2")).is_err());
 }

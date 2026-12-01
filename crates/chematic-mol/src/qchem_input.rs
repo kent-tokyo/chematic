@@ -80,7 +80,7 @@ pub fn write_qchem_input(input: &QchemInput) -> Result<String, String> {
             .checked_add(line.len())
             .ok_or("REM input exceeds size limit")?;
         let key = line
-            .split(|c: char| c.is_ascii_whitespace() || c == '=')
+            .split(|c: char| c.is_ascii_whitespace() || c == '=' || c == ',')
             .next()
             .unwrap_or("");
         if key.eq_ignore_ascii_case("input_bohr")
@@ -153,7 +153,8 @@ pub fn parse_qchem_input(text: &str) -> Result<QchemInput, String> {
     let header: Vec<_> = rows
         .next()
         .ok_or("missing charge and multiplicity")?
-        .split_whitespace()
+        .split(|c: char| c.is_whitespace() || c == ',' || c == '=')
+        .filter(|field| !field.is_empty())
         .collect();
     if header.len() != 2 {
         return Err("invalid charge and multiplicity".into());
@@ -162,7 +163,10 @@ pub fn parse_qchem_input(text: &str) -> Result<QchemInput, String> {
     let multiplicity = header[1].parse().map_err(|_| "invalid multiplicity")?;
     let mut atoms = Vec::new();
     for row in rows {
-        let fields: Vec<_> = row.split_whitespace().collect();
+        let fields: Vec<_> = row
+            .split(|c: char| c.is_whitespace() || c == ',' || c == '=')
+            .filter(|field| !field.is_empty())
+            .collect();
         if fields.len() != 4 {
             return Err("invalid Cartesian atom row".into());
         }

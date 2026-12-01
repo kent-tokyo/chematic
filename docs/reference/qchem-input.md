@@ -5,7 +5,9 @@ exposes `parse_qchem_input_json` and `qchem_input_from_json`. These APIs handle
 one job containing a `$molecule` section, a `$rem` section and an optional
 `$comment` section. Atom rows use element symbols or atomic numbers on input;
 the writer uses atomic numbers. Positions are in angstroms, and Fortran `D`
-exponents are accepted on input.
+exponents, commas and equals signs as field separators are accepted on input.
+The [Q-Chem manual](https://manual.q-chem.com/5.0/sect-molinput.html) describes
+these coordinate conventions.
 
 The parser retains comment lines and the ordered nonblank REM lines. Section
 order, blank lines outside comments, indentation and numeric spelling can be

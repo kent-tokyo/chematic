@@ -13,3 +13,12 @@ test('Q-Chem Cartesian input preserves comment, state, atoms and REM', () => {
   assert.throws(() => w.parse_qchem_input_json(text.replace('method hf', 'INPUT_BOHR true')));
   assert.throws(() => w.openbabel_adf_from_json(JSON.stringify({...record, rem: []})));
 });
+
+
+test('Q-Chem Cartesian comma and equals separators', () => {
+  const source = '$molecule\n0,1\nO=0,0,0\nH,0.96,0,0\n$end\n$rem\nmethod,hf\n$end\n';
+  const record = JSON.parse(w.parse_qchem_input_json(source));
+  assert.deepEqual(record.atoms[1].position, [0.96, 0, 0]);
+  assert.deepEqual(JSON.parse(w.parse_qchem_input_json(w.qchem_input_from_json(JSON.stringify(record)))), record);
+  assert.throws(() => w.parse_qchem_input_json(source.replace('method,hf', 'INPUT_BOHR,TRUE')));
+});
