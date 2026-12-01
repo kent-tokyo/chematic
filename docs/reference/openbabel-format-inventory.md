@@ -47,8 +47,8 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `CONTCAR` | VASP format | unannotated | bounded R/W | bounded R/W | — |
 | `CONTFF` | MDFF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `copy` | Copy raw text | write-only | unmapped | unmapped | unmapped |
-| `crk2d` | Chemical Resource Kit diagram(2D) | unannotated | unmapped | unmapped | unmapped |
-| `crk3d` | Chemical Resource Kit 3D format | unannotated | unmapped | unmapped | unmapped |
+| `crk2d` | Chemical Resource Kit diagram(2D) | unannotated | bounded R/W | bounded R/W | bounded R/W |
+| `crk3d` | Chemical Resource Kit 3D format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `csr` | Accelrys/MSI Quanta CSR format | write-only | unmapped | unmapped | unmapped |
 | `cssr` | CSD CSSR format | write-only | R/W | R/W | R/W |
 | `ct` | ChemDraw Connection Table format | unannotated | unmapped | unmapped | unmapped |

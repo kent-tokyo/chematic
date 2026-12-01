@@ -57,6 +57,8 @@ pub use fps::*;
 
 mod dalton_input;
 pub use dalton_input::*;
+mod crk;
+pub use crk::*;
 mod pqs;
 pub use pqs::*;
 mod jaguar_input;

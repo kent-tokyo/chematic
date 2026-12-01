@@ -92,6 +92,7 @@ means the operation is not exposed on that binding.
 | [NWChem output (`nwo`)](nwchem-output.md) | R | R | R | Every geometry table with its SCF/DFT energy, total energies, gradient tables, charge and multiplicity; no bonds; no writer |
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
 | [DALTON molecular input (`dalmol`)](dalton-input.md) | bounded R/W | bounded R/W | bounded R/W | NoSymmetry Cartesian groups; global or per-type basis, charge, Å or bohr retained |
+| [Chemical Resource Kit (`crk2d`, `crk3d`)](crk.md) | bounded R/W | bounded R/W | bounded R/W | Single group, XYZ, group charge/spin, bond order/style; no inferred atom charge or stereo |
 | [PQS Cartesian input (`pqs`)](pqs-input.md) | bounded R/W | bounded R/W | bounded R/W | Inline `TEXT` and `GEOM=PQS` Cartesian template in Å; other cards and external geometry refuse |
 | [Q-Chem input (`qcin`)](qchem-input.md) | bounded R/W | bounded R/W | bounded R/W | Single Cartesian job with optional comment and REM lines; bohr or ambiguous unit settings refuse |
 | [Open Babel ADF (`adf`)](adf-input.md) | bounded R/W | bounded R/W | bounded R/W | Open Babel Cartesian template with title, charge and spin; flat Basis/Geometry lines retained as opaque text |

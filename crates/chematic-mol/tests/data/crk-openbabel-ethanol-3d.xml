@@ -1,0 +1,108 @@
+<Property Type="ModelStructure">
+ <Structure3D>
+  <Group Charge="0" Spin="0">
+   <Atom ID="1">
+    <X>-1.1712</X>
+    <Y>0.2997</Y>
+    <Z>0</Z>
+    <Element>O</Element>
+   </Atom>
+   <Atom ID="2">
+    <X>-0.0463</X>
+    <Y>-0.5665</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="3">
+    <X>1.2175</X>
+    <Y>0.2668</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="4">
+    <X>-0.0958</X>
+    <Y>-1.212</Y>
+    <Z>0.8819</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="5">
+    <X>-0.0952</X>
+    <Y>-1.1938</Y>
+    <Z>-0.8946</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="6">
+    <X>2.105</X>
+    <Y>-0.372</Y>
+    <Z>-0.0177</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="7">
+    <X>1.2426</X>
+    <Y>0.9307</Y>
+    <Z>-0.8704</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="8">
+    <X>1.2616</X>
+    <Y>0.9052</Y>
+    <Z>0.8886</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="9">
+    <X>-1.1291</X>
+    <Y>0.8364</Y>
+    <Z>0.8099</Z>
+    <Element>H</Element>
+   </Atom>
+   <Bond>
+    <From>1</From>
+    <To>2</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>1</From>
+    <To>9</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>2</From>
+    <To>3</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>2</From>
+    <To>4</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>2</From>
+    <To>5</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>3</From>
+    <To>6</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>3</From>
+    <To>7</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>3</From>
+    <To>8</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+  </Group>
+ </Structure3D>
+</Property>

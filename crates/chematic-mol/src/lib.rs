@@ -572,3 +572,7 @@ pub mod dalton_input;
 pub use dalton_input::{
     DaltonAtom, DaltonAtomType, DaltonInput, parse_dalton_input, write_dalton_input,
 };
+
+/// Chemical Resource Kit XML structure.
+pub mod crk;
+pub use crk::{CrkAtom, CrkBond, CrkRecord, parse_crk, write_crk};

@@ -133,6 +133,8 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse_jaguar_input,
         parse_dalton_input,
         write_dalton_input,
+        parse_crk,
+        write_crk,
         parse_pqs,
         write_pqs,
         write_jaguar_input,

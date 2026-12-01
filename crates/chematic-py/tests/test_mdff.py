@@ -267,3 +267,13 @@ def test_dalton_openbabel_basis_modes():
         doc['atom_types'][0]['atoms'][0]['position'][0] = float('nan')
         with pytest.raises(ValueError):
             chematic.write_dalton_input(doc)
+
+
+def test_crk_openbabel_2d_and_3d():
+    from pathlib import Path
+    root = Path(__file__).parents[2] / 'chematic-mol/tests/data'
+    for dim in ('2d', '3d'):
+        doc = chematic.parse_crk((root / f'crk-openbabel-ethanol-{dim}.xml').read_text())
+        assert doc['is_3d'] == (dim == '3d')
+        assert len(doc['atoms']) == 9 and len(doc['bonds']) == 8
+        assert chematic.parse_crk(chematic.write_crk(doc)) == doc
