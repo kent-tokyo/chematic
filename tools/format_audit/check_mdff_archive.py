@@ -49,6 +49,14 @@ def main():
     assert record["cell"] == [[14.491736919, 0, 0], [0, 14.491736919, 0], [0, 0, 14.491736919]]
     rewritten, companion = chematic.write_mdff_with_ions(record)
     assert chematic.parse_mdff_with_ions(rewritten, companion) == record
+    labeled = chematic.parse_mdff_labeled_with_ions(geometry, ions)
+    assert labeled["types"] == ["O", "Si", "B"]
+    assert labeled["masses"] == record["masses"] and labeled["charges"] == record["charges"]
+    assert [(a["type_index"], a["position"]) for a in labeled["atoms"]] == [
+        (a["type_index"], a["position"]) for a in record["atoms"]
+    ]
+    labeled_text, labeled_ions = chematic.write_mdff_labeled_with_ions(labeled)
+    assert chematic.parse_mdff_labeled_with_ions(labeled_text, labeled_ions) == labeled
 
     if len(sys.argv) == 3:
         # Keep IONS.POT absent: Open Babel 3.2.1's companion handling is
@@ -75,14 +83,21 @@ def main():
     record = chematic.parse_mdff(contents["mdff/trunk/examples/ex6/mdff/POSFF"])
     assert record["title"] == "ex6" and record["types"] == [18] and len(record["atoms"]) == 256
     assert chematic.parse_mdff(chematic.write_mdff(record)) == record
+    generic = contents["mdff/trunk/examples/ex1/ref/CONTFF"]
     try:
-        chematic.parse_mdff(contents["mdff/trunk/examples/ex1/ref/CONTFF"])
+        chematic.parse_mdff(generic)
     except ValueError as error:
         if "invalid element symbol" not in str(error):
             raise
     else:
         raise AssertionError("generic A atom type was silently accepted as an element")
-    print("MDFF archive: ex9 POSFF/IONS and ex6 POSFF roundtrip; ex1 generic type refused")
+    record = chematic.parse_mdff_labeled_with_ions(generic)
+    assert record["types"] == ["A"] and len(record["atoms"]) == 256
+    assert all(len(atom["extra_values"]) == 6 for atom in record["atoms"])
+    text, companion = chematic.write_mdff_labeled_with_ions(record)
+    assert companion is None
+    assert chematic.parse_mdff_labeled_with_ions(text) == record
+    print("MDFF archive: ex9 POSFF/IONS, ex6 POSFF and labeled ex1 CONTFF roundtrip")
 
 
 if __name__ == "__main__":

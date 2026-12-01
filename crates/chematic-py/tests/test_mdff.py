@@ -29,6 +29,20 @@ def test_mdff_skew_cell_and_companion_roundtrip():
     assert chematic.parse_mdff_with_ions(text, companion) == record
 
 
+def test_mdff_labeled_roundtrip_keeps_extra_columns():
+    source = "1\nexample\n1 0 0\n0 1 0\n0 0 1\n1\nA\n1\nCartesian\nA 1 2 3 4 5 6 7 8 9\n"
+    ions = "! A\nmass = 1.5d0\nqch = -0.2d0\n"
+    record = chematic.parse_mdff_labeled_with_ions(source, ions)
+    assert record["types"] == ["A"]
+    assert record["atoms"][0]["extra_values"] == [4, 5, 6, 7, 8, 9]
+    text, companion = chematic.write_mdff_labeled_with_ions(record)
+    assert chematic.parse_mdff_labeled_with_ions(text, companion) == record
+    with pytest.raises(ValueError):
+        chematic.parse_mdff(source)
+    with pytest.raises(ValueError):
+        chematic.parse_mdff_labeled_with_ions(source.replace("7 8 9", "7 8"))
+
+
 def test_cml_reaction_graph():
     text = '<cml><reactionList><reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction></reactionList></cml>'
     doc = chematic.parse_cml_reaction(text)

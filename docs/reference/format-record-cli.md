@@ -21,13 +21,15 @@ limit is 16 MiB and can be adjusted with `--max-input-bytes`, up to the CLI's
 parse or validation failure does not overwrite an existing output file.
 
 Supported format IDs are `qcin`, `adf`, `jin`, `pqs`, `dalmol`, `crk2d`,
-`crk3d`, `bs`, `caccrt`, `mmd`, `mmod`, `pcm`, `feat`, `mdff`, `pc`, `cmlr`,
+`crk3d`, `bs`, `caccrt`, `mmd`, `mmod`, `pcm`, `feat`, `mdff`, `mdff-labeled`, `pc`, `cmlr`,
 `fps` and `pos`. The [capability matrix](format-capabilities.md) and individual
 format pages specify the bounded field and interoperability coverage. Notable
 command-specific boundaries:
 
 - `pos` is **inspect only**; rewriting POS source is not implemented.
-- `mdff` handles the primary POSFF/CONTFF record. JSON containing IONS.POT
+- `mdff` handles element-based POSFF/CONTFF records; `mdff-labeled` retains
+  generic labels and supported extra numeric columns. Both handle the primary
+  geometry only. JSON containing IONS.POT
   masses or charges is refused rather than silently dropping the companion data.
 - `pc` applies only permitted coordinate edits to the original PubChem XML.
   Other structural edits are refused, and coordinate-derived metadata is not

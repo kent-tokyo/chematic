@@ -82,6 +82,10 @@ fn formats_inspect_and_rewrite_through_the_actual_cli() {
             include_str!("../../chematic-mol/tests/data/mdff-chematic-water-cartesian.posff"),
         ),
         (
+            "mdff-labeled",
+            "1\nexample\n1 0 0\n0 1 0\n0 0 1\n1\nA\n1\nCartesian\nA 1 2 3 4 5 6 7 8 9\n",
+        ),
+        (
             "pc",
             include_str!("../../chematic-mol/tests/data/pubchem-cid702-3d.xml"),
         ),
@@ -174,6 +178,33 @@ fn xml_coordinates_can_be_edited_but_mdff_companion_is_not_dropped() {
     assert_eq!(rejected.status.code(), Some(2));
     assert!(rejected.stdout.is_empty());
     assert!(String::from_utf8_lossy(&rejected.stderr).contains("IONS.POT"));
+}
+
+#[test]
+fn labeled_mdff_cli_preserves_columns_and_refuses_companion_loss() {
+    let source = "1\nexample\n1 0 0\n0 1 0\n0 0 1\n1\nA\n1\nCartesian\nA 1 2 3 4 5 6 7 8 9\n";
+    let inspected = run("mdff-labeled", source, &["--inspect"]);
+    assert!(inspected.status.success());
+    let mut document: serde_json::Value = serde_json::from_str(output_text(&inspected)).unwrap();
+    assert_eq!(document["types"][0], "A");
+    assert_eq!(
+        document["atoms"][0]["extra_values"]
+            .as_array()
+            .unwrap()
+            .len(),
+        6
+    );
+    let written = run("mdff-labeled", &document.to_string(), &["--from-json"]);
+    assert!(written.status.success());
+    let read_back = run("mdff-labeled", output_text(&written), &["--inspect"]);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(output_text(&read_back)).unwrap(),
+        document
+    );
+    document["charges"] = serde_json::json!([0.5]);
+    let rejected = run("mdff-labeled", &document.to_string(), &["--from-json"]);
+    assert!(!rejected.status.success());
+    assert!(rejected.stdout.is_empty());
 }
 
 #[test]

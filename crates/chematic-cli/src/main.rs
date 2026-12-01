@@ -60,7 +60,7 @@ impl Default for BatchLimits {
 enum Command {
     /// Inspect or rewrite one bounded format-specific record without graph projection.
     FormatRecord {
-        /// Open Babel format ID of the record.
+        /// Format-specific record profile.
         #[arg(long, value_enum)]
         format: format_record::RecordFormat,
         #[arg(short, long)]

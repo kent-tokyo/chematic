@@ -17,6 +17,7 @@ pub(super) enum RecordFormat {
     Pcm,
     Feat,
     Mdff,
+    MdffLabeled,
     Pc,
     Cmlr,
     Fps,
@@ -193,6 +194,14 @@ pub(super) fn convert(
             mol::MdffRecord,
             mol::parse_mdff,
             mol::write_mdff
+        ),
+        RecordFormat::MdffLabeled => record!(
+            text,
+            inspect,
+            from_json,
+            mol::MdffLabeledRecord,
+            mol::parse_mdff_labeled,
+            mol::write_mdff_labeled
         ),
         RecordFormat::Pc => record!(
             text,

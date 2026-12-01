@@ -153,6 +153,8 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_mdff,
         parse_mdff_with_ions,
         write_mdff_with_ions,
+        parse_mdff_labeled_with_ions,
+        write_mdff_labeled_with_ions,
         parse_pubchem_xml,
         write_pubchem_xml,
         parse_pubchem_json,

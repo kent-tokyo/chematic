@@ -13,7 +13,7 @@ cases, not blanket compatibility with each external format.
 | `mp` | `write_molpro_geometry` | [Geometry contract](../../crates/chematic-mol/tests/quantum_geometry_contract.rs); geometry input only, not an arbitrary Molpro deck. |
 | `jin` | `parse_jaguar_input`, `write_jaguar_input` | [Geometry contract](../../crates/chematic-mol/tests/quantum_geometry_contract.rs); single Cartesian structure. |
 | `cmlr` | `parse_cml_reaction`, `write_cml_reaction`, plus geometry variants | [CML Reaction contract](../../crates/chematic-mol/tests/cml_reaction_contract.rs); [supported subset and RXN conversion](cml-reaction.md). Open Babel reaction interoperability is unresolved. |
-| `MDFF`, `POSFF`, `CONTFF` | `parse_mdff`, `write_mdff`, plus `_with_ions` variants | [MDFF contract](../../crates/chematic-mol/tests/mdff_contract.rs) includes a skew cell and type order; [companion-file limits](mdff.md). |
+| `MDFF`, `POSFF`, `CONTFF` | `parse_mdff`, `write_mdff`, plus `_with_ions` and labeled variants | [MDFF contract](../../crates/chematic-mol/tests/mdff_contract.rs) includes a skew cell and type order; [labeled contract](../../crates/chematic-mol/tests/mdff_labeled_contract.rs) retains non-element types and extra columns; [companion-file limits](mdff.md). |
 | `pcjson` | `parse_pubchem_json`, `write_pubchem_json` | [PubChem writer contract](../../crates/chematic-mol/tests/pubchem_json_write_contract.rs) includes two conformers in one coordinate set using a synthetic copy of a PubChem stereo record; [multi-set test](../../crates/chematic-mol/src/pubchem_json/tests.rs). Writes coordinates into retained source, rather than building arbitrary records. |
 
 Python and WASM entry points are format-specific. The binding implementations

@@ -221,6 +221,11 @@ pub use jaguar_input::{JaguarAtom, JaguarInput, parse_jaguar_input, write_jaguar
 pub mod pos;
 pub use pos::{PosAtom, PosRecord, parse_pos};
 pub mod mdff;
+pub mod mdff_labeled;
+pub use mdff_labeled::{
+    MdffLabeledAtom, MdffLabeledRecord, parse_mdff_labeled, parse_mdff_labeled_with_ions,
+    write_mdff_labeled, write_mdff_labeled_with_ions,
+};
 pub mod mmcif;
 pub mod mmcif_pdb;
 pub use mdff::{

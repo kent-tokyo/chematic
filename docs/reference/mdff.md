@@ -11,6 +11,19 @@ represented, together with the cell and ordered atom types. The writer rejects
 atom order that would break the type groups. See the format capability matrix
 for the supported subset.
 
+For generic type names, the separate Rust `parse_mdff_labeled` and
+`write_mdff_labeled` APIs retain case-sensitive labels instead of inferring
+elements. Their `_with_ions` variants accept or return an explicit companion.
+Python exposes `parse_mdff_labeled_with_ions` and
+`write_mdff_labeled_with_ions`; WASM exposes their `_json` counterparts.
+Each atom has `type_index`, `position`, and optionally `extra_values`: exactly
+zero or six finite additional numeric columns are retained in order, without
+assigning units or physical meaning. Unsupported column counts, type/row
+mismatches and nonfinite values refuse. Labels use up to 64 ASCII letters,
+digits, `_`, `+`, `-`, or `.` and are not interpreted as elements. As with
+the element-based API, atoms must be grouped by type and companion labels must
+match the declared order. Numeric values are preserved, not source spelling.
+
 A local Open Babel 3.2.1 probe read two chematic-generated water `POSFF` files,
 one Cartesian and one fractional, with a 10 Å cubic cell. When run outside
 the restricted sandbox from the directory containing the file, the command
@@ -50,9 +63,10 @@ type order, cell, masses and charges through chematic's POSFF/IONS.POT
 roundtrip. Without the companion, Open Babel 3.2.1's XYZ output had the same
 ordered elements and coordinates, with maximum difference `0.000004996` Å
 at its five-decimal output precision. Trunk example `ex6`, with 256 argon
-atoms, also roundtripped through chematic. Example `ex1/ref/CONTFF` uses a
-generic atom type `A`; the current element-based API rejects it rather than
-inventing an atomic number. These results do not establish Open Babel
+atoms, also roundtripped through chematic. Example `ex1/ref/CONTFF` has 256
+atoms of generic type `A`, each with six additional numeric fields. The
+labeled Rust/Python/WASM path retains these fields; the element-based API
+continues to reject `A` rather than inventing an atomic number. These results do not establish Open Babel
 companion-file interoperability or support for arbitrary MDFF types.
 
 The Open Babel reader opens a named input file; piping MDFF on standard input

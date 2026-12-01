@@ -9,6 +9,18 @@ const w = require(process.env.CHEMATIC_WASM_MODULE || '../pkg-node/chematic_wasm
 const water = '3\nwater\n0 0 0\n0 0 0\n0 0 0\n2\nO H\n1 2\nCartesian\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n';
 const ions = ' ! O  H  \n mass = 15.9994d0 1.00794d0 \n ! O  H  \n qch = 0d0 0d0 \n';
 
+test('MDFF preserves opaque labels and extra numeric columns', () => {
+  const source = '1\nexample\n1 0 0\n0 1 0\n0 0 1\n1\nA\n1\nCartesian\nA 1 2 3 4 5 6 7 8 9\n';
+  const companion = '! A\nmass = 1.5d0\nqch = -0.2d0\n';
+  const record = JSON.parse(w.parse_mdff_labeled_with_ions_json(source, companion));
+  assert.deepEqual(record.types, ['A']);
+  assert.deepEqual(record.atoms[0].extra_values, [4, 5, 6, 7, 8, 9]);
+  const [text, writtenIons] = JSON.parse(w.write_mdff_labeled_with_ions_json(JSON.stringify(record)));
+  assert.deepEqual(JSON.parse(w.parse_mdff_labeled_with_ions_json(text, writtenIons)), record);
+  assert.throws(() => w.parse_mdff_json(source));
+  assert.throws(() => w.parse_mdff_labeled_with_ions_json(source.replace('7 8 9', '7 8'), null));
+});
+
 test('MDFF keeps a skew cell, atom type order, and companion data', () => {
   const url = new URL('../../chematic-mol/tests/data/mdff-chematic-skew-fractional.posff', import.meta.url);
   const source = readFileSync(url, 'utf8');
