@@ -98,3 +98,11 @@ def test_cml_reaction_integer_stoichiometry():
     assert [component["coefficient"] for component in reread["steps"][0]["components"]] == [2, 3]
     with pytest.raises(ValueError):
         chematic.parse_cml_reaction(source.replace('count="2.0"', 'count="0.5"'))
+
+
+def test_cml_reaction_scientific_count_is_exact():
+    source = '<reaction><reactantList><reactant count="0.2e1"><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction>'
+    record = chematic.parse_cml_reaction(source)
+    assert record["steps"][0]["components"][0]["coefficient"] == 2
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction(source.replace("0.2e1", "2.0000000000000001"))

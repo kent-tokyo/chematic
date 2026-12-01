@@ -140,7 +140,16 @@ fn cml_reaction_preserves_integer_stoichiometry() {
             .collect::<Vec<_>>(),
         vec![2, 3]
     );
-    for invalid in ["0", "-1", "1.5", "2e0", "4294967296"] {
+    for invalid in [
+        "0",
+        "-1",
+        "1.5",
+        "2.0000000000000001",
+        "4294967296",
+        "1e-99",
+        "NaN",
+        "1e999999999999999",
+    ] {
         assert!(
             parse_cml_reaction(&input.replace("2.0", invalid)).is_err(),
             "accepted {invalid}"
@@ -158,4 +167,24 @@ fn cml_reaction_refuses_unrepresented_agent_count() {
     doc.steps[0].components[0].coefficient = 2;
     assert!(write_cml_reaction(&doc).is_err());
     assert!(parse_cml_reaction(&source.replace("<substance>", "<substance count=\"2\">")).is_err());
+}
+
+#[test]
+fn cml_reaction_reads_integer_scientific_counts_exactly() {
+    let source = r#"<reaction><reactantList><reactant count="COUNT"><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction>"#;
+    for text in ["2e0", "20e-1", "0.2e1", ".02E+2", "+2000e-3"] {
+        let record = parse_cml_reaction(&source.replace("COUNT", text)).unwrap();
+        assert_eq!(record.steps[0].components[0].coefficient, 2, "{text}");
+        assert_eq!(
+            parse_cml_reaction(&write_cml_reaction(&record).unwrap())
+                .unwrap()
+                .steps[0]
+                .components[0]
+                .coefficient,
+            2
+        );
+    }
+    let max = parse_cml_reaction(&source.replace("COUNT", "4.294967295e9")).unwrap();
+    assert_eq!(max.steps[0].components[0].coefficient, u32::MAX);
+    assert!(parse_cml_reaction(&source.replace("COUNT", "4.294967296e9")).is_err());
 }

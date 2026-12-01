@@ -116,20 +116,59 @@ fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
     }
     Ok(roundtrip)
 }
+// Convert a decimal/scientific spelling exactly; binary floats can round a
+// fractional count into an integer and silently alter stoichiometry.
 fn positive_count(text: &str) -> Result<u32, String> {
     let value = text.trim().strip_prefix('+').unwrap_or(text.trim());
-    let (integer, fraction) = value.split_once('.').unwrap_or((value, ""));
-    if integer.is_empty()
-        || !integer.bytes().all(|b| b.is_ascii_digit())
-        || !fraction.bytes().all(|b| b == b'0')
+    let (mantissa, exponent) = match value.split_once(['e', 'E']) {
+        Some((m, e)) => (
+            m,
+            e.parse::<i32>()
+                .map_err(|_| failure("invalid count exponent"))?,
+        ),
+        None => (value, 0),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if (whole.is_empty() && fraction.is_empty())
+        || !whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
     {
-        return Err(failure("count must be a positive integer"));
+        return Err(failure("invalid count"));
     }
-    let count = integer
+    let digits = format!("{whole}{fraction}");
+    let significant = digits.trim_start_matches('0');
+    if significant.is_empty() {
+        return Err(failure("count must be positive"));
+    }
+    let shift = i64::from(exponent) - fraction.len() as i64;
+    let integer = if shift < 0 {
+        let removed = usize::try_from(-shift).map_err(|_| failure("fractional count"))?;
+        if removed > significant.len()
+            || !significant.as_bytes()[significant.len() - removed..]
+                .iter()
+                .all(|b| *b == b'0')
+        {
+            return Err(failure("fractional count"));
+        }
+        &significant[..significant.len() - removed]
+    } else {
+        significant
+    };
+    if integer.is_empty() || integer.len() > 10 || shift > 10 {
+        return Err(failure("count is out of range"));
+    }
+    let mut count = integer
         .parse::<u32>()
         .map_err(|_| failure("count is out of range"))?;
+    for _ in 0..shift.max(0) {
+        count = count
+            .checked_mul(10)
+            .ok_or_else(|| failure("count is out of range"))?;
+    }
     if count == 0 {
-        return Err(failure("count must be a positive integer"));
+        return Err(failure("count must be positive"));
     }
     Ok(count)
 }

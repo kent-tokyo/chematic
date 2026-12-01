@@ -6,12 +6,13 @@ accept `cml`, `reactionList`, or standalone `reaction` roots; molecules can
 be inline or referenced from a `moleculeList` under `cml`.
 
 Reactant and product `count` attributes become component coefficients. The
-reader accepts positive `u32` integer literals and decimal spellings with an
-all-zero fractional part, such as `2.0`; the writer emits integer spellings.
+reader accepts positive `u32` counts in decimal or scientific notation when
+the value is exactly an integer, such as `2.0` or `2e0`; the writer emits integer
+spellings. Conversion is exact and does not round fractional values.
 A `count` attribute on a reactant appears in this
 [CML reaction example from the University of Cambridge](https://api.repository.cam.ac.uk/server/api/core/bitstreams/4f178663-df3b-4914-b3fc-c2b050ed9bd6/content#page=181).
 The chematic document model cannot represent non-integer coefficients. Fractional,
-zero, negative, exponent-form, and out-of-range counts are refused. Agent
+zero, negative, and out-of-range counts are refused. Agent
 counts other than one are also refused.
 
 Coordinates, arbitrary metadata and reaction conditions are not represented
