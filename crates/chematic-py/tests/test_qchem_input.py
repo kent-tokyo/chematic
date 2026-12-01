@@ -1,6 +1,7 @@
 import pytest
 import chematic
 import json
+from pathlib import Path
 
 
 def test_qchem_input_writer_preserves_geometry_and_rem():
@@ -54,6 +55,22 @@ def test_pubchem_json_rejects_ambiguous_atom_references():
                  "conformers": [{"x": [0, 5], "y": [0, 0]}]}]}
     with pytest.raises(ValueError):
         chematic.parse_pubchem_json(json.dumps(duplicate))
+
+
+def test_pubchem_json_two_conformers_preserve_stereo():
+    path = Path(__file__).parents[2] / "chematic-mol/tests/data/pubchem-cid5950-2d.json"
+    source = json.loads(path.read_text(encoding="utf-8"))
+    compound = source["PC_Compounds"][0]
+    assert compound["stereo"]
+    conformers = compound["coords"][0]["conformers"]
+    conformers.append(json.loads(json.dumps(conformers[0])))
+    records = chematic.parse_pubchem_json(json.dumps(source))
+    records[0]["conformers"][0]["positions"][0][0] += 0.25
+    records[0]["conformers"][1]["positions"][0][1] -= 0.5
+    output = chematic.write_pubchem_json(records)
+    reread = chematic.parse_pubchem_json(output)
+    assert reread[0]["conformers"] == records[0]["conformers"]
+    assert json.loads(output)["PC_Compounds"][0]["stereo"] == compound["stereo"]
 
 
 def test_adf_input_roundtrip():

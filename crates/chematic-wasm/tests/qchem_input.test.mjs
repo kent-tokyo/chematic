@@ -15,6 +15,21 @@ test('PubChem JSON rejects ambiguous atom references', () => {
   for (const input of examples) assert.throws(() => w.parse_pubchem_json_json(JSON.stringify(input)));
 });
 
+test('PubChem JSON edits two conformers while retaining stereo', () => {
+  const url = new URL('../../chematic-mol/tests/data/pubchem-cid5950-2d.json', import.meta.url);
+  const source = JSON.parse(readFileSync(url, 'utf8'));
+  const compound = source.PC_Compounds[0];
+  assert.ok(compound.stereo.length);
+  const conformers = compound.coords[0].conformers;
+  conformers.push(JSON.parse(JSON.stringify(conformers[0])));
+  const records = JSON.parse(w.parse_pubchem_json_json(JSON.stringify(source)));
+  records[0].conformers[0].positions[0][0] += 0.25;
+  records[0].conformers[1].positions[0][1] -= 0.5;
+  const output = w.write_pubchem_json_json(JSON.stringify(records));
+  assert.deepEqual(JSON.parse(w.parse_pubchem_json_json(output))[0].conformers, records[0].conformers);
+  assert.deepEqual(JSON.parse(output).PC_Compounds[0].stereo, compound.stereo);
+});
+
 test('Q-Chem Cartesian input preserves comment, state, atoms and REM', () => {
   const text = '$comment\nwater\n$end\n$molecule\n0 1\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93D0 0\n$end\n$rem\nmethod hf\n$end\n';
   const record = JSON.parse(w.parse_qchem_input_json(text));
