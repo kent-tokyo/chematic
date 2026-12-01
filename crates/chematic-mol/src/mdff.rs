@@ -160,7 +160,10 @@ pub fn parse_mdff(text: &str) -> Result<MdffRecord, String> {
             return Err(err("invalid cell vector"));
         }
         for (value, field) in row.iter_mut().zip(fields) {
-            *value = field.parse().map_err(|_| err("invalid cell vector"))?;
+            *value = field
+                .replace(['D', 'd'], "E")
+                .parse()
+                .map_err(|_| err("invalid cell vector"))?;
         }
     }
     let count_types: usize = lines
@@ -204,14 +207,22 @@ pub fn parse_mdff(text: &str) -> Result<MdffRecord, String> {
     if expanded.len() != count {
         return Err(err("atom type counts do not match atom count"));
     }
-    let mode = match lines
+    let mode_text = lines
         .next()
         .ok_or_else(|| err("missing coordinate mode"))?
-        .trim()
+        .trim();
+    let mode = if mode_text.eq_ignore_ascii_case("cartesian")
+        || mode_text.eq_ignore_ascii_case("c")
+        || mode_text.eq_ignore_ascii_case("k")
     {
-        "Cartesian" | "cartesian" => false,
-        "Fractional" | "fractional" => true,
-        _ => return Err(err("unknown coordinate mode")),
+        false
+    } else if mode_text.is_empty()
+        || mode_text.eq_ignore_ascii_case("fractional")
+        || mode_text.eq_ignore_ascii_case("direct")
+    {
+        true
+    } else {
+        return Err(err("unknown coordinate mode"));
     };
     let mut atoms = Vec::with_capacity(count);
     for type_index in expanded {

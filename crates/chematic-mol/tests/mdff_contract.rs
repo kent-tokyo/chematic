@@ -82,3 +82,22 @@ fn reads_open_babel_321_cartesian_mdff_fixture() {
     assert_eq!(record.atoms[2].position, [-0.24, 0.93, 0.0]);
     assert_eq!(parse_mdff(&write_mdff(&record).unwrap()).unwrap(), record);
 }
+
+#[test]
+fn mdff_reads_fortran_cell_values_and_coordinate_mode_aliases() {
+    let input = "1\ntest\n1D1 0d0 0\n0 1d1 0\n0 0 1D1\n1\nH\n1\nCartesian\nH 0.2D0 0.3d0 0.4\n";
+    for mode in ["Cartesian", "CARTESIAN", "C", "k"] {
+        let record = parse_mdff(&input.replace("Cartesian", mode)).unwrap();
+        assert!(!record.fractional);
+        assert_eq!(record.cell, [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]]);
+        assert_eq!(record.atoms[0].position, [0.2, 0.3, 0.4]);
+    }
+    for mode in ["Fractional", "FRACTIONAL", "Direct", ""] {
+        let record = parse_mdff(&input.replace("Cartesian", mode)).unwrap();
+        assert!(record.fractional);
+        assert_eq!(record.atoms[0].position, [0.2, 0.3, 0.4]);
+        assert_eq!(parse_mdff(&write_mdff(&record).unwrap()).unwrap(), record);
+    }
+    assert!(parse_mdff(&input.replace("1D1", "NaN")).is_err());
+    assert!(parse_mdff(&input.replace("Cartesian", "Unknown")).is_err());
+}

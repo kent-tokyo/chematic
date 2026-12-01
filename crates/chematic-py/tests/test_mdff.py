@@ -62,3 +62,12 @@ def test_jaguar_noncanonical_labels():
     record["atom_labels"][1] = "O7"
     with pytest.raises(ValueError):
         chematic.write_jaguar_input(record)
+
+
+def test_mdff_fortran_cell_and_direct_coordinates():
+    text = "1\ntest\n1D1 0 0\n0 1d1 0\n0 0 1D1\n1\nH\n1\nDirect\nH 0.2 0.3 0.4\n"
+    record = chematic.parse_mdff(text)
+    assert record["cell"] == [[10.0, 0.0, 0.0], [0.0, 10.0, 0.0], [0.0, 0.0, 10.0]]
+    assert record["fractional"] is True
+    assert record["atoms"][0]["position"] == [0.2, 0.3, 0.4]
+    assert chematic.parse_mdff(chematic.write_mdff(record)) == record
