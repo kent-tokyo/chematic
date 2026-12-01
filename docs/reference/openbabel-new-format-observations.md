@@ -1,13 +1,13 @@
 # Open Babel format observations
 
 These observations use the locally installed Open Babel 3.2.1 build and small
-water or single-reaction inputs. They are compatibility probes, not a corpus
+small molecule or single-reaction inputs. They are compatibility probes, not a corpus
 or a claim about other versions.
 
 | Format | Observation | Remaining boundary |
 |---|---|---|
 | Q-Chem input | chematic parsed and rewrote Open Babel 3.2.1 water, ethanol and caffeine templates; the latter two were compared with frozen PubChem element/coordinate records. | Only three generated fixtures were checked; the parser accepts a bounded single-job profile, not every input deck. |
-| ADF input | chematic parsed and rewrote Open Babel 3.2.1 water Cartesian output, retaining its title, charge, spin count and coordinates. | The reader also retains flat Basis and Geometry lines as opaque text; it is not a general ADF deck parser. |
+| ADF input | chematic parsed and rewrote Open Babel 3.2.1 water, ethanol and caffeine Cartesian output; the latter two were compared with frozen PubChem element/coordinate records. | The reader also retains flat Basis and Geometry lines as opaque text; it is not a general ADF deck parser. |
 | Molpro geometry | Open Babel read the embedded XYZ for one water molecule with matching elements and coordinates. | The Molpro executable was not available; full input execution and electronic settings were not tested. |
 | Jaguar input | Open Babel wrote a three-atom water input. chematic parsed its title and Cartesian coordinates, and Open Babel read the chematic rewrite with the same elements and coordinates. Open Babel's XYZ output omitted the title. | Open Babel 3.2.1 returned a wildcard for an uppercase `CL1` label; chematic treats this as chlorine. More molecules, charges, units and keywords need independent checks. |
 | MDFF | chematic parsed the Cartesian water output of `obabel -ixyz -omdff`, including type counts and all positions. The `-xi` IONS.POT output was also read, retaining per-type masses and charges. Both outputs are retained as regression fixtures in `mdff_contract.rs`. | Open Babel reading its own generated MDFF from a file timed out after five seconds in this environment; no reverse-compatibility claim follows. The fixture has a zero cell and cannot establish periodic-cell behavior. |

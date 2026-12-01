@@ -22,3 +22,11 @@ Babel. See [Open Babel format observations](openbabel-new-format-observations.md
 for the scope and limits of that check.
 
 The [ADF basis documentation](https://www.scm.com/doc.2026/ADF/Input/Basis_sets_and_atomic_fragments.html) describes the `Basis`, `Type`, and `Core` syntax.
+
+Open Babel 3.2.1 outputs generated from the frozen PubChem 3D ethanol (CID 702)
+and caffeine (CID 2519) fixtures are checked against their source elements and
+coordinates and rewritten by chematic. Fixture SHA-256 values are
+`c7237928521f9d0c4f693e443eb766124d59e88c76f0a0600f539e566aa0aedf`
+and `a4cb8d1d875078322a123519a1f1bf65e8f400c5eeaf4df1e18757a8ee2215a3`,
+respectively. These checks do not establish general ADF input compatibility or
+execution by ADF.

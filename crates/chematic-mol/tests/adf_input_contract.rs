@@ -51,3 +51,45 @@ fn adf_input_preserves_flat_basis_and_geometry_blocks() {
     record.geometry_lines.push("Optim\nEnd".into());
     assert!(write_adf_input(&record).is_err());
 }
+
+#[test]
+fn reads_open_babel_adf_generated_from_pubchem_3d_records() {
+    // Open Babel 3.2.1: obabel -ipcjson <fixture> -oadf.
+    for (cid, pubchem, adf) in [
+        (
+            702,
+            include_str!("data/pubchem-cid702-3d.json"),
+            include_str!("data/adf-openbabel-cid702.in"),
+        ),
+        (
+            2519,
+            include_str!("data/pubchem-cid2519-3d.json"),
+            include_str!("data/adf-openbabel-cid2519.in"),
+        ),
+    ] {
+        let source = chematic_mol::parse_pubchem_json(pubchem).unwrap().remove(0);
+        let record = parse_adf_input(adf).unwrap();
+        assert_eq!(source.cid, Some(cid));
+        assert_eq!(record.title, cid.to_string());
+        assert_eq!((record.charge, record.multiplicity), (0, 1));
+        let mut expected: Vec<_> = source
+            .atoms
+            .iter()
+            .zip(&source.conformers[0].positions)
+            .map(|(atom, position)| (atom.atomic_number.unwrap(), *position))
+            .collect();
+        assert_eq!(expected.len(), record.atoms.len());
+        for atom in &record.atoms {
+            let index = expected
+                .iter()
+                .position(|entry| *entry == (atom.atomic_number, atom.position))
+                .expect("Open Babel output differs from source atom/coordinates");
+            expected.swap_remove(index);
+        }
+        assert!(expected.is_empty());
+        assert_eq!(
+            parse_adf_input(&write_adf_input(&record).unwrap()).unwrap(),
+            record
+        );
+    }
+}
