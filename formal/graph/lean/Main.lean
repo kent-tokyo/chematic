@@ -1,5 +1,6 @@
 import Graph.Edit
 import Graph.Embed
+import Graph.Maximum
 /-!
 # Differential checker
 
@@ -29,6 +30,7 @@ edit is judged on its own.
 ## `mcs`
 
     c <id>
+    exact                        compute optimum for default-options runs (≤6 atoms)
     g <name>; ga <labels...>; gb <u> <v> <class> ...   input graphs
     cert <from> <to> <f...>        a planted embedding of graph `from` into `to`
     run <name> <first> <second> exh|lim
@@ -174,6 +176,7 @@ structure Run where
 
 structure McsCase where
   id : String := ""
+  exact : Bool := false
   graphs : List (String × LGraph) := []
   certs : List (String × String × List Nat) := []
   runs : List Run := []
@@ -207,6 +210,7 @@ def mcsLine (c : McsCase) (ws : List String) : McsCase :=
   let upd (f : Run → Run) := { c with cur := c.cur.map f }
   match ws with
   | ["c", id] => { c with id := id }
+  | ["exact"] => { c with exact := true }
   | ["g", name] => { c with graphs := c.graphs ++ [(name, ⟨[], []⟩)] }
   | "ga" :: rest =>
     { c with graphs := modifyLast c.graphs fun (n, g) => (n, { g with atoms := nums rest }) }
@@ -249,8 +253,9 @@ def connectedB (G : LGraph) : Bool := Id.run do
   return seen.all id
 
 /-- Verdicts of one MCS case (bugs are upper case). Also returns the number of
-runs whose result was proved isomorphic to a planted graph. -/
-def judgeMcs (c : McsCase) : List String × Nat := Id.run do
+runs whose result was proved isomorphic to a planted graph and the number
+of exact comparisons. -/
+def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
   let graph := fun n => (c.graphs.lookup n)
   let mut out : List String := []
   -- Certificates: identity for every graph plus the planted ones.
@@ -276,12 +281,30 @@ def judgeMcs (c : McsCase) : List String × Nat := Id.run do
           (r.second, r.first, q.atoms.length, q.bonds.length, r.name)]
     | _, _, _, _, _ => pure ()
   let mut isos := 0
+  let mut exactChecks := 0
   for r in c.runs do
     let (some g1, some g2) := (graph r.first, graph r.second)
       | out := out ++ [s!"BAD_INPUT run {r.name}"]
     let some q := r.q
-      | out := out ++ [s!"query_unsupported {r.name}"]
+      | out := out ++ [s!"{if c.exact then "UNSUPPORTED_QUERY" else "query_unsupported"} {r.name}"]
     if !qsimpleB q then out := out ++ [s!"NOT_SIMPLE {r.name}"]
+    if c.exact then
+      if g1.atoms.length > 6 || g2.atoms.length > 6 then
+        out := out ++ [s!"BAD_INPUT exact size bound {r.name}"]
+      else if q.atoms.length > min g1.atoms.length g2.atoms.length ||
+          !(q.atoms.all (·.length == 1) && q.bonds.all (·.2.2.length == 1)) then
+        out := out ++ [s!"INVALID_DEFAULT_QUERY {r.name}"]
+      else
+        let vertices := List.range q.atoms.length
+        let edges := q.bonds.map fun (u, v, _) => (u, v, 0)
+        if !Maximum.connected vertices edges then
+          out := out ++ [s!"DISCONNECTED {r.name}"]
+        if r.exhaustive then
+          let (expectedAtoms, expectedBonds) := Maximum.optimum g1 g2
+          let (atoms, bonds) := (q.atoms.length, q.bonds.length)
+          exactChecks := exactChecks + 1
+          if (atoms, bonds) != (expectedAtoms, expectedBonds) then
+            out := out ++ [s!"NON_OPTIMAL {r.name} got {atoms}/{bonds}, expected {expectedAtoms}/{expectedBonds}"]
     for (lbl, e, g) in [("first", r.e1, g1), ("second", r.e2, g2)] do
       match e with
       | none => if q.atoms.length > 0 then out := out ++ [s!"NO_EMBEDDING {r.name} {lbl}"]
@@ -324,7 +347,7 @@ def judgeMcs (c : McsCase) : List String × Nat := Id.run do
         let size := fun (r : Run) => r.q.map fun q => (q.atoms.length, q.bonds.length)
         if size ra != size rb then out := out ++ [s!"NOT_INVARIANT {a} vs {b}"]
     | _, _ => out := out ++ [s!"BAD_INPUT same {a} {b}"]
-  return (out, isos)
+  return (out, isos, exactChecks)
 
 def isBug (v : String) : Bool := match v.toList.head? with
   | some ch => ch.isUpper
@@ -356,12 +379,14 @@ def runMcs (lines : Array String) : IO UInt32 := do
   let mut runs := 0
   let mut exh := 0
   let mut isos := 0
+  let mut exactChecks := 0
   let mut bugs := 0
   let mut notes : List (String × Nat) := []
   for line in lines do
     let ws := words line
     if ws == ["end"] then
-      let (vs, k) := judgeMcs c
+      let (vs, k, checked) := judgeMcs c
+      exactChecks := exactChecks + checked
       cases := cases + 1
       runs := runs + c.runs.length
       exh := exh + (c.runs.filter (·.exhaustive)).length
@@ -381,6 +406,7 @@ def runMcs (lines : Array String) : IO UInt32 := do
   IO.println s!"cases: {cases}"
   IO.println s!"runs: {runs} (exhaustive {exh})"
   IO.println s!"iso_to_planted: {isos}"
+  if exactChecks > 0 then IO.println s!"exact_mcs: {exactChecks}"
   for (k, n) in notes do IO.println s!"{k}: {n}"
   IO.println s!"BUGS: {bugs}"
   return if bugs > 0 then 1 else 0
