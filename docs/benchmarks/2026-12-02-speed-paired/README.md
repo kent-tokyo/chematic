@@ -28,7 +28,15 @@ and input parsing from the reported time. Each block compares parse outcomes and
 all captured result digests between the arms; all matched. These are measurements
 on fixed samples, not a claim about every input or platform.
 
-The three JSON files retain individual blocks, input and wheel hashes, parse
+The later candidate at commit `f23a59e00` was also measured against the same
+published wheel with 20 alternating pairs per corpus, using the same harness.
+Replacement measured 690.017 ms versus 483.088 ms on ChEMBL (paired ratio
+1.427, 95% interval 1.421–1.433), and 249.729 ms versus 127.201 ms on NCI
+(paired ratio 1.944, 95% interval 1.934–1.960). Parse and output digests
+matched for every pair. Both remain below the 2x target. The candidate wheel
+SHA-256 is recorded with the raw blocks in `replace-f23.json`.
+
+The JSON files retain individual blocks, input and wheel hashes, parse
 outcomes, result digests and confidence intervals. Reproduce using
 `scripts/benchmarks/bench_three_operations_paired.py --help`, with RDKit installed
 and the baseline and candidate wheels extracted into separate site directories.
