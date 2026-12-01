@@ -36,6 +36,11 @@ means the operation is not exposed on that binding.
 | SMARTS | match | validate/match | match | Query evaluation, not a general writer |
 | [FASTA / one-letter sequence](fasta-sequences.md) | R/W | R/W | R/W | Peptide (L/D), RNA, DNA as all-atom `AnnotatedMolecule`; every record of a file; same graph and atom order as RDKit `MolFromSequence` |
 | BGF / BIOGRF 200 | bounded R/W | bounded R/W | bounded R/W | [Editable nonperiodic atom/connectivity records](bgf-records.md); periodic/extended dialects refuse |
+| VASP structure (`POSCAR`, `CONTCAR`, `VASP`) | bounded R/W | bounded R/W | — | [VASP 5 structure profile](crystal_scope.md); explicit species required |
+| Standard InChI (`inchi`) | bounded R / optional W | bounded R / optional W | — | Standard generation requires native-inchi; default pure-Rust output is InChI-like, not standard |
+| Standard InChIKey (`inchikey`) | optional W | optional W | — | Standard generation requires native-inchi; default pure-Rust key is not standard |
+| SVG depiction (`svg`) | W | W | W | Depiction, not structure-preserving exchange |
+| PNG depiction (`png`) | optional W | — | — | Rust renderer requires png feature; not an editable structure |
 | GRO (`gro`) | bounded R | bounded R | — | Fixed-width single-frame records; no writer |
 | MDL RXN (`rxn`) | bounded R/W | bounded R/W | bounded R/W | V2000 document profile across bindings; Rust and Python additionally expose V3000 |
 | Reaction SMILES (`rsmi`) | bounded R/W | bounded R/W | bounded R/W | Reaction graph representation; checked conversion limits apply |

@@ -44,7 +44,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `com` | Gaussian Input | write-only | R/W | R/W | bounded |
 | `confabreport` | Confab report format | write-only | unmapped | unmapped | unmapped |
 | `CONFIG` | DL-POLY CONFIG | unannotated | bounded R/W | bounded R/W | bounded R/W |
-| `CONTCAR` | VASP format | unannotated | unmapped | unmapped | unmapped |
+| `CONTCAR` | VASP format | unannotated | bounded R/W | bounded R/W | — |
 | `CONTFF` | MDFF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `copy` | Copy raw text | write-only | unmapped | unmapped | unmapped |
 | `crk2d` | Chemical Resource Kit diagram(2D) | unannotated | unmapped | unmapped | unmapped |
@@ -98,8 +98,8 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `gzmat` | Gaussian Z-Matrix Input | unannotated | unmapped | unmapped | unmapped |
 | `hin` | HyperChem HIN format | unannotated | bounded R/source W | bounded R/source W | inspect/source W |
 | `HISTORY` | DL-POLY HISTORY | read-only | bounded R/W | bounded R/W | bounded R/W |
-| `inchi` | InChI format | unannotated | unmapped | unmapped | unmapped |
-| `inchikey` | InChIKey | write-only | unmapped | unmapped | unmapped |
+| `inchi` | InChI format | unannotated | bounded R / optional W | bounded R / optional W | — |
+| `inchikey` | InChIKey | write-only | optional W | optional W | — |
 | `inp` | GAMESS Input | unannotated | unmapped | unmapped | unmapped |
 | `ins` | ShelX format | read-only | R (source W) | R | R |
 | `jin` | Jaguar input format | unannotated | bounded R/W | bounded R/W | bounded R/W |
@@ -152,10 +152,10 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `pcm` | PCModel Format | unannotated | unmapped | unmapped | unmapped |
 | `pdb` | Protein Data Bank format | unannotated | R/W | R/W | R/W |
 | `pdbqt` | AutoDock PDBQT format | unannotated | R/W | R/W | R/W |
-| `png` | PNG 2D depiction | unannotated | unmapped | unmapped | unmapped |
+| `png` | PNG 2D depiction | unannotated | optional W | — | — |
 | `pointcloud` | Point cloud on VDW surface | write-only | unmapped | unmapped | unmapped |
 | `pos` | POS cartesian coordinates format | read-only | unmapped | unmapped | unmapped |
-| `POSCAR` | VASP format | unannotated | unmapped | unmapped | unmapped |
+| `POSCAR` | VASP format | unannotated | bounded R/W | bounded R/W | — |
 | `POSFF` | MDFF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `pov` | POV-Ray input format | write-only | unmapped | unmapped | unmapped |
 | `pqr` | PQR format | unannotated | R/W | R/W | R/W |
@@ -176,7 +176,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `smiles` | SMILES format | unannotated | R/W | R/W | R/W |
 | `smy` | SMILES format using Smiley parser | read-only | R/W | R/W | R/W |
 | `stl` | STL 3D-printing format | write-only | unmapped | unmapped | unmapped |
-| `svg` | SVG 2D depiction | write-only | unmapped | unmapped | unmapped |
+| `svg` | SVG 2D depiction | write-only | W | W | W |
 | `sy2` | Sybyl Mol2 format | unannotated | R/W | R/W | R/W |
 | `t41` | ADF TAPE41 format | read-only | unmapped | unmapped | unmapped |
 | `tdd` | Thermo format | unannotated | unmapped | unmapped | unmapped |
@@ -186,7 +186,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `txt` | Title format | unannotated | unmapped | unmapped | unmapped |
 | `txyz` | Tinker XYZ format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `unixyz` | UniChem XYZ format | unannotated | bounded R/W | bounded R/W | bounded R/W |
-| `VASP` | VASP format | unannotated | unmapped | unmapped | unmapped |
+| `VASP` | VASP format | unannotated | bounded R/W | bounded R/W | — |
 | `vmol` | ViewMol format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `wln` | Wiswesser Line Notation | read-only | unmapped | unmapped | unmapped |
 | `xed` | XED format | write-only | unmapped | unmapped | unmapped |
