@@ -52,3 +52,13 @@ def test_jaguar_title_roundtrip():
     record = chematic.parse_jaguar_input(source)
     assert record["title"] == "water"
     assert chematic.parse_jaguar_input(chematic.write_jaguar_input(record)) == record
+
+
+def test_jaguar_noncanonical_labels():
+    text = "water\n&gen\n&\n&zmat\nO9 0 0 0\nH7 0.96 0 0\nH4 -0.24 0.93 0\n&\n"
+    record = chematic.parse_jaguar_input(text)
+    assert record["atom_labels"] == ["O9", "H7", "H4"]
+    assert chematic.parse_jaguar_input(chematic.write_jaguar_input(record)) == record
+    record["atom_labels"][1] = "O7"
+    with pytest.raises(ValueError):
+        chematic.write_jaguar_input(record)

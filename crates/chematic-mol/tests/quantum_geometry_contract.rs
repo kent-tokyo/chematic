@@ -57,6 +57,7 @@ fn pubchem_writer_accepts_absent_conformer_list() {
 fn jaguar_sections_roundtrip_and_reject_unknown_controls() {
     let input = chematic_mol::JaguarInput {
         title: None,
+        atom_labels: None,
         charge: 0,
         multiplicity: 1,
         atoms: vec![
@@ -83,6 +84,7 @@ fn jaguar_sections_roundtrip_and_reject_unknown_controls() {
 fn jaguar_rejects_duplicate_keywords_and_constraints() {
     let input = chematic_mol::JaguarInput {
         title: None,
+        atom_labels: None,
         charge: 0,
         multiplicity: 1,
         atoms: vec![chematic_mol::JaguarAtom {
@@ -116,4 +118,20 @@ fn reads_and_preserves_open_babel_jaguar_title() {
     let mut bad = input;
     bad.title = Some("title\n&zmat".into());
     assert!(chematic_mol::write_jaguar_input(&bad).is_err());
+}
+
+#[test]
+fn jaguar_preserves_noncanonical_atom_labels() {
+    let input = "water\n&gen\n&\n&zmat\nO9 0 0 0\nH7 0.96 0 0\nH4 -0.24 0.93 0\n&\n";
+    let mut record = chematic_mol::parse_jaguar_input(input).unwrap();
+    assert_eq!(
+        record.atom_labels.as_deref(),
+        Some(["O9".into(), "H7".into(), "H4".into()].as_slice())
+    );
+    let output = chematic_mol::write_jaguar_input(&record).unwrap();
+    assert_eq!(chematic_mol::parse_jaguar_input(&output).unwrap(), record);
+    record.atom_labels.as_mut().unwrap()[1] = "O7".into();
+    assert!(chematic_mol::write_jaguar_input(&record).is_err());
+    record.atom_labels.as_mut().unwrap()[1] = "H4".into();
+    assert!(chematic_mol::write_jaguar_input(&record).is_err());
 }

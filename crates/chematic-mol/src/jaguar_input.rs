@@ -17,11 +17,28 @@ pub struct JaguarInput {
     pub charge: i32,
     pub multiplicity: u32,
     pub atoms: Vec<JaguarAtom>,
+    /// Original atom labels, omitted when they match generated labels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub atom_labels: Option<Vec<String>>,
 }
 
 fn err(s: &str) -> String {
     format!("Jaguar: {s}")
 }
+fn label_element(label: &str) -> Option<Element> {
+    if label.is_empty()
+        || label.len() > 8
+        || !label.is_ascii()
+        || !label.bytes().all(|b| b.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    (1..=2)
+        .rev()
+        .filter_map(|n| label.get(..n).and_then(Element::from_symbol))
+        .next()
+}
+
 impl JaguarInput {
     fn validate(&self) -> Result<(), String> {
         if self.atoms.is_empty() || self.atoms.len() > 100_000 || self.multiplicity == 0 {
@@ -33,6 +50,19 @@ impl JaguarInput {
                 || title.trim_start().starts_with('&')
         }) {
             return Err(err("invalid title"));
+        }
+        if let Some(labels) = &self.atom_labels {
+            if labels.len() != self.atoms.len() {
+                return Err(err("atom label count does not match atoms"));
+            }
+            let mut seen = std::collections::HashSet::new();
+            for (label, atom) in labels.iter().zip(&self.atoms) {
+                if label_element(label).map(|e| e.atomic_number()) != Some(atom.atomic_number)
+                    || !seen.insert(label.to_ascii_lowercase())
+                {
+                    return Err(err("invalid, repeated or mismatched atom label"));
+                }
+            }
         }
         let electrons = self
             .atoms
@@ -75,9 +105,11 @@ pub fn write_jaguar_input(input: &JaguarInput) -> Result<String, String> {
         let element = Element::from_atomic_number(atom.atomic_number).expect("validated element");
         writeln!(
             out,
-            "{}{} {} {} {}",
-            element.symbol(),
-            i + 1,
+            "{} {} {} {}",
+            input.atom_labels.as_ref().map_or_else(
+                || format!("{}{}", element.symbol(), i + 1),
+                |labels| labels[i].clone(),
+            ),
             atom.position[0],
             atom.position[1],
             atom.position[2]
@@ -102,7 +134,8 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
     let mut multiplicity = 1;
     let mut seen_gen = std::collections::HashSet::new();
     let mut atoms = Vec::new();
-    let mut labels = std::collections::HashSet::new();
+    let mut seen_labels = std::collections::HashSet::new();
+    let mut labels = Vec::new();
     for original in text.lines() {
         if original.trim_start().starts_with('#') {
             continue;
@@ -165,22 +198,15 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
                 }
             }
             "zmat" => {
-                if tokens.len() != 4
-                    || tokens[0].len() > 8
-                    || !tokens[0].is_ascii()
-                    || !tokens[0].bytes().all(|b| b.is_ascii_alphanumeric())
-                {
+                if tokens.len() != 4 {
                     return Err(err("invalid atom label or coordinates"));
                 }
                 let label = tokens[0];
-                if !labels.insert(label.to_ascii_lowercase()) {
+                if !seen_labels.insert(label.to_ascii_lowercase()) {
                     return Err(err("duplicate atom label"));
                 }
-                let symbol = (1..=2)
-                    .rev()
-                    .filter_map(|n| label.get(..n).and_then(Element::from_symbol))
-                    .next()
-                    .ok_or_else(|| err("invalid atom label"))?;
+                let symbol = label_element(label).ok_or_else(|| err("invalid atom label"))?;
+                labels.push(label.to_string());
                 let mut position = [0.; 3];
                 for (v, t) in position.iter_mut().zip(&tokens[1..]) {
                     *v = t
@@ -202,11 +228,20 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
     if !saw_zmat || !section.is_empty() || !closed {
         return Err(err("incomplete Jaguar input"));
     }
+    let canonical = labels
+        .iter()
+        .zip(&atoms)
+        .enumerate()
+        .all(|(i, (label, atom))| {
+            Element::from_atomic_number(atom.atomic_number)
+                .is_some_and(|element| *label == format!("{}{}", element.symbol(), i + 1))
+        });
     let input = JaguarInput {
         title,
         charge,
         multiplicity,
         atoms,
+        atom_labels: (!canonical).then_some(labels),
     };
     input.validate()?;
     Ok(input)
