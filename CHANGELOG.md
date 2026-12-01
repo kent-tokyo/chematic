@@ -101,6 +101,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Faster Crippen LogP / MR and rotatable-bond counts. Crippen atom typing
+  skips patterns whose first atom pins another element and reuses its search
+  plans across molecules (new `chematic_smarts::AnchoredQuerySet`); the
+  strict rotatable-bond pattern evaluates each atom predicate once per atom
+  instead of once per bond. Output is identical on 20,000 molecules from
+  the RDKit.js, ChEMBL and NCI corpora; on ChEMBL, LogP is about 25% and
+  rotatable bonds about 15% faster per molecule.
 - Faster first-call MACCS keys and QED: MACCS matches its existence keys
   as one compiled `SmartsSet` and decides the `*1~*~...~1` ring-size keys
   with a direct simple-cycle search; QED counts its structural alerts with a

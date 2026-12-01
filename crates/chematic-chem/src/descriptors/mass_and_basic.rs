@@ -354,10 +354,28 @@ fn rdkit_hba_count_impl(mol: &Molecule) -> usize {
 /// still not a rotor.
 // Test degree and methyl exclusions before recursive multi-atom patterns.
 // Every term is still the same conjunction, with the same endpoint order.
-const STRICT_ROTATABLE_SMARTS: &str = "[!D1&!$([CH3])&!$(*#*)&!$(C(F)(F)F)&!$(C(Cl)(Cl)Cl)&!$(C(Br)(Br)Br)\
+macro_rules! strict_rotatable_begin {
+    () => {
+        "[!D1&!$([CH3])&!$(*#*)&!$(C(F)(F)F)&!$(C(Cl)(Cl)Cl)&!$(C(Br)(Br)Br)\
 &!$(C([CH3])([CH3])[CH3])&!$([CD3](=[N,O,S])-!@[#7,O,S!D1])\
-&!$([#7,O,S!D1]-!@[CD3]=[N,O,S])&!$([CD3](=[N+])-!@[#7!D1])&!$([#7!D1]-!@[CD3]=[N+])]\
--,:;!@[!D1&!$([CH3])&!$(*#*)&!$(C(F)(F)F)&!$(C(Cl)(Cl)Cl)&!$(C(Br)(Br)Br)&!$(C([CH3])([CH3])[CH3])]";
+&!$([#7,O,S!D1]-!@[CD3]=[N,O,S])&!$([CD3](=[N+])-!@[#7!D1])&!$([#7!D1]-!@[CD3]=[N+])]"
+    };
+}
+macro_rules! strict_rotatable_bond {
+    () => {
+        "-,:;!@"
+    };
+}
+macro_rules! strict_rotatable_end {
+    () => {
+        "[!D1&!$([CH3])&!$(*#*)&!$(C(F)(F)F)&!$(C(Cl)(Cl)Cl)&!$(C(Br)(Br)Br)&!$(C([CH3])([CH3])[CH3])]"
+    };
+}
+const STRICT_ROTATABLE_SMARTS: &str = concat!(
+    strict_rotatable_begin!(),
+    strict_rotatable_bond!(),
+    strict_rotatable_end!()
+);
 
 fn strict_rotatable_query() -> &'static chematic_smarts::QueryMolecule {
     static QUERY: std::sync::OnceLock<chematic_smarts::QueryMolecule> = std::sync::OnceLock::new();
@@ -367,21 +385,67 @@ fn strict_rotatable_query() -> &'static chematic_smarts::QueryMolecule {
     })
 }
 
+/// The strict pattern's two atoms as single-atom queries, and its bond
+/// between two wildcard atoms.
+fn strict_rotatable_parts() -> &'static [chematic_smarts::QueryMolecule; 3] {
+    static PARTS: std::sync::OnceLock<[chematic_smarts::QueryMolecule; 3]> =
+        std::sync::OnceLock::new();
+    PARTS.get_or_init(|| {
+        [
+            strict_rotatable_begin!(),
+            concat!("*", strict_rotatable_bond!(), "*"),
+            strict_rotatable_end!(),
+        ]
+        .map(|s| chematic_smarts::parse_smarts(s).expect("the strict rotatable parts are valid"))
+    })
+}
+
+/// The uniquified atom sets of the strict pattern's matches, without
+/// enumerating its embeddings: an embedding is a bond `(a, b)` that matches
+/// the bond part with `a` matching the first atom and `b` the second, and
+/// every atom predicate (recursive SMARTS included) depends on its atom
+/// alone. So each atom predicate is evaluated once per atom instead of once
+/// per incident bond, on the same target the full pattern would use.
+fn strict_rotatable_atom_pairs(mol: &Molecule) -> Vec<(usize, usize)> {
+    let run = |target: &Molecule| {
+        let [begin, bond, end] = strict_rotatable_parts();
+        let config = chematic_smarts::MatchConfig::default();
+        let flags = |query: &chematic_smarts::QueryMolecule| {
+            let mut hit = vec![false; target.atom_count()];
+            chematic_smarts::for_each_embedding(query, target, &config, |m| {
+                hit[m[0] as usize] = true;
+            });
+            hit
+        };
+        let (is_begin, is_end) = (flags(begin), flags(end));
+        let mut pairs = Vec::new();
+        chematic_smarts::for_each_embedding(bond, target, &config, |m| {
+            let (a, b) = (m[0] as usize, m[1] as usize);
+            // Either orientation may be visited; the caller sorts and dedups.
+            if (is_begin[a] && is_end[b]) || (is_begin[b] && is_end[a]) {
+                pairs.push((a.min(b), a.max(b)));
+            }
+        });
+        pairs
+    };
+    // The same target choice as `find_match_atom_sets_perceived` makes for
+    // the full pattern.
+    if chematic_smarts::perceived::is_aromaticity_insensitive(strict_rotatable_query())
+        && !chematic_perception::rdkit_sanitize_cleanup_may_apply(mol)
+    {
+        return run(mol);
+    }
+    chematic_smarts::with_perceived_target(mol, run)
+}
+
 /// The atom-index pairs of every rotatable bond (RDKit strict definition),
 /// sorted, one per bond. Used by [`rotatable_bond_count`] and by
 /// `chematic-3d`'s torsion motif extraction so the two crates never define
 /// "rotatable" differently.
 pub fn rotatable_bond_atom_pairs(mol: &Molecule) -> Vec<(AtomIdx, AtomIdx)> {
-    let mut pairs: Vec<(AtomIdx, AtomIdx)> = chematic_smarts::find_match_atom_sets_perceived(
-        strict_rotatable_query(),
-        mol,
-        &chematic_smarts::MatchConfig::default(),
-    )
-    .into_iter()
-    .filter_map(|set| match set.as_slice() {
-        &[a, b] => Some((AtomIdx(a.min(b) as u32), AtomIdx(a.max(b) as u32))),
-        _ => None,
-    })
+    let mut pairs: Vec<(AtomIdx, AtomIdx)> = strict_rotatable_atom_pairs(mol)
+        .into_iter()
+        .map(|(a, b)| (AtomIdx(a as u32), AtomIdx(b as u32)))
     .filter(|&(a, b)| {
         // RDKit removes ordinary explicit H atoms on SMILES input. Keep
         // isotope-labelled H, but do not let a removable H make a terminal

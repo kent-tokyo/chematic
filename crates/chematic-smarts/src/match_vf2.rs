@@ -388,7 +388,9 @@ mod embedding_visitor;
 pub(crate) use embedding_visitor::for_each_embedding_until;
 pub use embedding_visitor::{for_each_embedding, has_at_least_distinct_embeddings};
 
+mod anchored;
 mod prefilter;
+pub use anchored::{AnchoredQuerySet, first_anchored_match_per_atom};
 mod set;
 pub(crate) use prefilter::passes_size_and_element_screen;
 use prefilter::{element_counts_allow_match, implied_atomic_number};
@@ -516,51 +518,6 @@ pub fn has_match_bounded(
     } else {
         MatchOutcome::NotFound
     }
-}
-
-/// For every target atom, the index of the first query (in slice order) that
-/// has at least one embedding with query atom 0 mapped to that atom.
-///
-/// This is the "first matching atom-type pattern wins" primitive used by
-/// atom-typing schemes such as Wildman–Crippen. It is equivalent to running
-/// an unbounded, non-uniquified [`find_matches`] for every query and taking
-/// the first query whose match set contains the atom as query atom 0, but it
-/// stops at the first embedding per (atom, query) pair and skips queries whose
-/// first atom cannot match. `None` entries in `queries` never match.
-pub fn first_anchored_match_per_atom(
-    queries: &[Option<&QueryMolecule>],
-    mol: &Molecule,
-    rings: &RingSet,
-) -> Vec<Option<usize>> {
-    let config = MatchConfig {
-        uniquify: false,
-        ..MatchConfig::default()
-    };
-    let ctx = EvalCtx {
-        mol,
-        rings_given: Some(rings),
-        rings_lazy: std::cell::OnceCell::new(),
-        ring_atoms_lazy: std::cell::OnceCell::new(),
-        hybridization_lazy: std::cell::OnceCell::new(),
-        ez_facts_lazy: std::sync::OnceLock::new(),
-        config: &config,
-        visit_budget: std::cell::Cell::new(u64::MAX),
-        budget_exhausted: std::cell::Cell::new(false),
-        min_ring_size_by_atom: std::cell::RefCell::new(None),
-        cycle_atoms: std::cell::OnceCell::new(),
-        prune_warmup: std::cell::Cell::new(0),
-        plans: std::cell::RefCell::new(FxHashMap::default()),
-        scratch: std::cell::RefCell::new(Vec::new()),
-        props: std::cell::OnceCell::new(),
-    };
-    (0..mol.atom_count())
-        .map(|a| {
-            let anchor = AtomIdx(a as u32);
-            queries
-                .iter()
-                .position(|q| q.is_some_and(|q| has_match_anchored(q, anchor, &ctx)))
-        })
-        .collect()
 }
 
 /// Shared driver behind [`find_matches_with_rings_and_config_checked`] and

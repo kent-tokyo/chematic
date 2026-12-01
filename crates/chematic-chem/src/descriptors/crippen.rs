@@ -199,6 +199,7 @@ fn crippen_anchor_types(
     mol: &Molecule,
     queries: &CrippenQueries,
 ) -> std::sync::Arc<Vec<Option<usize>>> {
+    static ANCHOR_SET: OnceLock<chematic_smarts::AnchoredQuerySet> = OnceLock::new();
     // For each atom, the first Crippen pattern (table order) with an embedding
     // anchored at that atom as query atom 0. Equivalent to the historical
     // "collect every non-uniquified match of every pattern, then take the
@@ -207,9 +208,13 @@ fn crippen_anchor_types(
     // LogP and MR share one typing pass.
     mol.derived(chematic_core::DerivedSlot::CrippenTypes, || {
         let rings = chematic_perception::find_sssr_shared(mol);
-        let refs: Vec<Option<&chematic_smarts::QueryMolecule>> =
-            queries.iter().map(|(q, _, _)| q.as_ref()).collect();
-        chematic_smarts::first_anchored_match_per_atom(&refs, mol, &rings)
+        ANCHOR_SET
+            .get_or_init(|| {
+                chematic_smarts::AnchoredQuerySet::new(
+                    queries.iter().map(|(q, _, _)| q.clone()).collect(),
+                )
+            })
+            .first_match_per_atom(mol, &rings)
     })
 }
 
