@@ -5,6 +5,16 @@ import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
 const w = require(process.env.CHEMATIC_WASM_MODULE || '../pkg-node/chematic_wasm.js');
 
+test('PubChem JSON rejects ambiguous atom references', () => {
+  const atoms = {aid: [1], element: [6]};
+  const examples = [
+    {atoms: {...atoms, charge: [{aid: 4294967297, value: 1}]}},
+    {atoms: {...atoms, isotope: [{aid: 1, value: 13}, {aid: 1, value: 14}]}},
+    {atoms, coords: [{type: [1], aid: [1, 1], conformers: [{x: [0, 5], y: [0, 0]}]}]},
+  ];
+  for (const input of examples) assert.throws(() => w.parse_pubchem_json_json(JSON.stringify(input)));
+});
+
 test('Q-Chem Cartesian input preserves comment, state, atoms and REM', () => {
   const text = '$comment\nwater\n$end\n$molecule\n0 1\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93D0 0\n$end\n$rem\nmethod hf\n$end\n';
   const record = JSON.parse(w.parse_qchem_input_json(text));
