@@ -40,3 +40,13 @@ test('CML Reaction geometry accepts Open Babel CML molecule fixtures', () => {
     assert.deepEqual(reread.geometries, doc.geometries);
   }
 });
+
+test('CML Reaction accepts mechanism and direct molecule components', () => {
+  const source = '<mechanism><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C" x3="1" y3="2" z3="3"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><molecule ref="m1"/></reactantList><productList><molecule ref="m1"/></productList></reaction></reactionList></mechanism>';
+  const doc = JSON.parse(w.parse_cml_reaction_geometry_json(source));
+  assert.equal(doc.reaction.steps[0].components.length, 2);
+  assert.deepEqual(doc.geometries.map(g => g.coordinates_3d), [[[1, 2, 3]], [[1, 2, 3]]]);
+  assert.throws(() => w.parse_cml_reaction_geometry_json(source.replace('ref="m1"', 'ref="missing"')));
+  const root = new URL('../../chematic-mol/tests/data/', import.meta.url);
+  assert.throws(() => w.parse_cml_reaction_json(readFileSync(new URL('cml-reaction-openbabel-empty-molecule-list.xml', root), 'utf8')));
+});

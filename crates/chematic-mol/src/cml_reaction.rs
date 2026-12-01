@@ -283,39 +283,46 @@ fn read_list(
     let tag = node.tag_name().name();
     plain(node, tag, &[])?;
     for component in elements(node) {
-        let allowed_attributes: &[&str] = if role == ComponentRole::Agent {
-            &["ref"]
+        let (coefficient, molnode, direct_reference) = if component.tag_name().name() == "molecule"
+        {
+            (1, component, None)
         } else {
-            &["count", "ref"]
+            let allowed_attributes: &[&str] = if role == ComponentRole::Agent {
+                &["ref"]
+            } else {
+                &["count", "ref"]
+            };
+            plain(component, tag.trim_end_matches("List"), allowed_attributes)?;
+            let coefficient = component
+                .attribute("count")
+                .map(positive_count)
+                .transpose()?
+                .unwrap_or(1);
+            let children = elements(component);
+            if let Some(id) = component.attribute("ref") {
+                if !children.is_empty() {
+                    return Err(failure(
+                        "component cannot contain both a reference and a molecule",
+                    ));
+                }
+                (coefficient, component, Some(id))
+            } else {
+                if children.len() != 1 {
+                    return Err(failure("component needs exactly one molecule"));
+                }
+                (coefficient, children[0], None)
+            }
         };
-        plain(component, tag.trim_end_matches("List"), allowed_attributes)?;
-        let coefficient = component
-            .attribute("count")
-            .map(positive_count)
-            .transpose()?
-            .unwrap_or(1);
-        let children = elements(component);
-        let reference = if let Some(id) = component.attribute("ref") {
-            if !children.is_empty() {
-                return Err(failure(
-                    "component cannot contain both a reference and a molecule",
-                ));
+        let reference = if direct_reference.is_some() {
+            direct_reference
+        } else if let Some(id) = molnode.attribute("ref") {
+            plain(molnode, "molecule", &["ref"])?;
+            if !elements(molnode).is_empty() {
+                return Err(failure("invalid molecule reference content"));
             }
             Some(id)
         } else {
-            if children.len() != 1 {
-                return Err(failure("component needs exactly one molecule"));
-            }
-            let molnode = children[0];
-            if let Some(id) = molnode.attribute("ref") {
-                plain(molnode, "molecule", &["ref"])?;
-                if !elements(molnode).is_empty() {
-                    return Err(failure("invalid molecule reference content"));
-                }
-                Some(id)
-            } else {
-                None
-            }
+            None
         };
         let (mol, geometry) = if let Some(id) = reference {
             used.insert(id.to_string());
@@ -326,7 +333,7 @@ fn read_list(
                 allow_geometry,
             )?
         } else {
-            molecule(children[0], allow_geometry)?
+            molecule(molnode, allow_geometry)?
         };
         values.1.push(geometry);
         values.0.push(coefficient);
@@ -368,9 +375,9 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     let root = xml.root_element();
     let mut known = std::collections::HashMap::new();
     let rxn = match root.tag_name().name() {
-        "cml" => {
-            plain(root, "cml", &[])?;
-            let mut reaction_list = None;
+        "cml" | "mechanism" => {
+            plain(root, root.tag_name().name(), &[])?;
+            let mut reaction_node = None;
             for child in elements(root) {
                 match child.tag_name().name() {
                     "moleculeList" => {
@@ -388,16 +395,24 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
                             }
                         }
                     }
-                    "reactionList" if reaction_list.replace(child).is_none() => {}
+                    "reactionList" | "reaction" if reaction_node.replace(child).is_none() => {}
                     _ => return Err(failure("unsupported or repeated root content")),
                 }
             }
-            let list = reaction_list.ok_or_else(|| failure("missing reactionList"))?;
-            single_reaction(list)?
+            let child = reaction_node.ok_or_else(|| failure("missing reaction or reactionList"))?;
+            if child.tag_name().name() == "reactionList" {
+                single_reaction(child)?
+            } else {
+                child
+            }
         }
         "reactionList" => single_reaction(root)?,
         "reaction" => root,
-        _ => return Err(failure("expected cml, reactionList, or reaction root")),
+        _ => {
+            return Err(failure(
+                "expected cml, mechanism, reactionList, or reaction root",
+            ));
+        }
     };
     plain(rxn, "reaction", &[])?;
     let mut reaction = Reaction {

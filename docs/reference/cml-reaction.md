@@ -2,10 +2,10 @@
 
 `parse_cml_reaction` and `write_cml_reaction` exchange a single reaction's
 molecular graphs through `ReactionDocument` in Rust, Python, and WASM. They
-accept `cml`, `reactionList`, or standalone `reaction` roots; molecules can
+accept `cml`, `mechanism`, `reactionList`, or standalone `reaction` roots; a `cml` or `mechanism` wrapper may contain a single `reaction` or `reactionList`. Molecules can
 be inline or referenced from a `moleculeList` under `cml`. References may be
 on the component (`reactant`, `product`, or `substance`) or on its child
-`molecule`; specifying both a component reference and a child is refused.
+`molecule`; a molecule may also appear directly inside a role list with coefficient one; specifying both a component reference and a child is refused.
 
 Reactant and product `count` attributes become component coefficients. The
 reader accepts positive `u32` counts in decimal or scientific notation when
@@ -48,3 +48,13 @@ reader. Fixture SHA-256 values are
 `d0eb75ad0f9d5fd4948c083e2f0326e78eb3b0df778520a91daa22495b6f34b9`
 and `4120a3d0c153a8ae2c02cbd97f9d4e9266231e6e204a9bfde9418c4d59396242`,
 respectively.
+
+The `mechanism` wrapper follows the alternative described by the
+[Open Babel CML Reaction documentation](https://openbabel.org/docs/FileFormats/CML_Reaction_format.html).
+Direct molecule children of reactant/product lists are also accepted, as in
+the [ChemAxon CML format documentation](https://docs.chemaxon.com/latest/formats_cml.html).
+This describes supported XML shapes, not a general interoperability claim.
+The Open Babel 3.2.1 `-irsmi -ocmlr` probe in this environment produced an
+empty `moleculeList` with unresolved references; its captured output is a
+negative regression fixture (SHA-256
+`379430088a0b49e6be2bd39778f09f90a49213c26ebf2f2d4385ef75f4188a6e`).

@@ -150,3 +150,12 @@ def test_cml_reaction_geometry_openbabel_molecule_fixtures():
         assert sorted(record["geometries"][0]["coordinates_3d"]) == sorted(source["conformers"][0]["positions"])
         reread = chematic.parse_cml_reaction_geometry(chematic.write_cml_reaction_geometry(record))
         assert reread["geometries"] == record["geometries"]
+
+
+def test_cml_reaction_direct_molecules_and_mechanism():
+    source = '<mechanism><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C" x3="1" y3="2" z3="3"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><molecule ref="m1"/></reactantList><productList><molecule ref="m1"/></productList></reaction></reactionList></mechanism>'
+    record = chematic.parse_cml_reaction_geometry(source)
+    assert len(record["reaction"]["steps"][0]["components"]) == 2
+    assert [g["coordinates_3d"] for g in record["geometries"]] == [[[1, 2, 3]], [[1, 2, 3]]]
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction_geometry(source.replace('ref="m1"', 'ref="missing"', 1))

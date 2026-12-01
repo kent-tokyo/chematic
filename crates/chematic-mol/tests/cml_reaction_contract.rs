@@ -335,3 +335,55 @@ fn open_babel_molecules_keep_pubchem_coordinates_through_reaction_smiles_order()
         assert_eq!(reread.geometries, doc.geometries);
     }
 }
+
+#[test]
+fn reads_direct_molecules_and_open_babel_mechanism_wrapper() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let input = r#"<cml xmlns="http://www.xml-cml.org/schema"><moleculeList>
+      <molecule id="m1"><atomArray><atom id="a1" elementType="O" x3="1" y3="2" z3="3"/></atomArray></molecule>
+      </moleculeList><reaction><reactantList><molecule ref="m1"/></reactantList>
+      <productList><molecule><atomArray><atom id="b1" elementType="C" x2="4" y2="5"/></atomArray></molecule></productList>
+      </reaction></cml>"#;
+    let document = parse_cml_reaction_geometry(input).unwrap();
+    assert_eq!(document.reaction.steps[0].components.len(), 2);
+    assert_eq!(
+        document.geometries[0].coordinates_3d,
+        Some(vec![[1., 2., 3.]])
+    );
+    assert_eq!(document.geometries[1].coordinates_2d, Some(vec![[4., 5.]]));
+    let roundtrip =
+        parse_cml_reaction_geometry(&write_cml_reaction_geometry(&document).unwrap()).unwrap();
+    assert_eq!(roundtrip.geometries, document.geometries);
+    let mechanism = input
+        .replace("<cml ", "<mechanism ")
+        .replace("</cml>", "</mechanism>")
+        .replace("<reaction>", "<reactionList><reaction>")
+        .replace("</reaction>", "</reaction></reactionList>");
+    assert_eq!(parse_cml_reaction_geometry(&mechanism).unwrap(), document);
+    assert!(
+        parse_cml_reaction_geometry(&input.replace("<reaction>", "<reaction/><reaction>")).is_err()
+    );
+    assert!(parse_cml_reaction_geometry(&input.replace("ref=\"m1\"", "ref=\"missing\"")).is_err());
+    assert!(
+        parse_cml_reaction_geometry(&input.replace("ref=\"m1\"", "ref=\"m1\" extra=\"lost\""))
+            .is_err()
+    );
+    assert!(
+        parse_cml_reaction_geometry(&input.replace(
+            "<molecule ref=\"m1\"/>",
+            "<molecule ref=\"m1\"><atomArray/></molecule>"
+        ))
+        .is_err()
+    );
+}
+
+#[test]
+fn refuses_open_babel_output_with_missing_molecules() {
+    let output = include_str!("data/cml-reaction-openbabel-empty-molecule-list.xml");
+    assert!(
+        parse_cml_reaction(output)
+            .unwrap_err()
+            .contains("unknown molecule reference")
+    );
+    assert!(chematic_mol::parse_cml_reaction_geometry(output).is_err());
+}
