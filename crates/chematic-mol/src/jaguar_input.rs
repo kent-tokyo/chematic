@@ -87,11 +87,15 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
     let mut atoms = Vec::new();
     let mut labels = std::collections::HashSet::new();
     for original in text.lines() {
-        let line = original
-            .split('#')
-            .next()
-            .unwrap_or("")
-            .replace([',', '='], " ");
+        if original.trim_start().starts_with('#') {
+            continue;
+        }
+        if original.contains('#') {
+            return Err(err(
+                "inline comments and coordinate constraints are unsupported",
+            ));
+        }
+        let line = original.replace([',', '='], " ");
         let tokens: Vec<&str> = line.split_whitespace().collect();
         if tokens.is_empty() {
             continue;

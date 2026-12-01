@@ -93,4 +93,9 @@ fn jaguar_rejects_duplicate_keywords_and_constraints() {
         chematic_mol::parse_jaguar_input(&text.replace("molchg=0", "molchg=0 MOLCHG=1")).is_err()
     );
     assert!(chematic_mol::parse_jaguar_input(&text.replace("O1", "O1#")).is_err());
+    assert!(
+        chematic_mol::parse_jaguar_input(&text.replace("O1 0 0 0", "O1 0 0 0 # constraint"))
+            .is_err()
+    );
+    assert!(chematic_mol::parse_jaguar_input(&format!("# comment\n{text}")).is_ok());
 }
