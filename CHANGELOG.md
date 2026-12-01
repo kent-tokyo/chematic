@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Annotated MOL writes report molecule properties the block cannot carry,
+  and SDF writes report data items that cannot be represented. Invalid or
+  empty data names, line-ending CR, and record delimiter lines are reported.
+  Changed titles and comments are reported, and comment line breaks no longer
+  break the CTfile header.
 - 2D depiction keeps a terminal substituent clear of nearby bonds when rotating it to remove a crossing, including a methyl group in paclitaxel.
 
 ## [1.2.11] - 2026-12-01
