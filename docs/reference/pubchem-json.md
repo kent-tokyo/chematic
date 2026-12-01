@@ -44,6 +44,21 @@ adding an absent coordinate axis. It emits a `PC_Compounds` envelope; it does
 not preserve the original JSON byte layout or outer envelope metadata. The
 source object is the baseline, so callers must retain it when editing records.
 
+## Coordinate-edit fixtures
+
+The coordinate writer is checked against three public PUG REST records
+retrieved on 2026-12-02. For each, the Rust test edits a coordinate, reads it
+back, and compares every other compound JSON field after removing coordinate
+axes from both records. The 2D case also checks refusal of a nonzero z value.
+The same three records were exercised through the local WASM Node binding.
+These tests do not validate every PubChem field or chemical interpretation.
+
+| CID | Record | Fixture SHA-256 |
+|---|---|---|
+| 702 | [3D ethanol](https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/702/record/JSON?record_type=3d) | `8314c0b5c301f06dd3e8d662ddb5d431cd99b69a41811c9bb64f8461326fac78` |
+| 2519 | [3D caffeine](https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/2519/record/JSON?record_type=3d) | `47431d2119cac4bf9230e0f7838b2dd731ca7840958c4f2f2a44d9276944bacc` |
+| 5950 | [2D compound with stereo metadata](https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/5950/record/JSON?record_type=2d) | `f4dccea70f2238a62a5a755183ae23725c124c2dbeb13febe1d60adcd63e4062` |
+
 ## Checked against PubChem and Open Babel
 
 `scripts/validation/pubchem_json_files.py` reads 187 PubChem compound
