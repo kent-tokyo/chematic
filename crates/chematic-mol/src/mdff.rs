@@ -384,3 +384,6 @@ pub fn parse_mdff_with_ions(text: &str, ions: Option<&str>) -> Result<MdffRecord
     record.validate()?;
     Ok(record)
 }
+
+#[cfg(test)]
+mod tests;

@@ -610,3 +610,6 @@ pub use pubchem_xml::{
     PubchemXmlCompound, PubchemXmlConformer, PubchemXmlDocument, parse_pubchem_xml,
     write_pubchem_xml,
 };
+
+#[cfg(test)]
+mod format_boundary_tests;

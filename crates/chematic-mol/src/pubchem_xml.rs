@@ -420,3 +420,6 @@ pub fn parse_pubchem_xml(text: &str) -> Result<PubchemXmlDocument, String> {
         compounds,
     })
 }
+
+#[cfg(test)]
+mod tests;
