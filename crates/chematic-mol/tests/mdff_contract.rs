@@ -33,6 +33,9 @@ fn mdff_round_trip_cartesian_and_fractional() {
         fractional
     );
     assert!(parse_mdff(&text.replace("Cartesian", "Unknown")).is_err());
+    let mut interleaved = record;
+    interleaved.atoms.swap(0, 1);
+    assert!(write_mdff(&interleaved).is_err());
 }
 
 #[test]

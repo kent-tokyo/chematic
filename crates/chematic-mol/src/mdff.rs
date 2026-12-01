@@ -88,9 +88,20 @@ pub fn write_mdff(record: &MdffRecord) -> Result<String, String> {
         write!(out, "{} ", Element::from_atomic_number(t).unwrap().symbol()).unwrap();
     }
     out.push('\n');
-    let counts: Vec<usize> = (0..record.types.len())
-        .map(|i| record.atoms.iter().filter(|a| a.type_index == i).count())
-        .collect();
+    // POSFF associates coordinate rows with types by the type counts, not by
+    // the element labels alone. Interleaving types would silently change their
+    // identities on reread, particularly when two types share an element.
+    if record
+        .atoms
+        .windows(2)
+        .any(|pair| pair[0].type_index > pair[1].type_index)
+    {
+        return Err(err("atom rows must be grouped in type order"));
+    }
+    let mut counts = vec![0usize; record.types.len()];
+    for atom in &record.atoms {
+        counts[atom.type_index] += 1;
+    }
     if counts.contains(&0) {
         return Err(err("every atom type must be used"));
     }
