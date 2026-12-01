@@ -31,6 +31,9 @@ pub use dlpoly_history::{
     write_dlpoly_history,
 };
 
+pub mod qchem_input;
+pub use qchem_input::{QchemAtom, QchemInput, write_qchem_input};
+
 pub mod nwchem;
 pub use nwchem::{
     NwchemCenter, NwchemError, NwchemGeometry, NwchemLimits, NwchemNucleus, NwchemPrint,

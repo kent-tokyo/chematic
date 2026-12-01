@@ -153,6 +153,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_dlpoly_history,
         parse_nwchem_geometry,
         write_nwchem_geometry,
+        write_qchem_input,
         parse_bgf,
         write_bgf,
         parse_exyz,

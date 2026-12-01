@@ -5,6 +5,8 @@
 
 mod dlpoly_history;
 pub use dlpoly_history::*;
+mod qchem_input;
+pub use qchem_input::*;
 mod nwchem;
 pub use nwchem::*;
 mod bgf;
