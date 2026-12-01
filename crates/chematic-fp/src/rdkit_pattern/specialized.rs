@@ -188,7 +188,12 @@ mod tests {
         ] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let target = Target::new(&mol);
-            for (query, prepared, plan) in COMPILED_PATTERNS.iter() {
+            for entry in COMPILED_PATTERNS.iter() {
+                let super::super::CompiledPattern {
+                    query,
+                    prepared,
+                    plan,
+                } = entry;
                 let Some(plan) = plan else { continue };
                 let mut expected = Vec::new();
                 let mut actual = Vec::new();
@@ -220,7 +225,8 @@ mod tests {
             let mut mol = chematic_smiles::parse("C1CCC1C").unwrap();
             mol.set_bond_order(BondIdx(0), order);
             let target = Target::new(&mol);
-            for (_, prepared, plan) in COMPILED_PATTERNS.iter() {
+            for entry in COMPILED_PATTERNS.iter() {
+                let super::super::CompiledPattern { prepared, plan, .. } = entry;
                 let Some(plan) = plan else { continue };
                 let mut expected = Vec::new();
                 let mut actual = Vec::new();

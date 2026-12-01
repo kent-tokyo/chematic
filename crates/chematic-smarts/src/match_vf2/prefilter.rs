@@ -76,6 +76,43 @@ pub(super) fn element_counts_allow_match(query: &QueryMolecule, mol: &Molecule) 
     false
 }
 
+/// Compute element requirements once for a compiled query.
+pub(super) fn element_requirements(implied: &[Option<u8>]) -> Option<([u16; 128], usize)> {
+    if implied.len() > usize::from(u16::MAX) {
+        return None;
+    }
+    let mut need = [0u16; 128];
+    let mut remaining = 0;
+    for &z in implied.iter().flatten() {
+        if (z as usize) < need.len() {
+            need[z as usize] += 1;
+            remaining += 1;
+        }
+    }
+    Some((need, remaining))
+}
+
+/// Check precomputed element multiplicities against a target molecule.
+pub(super) fn elements_allow(requirements: &Option<([u16; 128], usize)>, mol: &Molecule) -> bool {
+    let Some((mut need, mut remaining)) = *requirements else {
+        return true;
+    };
+    if remaining == 0 {
+        return true;
+    }
+    for (_, atom) in mol.atoms() {
+        let z = effective_atomic_number(atom) as usize;
+        if z < need.len() && need[z] > 0 {
+            need[z] -= 1;
+            remaining -= 1;
+            if remaining == 0 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// The screens [`has_match_with_config`] applies before searching: `false`
 /// means no match. They read only atom counts and elements.
 pub(crate) fn passes_size_and_element_screen(
@@ -167,10 +204,18 @@ fn bond_signature(a: u8, b: u8, signature: &mut [u64; 24]) {
     signature[8 + bit / 64] |= 1u64 << (bit % 64);
 }
 
-pub(super) fn target_atom_signature(mol: &Molecule) -> [u64; 24] {
+pub(super) struct TargetFeatures {
+    pub signature: [u64; 24],
+    pub atom_props: std::sync::Arc<Vec<u64>>,
+}
+
+pub(super) fn target_atom_signature(mol: &Molecule) -> TargetFeatures {
     let mut signature = [0; 24];
+    let mut atom_props = Vec::with_capacity(mol.atom_count());
     for (idx, _) in mol.atoms() {
-        signature_bits(u64::MAX, super::set::target_props(mol, idx), &mut signature);
+        let props = super::set::target_props(mol, idx);
+        signature_bits(u64::MAX, props, &mut signature);
+        atom_props.push(props);
     }
     for (_, bond) in mol.bonds() {
         let a = effective_atomic_number(mol.atom(bond.atom1));
@@ -188,5 +233,8 @@ pub(super) fn target_atom_signature(mol: &Molecule) -> [u64; 24] {
             }
         }
     }
-    signature
+    TargetFeatures {
+        signature,
+        atom_props: std::sync::Arc::new(atom_props),
+    }
 }

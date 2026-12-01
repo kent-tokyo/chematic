@@ -97,13 +97,13 @@ const PATTERNS: [&str; 13] = [
 /// [`PATTERNS`], pre-compiled once. `chematic-smarts`'s own docs note that
 /// re-parsing a SMARTS string is the dominant overhead in repeated matching --
 /// these 13 patterns are fixed and reused for every molecule.
-static COMPILED_PATTERNS: LazyLock<
-    Vec<(
-        std::sync::Arc<QueryMolecule>,
-        chematic_smarts::match_vf2::PreparedQuery,
-        Option<specialized::Plan>,
-    )>,
-> = LazyLock::new(|| {
+struct CompiledPattern {
+    query: std::sync::Arc<QueryMolecule>,
+    prepared: chematic_smarts::match_vf2::PreparedQuery,
+    plan: Option<specialized::Plan>,
+}
+
+static COMPILED_PATTERNS: LazyLock<Vec<CompiledPattern>> = LazyLock::new(|| {
     PATTERNS
         .iter()
         .map(|s| {
@@ -112,7 +112,11 @@ static COMPILED_PATTERNS: LazyLock<
             );
             let prepared = chematic_smarts::match_vf2::PreparedQuery::new(query.clone());
             let plan = specialized::Plan::compile(&query);
-            (query, prepared, plan)
+            CompiledPattern {
+                query,
+                prepared,
+                plan,
+            }
         })
         .collect()
 });
@@ -253,7 +257,12 @@ fn rdkit_pattern_fp_input(mol: &Molecule, trust_view: bool) -> BitVec2048 {
     // Only the embedding count and the set of per-embedding bit ids are
     // observable, so embeddings are visited without building result maps.
     let target = specialized::Target::new(mol);
-    for (i, (query, prepared, plan)) in COMPILED_PATTERNS.iter().enumerate() {
+    for (i, entry) in COMPILED_PATTERNS.iter().enumerate() {
+        let CompiledPattern {
+            query,
+            prepared,
+            plan,
+        } = entry;
         let p_idx = (i + 1) as u32;
         let mut m_idx = p_idx
             .wrapping_add(query.atoms.len() as u32)
