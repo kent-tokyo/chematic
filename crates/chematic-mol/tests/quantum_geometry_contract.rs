@@ -1,6 +1,31 @@
 use chematic_mol::{write_adf_atoms, write_molpro_geometry, write_openbabel_adf};
 
 #[test]
+fn open_babel_jaguar_roundtrip_drops_molecular_state_in_this_probe() {
+    let input = include_str!("data/jaguar-chematic-oxygen-anion.jin");
+    let original = chematic_mol::parse_jaguar_input(input).unwrap();
+    assert_eq!((original.charge, original.multiplicity), (-1, 2));
+    assert_eq!(chematic_mol::write_jaguar_input(&original).unwrap(), input);
+
+    // Open Babel 3.2.1 converted the input through -ijin -ojin. Its output
+    // omitted both state keywords; Jaguar's default state is neutral singlet.
+    let rewritten = include_str!("data/jaguar-openbabel-oxygen-anion.jin");
+    assert!(!rewritten.to_ascii_lowercase().contains("molchg"));
+    assert!(!rewritten.to_ascii_lowercase().contains("multip"));
+    let parsed = chematic_mol::parse_jaguar_input(rewritten).unwrap();
+    assert_eq!((parsed.charge, parsed.multiplicity), (0, 1));
+    assert_eq!(parsed.atoms, original.atoms);
+    let xyz =
+        chematic_mol::parse_xyz(include_str!("data/jaguar-openbabel-oxygen-anion.xyz")).unwrap();
+    assert_eq!(xyz.atoms.len(), 1);
+    assert_eq!(xyz.atoms[0].element.atomic_number(), 8);
+    assert_eq!(
+        [xyz.atoms[0].x, xyz.atoms[0].y, xyz.atoms[0].z],
+        [1.0, 2.0, 3.0]
+    );
+}
+
+#[test]
 fn writes_water_and_rejects_invalid_coordinates() {
     let atoms = [(8, [0.0, 0.0, 0.0]), (1, [0.96, 0.0, 0.0])];
     assert_eq!(

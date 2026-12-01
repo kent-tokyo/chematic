@@ -1,8 +1,8 @@
 # Open Babel format observations
 
 These observations use the locally installed Open Babel 3.2.1 build and small
-small molecule or single-reaction inputs. They are compatibility probes, not a corpus
-or a claim about other versions.
+molecules or single-reaction inputs. They are compatibility probes, not a
+corpus or a claim about other versions.
 
 | Format | Observation | Remaining boundary |
 |---|---|---|
@@ -19,8 +19,8 @@ or a claim about other versions.
 | CRK 2D/3D | Open Babel ethanol output agrees with frozen PubChem atoms, bond endpoints/orders and coordinates; Open Babel reads chematic rewrites with the same ethanol fields. | The 2D example retains nonzero Z. Benzene SDF uses bond value 5; ammonium group charge was absent in Open Babel SDF conversion of both original and rewrite. General aromatic, charge and stereo interoperability remain unverified. |
 | DALTON input | Open Babel 3.2.1 generated ethanol in global-basis Å and per-type-basis atomic units; chematic rewrites were read back with the same elements and coordinates at XYZ precision. | NoSymmetry Cartesian subset; symmetry, point charges and extended basis forms are refused. DALTON itself was not run. |
 | PQS input | Open Babel 3.2.1 and chematic exchanged water and PubChem CID 702 ethanol Cartesian templates in both directions; elements and positions matched at XYZ precision. | Only inline `TEXT` and `GEOM=PQS` are supported; external geometry, other units and calculation cards are refused. Open Babel returned the input filename as XYZ title. PQS itself was not run. |
-| Jaguar input | Open Babel wrote a three-atom water input. chematic parsed its title and Cartesian coordinates, and Open Babel read the chematic rewrite with the same elements and coordinates. Open Babel's XYZ output omitted the title. | Open Babel 3.2.1 returned a wildcard for an uppercase `CL1` label; chematic treats this as chlorine. More molecules, charges, units and keywords need independent checks. |
-| MDFF | chematic reads Open Babel water output and its generated IONS.POT. Open Babel 3.2.1 outside the sandbox read chematic-written Cartesian and fractional water from a named POSFF file with a 10 Å cubic cell; XYZ positions matched. | Standard input returned no molecule because the plugin opens a named file. With the chematic-written IONS.POT present in this local probe, Open Babel exited with signal 10; companion-file interoperability remains unverified. One cell and water are insufficient for general MDFF compatibility. |
+| Jaguar input | Open Babel wrote a three-atom water input. chematic parsed its title and Cartesian coordinates, and Open Babel read the chematic rewrite with the same elements and coordinates. Open Babel's XYZ output omitted the title. A chematic oxygen-anion input roundtripped through Open Babel with the coordinates intact but without the `molchg` and `multip` keywords. | Open Babel 3.2.1 returned a wildcard for an uppercase `CL1` label; chematic treats this as chlorine. The anion probe does not establish molecular-state preservation or Jaguar execution. More molecules, units and keywords need independent checks. |
+| MDFF | chematic reads Open Babel water output and its generated IONS.POT. Open Babel 3.2.1 outside the sandbox read chematic-written Cartesian and fractional water and a fractional Si/O skew cell from named POSFF files; XYZ positions and the skew-cell CIF parameters matched. | Standard input returned no molecule because the plugin opens a named file. With the chematic-written IONS.POT present in the water probe, Open Babel exited with signal 10; companion-file interoperability remains unverified. These synthetic cases are insufficient for general MDFF compatibility. |
 | CML Reaction | chematic parses a bounded graph subset, including namespace prefixes, molecule references and the documented mechanism wrapper; a separate API also retains complete per-atom 2D and 3D coordinates. Open Babel CML molecule output for ethanol and caffeine was embedded in hand-built reaction wrappers and checked against PubChem elements, bonds and 3D coordinates. | An Open Babel RXN-to-CML Reaction probe emitted references with an empty molecule list. A graph-only CML Reaction read timed out even outside the sandbox, and an unresolved-reference file was rejected; prior restricted-sandbox probes also timed out or gave XML errors. Open Babel interoperability remains unverified. Independently, Indigo 1.46.0 successfully read chematic direct-layout output for three graph-only reaction fixtures; this is not an Open Babel result. |
 
 All subprocess probes used finite timeouts. A zero exit status alone was not
@@ -29,3 +29,14 @@ inspected. The Rust tests cover their declared fixtures, while Python and WASM
 smoke tests cover their respective bindings. See the [capability matrix](format-capabilities.md)
 for supported subsets and the [inventory](openbabel-format-inventory.md) for
 format IDs still requiring review.
+
+For the Jaguar anion probe, `obabel -ijin -ojin` read the chematic-written
+input (`molchg=-1`, `multip=2`) and produced an empty `&gen` section;
+`-ijin -oxyz` returned the oxygen and its Cartesian position. Jaguar's
+[input API documentation](https://content.schrodinger.com/Docs/r2014-2/python_api/api/schrodinger.application.jaguar.input.JaguarInput-class.html)
+identifies `molchg` and `multip` as geometry-associated molecular-state keys.
+The fixed input, rewritten input and XYZ output have SHA-256 values
+`be535285f2c3bf3f5b97ba0673eaebaacb016342e3ab7c64fb5d2644a12ec0ab`,
+`eb282bab0e8d7f49b84e06361c94a5938895f063c2265f323dc980c260e921ba`, and
+`df9395ee08881906dd2881166baccb8c0a480bbac52ad324cf3e3002df55304e`.
+This is one Open Babel 3.2.1 observation, not a Jaguar execution test.
