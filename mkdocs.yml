@@ -91,6 +91,7 @@ nav:
     - Core-Constrained Embedding: reference/constrained-embedding.md
     - Molden Geometry & Vibrations: reference/molden-vibrations.md
     - BGF Atom Records: reference/bgf-records.md
+    - mmCIF Assembly Geometry: reference/mmcif-assembly-geometry.md
     - mmCIF Polymer Sequences: reference/mmcif-polymer-sequences.md
     - mmCIF Ligands and Contacts: reference/mmcif-ligand-workflow.md
     - Language Bindings: reference/language-bindings.md

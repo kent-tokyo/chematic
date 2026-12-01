@@ -20,9 +20,7 @@ impl MmcifStructure {
         alt_id: Option<&str>,
         cutoff_angstrom: f64,
     ) -> Result<Vec<MmcifResidueContact>, MmcifStructureError> {
-        if !cutoff_angstrom.is_finite() || cutoff_angstrom <= 0.0 {
-            return Err(MmcifStructureError::InvalidCutoff);
-        }
+        validate_cutoff(cutoff_angstrom)?;
         let (residue, alt_id) = self.selection(residue_index, alt_id)?;
         let atoms = &self.document.parsed.atoms;
         let mut selected: Vec<_> = self.selected_indices(residue, alt_id).collect();
@@ -44,9 +42,10 @@ impl MmcifStructure {
                     if dx > cutoff_angstrom {
                         break;
                     }
-                    let distance = dx
-                        .hypot(ligand_atom.y - atom.y)
-                        .hypot(ligand_atom.z - atom.z);
+                    let distance = distance_between(
+                        [ligand_atom.x, ligand_atom.y, ligand_atom.z],
+                        [atom.x, atom.y, atom.z],
+                    );
                     if distance <= cutoff_angstrom
                         && nearest.is_none_or(|other| {
                             (distance, ligand_index, index)
@@ -70,4 +69,15 @@ impl MmcifStructure {
         }
         Ok(contacts)
     }
+}
+
+pub(super) fn validate_cutoff(cutoff: f64) -> Result<(), MmcifStructureError> {
+    if !cutoff.is_finite() || cutoff <= 0.0 {
+        return Err(MmcifStructureError::InvalidCutoff);
+    }
+    Ok(())
+}
+
+pub(super) fn distance_between(a: [f64; 3], b: [f64; 3]) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1]).hypot(a[2] - b[2])
 }

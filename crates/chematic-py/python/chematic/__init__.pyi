@@ -6375,9 +6375,70 @@ class MmcifPolymerChain(TypedDict):
 class MmcifPolymerDocument(TypedDict):
     source: dict[str, Any]
     chains: list[MmcifPolymerChain]
+    assembly_ids: list[str]
 
 def parse_mmcif_polymers(text: str, *, model_num: int = 1) -> MmcifPolymerDocument:
     """Map registered polymer positions to deposited residue and atom rows in one model."""
+    ...
+
+class MmcifChainInstance(TypedDict):
+    label_asym_id: str
+    operation_ids: list[str]
+    atoms: list[tuple[int, tuple[float, float, float]]]
+
+class MmcifCoordinateSet(TypedDict):
+    model_num: int
+    assembly_id: str | None
+    chains: list[MmcifChainInstance]
+
+class MmcifChainContact(TypedDict):
+    left_residue_index: int
+    right_residue_index: int
+    left_atom_index: int
+    right_atom_index: int
+    left_label_seq_id: int | None
+    right_label_seq_id: int | None
+    distance_angstrom: float
+
+class MmcifAlignmentAtomPair(TypedDict):
+    atom_name: str
+    reference_atom_index: int
+    mobile_atom_index: int
+    distance_angstrom: float
+
+class MmcifAlignmentOmission(TypedDict):
+    atom_name: str
+    reference: tuple[Literal["observed", "missing", "ambiguous"], int | None]
+    mobile: tuple[Literal["observed", "missing", "ambiguous"], int | None]
+
+class MmcifAlignedResidue(TypedDict):
+    reference_label_seq_id: int
+    mobile_label_seq_id: int
+    atom_pairs: list[MmcifAlignmentAtomPair]
+    omissions: list[MmcifAlignmentOmission]
+    rmsd_angstrom: float | None
+
+class MmcifChainAlignment(TypedDict):
+    rmsd_angstrom: float
+    rotation: list[tuple[float, float, float]]
+    translation: tuple[float, float, float]
+    residues: list[MmcifAlignedResidue]
+
+def mmcif_chain_instances(text: str, *, model_num: int = 1, assembly_id: str | None = None, max_atoms: int | None = None) -> MmcifCoordinateSet:
+    """Read a deposited model or apply the registered assembly operations."""
+    ...
+
+def mmcif_chain_contacts(text: str, left_chain: int, right_chain: int, cutoff_angstrom: float, *, model_num: int = 1, assembly_id: str | None = None) -> list[MmcifChainContact]:
+    """Return the closest deposited or transformed pair for each contacting residue pair."""
+    ...
+
+def align_mmcif_chains(
+    reference_text: str, reference: tuple[str, int, str | None],
+    mobile_text: str, mobile: tuple[str, int, str | None], *,
+    correspondence: list[tuple[int, int]] | None = None,
+    atom_names: list[str] | None = None,
+) -> MmcifChainAlignment:
+    """Superpose chains selected by label, model, and optional alternate ID."""
     ...
 
 def extract_mmcif_ligand(text: str, residue_index: int, ccd_text: str, *, alt_id: str | None = None, allow_stereo_loss: bool = False) -> MmcifLigandResult:
