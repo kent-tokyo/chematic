@@ -277,3 +277,14 @@ def test_crk_openbabel_2d_and_3d():
         assert doc['is_3d'] == (dim == '3d')
         assert len(doc['atoms']) == 9 and len(doc['bonds']) == 8
         assert chematic.parse_crk(chematic.write_crk(doc)) == doc
+
+
+def test_ball_stick_openbabel_ethanol():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/ball-stick-openbabel-ethanol.bs').read_text()
+    doc = chematic.parse_ball_stick(source)
+    assert len(doc['atoms']) == 9 and doc['atoms'][0]['neighbors'] == [2, 9]
+    assert chematic.parse_ball_stick(chematic.write_ball_stick(doc)) == doc
+    doc['atoms'][0]['neighbors'] = [0]
+    with pytest.raises(ValueError):
+        chematic.write_ball_stick(doc)

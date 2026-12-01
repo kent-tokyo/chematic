@@ -19,7 +19,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `axsf` | XCrySDen Structure Format | read-only | R/W | R/W | R/W |
 | `bgf` | MSI BGF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `box` | Dock 3.5 Box format | unannotated | unmapped | unmapped | unmapped |
-| `bs` | Ball and Stick format | unannotated | unmapped | unmapped | unmapped |
+| `bs` | Ball and Stick format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `c09out` | Crystal 09 output format | read-only | unmapped | unmapped | unmapped |
 | `c3d1` | Chem3D Cartesian 1 format | unannotated | R/W | R/W | R/W |
 | `c3d2` | Chem3D Cartesian 2 format | unannotated | R/W | R/W | R/W |

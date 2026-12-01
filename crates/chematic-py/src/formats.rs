@@ -66,6 +66,8 @@ mod biosym_car;
 use biosym_car::*;
 mod dalton_input;
 use dalton_input::*;
+mod ball_stick;
+use ball_stick::*;
 mod crk;
 use crk::*;
 mod pqs;

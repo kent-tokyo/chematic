@@ -576,3 +576,7 @@ pub use dalton_input::{
 /// Chemical Resource Kit XML structure.
 pub mod crk;
 pub use crk::{CrkAtom, CrkBond, CrkRecord, parse_crk, write_crk};
+
+/// Ball and Stick structure records.
+pub mod ball_stick;
+pub use ball_stick::{BallStickAtom, BallStickRecord, parse_ball_stick, write_ball_stick};
