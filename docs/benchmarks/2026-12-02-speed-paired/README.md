@@ -2,10 +2,8 @@
 
 These measurements compare the published PyPI 1.2.11 CPython 3.12 macOS
 arm64 wheel (SHA-256 `5bd00513add9bb4686f52a025518be8738a04e3e04b00e5c9e12f999c7ebbc08`)
-with wheels built from commits `5dac95d9c` (index and SMARTS) and
-`112080427` (replacement after preceding operations), and `36a67563d`
-(replacement on freshly parsed molecules). Candidate wheel and input hashes are recorded in
-the corresponding JSON files. Both wheel packages were checked against
+with a wheel built from commit `36a67563d`. Candidate wheel and input hashes
+are recorded in the corresponding `*-36a.json` files. Both wheel packages were checked against
 the files actually installed. The host was macOS arm64, CPython 3.12.13,
 RDKit 2026.09.3, with `RAYON_NUM_THREADS=1`. Each arm ran in a fresh process;
 arm order alternated across 20 pairs per corpus. The 95% interval is a
@@ -13,12 +11,12 @@ arm order alternated across 20 pairs per corpus. The 95% interval is a
 
 | Operation | Corpus, 3,000 rows | Baseline median | Candidate median | Paired ratio (95% interval) |
 | --- | --- | ---: | ---: | ---: |
-| SubstructLibrary construction | ChEMBL | 211.430 ms | 99.884 ms | 2.117 (2.114–2.123) |
-| SubstructLibrary construction | NCI | 97.278 ms | 47.787 ms | 2.033 (2.031–2.040) |
-| SMARTS query matching | RDKit.js | 1,372.660 ms | 628.077 ms | 2.186 (2.178–2.192) |
-| SMARTS query matching | ChEMBL | 1,465.320 ms | 653.776 ms | 2.235 (2.222–2.246) |
-| Replacement after preceding search-lane operations | ChEMBL | 694.603 ms | 344.815 ms | 2.020 (2.014–2.032) |
-| Replacement after preceding search-lane operations | NCI | 247.089 ms | 91.217 ms | 2.710 (2.702–2.721) |
+| SubstructLibrary construction | ChEMBL | 211.503 ms | 101.542 ms | 2.088 (2.080–2.090) |
+| SubstructLibrary construction | NCI | 97.333 ms | 48.271 ms | 2.016 (2.013–2.023) |
+| SMARTS query matching | RDKit.js | 1,371.480 ms | 621.203 ms | 2.203 (2.199–2.210) |
+| SMARTS query matching | ChEMBL | 1,457.922 ms | 646.197 ms | 2.258 (2.253–2.265) |
+| Replacement after preceding search-lane operations | ChEMBL | 690.096 ms | 338.508 ms | 2.037 (2.031–2.045) |
+| Replacement after preceding search-lane operations | NCI | 246.405 ms | 89.232 ms | 2.761 (2.754–2.773) |
 | Replacement on freshly parsed molecules | ChEMBL | 704.361 ms | 384.024 ms | 1.840 (1.830–1.847) |
 | Replacement on freshly parsed molecules | NCI | 257.866 ms | 116.421 ms | 2.213 (2.202–2.217) |
 
