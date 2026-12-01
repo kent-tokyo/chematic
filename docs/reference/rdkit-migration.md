@@ -141,7 +141,7 @@ and fingerprint parameters against the original workflow.
 
 On the 10,000-row exposed corpus, chematic 1.2.11's RDKit-profile tautomer
 matched RDKit 2026.9.3 on 9,997 rows. Three selections differed. The
-[comparison record](../../benchmarks/2026-12-01-python-migration-v1211.md)
+[comparison record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-01-python-migration-v1211.md)
 lists the inputs, package hashes, other operation results and limitations.
 
 1. Pin both package versions, operation options, corpus hash and failure
