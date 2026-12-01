@@ -208,6 +208,9 @@ pub use lpmd::{
     LpmdDocument, LpmdError, LpmdFrame, LpmdParseLimits, parse_lpmd, parse_lpmd_json,
     parse_lpmd_with_limits, write_lpmd, write_lpmd_with_limits,
 };
+pub mod jaguar_input;
+pub use jaguar_input::{JaguarAtom, JaguarInput, parse_jaguar_input, write_jaguar_input};
+
 pub mod mdff;
 pub mod mmcif;
 pub mod mmcif_pdb;

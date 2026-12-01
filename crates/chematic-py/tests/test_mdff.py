@@ -35,3 +35,13 @@ def test_jaguar_input_sections():
         {"atomic_number": 1, "position": [-0.24, 0.93, 0]},
     ]}
     assert chematic.parse_jaguar_input(chematic.write_jaguar_input(input)) == input
+
+
+def test_jaguar_input():
+    record = {"charge": 0, "multiplicity": 1, "atoms": [
+        {"atomic_number": 8, "position": [0, 0, 0]},
+        {"atomic_number": 1, "position": [1, 0, 0]},
+        {"atomic_number": 1, "position": [-0.24, 0.93, 0]},
+    ]}
+    text = chematic.write_jaguar_input(record)
+    assert chematic.parse_jaguar_input(text) == record

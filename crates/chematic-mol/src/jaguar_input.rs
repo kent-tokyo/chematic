@@ -1,0 +1,180 @@
+//! Jaguar single-geometry Cartesian input sections.
+use chematic_core::Element;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JaguarAtom {
+    pub atomic_number: u8,
+    pub position: [f64; 3],
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JaguarInput {
+    pub charge: i32,
+    pub multiplicity: u32,
+    pub atoms: Vec<JaguarAtom>,
+}
+
+fn err(s: &str) -> String {
+    format!("Jaguar: {s}")
+}
+impl JaguarInput {
+    fn validate(&self) -> Result<(), String> {
+        if self.atoms.is_empty() || self.atoms.len() > 100_000 || self.multiplicity == 0 {
+            return Err(err("invalid atom count or multiplicity"));
+        }
+        let electrons = self
+            .atoms
+            .iter()
+            .map(|a| i64::from(a.atomic_number))
+            .sum::<i64>()
+            - i64::from(self.charge);
+        let unpaired = i64::from(self.multiplicity) - 1;
+        if electrons < 0 || unpaired > electrons || (electrons - unpaired) % 2 != 0 {
+            return Err(err(
+                "charge and multiplicity inconsistent with electron count",
+            ));
+        }
+        for atom in &self.atoms {
+            if Element::from_atomic_number(atom.atomic_number).is_none()
+                || atom.position.iter().any(|x| !x.is_finite())
+            {
+                return Err(err("invalid atom or position"));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Write `&gen` and `&zmat` Cartesian sections in angstroms.
+pub fn write_jaguar_input(input: &JaguarInput) -> Result<String, String> {
+    use std::fmt::Write;
+    input.validate()?;
+    let mut out = format!(
+        "&gen\niunit=1 molchg={} multip={}\n&\n&zmat\n",
+        input.charge, input.multiplicity
+    );
+    for (i, atom) in input.atoms.iter().enumerate() {
+        let element = Element::from_atomic_number(atom.atomic_number).expect("validated element");
+        writeln!(
+            out,
+            "{}{} {} {} {}",
+            element.symbol(),
+            i + 1,
+            atom.position[0],
+            atom.position[1],
+            atom.position[2]
+        )
+        .unwrap();
+    }
+    out.push_str("&\n");
+    Ok(out)
+}
+
+/// Read Cartesian `&gen` and `&zmat` sections with default angstrom units.
+pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
+    if text.len() > 16 * 1024 * 1024 {
+        return Err(err("input byte limit exceeded"));
+    }
+    let mut section = "";
+    let mut saw_gen = false;
+    let mut saw_zmat = false;
+    let mut closed = false;
+    let mut charge = 0;
+    let mut multiplicity = 1;
+    let mut atoms = Vec::new();
+    for original in text.lines() {
+        let line = original
+            .split('#')
+            .next()
+            .unwrap_or("")
+            .replace([',', '='], " ");
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        if tokens.is_empty() {
+            continue;
+        }
+        if tokens[0].starts_with('&') {
+            if tokens.len() != 1 {
+                return Err(err("section delimiter must occupy its own line"));
+            }
+            match tokens[0].to_ascii_lowercase().as_str() {
+                "&gen" if !saw_gen && section.is_empty() && !closed => {
+                    section = "gen";
+                    saw_gen = true;
+                }
+                "&zmat" if !saw_zmat && section.is_empty() && !closed => {
+                    section = "zmat";
+                    saw_zmat = true;
+                }
+                "&" if !section.is_empty() => {
+                    if section == "zmat" {
+                        closed = true;
+                    }
+                    section = "";
+                }
+                _ => return Err(err("unknown, nested or repeated section")),
+            }
+            continue;
+        }
+        match section {
+            "gen" => {
+                if tokens.len() % 2 != 0 {
+                    return Err(err("keyword needs a value"));
+                }
+                for pair in tokens.chunks_exact(2) {
+                    match pair[0].to_ascii_lowercase().as_str() {
+                        "iunit" if pair[1] == "1" => {}
+                        "molchg" => {
+                            charge = pair[1]
+                                .parse()
+                                .map_err(|_| err("invalid molecular charge"))?
+                        }
+                        "multip" => {
+                            multiplicity =
+                                pair[1].parse().map_err(|_| err("invalid multiplicity"))?
+                        }
+                        _ => return Err(err("unsupported Jaguar keyword")),
+                    }
+                }
+            }
+            "zmat" => {
+                if tokens.len() != 4
+                    || tokens[0].len() > 8
+                    || !tokens[0].is_ascii()
+                    || !tokens[0].bytes().all(|b| b.is_ascii_alphanumeric())
+                {
+                    return Err(err("invalid atom label or coordinates"));
+                }
+                let label = tokens[0];
+                let symbol = (1..=2)
+                    .rev()
+                    .filter_map(|n| label.get(..n).and_then(Element::from_symbol))
+                    .next()
+                    .ok_or_else(|| err("invalid atom label"))?;
+                let mut position = [0.; 3];
+                for (v, t) in position.iter_mut().zip(&tokens[1..]) {
+                    *v = t
+                        .replace(['d', 'D'], "E")
+                        .parse()
+                        .map_err(|_| err("invalid coordinate"))?;
+                }
+                atoms.push(JaguarAtom {
+                    atomic_number: symbol.atomic_number(),
+                    position,
+                });
+            }
+            _ => return Err(err("records must occur inside a section")),
+        }
+    }
+    if !saw_zmat || !section.is_empty() || !closed {
+        return Err(err("incomplete Jaguar input"));
+    }
+    let input = JaguarInput {
+        charge,
+        multiplicity,
+        atoms,
+    };
+    input.validate()?;
+    Ok(input)
+}

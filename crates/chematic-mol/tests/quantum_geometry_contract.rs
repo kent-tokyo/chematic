@@ -52,3 +52,28 @@ fn pubchem_writer_accepts_absent_conformer_list() {
             .remove(0)])
     );
 }
+
+#[test]
+fn jaguar_sections_roundtrip_and_reject_unknown_controls() {
+    let input = chematic_mol::JaguarInput {
+        charge: 0,
+        multiplicity: 1,
+        atoms: vec![
+            chematic_mol::JaguarAtom {
+                atomic_number: 8,
+                position: [0., 0., 0.],
+            },
+            chematic_mol::JaguarAtom {
+                atomic_number: 1,
+                position: [0.96, 0., 0.],
+            },
+            chematic_mol::JaguarAtom {
+                atomic_number: 1,
+                position: [-0.24, 0.93, 0.],
+            },
+        ],
+    };
+    let text = chematic_mol::write_jaguar_input(&input).unwrap();
+    assert_eq!(chematic_mol::parse_jaguar_input(&text).unwrap(), input);
+    assert!(chematic_mol::parse_jaguar_input(&text.replace("iunit=1", "iunit=0")).is_err());
+}

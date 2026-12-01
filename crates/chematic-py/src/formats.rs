@@ -59,6 +59,9 @@ mod chem3d;
 use chem3d::*;
 mod biosym_car;
 use biosym_car::*;
+mod jaguar_input;
+use jaguar_input::*;
+
 mod mdff;
 use mdff::*;
 
