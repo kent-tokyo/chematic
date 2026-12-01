@@ -159,3 +159,18 @@ def test_cml_reaction_direct_molecules_and_mechanism():
     assert [g["coordinates_3d"] for g in record["geometries"]] == [[[1, 2, 3]], [[1, 2, 3]]]
     with pytest.raises(ValueError):
         chematic.parse_cml_reaction_geometry(source.replace('ref="m1"', 'ref="missing"', 1))
+
+
+def test_cml_reaction_document_id_and_title():
+    source = '<reaction id="r-42" title="a &amp; b&#10;next"><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList></reaction>'
+    doc = chematic.parse_cml_reaction_geometry(source)
+    assert doc["reaction_id"] == "r-42"
+    assert doc["reaction_title"] == "a & b\nnext"
+    reread = chematic.parse_cml_reaction_geometry(chematic.write_cml_reaction_geometry(doc))
+    assert reread["reaction_id"] == doc["reaction_id"]
+    assert reread["reaction_title"] == doc["reaction_title"]
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction(source)
+    doc["reaction_title"] = "invalid\x01"
+    with pytest.raises(ValueError):
+        chematic.write_cml_reaction_geometry(doc)

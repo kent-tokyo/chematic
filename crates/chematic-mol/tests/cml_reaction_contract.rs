@@ -387,3 +387,29 @@ fn refuses_open_babel_output_with_missing_molecules() {
     );
     assert!(chematic_mol::parse_cml_reaction_geometry(output).is_err());
 }
+
+#[test]
+fn rich_cml_reaction_preserves_id_and_title_as_xml_attributes() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let input = r#"<reaction id="r-42" title="酸化 &amp; &quot;test&quot;&#10;next&#9;tab&#13;end"><reactantList><molecule><atomArray><atom id="a1" elementType="C" x2="1" y2="2"/></atomArray></molecule></reactantList></reaction>"#;
+    assert!(parse_cml_reaction(input).is_err());
+    let doc = parse_cml_reaction_geometry(input).unwrap();
+    assert_eq!(doc.reaction_id.as_deref(), Some("r-42"));
+    assert_eq!(
+        doc.reaction_title.as_deref(),
+        Some("酸化 & \"test\"\nnext\ttab\rend")
+    );
+    assert_eq!(doc.reaction.id, "step-1");
+    let output = write_cml_reaction_geometry(&doc).unwrap();
+    let reread = parse_cml_reaction_geometry(&output).unwrap();
+    assert_eq!(reread.reaction_id, doc.reaction_id);
+    assert_eq!(reread.reaction_title, doc.reaction_title);
+    assert_eq!(reread.geometries, doc.geometries);
+    assert!(
+        parse_cml_reaction_geometry(&input.replace("id=\"r-42\"", "id=\"r-42\" custom=\"lost\""))
+            .is_err()
+    );
+    let mut bad = doc;
+    bad.reaction_title = Some("invalid\u{1}".into());
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+}

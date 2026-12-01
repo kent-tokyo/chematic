@@ -7,6 +7,12 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CmlReactionDocument {
     pub reaction: ReactionDocument,
+    /// The CML reaction element's ID, distinct from internal document IDs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reaction_id: Option<String>,
+    /// The CML reaction element's human-readable title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reaction_title: Option<String>,
     pub geometries: Vec<CmlReactionGeometry>,
 }
 
@@ -22,6 +28,31 @@ pub struct CmlReactionGeometry {
 struct Geometry {
     coordinates_2d: Option<Vec<[f64; 2]>>,
     coordinates_3d: Option<Vec<[f64; 3]>>,
+}
+
+// Preserve XML attribute whitespace with character references: literal tabs and
+// line breaks in attributes are normalized by XML parsers.
+fn xml_attribute(value: &str) -> Result<String, String> {
+    let mut out = String::new();
+    for c in value.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '"' => out.push_str("&quot;"),
+            '\t' => out.push_str("&#9;"),
+            '\n' => out.push_str("&#10;"),
+            '\r' => out.push_str("&#13;"),
+            c if matches!(c as u32, 0x20..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x10ffff) => {
+                out.push(c)
+            }
+            _ => {
+                return Err(failure(
+                    "attribute contains a character forbidden by XML 1.0",
+                ));
+            }
+        }
+    }
+    Ok(out)
 }
 
 fn failure(detail: impl Into<String>) -> String {
@@ -414,7 +445,17 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
             ));
         }
     };
-    plain(rxn, "reaction", &[])?;
+    plain(
+        rxn,
+        "reaction",
+        if allow_geometry {
+            &["id", "title"]
+        } else {
+            &[]
+        },
+    )?;
+    let reaction_id = rxn.attribute("id").map(str::to_owned);
+    let reaction_title = rxn.attribute("title").map(str::to_owned);
     let mut reaction = Reaction {
         reactants: Vec::new(),
         agents: Vec::new(),
@@ -473,22 +514,31 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     doc.validate().map_err(|e| failure(e.to_string()))?;
     Ok(CmlReactionDocument {
         reaction: doc,
+        reaction_id,
+        reaction_title,
         geometries: component_geometries,
     })
 }
 /// Write one-step CML Reaction from a lossless graph-based reaction document.
 pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
-    write_reaction(doc, &[])
+    write_reaction(doc, &[], None, None)
 }
 
 /// Write a CML reaction with complete atom-ordered 2D and/or 3D coordinates.
 pub fn write_cml_reaction_geometry(doc: &CmlReactionDocument) -> Result<String, String> {
-    write_reaction(&doc.reaction, &doc.geometries)
+    write_reaction(
+        &doc.reaction,
+        &doc.geometries,
+        doc.reaction_id.as_deref(),
+        doc.reaction_title.as_deref(),
+    )
 }
 
 fn write_reaction(
     doc: &ReactionDocument,
     geometries: &[CmlReactionGeometry],
+    reaction_id: Option<&str>,
+    reaction_title: Option<&str>,
 ) -> Result<String, String> {
     doc.validate().map_err(|e| failure(e.to_string()))?;
     let mut graph_only = doc.clone();
@@ -555,8 +605,18 @@ fn write_reaction(
         }
     }
     let mut output = String::from(
-        "<?xml version=\"1.0\"?>\n<cml xmlns=\"http://www.xml-cml.org/schema\">\n<reactionList><reaction>\n",
+        "<?xml version=\"1.0\"?>\n<cml xmlns=\"http://www.xml-cml.org/schema\">\n<reactionList><reaction",
     );
+    for (name, value) in [("id", reaction_id), ("title", reaction_title)] {
+        if let Some(value) = value {
+            output.push(' ');
+            output.push_str(name);
+            output.push_str("=\"");
+            output.push_str(&xml_attribute(value)?);
+            output.push('"');
+        }
+    }
+    output.push_str(">\n");
     for (role, tag) in [
         (ComponentRole::Reactant, "reactantList"),
         (ComponentRole::Agent, "substanceList"),

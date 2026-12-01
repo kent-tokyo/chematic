@@ -50,3 +50,16 @@ test('CML Reaction accepts mechanism and direct molecule components', () => {
   const root = new URL('../../chematic-mol/tests/data/', import.meta.url);
   assert.throws(() => w.parse_cml_reaction_json(readFileSync(new URL('cml-reaction-openbabel-empty-molecule-list.xml', root), 'utf8')));
 });
+
+test('CML Reaction document keeps reaction id and title', () => {
+  const source = '<reaction id="r-42" title="a &amp; b&#10;next"><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList></reaction>';
+  const doc = JSON.parse(w.parse_cml_reaction_geometry_json(source));
+  assert.equal(doc.reaction_id, 'r-42');
+  assert.equal(doc.reaction_title, 'a & b\nnext');
+  const reread = JSON.parse(w.parse_cml_reaction_geometry_json(w.write_cml_reaction_geometry_json(JSON.stringify(doc))));
+  assert.equal(reread.reaction_id, doc.reaction_id);
+  assert.equal(reread.reaction_title, doc.reaction_title);
+  assert.throws(() => w.parse_cml_reaction_json(source));
+  doc.reaction_title = 'invalid\u0001';
+  assert.throws(() => w.write_cml_reaction_geometry_json(JSON.stringify(doc)));
+});

@@ -30,8 +30,14 @@ coordinates to each referencing component. XML identifiers and layout are
 normalized; the existing CML conversion can make inferred hydrogens explicit in
 SMILES on rewrite.
 
-Arbitrary metadata and reaction conditions are not represented
-by these adapters and cause a refusal. The writer checks that generated molecules
+The coordinate-aware document also retains the reaction element's optional
+`id` and `title` attributes as `reaction_id` and `reaction_title`. These are
+separate from the internal `ReactionDocument` IDs. Attribute escaping and XML
+whitespace are preserved as values; malformed XML characters are refused on
+output. The graph-only API refuses these attributes. The CML reaction schema
+[defines these attributes](https://intenz.sourceforge.net/intenz-xml/xsdocs/schemas/cmlreact_xsd/elements/reaction.html).
+Other metadata and reaction conditions are not represented by these adapters and
+cause a refusal. The writer checks that generated molecules
 retain the represented atom and bond fields; atom maps or stereochemistry that
 would be dropped are refused. Atom identifiers and XML layout are normalized.
 The reader preserves molecule graphs, not original XML bytes.
