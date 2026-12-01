@@ -14,7 +14,7 @@ entry-point and preservation checks before changing the main matrix.
 | Molecule, crystal and reaction records | `acr`, `box`, `cac`, `cache`, `ccc`, `cht`, `ck`, `cof`, `csr`, `ct`, `mcdl`, `msi`, `prep`, `tdd`, `therm`, `wln`, `xed`, `yob` | Review graph, coordinates, types, periodicity, reaction or thermo data for the particular format. Similar names and file extensions are not sufficient to declare support. |
 | Reports, identifiers, search or rendering utilities | `ascii`, `confabreport`, `copy`, `fpt`, `fs`, `k`, `mna`, `molreport`, `mpd`, `msms`, `nul`, `paint`, `pointcloud`, `pov`, `report`, `rinchi`, `stl`, `text`, `txt` | These include derived outputs, search indexes, rendering and text utilities; they are not all molecular structure interchange. Check the actual contract before matching existing chematic features. |
 | Automatic dispatchers | `dat`, `log`, `out`, `output`, `xml` | Open Babel describes the first four as automatic computational-output detection, and `xml` as namespace-based dispatch. Existing dedicated parsers do not by themselves prove equivalent dispatch. |
-| Insufficient description | `fix` | Open Babel labels this SMILES FIX but the installed help gives no further description. Investigate its grammar and intended output. |
+| Canonical SMILES and conformer coordinates | `fix` | The installed help gives no grammar. The 3.2.1 source and a local probe are described below; no matching chematic FIX writer has been established. |
 
 The following distinctions matter when comparing nearby chematic APIs:
 
@@ -37,6 +37,17 @@ The following distinctions matter when comparing nearby chematic APIs:
   converted one reaction, while `-irsmi -orinchi` produced no output and
   reported zero molecules. This observation does not establish general RInChI
   behavior or equivalence between the two implementations.
+- `fix` is labeled SMILES FIX without a specification in the installed help.
+  The [Open Babel 3.2.1 implementation](https://github.com/openbabel/openbabel/blob/openbabel-3-2-1/src/formats/smilesformat.cpp#L4281-L4378)
+  writes canonical SMILES and then attempts to write each conformer's
+  Cartesian coordinates in canonical atom order, with three decimal places.
+  With a three-atom water XYZ input, the local `obabel -ixyz -ofix` reported
+  one molecule but emitted only `O` followed by a newline; `-xh` emitted
+  `O([H])[H]` and likewise no coordinate lines. These two observations do
+  not establish how other molecules or Open Babel versions behave. chematic
+  exposes [`canonical_smiles_with_atom_order`](../../crates/chematic-smiles/src/lib.rs)
+  and a [`Conformer`](../../crates/chematic-core/src/annotated.rs) type, but
+  no matching FIX output contract is established, so this ID remains unmapped.
 
 ## Bounded local probes
 
