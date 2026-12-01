@@ -432,6 +432,24 @@ fn refuses_open_babel_output_with_missing_molecules() {
 }
 
 #[test]
+fn rejects_duplicate_molecule_ids_in_both_readers() {
+    let input = r#"<cml><moleculeList>
+      <molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule>
+      <molecule id="m1"><atomArray><atom id="a2" elementType="O"/></atomArray></molecule>
+      </moleculeList><reaction><reactantList><reactant><molecule ref="m1"/></reactant></reactantList></reaction></cml>"#;
+    assert!(
+        parse_cml_reaction(input)
+            .unwrap_err()
+            .contains("duplicate molecule id")
+    );
+    assert!(
+        chematic_mol::parse_cml_reaction_geometry(input)
+            .unwrap_err()
+            .contains("duplicate molecule id")
+    );
+}
+
+#[test]
 fn rich_cml_reaction_preserves_id_and_title_as_xml_attributes() {
     use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
     let input = r#"<reaction id="r-42" title="酸化 &amp; &quot;test&quot;&#10;next&#9;tab&#13;end"><reactantList><molecule><atomArray><atom id="a1" elementType="C" x2="1" y2="2"/></atomArray></molecule></reactantList></reaction>"#;

@@ -5,7 +5,8 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 IDs with identical listing descriptions are collected as [candidate alias groups](openbabel-description-groups.md).
 For the original expansion targets, [API and test pointers](openbabel-plan-evidence.md)
 identify the actual entry points, fixtures and remaining interoperability limits.
-Other entries below are a capability-level index, not yet a per-ID audit of
+[Core existing-format pointers](openbabel-existing-evidence.md) cover additional
+IDs. Other entries below are a capability-level index, not yet a per-ID audit of
 public API names and tests.
 
 | Open Babel ID | Format | Open Babel listing | chematic Rust | chematic Python | chematic WASM |
