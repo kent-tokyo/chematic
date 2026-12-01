@@ -9,6 +9,10 @@ identify the actual entry points, fixtures and remaining interoperability limits
 IDs. Other entries below are a capability-level index, not yet a per-ID audit of
 public API names and tests.
 
+`python3 tools/format_audit/check_inventory.py` checks the pinned ID count,
+advertised directions, evidence coverage, and local evidence links. It does not
+verify that the linked tests prove full format compatibility.
+
 | Open Babel ID | Format | Open Babel flags | chematic Rust | chematic Python | chematic WASM |
 |---|---|---|---|---|---|
 | `abinit` | ABINIT Output Format | read-only | unmapped | unmapped | unmapped |
