@@ -70,8 +70,9 @@ pub mod cjson_record;
 pub mod cml;
 pub mod cml_reaction;
 pub use cml_reaction::{
-    CmlReactionDocument, CmlReactionGeometry, parse_cml_reaction, parse_cml_reaction_geometry,
-    write_cml_reaction, write_cml_reaction_geometry,
+    CmlConditionMetadata, CmlQualifiedName, CmlReactionDocument, CmlReactionGeometry,
+    parse_cml_reaction, parse_cml_reaction_geometry, write_cml_reaction,
+    write_cml_reaction_geometry,
 };
 pub mod cml_named;
 pub mod conversion;

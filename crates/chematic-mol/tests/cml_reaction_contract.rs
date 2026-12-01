@@ -450,3 +450,66 @@ fn rich_cml_reaction_preserves_named_text_conditions() {
     bad.reaction.steps[0].conditions[0].value.push('\u{1}');
     assert!(write_cml_reaction_geometry(&bad).is_err());
 }
+
+#[test]
+fn rich_cml_conditions_preserve_qualified_units_and_types() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let input = r#"<reaction xmlns="http://www.xml-cml.org/schema" xmlns:u="urn:units" xmlns:t="http://www.w3.org/2001/XMLSchema" xmlns:d="urn:conditions"><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList><conditionList><scalar title="temperature" dictRef="d:temperature" units="u:kelvin" dataType="t:double">298.15</scalar><scalar dictRef="d:pressure" units="u:bar" dataType="t:double">1.0</scalar></conditionList></reaction>"#;
+    let doc = parse_cml_reaction_geometry(input).unwrap();
+    assert_eq!(doc.reaction.steps[0].conditions[0].key, "temperature");
+    assert_eq!(
+        doc.reaction.steps[0].conditions[1].key,
+        "{urn:conditions}pressure"
+    );
+    assert_eq!(doc.condition_metadata.len(), 2);
+    assert!(doc.condition_metadata[0].title_present);
+    assert!(!doc.condition_metadata[1].title_present);
+    assert_eq!(
+        doc.condition_metadata[0]
+            .units
+            .as_ref()
+            .unwrap()
+            .namespace_uri,
+        "urn:units"
+    );
+    assert_eq!(
+        doc.condition_metadata[0]
+            .data_type
+            .as_ref()
+            .unwrap()
+            .local_name,
+        "double"
+    );
+    let output = write_cml_reaction_geometry(&doc).unwrap();
+    let reread = parse_cml_reaction_geometry(&output).unwrap();
+    assert_eq!(reread.condition_metadata, doc.condition_metadata);
+    assert_eq!(
+        reread.reaction.steps[0].conditions,
+        doc.reaction.steps[0].conditions
+    );
+    for invalid in [
+        input.replace("units=\"u:kelvin\"", "units=\"missing:kelvin\""),
+        input.replace("units=\"u:kelvin\"", "units=\"kelvin\""),
+        input.replace("dictRef=\"d:pressure\"", "dictRef=\"d:bad:name\""),
+        input.replace("dictRef=\"d:pressure\"", "dictRef=\"xml:lang\""),
+    ] {
+        assert!(parse_cml_reaction_geometry(&invalid).is_err());
+    }
+    let mut bad = doc.clone();
+    bad.condition_metadata[1]
+        .dict_ref
+        .as_mut()
+        .unwrap()
+        .local_name = "other".into();
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+    let mut bad = doc.clone();
+    bad.condition_metadata[0].condition_key = "missing".into();
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+    let mut bad = doc.clone();
+    bad.condition_metadata
+        .push(bad.condition_metadata[0].clone());
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+    let mut bad = doc;
+    bad.condition_metadata[0].units.as_mut().unwrap().local_name = "kelvin\" bad=\"1".into();
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+}

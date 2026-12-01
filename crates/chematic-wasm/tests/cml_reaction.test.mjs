@@ -73,3 +73,16 @@ test('CML Reaction document preserves named text conditions', () => {
   assert.throws(() => w.parse_cml_reaction_geometry_json(source.replace('title="temperature"', 'title="temperature" units="K"')));
   assert.throws(() => w.write_cml_reaction_json(JSON.stringify(doc.reaction)));
 });
+
+test('CML Reaction preserves qualified condition units and types', () => {
+  const source = '<reaction xmlns:u="urn:units" xmlns:d="urn:conditions" xmlns:t="http://www.w3.org/2001/XMLSchema"><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList><conditionList><scalar dictRef="d:temperature" units="u:kelvin" dataType="t:double">298.15</scalar></conditionList></reaction>';
+  const doc = JSON.parse(w.parse_cml_reaction_geometry_json(source));
+  assert.equal(doc.reaction.steps[0].conditions[0].key, '{urn:conditions}temperature');
+  assert.deepEqual(doc.condition_metadata[0].units, {namespace_uri: 'urn:units', local_name: 'kelvin'});
+  const reread = JSON.parse(w.parse_cml_reaction_geometry_json(w.write_cml_reaction_geometry_json(JSON.stringify(doc))));
+  assert.deepEqual(reread.condition_metadata, doc.condition_metadata);
+  assert.deepEqual(reread.reaction.steps[0].conditions, doc.reaction.steps[0].conditions);
+  assert.throws(() => w.parse_cml_reaction_geometry_json(source.replace('u:kelvin', 'missing:kelvin')));
+  doc.condition_metadata[0].units.local_name = 'invalid:name';
+  assert.throws(() => w.write_cml_reaction_geometry_json(JSON.stringify(doc)));
+});

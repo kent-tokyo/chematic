@@ -186,3 +186,15 @@ def test_cml_reaction_document_conditions():
         chematic.parse_cml_reaction_geometry(source.replace('title="temperature"', 'title="temperature" units="K"'))
     with pytest.raises(ValueError):
         chematic.write_cml_reaction(doc["reaction"])
+
+
+def test_cml_reaction_document_qualified_conditions():
+    source = '<reaction xmlns:u="urn:units" xmlns:d="urn:conditions" xmlns:t="http://www.w3.org/2001/XMLSchema"><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList><conditionList><scalar dictRef="d:temperature" units="u:kelvin" dataType="t:double">298.15</scalar></conditionList></reaction>'
+    doc = chematic.parse_cml_reaction_geometry(source)
+    assert doc["reaction"]["steps"][0]["conditions"][0]["key"] == "{urn:conditions}temperature"
+    assert doc["condition_metadata"][0]["units"] == {"namespace_uri": "urn:units", "local_name": "kelvin"}
+    again = chematic.parse_cml_reaction_geometry(chematic.write_cml_reaction_geometry(doc))
+    assert again["condition_metadata"] == doc["condition_metadata"]
+    assert again["reaction"]["steps"][0]["conditions"] == doc["reaction"]["steps"][0]["conditions"]
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction_geometry(source.replace("u:kelvin", "missing:kelvin"))

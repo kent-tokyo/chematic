@@ -13,7 +13,85 @@ pub struct CmlReactionDocument {
     /// The CML reaction element's human-readable title.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reaction_title: Option<String>,
+    /// XML semantics for typed conditions, keyed by `ReactionCondition::key`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub condition_metadata: Vec<CmlConditionMetadata>,
     pub geometries: Vec<CmlReactionGeometry>,
+}
+
+/// A namespace-qualified CML attribute value, independent of its XML prefix.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CmlQualifiedName {
+    pub namespace_uri: String,
+    pub local_name: String,
+}
+
+/// Optional CML scalar semantics associated with a named reaction condition.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CmlConditionMetadata {
+    pub condition_key: String,
+    pub title_present: bool,
+    pub units: Option<CmlQualifiedName>,
+    pub data_type: Option<CmlQualifiedName>,
+    pub dict_ref: Option<CmlQualifiedName>,
+}
+
+fn ncname_ascii(s: &str) -> bool {
+    let mut bytes = s.bytes();
+    bytes
+        .next()
+        .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+        && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+fn qualified_name(node: Node<'_, '_>, value: &str) -> Result<CmlQualifiedName, String> {
+    let (prefix, local_name) = value
+        .split_once(':')
+        .ok_or_else(|| failure("qualified condition attribute requires a namespace prefix"))?;
+    if !ncname_ascii(prefix) || !ncname_ascii(local_name) {
+        return Err(failure("unsupported qualified condition name"));
+    }
+    let namespace_uri = node
+        .lookup_namespace_uri(Some(prefix))
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| failure("unbound condition namespace prefix"))?;
+    if matches!(
+        namespace_uri,
+        "http://www.w3.org/XML/1998/namespace" | "http://www.w3.org/2000/xmlns/"
+    ) {
+        return Err(failure("reserved condition namespace"));
+    }
+    Ok(CmlQualifiedName {
+        namespace_uri: namespace_uri.to_owned(),
+        local_name: local_name.to_owned(),
+    })
+}
+
+fn qualified_key(name: &CmlQualifiedName) -> String {
+    format!("{{{}}}{}", name.namespace_uri, name.local_name)
+}
+
+fn append_qname_attribute(
+    out: &mut String,
+    attr: &str,
+    prefix: &str,
+    name: &CmlQualifiedName,
+) -> Result<(), String> {
+    if !ncname_ascii(&name.local_name)
+        || name.namespace_uri.is_empty()
+        || matches!(
+            name.namespace_uri.as_str(),
+            "http://www.w3.org/XML/1998/namespace" | "http://www.w3.org/2000/xmlns/"
+        )
+    {
+        return Err(failure("invalid condition qualified name"));
+    }
+    out.push_str(&format!(
+        " xmlns:{prefix}=\"{}\" {attr}=\"{prefix}:{}\"",
+        xml_attribute(&name.namespace_uri)?,
+        name.local_name
+    ));
+    Ok(())
 }
 
 /// Coordinates for one component, in the atom order of its SMILES.
@@ -465,6 +543,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     let mut coefficients: [Vec<u32>; 3] = std::array::from_fn(|_| Vec::new());
     let mut geometries: [Vec<Geometry>; 3] = std::array::from_fn(|_| Vec::new());
     let mut conditions = Vec::new();
+    let mut condition_metadata = Vec::new();
     for list in elements(rxn) {
         if list.tag_name().name() == "conditionList" && allow_geometry {
             plain(list, "conditionList", &[])?;
@@ -478,26 +557,50 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
                         .tag_name()
                         .namespace()
                         .is_some_and(|ns| ns != "http://www.xml-cml.org/schema")
-                    || scalar
-                        .attributes()
-                        .any(|a| a.namespace().is_some() || a.name() != "title")
+                    || scalar.attributes().any(|a| {
+                        a.namespace().is_some()
+                            || !["title", "units", "dataType", "dictRef"].contains(&a.name())
+                    })
                     || !elements(scalar).is_empty()
                 {
                     return Err(failure("unsupported reaction condition"));
                 }
-                let key = scalar
-                    .attribute("title")
-                    .filter(|s| !s.is_empty())
-                    .ok_or_else(|| failure("condition scalar requires a nonempty title"))?;
+                let units = scalar
+                    .attribute("units")
+                    .map(|s| qualified_name(scalar, s))
+                    .transpose()?;
+                let data_type = scalar
+                    .attribute("dataType")
+                    .map(|s| qualified_name(scalar, s))
+                    .transpose()?;
+                let dict_ref = scalar
+                    .attribute("dictRef")
+                    .map(|s| qualified_name(scalar, s))
+                    .transpose()?;
+                let title = scalar.attribute("title");
+                let key = match title {
+                    Some(title) if !title.is_empty() => title.to_owned(),
+                    Some(_) => return Err(failure("condition title must not be empty")),
+                    None => dict_ref
+                        .as_ref()
+                        .map(qualified_key)
+                        .ok_or_else(|| failure("condition scalar requires title or dictRef"))?,
+                };
+                if title.is_none() || units.is_some() || data_type.is_some() || dict_ref.is_some() {
+                    condition_metadata.push(CmlConditionMetadata {
+                        condition_key: key.clone(),
+                        title_present: title.is_some(),
+                        units,
+                        data_type,
+                        dict_ref,
+                    });
+                }
                 let value = scalar
                     .children()
                     .filter(|n| n.is_text())
                     .filter_map(|n| n.text())
                     .collect::<String>();
-                conditions.push(ReactionCondition {
-                    key: key.to_owned(),
-                    value,
-                });
+                conditions.push(ReactionCondition { key, value });
             }
             continue;
         }
@@ -553,12 +656,13 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
         reaction: doc,
         reaction_id,
         reaction_title,
+        condition_metadata,
         geometries: component_geometries,
     })
 }
 /// Write one-step CML Reaction from a lossless graph-based reaction document.
 pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
-    write_reaction(doc, &[], None, None, false)
+    write_reaction(doc, &[], None, None, &[], false)
 }
 
 /// Write a CML reaction with complete atom-ordered 2D and/or 3D coordinates.
@@ -568,6 +672,7 @@ pub fn write_cml_reaction_geometry(doc: &CmlReactionDocument) -> Result<String, 
         &doc.geometries,
         doc.reaction_id.as_deref(),
         doc.reaction_title.as_deref(),
+        &doc.condition_metadata,
         true,
     )
 }
@@ -577,6 +682,7 @@ fn write_reaction(
     geometries: &[CmlReactionGeometry],
     reaction_id: Option<&str>,
     reaction_title: Option<&str>,
+    condition_metadata: &[CmlConditionMetadata],
     allow_conditions: bool,
 ) -> Result<String, String> {
     doc.validate().map_err(|e| failure(e.to_string()))?;
@@ -722,12 +828,53 @@ fn write_reaction(
         }
         output.push_str(&format!("</{tag}>\n"));
     }
+    let mut metadata = std::collections::HashMap::new();
+    for entry in condition_metadata {
+        if entry.title_present
+            && entry.units.is_none()
+            && entry.data_type.is_none()
+            && entry.dict_ref.is_none()
+        {
+            return Err(failure("empty condition metadata"));
+        }
+        if !step
+            .conditions
+            .iter()
+            .any(|condition| condition.key == entry.condition_key)
+            || metadata
+                .insert(entry.condition_key.as_str(), entry)
+                .is_some()
+        {
+            return Err(failure("unknown or duplicate condition metadata key"));
+        }
+        if !entry.title_present
+            && entry.dict_ref.as_ref().map(qualified_key).as_deref() != Some(&entry.condition_key)
+        {
+            return Err(failure("untitled condition key must match its dictRef"));
+        }
+    }
     if !step.conditions.is_empty() {
         output.push_str("<conditionList>\n");
         for condition in &step.conditions {
-            output.push_str("<scalar title=\"");
-            output.push_str(&xml_attribute(&condition.key)?);
-            output.push_str("\">");
+            let info = metadata.get(condition.key.as_str());
+            output.push_str("<scalar");
+            if info.is_none_or(|m| m.title_present) {
+                output.push_str(" title=\"");
+                output.push_str(&xml_attribute(&condition.key)?);
+                output.push('"');
+            }
+            if let Some(info) = info {
+                if let Some(ref units) = info.units {
+                    append_qname_attribute(&mut output, "units", "cmlunit", units)?;
+                }
+                if let Some(ref data_type) = info.data_type {
+                    append_qname_attribute(&mut output, "dataType", "cmltype", data_type)?;
+                }
+                if let Some(ref dict_ref) = info.dict_ref {
+                    append_qname_attribute(&mut output, "dictRef", "cmldict", dict_ref)?;
+                }
+            }
+            output.push('>');
             output.push_str(&xml_attribute(&condition.value)?);
             output.push_str("</scalar>\n");
         }

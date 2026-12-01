@@ -94,7 +94,7 @@ means the operation is not exposed on that binding.
 | [Molpro input (`mp`)](molpro-input.md) | bounded W | bounded W | bounded W | Explicit angstrom XYZ geometry only; no electronic state or calculation settings |
 | Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Optional title and element-plus-number atom labels, Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
 | MDFF (`POSFF`, `CONTFF`) | bounded R/W | bounded R/W | bounded R/W | Cartesian/fractional coordinates and cells, Fortran exponents and common mode aliases; atoms must be grouped by type; optional per-type IONS.POT through separate API |
-| [CML Reaction (`cmlr`)](cml-reaction.md) | bounded R/W | bounded R/W | bounded R/W | Single-step molecular graph with positive integer reactant/product counts; cml, mechanism, reactionList or reaction root; geometry API retains complete 2D/3D coordinates, reaction id/title and named text conditions; fractional counts and other metadata refuse |
+| [CML Reaction (`cmlr`)](cml-reaction.md) | bounded R/W | bounded R/W | bounded R/W | Single-step molecular graph with positive integer reactant/product counts; cml, mechanism, reactionList or reaction root; geometry API retains complete 2D/3D coordinates, reaction id/title and named conditions with qualified units, type and dictionary reference; fractional counts and other metadata refuse |
 | [Q-Chem output (`qcout`)](qchem-output.md) | R | R | R | Every orientation frame with its SCF energy, charge and multiplicity; no bonds; no writer |
 | OpenDX | R/W | R/W | R/W | Strict and explicitly lossy writers |
 | ChemDoodle JSON | bounded R/W | bounded R/W | — | Molecular graph subset |
