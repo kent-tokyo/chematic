@@ -47,6 +47,50 @@ fn writes_water_and_rejects_invalid_coordinates() {
 }
 
 #[test]
+fn molpro_xyz_writer_retains_pubchem_atom_order_and_coordinates() {
+    // Public PUG REST 3D records; the emitted geometry uses the documented
+    // GEOMTYP=XYZ, ANGSTROM and XYZ atom-count/title layout.
+    for (source, external) in [
+        (
+            include_str!("data/pubchem-cid702-3d.json"),
+            include_str!("data/molpro-openbabel-cid702.xyz"),
+        ),
+        (
+            include_str!("data/pubchem-cid2519-3d.json"),
+            include_str!("data/molpro-openbabel-cid2519.xyz"),
+        ),
+    ] {
+        let compound = chematic_mol::parse_pubchem_json(source).unwrap().remove(0);
+        let atoms: Vec<_> = compound
+            .atoms
+            .iter()
+            .zip(&compound.conformers[0].positions)
+            .map(|(atom, position)| (atom.atomic_number.unwrap(), *position))
+            .collect();
+        let output = write_molpro_geometry(&atoms).unwrap();
+        let xyz = output
+            .strip_prefix("geomtyp=xyz\nangstrom\ngeometry={\n")
+            .unwrap()
+            .strip_suffix("}\n")
+            .unwrap();
+        let frame = chematic_mol::parse_xyz(xyz).unwrap();
+        assert_eq!(frame.atoms.len(), atoms.len());
+        for (written, (number, position)) in frame.atoms.iter().zip(&atoms) {
+            assert_eq!(written.element.atomic_number(), *number);
+            assert_eq!([written.x, written.y, written.z], *position);
+        }
+        let obabel = chematic_mol::parse_xyz(external).unwrap();
+        assert_eq!(obabel.atoms.len(), atoms.len());
+        for (written, (number, position)) in obabel.atoms.iter().zip(&atoms) {
+            assert_eq!(written.element.atomic_number(), *number);
+            for (actual, expected) in [written.x, written.y, written.z].iter().zip(position) {
+                assert!((actual - expected).abs() < 0.000006);
+            }
+        }
+    }
+}
+
+#[test]
 fn pubchem_writer_preserves_source_and_refuses_noncoordinate_edits() {
     let input = r#"{\"PC_Compounds\":[{\"id\":{\"id\":{\"cid\":123}},\"atoms\":{\"aid\":[2,1],\"element\":[8,1]},\"coords\":[{\"type\":[1],\"aid\":[1,2],\"conformers\":[{\"x\":[1,2],\"y\":[3,4]}]}],\"props\":[{\"value\":\"preserve me\"}]}]}"# .replace("\\\"", "\"");
     let mut compound = chematic_mol::parse_pubchem_json(&input).unwrap().remove(0);
