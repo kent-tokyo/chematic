@@ -24,7 +24,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `c3d1` | Chem3D Cartesian 1 format | unannotated | R/W | R/W | R/W |
 | `c3d2` | Chem3D Cartesian 2 format | unannotated | R/W | R/W | R/W |
 | `cac` | CAChe MolStruct format | write-only | unmapped | unmapped | unmapped |
-| `caccrt` | Cacao Cartesian format | unannotated | unmapped | unmapped | unmapped |
+| `caccrt` | Cacao Cartesian format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `cache` | CAChe MolStruct format | write-only | unmapped | unmapped | unmapped |
 | `cacint` | Cacao Internal format | write-only | unmapped | unmapped | unmapped |
 | `can` | Canonical SMILES format | unannotated | R/W | R/W | R/W |

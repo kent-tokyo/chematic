@@ -288,3 +288,13 @@ def test_ball_stick_openbabel_ethanol():
     doc['atoms'][0]['neighbors'] = [0]
     with pytest.raises(ValueError):
         chematic.write_ball_stick(doc)
+
+
+def test_cacao_openbabel_ethanol():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/cacao-openbabel-ethanol.caccrt').read_text()
+    doc = chematic.parse_cacao(source)
+    assert len(doc['atoms']) == 9 and doc['cell'] == [1, 1, 1, 90, 90, 90]
+    assert chematic.parse_cacao(chematic.write_cacao(doc)) == doc
+    with pytest.raises(ValueError):
+        chematic.parse_cacao(source.replace('DIST', 'FRACTIONAL'))

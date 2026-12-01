@@ -580,3 +580,7 @@ pub use crk::{CrkAtom, CrkBond, CrkRecord, parse_crk, write_crk};
 /// Ball and Stick structure records.
 pub mod ball_stick;
 pub use ball_stick::{BallStickAtom, BallStickRecord, parse_ball_stick, write_ball_stick};
+
+/// Cacao Cartesian structure records.
+pub mod cacao;
+pub use cacao::{CacaoAtom, CacaoRecord, parse_cacao, write_cacao};
