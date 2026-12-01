@@ -77,6 +77,13 @@ means the operation is not exposed on that binding.
 | [NWChem output (`nwo`)](nwchem-output.md) | R | R | R | Every geometry table with its SCF/DFT energy, total energies, gradient tables, charge and multiplicity; no bonds; no writer |
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
 | Q-Chem input (`qcin`) | W | W | W | Cartesian atoms in angstroms, charge, multiplicity and REM lines |
+| Q-Chem input (`qcin`) | W | W | W | Cartesian atoms in angstroms, charge, multiplicity and REM lines. `INPUT_BOHR` overrides refuse |
+| Open Babel ADF (`adf`) | — | W | W | Open Babel ADF Cartesian record with total charge and unpaired spins |
+| Molpro input (`mp`) | — | W | W | Angstrom Cartesian geometry declaration |
+| Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
+| MDFF (`POSFF`, `CONTFF`) | bounded R/W | bounded R/W | bounded R/W | Cartesian/fractional coordinates and cells, optional per-type IONS.POT through separate API |
+| PubChem compound JSON (`pcjson`) | bounded R/W | bounded R/W | bounded R/W | Existing conformer-coordinate editing with source metadata retention |
+| CML Reaction (`cmlr`) | bounded R/W | bounded R/W | bounded R/W | Single-step molecular graph; unrepresented coordinates and metadata refuse |
 | [Q-Chem output (`qcout`)](qchem-output.md) | R | R | R | Every orientation frame with its SCF energy, charge and multiplicity; no bonds; no writer |
 | OpenDX | R/W | R/W | R/W | Strict and explicitly lossy writers |
 | ChemDoodle JSON | bounded R/W | bounded R/W | — | Molecular graph subset |
