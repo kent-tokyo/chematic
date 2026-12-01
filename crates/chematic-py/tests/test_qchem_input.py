@@ -39,3 +39,13 @@ def test_pubchem_json_coordinate_edit():
     records[0]["conformers"][0]["positions"][0] = [5.0, 6.0, 0.0]
     result = chematic.write_pubchem_json(records)
     assert '"x":[5.0]' in result
+
+
+def test_adf_input_roundtrip():
+    source = "TITLE water\nCHARGE 0 0\nNumber of atoms\n3\nATOMS Cartesian\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\nEnd\nBasis\nEnd\nGeometry\nEnd\n"
+    record = chematic.parse_adf_input(source)
+    assert record["title"] == "water"
+    assert record["atoms"][1]["position"] == [0.96, 0.0, 0.0]
+    assert chematic.parse_adf_input(chematic.write_adf_input(record)) == record
+    with pytest.raises(ValueError):
+        chematic.parse_adf_input(source.replace("Basis\nEnd", "Basis\nType TZP\nEnd"))

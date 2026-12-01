@@ -8,7 +8,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `acesin` | ACES input format | write-only | unmapped | unmapped | unmapped |
 | `acesout` | ACES output format | read-only | unmapped | unmapped | unmapped |
 | `acr` | ACR format | read-only | unmapped | unmapped | unmapped |
-| `adf` | ADF cartesian input format | write-only | W | W | W |
+| `adf` | ADF cartesian input format | write-only | bounded R/W | bounded R/W | bounded R/W |
 | `adfband` | ADF Band output format | read-only | unmapped | unmapped | unmapped |
 | `adfdftb` | ADF DFTB output format | read-only | unmapped | unmapped | unmapped |
 | `adfout` | ADF output format | read-only | R | R | R |

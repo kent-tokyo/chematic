@@ -31,6 +31,9 @@ pub use dlpoly_history::{
     write_dlpoly_history,
 };
 
+pub mod adf_input;
+pub use adf_input::{AdfInput, parse_adf_input, write_adf_input};
+
 pub mod quantum_geometry;
 pub use quantum_geometry::{write_adf_atoms, write_molpro_geometry, write_openbabel_adf};
 

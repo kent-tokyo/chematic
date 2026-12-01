@@ -46,3 +46,38 @@ pub fn openbabel_adf_from_json(json: &str) -> Result<String, JsValue> {
     }
     Ok(output)
 }
+
+/// Read a bounded Open Babel Cartesian ADF template as JSON.
+#[wasm_bindgen]
+pub fn parse_adf_input_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > crate::WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("ADF input limit exceeded"));
+    }
+    let record = chematic_mol::parse_adf_input(text).map_err(|e| JsValue::from_str(&e))?;
+    if record.atoms.len() > crate::WASM_MAX_ATOMS {
+        return Err(JsValue::from_str("ADF atom limit exceeded"));
+    }
+    let output = serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if output.len() > crate::WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("ADF output limit exceeded"));
+    }
+    Ok(output)
+}
+
+/// Write a bounded Open Babel Cartesian ADF template from JSON.
+#[wasm_bindgen]
+pub fn write_adf_input_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > crate::WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("ADF input limit exceeded"));
+    }
+    let record: chematic_mol::AdfInput =
+        serde_json::from_str(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if record.atoms.len() > crate::WASM_MAX_ATOMS {
+        return Err(JsValue::from_str("ADF atom limit exceeded"));
+    }
+    let output = chematic_mol::write_adf_input(&record).map_err(|e| JsValue::from_str(&e))?;
+    if output.len() > crate::WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("ADF output limit exceeded"));
+    }
+    Ok(output)
+}
