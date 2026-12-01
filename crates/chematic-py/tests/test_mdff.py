@@ -125,3 +125,16 @@ def test_cml_reaction_direct_component_reference():
     assert chematic.parse_cml_reaction(chematic.write_cml_reaction(doc))["steps"][0]["components"][0]["coefficient"] == 2
     with pytest.raises(ValueError):
         chematic.parse_cml_reaction(source.replace('ref="m1" count="2"', 'ref="missing" count="2"'))
+
+
+def test_cml_reaction_geometry_preserves_coordinates():
+    source = '<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C" x2="1" y2="2" x3="3" y3="4" z3="5"/></atomArray></molecule></reactant></reactantList></reaction>'
+    record = chematic.parse_cml_reaction_geometry(source)
+    assert record['geometries'][0] == {'component_id': 'reactant-1', 'coordinates_2d': [[1.0, 2.0]], 'coordinates_3d': [[3.0, 4.0, 5.0]]}
+    written = chematic.write_cml_reaction_geometry(record)
+    assert chematic.parse_cml_reaction_geometry(written)['geometries'] == record['geometries']
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction_geometry(source.replace(' z3="5"', ''))
+    record['geometries'][0]['coordinates_3d'].append([1, 2, 3])
+    with pytest.raises(ValueError):
+        chematic.write_cml_reaction_geometry(record)

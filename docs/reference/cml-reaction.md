@@ -17,8 +17,21 @@ The chematic document model cannot represent non-integer coefficients. Fractiona
 zero, negative, and out-of-range counts are refused. Agent
 counts other than one are also refused.
 
-Coordinates, arbitrary metadata and reaction conditions are not represented
-by this adapter and cause a refusal. The writer checks that generated molecules
+The graph-only API refuses coordinates. The separate
+`parse_cml_reaction_geometry` and `write_cml_reaction_geometry` APIs retain
+complete per-atom 2D coordinates (`x2`, `y2`), 3D coordinates (`x3`, `y3`,
+`z3`), or both, for each component. They are exposed in Rust, Python and WASM.
+Geometry records are keyed by component ID and coordinates follow the parsed
+SMILES atom order; when editing SMILES, callers must keep those coordinates
+aligned. Missing individual coordinates, mixed coordinate availability within
+a molecule, non-finite values, unknown component IDs, duplicate geometry
+records and atom-count mismatches are refused. Referenced molecules carry their
+coordinates to each referencing component. XML identifiers and layout are
+normalized; the existing CML conversion can make inferred hydrogens explicit in
+SMILES on rewrite.
+
+Arbitrary metadata and reaction conditions are not represented
+by these adapters and cause a refusal. The writer checks that generated molecules
 retain the represented atom and bond fields; atom maps or stereochemistry that
 would be dropped are refused. Atom identifiers and XML layout are normalized.
 The reader preserves molecule graphs, not original XML bytes.

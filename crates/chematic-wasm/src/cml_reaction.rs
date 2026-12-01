@@ -29,3 +29,33 @@ pub fn write_cml_reaction_json(text: &str) -> Result<String, JsValue> {
     }
     Ok(output)
 }
+
+/// Read a one-step CML reaction with atom-ordered 2D and/or 3D coordinates.
+#[wasm_bindgen]
+pub fn parse_cml_reaction_geometry_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("CML reaction input limit exceeded"));
+    }
+    let doc = chematic_mol::parse_cml_reaction_geometry(text).map_err(|e| JsValue::from_str(&e))?;
+    let json = serde_json::to_string(&doc).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if json.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("CML reaction output limit exceeded"));
+    }
+    Ok(json)
+}
+
+/// Write a one-step CML reaction with atom-ordered 2D and/or 3D coordinates.
+#[wasm_bindgen]
+pub fn write_cml_reaction_geometry_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("CML reaction input limit exceeded"));
+    }
+    let doc: chematic_mol::CmlReactionDocument =
+        serde_json::from_str(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let output =
+        chematic_mol::write_cml_reaction_geometry(&doc).map_err(|e| JsValue::from_str(&e))?;
+    if output.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("CML reaction output limit exceeded"));
+    }
+    Ok(output)
+}

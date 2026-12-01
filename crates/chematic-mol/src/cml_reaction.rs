@@ -1,6 +1,28 @@
 //! CML reaction exchange for single-step molecular reactions.
 use chematic_rxn::{ComponentRole, ContentOrigin, Reaction, ReactionDocument};
 use roxmltree::{Document, Node};
+use serde::{Deserialize, Serialize};
+
+/// A reaction and its optional atom-ordered CML coordinates.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CmlReactionDocument {
+    pub reaction: ReactionDocument,
+    pub geometries: Vec<CmlReactionGeometry>,
+}
+
+/// Coordinates for one component, in the atom order of its SMILES.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CmlReactionGeometry {
+    pub component_id: String,
+    pub coordinates_2d: Option<Vec<[f64; 2]>>,
+    pub coordinates_3d: Option<Vec<[f64; 3]>>,
+}
+
+#[derive(Debug, Clone, Default)]
+struct Geometry {
+    coordinates_2d: Option<Vec<[f64; 2]>>,
+    coordinates_3d: Option<Vec<[f64; 3]>>,
+}
 
 fn failure(detail: impl Into<String>) -> String {
     format!("CML reaction: {}", detail.into())
@@ -49,7 +71,13 @@ fn write_projection(node: Node<'_, '_>, out: &mut String) {
     }
     write!(out, "</{tag}>").unwrap();
 }
-fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
+fn molecule(
+    node: Node<'_, '_>,
+    allow_geometry: bool,
+) -> Result<(chematic_core::Molecule, Geometry), String> {
+    let mut coordinates_2d = Vec::new();
+    let mut coordinates_3d = Vec::new();
+    let mut dimensions = None;
     plain(node, "molecule", &["id"])?;
     for child in elements(node) {
         match child.tag_name().name() {
@@ -65,8 +93,52 @@ fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
                             "formalCharge",
                             "isotopeNumber",
                             "hydrogenCount",
+                            "x2",
+                            "y2",
+                            "x3",
+                            "y3",
+                            "z3",
                         ],
                     )?;
+                    let parse_coordinates = |keys: &[&str]| -> Result<Option<Vec<f64>>, String> {
+                        let present = keys
+                            .iter()
+                            .filter(|key| atom.attribute(**key).is_some())
+                            .count();
+                        if present == 0 {
+                            return Ok(None);
+                        }
+                        if !allow_geometry || present != keys.len() {
+                            return Err(failure("incomplete or unsupported coordinates"));
+                        }
+                        keys.iter()
+                            .map(|key| {
+                                let value: f64 = atom
+                                    .attribute(*key)
+                                    .unwrap()
+                                    .parse()
+                                    .map_err(|_| failure("invalid coordinate"))?;
+                                if !value.is_finite() {
+                                    return Err(failure("non-finite coordinate"));
+                                }
+                                Ok(value)
+                            })
+                            .collect::<Result<Vec<_>, _>>()
+                            .map(Some)
+                    };
+                    let xy = parse_coordinates(&["x2", "y2"])?;
+                    let xyz = parse_coordinates(&["x3", "y3", "z3"])?;
+                    let this_dimensions = (xy.is_some(), xyz.is_some());
+                    if dimensions.is_some_and(|d| d != this_dimensions) {
+                        return Err(failure("inconsistent coordinates across atoms"));
+                    }
+                    dimensions = Some(this_dimensions);
+                    if let Some(xy) = xy {
+                        coordinates_2d.push([xy[0], xy[1]]);
+                    }
+                    if let Some(xyz) = xyz {
+                        coordinates_3d.push([xyz[0], xyz[1], xyz[2]]);
+                    }
                     if !elements(atom).is_empty() {
                         return Err(failure("unsupported atom child content"));
                     }
@@ -86,18 +158,7 @@ fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
     }
     let mut source = String::new();
     write_projection(node, &mut source);
-    let (mol, coords) = crate::parse_cml_strict(&source).map_err(|e| failure(e.to_string()))?;
-    if node.descendants().any(|n| {
-        n.is_element()
-            && ["x2", "y2", "x3", "y3", "z3"]
-                .iter()
-                .any(|key| n.attribute(*key).is_some())
-    }) {
-        return Err(failure(
-            "molecular coordinates are not represented in the reaction document",
-        ));
-    }
-    let _ = coords;
+    let (mol, _coords) = crate::parse_cml_strict(&source).map_err(|e| failure(e.to_string()))?;
     let smiles = chematic_smiles::write(&mol);
     let roundtrip = chematic_smiles::parse(&smiles).map_err(|e| failure(e.to_string()))?;
     if !mol
@@ -114,7 +175,11 @@ fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
             "molecule has attributes unsupported by reaction SMILES",
         ));
     }
-    Ok(roundtrip)
+    let geometry = Geometry {
+        coordinates_2d: dimensions.and_then(|d| d.0.then_some(coordinates_2d)),
+        coordinates_3d: dimensions.and_then(|d| d.1.then_some(coordinates_3d)),
+    };
+    Ok((roundtrip, geometry))
 }
 // Convert a decimal/scientific spelling exactly; binary floats can round a
 // fractional count into an integer and silently alter stoichiometry.
@@ -174,13 +239,14 @@ fn positive_count(text: &str) -> Result<u32, String> {
 }
 fn read_list(
     node: Node<'_, '_>,
-    tag: &str,
     role: ComponentRole,
     known: &std::collections::HashMap<String, Node<'_, '_>>,
     used: &mut std::collections::HashSet<String>,
-    coefficients: &mut Vec<u32>,
+    values: (&mut Vec<u32>, &mut Vec<Geometry>),
     reaction: &mut Reaction,
+    allow_geometry: bool,
 ) -> Result<(), String> {
+    let tag = node.tag_name().name();
     plain(node, tag, &[])?;
     for component in elements(node) {
         let allowed_attributes: &[&str] = if role == ComponentRole::Agent {
@@ -217,17 +283,19 @@ fn read_list(
                 None
             }
         };
-        let mol = if let Some(id) = reference {
+        let (mol, geometry) = if let Some(id) = reference {
             used.insert(id.to_string());
             molecule(
                 *known
                     .get(id)
                     .ok_or_else(|| failure("unknown molecule reference"))?,
+                allow_geometry,
             )?
         } else {
-            molecule(children[0])?
+            molecule(children[0], allow_geometry)?
         };
-        coefficients.push(coefficient);
+        values.1.push(geometry);
+        values.0.push(coefficient);
         match role {
             ComponentRole::Reactant => reaction.reactants.push(mol),
             ComponentRole::Agent => reaction.agents.push(mol),
@@ -247,6 +315,15 @@ fn single_reaction<'a, 'input>(list: Node<'a, 'input>) -> Result<Node<'a, 'input
 /// Read or write a single-step CML Reaction graph using inline molecules or moleculeList references.
 /// Metadata, coordinates and reaction features not represented by ReactionDocument are refused.
 pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
+    Ok(parse_reaction(text, false)?.reaction)
+}
+
+/// Read a CML reaction while retaining complete 2D and/or 3D coordinates.
+pub fn parse_cml_reaction_geometry(text: &str) -> Result<CmlReactionDocument, String> {
+    parse_reaction(text, true)
+}
+
+fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocument, String> {
     if text.len() > 16 * 1024 * 1024 {
         return Err(failure("input exceeds byte limit"));
     }
@@ -296,6 +373,7 @@ pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
     };
     let mut used = std::collections::HashSet::new();
     let mut coefficients: [Vec<u32>; 3] = std::array::from_fn(|_| Vec::new());
+    let mut geometries: [Vec<Geometry>; 3] = std::array::from_fn(|_| Vec::new());
     for list in elements(rxn) {
         let role = match list.tag_name().name() {
             "reactantList" => ComponentRole::Reactant,
@@ -310,12 +388,12 @@ pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
         };
         read_list(
             list,
-            list.tag_name().name(),
             role,
             &known,
             &mut used,
-            &mut coefficients[role_index],
+            (&mut coefficients[role_index], &mut geometries[role_index]),
             &mut reaction,
+            allow_geometry,
         )?;
     }
     if used.len() != known.len() {
@@ -324,6 +402,7 @@ pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
     let mut doc = ReactionDocument::from_reaction(&reaction);
     doc.steps[0].origin = ContentOrigin::Authored;
     let mut offsets = [0usize; 3];
+    let mut component_geometries = Vec::new();
     for component in &mut doc.steps[0].components {
         component.origin = ContentOrigin::Authored;
         let role_index = match component.role {
@@ -332,13 +411,36 @@ pub fn parse_cml_reaction(text: &str) -> Result<ReactionDocument, String> {
             ComponentRole::Product => 2,
         };
         component.coefficient = coefficients[role_index][offsets[role_index]];
+        let geometry = &geometries[role_index][offsets[role_index]];
+        if geometry.coordinates_2d.is_some() || geometry.coordinates_3d.is_some() {
+            component_geometries.push(CmlReactionGeometry {
+                component_id: component.id.clone(),
+                coordinates_2d: geometry.coordinates_2d.clone(),
+                coordinates_3d: geometry.coordinates_3d.clone(),
+            });
+        }
         offsets[role_index] += 1;
     }
     doc.validate().map_err(|e| failure(e.to_string()))?;
-    Ok(doc)
+    Ok(CmlReactionDocument {
+        reaction: doc,
+        geometries: component_geometries,
+    })
 }
 /// Write one-step CML Reaction from a lossless graph-based reaction document.
 pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
+    write_reaction(doc, &[])
+}
+
+/// Write a CML reaction with complete atom-ordered 2D and/or 3D coordinates.
+pub fn write_cml_reaction_geometry(doc: &CmlReactionDocument) -> Result<String, String> {
+    write_reaction(&doc.reaction, &doc.geometries)
+}
+
+fn write_reaction(
+    doc: &ReactionDocument,
+    geometries: &[CmlReactionGeometry],
+) -> Result<String, String> {
     doc.validate().map_err(|e| failure(e.to_string()))?;
     let mut graph_only = doc.clone();
     for step in &mut graph_only.steps {
@@ -387,6 +489,22 @@ pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
             ));
         }
     }
+    let mut geometry_by_id = std::collections::HashMap::new();
+    for geometry in geometries {
+        if geometry.coordinates_2d.is_none() && geometry.coordinates_3d.is_none() {
+            return Err(failure("geometry has no coordinates"));
+        }
+        if !step
+            .components
+            .iter()
+            .any(|c| c.id == geometry.component_id)
+            || geometry_by_id
+                .insert(geometry.component_id.as_str(), geometry)
+                .is_some()
+        {
+            return Err(failure("unknown or duplicate geometry component"));
+        }
+    }
     let mut output = String::from(
         "<?xml version=\"1.0\"?>\n<cml xmlns=\"http://www.xml-cml.org/schema\">\n<reactionList><reaction>\n",
     );
@@ -403,7 +521,19 @@ pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
         for component in list {
             let mol =
                 chematic_smiles::parse(&component.smiles).map_err(|e| failure(e.to_string()))?;
-            let xml = crate::write_cml(&mol, None);
+            let geometry = geometry_by_id.get(component.id.as_str());
+            let coords2 = geometry.and_then(|g| g.coordinates_2d.as_ref());
+            let coords3 = geometry.and_then(|g| g.coordinates_3d.as_ref());
+            if coords2.is_some_and(|v| {
+                v.len() != mol.atom_count() || v.iter().flatten().any(|n| !n.is_finite())
+            }) || coords3.is_some_and(|v| {
+                v.len() != mol.atom_count() || v.iter().flatten().any(|n| !n.is_finite())
+            }) {
+                return Err(failure("geometry has invalid coordinates or atom count"));
+            }
+            let xy = coords2.map(|v| v.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>());
+            let xyz = coords3.map(|v| v.iter().map(|p| (p[0], p[1], p[2])).collect::<Vec<_>>());
+            let xml = crate::cml::write_cml_geometry(&mol, xy.as_deref(), xyz.as_deref(), None);
             let (written, _) = crate::parse_cml_strict(&xml).map_err(|e| failure(e.to_string()))?;
             let atoms_preserved = mol.atoms().zip(written.atoms()).all(|((i, a), (j, b))| {
                 let mut a = a.clone();

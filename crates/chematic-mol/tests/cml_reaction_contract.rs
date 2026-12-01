@@ -210,3 +210,63 @@ fn cml_reaction_component_direct_reference_and_count() {
             .is_err()
     );
 }
+
+#[test]
+fn geometry_api_preserves_2d_3d_and_referenced_molecule_coordinates() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let input = r#"<cml><moleculeList><molecule id="m1"><atomArray>
+      <atom id="a1" elementType="C" x2="1.5" y2="-2" x3="1" y3="2" z3="3"/>
+      <atom id="a2" elementType="O" x2="3" y2="4" x3="5" y3="6" z3="7"/>
+      </atomArray><bondArray><bond atomRefs2="a1 a2" order="1"/></bondArray></molecule></moleculeList>
+      <reactionList><reaction><reactantList><reactant ref="m1"/></reactantList>
+      <productList><product ref="m1"/></productList></reaction></reactionList></cml>"#;
+    let doc = parse_cml_reaction_geometry(input).unwrap();
+    assert_eq!(doc.geometries.len(), 2);
+    assert_eq!(doc.geometries[0].component_id, "reactant-1");
+    assert_eq!(doc.geometries[1].component_id, "product-1");
+    assert_eq!(
+        doc.geometries[0].coordinates_2d.as_ref().unwrap(),
+        &vec![[1.5, -2.], [3., 4.]]
+    );
+    assert_eq!(
+        doc.geometries[0].coordinates_3d.as_ref().unwrap(),
+        &vec![[1., 2., 3.], [5., 6., 7.]]
+    );
+    assert!(parse_cml_reaction(input).is_err());
+    let output = write_cml_reaction_geometry(&doc).unwrap();
+    let reread = parse_cml_reaction_geometry(&output).unwrap();
+    assert_eq!(reread.geometries, doc.geometries);
+    for (before, after) in doc.reaction.steps[0]
+        .components
+        .iter()
+        .zip(&reread.reaction.steps[0].components)
+    {
+        let a = chematic_smiles::parse(&before.smiles).unwrap();
+        let b = chematic_smiles::parse(&after.smiles).unwrap();
+        assert_eq!(a.atom_count(), b.atom_count());
+        assert_eq!(a.bond_count(), b.bond_count());
+        assert_eq!(
+            a.atoms().map(|(_, atom)| atom.element).collect::<Vec<_>>(),
+            b.atoms().map(|(_, atom)| atom.element).collect::<Vec<_>>()
+        );
+    }
+    for bad in [
+        input.replace(" y3=\"2\"", ""),
+        input.replace(" x2=\"3\"", ""),
+        input.replace("x3=\"1\"", "x3=\"NaN\""),
+    ] {
+        assert!(parse_cml_reaction_geometry(&bad).is_err());
+    }
+    let mut bad = doc.clone();
+    bad.geometries[0].coordinates_3d.as_mut().unwrap().pop();
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+    let mut bad = doc.clone();
+    bad.geometries[0].coordinates_3d.as_mut().unwrap()[0][0] = f64::NAN;
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+    let mut bad = doc.clone();
+    bad.geometries[0].component_id = "missing".into();
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+    let mut bad = doc.clone();
+    bad.geometries.push(bad.geometries[0].clone());
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+}
