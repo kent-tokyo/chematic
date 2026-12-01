@@ -79,6 +79,13 @@ fn winning_individualized_ranks_uncached(mol: &Molecule) -> (Vec<u64>, String) {
 /// normalization from stripping unrelated E/Z information.  Coupled ends
 /// remain handled by the writer's joint resolver.
 fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
+    // Moving a marker requires at least one directional bond. Avoid ring
+    // perception and rank refinement when there is no marker to move.
+    if !mol.bonds().any(|(idx, _)| {
+        matches!(crate::writer::raw_bond_direction(mol, idx), Some(BondOrder::Up | BondOrder::Down))
+    }) {
+        return Vec::new();
+    }
     let ends = CanonicalWriter::compute_stereo_alkene_ends(mol);
     // Multi-end coupled systems have additional global carrier constraints;
     // leave those to the writer's joint resolver until a complete equivalent
