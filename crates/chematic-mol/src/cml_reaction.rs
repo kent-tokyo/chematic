@@ -28,13 +28,33 @@ fn plain(node: Node<'_, '_>, tag: &str, attributes: &[&str]) -> Result<(), Strin
     }
     Ok(())
 }
-fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
-    if node.tag_name().name() != "molecule" || node.attributes().any(|a| a.name() != "id") {
-        return Err(failure("unsupported molecule attributes"));
+// The underlying CML graph reader does not accept prefixed element names. Build
+// an unprefixed projection only after validating every element and attribute.
+fn write_projection(node: Node<'_, '_>, out: &mut String) {
+    use std::fmt::Write;
+    let tag = node.tag_name().name();
+    write!(out, "<{tag}").unwrap();
+    for attribute in node.attributes() {
+        let value = attribute
+            .value()
+            .replace('&', "&amp;")
+            .replace('"', "&quot;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+        write!(out, " {}=\"{}\"", attribute.name(), value).unwrap();
     }
+    out.push('>');
+    for child in elements(node) {
+        write_projection(child, out);
+    }
+    write!(out, "</{tag}>").unwrap();
+}
+fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
+    plain(node, "molecule", &["id"])?;
     for child in elements(node) {
         match child.tag_name().name() {
-            "atomArray" if child.attributes().len() == 0 => {
+            "atomArray" => {
+                plain(child, "atomArray", &[])?;
                 for atom in elements(child) {
                     plain(
                         atom,
@@ -47,18 +67,26 @@ fn molecule(node: Node<'_, '_>) -> Result<chematic_core::Molecule, String> {
                             "hydrogenCount",
                         ],
                     )?;
+                    if !elements(atom).is_empty() {
+                        return Err(failure("unsupported atom child content"));
+                    }
                 }
             }
-            "bondArray" if child.attributes().len() == 0 => {
+            "bondArray" => {
+                plain(child, "bondArray", &[])?;
                 for bond in elements(child) {
                     plain(bond, "bond", &["atomRefs2", "order"])?;
+                    if !elements(bond).is_empty() {
+                        return Err(failure("unsupported bond child content"));
+                    }
                 }
             }
             _ => return Err(failure("unsupported molecule content")),
         }
     }
-    let source = &node.document().input_text()[node.range()];
-    let (mol, coords) = crate::parse_cml_strict(source).map_err(|e| failure(e.to_string()))?;
+    let mut source = String::new();
+    write_projection(node, &mut source);
+    let (mol, coords) = crate::parse_cml_strict(&source).map_err(|e| failure(e.to_string()))?;
     if node.descendants().any(|n| {
         n.is_element()
             && ["x2", "y2", "x3", "y3", "z3"]
@@ -105,8 +133,9 @@ fn read_list(
         }
         let molnode = children[0];
         let mol = if let Some(id) = molnode.attribute("ref") {
-            if molnode.attributes().len() != 1 || !elements(molnode).is_empty() {
-                return Err(failure("invalid or reused molecule reference"));
+            plain(molnode, "molecule", &["ref"])?;
+            if !elements(molnode).is_empty() {
+                return Err(failure("invalid molecule reference content"));
             }
             used.insert(id.to_string());
             molecule(
@@ -257,6 +286,25 @@ pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
             let mol =
                 chematic_smiles::parse(&component.smiles).map_err(|e| failure(e.to_string()))?;
             let xml = crate::write_cml(&mol, None);
+            let (written, _) = crate::parse_cml_strict(&xml).map_err(|e| failure(e.to_string()))?;
+            let atoms_preserved = mol.atoms().zip(written.atoms()).all(|((i, a), (j, b))| {
+                let mut a = a.clone();
+                let mut b = b.clone();
+                a.hydrogen_count = Some(chematic_core::implicit_hcount(&mol, i));
+                b.hydrogen_count = Some(chematic_core::implicit_hcount(&written, j));
+                a == b
+            });
+            if mol.atom_count() != written.atom_count()
+                || mol.bond_count() != written.bond_count()
+                || !atoms_preserved
+                || !mol
+                    .bonds()
+                    .map(|(_, b)| b)
+                    .eq(written.bonds().map(|(_, b)| b))
+                || !mol.stereo_groups().is_empty()
+            {
+                return Err(failure("molecule has attributes unsupported by CML output"));
+            }
             let start = xml
                 .find("<molecule")
                 .ok_or_else(|| failure("generated molecule missing"))?;
