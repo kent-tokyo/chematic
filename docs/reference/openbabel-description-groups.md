@@ -1,13 +1,23 @@
-# Open Babel format IDs with matching descriptions
+# Open Babel 3.2.1 format object groups
 
-These groups have identical descriptions in the local Open Babel 3.2.1
-`obabel -L formats` listing. They are **candidate aliases**, not proof that
-the IDs share a plugin, the same reader/writer direction, or data-preservation
-behavior. The [inventory](openbabel-format-inventory.md) retains each ID and
-its reported direction separately. `mrv` in particular is not evidence of
-Marvin XML support in this build.
+The IDs in each group resolved to the same `OBFormat` object in one local
+Open Babel 3.2.1 process. The [flag snapshot](openbabel-321-flags.tsv) and
+[probe source](../../tools/format_audit/openbabel_flags.cpp) record how this
+was obtained. Shared object identity does not guarantee identical behavior:
+an implementation can inspect the ID, file extension, or file name.
 
-| Listing description | IDs |
+Reproduce by compiling the probe using the command in its source, then feeding
+the IDs from the inventory in table order, one ID per line. The TSV's group
+numbers are assigned during that run and have meaning only within the same
+snapshot. `readable` and `writable` reflect `NOTREADABLE` and `NOTWRITABLE`
+flags, not successful conversion or supported chemical features.
+
+For example, `MDFF`, `POSFF`, and `CONTFF` share an object, yet the filename
+affects IONS.POT lookup. `cml` and `mrv` share the installed CML object; that
+does not establish Marvin XML support. `mdl`/`mol` and `sd`/`sdf` have the
+same listing description but resolve to different objects.
+
+| Listing description | IDs resolving to the same object |
 |---|---|
 | Accelrys/MSI Biosym/Insight II CAR format | `arc`, `car` |
 | XCrySDen Structure Format | `axsf`, `xsf` |
@@ -27,11 +37,12 @@ Marvin XML support in this build.
 | GAMESS Input | `gamin`, `inp` |
 | ShelX format | `ins`, `res` |
 | Macromolecular Crystallographic Info | `mcif`, `mmcif` |
-| MDL MOL format | `mdl`, `mol`, `sd`, `sdf` |
+| MDL MOL format | `mdl`, `mol` |
 | Sybyl Mol2 format | `ml2`, `mol2`, `sy2` |
 | MacroModel format | `mmd`, `mmod` |
 | Molden format | `mold`, `molden`, `molf` |
 | MOPAC Output format | `moo`, `mopout` |
 | MOPAC Cartesian format | `mop`, `mopcrt`, `mpc` |
+| MDL MOL format | `sd`, `sdf` |
 | SMILES format | `smi`, `smiles` |
 | Thermo format | `tdd`, `therm` |

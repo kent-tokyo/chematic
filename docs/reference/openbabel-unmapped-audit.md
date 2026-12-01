@@ -42,7 +42,8 @@ The following distinctions matter when comparing nearby chematic APIs:
 
 [The machine-readable results](openbabel-unmapped-probes.json) were produced
 by `python3 tools/format_audit/probe_unmapped_openbabel.py` using Open Babel
-3.2.1 and the frozen PubChem CID 702 3D ethanol fixture. Twenty unannotated IDs
+3.2.1 and the frozen PubChem CID 702 3D ethanol fixture. Twenty IDs that the
+listing did not label read-only or write-only
 were tried as output and, when output existed, read back to XYZ with bonding
 disabled. Every subprocess has a three-second timeout. The comparison sorts
 atoms by element and coordinates, then compares those fields only; it does
