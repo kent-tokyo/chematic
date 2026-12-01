@@ -209,7 +209,9 @@ pub use lpmd::{
 pub mod mdff;
 pub mod mmcif;
 pub mod mmcif_pdb;
-pub use mdff::{MdffAtom, MdffRecord, parse_mdff, write_mdff};
+pub use mdff::{
+    MdffAtom, MdffRecord, parse_mdff, parse_mdff_with_ions, write_mdff, write_mdff_with_ions,
+};
 
 pub mod mol2000;
 pub mod mol2_kekule;
