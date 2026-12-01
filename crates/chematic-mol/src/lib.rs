@@ -218,6 +218,8 @@ pub use lpmd::{
 pub mod jaguar_input;
 pub use jaguar_input::{JaguarAtom, JaguarInput, parse_jaguar_input, write_jaguar_input};
 
+pub mod pos;
+pub use pos::{PosAtom, PosRecord, parse_pos};
 pub mod mdff;
 pub mod mmcif;
 pub mod mmcif_pdb;

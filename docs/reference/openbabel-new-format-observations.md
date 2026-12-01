@@ -6,6 +6,7 @@ or a claim about other versions.
 
 | Format | Observation | Remaining boundary |
 |---|---|---|
+| POS crystal basis | A bounded chematic reader retains primitive vectors, basis columns and raw source for a synthetic three-atom example. | Open Babel 3.2.1 XYZ and MOL conversions timed out after three seconds each; real-world POS compatibility and units remain unverified. |
 | Q-Chem input | chematic parsed and rewrote Open Babel 3.2.1 water, ethanol and caffeine templates; the latter two were compared with frozen PubChem element/coordinate records. | Only three generated fixtures were checked; the parser accepts a bounded single-job profile, not every input deck. |
 | ADF input | chematic parsed and rewrote Open Babel 3.2.1 water, ethanol and caffeine Cartesian output; the latter two were compared with frozen PubChem element/coordinate records. | The reader also retains flat Basis and Geometry lines as opaque text; it is not a general ADF deck parser. |
 | Molpro geometry | Open Babel read the embedded XYZ for one water molecule with matching elements and coordinates. | The Molpro executable was not available; full input execution and electronic settings were not tested. |

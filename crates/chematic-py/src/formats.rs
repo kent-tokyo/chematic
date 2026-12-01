@@ -69,6 +69,8 @@ use jaguar_input::*;
 
 mod mdff;
 use mdff::*;
+mod pos;
+use pos::*;
 
 mod pubchem_json;
 use pubchem_json::*;

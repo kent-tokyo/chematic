@@ -60,6 +60,8 @@ pub use jaguar_input::*;
 
 mod mdff;
 pub use mdff::*;
+mod pos;
+pub use pos::*;
 
 mod pubchem_json;
 pub use pubchem_json::*;

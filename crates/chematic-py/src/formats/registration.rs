@@ -130,6 +130,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_cml_reaction_geometry,
         parse_jaguar_input,
         write_jaguar_input,
+        parse_pos,
         parse_mdff,
         write_mdff,
         parse_mdff_with_ions,

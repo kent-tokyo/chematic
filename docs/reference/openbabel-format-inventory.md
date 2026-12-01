@@ -154,7 +154,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `pdbqt` | AutoDock PDBQT format | unannotated | R/W | R/W | R/W |
 | `png` | PNG 2D depiction | unannotated | optional W | — | — |
 | `pointcloud` | Point cloud on VDW surface | write-only | unmapped | unmapped | unmapped |
-| `pos` | POS cartesian coordinates format | read-only | unmapped | unmapped | unmapped |
+| `pos` | POS cartesian coordinates format | read-only | bounded R | bounded R | bounded R |
 | `POSCAR` | VASP format | unannotated | bounded R/W | bounded R/W | — |
 | `POSFF` | MDFF format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `pov` | POV-Ray input format | write-only | unmapped | unmapped | unmapped |
