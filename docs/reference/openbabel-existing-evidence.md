@@ -40,3 +40,49 @@ equivalence for every option or file covered by the Open Babel ID. The
 | `rxn` | `parse_rxn_document`, `write_rxn_document`, `parse_rxn_v3000`, `write_rxn_v3000` | [RXN rejection contract](../../crates/chematic-mol/tests/rxn_document_invalid_write_contract.rs) and [CML/RXN exchange test](../../crates/chematic-mol/tests/cml_reaction_contract.rs); V2000 has no agent or condition channel. |
 | `txyz` | `parse_tinker_xyz`, `write_tinker_xyz` | [Tinker tests](../../crates/chematic-mol/tests/tinker_xyz.rs) retain atom types and connectivity, without inferring bond orders. |
 | `unixyz` | `parse_unixyz`, `write_unixyz` | [UniChem XYZ contract](../../crates/chematic-mol/tests/unixyz_contract.rs) covers a single record. |
+| `adfout` | `parse_adf_output` | [ADF output tests](../../crates/chematic-mol/src/adf/tests.rs); no writer. |
+| `alc` | `parse_alchemy`, `write_alchemy` | [Alchemy tests](../../crates/chematic-mol/src/alchemy/tests.rs) and [record scope](alchemy.md). |
+| `axsf`, `xsf` | `parse_xsf`, `write_xsf` | [XSF tests](../../crates/chematic-mol/src/xsf/tests.rs) cover structures and frame records. |
+| `bgf` | `parse_bgf`, `write_bgf` | [BGF tests](../../crates/chematic-mol/tests/bgf_preservation.rs); nonperiodic profile. |
+| `c3d1`, `c3d2` | `parse_chem3d`, `write_chem3d` | [Chem3D tests](../../crates/chematic-mol/src/chem3d/tests.rs); no bond-order inference. |
+| `castep` | `parse_castep_output` | [CASTEP tests](../../crates/chematic-mol/src/castep/tests.rs); output reader only. |
+| `cdjson` | `parse_cdjson`, `write_cdjson_graph` | [CDJSON contract](../../crates/chematic-mol/tests/cdjson_contract.rs); graph projection is bounded. |
+| `cdx` | `parse_chemdraw_block` | [ChemDraw binary tests](../../crates/chematic-mol/tests/chemdraw_block_contract.rs); concrete-molecule projection only. |
+| `cdxml` | `parse_cdxml`, `write_cdxml` | [CDXML stereo tests](../../crates/chematic-mol/tests/cdxml_stereo_semantics.rs); checked projection limits apply. |
+| `cif` | `parse_cif`, `write_cif_checked` | [CIF coordinate contract](../../crates/chematic-mol/tests/cif_coordinate_contract.rs); molecule and periodic profiles are separate. |
+| `cjson` | `parse_cjson_record`, `write_cjson_record` | [CJSON retention tests](../../crates/chematic-mol/tests/cjson_preservation.rs); source retention and graph projection are distinct. |
+| `cssr` | `parse_cssr`, `write_cssr` | [CSSR tests](../../crates/chematic-mol/src/cssr/tests.rs); see [record scope](cssr.md). |
+| `gam`, `gamess`, `gamout` | `parse_gamess_output` | [GAMESS output tests](../../crates/chematic-mol/src/gamess/tests.rs); no writer. |
+| `gr96` | `parse_gromos96`, `write_gromos96` | [GROMOS96 contract](../../crates/chematic-mol/tests/gromos96_contract.rs). |
+| `gzmat` | `write_gzmat` | [Gaussian Z-matrix tests](../../crates/chematic-mol/src/gzmat.rs); writer is a geometry template. |
+| `ins`, `res` | `parse_shelx`, `write_shelx` | [SHELX tests](../../crates/chematic-mol/src/shelx/tests.rs); record and geometry API. |
+| `jout` | `parse_jaguar_output` | [Jaguar output tests](../../crates/chematic-mol/src/jaguar/tests.rs); no writer. |
+| `ket` | `parse_ket`, `write_ket` | [KET contract](../../crates/chematic-mol/tests/ket_stereo_3d_roundtrip_contract.rs); graph/coordinate profile. |
+| `lpmd` | `parse_lpmd`, `write_lpmd` | [LPMD contract](../../crates/chematic-mol/tests/lpmd_contract.rs). |
+| `mpo` | `parse_molpro_output` | [Molpro output tests](../../crates/chematic-mol/src/molpro/tests.rs); no writer. |
+| `nw` | `parse_nwchem_geometry`, `write_nwchem_geometry` | [NWChem geometry contract](../../crates/chematic-mol/tests/nwchem_geometry.rs); not a full deck parser. |
+| `nwo` | `parse_nwchem_output` | [NWChem output tests](../../crates/chematic-mol/src/nwchem_output/tests.rs); no writer. |
+| `orca` | `parse_orca_output` | [ORCA output boundary tests](../../crates/chematic-mol/tests/orca_output_boundaries.rs); no writer. |
+| `orcainp` | `parse_orca_input`, `write_orca_input_checked` | [ORCA input tests](../../crates/chematic-mol/tests/orca_checked.rs); checked profile. |
+| `pdbqt` | `parse_pdbqt`, `write_pdbqt_checked` | [PDBQT contract](../../crates/chematic-mol/tests/pdbqt_checked_contract.rs); rigid checked output. |
+| `pqr` | `parse_pqr`, `write_pqr_checked` | [PQR contract](../../crates/chematic-mol/tests/pqr_checked.rs); numeric fields are checked. |
+| `pwscf` | `parse_pwscf_output` | [Quantum ESPRESSO output tests](../../crates/chematic-mol/src/pwscf/tests.rs); no writer. |
+| `qcout` | `parse_qchem_output` | [Q-Chem output tests](../../crates/chematic-mol/src/qchem_output/tests.rs); no writer. |
+| `vmol` | `parse_viewmol`, `write_viewmol` | [ViewMol scope](viewmol-preservation.md) documents source units and fixed axes. |
+| `CONTCAR`, `POSCAR`, `VASP` | `chematic_crystal::parse_poscar`, `parse_contcar`, `write_poscar` | [POSCAR boundary tests](../../crates/chematic-crystal/src/poscar_boundary_contract_tests.rs); bounded VASP 5 profile. |
+| `cub`, `cube` | `parse_cube`, `write_cube` | [Cube tests](../../crates/chematic-mol/src/cube.rs); volumetric grids, not only molecular geometry. |
+| `dx` | `parse_opendx`, `write_opendx` | [OpenDX tests](../../crates/chematic-mol/src/opendx.rs); strict and lossy write routes differ. |
+| `ent`, `pdb` | `chematic_smiles::rdkit_mol_from_pdb_block`, `rdkit_pdb_block` | [PDB reader tests](../../crates/chematic-smiles/src/rdkit/pdb_read/tests.rs); [selection contract](../../crates/chematic-mol/tests/pdb_selection_contract.rs) covers a different record surface. |
+| `fa`, `fasta`, `fsa` | `read_annotated_fasta`, `write_annotated_fasta` | [FASTA tests](../../crates/chematic-mol/src/fasta/tests.rs); peptide and nucleic-acid sequence profiles. |
+| `gamin`, `inp` | `write_gamess_zmat` | [GAMESS Z-matrix contract](../../crates/chematic-mol/tests/gamess_zmat_contract.rs); template only, calculation controls are not inferred. |
+| `gro` | `parse_gro` | [GRO contract](../../crates/chematic-mol/tests/gro_contract.rs); no corresponding writer. |
+| `hin` | `parse_hin_record`, `write_hin_record` | [HIN source contract](../../crates/chematic-mol/tests/hin_source_and_gro_lammps_units_contract.rs); source output is not an edited-graph writer. |
+| `inchi` | `chematic_inchi::parse_inchi`, `standard_inchi` | [Standard InChI tests](../../crates/chematic-inchi/tests/standard_inchi.rs); standard writing requires the native feature. |
+| `inchikey` | `chematic_inchi::standard_inchi_key` | [Standard InChI tests](../../crates/chematic-inchi/tests/standard_inchi.rs); native feature required for standard output. |
+| `lmpdat` | `parse_lammps_data`, `write_lammps_data` | [LAMMPS data contract](../../crates/chematic-mol/tests/lammps_other_style_and_cube_display_contract.rs); atom style and represented fields constrain output. |
+| `mcif`, `mmcif` | `parse_mmcif`, `write_mmcif` | [mmCIF/PDB contract](../../crates/chematic-mol/tests/mmcif_pdb_checked.rs); molecular and crystallographic profiles differ. |
+| `png` | `chematic_depict::render_png` | [PNG contract](../../crates/chematic-depict/tests/png_degenerate_layout_contract.rs); optional renderer output, not structure exchange. |
+| `rsmi` | `chematic_rxn::parse_reaction`, `write_reaction` | [Reaction boundary tests](../../crates/chematic-rxn/src/reaction_boundary_contract_tests.rs); graph exchange is bounded. |
+| `can`, `smi`, `smiles`, `smy` | `chematic_smiles::parse`, `write`, `canonical_smiles` | [SMILES parser tests](../../crates/chematic-smiles/src/parser/tests.rs) and [canonical corpus](../../crates/chematic-smiles/tests/canonical_idempotency_corpus.rs); Open Babel's `smy` uses its Smiley parser, so identical edge behavior is not implied. |
+| `svg` | `chematic_depict::depict_svg` | [SVG contract](../../crates/chematic-depict/tests/svg_highlight_out_of_range_contract.rs); depiction output, not structure exchange. |
+| `tmol` | `parse_turbomole`, `write_turbomole` | [TURBOMOLE contract](../../crates/chematic-mol/tests/turbomole_contract.rs) covers explicit units and frozen flags. |
