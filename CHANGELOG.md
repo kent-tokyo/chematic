@@ -15,6 +15,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `parse_qchem_output`, WASM `parse_qchem_output_json`. Every orientation
   frame with its SCF energy, charge and multiplicity; equal to cclib 1.8.1
   on all 55 of its Q-Chem test logs.
+- Jaguar log reading (Open Babel `jout`). Rust
+  `chematic_mol::{parse_jaguar_output, JaguarOutput}`, Python
+  `parse_jaguar_output`, WASM `parse_jaguar_output_json`. Input,
+  symmetrized, step and final geometries with SCF energies, LMP2 energies,
+  charge and multiplicity; equal to cclib 1.8.1 on the 27 of its 30 Jaguar
+  test logs it reads.
+- Molpro output reading (Open Babel `mpo`). Rust
+  `chematic_mol::{parse_molpro_output, MolproOutput}`, Python
+  `parse_molpro_output`, WASM `parse_molpro_output_json`. `ATOMIC
+  COORDINATES` and optimization geometries, every `!` energy line, charge
+  and multiplicity; equal to cclib 1.8.1 on the 33 of its 42 Molpro test
+  files it reads.
+- ADF output reading (Open Babel `adfout`). Rust
+  `chematic_mol::{parse_adf_output, AdfOutput}`, Python `parse_adf_output`,
+  WASM `parse_adf_output_json`. `ATOMS` table, optimization steps, step and
+  bonding energies, charge and multiplicity; equal to cclib 1.8.1 on the 20
+  of its 22 ADF test outputs it reads. Open Babel 3.1.0 reads 4 of the 22.
 - NWChem log reading (Open Babel `nwo`). Rust
   `chematic_mol::{parse_nwchem_output, NwchemOutput}`, Python
   `parse_nwchem_output`, WASM `parse_nwchem_output_json`. Every geometry
