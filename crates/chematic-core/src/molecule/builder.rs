@@ -6,7 +6,7 @@ pub struct MoleculeBuilder {
     atoms: Vec<Atom>,
     atom_tags: Vec<Option<core::num::NonZeroU16>>,
     bonds: Vec<BondEntry>,
-    adjacency: Vec<Vec<(AtomIdx, BondIdx)>>,
+    adjacency: Vec<AdjacencyList>,
     r_groups: std::collections::HashMap<u32, crate::atom::WildcardLabel>,
     stereo_groups: Vec<StereoGroup>,
     stereo_group_bonds: Vec<Vec<BondIdx>>,
@@ -287,7 +287,7 @@ impl MoleculeBuilder {
         if !self.atom_tags.is_empty() {
             self.atom_tags.push(None);
         }
-        self.adjacency.push(Vec::new());
+        self.adjacency.push(AdjacencyList::default());
         idx
     }
 

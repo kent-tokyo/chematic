@@ -139,7 +139,7 @@ fn remap_atom_metadata_after_atom_removal(
 }
 
 fn rebuild_adjacency(molecule: &mut Molecule) {
-    molecule.adjacency = vec![vec![]; molecule.atoms.len()];
+    molecule.adjacency = vec![AdjacencyList::default(); molecule.atoms.len()];
     for (bidx, bond) in molecule.bonds.iter().enumerate() {
         let bond_idx = BondIdx(bidx as u32);
         molecule.adjacency[bond.atom1.0 as usize].push((bond.atom2, bond_idx));
@@ -166,7 +166,7 @@ impl Molecule {
         if !self.atom_tags.is_empty() {
             self.atom_tags.push(None);
         }
-        self.adjacency.push(vec![]);
+        self.adjacency.push(AdjacencyList::default());
         idx
     }
 
@@ -309,7 +309,7 @@ impl Molecule {
         self.set_stereo_groups_with_bonds(groups);
         // Rebuild adjacency with renumbered bond indices.
         let n = self.atoms.len();
-        self.adjacency = vec![vec![]; n];
+        self.adjacency = vec![AdjacencyList::default(); n];
         for (bidx, bond) in self.bonds.iter().enumerate() {
             let bi = BondIdx(bidx as u32);
             self.adjacency[bond.atom1.0 as usize].push((bond.atom2, bi));
