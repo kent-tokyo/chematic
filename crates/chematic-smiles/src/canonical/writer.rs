@@ -431,6 +431,11 @@ impl<'a> CanonicalWriter<'a> {
     }
 
     fn serialize_prepared_with_order(mut self) -> (String, Vec<AtomIdx>) {
+        self.serialize_fragments();
+        (self.out, self.order)
+    }
+
+    fn serialize_fragments(&mut self) {
         // Phase 2: canonical DFS serialization.
         let mut first = true;
         for start in self.canonical_atom_list() {
@@ -443,8 +448,6 @@ impl<'a> CanonicalWriter<'a> {
             first = false;
             self.write_chain(start);
         }
-
-        (self.out, self.order)
     }
 
     /// Return all atoms sorted in canonical order: highest rank first, ties
@@ -650,6 +653,7 @@ impl<'a> CanonicalWriter<'a> {
             if !is_last {
                 self.out.push('(');
             }
+            self.record_bond_event(bidx, atom, child, None, written_bond);
             let grandchildren = self.visit_atom(child, Some(atom), written_bond);
             stack.push(Frame {
                 atom: child,
@@ -704,9 +708,14 @@ impl<'a> CanonicalWriter<'a> {
                 }
             };
             let order = self.suppress_lone_marker(bond, order);
-            if !self.bond_is_implicit(atom, partner, order) {
-                self.out
-                    .push_str(bond_token_from(self.mol, bond, order, atom));
+            let token = if self.bond_is_implicit(atom, partner, order) {
+                None
+            } else {
+                Some(bond_token_from(self.mol, bond, order, atom))
+            };
+            self.record_bond_event(bond, atom, partner, Some(is_open), token);
+            if let Some(token) = token {
+                self.out.push_str(token);
             }
             self.write_ring_number(number);
         }

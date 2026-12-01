@@ -793,6 +793,7 @@ pub(crate) struct CanonicalWriter<'a> {
     out: String,
     /// Atoms in the order `write_chain` emitted them.
     order: Vec<AtomIdx>,
+    bond_trace: Option<Vec<BondEvent>>,
     /// Union-find groups of directional (`/`/`\`) bonds that jointly encode
     /// one connected E/Z system — flipping every member preserves geometry,
     /// flipping a subset does not. Keyed/rooted by `BondIdx`.
@@ -844,7 +845,7 @@ pub(crate) struct CanonicalWriter<'a> {
     /// carrier election and component-global normalization: every eligible
     /// token slot is assigned explicitly, then the serialized candidate is
     /// reparsed and accepted only if it preserves rank-keyed E/Z facts.
-    direct_ez_orders: Option<HashMap<BondIdx, BondOrder>>,
+    direct_ez_orders: Option<SmallVec<[(BondIdx, BondOrder); 8]>>,
     /// Parent edge for the canonical DFS skeleton. Besides test diagnostics,
     /// allene parity needs the exact terminal-ligand order that serialization
     /// will use.

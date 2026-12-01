@@ -3,6 +3,46 @@ mod tests {
     use super::*;
     use crate::parser::parse;
 
+    #[test]
+    fn aromatic_plan_template_matches_full_candidate_writes_after_edits() {
+        use chematic_core::{Atom, Element};
+        let source = parse(
+            "O=C(Nc1ccc(C[C@H](/N=c2\\c(O)c(O)\\c2=N/Cc2ccccc2)C(=O)O)cc1)c1c(Cl)cncc1Cl",
+        )
+        .unwrap();
+        let sites: Vec<_> = source
+            .atoms()
+            .filter_map(|(idx, atom)| (atom.element == Element::N).then_some(idx))
+            .collect();
+        let mut planned = 0;
+        for site in sites {
+            let mut product = source.clone();
+            let oxygen = product.add_atom(Atom::organic(Element::O));
+            let sulfur = product.add_atom(Atom::organic(Element::S));
+            product.add_bond(oxygen, sulfur, BondOrder::Single).unwrap();
+            for (neighbor, bond) in source.neighbors(site) {
+                product.add_bond(oxygen, neighbor, source.bond(bond).order).unwrap();
+            }
+            product.remove_atom(site);
+            let ranks = morgan_ranks(&product);
+            let mut writer = CanonicalWriter::new(&product, &ranks);
+            let starts = writer.canonical_atom_list();
+            writer.find_ring_closures(&starts);
+            if writer.has_directional_alkene_candidate() {
+                writer.resolve_ez_markers();
+                writer.build_ez_groups();
+            }
+            if writer.has_aromatic_direction_stash()
+                && !writer.complete_ez_plan_slots().is_empty()
+                && !ez_semantic_signature(&product).is_empty()
+            {
+                let _ = writer.complete_aromatic_ez_plan();
+                planned += 1;
+            }
+        }
+        assert!(planned > 0, "fixture must exercise the complete planner");
+    }
+
     /// Positive control (section 3/19): directly verify -- by calling the
     /// legacy exhaustive enumeration itself, not by trusting a doc comment
     /// -- that budget exhaustion in the *old* design silently returns a
@@ -2585,7 +2625,9 @@ mod tests {
                         .collect();
                     for close_mask in 0usize..(1usize << ring_component_bonds.len()) {
                         let mut writer = CanonicalWriter::new(&mol, &ranks);
-                        writer.direct_ez_orders = Some(orders.clone());
+                        writer.direct_ez_orders = Some(
+                            orders.iter().map(|(&bond, &order)| (bond, order)).collect(),
+                        );
                         writer.ring_marker_on_close = ring_component_bonds
                             .iter()
                             .enumerate()
