@@ -7,6 +7,7 @@ Babel's `pcjson` format.
 | Rust | Python | WASM |
 |---|---|---|
 | `parse_pubchem_json(text)` → `Vec<PubchemCompound>` | `parse_pubchem_json(text)` → list of dicts | `parse_pubchem_json_json(text)` |
+| `write_pubchem_json(records)` → JSON | `write_pubchem_json(records)` | `write_pubchem_json_json(records_json)` |
 | `PubchemCompound::to_molecule()` → `Molecule` | `smiles` key | `smiles` key |
 
 ## What is read
@@ -36,7 +37,12 @@ complex and ionic bonds become zero-order bonds, atoms without an element
 become wildcards. Bonds of unknown order are refused. Stereo blocks are
 not applied. The bindings add `smiles` (or `molecule_error`).
 
-There is no writer.
+The writer permits coordinate edits to existing conformers and retains the other
+fields from each supplied `source` object. It refuses changes to atom identity,
+bonds, charge, conformer count or dimension, non-finite coordinates, and
+adding an absent coordinate axis. It emits a `PC_Compounds` envelope; it does
+not preserve the original JSON byte layout or outer envelope metadata. The
+source object is the baseline, so callers must retain it when editing records.
 
 ## Checked against PubChem and Open Babel
 
