@@ -114,3 +114,48 @@ fn cml_reaction_accepts_standalone_reaction_and_reaction_list() {
         .is_err()
     );
 }
+
+#[test]
+fn cml_reaction_preserves_integer_stoichiometry() {
+    let input = r#"<reaction><reactantList><reactant count="2.0"><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList><productList><product count="3"><molecule><atomArray><atom id="a2" elementType="O"/></atomArray></molecule></product></productList></reaction>"#;
+    let doc = parse_cml_reaction(input).unwrap();
+    assert_eq!(
+        doc.steps[0]
+            .components
+            .iter()
+            .map(|c| c.coefficient)
+            .collect::<Vec<_>>(),
+        vec![2, 3]
+    );
+    assert!(doc.to_reaction_smiles().is_err());
+    let output = write_cml_reaction(&doc).unwrap();
+    assert!(output.contains("<reactant count=\"2\">"));
+    assert!(output.contains("<product count=\"3\">"));
+    let reread = parse_cml_reaction(&output).unwrap();
+    assert_eq!(
+        reread.steps[0]
+            .components
+            .iter()
+            .map(|c| c.coefficient)
+            .collect::<Vec<_>>(),
+        vec![2, 3]
+    );
+    for invalid in ["0", "-1", "1.5", "2e0", "4294967296"] {
+        assert!(
+            parse_cml_reaction(&input.replace("2.0", invalid)).is_err(),
+            "accepted {invalid}"
+        );
+    }
+    let mut bad = doc;
+    bad.steps[0].components[0].coefficient = 0;
+    assert!(write_cml_reaction(&bad).is_err());
+}
+
+#[test]
+fn cml_reaction_refuses_unrepresented_agent_count() {
+    let source = r#"<reaction><substanceList><substance><molecule><atomArray><atom id="a1" elementType="O"/></atomArray></molecule></substance></substanceList></reaction>"#;
+    let mut doc = parse_cml_reaction(source).unwrap();
+    doc.steps[0].components[0].coefficient = 2;
+    assert!(write_cml_reaction(&doc).is_err());
+    assert!(parse_cml_reaction(&source.replace("<substance>", "<substance count=\"2\">")).is_err());
+}

@@ -88,3 +88,13 @@ def test_cml_reaction_standalone_root():
     doc = chematic.parse_cml_reaction(source)
     assert len(doc["steps"][0]["components"]) == 1
     assert chematic.parse_cml_reaction(chematic.write_cml_reaction(doc))["steps"][0]["components"][0]["smiles"] == "[CH4]"
+
+
+def test_cml_reaction_integer_stoichiometry():
+    source = '<reaction><reactantList><reactant count="2.0"><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList><productList><product count="3"><molecule><atomArray><atom id="a2" elementType="O"/></atomArray></molecule></product></productList></reaction>'
+    doc = chematic.parse_cml_reaction(source)
+    assert [component["coefficient"] for component in doc["steps"][0]["components"]] == [2, 3]
+    reread = chematic.parse_cml_reaction(chematic.write_cml_reaction(doc))
+    assert [component["coefficient"] for component in reread["steps"][0]["components"]] == [2, 3]
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction(source.replace('count="2.0"', 'count="0.5"'))

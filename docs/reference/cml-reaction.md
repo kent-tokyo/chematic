@@ -1,0 +1,24 @@
+# CML Reaction graph exchange
+
+`parse_cml_reaction` and `write_cml_reaction` exchange a single reaction's
+molecular graphs through `ReactionDocument` in Rust, Python, and WASM. They
+accept `cml`, `reactionList`, or standalone `reaction` roots; molecules can
+be inline or referenced from a `moleculeList` under `cml`.
+
+Reactant and product `count` attributes become component coefficients. The
+reader accepts positive `u32` integer literals and decimal spellings with an
+all-zero fractional part, such as `2.0`; the writer emits integer spellings.
+A `count` attribute on a reactant appears in this
+[CML reaction example from the University of Cambridge](https://api.repository.cam.ac.uk/server/api/core/bitstreams/4f178663-df3b-4914-b3fc-c2b050ed9bd6/content#page=181).
+The chematic document model cannot represent non-integer coefficients. Fractional,
+zero, negative, exponent-form, and out-of-range counts are refused. Agent
+counts other than one are also refused.
+
+Coordinates, arbitrary metadata and reaction conditions are not represented
+by this adapter and cause a refusal. The writer checks that generated molecules
+retain the represented atom and bond fields; atom maps or stereochemistry that
+would be dropped are refused. Atom identifiers and XML layout are normalized.
+The reader preserves molecule graphs, not original XML bytes.
+
+See [Open Babel format observations](openbabel-new-format-observations.md) for
+the limited interoperability probes and their unresolved results.
