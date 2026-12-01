@@ -65,3 +65,20 @@ fn mdff_companion_preserves_type_charges_and_rejects_ambiguous_output() {
     assert!(chematic_mol::parse_mdff_with_ions(&text, Some("! O H\nqch = 0\n")).is_err());
     assert!(chematic_mol::parse_mdff_with_ions(&text, Some("! O H\nqch = NaN 0.4\n")).is_err());
 }
+
+#[test]
+fn reads_open_babel_321_cartesian_mdff_fixture() {
+    // Open Babel 3.2.1: obabel -ixyz -omdff, water in angstroms.
+    let source = "3\nwater\n0.0  0.0  0.0\n0.0  0.0  0.0\n0.0  0.0  0.0\n2\nO   H\n1   2\nCartesian\nO        0.0000000000000000000      0.0000000000000000000      0.0000000000000000000\nH        0.9599999999999999645      0.0000000000000000000      0.0000000000000000000\nH       -0.2399999999999999911      0.9300000000000000488      0.0000000000000000000\n";
+    let record = parse_mdff(source).unwrap();
+    assert_eq!(record.title, "water");
+    assert_eq!(record.types, vec![8, 1]);
+    assert_eq!(record.cell, [[0.0; 3]; 3]);
+    assert!(!record.fractional);
+    assert_eq!(record.atoms[0].type_index, 0);
+    assert_eq!(record.atoms[1].type_index, 1);
+    assert_eq!(record.atoms[2].type_index, 1);
+    assert_eq!(record.atoms[1].position, [0.96, 0.0, 0.0]);
+    assert_eq!(record.atoms[2].position, [-0.24, 0.93, 0.0]);
+    assert_eq!(parse_mdff(&write_mdff(&record).unwrap()).unwrap(), record);
+}

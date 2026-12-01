@@ -1,0 +1,18 @@
+# Open Babel format observations
+
+These observations use the locally installed Open Babel 3.2.1 build and small
+water or single-reaction inputs. They are compatibility probes, not a corpus
+or a claim about other versions.
+
+| Format | Observation | Remaining boundary |
+|---|---|---|
+| Jaguar input | Open Babel wrote a three-atom water input. chematic parsed its title and Cartesian coordinates, and Open Babel read the chematic rewrite with the same elements and coordinates. Open Babel's XYZ output omitted the title. | More molecules, charges, units and keywords need independent checks. |
+| MDFF | chematic parsed the Cartesian water output of `obabel -ixyz -omdff`, including type counts and all positions. The output is retained as a regression fixture in `mdff_contract.rs`. | Open Babel reading its own generated MDFF from a file timed out after five seconds in this environment; no reverse-compatibility claim follows. The fixture has a zero cell and cannot establish periodic-cell behavior. |
+| CML Reaction | chematic parses the checked graph-only subset, including namespace prefixes and molecule references, and rejects unrepresented input and output data. | An Open Babel RXN-to-CML Reaction probe emitted references with an empty molecule list. Separate CML Reaction reads timed out on standard input, and file reads produced XML errors or timed out. Open Babel interoperability remains unverified. |
+
+All subprocess probes used finite timeouts. A zero exit status alone was not
+counted as successful conversion; the converted record and its fields were
+inspected. The Rust tests cover their declared fixtures, while Python and WASM
+smoke tests cover their respective bindings. See the [capability matrix](format-capabilities.md)
+for supported subsets and the [inventory](openbabel-format-inventory.md) for
+format IDs still requiring review.
