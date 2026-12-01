@@ -36,8 +36,16 @@ separate from the internal `ReactionDocument` IDs. Attribute escaping and XML
 whitespace are preserved as values; malformed XML characters are refused on
 output. The graph-only API refuses these attributes. The CML reaction schema
 [defines these attributes](https://intenz.sourceforge.net/intenz-xml/xsdocs/schemas/cmlreact_xsd/elements/reaction.html).
-Other metadata and reaction conditions are not represented by these adapters and
-cause a refusal. The writer checks that generated molecules
+The coordinate-aware API also retains a `conditionList` containing one or more
+text-only `scalar` elements with nonempty, unique `title` attributes. Each title
+and text value becomes an ordered `ReactionCondition` in the reaction step.
+Text and whitespace are preserved as values; multiple unannotated condition
+lists are normalized into one on output. A scalar with `units`, `dataType`,
+`dictRef`, other attributes or nested content is refused, since those semantics
+have no place in this model. The graph-only API rejects conditions. CML's
+[conditionList schema](https://intenz.sourceforge.net/intenz-xml/xsdocs/schemas/cmlreact_xsd/elements/conditionList.html)
+allows scalar conditions; this adapter covers only the title/text subset.
+Other metadata and condition formats remain unsupported and cause a refusal. The writer checks that generated molecules
 retain the represented atom and bond fields; atom maps or stereochemistry that
 would be dropped are refused. Atom identifiers and XML layout are normalized.
 The reader preserves molecule graphs, not original XML bytes.

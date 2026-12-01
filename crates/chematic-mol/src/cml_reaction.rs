@@ -1,5 +1,5 @@
 //! CML reaction exchange for single-step molecular reactions.
-use chematic_rxn::{ComponentRole, ContentOrigin, Reaction, ReactionDocument};
+use chematic_rxn::{ComponentRole, ContentOrigin, Reaction, ReactionCondition, ReactionDocument};
 use roxmltree::{Document, Node};
 use serde::{Deserialize, Serialize};
 
@@ -464,7 +464,43 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     let mut used = std::collections::HashSet::new();
     let mut coefficients: [Vec<u32>; 3] = std::array::from_fn(|_| Vec::new());
     let mut geometries: [Vec<Geometry>; 3] = std::array::from_fn(|_| Vec::new());
+    let mut conditions = Vec::new();
     for list in elements(rxn) {
+        if list.tag_name().name() == "conditionList" && allow_geometry {
+            plain(list, "conditionList", &[])?;
+            let children = elements(list);
+            if children.is_empty() {
+                return Err(failure("empty conditionList"));
+            }
+            for scalar in children {
+                if scalar.tag_name().name() != "scalar"
+                    || scalar
+                        .tag_name()
+                        .namespace()
+                        .is_some_and(|ns| ns != "http://www.xml-cml.org/schema")
+                    || scalar
+                        .attributes()
+                        .any(|a| a.namespace().is_some() || a.name() != "title")
+                    || !elements(scalar).is_empty()
+                {
+                    return Err(failure("unsupported reaction condition"));
+                }
+                let key = scalar
+                    .attribute("title")
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(|| failure("condition scalar requires a nonempty title"))?;
+                let value = scalar
+                    .children()
+                    .filter(|n| n.is_text())
+                    .filter_map(|n| n.text())
+                    .collect::<String>();
+                conditions.push(ReactionCondition {
+                    key: key.to_owned(),
+                    value,
+                });
+            }
+            continue;
+        }
         let role = match list.tag_name().name() {
             "reactantList" => ComponentRole::Reactant,
             "productList" => ComponentRole::Product,
@@ -491,6 +527,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     }
     let mut doc = ReactionDocument::from_reaction(&reaction);
     doc.steps[0].origin = ContentOrigin::Authored;
+    doc.steps[0].conditions = conditions;
     let mut offsets = [0usize; 3];
     let mut component_geometries = Vec::new();
     for component in &mut doc.steps[0].components {
@@ -521,7 +558,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
 }
 /// Write one-step CML Reaction from a lossless graph-based reaction document.
 pub fn write_cml_reaction(doc: &ReactionDocument) -> Result<String, String> {
-    write_reaction(doc, &[], None, None)
+    write_reaction(doc, &[], None, None, false)
 }
 
 /// Write a CML reaction with complete atom-ordered 2D and/or 3D coordinates.
@@ -531,6 +568,7 @@ pub fn write_cml_reaction_geometry(doc: &CmlReactionDocument) -> Result<String, 
         &doc.geometries,
         doc.reaction_id.as_deref(),
         doc.reaction_title.as_deref(),
+        true,
     )
 }
 
@@ -539,10 +577,14 @@ fn write_reaction(
     geometries: &[CmlReactionGeometry],
     reaction_id: Option<&str>,
     reaction_title: Option<&str>,
+    allow_conditions: bool,
 ) -> Result<String, String> {
     doc.validate().map_err(|e| failure(e.to_string()))?;
     let mut graph_only = doc.clone();
     for step in &mut graph_only.steps {
+        if allow_conditions {
+            step.conditions.clear();
+        }
         for component in &mut step.components {
             if component.role == ComponentRole::Agent && component.coefficient != 1 {
                 return Err(failure("agent coefficient is unsupported"));
@@ -679,6 +721,17 @@ fn write_reaction(
             ));
         }
         output.push_str(&format!("</{tag}>\n"));
+    }
+    if !step.conditions.is_empty() {
+        output.push_str("<conditionList>\n");
+        for condition in &step.conditions {
+            output.push_str("<scalar title=\"");
+            output.push_str(&xml_attribute(&condition.key)?);
+            output.push_str("\">");
+            output.push_str(&xml_attribute(&condition.value)?);
+            output.push_str("</scalar>\n");
+        }
+        output.push_str("</conditionList>\n");
     }
     output.push_str("</reaction></reactionList></cml>\n");
     Ok(output)

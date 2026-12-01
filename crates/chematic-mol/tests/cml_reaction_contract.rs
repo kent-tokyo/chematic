@@ -413,3 +413,40 @@ fn rich_cml_reaction_preserves_id_and_title_as_xml_attributes() {
     bad.reaction_title = Some("invalid\u{1}".into());
     assert!(write_cml_reaction_geometry(&bad).is_err());
 }
+
+#[test]
+fn rich_cml_reaction_preserves_named_text_conditions() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let input = r#"<reaction id="r1"><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList><conditionList><scalar title="temperature"> 25 &amp; 30 °C&#13;next </scalar><scalar title="note"><![CDATA[<sealed>]]></scalar></conditionList></reaction>"#;
+    assert!(parse_cml_reaction(input).is_err());
+    let doc = parse_cml_reaction_geometry(input).unwrap();
+    let conditions = &doc.reaction.steps[0].conditions;
+    assert_eq!(conditions.len(), 2);
+    assert_eq!(
+        (&*conditions[0].key, &*conditions[0].value),
+        ("temperature", " 25 & 30 °C\rnext ")
+    );
+    assert_eq!(
+        (&*conditions[1].key, &*conditions[1].value),
+        ("note", "<sealed>")
+    );
+    assert!(write_cml_reaction(&doc.reaction).is_err());
+    let output = write_cml_reaction_geometry(&doc).unwrap();
+    let again = parse_cml_reaction_geometry(&output).unwrap();
+    assert_eq!(again.reaction.steps[0].conditions, *conditions);
+    for changed in [
+        input.replace("title=\"temperature\"", "title=\"temperature\" units=\"K\""),
+        input.replace("title=\"note\"", "title=\"temperature\""),
+        input.replace("title=\"note\"", ""),
+        input.replace("<![CDATA[<sealed>]]>", "<name>sealed</name>"),
+        input.replace("<conditionList>", "<conditionList title=\"unrepresented\">"),
+    ] {
+        assert!(
+            parse_cml_reaction_geometry(&changed).is_err(),
+            "accepted {changed}"
+        );
+    }
+    let mut bad = doc;
+    bad.reaction.steps[0].conditions[0].value.push('\u{1}');
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+}

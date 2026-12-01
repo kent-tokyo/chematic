@@ -63,3 +63,13 @@ test('CML Reaction document keeps reaction id and title', () => {
   doc.reaction_title = 'invalid\u0001';
   assert.throws(() => w.write_cml_reaction_geometry_json(JSON.stringify(doc)));
 });
+
+test('CML Reaction document preserves named text conditions', () => {
+  const source = '<reaction><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList><conditionList><scalar title="temperature">25 &amp; 30 °C</scalar></conditionList></reaction>';
+  const doc = JSON.parse(w.parse_cml_reaction_geometry_json(source));
+  assert.deepEqual(doc.reaction.steps[0].conditions, [{key: 'temperature', value: '25 & 30 °C'}]);
+  const output = w.write_cml_reaction_geometry_json(JSON.stringify(doc));
+  assert.deepEqual(JSON.parse(w.parse_cml_reaction_geometry_json(output)).reaction.steps[0].conditions, doc.reaction.steps[0].conditions);
+  assert.throws(() => w.parse_cml_reaction_geometry_json(source.replace('title="temperature"', 'title="temperature" units="K"')));
+  assert.throws(() => w.write_cml_reaction_json(JSON.stringify(doc.reaction)));
+});

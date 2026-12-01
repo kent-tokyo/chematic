@@ -174,3 +174,15 @@ def test_cml_reaction_document_id_and_title():
     doc["reaction_title"] = "invalid\x01"
     with pytest.raises(ValueError):
         chematic.write_cml_reaction_geometry(doc)
+
+
+def test_cml_reaction_document_conditions():
+    source = '<reaction><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList><conditionList><scalar title="temperature">25 &amp; 30 °C</scalar></conditionList></reaction>'
+    doc = chematic.parse_cml_reaction_geometry(source)
+    assert doc["reaction"]["steps"][0]["conditions"] == [{"key": "temperature", "value": "25 & 30 °C"}]
+    out = chematic.write_cml_reaction_geometry(doc)
+    assert chematic.parse_cml_reaction_geometry(out)["reaction"]["steps"][0]["conditions"] == doc["reaction"]["steps"][0]["conditions"]
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction_geometry(source.replace('title="temperature"', 'title="temperature" units="K"'))
+    with pytest.raises(ValueError):
+        chematic.write_cml_reaction(doc["reaction"])
