@@ -116,3 +116,12 @@ def test_mdff_open_babel_ions_companion():
     assert record["charges"] == [0.0, 0.0]
     text, companion = chematic.write_mdff_with_ions(record)
     assert chematic.parse_mdff_with_ions(text, companion) == record
+
+
+def test_cml_reaction_direct_component_reference():
+    source = '<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant ref="m1" count="2"/></reactantList></reaction></reactionList></cml>'
+    doc = chematic.parse_cml_reaction(source)
+    assert doc["steps"][0]["components"][0]["coefficient"] == 2
+    assert chematic.parse_cml_reaction(chematic.write_cml_reaction(doc))["steps"][0]["components"][0]["coefficient"] == 2
+    with pytest.raises(ValueError):
+        chematic.parse_cml_reaction(source.replace('ref="m1" count="2"', 'ref="missing" count="2"'))

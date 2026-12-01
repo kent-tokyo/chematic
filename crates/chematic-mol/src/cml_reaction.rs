@@ -184,9 +184,9 @@ fn read_list(
     plain(node, tag, &[])?;
     for component in elements(node) {
         let allowed_attributes: &[&str] = if role == ComponentRole::Agent {
-            &[]
+            &["ref"]
         } else {
-            &["count"]
+            &["count", "ref"]
         };
         plain(component, tag.trim_end_matches("List"), allowed_attributes)?;
         let coefficient = component
@@ -195,15 +195,29 @@ fn read_list(
             .transpose()?
             .unwrap_or(1);
         let children = elements(component);
-        if children.len() != 1 {
-            return Err(failure("component needs exactly one molecule"));
-        }
-        let molnode = children[0];
-        let mol = if let Some(id) = molnode.attribute("ref") {
-            plain(molnode, "molecule", &["ref"])?;
-            if !elements(molnode).is_empty() {
-                return Err(failure("invalid molecule reference content"));
+        let reference = if let Some(id) = component.attribute("ref") {
+            if !children.is_empty() {
+                return Err(failure(
+                    "component cannot contain both a reference and a molecule",
+                ));
             }
+            Some(id)
+        } else {
+            if children.len() != 1 {
+                return Err(failure("component needs exactly one molecule"));
+            }
+            let molnode = children[0];
+            if let Some(id) = molnode.attribute("ref") {
+                plain(molnode, "molecule", &["ref"])?;
+                if !elements(molnode).is_empty() {
+                    return Err(failure("invalid molecule reference content"));
+                }
+                Some(id)
+            } else {
+                None
+            }
+        };
+        let mol = if let Some(id) = reference {
             used.insert(id.to_string());
             molecule(
                 *known
@@ -211,7 +225,7 @@ fn read_list(
                     .ok_or_else(|| failure("unknown molecule reference"))?,
             )?
         } else {
-            molecule(molnode)?
+            molecule(children[0])?
         };
         coefficients.push(coefficient);
         match role {

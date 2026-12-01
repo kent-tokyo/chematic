@@ -188,3 +188,25 @@ fn cml_reaction_reads_integer_scientific_counts_exactly() {
     assert_eq!(max.steps[0].components[0].coefficient, u32::MAX);
     assert!(parse_cml_reaction(&source.replace("COUNT", "4.294967296e9")).is_err());
 }
+
+#[test]
+fn cml_reaction_component_direct_reference_and_count() {
+    let input = r#"<cml><moleculeList><molecule id="m1"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></moleculeList><reactionList><reaction><reactantList><reactant ref="m1" count="2"/></reactantList><productList><product ref="m1"/></productList></reaction></reactionList></cml>"#;
+    let doc = parse_cml_reaction(input).unwrap();
+    assert_eq!(doc.steps[0].components.len(), 2);
+    assert_eq!(doc.steps[0].components[0].coefficient, 2);
+    assert_eq!(doc.steps[0].components[1].coefficient, 1);
+    let reread = parse_cml_reaction(&write_cml_reaction(&doc).unwrap()).unwrap();
+    assert_eq!(reread.steps[0].components[0].coefficient, 2);
+    assert!(
+        parse_cml_reaction(&input.replace(
+            "ref=\"m1\" count=\"2\"/>",
+            "ref=\"m1\" count=\"2\"><molecule ref=\"m1\"/></reactant>"
+        ))
+        .is_err()
+    );
+    assert!(
+        parse_cml_reaction(&input.replace("ref=\"m1\" count=\"2\"", "ref=\"missing\" count=\"2\""))
+            .is_err()
+    );
+}

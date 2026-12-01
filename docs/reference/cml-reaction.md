@@ -3,7 +3,9 @@
 `parse_cml_reaction` and `write_cml_reaction` exchange a single reaction's
 molecular graphs through `ReactionDocument` in Rust, Python, and WASM. They
 accept `cml`, `reactionList`, or standalone `reaction` roots; molecules can
-be inline or referenced from a `moleculeList` under `cml`.
+be inline or referenced from a `moleculeList` under `cml`. References may be
+on the component (`reactant`, `product`, or `substance`) or on its child
+`molecule`; specifying both a component reference and a child is refused.
 
 Reactant and product `count` attributes become component coefficients. The
 reader accepts positive `u32` counts in decimal or scientific notation when
