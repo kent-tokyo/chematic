@@ -42,6 +42,80 @@ by this check, so these IDs remain unmapped.
 | `pov` | POV-Ray scene input. |
 | `stl` | Stereolithography mesh for 3D printing. |
 
+## Computational formats: named-entry-point review
+
+The installed Open Babel 3.2.1 descriptions and flags identify the targets
+below. A search in the Rust source and Python stubs under `chematic-mol`,
+`chematic-py`, `chematic-wasm`, and `chematic-crystal` for the program names,
+format IDs and the listed terms did not identify a dedicated corresponding
+format entry point, except for the nearby APIs described in the last column.
+The string `DALTON output` in the WASM input writer refers to an output-size
+limit, not a DALTON calculation-log reader. This search is not a proof that a
+differently named parser cannot handle a particular file; no matching
+format-level test has been established for these IDs.
+
+| Open Babel ID | Described format | Existing code distinction |
+|---|---|---|
+| `abinit` | ABINIT calculation output | No ABINIT-named reader found. |
+| `acesin`, `acesout` | ACES calculation input and output | No ACES-named input writer or output reader found. |
+| `adfband`, `adfdftb` | ADF Band and DFTB calculation outputs | The existing ADF input and ADF output APIs do not establish either dialect. |
+| `aoforce` | Turbomole AOFORCE vibrational frequencies and intensities | Turbomole geometry parsing does not establish frequency/intensity retention. |
+| `c09out` | CRYSTAL 09 calculation output | No CRYSTAL 09 output reader identified; crystal structures alone do not establish log support. |
+| `dallog` | DALTON calculation output | `parse_dalton_input` handles the molecular input profile, not the output log. |
+| `got` | GULP calculation output | No GULP-named output reader found. |
+| `gukin`, `gukout` | GAMESS-UK input and output | The existing GAMESS output reader does not establish GAMESS-UK dialect compatibility. |
+| `moo`, `mopout` | MOPAC calculation output | The archive parser covers final-geometry restart decks, not a general output log. |
+| `mpqc`, `mpqcin` | MPQC output and simplified input | No MPQC-named parser or writer found. |
+| `siesta` | SIESTA calculation output | No SIESTA-named output reader found. |
+| `t41` | ADF TAPE41 ASCII grid | Existing ADF geometry/output readers do not establish grid support. |
+| `cacint` | Cacao internal-coordinate input | `parse_cacao` covers the separate Cartesian `DIST` profile. |
+| `fh` | Fenske-Hall Z-matrix output | No Fenske-Hall-named writer found. |
+| `mopin` | MOPAC internal-coordinate input | The Cartesian input reader is a separate profile; archive internal coordinates are retained as fields. |
+| `zin` | ZINDO input | No ZINDO-named writer found. |
+
+## Other structure and utility IDs
+
+Open Babel 3.2.1's format help describes the following contracts. A search of
+the Rust sources and Python stubs in `chematic-mol`, `chematic-py`,
+`chematic-wasm`, `chematic-depict`, `chematic-3d`, `chematic-fp`,
+`chematic-crystal`, and `chematic-rxn` found no named format implementation
+for CaRIne, Chemtool, ChemKin, Culgi, Quanta, MCDL, Cerius, Amber Prep,
+Wiswesser, YASARA, or Fastsearch. A search for `NASA polynomial`, `NASA7`,
+`NASA-7` and `therm.dat` also found no match in that scope. This is a scoped
+name search; equivalent behavior under other names and complete format
+compatibility remain unverified. The table records nearby features without
+claiming that they implement the same file contract.
+
+| Open Babel ID | Description and current distinction |
+|---|---|
+| `acr` | CaRIne ASCII Crystal input; crystal models do not establish this syntax. |
+| `box` | Dock 3.5 Box; the installed help supplies no grammar. |
+| `cac`, `cache` | CAChe MolStruct output; distinct from Cacao Cartesian `caccrt`. |
+| `ccc` | CCC input; the installed help supplies no grammar. |
+| `cht` | Chemtool output. |
+| `ck` | ChemKin, including an optional external thermochemistry file. |
+| `cof` | Culgi object file. |
+| `csr` | Accelrys/MSI Quanta CSR output. |
+| `ct` | ChemDraw Connection Table; not established by CDX or CDXML support. |
+| `mcdl` | Modular Chemical Descriptor Language. |
+| `msi` | Accelrys/MSI Cerius II MSI input. |
+| `prep` | Amber Prep input. |
+| `tdd`, `therm` | Old-style fixed-format NASA thermochemical polynomials. |
+| `wln` | Wiswesser Line Notation input. |
+| `xed` | XED output; the installed help supplies no grammar. |
+| `yob` | YASARA.org format; the installed help supplies no grammar. |
+| `dat`, `log`, `out`, `output` | Automatic calculation-output dispatch; dedicated parsers do not establish equivalent detection. |
+| `xml` | Namespace-based automatic XML dispatch; dedicated XML parsers do not establish equivalent dispatch. |
+| `copy` | Exact raw-text copy utility; source-retaining APIs are format-specific rather than proof of general dispatch. |
+| `fpt` | Fingerprint generation/display; the FPS file API does not establish this output grammar or algorithm selection. |
+| `fs` | Fingerprint-aided Fastsearch index and search. |
+| `k` | Compare molecules using InChIs; an InChI generator alone does not establish this reporting utility. |
+| `nul` | Output nothing. |
+| `paint` | Painter commands used for a 2D depiction. |
+| `report` | Open Babel's detailed molecular geometry and property report; a property API alone does not establish this report format. |
+| `text` | Raw boilerplate text input/output. |
+| `txt` | Read and display molecule titles. |
+
 The following distinctions matter when comparing nearby chematic APIs:
 
 - `pc` is PubChem **XML** and `pcjson` is JSON; the separate bounded readers retain their respective source documents.
