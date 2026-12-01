@@ -28,3 +28,10 @@ The 1STP assembly file is stored in its original compressed form, whose SHA-256 
 The geometry tests compare the complete assembly against these coordinates,
 compare the 1AAY and 1BRS interfaces against exhaustive Euclidean distances,
 and independently fit two 1D3Z models with NumPy SVD.
+
+| Entry | Source | SHA-256 before local compression |
+| --- | --- | --- |
+| 4INS | [4INS.cif](https://files.rcsb.org/download/4INS.cif) | `05f3c80f9e87d76f781d8d37d890c8c5707daaa41e3334fbb91e047ae63c8b38` |
+
+4INS supplies disulfides and zinc coordination, including four partners
+whose deposited symmetry operation is nonidentity.

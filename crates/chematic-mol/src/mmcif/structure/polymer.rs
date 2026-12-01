@@ -2,6 +2,7 @@
 
 mod alignment;
 mod assembly;
+mod deposited_connections;
 mod interface;
 mod sequence;
 mod tables;
@@ -17,6 +18,9 @@ pub use alignment::{
     MmcifAlignmentOptions, MmcifChainAlignment, MmcifChainSelection,
 };
 pub use assembly::{MmcifChainInstance, MmcifCoordinateSet};
+pub use deposited_connections::{
+    MmcifConnectionEndpoint, MmcifConnectionPartner, MmcifDepositedConnection,
+};
 pub use interface::MmcifChainContact;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +66,7 @@ pub struct MmcifMacromolecule {
     structure: MmcifStructure,
     registration: Registration,
     assemblies: assembly::Definitions,
+    connections: Vec<deposited_connections::Connection>,
 }
 
 pub fn parse_mmcif_macromolecule(input: &str) -> Result<MmcifMacromolecule, MmcifStructureError> {
@@ -76,10 +81,12 @@ pub fn parse_mmcif_macromolecule_with_limits(
     let structure = structure_from_tokens(&tokens, limits, AuthorSequence::Text)?;
     let registration = sequence::read(&tokens)?;
     let assemblies = assembly::read(&tokens)?;
+    let connections = deposited_connections::read(&tokens)?;
     Ok(MmcifMacromolecule {
         structure,
         registration,
         assemblies,
+        connections,
     })
 }
 

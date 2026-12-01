@@ -6381,6 +6381,32 @@ def parse_mmcif_polymers(text: str, *, model_num: int = 1) -> MmcifPolymerDocume
     """Map registered polymer positions to deposited residue and atom rows in one model."""
     ...
 
+class MmcifConnectionEndpoint(TypedDict):
+    number: int
+    label_asym_id: str | None
+    auth_asym_id: str | None
+    label_comp_id: str | None
+    auth_comp_id: str | None
+    label_seq_id: int | None
+    auth_seq_id: str | None
+    insertion_code: str | None
+    label_atom_id: str | None
+    auth_atom_id: str | None
+    alt_id: str | None
+    symmetry: str | None
+    requires_symmetry: bool | None
+    atom_indices: list[int]
+
+class MmcifDepositedConnection(TypedDict):
+    source_index: int
+    id: str
+    kind: str
+    endpoints: list[MmcifConnectionEndpoint]
+
+def mmcif_deposited_connections(text: str, *, model_num: int = 1, residue_index: int | None = None) -> list[MmcifDepositedConnection]:
+    """Resolve deposited struct_conn partners to source atom rows."""
+    ...
+
 class MmcifChainInstance(TypedDict):
     label_asym_id: str
     operation_ids: list[str]
