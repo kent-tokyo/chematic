@@ -405,6 +405,15 @@ pub use set::{SmartsSet, SmartsSetError, SmartsSetStats};
 /// not materialize mappings. With a `max_visit_budget`, a search cut off by
 /// the budget returns `false` exactly like the `find_matches` form.
 pub fn has_match_with_config(query: &QueryMolecule, mol: &Molecule, config: &MatchConfig) -> bool {
+    has_match_with_plan(query, mol, config, None)
+}
+
+fn has_match_with_plan(
+    query: &QueryMolecule,
+    mol: &Molecule,
+    config: &MatchConfig,
+    plan: Option<std::sync::Arc<PlanInfo>>,
+) -> bool {
     if query.atoms.is_empty() || query.atoms.len() > mol.atom_count() {
         return false;
     }
@@ -425,7 +434,7 @@ pub fn has_match_with_config(query: &QueryMolecule, mol: &Molecule, config: &Mat
     if config.max_visit_budget.is_none() && !element_counts_allow_match(query, mol) {
         return false;
     }
-    exists_match(query, mol, None, config).0
+    exists_match(query, mol, None, config, plan).0
 }
 
 /// Existence-only counterpart of [`run_match_recursive`] with `max = Some(1)`:
@@ -436,6 +445,7 @@ fn exists_match(
     mol: &Molecule,
     rings: Option<&RingSet>,
     config: &MatchConfig,
+    plan: Option<std::sync::Arc<PlanInfo>>,
 ) -> (bool, bool) {
     let ctx = EvalCtx {
         mol,
@@ -464,7 +474,10 @@ fn exists_match(
             .any(|(idx, _)| eval_atom_query(&atom.query, idx, &ctx));
         return (found, false);
     }
-    let mut st = MapState::new(query, mol.atom_count(), None, &ctx);
+    let mut st = match plan {
+        Some(plan) => MapState::with_plan(query, mol.atom_count(), plan, &ctx),
+        None => MapState::new(query, mol.atom_count(), None, &ctx),
+    };
     let found = has_match_recursive(query, &ctx, &mut st);
     (found, ctx.budget_exhausted.get())
 }
@@ -510,7 +523,7 @@ pub fn has_match_bounded(
     if query.atoms.len() > mol.atom_count() {
         return MatchOutcome::NotFound;
     }
-    let (found, budget_exhausted) = exists_match(query, mol, Some(rings), config);
+    let (found, budget_exhausted) = exists_match(query, mol, Some(rings), config, None);
     if found {
         MatchOutcome::Found
     } else if budget_exhausted {
@@ -685,6 +698,81 @@ struct MapState {
     used: Vec<bool>,
     count: usize,
     info: std::sync::Arc<PlanInfo>,
+}
+
+/// A reusable existence-search plan for an immutable SMARTS query.
+pub struct PreparedQuery {
+    query: std::sync::Arc<QueryMolecule>,
+    plan: std::sync::Arc<PlanInfo>,
+    aromaticity_insensitive: bool,
+    required_elements: u128,
+    atom_signature: [u64; 24],
+}
+
+impl PreparedQuery {
+    /// Compile the query-dependent search state once.
+    pub fn new(query: std::sync::Arc<QueryMolecule>) -> Self {
+        let plan = std::sync::Arc::new(PlanInfo::build(&query, None));
+        let aromaticity_insensitive = crate::perceived::is_aromaticity_insensitive(&query);
+        let required_elements = required_element_mask(&query);
+        let atom_signature = prefilter::query_atom_signature(&query);
+        Self {
+            query,
+            plan,
+            aromaticity_insensitive,
+            required_elements,
+            atom_signature,
+        }
+    }
+
+    /// Match using the same perceived-target semantics as `has_match_perceived`.
+    pub fn has_match_perceived(&self, mol: &Molecule, config: &MatchConfig) -> bool {
+        let query = &self.query;
+        if config.max_visit_budget.is_none() && self.required_elements != 0 {
+            let present = mol.derived(
+                chematic_core::derived_cache::DerivedSlot::SmartsElementPresence,
+                || element_presence(mol),
+            );
+            if *present & self.required_elements != self.required_elements {
+                return false;
+            }
+        }
+        let run = |target: &Molecule| {
+            if config.max_visit_budget.is_none() && self.atom_signature != [0; 24] {
+                let signature = target.derived(
+                    chematic_core::derived_cache::DerivedSlot::SmartsAtomSignature,
+                    || prefilter::target_atom_signature(target),
+                );
+                if self
+                    .atom_signature
+                    .iter()
+                    .zip(signature.iter())
+                    .any(|(need, have)| need & !have != 0)
+                {
+                    return false;
+                }
+            }
+            has_match_with_plan(query, target, config, Some(self.plan.clone()))
+        };
+        if query.atoms.len() == 1
+            && query.bonds.is_empty()
+            && matches!(
+                query.atoms[0].query,
+                AtomQuery::Primitive(AtomPrimitive::AtomicNum(_))
+            )
+        {
+            return run(mol);
+        }
+        if self.aromaticity_insensitive
+            && !chematic_perception::rdkit_sanitize_cleanup_may_apply(mol)
+        {
+            return run(mol);
+        }
+        if !passes_size_and_element_screen(query, mol, config) {
+            return false;
+        }
+        crate::perceived::with_perceived_target(mol, run)
+    }
 }
 
 /// Per-(query, seed) search plan; depends only on the query, so it is built

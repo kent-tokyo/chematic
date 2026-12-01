@@ -153,9 +153,8 @@ impl SubstructQuery<'_> {
     }
 }
 
-/// Copy of `mol` without the atoms flagged in `remove`.
-fn without_atoms(mol: &Molecule, remove: &[bool]) -> Molecule {
-    let mut out = mol.clone();
+/// Remove the flagged atoms from an owned molecule.
+fn without_atoms(mut out: Molecule, remove: &[bool]) -> Molecule {
     for idx in (0..remove.len()).rev() {
         if remove[idx] {
             out.remove_atom(AtomIdx(idx as u32));
@@ -204,7 +203,7 @@ pub fn delete_substructs_with_chirality(
             remove[a] = true;
         }
     }
-    without_atoms(mol, &remove)
+    without_atoms(mol.clone(), &remove)
 }
 
 /// Error from [`replace_substructs`].
@@ -259,6 +258,27 @@ pub fn replace_substructs_with_chirality(
     connection_point: usize,
     use_chirality: bool,
 ) -> Result<Vec<Molecule>, ReplaceSubstructsError> {
+    Ok(replace_substructs_changed(
+        mol,
+        query,
+        replacement,
+        replace_all,
+        connection_point,
+        use_chirality,
+    )?
+    .unwrap_or_else(|| vec![mol.clone()]))
+}
+
+/// Replace matching substructures, returning `None` when the query has no matches.
+/// The returned products have the same ordering as [`replace_substructs_with_chirality`].
+pub fn replace_substructs_changed(
+    mol: &Molecule,
+    query: SubstructQuery<'_>,
+    replacement: &Molecule,
+    replace_all: bool,
+    connection_point: usize,
+    use_chirality: bool,
+) -> Result<Option<Vec<Molecule>>, ReplaceSubstructsError> {
     if connection_point >= replacement.atom_count() {
         return Err(ReplaceSubstructsError(
             "replacement connection point is out of range".into(),
@@ -266,7 +286,7 @@ pub fn replace_substructs_with_chirality(
     }
     let matches = query.matches_with_chirality(mol, use_chirality);
     if matches.is_empty() {
-        return Ok(vec![mol.clone()]);
+        return Ok(None);
     }
     if replace_all {
         let mut out = mol.clone();
@@ -280,20 +300,22 @@ pub fn replace_substructs_with_chirality(
         // Atoms matched by any match are gone, including neighbours a later
         // match removed after an earlier one bonded a replacement to them.
         remove.resize(out.atom_count(), false);
-        return Ok(vec![without_atoms(&out, &remove)]);
+        return Ok(Some(vec![without_atoms(out, &remove)]));
     }
-    Ok(matches
-        .iter()
-        .map(|m| {
-            let mut out = mol.clone();
-            attach_replacement(&mut out, mol, m, &[], replacement, connection_point);
-            let mut remove = vec![false; out.atom_count()];
-            for &a in m {
-                remove[a] = true;
-            }
-            without_atoms(&out, &remove)
-        })
-        .collect())
+    Ok(Some(
+        matches
+            .iter()
+            .map(|m| {
+                let mut out = mol.clone();
+                attach_replacement(&mut out, mol, m, &[], replacement, connection_point);
+                let mut remove = vec![false; out.atom_count()];
+                for &a in m {
+                    remove[a] = true;
+                }
+                without_atoms(out, &remove)
+            })
+            .collect(),
+    ))
 }
 
 /// Append `replacement` to `out` and bond its connection point to every
@@ -418,7 +440,7 @@ pub fn replace_sidechains_with_chirality(
         out.remove_bond(bond);
     }
     let remove: Vec<bool> = keep.iter().map(|&k| !k).collect();
-    Some(without_atoms(&out, &remove))
+    Some(without_atoms(out, &remove))
 }
 
 #[cfg(test)]

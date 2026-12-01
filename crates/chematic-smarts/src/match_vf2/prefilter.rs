@@ -87,3 +87,106 @@ pub(crate) fn passes_size_and_element_screen(
         || query.atoms.len() > mol.atom_count()
         || (config.max_visit_budget.is_none() && !element_counts_allow_match(query, mol)))
 }
+
+// Every signature bit is a necessary atom property. Hash collisions can only
+// allow extra candidates; they never reject a possible embedding.
+const FEATURE_MASKS: [u64; 8] = [
+    0x100,
+    0xff0000,
+    0xff000000,
+    0xff00000000,
+    0xff | 0x100,
+    0xff | 0xff0000,
+    0xff | 0xff000000,
+    0xff | 0xff00000000,
+];
+
+fn signature_bits(mask: u64, value: u64, signature: &mut [u64; 24]) {
+    for (index, &feature) in FEATURE_MASKS.iter().enumerate() {
+        if mask & feature == feature {
+            let value = (value & feature).wrapping_mul(0x9e3779b97f4a7c15);
+            let h = (value
+                ^ value.rotate_right(23)
+                ^ (index as u64).wrapping_mul(0x517cc1b727220a95)) as usize
+                & 511;
+            signature[h / 64] |= 1u64 << (h % 64);
+        }
+    }
+}
+
+pub(super) fn query_atom_signature(query: &QueryMolecule) -> [u64; 24] {
+    let mut signature = [0; 24];
+    for atom in &query.atoms {
+        let (mask, value, _) = super::set::atom_label(&atom.query);
+        signature_bits(mask, value, &mut signature);
+    }
+    for bond in &query.bonds {
+        let a = implied_atomic_number(&query.atoms[bond.atom1].query);
+        let b = implied_atomic_number(&query.atoms[bond.atom2].query);
+        if let (Some(a), Some(b)) = (a, b) {
+            bond_signature(a, b, &mut signature);
+        }
+    }
+    for (center, adjacent) in query.adj.iter().enumerate() {
+        let Some(middle) = implied_atomic_number(&query.atoms[center].query) else {
+            continue;
+        };
+        for (i, &(_, left)) in adjacent.iter().enumerate() {
+            let Some(a) = implied_atomic_number(&query.atoms[left].query) else {
+                continue;
+            };
+            for &(_, right) in &adjacent[i + 1..] {
+                if let Some(c) = implied_atomic_number(&query.atoms[right].query) {
+                    path_signature(a, middle, c, &mut signature);
+                }
+            }
+        }
+    }
+    signature
+}
+
+// An embedding maps every two-bond path onto a path with these elements.
+fn path_signature(a: u8, middle: u8, c: u8, signature: &mut [u64; 24]) {
+    if a == 0 || middle == 0 || c == 0 {
+        return;
+    }
+    let (a, c) = (a.min(c) as u32, a.max(c) as u32);
+    let key = ((a << 16) | ((middle as u32) << 8) | c).wrapping_mul(0x9e3779b9);
+    let bit = (key ^ (key >> 16)) as usize & 511;
+    signature[16 + bit / 64] |= 1u64 << (bit % 64);
+}
+
+// Every query bond must map to a target bond between the same elements.
+fn bond_signature(a: u8, b: u8, signature: &mut [u64; 24]) {
+    if a == 0 || b == 0 {
+        return;
+    }
+    let (a, b) = (a.min(b) as u32, a.max(b) as u32);
+    let key = ((a << 8) | b).wrapping_mul(0x9e3779b9);
+    let bit = (key ^ (key >> 16)) as usize & 511;
+    signature[8 + bit / 64] |= 1u64 << (bit % 64);
+}
+
+pub(super) fn target_atom_signature(mol: &Molecule) -> [u64; 24] {
+    let mut signature = [0; 24];
+    for (idx, _) in mol.atoms() {
+        signature_bits(u64::MAX, super::set::target_props(mol, idx), &mut signature);
+    }
+    for (_, bond) in mol.bonds() {
+        let a = effective_atomic_number(mol.atom(bond.atom1));
+        let b = effective_atomic_number(mol.atom(bond.atom2));
+        bond_signature(a, b, &mut signature);
+    }
+    for (center, atom) in mol.atoms() {
+        let middle = effective_atomic_number(atom);
+        let neighbors = mol.neighbor_slice(center);
+        for (i, &(left, _)) in neighbors.iter().enumerate() {
+            let a = effective_atomic_number(mol.atom(left));
+            for &(right, _) in &neighbors[i + 1..] {
+                let c = effective_atomic_number(mol.atom(right));
+                path_signature(a, middle, c, &mut signature);
+            }
+        }
+    }
+    signature
+}

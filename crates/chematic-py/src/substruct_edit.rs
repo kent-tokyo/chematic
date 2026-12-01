@@ -125,7 +125,7 @@ fn replace_substructs(
     use_chirality: bool,
 ) -> PyResult<Vec<Mol>> {
     let query = Query::extract(query)?;
-    substruct_edit::replace_substructs_with_chirality(
+    substruct_edit::replace_substructs_changed(
         &mol.inner,
         query.view(),
         &replacement.inner,
@@ -133,7 +133,14 @@ fn replace_substructs(
         replacement_connection_point,
         use_chirality,
     )
-    .map(|products| products.into_iter().map(Mol::bare).collect())
+    .map(|products| match products {
+        Some(products) => products.into_iter().map(Mol::bare).collect(),
+        None => vec![Mol {
+            inner: mol.inner.clone(),
+            props: Default::default(),
+            num_rings_cache: Default::default(),
+        }],
+    })
     .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
