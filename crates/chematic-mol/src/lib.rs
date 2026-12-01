@@ -566,3 +566,9 @@ pub use viewmol::{
 /// Parallel Quantum Solutions Cartesian input.
 pub mod pqs;
 pub use pqs::{PqsAtom, PqsInput, parse_pqs, write_pqs};
+
+/// DALTON molecular input.
+pub mod dalton_input;
+pub use dalton_input::{
+    DaltonAtom, DaltonAtomType, DaltonInput, parse_dalton_input, write_dalton_input,
+};

@@ -55,6 +55,8 @@ pub use cml_reaction::*;
 mod fps;
 pub use fps::*;
 
+mod dalton_input;
+pub use dalton_input::*;
 mod pqs;
 pub use pqs::*;
 mod jaguar_input;

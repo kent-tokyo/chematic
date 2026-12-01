@@ -254,3 +254,16 @@ def test_pqs_openbabel_water():
     assert chematic.parse_pqs(chematic.write_pqs(doc)) == doc
     with pytest.raises(ValueError):
         chematic.parse_pqs(text.replace('GEOM=PQS', 'GEOM=PQS BOHR'))
+
+
+def test_dalton_openbabel_basis_modes():
+    from pathlib import Path
+    root = Path(__file__).parents[2] / 'chematic-mol/tests/data'
+    for suffix, angstrom in [('', True), ('-atomic', False)]:
+        doc = chematic.parse_dalton_input((root / f'dalton-openbabel-ethanol{suffix}.mol').read_text())
+        assert doc['angstrom'] == angstrom
+        assert sum(len(group['atoms']) for group in doc['atom_types']) == 9
+        assert chematic.parse_dalton_input(chematic.write_dalton_input(doc)) == doc
+        doc['atom_types'][0]['atoms'][0]['position'][0] = float('nan')
+        with pytest.raises(ValueError):
+            chematic.write_dalton_input(doc)

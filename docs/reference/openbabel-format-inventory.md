@@ -55,7 +55,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `cub` | Gaussian cube format | unannotated | R/W | R/W | R/W |
 | `cube` | Gaussian cube format | unannotated | R/W | R/W | R/W |
 | `dallog` | DALTON output format | read-only | unmapped | unmapped | unmapped |
-| `dalmol` | DALTON input format | unannotated | unmapped | unmapped | unmapped |
+| `dalmol` | DALTON input format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `dat` | Generic Output file format | read-only | unmapped | unmapped | unmapped |
 | `dmol` | DMol3 coordinates format | unannotated | R/W | R/W | — |
 | `dx` | OpenDX cube format for APBS | unannotated | R/W | R/W | R/W |

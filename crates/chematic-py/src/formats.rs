@@ -64,6 +64,8 @@ mod chem3d;
 use chem3d::*;
 mod biosym_car;
 use biosym_car::*;
+mod dalton_input;
+use dalton_input::*;
 mod pqs;
 use pqs::*;
 mod jaguar_input;
