@@ -35,3 +35,10 @@ and independently fit two 1D3Z models with NumPy SVD.
 
 4INS supplies disulfides and zinc coordination, including four partners
 whose deposited symmetry operation is nonidentity.
+
+| Entry | Source | SHA-256 before local compression |
+| --- | --- | --- |
+| 1CRN | [1CRN.cif](https://files.rcsb.org/download/1CRN.cif) | `23787562c427d7c1abe5420e86d5f1d0a6c7007dec1e8ce85645a6d69c32e8ba` |
+
+1CRN supplies two helix records and two strands in sheet S1. A deposited
+Cys4–Cys32 disulfide connects the two strands.
