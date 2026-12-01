@@ -44,13 +44,26 @@ pub fn write_qchem_input(input: &QchemInput) -> Result<String, String> {
         .unwrap();
     }
     output.push_str("$end\n\n$rem\n");
+    let mut rem_bytes = 0usize;
     for line in &input.rem {
-        if line.len() > 1024
+        rem_bytes = rem_bytes
+            .checked_add(line.len())
+            .ok_or("REM input exceeds size limit")?;
+        let key = line
+            .split(|c: char| c.is_ascii_whitespace() || c == '=')
+            .next()
+            .unwrap_or("");
+        if key.eq_ignore_ascii_case("input_bohr")
+            || key.is_empty()
+            || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            || line.len() > 1024
+            || rem_bytes > 1_000_000
             || line.trim().is_empty()
             || line.contains('$')
             || line.chars().any(char::is_control)
+            || line.contains('#')
         {
-            return Err("invalid REM keyword line".into());
+            return Err("invalid or unsupported REM keyword line".into());
         }
         writeln!(output, "{line}").unwrap();
     }
@@ -84,6 +97,9 @@ mod tests {
             "$molecule\n-1 2\n8 0 1.25 -0.5\n1 0 0 0\n$end\n\n$rem\nmethod hf\nbasis sto-3g\n$end\n"
         );
         input.rem.push("$end".into());
+        assert!(write_qchem_input(&input).is_err());
+        input.rem.clear();
+        input.rem.push("InPuT_bOhR = TRUE".into());
         assert!(write_qchem_input(&input).is_err());
         input.rem.clear();
         input.atoms[0].position[0] = f64::NAN;

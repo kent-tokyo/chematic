@@ -1,0 +1,33 @@
+import pytest
+import chematic
+
+
+def test_qchem_input_writer_preserves_geometry_and_rem():
+    record = {
+        "charge": 0,
+        "multiplicity": 1,
+        "atoms": [
+            {"atomic_number": 8, "position": [0.0, 0.0, 0.0]},
+            {"atomic_number": 1, "position": [0.96, 0.0, 0.0]},
+            {"atomic_number": 1, "position": [-0.24, 0.93, 0.0]},
+        ],
+        "rem": ["method hf", "basis sto-3g"],
+    }
+    assert chematic.write_qchem_input(record) == (
+        "$molecule\n0 1\n8 0 0 0\n1 0.96 0 0\n1 -0.24 0.93 0\n"
+        "$end\n\n$rem\nmethod hf\nbasis sto-3g\n$end\n"
+    )
+    record["rem"] = ["INPUT_BOHR=TRUE"]
+    with pytest.raises(ValueError):
+        chematic.write_qchem_input(record)
+
+
+def test_openbabel_adf_charge_and_spin():
+    record = {"charge": -1, "multiplicity": 2,
+              "atoms": [{"atomic_number": 6, "position": [0.0, 1.0, 2.0]}], "rem": []}
+    result = chematic.write_openbabel_adf(record)
+    assert "CHARGE -1 1" in result
+    assert "C 0 1 2" in result
+    record["rem"] = ["method hf"]
+    with pytest.raises(ValueError):
+        chematic.write_openbabel_adf(record)

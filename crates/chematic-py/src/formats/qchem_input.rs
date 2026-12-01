@@ -14,3 +14,32 @@ pub(super) fn write_qchem_input(record: &Bound<'_, PyDict>) -> PyResult<String> 
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_qchem_input(&input).map_err(PyValueError::new_err)
 }
+
+/// Write Open Babel ADF Cartesian input with charge and unpaired-spin count.
+#[pyfunction]
+pub(super) fn write_openbabel_adf(record: &Bound<'_, PyDict>) -> PyResult<String> {
+    let kwargs = PyDict::new(record.py());
+    kwargs.set_item("allow_nan", false)?;
+    let json: String = record
+        .py()
+        .import("json")?
+        .call_method("dumps", (record,), Some(&kwargs))?
+        .extract()?;
+    let input: chematic_mol::QchemInput =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    if !input.rem.is_empty() {
+        return Err(PyValueError::new_err(
+            "ADF input does not accept REM keywords",
+        ));
+    }
+    chematic_mol::write_openbabel_adf(
+        &input
+            .atoms
+            .iter()
+            .map(|a| (a.atomic_number, a.position))
+            .collect::<Vec<_>>(),
+        input.charge,
+        input.multiplicity,
+    )
+    .map_err(PyValueError::new_err)
+}
