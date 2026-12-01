@@ -6349,6 +6349,37 @@ def parse_mmcif_structure(text: str) -> dict[str, Any]:
     """Read deposited residues and atom rows for ligand and contact selection."""
     ...
 
+class MmcifSequenceAlias(TypedDict):
+    component_id: str
+    pdb_seq_num: str | None
+    auth_seq_num: str | None
+    insertion_code: str | None
+    author_chain_id: str | None
+
+class MmcifPolymerPosition(TypedDict):
+    label_seq_id: int
+    component_ids: list[str]
+    aliases: list[MmcifSequenceAlias]
+    residue_indices: list[int]
+    atom_indices: list[int]
+
+class MmcifPolymerChain(TypedDict):
+    model_num: int
+    label_asym_id: str
+    entity_id: str | None
+    polymer_type: str | None
+    canonical_sequence: str | None
+    positions: list[MmcifPolymerPosition] | None
+    observed_residue_indices: list[int]
+
+class MmcifPolymerDocument(TypedDict):
+    source: dict[str, Any]
+    chains: list[MmcifPolymerChain]
+
+def parse_mmcif_polymers(text: str, *, model_num: int = 1) -> MmcifPolymerDocument:
+    """Map registered polymer positions to deposited residue and atom rows in one model."""
+    ...
+
 def extract_mmcif_ligand(text: str, residue_index: int, ccd_text: str, *, alt_id: str | None = None, allow_stereo_loss: bool = False) -> MmcifLigandResult:
     """Return the isolated CCD graph with observations in graph atom order."""
     ...
