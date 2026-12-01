@@ -2,6 +2,11 @@
 
 The installed `obabel -L formats` lists 191 format IDs. The listing identifies read-only and write-only formats; an unannotated entry has not been independently checked for direction. chematic columns copy the [capability matrix](format-capabilities.md) for matching names and IDs. `Unmapped` means the entry has not yet been matched, not that support is absent. Similar names do not establish equivalent data preservation. The FPS entry was verified separately against Open Babel output; see [FPS interchange](fps-interchange.md). The remaining entries are grouped by work area in the [unmapped audit](openbabel-unmapped-audit.md). Open Babel maps `mrv` to CML in this build; it is not evidence that its MRV ID implements the Marvin XML profile.
 
+For the original expansion targets, [API and test pointers](openbabel-plan-evidence.md)
+identify the actual entry points, fixtures and remaining interoperability limits.
+Other entries below are a capability-level index, not yet a per-ID audit of
+public API names and tests.
+
 | Open Babel ID | Format | Open Babel listing | chematic Rust | chematic Python | chematic WASM |
 |---|---|---|---|---|---|
 | `abinit` | ABINIT Output Format | read-only | unmapped | unmapped | unmapped |
@@ -28,7 +33,7 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `cache` | CAChe MolStruct format | write-only | unmapped | unmapped | unmapped |
 | `cacint` | Cacao Internal format | write-only | unmapped | unmapped | unmapped |
 | `can` | Canonical SMILES format | unannotated | R/W | R/W | R/W |
-| `car` | Accelrys/MSI Biosym/Insight II CAR format | read-only | R/W | R/W | R/W |
+| `car` | Accelrys/MSI Biosym/Insight II CAR format | read-only | bounded R/W | bounded R/W | bounded R/W |
 | `castep` | CASTEP format | read-only | R | R | R |
 | `ccc` | CCC format | read-only | unmapped | unmapped | unmapped |
 | `cdjson` | ChemDoodle JSON | unannotated | bounded R/W | bounded R/W | — |

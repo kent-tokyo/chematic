@@ -85,7 +85,7 @@ means the operation is not exposed on that binding.
 | [CSSR (`cssr`)](cssr.md) | R/W | R/W | R/W | Cell, space-group text, titles, fractional or Cartesian atoms with neighbor lists and charges; CCDC columns |
 | [Alchemy (`alc`)](alchemy.md) | R/W | R/W | R/W | Typed atoms with charges and typed bonds; Open Babel columns, byte-identical rewrite |
 | [Chem3D Cartesian (`c3d1`, `c3d2`)](chem3d.md) | R/W | R/W | R/W | Atoms with type numbers and neighbor lists; Open Babel columns, byte-identical rewrite; no bond orders |
-| [Biosym / Materials Studio CAR (`car`)](biosym-car.md) | R/W | R/W | R/W | Header, PBC cell, molecules of atoms with residue, potential type, element and charge; Materials Studio columns |
+| [Biosym / Materials Studio CAR (`car`)](biosym-car.md) | bounded R/W | bounded R/W | bounded R/W | Single frame; header, PBC cell, molecules of atoms with residue, potential type, element and charge; Materials Studio columns |
 | [PubChem compound XML (`pc`)](pubchem-xml.md) | bounded R/W | bounded R/W | bounded R/W | Structure, charge, isotope and conformers; source-preserving coordinate edits, stereo/properties not applied |
 | [PubChem compound JSON (`pcjson`)](pubchem-json.md) | bounded R/W | bounded R/W | bounded R/W | Numeric or named enum codes; existing conformer-coordinate edits retain source metadata; structural edits refuse |
 | [SHELX `.ins` / `.res`](shelx-files.md) | R (source W) | R | R | Cell, LATT/SYMM/SFAC/FVAR, atoms with free-variable decoding, Q peaks apart; lines kept byte for byte; asymmetric unit, no bonds |
