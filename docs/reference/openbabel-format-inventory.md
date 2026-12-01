@@ -2,6 +2,7 @@
 
 The installed `obabel -L formats` lists 191 format IDs. The listing identifies read-only and write-only formats; an unannotated entry has not been independently checked for direction. chematic columns copy the [capability matrix](format-capabilities.md) for matching names and IDs. `Unmapped` means the entry has not yet been matched, not that support is absent. Similar names do not establish equivalent data preservation. The FPS entry was verified separately against Open Babel output; see [FPS interchange](fps-interchange.md). The remaining entries are grouped by work area in the [unmapped audit](openbabel-unmapped-audit.md). Open Babel maps `mrv` to CML in this build; it is not evidence that its MRV ID implements the Marvin XML profile.
 
+IDs with identical listing descriptions are collected as [candidate alias groups](openbabel-description-groups.md).
 For the original expansion targets, [API and test pointers](openbabel-plan-evidence.md)
 identify the actual entry points, fixtures and remaining interoperability limits.
 Other entries below are a capability-level index, not yet a per-ID audit of
