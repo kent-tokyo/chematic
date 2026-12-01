@@ -66,6 +66,8 @@ mod biosym_car;
 use biosym_car::*;
 mod dalton_input;
 use dalton_input::*;
+mod macromodel;
+use macromodel::*;
 mod cacao;
 use cacao::*;
 mod ball_stick;

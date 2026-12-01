@@ -298,3 +298,14 @@ def test_cacao_openbabel_ethanol():
     assert chematic.parse_cacao(chematic.write_cacao(doc)) == doc
     with pytest.raises(ValueError):
         chematic.parse_cacao(source.replace('DIST', 'FRACTIONAL'))
+
+
+def test_macromodel_openbabel_ethanol():
+    from pathlib import Path
+    source = (Path(__file__).parents[2] / 'chematic-mol/tests/data/macromodel-openbabel-ethanol.mmd').read_text()
+    doc = chematic.parse_macromodel(source)
+    assert len(doc['atoms']) == 9 and doc['atoms'][0]['atom_type'] == 16
+    assert chematic.parse_macromodel(chematic.write_macromodel(doc)) == doc
+    doc['atoms'][0]['connections'][0]['atom'] = 10
+    with pytest.raises(ValueError):
+        chematic.write_macromodel(doc)

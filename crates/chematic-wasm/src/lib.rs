@@ -57,6 +57,8 @@ pub use fps::*;
 
 mod dalton_input;
 pub use dalton_input::*;
+mod macromodel;
+pub use macromodel::*;
 mod cacao;
 pub use cacao::*;
 mod ball_stick;

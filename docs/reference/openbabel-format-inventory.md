@@ -115,8 +115,8 @@ The installed `obabel -L formats` lists 191 format IDs. The listing identifies r
 | `mdl` | MDL MOL format | unannotated | R/W | R/W | R/W |
 | `ml2` | Sybyl Mol2 format | unannotated | R/W | R/W | R/W |
 | `mmcif` | Macromolecular Crystallographic Info | unannotated | R/W | R/W | R/W |
-| `mmd` | MacroModel format | unannotated | unmapped | unmapped | unmapped |
-| `mmod` | MacroModel format | unannotated | unmapped | unmapped | unmapped |
+| `mmd` | MacroModel format | unannotated | bounded R/W | bounded R/W | bounded R/W |
+| `mmod` | MacroModel format | unannotated | bounded R/W | bounded R/W | bounded R/W |
 | `mna` | Multilevel Neighborhoods of Atoms (MNA) | write-only | unmapped | unmapped | unmapped |
 | `mol` | MDL MOL format | unannotated | R/W | R/W | R/W |
 | `mol2` | Sybyl Mol2 format | unannotated | R/W | R/W | R/W |

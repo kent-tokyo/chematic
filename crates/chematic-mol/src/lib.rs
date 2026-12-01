@@ -584,3 +584,9 @@ pub use ball_stick::{BallStickAtom, BallStickRecord, parse_ball_stick, write_bal
 /// Cacao Cartesian structure records.
 pub mod cacao;
 pub use cacao::{CacaoAtom, CacaoRecord, parse_cacao, write_cacao};
+
+/// MacroModel molecular records.
+pub mod macromodel;
+pub use macromodel::{
+    MacroModelAtom, MacroModelConnection, MacroModelRecord, parse_macromodel, write_macromodel,
+};
