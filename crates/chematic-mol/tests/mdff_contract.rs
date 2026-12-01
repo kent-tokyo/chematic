@@ -111,3 +111,31 @@ fn mdff_reads_fortran_cell_values_and_coordinate_mode_aliases() {
     assert!(parse_mdff(&input.replace("1D1", "NaN")).is_err());
     assert!(parse_mdff(&input.replace("Cartesian", "Unknown")).is_err());
 }
+
+#[test]
+fn open_babel_reads_chematic_cartesian_and_fractional_water() {
+    let expected = [[0., 0., 0.], [0.96, 0., 0.], [-0.24, 0.93, 0.]];
+    for (fractional, source, xyz) in [
+        (
+            false,
+            include_str!("data/mdff-chematic-water-cartesian.posff"),
+            include_str!("data/mdff-openbabel-water-cartesian.xyz"),
+        ),
+        (
+            true,
+            include_str!("data/mdff-chematic-water-fractional.posff"),
+            include_str!("data/mdff-openbabel-water-fractional.xyz"),
+        ),
+    ] {
+        let record = parse_mdff(source).unwrap();
+        assert_eq!(record.fractional, fractional);
+        assert_eq!(record.cell, [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]]);
+        assert_eq!(write_mdff(&record).unwrap(), source);
+        let external = chematic_mol::parse_xyz(xyz).unwrap();
+        assert_eq!(external.atoms.len(), 3);
+        for ((atom, position), number) in external.atoms.iter().zip(expected).zip([8, 1, 1]) {
+            assert_eq!(atom.element.atomic_number(), number);
+            assert_eq!([atom.x, atom.y, atom.z], position);
+        }
+    }
+}
