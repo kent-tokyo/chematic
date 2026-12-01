@@ -79,11 +79,18 @@ pub fn write_qchem_input(input: &QchemInput) -> Result<String, String> {
         rem_bytes = rem_bytes
             .checked_add(line.len())
             .ok_or("REM input exceeds size limit")?;
-        let key = line
+        let mut fields = line
             .split(|c: char| c.is_ascii_whitespace() || c == '=' || c == ',')
-            .next()
-            .unwrap_or("");
-        if key.eq_ignore_ascii_case("input_bohr")
+            .filter(|field| !field.is_empty());
+        let key = fields.next().unwrap_or("");
+        let unsafe_units = if key.eq_ignore_ascii_case("input_bohr") {
+            let value = fields.next();
+            !value.is_some_and(|v| v.eq_ignore_ascii_case("false") || v == "0")
+                || fields.next().is_some()
+        } else {
+            false
+        };
+        if unsafe_units
             || key.is_empty()
             || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             || line.len() > 1024
@@ -102,7 +109,7 @@ pub fn write_qchem_input(input: &QchemInput) -> Result<String, String> {
 }
 
 /// Read one Cartesian Q-Chem job with optional comment and REM sections.
-/// Unrepresented sections, unit overrides, mixed jobs and non-Cartesian atoms refuse.
+/// Unrepresented sections, bohr units, mixed jobs and non-Cartesian atoms refuse.
 pub fn parse_qchem_input(text: &str) -> Result<QchemInput, String> {
     use chematic_core::Element;
     if text.len() > 16 * 1024 * 1024 {

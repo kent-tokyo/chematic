@@ -31,3 +31,11 @@ test('Q-Chem element symbols are case insensitive', () => {
   assert.deepEqual(JSON.parse(w.parse_qchem_input_json(w.qchem_input_from_json(JSON.stringify(record)))), record);
   assert.throws(() => w.parse_qchem_input_json(source.replace('CL', 'Cfoo')));
 });
+
+
+test('Q-Chem accepts explicit angstrom selection and refuses bohr', () => {
+  const source = '$molecule\n0 1\nO 0 0 0\n$end\n$rem\nINPUT_BOHR = false\n$end\n';
+  const record = JSON.parse(w.parse_qchem_input_json(source));
+  assert.deepEqual(JSON.parse(w.parse_qchem_input_json(w.qchem_input_from_json(JSON.stringify(record)))), record);
+  assert.throws(() => w.parse_qchem_input_json(source.replace('false', 'true')));
+});

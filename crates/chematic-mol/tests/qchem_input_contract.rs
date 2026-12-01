@@ -109,3 +109,26 @@ fn qchem_element_symbols_are_case_insensitive() {
         );
     }
 }
+
+#[test]
+fn accepts_explicit_angstrom_bohr_false_without_unit_ambiguity() {
+    let source = "$molecule\n0 1\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n$end\n$rem\nINPUT_BOHR=VALUE\nmethod hf\n$end\n";
+    for value in ["FALSE", "false", "0"] {
+        let record = chematic_mol::parse_qchem_input(&source.replace("VALUE", value)).unwrap();
+        assert_eq!(record.atoms[1].position, [0.96, 0.0, 0.0]);
+        assert_eq!(
+            chematic_mol::parse_qchem_input(&write_qchem_input(&record).unwrap()).unwrap(),
+            record
+        );
+    }
+    for value in ["TRUE", "1", "yes", "false true", ""] {
+        assert!(
+            chematic_mol::parse_qchem_input(&source.replace("VALUE", value)).is_err(),
+            "accepted {value}"
+        );
+    }
+    let duplicate = source
+        .replace("method hf", "INPUT_BOHR TRUE")
+        .replace("VALUE", "FALSE");
+    assert!(chematic_mol::parse_qchem_input(&duplicate).is_err());
+}

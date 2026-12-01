@@ -91,3 +91,11 @@ def test_qchem_symbol_case():
     record = chematic.parse_qchem_input(text)
     assert record["atoms"][0]["atomic_number"] == 17
     assert chematic.parse_qchem_input(chematic.write_qchem_input(record)) == record
+
+
+def test_qchem_input_explicit_angstrom_units():
+    text = "$molecule\n0 1\nO 0 0 0\n$end\n$rem\nINPUT_BOHR = false\n$end\n"
+    record = chematic.parse_qchem_input(text)
+    assert chematic.parse_qchem_input(chematic.write_qchem_input(record)) == record
+    with pytest.raises(ValueError):
+        chematic.parse_qchem_input(text.replace("false", "true"))
