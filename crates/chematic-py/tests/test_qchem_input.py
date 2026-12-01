@@ -65,3 +65,15 @@ def test_molpro_geometry_xyz():
     assert text == "geomtyp=xyz\nangstrom\ngeometry={\n2\nCartesian geometry\nO 0 0 0\nH 0.96 0 0\n}\n"
     with pytest.raises(ValueError):
         chematic.write_molpro_geometry([{"atomic_number": 0, "position": [0, 0, 0]}])
+
+
+def test_qchem_input_read_open_babel_template():
+    text = "$comment\nwater\n$end\n$molecule\n0 1\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93D0 0\n$end\n$rem\nmethod hf\n$end\n"
+    record = chematic.parse_qchem_input(text)
+    assert record["comment"] == ["water"]
+    assert record["atoms"][2]["position"] == [-0.24, 0.93, 0.0]
+    assert chematic.parse_qchem_input(chematic.write_qchem_input(record)) == record
+    with pytest.raises(ValueError):
+        chematic.parse_qchem_input(text.replace("method hf", "INPUT_BOHR true"))
+    with pytest.raises(ValueError):
+        chematic.write_openbabel_adf(record)

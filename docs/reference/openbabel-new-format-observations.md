@@ -6,6 +6,7 @@ or a claim about other versions.
 
 | Format | Observation | Remaining boundary |
 |---|---|---|
+| Q-Chem input | chematic parsed and rewrote an Open Babel 3.2.1 water template, retaining its comment, charge, multiplicity and atom coordinates. | Only one generated fixture was checked; the parser accepts a bounded single-job profile, not every input deck. |
 | ADF input | chematic parsed and rewrote Open Babel 3.2.1 water Cartesian output, retaining its title, charge, spin count and coordinates. | The reader also retains flat Basis and Geometry lines as opaque text; it is not a general ADF deck parser. |
 | Molpro geometry | Open Babel read the embedded XYZ for one water molecule with matching elements and coordinates. | The Molpro executable was not available; full input execution and electronic settings were not tested. |
 | Jaguar input | Open Babel wrote a three-atom water input. chematic parsed its title and Cartesian coordinates, and Open Babel read the chematic rewrite with the same elements and coordinates. Open Babel's XYZ output omitted the title. | Open Babel 3.2.1 returned a wildcard for an uppercase `CL1` label; chematic treats this as chlorine. More molecules, charges, units and keywords need independent checks. |

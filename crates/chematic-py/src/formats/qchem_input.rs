@@ -27,9 +27,9 @@ pub(super) fn write_openbabel_adf(record: &Bound<'_, PyDict>) -> PyResult<String
         .extract()?;
     let input: chematic_mol::QchemInput =
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
-    if !input.rem.is_empty() {
+    if !input.rem.is_empty() || input.comment.is_some() {
         return Err(PyValueError::new_err(
-            "ADF input does not accept REM keywords",
+            "ADF input does not accept Q-Chem comments or REM keywords",
         ));
     }
     chematic_mol::write_openbabel_adf(
@@ -87,4 +87,15 @@ pub(super) fn write_molpro_geometry(atoms: &Bound<'_, pyo3::types::PyList>) -> P
         .map(|a| (a.atomic_number, a.position))
         .collect();
     chematic_mol::write_molpro_geometry(&atoms).map_err(PyValueError::new_err)
+}
+
+/// Read one Cartesian Q-Chem input job into a structured record.
+#[pyfunction]
+pub(super) fn parse_qchem_input<'py>(
+    py: Python<'py>,
+    #[pyo3(from_py_with=serialized_text)] text: &str,
+) -> PyResult<Bound<'py, PyAny>> {
+    let record = chematic_mol::parse_qchem_input(text).map_err(PyValueError::new_err)?;
+    let json = serde_json::to_string(&record).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    py.import("json")?.call_method1("loads", (json,))
 }

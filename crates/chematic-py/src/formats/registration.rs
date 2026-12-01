@@ -163,6 +163,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse_nwchem_geometry,
         write_nwchem_geometry,
         write_qchem_input,
+        parse_qchem_input,
         write_molpro_geometry,
         write_openbabel_adf,
         parse_adf_input,

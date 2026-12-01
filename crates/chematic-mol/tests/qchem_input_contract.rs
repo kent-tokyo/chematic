@@ -19,6 +19,7 @@ fn writes_cartesian_atoms_and_rem_in_order() {
                 position: [-0.24, 0.93, 0.0],
             },
         ],
+        comment: None,
         rem: vec!["method hf".into(), "basis sto-3g".into()],
     };
     assert_eq!(
@@ -39,6 +40,7 @@ fn rejects_rem_unit_override_and_section_breakout() {
             atomic_number: 1,
             position: [0.0; 3],
         }],
+        comment: None,
         rem: vec!["INPUT_BOHR=TRUE".into()],
     };
     assert!(write_qchem_input(&input).is_err());
@@ -50,4 +52,24 @@ fn rejects_rem_unit_override_and_section_breakout() {
     assert!(write_qchem_input(&input).is_err());
     input.rem = vec!["method hf".into()];
     assert!(write_qchem_input(&input).unwrap().contains("method hf\n"));
+}
+
+#[test]
+fn reads_open_babel_qchem_comments_and_cartesian_symbols() {
+    let text = "$comment\nwater sample\n$end\n\n$molecule\n0 1\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93D0 0\n$end\n\n$rem\nmethod hf\nbasis sto-3g\n$end\n";
+    let record = chematic_mol::parse_qchem_input(text).unwrap();
+    assert_eq!(record.comment, Some(vec!["water sample".into()]));
+    assert_eq!(record.atoms[0].atomic_number, 8);
+    assert_eq!(record.atoms[2].position, [-0.24, 0.93, 0.0]);
+    assert_eq!(
+        chematic_mol::parse_qchem_input(&write_qchem_input(&record).unwrap()).unwrap(),
+        record
+    );
+    assert!(
+        chematic_mol::parse_qchem_input(&text.replace("method hf", "INPUT_BOHR true")).is_err()
+    );
+    assert!(chematic_mol::parse_qchem_input(&format!("{text}$basis\n$end\n")).is_err());
+    assert!(chematic_mol::parse_qchem_input(&text.replace("H 0.96 0 0", "H 0.96 0")).is_err());
+    assert!(chematic_mol::parse_qchem_input(&text.replace("H 0.96 0 0", "H NaN 0 0")).is_err());
+    assert!(chematic_mol::parse_qchem_input(&format!("{text}$rem\n$end\n")).is_err());
 }

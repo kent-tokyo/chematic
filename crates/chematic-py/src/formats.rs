@@ -25,7 +25,8 @@ mod dlpoly_history;
 use dlpoly_history::{parse_dlpoly_history, write_dlpoly_history};
 mod qchem_input;
 use qchem_input::{
-    parse_adf_input, write_adf_input, write_molpro_geometry, write_openbabel_adf, write_qchem_input,
+    parse_adf_input, parse_qchem_input, write_adf_input, write_molpro_geometry,
+    write_openbabel_adf, write_qchem_input,
 };
 mod nwchem;
 use nwchem::{parse_nwchem_geometry, write_nwchem_geometry};

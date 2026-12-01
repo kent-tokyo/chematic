@@ -16,6 +16,9 @@ pub struct QchemInput {
     pub charge: i32,
     pub multiplicity: u32,
     pub atoms: Vec<QchemAtom>,
+    /// Optional comment section, stored as ordered lines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comment: Option<Vec<String>>,
     /// Ordered keyword lines without section delimiters.
     pub rem: Vec<String>,
 }
@@ -30,7 +33,34 @@ pub fn write_qchem_input(input: &QchemInput) -> Result<String, String> {
     {
         return Err("invalid multiplicity or atom count".into());
     }
-    let mut output = format!("$molecule\n{} {}\n", input.charge, input.multiplicity);
+    let mut output = String::new();
+    if let Some(comment) = &input.comment {
+        if comment.len() > 10_000 {
+            return Err("comment line limit exceeded".into());
+        }
+        let mut bytes = 0usize;
+        output.push_str("$comment\n");
+        for line in comment {
+            bytes = bytes
+                .checked_add(line.len())
+                .ok_or("comment size limit exceeded")?;
+            if bytes > 1_000_000
+                || line.len() > 1024
+                || line.contains('$')
+                || line.chars().any(char::is_control)
+            {
+                return Err("invalid comment line".into());
+            }
+            writeln!(output, "{line}").unwrap();
+        }
+        output.push_str("$end\n\n");
+    }
+    write!(
+        output,
+        "$molecule\n{} {}\n",
+        input.charge, input.multiplicity
+    )
+    .unwrap();
     for atom in &input.atoms {
         if !(1..=118).contains(&atom.atomic_number) || atom.position.iter().any(|x| !x.is_finite())
         {
@@ -71,6 +101,108 @@ pub fn write_qchem_input(input: &QchemInput) -> Result<String, String> {
     Ok(output)
 }
 
+/// Read one Cartesian Q-Chem job with optional comment and REM sections.
+/// Unrepresented sections, unit overrides, mixed jobs and non-Cartesian atoms refuse.
+pub fn parse_qchem_input(text: &str) -> Result<QchemInput, String> {
+    use chematic_core::Element;
+    if text.len() > 16 * 1024 * 1024 {
+        return Err("Q-Chem input exceeds byte limit".into());
+    }
+    let mut active: Option<&str> = None;
+    let mut molecule: Option<Vec<String>> = None;
+    let mut rem: Option<Vec<String>> = None;
+    let mut comment: Option<Vec<String>> = None;
+    let mut body = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(section) = active {
+            if trimmed.eq_ignore_ascii_case("$end") {
+                match section {
+                    "molecule" => molecule = Some(std::mem::take(&mut body)),
+                    "rem" => rem = Some(std::mem::take(&mut body)),
+                    "comment" => comment = Some(std::mem::take(&mut body)),
+                    _ => unreachable!(),
+                }
+                active = None;
+            } else if trimmed.starts_with('$') {
+                return Err("unsupported or nested Q-Chem section".into());
+            } else {
+                body.push(line.to_string());
+                if body.len() > 100_001 {
+                    return Err("Q-Chem section line limit exceeded".into());
+                }
+            }
+        } else if !trimmed.is_empty() {
+            let section = if trimmed.eq_ignore_ascii_case("$molecule") && molecule.is_none() {
+                "molecule"
+            } else if trimmed.eq_ignore_ascii_case("$rem") && rem.is_none() {
+                "rem"
+            } else if trimmed.eq_ignore_ascii_case("$comment") && comment.is_none() {
+                "comment"
+            } else {
+                return Err("unsupported or repeated Q-Chem section".into());
+            };
+            active = Some(section);
+        }
+    }
+    if active.is_some() {
+        return Err("unterminated Q-Chem section".into());
+    }
+    let molecule = molecule.ok_or("missing molecule section")?;
+    let mut rows = molecule.iter().map(|s| s.trim()).filter(|s| !s.is_empty());
+    let header: Vec<_> = rows
+        .next()
+        .ok_or("missing charge and multiplicity")?
+        .split_whitespace()
+        .collect();
+    if header.len() != 2 {
+        return Err("invalid charge and multiplicity".into());
+    }
+    let charge = header[0].parse().map_err(|_| "invalid charge")?;
+    let multiplicity = header[1].parse().map_err(|_| "invalid multiplicity")?;
+    let mut atoms = Vec::new();
+    for row in rows {
+        let fields: Vec<_> = row.split_whitespace().collect();
+        if fields.len() != 4 {
+            return Err("invalid Cartesian atom row".into());
+        }
+        let atomic_number = if let Ok(number) = fields[0].parse::<u8>() {
+            number
+        } else {
+            Element::from_symbol(fields[0])
+                .ok_or("invalid element symbol")?
+                .atomic_number()
+        };
+        let mut position = [0.; 3];
+        for (value, field) in position.iter_mut().zip(&fields[1..]) {
+            *value = field
+                .replace(['D', 'd'], "E")
+                .parse::<f64>()
+                .map_err(|_| "invalid coordinate")?;
+        }
+        atoms.push(QchemAtom {
+            atomic_number,
+            position,
+        });
+    }
+    let rem = rem
+        .ok_or("missing REM section")?
+        .into_iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let record = QchemInput {
+        charge,
+        multiplicity,
+        atoms,
+        comment,
+        rem,
+    };
+    // Keep read and write validation consistent, including units and finite values.
+    write_qchem_input(&record)?;
+    Ok(record)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,6 +222,7 @@ mod tests {
                     position: [0.0, 0.0, 0.0],
                 },
             ],
+            comment: None,
             rem: vec!["method hf".into(), "basis sto-3g".into()],
         };
         assert_eq!(

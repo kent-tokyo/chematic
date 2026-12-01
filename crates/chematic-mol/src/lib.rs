@@ -38,7 +38,7 @@ pub mod quantum_geometry;
 pub use quantum_geometry::{write_adf_atoms, write_molpro_geometry, write_openbabel_adf};
 
 pub mod qchem_input;
-pub use qchem_input::{QchemAtom, QchemInput, write_qchem_input};
+pub use qchem_input::{QchemAtom, QchemInput, parse_qchem_input, write_qchem_input};
 
 pub mod nwchem;
 pub use nwchem::{

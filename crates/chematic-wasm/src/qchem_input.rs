@@ -26,9 +26,10 @@ pub fn openbabel_adf_from_json(json: &str) -> Result<String, JsValue> {
     }
     let input: chematic_mol::QchemInput =
         serde_json::from_str(json).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    if input.atoms.len() > crate::WASM_MAX_ATOMS || !input.rem.is_empty() {
+    if input.atoms.len() > crate::WASM_MAX_ATOMS || !input.rem.is_empty() || input.comment.is_some()
+    {
         return Err(JsValue::from_str(
-            "ADF input atom count exceeds limit or REM is present",
+            "ADF input atom count exceeds limit or Q-Chem fields are present",
         ));
     }
     let output = chematic_mol::write_openbabel_adf(
@@ -100,6 +101,23 @@ pub fn molpro_geometry_from_json(text: &str) -> Result<String, JsValue> {
     let output = chematic_mol::write_molpro_geometry(&rows).map_err(|e| JsValue::from_str(&e))?;
     if output.len() > crate::WASM_MAX_OUTPUT_BYTES {
         return Err(JsValue::from_str("Molpro output limit exceeded"));
+    }
+    Ok(output)
+}
+
+/// Read one Cartesian Q-Chem job as JSON.
+#[wasm_bindgen]
+pub fn parse_qchem_input_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > crate::WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("Q-Chem input limit exceeded"));
+    }
+    let record = chematic_mol::parse_qchem_input(text).map_err(|e| JsValue::from_str(&e))?;
+    if record.atoms.len() > crate::WASM_MAX_ATOMS {
+        return Err(JsValue::from_str("Q-Chem atom limit exceeded"));
+    }
+    let output = serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if output.len() > crate::WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("Q-Chem output limit exceeded"));
     }
     Ok(output)
 }
