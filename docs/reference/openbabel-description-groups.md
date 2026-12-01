@@ -2,7 +2,7 @@
 
 The IDs in each group resolved to the same `OBFormat` object in one local
 Open Babel 3.2.1 process. The [flag snapshot](openbabel-321-flags.tsv) and
-[probe source](../../tools/format_audit/openbabel_flags.cpp) record how this
+[probe source](https://github.com/kent-tokyo/chematic/blob/b077d1e77c21a3d2710010c89b77f3b85380c17c/tools/format_audit/openbabel_flags.cpp) record how this
 was obtained. Shared object identity does not guarantee identical behavior:
 an implementation can inspect the ID, file extension, or file name.
 

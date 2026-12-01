@@ -27,10 +27,10 @@ The following distinctions matter when comparing nearby chematic APIs:
   generic output IDs have matching help descriptions. This is a cue to inspect
   shared implementations, not proof of byte-identical behavior.
 - `rinchi` is a Reaction InChI writer in Open Babel. chematic exposes
-  [`reaction_inchi`](../../crates/chematic-inchi/src/lib.rs), but its own
+  [`reaction_inchi`](https://github.com/kent-tokyo/chematic/blob/b077d1e77c21a3d2710010c89b77f3b85380c17c/crates/chematic-inchi/src/lib.rs), but its own
   documentation describes a nonstandard approximation, including nonstandard
   component identifiers and reaction layering. The
-  [role-layer tests](../../crates/chematic-inchi/tests/pure_inchi_layer_edge_contract.rs)
+  [role-layer tests](https://github.com/kent-tokyo/chematic/blob/b077d1e77c21a3d2710010c89b77f3b85380c17c/crates/chematic-inchi/tests/pure_inchi_layer_edge_contract.rs)
   exercise that approximation; they do not establish Open Babel or standard
   RInChI equivalence. Therefore the inventory leaves `rinchi` unmapped.
   In a local Open Babel 3.2.1 probe, `CCO>>CC=O` with `-irsmi -orsmi`
@@ -45,8 +45,8 @@ The following distinctions matter when comparing nearby chematic APIs:
   one molecule but emitted only `O` followed by a newline; `-xh` emitted
   `O([H])[H]` and likewise no coordinate lines. These two observations do
   not establish how other molecules or Open Babel versions behave. chematic
-  exposes [`canonical_smiles_with_atom_order`](../../crates/chematic-smiles/src/lib.rs)
-  and a [`Conformer`](../../crates/chematic-core/src/annotated.rs) type, but
+  exposes [`canonical_smiles_with_atom_order`](https://github.com/kent-tokyo/chematic/blob/b077d1e77c21a3d2710010c89b77f3b85380c17c/crates/chematic-smiles/src/lib.rs)
+  and a [`Conformer`](https://github.com/kent-tokyo/chematic/blob/b077d1e77c21a3d2710010c89b77f3b85380c17c/crates/chematic-core/src/annotated.rs) type, but
   no matching FIX output contract is established, so this ID remains unmapped.
 
 ## Bounded local probes

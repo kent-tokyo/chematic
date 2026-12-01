@@ -47,6 +47,12 @@ def main():
         path = REFERENCE / name
         text = path.read_text(encoding="utf-8")
         for destination in re.findall(r"\]\(([^)#]+)", text):
+            source = re.fullmatch(
+                r"https://github\.com/kent-tokyo/chematic/(?:blob|tree)/[0-9a-f]{40}/(.+)",
+                destination,
+            )
+            if source and not (ROOT / source.group(1)).exists():
+                raise ValueError(f"{name}: missing source reference {destination}")
             if "://" not in destination and not (path.parent / destination).exists():
                 raise ValueError(f"{name}: missing reference {destination}")
         for line in text.splitlines():
