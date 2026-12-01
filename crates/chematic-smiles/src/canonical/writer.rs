@@ -561,7 +561,8 @@ impl<'a> CanonicalWriter<'a> {
                 next: 0,
             }
         };
-        let mut stack = vec![enter(self, root, None, visited, in_stack)];
+        let mut stack: SmallVec<[Frame; 16]> = SmallVec::new();
+        stack.push(enter(self, root, None, visited, in_stack));
 
         while let Some(frame) = stack.last_mut() {
             let Some(&(neighbor, bidx)) = frame.neighbors.get(frame.next) else {
@@ -619,12 +620,13 @@ impl<'a> CanonicalWriter<'a> {
             close_branch: bool,
         }
         let children = self.visit_atom(root, None, None);
-        let mut stack = vec![Frame {
+        let mut stack: SmallVec<[Frame; 16]> = SmallVec::new();
+        stack.push(Frame {
             atom: root,
             children,
             next: 0,
             close_branch: false,
-        }];
+        });
         while let Some(frame) = stack.last_mut() {
             if frame.close_branch {
                 self.out.push(')');
