@@ -118,6 +118,32 @@ The reproducible CLI regression gate is
 
 ## Move a persisted workflow safely
 
+For a batch of SMILES, the following uses the RDKit-compatible Morgan and
+tautomer profiles and compiles the SMARTS patterns once:
+
+```python
+import chematic
+
+patterns = chematic.SmartsSet(["c1ccccc1", "C(=O)O"])
+for smiles in ["CC(=O)O", "c1ccccc1O"]:
+    mol = chematic.from_smiles(smiles)
+    matches = patterns.get_matches(mol)  # indices into the pattern list
+    morgan_bits = mol.rdkit_ecfp4_numpy()  # radius 2, 2048 bits
+    tautomer_smiles = mol.rdkit_canonical_tautomer()
+    print(smiles, matches, morgan_bits.nonzero()[0], tautomer_smiles)
+```
+
+Handle parse and compatibility errors in the calling application and record
+the input that failed. `canonical_tautomer()` selects using chematic's own
+rules; use `rdkit_canonical_tautomer()` when migrating RDKit's default
+`TautomerEnumerator.Canonicalize` workflow. Verify SMARTS chirality options
+and fingerprint parameters against the original workflow.
+
+On the 10,000-row exposed corpus, chematic 1.2.11's RDKit-profile tautomer
+matched RDKit 2026.9.3 on 9,997 rows. Three selections differed. The
+[comparison record](../../benchmarks/2026-12-01-python-migration-v1211.md)
+lists the inputs, package hashes, other operation results and limitations.
+
 1. Pin both package versions, operation options, corpus hash and failure
    policy. Do not substitute a source-build result for a published package.
 2. Choose a fingerprint and aromaticity/CIP profile. Rebuild persisted
