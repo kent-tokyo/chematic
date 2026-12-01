@@ -102,28 +102,12 @@ fn field<'a>(lines: &mut impl Iterator<Item = &'a str>) -> Result<&'a str, Strin
     lines.next().ok_or_else(|| err("unexpected end of input"))
 }
 
-/// Read the NoSymmetry Cartesian BASIS or ATOMBASIS template. Units are
-/// retained exactly as specified rather than silently converted.
-pub fn parse_dalton_input(input: &str) -> Result<DaltonInput, String> {
-    if input.len() > 16 * 1024 * 1024 {
-        return Err(err("input byte limit exceeded"));
-    }
-    let mut lines = input.lines();
-    let mode = field(&mut lines)?.trim();
-    let basis = if mode.eq_ignore_ascii_case("BASIS") {
-        Some(field(&mut lines)?.to_owned())
-    } else if mode.eq_ignore_ascii_case("ATOMBASIS") {
-        None
-    } else {
-        return Err(err("expected BASIS or ATOMBASIS"));
-    };
-    let title = field(&mut lines)?.to_owned();
-    let comment = field(&mut lines)?.to_owned();
+fn parse_header(header: &str) -> Result<(usize, i32, bool), String> {
     let mut type_count = None;
     let mut charge = None;
     let mut angstrom = false;
     let mut no_symmetry = false;
-    for part in field(&mut lines)?.split_whitespace() {
+    for part in header.split_whitespace() {
         if part.eq_ignore_ascii_case("NoSymmetry") && !no_symmetry {
             no_symmetry = true;
         } else if part.eq_ignore_ascii_case("Angstrom") && !angstrom {
@@ -145,54 +129,83 @@ pub fn parse_dalton_input(input: &str) -> Result<DaltonInput, String> {
     }
     let type_count = type_count.ok_or_else(|| err("missing AtomTypes"))?;
     let charge = charge.unwrap_or(0);
+    Ok((type_count, charge, angstrom))
+}
+
+fn read_atom_type<'a>(
+    lines: &mut impl Iterator<Item = &'a str>,
+    global_basis: bool,
+    total: &mut usize,
+) -> Result<DaltonAtomType, String> {
+    let row: Vec<_> = field(lines)?.split_whitespace().collect();
+    if row.len() != if global_basis { 2 } else { 3 } {
+        return Err(err("unsupported atom type header"));
+    }
+    let z: f64 = key_value(row[0], "Charge")?
+        .parse()
+        .map_err(|_| err("invalid nuclear charge"))?;
+    if !z.is_finite() || z.fract() != 0.0 || !(1.0..=118.0).contains(&z) {
+        return Err(err("unsupported nuclear charge"));
+    }
+    let n = count(key_value(row[1], "Atoms")?)?;
+    *total = total
+        .checked_add(n)
+        .ok_or_else(|| err("atom count overflow"))?;
+    if *total > 100_000 {
+        return Err(err("atom limit exceeded"));
+    }
+    let group_basis = if !global_basis {
+        Some(key_value(row[2], "Basis")?.to_owned())
+    } else {
+        None
+    };
+    let mut atoms = Vec::with_capacity(n);
+    for _ in 0..n {
+        let coords: Vec<_> = field(lines)?.split_whitespace().collect();
+        if coords.len() != 4 {
+            return Err(err("unsupported atom row"));
+        }
+        let mut position = [0.0; 3];
+        for (v, s) in position.iter_mut().zip(&coords[1..]) {
+            *v = s
+                .replace(['d', 'D'], "E")
+                .parse()
+                .map_err(|_| err("invalid coordinate"))?;
+        }
+        atoms.push(DaltonAtom {
+            label: coords[0].to_owned(),
+            position,
+        })
+    }
+    Ok(DaltonAtomType {
+        atomic_number: z as u8,
+        basis: group_basis,
+        atoms,
+    })
+}
+
+/// Read the NoSymmetry Cartesian BASIS or ATOMBASIS template. Units are
+/// retained exactly as specified rather than silently converted.
+pub fn parse_dalton_input(input: &str) -> Result<DaltonInput, String> {
+    if input.len() > 16 * 1024 * 1024 {
+        return Err(err("input byte limit exceeded"));
+    }
+    let mut lines = input.lines();
+    let mode = field(&mut lines)?.trim();
+    let basis = if mode.eq_ignore_ascii_case("BASIS") {
+        Some(field(&mut lines)?.to_owned())
+    } else if mode.eq_ignore_ascii_case("ATOMBASIS") {
+        None
+    } else {
+        return Err(err("expected BASIS or ATOMBASIS"));
+    };
+    let title = field(&mut lines)?.to_owned();
+    let comment = field(&mut lines)?.to_owned();
+    let (type_count, charge, angstrom) = parse_header(field(&mut lines)?)?;
     let mut atom_types = Vec::new();
     let mut total = 0usize;
     for _ in 0..type_count {
-        let row: Vec<_> = field(&mut lines)?.split_whitespace().collect();
-        if row.len() != if basis.is_some() { 2 } else { 3 } {
-            return Err(err("unsupported atom type header"));
-        }
-        let z: f64 = key_value(row[0], "Charge")?
-            .parse()
-            .map_err(|_| err("invalid nuclear charge"))?;
-        if !z.is_finite() || z.fract() != 0.0 || !(1.0..=118.0).contains(&z) {
-            return Err(err("unsupported nuclear charge"));
-        }
-        let n = count(key_value(row[1], "Atoms")?)?;
-        total = total
-            .checked_add(n)
-            .ok_or_else(|| err("atom count overflow"))?;
-        if total > 100_000 {
-            return Err(err("atom limit exceeded"));
-        }
-        let group_basis = if basis.is_none() {
-            Some(key_value(row[2], "Basis")?.to_owned())
-        } else {
-            None
-        };
-        let mut atoms = Vec::with_capacity(n);
-        for _ in 0..n {
-            let coords: Vec<_> = field(&mut lines)?.split_whitespace().collect();
-            if coords.len() != 4 {
-                return Err(err("unsupported atom row"));
-            }
-            let mut position = [0.0; 3];
-            for (v, s) in position.iter_mut().zip(&coords[1..]) {
-                *v = s
-                    .replace(['d', 'D'], "E")
-                    .parse()
-                    .map_err(|_| err("invalid coordinate"))?;
-            }
-            atoms.push(DaltonAtom {
-                label: coords[0].to_owned(),
-                position,
-            });
-        }
-        atom_types.push(DaltonAtomType {
-            atomic_number: z as u8,
-            basis: group_basis,
-            atoms,
-        });
+        atom_types.push(read_atom_type(&mut lines, basis.is_some(), &mut total)?);
     }
     if lines.any(|s| !s.trim().is_empty()) {
         return Err(err("unsupported trailing content"));

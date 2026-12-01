@@ -189,15 +189,39 @@ fn reals(n: Node<'_, '_>, name: &str) -> Result<Vec<f64>, String> {
         })
         .collect()
 }
-fn compound(c: Node<'_, '_>) -> Result<Value, String> {
-    let mut out = Map::new();
-    if let Some(id) = one(c, "PC-Compound_id")? {
-        let typ = path(id, &["PC-CompoundType", "PC-CompoundType_id"])?;
-        if let Some(cid) = one(typ, "PC-CompoundType_id_cid")? {
-            let cid: u64 = integer(cid)?;
-            out.insert("id".into(), json!({"id":{"cid":cid}}));
+fn radical_projection(list: Node<'_, '_>) -> Result<Vec<Value>, String> {
+    let mut entries = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for n in checked_elements(list, "PC-AtomRadical")? {
+        let aid: u32 = integer(required(n, "PC-AtomRadical_aid")?)?;
+        let type_node = required(n, "PC-AtomRadical_type")?;
+        let typ: u32 = integer(type_node)?;
+        if let Some(label) = type_node.attribute("value") {
+            let expected = match typ {
+                1 => Some("singlet"),
+                2 => Some("doublet"),
+                3 => Some("triplet"),
+                4 => Some("quartet"),
+                5 => Some("quintet"),
+                6 => Some("hextet"),
+                7 => Some("heptet"),
+                8 => Some("octet"),
+                255 => Some("none"),
+                _ => None,
+            };
+            if expected != Some(label) {
+                return Err(err("radical name and code disagree"));
+            }
         }
+        if !seen.insert(aid) {
+            return Err(err("duplicate atom radical"));
+        }
+        entries.push(json!({"aid":aid,"type":typ}));
     }
+    Ok(entries)
+}
+
+fn atom_projection(c: Node<'_, '_>) -> Result<Value, String> {
     let atoms = path(c, &["PC-Compound_atoms", "PC-Atoms"])?;
     let aids = numbers(required(atoms, "PC-Atoms_aid")?, "PC-Atoms_aid_E")?;
     if aids.is_empty() || aids.len() > 100_000 || aids.contains(&0) {
@@ -226,48 +250,13 @@ fn compound(c: Node<'_, '_>) -> Result<Value, String> {
         }
     }
     if let Some(list) = one(atoms, "PC-Atoms_radical")? {
-        let mut entries = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        for n in checked_elements(list, "PC-AtomRadical")? {
-            let aid: u32 = integer(required(n, "PC-AtomRadical_aid")?)?;
-            let type_node = required(n, "PC-AtomRadical_type")?;
-            let typ: u32 = integer(type_node)?;
-            if let Some(label) = type_node.attribute("value") {
-                let expected = match typ {
-                    1 => Some("singlet"),
-                    2 => Some("doublet"),
-                    3 => Some("triplet"),
-                    4 => Some("quartet"),
-                    5 => Some("quintet"),
-                    6 => Some("hextet"),
-                    7 => Some("heptet"),
-                    8 => Some("octet"),
-                    255 => Some("none"),
-                    _ => None,
-                };
-                if expected != Some(label) {
-                    return Err(err("radical name and code disagree"));
-                }
-            }
-            if !seen.insert(aid) {
-                return Err(err("duplicate atom radical"));
-            }
-            entries.push(json!({"aid":aid,"type":typ}));
-        }
+        let entries = radical_projection(list)?;
         atom_obj.insert("radical".into(), json!(entries));
     }
-    out.insert("atoms".into(), Value::Object(atom_obj));
-    if let Some(b) = one(c, "PC-Compound_bonds")? {
-        let bonds = required(b, "PC-Bonds")?;
-        let a = numbers(required(bonds, "PC-Bonds_aid1")?, "PC-Bonds_aid1_E")?;
-        let b = numbers(required(bonds, "PC-Bonds_aid2")?, "PC-Bonds_aid2_E")?;
-        let order = numbers(required(bonds, "PC-Bonds_order")?, "PC-BondType")?;
-        out.insert("bonds".into(), json!({"aid1":a,"aid2":b,"order":order}));
-    }
-    if let Some(charge) = one(c, "PC-Compound_charge")? {
-        let n: i64 = integer(charge)?;
-        out.insert("charge".into(), json!(n));
-    }
+    Ok(Value::Object(atom_obj))
+}
+
+fn coordinates_projection(c: Node<'_, '_>) -> Result<Option<Value>, String> {
     if let Some(coords) = one(c, "PC-Compound_coords")? {
         let mut sets = Vec::new();
         for set in checked_elements(coords, "PC-Coordinates")? {
@@ -311,7 +300,34 @@ fn compound(c: Node<'_, '_>) -> Result<Value, String> {
             }
             sets.push(json!({"type":types,"aid":aids,"conformers":conformers}));
         }
-        out.insert("coords".into(), json!(sets));
+        return Ok(Some(json!(sets)));
+    }
+    Ok(None)
+}
+
+fn compound(c: Node<'_, '_>) -> Result<Value, String> {
+    let mut out = Map::new();
+    if let Some(id) = one(c, "PC-Compound_id")? {
+        let typ = path(id, &["PC-CompoundType", "PC-CompoundType_id"])?;
+        if let Some(cid) = one(typ, "PC-CompoundType_id_cid")? {
+            let cid: u64 = integer(cid)?;
+            out.insert("id".into(), json!({"id":{"cid":cid}}));
+        }
+    }
+    out.insert("atoms".into(), atom_projection(c)?);
+    if let Some(b) = one(c, "PC-Compound_bonds")? {
+        let bonds = required(b, "PC-Bonds")?;
+        let a = numbers(required(bonds, "PC-Bonds_aid1")?, "PC-Bonds_aid1_E")?;
+        let b = numbers(required(bonds, "PC-Bonds_aid2")?, "PC-Bonds_aid2_E")?;
+        let order = numbers(required(bonds, "PC-Bonds_order")?, "PC-BondType")?;
+        out.insert("bonds".into(), json!({"aid1":a,"aid2":b,"order":order}));
+    }
+    if let Some(charge) = one(c, "PC-Compound_charge")? {
+        let n: i64 = integer(charge)?;
+        out.insert("charge".into(), json!(n));
+    }
+    if let Some(coords) = coordinates_projection(c)? {
+        out.insert("coords".into(), coords);
     }
     Ok(Value::Object(out))
 }

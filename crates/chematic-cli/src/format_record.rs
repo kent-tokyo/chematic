@@ -171,6 +171,25 @@ pub(super) fn convert(
             mol::parse_macromodel,
             mol::write_macromodel
         ),
+        RecordFormat::Pcm
+        | RecordFormat::Feat
+        | RecordFormat::Mdff
+        | RecordFormat::MdffLabeled
+        | RecordFormat::Pc
+        | RecordFormat::Cmlr
+        | RecordFormat::Crk2d
+        | RecordFormat::Crk3d => convert_additional(text, format, inspect, from_json),
+    }
+}
+
+fn convert_additional(
+    text: &str,
+    format: RecordFormat,
+    inspect: bool,
+    from_json: bool,
+) -> Result<String, String> {
+    use chematic_mol as mol;
+    match format {
         RecordFormat::Pcm => record!(
             text,
             inspect,
@@ -237,5 +256,6 @@ pub(super) fn convert(
                 mol::write_crk(&value)
             }
         }
+        _ => unreachable!("only additional formats are dispatched here"),
     }
 }

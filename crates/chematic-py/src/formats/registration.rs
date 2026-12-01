@@ -159,6 +159,13 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_pubchem_xml,
         parse_pubchem_json,
         write_pubchem_json,
+    )?;
+    register_remaining_record_formats(m)
+}
+
+fn register_remaining_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    register_pyfunctions!(
+        m,
         parse_castep_output,
         parse_gamess_output,
         parse_nwchem_output,

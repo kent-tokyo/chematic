@@ -74,13 +74,33 @@ fn read_block<'a>(
     Ok(content)
 }
 
-/// Read the Cartesian Open Babel ADF template and retain flat Basis/Geometry lines.
-/// Unrecognized top-level controls and nested blocks are refused.
-pub fn parse_adf_input(text: &str) -> Result<AdfInput, String> {
-    if text.len() > 16 * 1024 * 1024 {
-        return Err(err("input exceeds byte limit"));
+fn parse_atom(line: &str) -> Result<QchemAtom, String> {
+    let fields: Vec<_> = line.split_whitespace().collect();
+    if fields.len() != 4 {
+        return Err(err("invalid atom row"));
     }
-    let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+    let atomic_number = Element::from_symbol(fields[0])
+        .ok_or_else(|| err("invalid element"))?
+        .atomic_number();
+    let mut position = [0.; 3];
+    for (value, field) in position.iter_mut().zip(&fields[1..]) {
+        *value = field
+            .replace(['D', 'd'], "E")
+            .parse::<f64>()
+            .map_err(|_| err("invalid coordinate"))?;
+        if !value.is_finite() {
+            return Err(err("nonfinite coordinate"));
+        }
+    }
+    Ok(QchemAtom {
+        atomic_number,
+        position,
+    })
+}
+
+fn read_title_charge<'a>(
+    lines: &mut impl Iterator<Item = &'a str>,
+) -> Result<(String, i32, u32), String> {
     let title_line = lines.next().ok_or_else(|| err("missing TITLE"))?;
     let mut title_parts = title_line.splitn(2, char::is_whitespace);
     if !title_parts
@@ -112,6 +132,17 @@ pub fn parse_adf_input(text: &str) -> Result<AdfInput, String> {
         .checked_add(1)
         .filter(|n| *n <= i32::MAX as u32)
         .ok_or_else(|| err("invalid multiplicity"))?;
+    Ok((title, charge, multiplicity))
+}
+
+/// Read the Cartesian Open Babel ADF template and retain flat Basis/Geometry lines.
+/// Unrecognized top-level controls and nested blocks are refused.
+pub fn parse_adf_input(text: &str) -> Result<AdfInput, String> {
+    if text.len() > 16 * 1024 * 1024 {
+        return Err(err("input exceeds byte limit"));
+    }
+    let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+    let (title, charge, multiplicity) = read_title_charge(&mut lines)?;
     if !lines
         .next()
         .ok_or_else(|| err("missing atom-count header"))?
@@ -140,31 +171,8 @@ pub fn parse_adf_input(text: &str) -> Result<AdfInput, String> {
     }
     let mut atoms = Vec::with_capacity(count);
     for _ in 0..count {
-        let fields: Vec<_> = lines
-            .next()
-            .ok_or_else(|| err("missing atom"))?
-            .split_whitespace()
-            .collect();
-        if fields.len() != 4 {
-            return Err(err("invalid atom row"));
-        }
-        let atomic_number = Element::from_symbol(fields[0])
-            .ok_or_else(|| err("invalid element"))?
-            .atomic_number();
-        let mut position = [0.; 3];
-        for (value, field) in position.iter_mut().zip(&fields[1..]) {
-            *value = field
-                .replace(['D', 'd'], "E")
-                .parse::<f64>()
-                .map_err(|_| err("invalid coordinate"))?;
-            if !value.is_finite() {
-                return Err(err("nonfinite coordinate"));
-            }
-        }
-        atoms.push(QchemAtom {
-            atomic_number,
-            position,
-        });
+        let line = lines.next().ok_or_else(|| err("missing atom"))?;
+        atoms.push(parse_atom(line)?);
     }
     if !lines
         .next()

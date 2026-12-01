@@ -35,6 +35,45 @@ fn vector(tokens: &[&str]) -> Result<[f64; 3], String> {
     Ok([number(tokens[0])?, number(tokens[1])?, number(tokens[2])?])
 }
 
+fn basis_table(
+    lines: &[&str],
+    index: usize,
+    count: usize,
+) -> Result<(Vec<PosAtom>, usize), String> {
+    let header: Vec<_> = lines
+        .get(index + 1)
+        .ok_or_else(|| error("missing basis header"))?
+        .split_whitespace()
+        .collect();
+    if header != ["Atom", "Lattice", "Coordinates", "Cartesian", "Coordinates"]
+        || !lines.get(index + 2).is_some_and(|s| s.trim().is_empty())
+    {
+        return Err(error("unsupported basis table header"));
+    }
+    let mut found = Vec::with_capacity(count);
+    for row in 0..count {
+        let fields: Vec<_> = lines
+            .get(index + 3 + row)
+            .ok_or_else(|| error("incomplete basis table"))?
+            .split_whitespace()
+            .collect();
+        if fields.len() != 7 {
+            return Err(error("invalid basis row"));
+        }
+        let element = Element::from_symbol(fields[0]).ok_or_else(|| error("unknown element"))?;
+        found.push(PosAtom {
+            atomic_number: element.atomic_number(),
+            fractional: vector(&fields[1..4])?,
+            cartesian: vector(&fields[4..7])?,
+        });
+    }
+    let next_index = index + 3 + count;
+    if lines.get(next_index).is_some_and(|s| !s.trim().is_empty()) {
+        return Err(error("basis table must end after declared atom count"));
+    }
+    Ok((found, next_index))
+}
+
 /// Read a bounded POS record containing one basis table and optional primitive vectors.
 /// No units, bonding, space-group interpretation or coordinate conversion is inferred.
 pub fn parse_pos(text: &str) -> Result<PosRecord, String> {
@@ -90,38 +129,8 @@ pub fn parse_pos(text: &str) -> Result<PosRecord, String> {
             if atoms.is_some() {
                 return Err(error("repeated basis table"));
             }
-            let header: Vec<_> = lines
-                .get(index + 1)
-                .ok_or_else(|| error("missing basis header"))?
-                .split_whitespace()
-                .collect();
-            if header != ["Atom", "Lattice", "Coordinates", "Cartesian", "Coordinates"]
-                || !lines.get(index + 2).is_some_and(|s| s.trim().is_empty())
-            {
-                return Err(error("unsupported basis table header"));
-            }
-            let mut found = Vec::with_capacity(count);
-            for row in 0..count {
-                let fields: Vec<_> = lines
-                    .get(index + 3 + row)
-                    .ok_or_else(|| error("incomplete basis table"))?
-                    .split_whitespace()
-                    .collect();
-                if fields.len() != 7 {
-                    return Err(error("invalid basis row"));
-                }
-                let element =
-                    Element::from_symbol(fields[0]).ok_or_else(|| error("unknown element"))?;
-                found.push(PosAtom {
-                    atomic_number: element.atomic_number(),
-                    fractional: vector(&fields[1..4])?,
-                    cartesian: vector(&fields[4..7])?,
-                });
-            }
-            index += 3 + count;
-            if lines.get(index).is_some_and(|s| !s.trim().is_empty()) {
-                return Err(error("basis table must end after declared atom count"));
-            }
+            let (found, next_index) = basis_table(&lines, index, count)?;
+            index = next_index;
             atoms = Some(found);
             continue;
         }

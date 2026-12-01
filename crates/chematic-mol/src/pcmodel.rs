@@ -83,6 +83,50 @@ fn header_count(line: &str, key: &str) -> Result<usize, String> {
     }
     int(f[1])
 }
+fn parse_atom(row: &str, i: usize, total: &mut usize) -> Result<PcmodelAtom, String> {
+    let fields: Vec<_> = row.split_whitespace().collect();
+    if fields.len() < 4 || fields[0] != "AT" {
+        return Err(err("invalid AT row"));
+    }
+    let (head, xyz) = fields[1]
+        .split_once(':')
+        .ok_or_else(|| err("missing coordinate separator"))?;
+    let (id, atom_type) = pair(head)?;
+    if id as usize != i + 1 {
+        return Err(err("atom IDs must be sequential"));
+    }
+    let xyz: Vec<_> = xyz.split(',').collect();
+    if xyz.len() != 3 {
+        return Err(err("expected three coordinates"));
+    }
+    let position = [float(xyz[0])?, float(xyz[1])?, float(xyz[2])?];
+    let mut idx = 2;
+    let mut bonds = Vec::new();
+    if fields[idx] == "B" {
+        idx += 1;
+        while idx < fields.len() && fields[idx] != "C" {
+            let (atom, order) = pair(fields[idx])?;
+            bonds.push(PcmodelBond { atom, order });
+            *total += 1;
+            if *total > 1_000_000 {
+                return Err(err("bond limit exceeded"));
+            }
+            idx += 1;
+        }
+        if bonds.is_empty() {
+            return Err(err("empty bond list"));
+        }
+    }
+    if idx + 2 != fields.len() || fields[idx] != "C" {
+        return Err(err("unsupported atom fields or missing charge"));
+    }
+    Ok(PcmodelAtom {
+        atom_type,
+        position,
+        bonds,
+        partial_charge: float(fields[idx + 1])?,
+    })
+}
 /// Read one bounded PCModel ATOMTYPES 1 record with explicit partial charges.
 pub fn parse_pcmodel(text: &str) -> Result<PcmodelRecord, String> {
     if text.len() > 16 * 1024 * 1024 {
@@ -113,48 +157,7 @@ pub fn parse_pcmodel(text: &str) -> Result<PcmodelRecord, String> {
     let mut total = 0usize;
     for i in 0..count {
         let row = lines.next().ok_or_else(|| err("truncated atom list"))?;
-        let fields: Vec<_> = row.split_whitespace().collect();
-        if fields.len() < 4 || fields[0] != "AT" {
-            return Err(err("invalid AT row"));
-        }
-        let (head, xyz) = fields[1]
-            .split_once(':')
-            .ok_or_else(|| err("missing coordinate separator"))?;
-        let (id, atom_type) = pair(head)?;
-        if id as usize != i + 1 {
-            return Err(err("atom IDs must be sequential"));
-        }
-        let xyz: Vec<_> = xyz.split(',').collect();
-        if xyz.len() != 3 {
-            return Err(err("expected three coordinates"));
-        }
-        let position = [float(xyz[0])?, float(xyz[1])?, float(xyz[2])?];
-        let mut idx = 2;
-        let mut bonds = Vec::new();
-        if fields[idx] == "B" {
-            idx += 1;
-            while idx < fields.len() && fields[idx] != "C" {
-                let (atom, order) = pair(fields[idx])?;
-                bonds.push(PcmodelBond { atom, order });
-                total += 1;
-                if total > 1_000_000 {
-                    return Err(err("bond limit exceeded"));
-                }
-                idx += 1;
-            }
-            if bonds.is_empty() {
-                return Err(err("empty bond list"));
-            }
-        }
-        if idx + 2 != fields.len() || fields[idx] != "C" {
-            return Err(err("unsupported atom fields or missing charge"));
-        }
-        atoms.push(PcmodelAtom {
-            atom_type,
-            position,
-            bonds,
-            partial_charge: float(fields[idx + 1])?,
-        });
+        atoms.push(parse_atom(row, i, &mut total)?);
     }
     if lines.next().map(str::trim) != Some("}") || lines.any(|s| !s.trim().is_empty()) {
         return Err(err("missing closing brace or unsupported trailing content"));

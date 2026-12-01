@@ -105,6 +105,49 @@ fn attr<T: std::str::FromStr>(node: Node<'_, '_>, name: &str) -> Result<T, Strin
     )
 }
 
+fn parse_group_node(node: Node<'_, '_>, record: &mut CrkRecord) -> Result<(), String> {
+    match node.tag_name().name() {
+        "Atom" => {
+            check(node, "Atom", &["ID"])?;
+            let c = children(node);
+            if c.len() != 4 {
+                return Err(err("unsupported atom content"));
+            }
+            let symbol = value(c[3], "Element")?;
+            let element = Element::from_symbol(symbol).ok_or_else(|| err("unknown element"))?;
+            record.atoms.push(CrkAtom {
+                id: attr(node, "ID")?,
+                atomic_number: element.atomic_number(),
+                position: [
+                    number(value(c[0], "X")?)?,
+                    number(value(c[1], "Y")?)?,
+                    number(value(c[2], "Z")?)?,
+                ],
+            });
+            if record.atoms.len() > 100_000 {
+                return Err(err("atom limit exceeded"));
+            }
+        }
+        "Bond" => {
+            check(node, "Bond", &[])?;
+            let c = children(node);
+            if c.len() != 4 {
+                return Err(err("unsupported bond content"));
+            }
+            record.bonds.push(CrkBond {
+                from: number(value(c[0], "From")?)?,
+                to: number(value(c[1], "To")?)?,
+                order: number(value(c[2], "Order")?)?,
+                style: number(value(c[3], "Style")?)?,
+            });
+            if record.bonds.len() > 500_000 {
+                return Err(err("bond limit exceeded"));
+            }
+        }
+        _ => return Err(err("unsupported group content")),
+    }
+    Ok(())
+}
 /// Read one CRK Property with a single Group; unknown data is refused.
 pub fn parse_crk(text: &str) -> Result<CrkRecord, String> {
     if text.len() > 16 * 1024 * 1024 {
@@ -144,46 +187,7 @@ pub fn parse_crk(text: &str) -> Result<CrkRecord, String> {
         bonds: Vec::new(),
     };
     for node in children(group) {
-        match node.tag_name().name() {
-            "Atom" => {
-                check(node, "Atom", &["ID"])?;
-                let c = children(node);
-                if c.len() != 4 {
-                    return Err(err("unsupported atom content"));
-                }
-                let symbol = value(c[3], "Element")?;
-                let element = Element::from_symbol(symbol).ok_or_else(|| err("unknown element"))?;
-                record.atoms.push(CrkAtom {
-                    id: attr(node, "ID")?,
-                    atomic_number: element.atomic_number(),
-                    position: [
-                        number(value(c[0], "X")?)?,
-                        number(value(c[1], "Y")?)?,
-                        number(value(c[2], "Z")?)?,
-                    ],
-                });
-                if record.atoms.len() > 100_000 {
-                    return Err(err("atom limit exceeded"));
-                }
-            }
-            "Bond" => {
-                check(node, "Bond", &[])?;
-                let c = children(node);
-                if c.len() != 4 {
-                    return Err(err("unsupported bond content"));
-                }
-                record.bonds.push(CrkBond {
-                    from: number(value(c[0], "From")?)?,
-                    to: number(value(c[1], "To")?)?,
-                    order: number(value(c[2], "Order")?)?,
-                    style: number(value(c[3], "Style")?)?,
-                });
-                if record.bonds.len() > 500_000 {
-                    return Err(err("bond limit exceeded"));
-                }
-            }
-            _ => return Err(err("unsupported group content")),
-        }
+        parse_group_node(node, &mut record)?;
     }
     record.validate()?;
     Ok(record)

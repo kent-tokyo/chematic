@@ -42,6 +42,35 @@ fn valid_label(label: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"_+.-".contains(&b))
 }
 
+fn parse_extra_values(fields: &[&str]) -> Result<Vec<f64>, String> {
+    let values: Vec<f64> = fields
+        .iter()
+        .map(|s| {
+            s.replace(['d', 'D'], "E")
+                .parse()
+                .map_err(|_| error("invalid extra value"))
+        })
+        .collect::<Result<_, _>>()?;
+    if values.iter().any(|v| !v.is_finite()) {
+        return Err(error("nonfinite extra value"));
+    }
+    Ok(values)
+}
+
+fn expand_type_counts(counts: Vec<usize>, count: usize) -> Result<Vec<usize>, String> {
+    let mut expanded = Vec::with_capacity(count);
+    for (i, n) in counts.into_iter().enumerate() {
+        if n == 0 || n > count.saturating_sub(expanded.len()) {
+            return Err(error("invalid type count"));
+        }
+        expanded.extend(std::iter::repeat_n(i, n));
+    }
+    if expanded.len() != count {
+        return Err(error("type counts do not match atom count"));
+    }
+    Ok(expanded)
+}
+
 /// Read one POSFF/CONTFF and an optional explicitly provided IONS.POT.
 pub fn parse_mdff_labeled_with_ions(
     text: &str,
@@ -89,16 +118,7 @@ pub fn parse_mdff_labeled_with_ions(
     {
         return Err(error("invalid type labels or counts"));
     }
-    let mut expanded = Vec::with_capacity(count);
-    for (i, n) in counts.into_iter().enumerate() {
-        if n == 0 || n > count.saturating_sub(expanded.len()) {
-            return Err(error("invalid type count"));
-        }
-        expanded.extend(std::iter::repeat_n(i, n));
-    }
-    if expanded.len() != count {
-        return Err(error("type counts do not match atom count"));
-    }
+    let expanded = expand_type_counts(counts, count)?;
     let mut normalized = String::new();
     for line in &lines[..6] {
         writeln!(normalized, "{line}").unwrap();
@@ -112,18 +132,7 @@ pub fn parse_mdff_labeled_with_ions(
             return Err(error("atom label mismatch or unsupported column count"));
         }
         writeln!(normalized, "H {} {} {}", fields[1], fields[2], fields[3]).unwrap();
-        let values: Vec<f64> = fields[4..]
-            .iter()
-            .map(|s| {
-                s.replace(['d', 'D'], "E")
-                    .parse()
-                    .map_err(|_| error("invalid extra value"))
-            })
-            .collect::<Result<_, _>>()?;
-        if values.iter().any(|v| !v.is_finite()) {
-            return Err(error("nonfinite extra value"));
-        }
-        extras.push(values);
+        extras.push(parse_extra_values(&fields[4..])?);
     }
     if lines[9 + count..]
         .iter()

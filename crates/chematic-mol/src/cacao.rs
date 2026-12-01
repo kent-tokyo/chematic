@@ -45,6 +45,28 @@ fn number(s: &str) -> Result<f64, String> {
         .parse()
         .map_err(|_| err("invalid number"))
 }
+fn parse_atom(row: &str) -> Result<CacaoAtom, String> {
+    let (symbol, rest) = row
+        .split_once(char::is_whitespace)
+        .ok_or_else(|| err("invalid atom row"))?;
+    if symbol.is_empty() || symbol.len() > 2 || !symbol.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return Err(err("invalid element symbol"));
+    }
+    let mut normalized = symbol.to_ascii_lowercase();
+    normalized
+        .get_mut(0..1)
+        .expect("ASCII")
+        .make_ascii_uppercase();
+    let element = Element::from_symbol(&normalized).ok_or_else(|| err("unknown element"))?;
+    let values: Vec<_> = rest.split(',').map(str::trim).collect();
+    if values.len() != 3 {
+        return Err(err("expected three comma-separated coordinates"));
+    }
+    Ok(CacaoAtom {
+        atomic_number: element.atomic_number(),
+        position: [number(values[0])?, number(values[1])?, number(values[2])?],
+    })
+}
 /// Read the DIST 0 0 0 Cartesian layout, retaining all six CELL fields.
 pub fn parse_cacao(input: &str) -> Result<CacaoRecord, String> {
     if input.len() > 16 * 1024 * 1024 {
@@ -88,27 +110,7 @@ pub fn parse_cacao(input: &str) -> Result<CacaoRecord, String> {
             .next()
             .ok_or_else(|| err("truncated atom list"))?
             .trim();
-        let (symbol, rest) = row
-            .split_once(char::is_whitespace)
-            .ok_or_else(|| err("invalid atom row"))?;
-        if symbol.is_empty() || symbol.len() > 2 || !symbol.bytes().all(|b| b.is_ascii_alphabetic())
-        {
-            return Err(err("invalid element symbol"));
-        }
-        let mut normalized = symbol.to_ascii_lowercase();
-        normalized
-            .get_mut(0..1)
-            .expect("ASCII")
-            .make_ascii_uppercase();
-        let element = Element::from_symbol(&normalized).ok_or_else(|| err("unknown element"))?;
-        let values: Vec<_> = rest.split(',').map(str::trim).collect();
-        if values.len() != 3 {
-            return Err(err("expected three comma-separated coordinates"));
-        }
-        atoms.push(CacaoAtom {
-            atomic_number: element.atomic_number(),
-            position: [number(values[0])?, number(values[1])?, number(values[2])?],
-        });
+        atoms.push(parse_atom(row)?);
     }
     if lines.any(|l| !l.trim().is_empty()) {
         return Err(err("unsupported trailing content"));

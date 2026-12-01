@@ -127,6 +127,77 @@ pub fn write_jaguar_input(input: &JaguarInput) -> Result<String, String> {
     Ok(out)
 }
 
+fn parse_gen(
+    tokens: &[&str],
+    seen_gen: &mut std::collections::HashSet<String>,
+    charge: &mut i32,
+    multiplicity: &mut u32,
+) -> Result<(), String> {
+    if !tokens.len().is_multiple_of(2) {
+        return Err(err("keyword needs a value"));
+    }
+    for pair in tokens.as_chunks::<2>().0 {
+        if !seen_gen.insert(pair[0].to_ascii_lowercase()) {
+            return Err(err("repeated Jaguar keyword"));
+        }
+        match pair[0].to_ascii_lowercase().as_str() {
+            "iunit" if pair[1] == "1" => {}
+            "molchg" => {
+                *charge = pair[1]
+                    .parse()
+                    .map_err(|_| err("invalid molecular charge"))?
+            }
+            "multip" => *multiplicity = pair[1].parse().map_err(|_| err("invalid multiplicity"))?,
+            _ => return Err(err("unsupported Jaguar keyword")),
+        }
+    }
+    Ok(())
+}
+
+fn canonical_labels(labels: &[String], atoms: &[JaguarAtom]) -> bool {
+    labels
+        .iter()
+        .zip(atoms)
+        .enumerate()
+        .all(|(i, (label, atom))| {
+            Element::from_atomic_number(atom.atomic_number)
+                .is_some_and(|element| *label == format!("{}{}", element.symbol(), i + 1))
+        })
+}
+
+fn complete_sections(saw_zmat: bool, section: &str, closed: bool) -> bool {
+    saw_zmat && section.is_empty() && closed
+}
+
+fn parse_zmat_atom(
+    tokens: &[&str],
+    seen_labels: &mut std::collections::HashSet<String>,
+    labels: &mut Vec<String>,
+    atoms: &mut Vec<JaguarAtom>,
+) -> Result<(), String> {
+    if tokens.len() != 4 {
+        return Err(err("invalid atom label or coordinates"));
+    }
+    let label = tokens[0];
+    if !seen_labels.insert(label.to_ascii_lowercase()) {
+        return Err(err("duplicate atom label"));
+    }
+    let symbol = label_element(label).ok_or_else(|| err("invalid atom label"))?;
+    labels.push(label.to_string());
+    let mut position = [0.; 3];
+    for (v, t) in position.iter_mut().zip(&tokens[1..]) {
+        *v = t
+            .replace(['d', 'D'], "E")
+            .parse()
+            .map_err(|_| err("invalid coordinate"))?;
+    }
+    atoms.push(JaguarAtom {
+        atomic_number: symbol.atomic_number(),
+        position,
+    });
+    Ok(())
+}
+
 /// Read Cartesian `&gen` and `&zmat` sections with default angstrom units.
 pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
     if text.len() > 16 * 1024 * 1024 {
@@ -182,49 +253,10 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
         }
         match section {
             "gen" => {
-                if !tokens.len().is_multiple_of(2) {
-                    return Err(err("keyword needs a value"));
-                }
-                for pair in tokens.as_chunks::<2>().0 {
-                    if !seen_gen.insert(pair[0].to_ascii_lowercase()) {
-                        return Err(err("repeated Jaguar keyword"));
-                    }
-                    match pair[0].to_ascii_lowercase().as_str() {
-                        "iunit" if pair[1] == "1" => {}
-                        "molchg" => {
-                            charge = pair[1]
-                                .parse()
-                                .map_err(|_| err("invalid molecular charge"))?
-                        }
-                        "multip" => {
-                            multiplicity =
-                                pair[1].parse().map_err(|_| err("invalid multiplicity"))?
-                        }
-                        _ => return Err(err("unsupported Jaguar keyword")),
-                    }
-                }
+                parse_gen(&tokens, &mut seen_gen, &mut charge, &mut multiplicity)?;
             }
             "zmat" => {
-                if tokens.len() != 4 {
-                    return Err(err("invalid atom label or coordinates"));
-                }
-                let label = tokens[0];
-                if !seen_labels.insert(label.to_ascii_lowercase()) {
-                    return Err(err("duplicate atom label"));
-                }
-                let symbol = label_element(label).ok_or_else(|| err("invalid atom label"))?;
-                labels.push(label.to_string());
-                let mut position = [0.; 3];
-                for (v, t) in position.iter_mut().zip(&tokens[1..]) {
-                    *v = t
-                        .replace(['d', 'D'], "E")
-                        .parse()
-                        .map_err(|_| err("invalid coordinate"))?;
-                }
-                atoms.push(JaguarAtom {
-                    atomic_number: symbol.atomic_number(),
-                    position,
-                });
+                parse_zmat_atom(&tokens, &mut seen_labels, &mut labels, &mut atoms)?;
             }
             "" if !saw_gen && !saw_zmat && title.is_none() => {
                 title = Some(original.to_string());
@@ -232,17 +264,10 @@ pub fn parse_jaguar_input(text: &str) -> Result<JaguarInput, String> {
             _ => return Err(err("records must occur inside a section")),
         }
     }
-    if !saw_zmat || !section.is_empty() || !closed {
+    if !complete_sections(saw_zmat, section, closed) {
         return Err(err("incomplete Jaguar input"));
     }
-    let canonical = labels
-        .iter()
-        .zip(&atoms)
-        .enumerate()
-        .all(|(i, (label, atom))| {
-            Element::from_atomic_number(atom.atomic_number)
-                .is_some_and(|element| *label == format!("{}{}", element.symbol(), i + 1))
-        });
+    let canonical = canonical_labels(&labels, &atoms);
     let input = JaguarInput {
         title,
         charge,

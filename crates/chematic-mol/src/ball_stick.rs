@@ -51,6 +51,45 @@ impl BallStickRecord {
         Ok(())
     }
 }
+fn parse_atom(row: &str, total: &mut usize) -> Result<BallStickAtom, String> {
+    let mut fields = row.split_whitespace();
+    let symbol = fields.next().ok_or_else(|| err("missing element"))?;
+    if !symbol.is_ascii()
+        || symbol.is_empty()
+        || symbol.len() > 2
+        || !symbol.bytes().all(|b| b.is_ascii_alphabetic())
+    {
+        return Err(err("invalid element"));
+    }
+    let mut symbol = symbol.to_ascii_lowercase();
+    symbol
+        .get_mut(0..1)
+        .expect("ASCII symbol")
+        .make_ascii_uppercase();
+    let element = Element::from_symbol(&symbol).ok_or_else(|| err("unknown element"))?;
+    let mut position = [0.0; 3];
+    for value in &mut position {
+        *value = fields
+            .next()
+            .ok_or_else(|| err("missing coordinate"))?
+            .replace(['D', 'd'], "E")
+            .parse()
+            .map_err(|_| err("invalid coordinate"))?;
+    }
+    let mut neighbors = Vec::new();
+    for f in fields {
+        neighbors.push(f.parse().map_err(|_| err("invalid neighbor"))?);
+        *total += 1;
+        if *total > 1_000_000 {
+            return Err(err("neighbor limit exceeded"));
+        }
+    }
+    Ok(BallStickAtom {
+        atomic_number: element.atomic_number(),
+        position,
+        neighbors,
+    })
+}
 /// Read a bounded single Ball and Stick record, retaining neighbor lists as
 /// supplied. Bond order and atom charges are not represented or inferred.
 pub fn parse_ball_stick(input: &str) -> Result<BallStickRecord, String> {
@@ -72,43 +111,7 @@ pub fn parse_ball_stick(input: &str) -> Result<BallStickRecord, String> {
     let mut total = 0usize;
     for _ in 0..count {
         let row = lines.next().ok_or_else(|| err("truncated atom list"))?;
-        let mut fields = row.split_whitespace();
-        let symbol = fields.next().ok_or_else(|| err("missing element"))?;
-        if !symbol.is_ascii()
-            || symbol.is_empty()
-            || symbol.len() > 2
-            || !symbol.bytes().all(|b| b.is_ascii_alphabetic())
-        {
-            return Err(err("invalid element"));
-        }
-        let mut symbol = symbol.to_ascii_lowercase();
-        symbol
-            .get_mut(0..1)
-            .expect("ASCII symbol")
-            .make_ascii_uppercase();
-        let element = Element::from_symbol(&symbol).ok_or_else(|| err("unknown element"))?;
-        let mut position = [0.0; 3];
-        for value in &mut position {
-            *value = fields
-                .next()
-                .ok_or_else(|| err("missing coordinate"))?
-                .replace(['D', 'd'], "E")
-                .parse()
-                .map_err(|_| err("invalid coordinate"))?;
-        }
-        let mut neighbors = Vec::new();
-        for f in fields {
-            neighbors.push(f.parse().map_err(|_| err("invalid neighbor"))?);
-            total += 1;
-            if total > 1_000_000 {
-                return Err(err("neighbor limit exceeded"));
-            }
-        }
-        atoms.push(BallStickAtom {
-            atomic_number: element.atomic_number(),
-            position,
-            neighbors,
-        });
+        atoms.push(parse_atom(row, &mut total)?);
     }
     if lines.any(|s| !s.trim().is_empty()) {
         return Err(err("unsupported trailing content"));

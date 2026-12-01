@@ -183,6 +183,76 @@ fn write_projection(node: Node<'_, '_>, out: &mut String) {
     }
     write!(out, "</{tag}>").unwrap();
 }
+fn checked_smiles_order(
+    mol: &chematic_core::Molecule,
+) -> Result<Vec<chematic_core::AtomIdx>, String> {
+    let (smiles, order) = chematic_smiles::write_with_atom_order(mol);
+    let roundtrip = chematic_smiles::parse(&smiles).map_err(|e| failure(e.to_string()))?;
+    if order.len() != mol.atom_count()
+        || roundtrip.atom_count() != mol.atom_count()
+        || roundtrip.bond_count() != mol.bond_count()
+        || !mol.stereo_groups().is_empty()
+    {
+        return Err(failure(
+            "molecule has attributes unsupported by reaction SMILES",
+        ));
+    }
+    let mut inverse = vec![usize::MAX; order.len()];
+    for (new_index, old_index) in order.iter().enumerate() {
+        let old = old_index.0 as usize;
+        if old >= inverse.len() || inverse[old] != usize::MAX {
+            return Err(failure("invalid SMILES atom order"));
+        }
+        let new_atom = chematic_core::AtomIdx(new_index as u32);
+        let mut before = mol.atom(*old_index).clone();
+        let mut after = roundtrip.atom(new_atom).clone();
+        before.hydrogen_count = Some(chematic_core::implicit_hcount(mol, *old_index));
+        after.hydrogen_count = Some(chematic_core::implicit_hcount(&roundtrip, new_atom));
+        if before != after {
+            return Err(failure(
+                "molecule has attributes unsupported by reaction SMILES",
+            ));
+        }
+        inverse[old] = new_index;
+    }
+    let mut edges = std::collections::HashMap::new();
+    for (_, bond) in mol.bonds() {
+        let a = inverse[bond.atom1.0 as usize];
+        let b = inverse[bond.atom2.0 as usize];
+        if edges.insert((a.min(b), a.max(b)), bond.order).is_some() {
+            return Err(failure("multiple bonds between the same atoms"));
+        }
+    }
+    for (_, bond) in roundtrip.bonds() {
+        let a = bond.atom1.0 as usize;
+        let b = bond.atom2.0 as usize;
+        if edges.remove(&(a.min(b), a.max(b))) != Some(bond.order) {
+            return Err(failure("molecule has bonds unsupported by reaction SMILES"));
+        }
+    }
+    if !edges.is_empty() {
+        return Err(failure("molecule has bonds unsupported by reaction SMILES"));
+    }
+    Ok(order)
+}
+
+fn validate_bond_array(child: Node<'_, '_>) -> Result<(), String> {
+    plain(child, "bondArray", &[])?;
+    for bond in elements(child) {
+        plain(bond, "bond", &["atomRefs2", "order"])?;
+        if bond
+            .attribute("atomRefs2")
+            .is_none_or(|refs| refs.split_whitespace().count() != 2)
+        {
+            return Err(failure("bond requires exactly two atom references"));
+        }
+        if !elements(bond).is_empty() {
+            return Err(failure("unsupported bond child content"));
+        }
+    }
+    Ok(())
+}
+
 fn molecule(
     node: Node<'_, '_>,
     allow_geometry: bool,
@@ -260,19 +330,7 @@ fn molecule(
                 }
             }
             "bondArray" => {
-                plain(child, "bondArray", &[])?;
-                for bond in elements(child) {
-                    plain(bond, "bond", &["atomRefs2", "order"])?;
-                    if bond
-                        .attribute("atomRefs2")
-                        .is_none_or(|refs| refs.split_whitespace().count() != 2)
-                    {
-                        return Err(failure("bond requires exactly two atom references"));
-                    }
-                    if !elements(bond).is_empty() {
-                        return Err(failure("unsupported bond child content"));
-                    }
-                }
+                validate_bond_array(child)?;
             }
             _ => return Err(failure("unsupported molecule content")),
         }
@@ -283,53 +341,7 @@ fn molecule(
     // SMILES DFS may visit atoms and bonds in a different order than CML.
     // Use the writer's explicit permutation and verify the mapped graph before
     // associating coordinates with the resulting component SMILES.
-    let (smiles, order) = chematic_smiles::write_with_atom_order(&mol);
-    let roundtrip = chematic_smiles::parse(&smiles).map_err(|e| failure(e.to_string()))?;
-    if order.len() != mol.atom_count()
-        || roundtrip.atom_count() != mol.atom_count()
-        || roundtrip.bond_count() != mol.bond_count()
-        || !mol.stereo_groups().is_empty()
-    {
-        return Err(failure(
-            "molecule has attributes unsupported by reaction SMILES",
-        ));
-    }
-    let mut inverse = vec![usize::MAX; order.len()];
-    for (new_index, old_index) in order.iter().enumerate() {
-        let old = old_index.0 as usize;
-        if old >= inverse.len() || inverse[old] != usize::MAX {
-            return Err(failure("invalid SMILES atom order"));
-        }
-        let new_atom = chematic_core::AtomIdx(new_index as u32);
-        let mut before = mol.atom(*old_index).clone();
-        let mut after = roundtrip.atom(new_atom).clone();
-        before.hydrogen_count = Some(chematic_core::implicit_hcount(&mol, *old_index));
-        after.hydrogen_count = Some(chematic_core::implicit_hcount(&roundtrip, new_atom));
-        if before != after {
-            return Err(failure(
-                "molecule has attributes unsupported by reaction SMILES",
-            ));
-        }
-        inverse[old] = new_index;
-    }
-    let mut edges = std::collections::HashMap::new();
-    for (_, bond) in mol.bonds() {
-        let a = inverse[bond.atom1.0 as usize];
-        let b = inverse[bond.atom2.0 as usize];
-        if edges.insert((a.min(b), a.max(b)), bond.order).is_some() {
-            return Err(failure("multiple bonds between the same atoms"));
-        }
-    }
-    for (_, bond) in roundtrip.bonds() {
-        let a = bond.atom1.0 as usize;
-        let b = bond.atom2.0 as usize;
-        if edges.remove(&(a.min(b), a.max(b))) != Some(bond.order) {
-            return Err(failure("molecule has bonds unsupported by reaction SMILES"));
-        }
-    }
-    if !edges.is_empty() {
-        return Err(failure("molecule has bonds unsupported by reaction SMILES"));
-    }
+    let order = checked_smiles_order(&mol)?;
     let geometry = Geometry {
         coordinates_2d: dimensions.and_then(|d| {
             d.0.then(|| order.iter().map(|i| coordinates_2d[i.0 as usize]).collect())
@@ -490,15 +502,15 @@ pub fn parse_cml_reaction_geometry(text: &str) -> Result<CmlReactionDocument, St
     parse_reaction(text, true)
 }
 
-fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocument, String> {
-    if text.len() > 16 * 1024 * 1024 {
-        return Err(failure("input exceeds byte limit"));
-    }
-    let xml = Document::parse(text).map_err(|e| failure(e.to_string()))?;
-    if xml.descendants().filter(|n| n.is_element()).count() > 200_000 {
-        return Err(failure("XML element limit exceeded"));
-    }
-    let root = xml.root_element();
+fn resolve_reaction_root<'a, 'i>(
+    root: Node<'a, 'i>,
+) -> Result<
+    (
+        Node<'a, 'i>,
+        std::collections::HashMap<String, Node<'a, 'i>>,
+    ),
+    String,
+> {
     let mut known = std::collections::HashMap::new();
     let rxn = match root.tag_name().name() {
         "cml" | "mechanism" => {
@@ -540,6 +552,83 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
             ));
         }
     };
+    Ok((rxn, known))
+}
+
+fn parse_condition_list(
+    list: Node<'_, '_>,
+    conditions: &mut Vec<ReactionCondition>,
+    condition_metadata: &mut Vec<CmlConditionMetadata>,
+) -> Result<(), String> {
+    plain(list, "conditionList", &[])?;
+    let children = elements(list);
+    if children.is_empty() {
+        return Err(failure("empty conditionList"));
+    }
+    for scalar in children {
+        if scalar.tag_name().name() != "scalar"
+            || scalar
+                .tag_name()
+                .namespace()
+                .is_some_and(|ns| ns != "http://www.xml-cml.org/schema")
+            || scalar.attributes().any(|a| {
+                a.namespace().is_some()
+                    || !["title", "units", "dataType", "dictRef"].contains(&a.name())
+            })
+            || !elements(scalar).is_empty()
+        {
+            return Err(failure("unsupported reaction condition"));
+        }
+        let units = scalar
+            .attribute("units")
+            .map(|s| qualified_name(scalar, s))
+            .transpose()?;
+        let data_type = scalar
+            .attribute("dataType")
+            .map(|s| qualified_name(scalar, s))
+            .transpose()?;
+        let dict_ref = scalar
+            .attribute("dictRef")
+            .map(|s| qualified_name(scalar, s))
+            .transpose()?;
+        let title = scalar.attribute("title");
+        let key = match title {
+            Some(title) if !title.is_empty() => title.to_owned(),
+            Some(_) => return Err(failure("condition title must not be empty")),
+            None => dict_ref
+                .as_ref()
+                .map(qualified_key)
+                .ok_or_else(|| failure("condition scalar requires title or dictRef"))?,
+        };
+        if title.is_none() || units.is_some() || data_type.is_some() || dict_ref.is_some() {
+            condition_metadata.push(CmlConditionMetadata {
+                condition_key: key.clone(),
+                title_present: title.is_some(),
+                units,
+                data_type,
+                dict_ref,
+            });
+        }
+        let value = scalar
+            .children()
+            .filter(|n| n.is_text())
+            .filter_map(|n| n.text())
+            .collect::<String>();
+        conditions.push(ReactionCondition { key, value });
+    }
+    Ok(())
+}
+
+fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocument, String> {
+    if text.len() > 16 * 1024 * 1024 {
+        return Err(failure("input exceeds byte limit"));
+    }
+    let xml = Document::parse(text).map_err(|e| failure(e.to_string()))?;
+    if xml.descendants().filter(|n| n.is_element()).count() > 200_000 {
+        return Err(failure("XML element limit exceeded"));
+    }
+    let root = xml.root_element();
+    let (rxn, known) = resolve_reaction_root(root)?;
     plain(
         rxn,
         "reaction",
@@ -564,62 +653,7 @@ fn parse_reaction(text: &str, allow_geometry: bool) -> Result<CmlReactionDocumen
     let mut condition_metadata = Vec::new();
     for list in elements(rxn) {
         if list.tag_name().name() == "conditionList" && allow_geometry {
-            plain(list, "conditionList", &[])?;
-            let children = elements(list);
-            if children.is_empty() {
-                return Err(failure("empty conditionList"));
-            }
-            for scalar in children {
-                if scalar.tag_name().name() != "scalar"
-                    || scalar
-                        .tag_name()
-                        .namespace()
-                        .is_some_and(|ns| ns != "http://www.xml-cml.org/schema")
-                    || scalar.attributes().any(|a| {
-                        a.namespace().is_some()
-                            || !["title", "units", "dataType", "dictRef"].contains(&a.name())
-                    })
-                    || !elements(scalar).is_empty()
-                {
-                    return Err(failure("unsupported reaction condition"));
-                }
-                let units = scalar
-                    .attribute("units")
-                    .map(|s| qualified_name(scalar, s))
-                    .transpose()?;
-                let data_type = scalar
-                    .attribute("dataType")
-                    .map(|s| qualified_name(scalar, s))
-                    .transpose()?;
-                let dict_ref = scalar
-                    .attribute("dictRef")
-                    .map(|s| qualified_name(scalar, s))
-                    .transpose()?;
-                let title = scalar.attribute("title");
-                let key = match title {
-                    Some(title) if !title.is_empty() => title.to_owned(),
-                    Some(_) => return Err(failure("condition title must not be empty")),
-                    None => dict_ref
-                        .as_ref()
-                        .map(qualified_key)
-                        .ok_or_else(|| failure("condition scalar requires title or dictRef"))?,
-                };
-                if title.is_none() || units.is_some() || data_type.is_some() || dict_ref.is_some() {
-                    condition_metadata.push(CmlConditionMetadata {
-                        condition_key: key.clone(),
-                        title_present: title.is_some(),
-                        units,
-                        data_type,
-                        dict_ref,
-                    });
-                }
-                let value = scalar
-                    .children()
-                    .filter(|n| n.is_text())
-                    .filter_map(|n| n.text())
-                    .collect::<String>();
-                conditions.push(ReactionCondition { key, value });
-            }
+            parse_condition_list(list, &mut conditions, &mut condition_metadata)?;
             continue;
         }
         let role = match list.tag_name().name() {
@@ -730,16 +764,135 @@ pub fn write_cml_reaction_geometry_direct(doc: &CmlReactionDocument) -> Result<S
     )
 }
 
-fn write_reaction(
+fn write_component(
+    output: &mut String,
+    tag: &str,
+    component: &chematic_rxn::ReactionComponent,
+    geometry: Option<&CmlReactionGeometry>,
+    direct_molecules: bool,
+) -> Result<(), String> {
+    let mol = chematic_smiles::parse(&component.smiles).map_err(|e| failure(e.to_string()))?;
+    let coords2 = geometry.and_then(|g| g.coordinates_2d.as_ref());
+    let coords3 = geometry.and_then(|g| g.coordinates_3d.as_ref());
+    if coords2
+        .is_some_and(|v| v.len() != mol.atom_count() || v.iter().flatten().any(|n| !n.is_finite()))
+        || coords3.is_some_and(|v| {
+            v.len() != mol.atom_count() || v.iter().flatten().any(|n| !n.is_finite())
+        })
+    {
+        return Err(failure("geometry has invalid coordinates or atom count"));
+    }
+    let xy = coords2.map(|v| v.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>());
+    let xyz = coords3.map(|v| v.iter().map(|p| (p[0], p[1], p[2])).collect::<Vec<_>>());
+    let xml = crate::cml::write_cml_geometry(&mol, xy.as_deref(), xyz.as_deref(), None);
+    let (written, _) = crate::parse_cml_strict(&xml).map_err(|e| failure(e.to_string()))?;
+    let atoms_preserved = mol.atoms().zip(written.atoms()).all(|((i, a), (j, b))| {
+        let mut a = a.clone();
+        let mut b = b.clone();
+        a.hydrogen_count = Some(chematic_core::implicit_hcount(&mol, i));
+        b.hydrogen_count = Some(chematic_core::implicit_hcount(&written, j));
+        a == b
+    });
+    if mol.atom_count() != written.atom_count()
+        || mol.bond_count() != written.bond_count()
+        || !atoms_preserved
+        || !mol
+            .bonds()
+            .map(|(_, b)| b)
+            .eq(written.bonds().map(|(_, b)| b))
+        || !mol.stereo_groups().is_empty()
+    {
+        return Err(failure("molecule has attributes unsupported by CML output"));
+    }
+    let start = xml
+        .find("<molecule")
+        .ok_or_else(|| failure("generated molecule missing"))?;
+    let xml = &xml[start..];
+    let count = if component.coefficient == 1 {
+        String::new()
+    } else {
+        format!(" count=\"{}\"", component.coefficient)
+    };
+    if direct_molecules {
+        output.push_str(xml);
+        output.push('\n');
+    } else {
+        output.push_str(&format!(
+            "<{}{count}>{}</{}>\n",
+            tag.trim_end_matches("List"),
+            xml,
+            tag.trim_end_matches("List")
+        ));
+    }
+    Ok(())
+}
+
+fn write_conditions(
+    output: &mut String,
+    step: &chematic_rxn::ReactionStep,
+    condition_metadata: &[CmlConditionMetadata],
+) -> Result<(), String> {
+    let mut metadata = std::collections::HashMap::new();
+    for entry in condition_metadata {
+        if entry.title_present
+            && entry.units.is_none()
+            && entry.data_type.is_none()
+            && entry.dict_ref.is_none()
+        {
+            return Err(failure("empty condition metadata"));
+        }
+        if !step
+            .conditions
+            .iter()
+            .any(|condition| condition.key == entry.condition_key)
+            || metadata
+                .insert(entry.condition_key.as_str(), entry)
+                .is_some()
+        {
+            return Err(failure("unknown or duplicate condition metadata key"));
+        }
+        if !entry.title_present
+            && entry.dict_ref.as_ref().map(qualified_key).as_deref() != Some(&entry.condition_key)
+        {
+            return Err(failure("untitled condition key must match its dictRef"));
+        }
+    }
+    if !step.conditions.is_empty() {
+        output.push_str("<conditionList>\n");
+        for condition in &step.conditions {
+            let info = metadata.get(condition.key.as_str());
+            output.push_str("<scalar");
+            if info.is_none_or(|m| m.title_present) {
+                output.push_str(" title=\"");
+                output.push_str(&xml_attribute(&condition.key)?);
+                output.push('"');
+            }
+            if let Some(info) = info {
+                if let Some(ref units) = info.units {
+                    append_qname_attribute(output, "units", "cmlunit", units)?;
+                }
+                if let Some(ref data_type) = info.data_type {
+                    append_qname_attribute(output, "dataType", "cmltype", data_type)?;
+                }
+                if let Some(ref dict_ref) = info.dict_ref {
+                    append_qname_attribute(output, "dictRef", "cmldict", dict_ref)?;
+                }
+            }
+            output.push('>');
+            output.push_str(&xml_attribute(&condition.value)?);
+            output.push_str("</scalar>\n");
+        }
+        output.push_str("</conditionList>\n");
+    }
+    Ok(())
+}
+
+fn validate_write_document(
     doc: &ReactionDocument,
-    geometries: &[CmlReactionGeometry],
-    reaction_id: Option<&str>,
-    reaction_title: Option<&str>,
-    metadata: (&[CmlConditionMetadata], &[String]),
     allow_conditions: bool,
     direct_molecules: bool,
-) -> Result<String, String> {
-    let (condition_metadata, spectator_ids) = metadata;
+    spectator_ids: &[String],
+) -> Result<(), String> {
     doc.validate().map_err(|e| failure(e.to_string()))?;
     let mut graph_only = doc.clone();
     for step in &mut graph_only.steps {
@@ -800,6 +953,21 @@ fn write_reaction(
             ));
         }
     }
+    Ok(())
+}
+
+fn write_reaction(
+    doc: &ReactionDocument,
+    geometries: &[CmlReactionGeometry],
+    reaction_id: Option<&str>,
+    reaction_title: Option<&str>,
+    metadata: (&[CmlConditionMetadata], &[String]),
+    allow_conditions: bool,
+    direct_molecules: bool,
+) -> Result<String, String> {
+    let (condition_metadata, spectator_ids) = metadata;
+    validate_write_document(doc, allow_conditions, direct_molecules, spectator_ids)?;
+    let step = &doc.steps[0];
     let mut spectators = std::collections::HashSet::new();
     for id in spectator_ids {
         if !spectators.insert(id.as_str())
@@ -861,115 +1029,17 @@ fn write_reaction(
     for (tag, list) in lists {
         output.push_str(&format!("<{tag}>\n"));
         for component in list {
-            let mol =
-                chematic_smiles::parse(&component.smiles).map_err(|e| failure(e.to_string()))?;
-            let geometry = geometry_by_id.get(component.id.as_str());
-            let coords2 = geometry.and_then(|g| g.coordinates_2d.as_ref());
-            let coords3 = geometry.and_then(|g| g.coordinates_3d.as_ref());
-            if coords2.is_some_and(|v| {
-                v.len() != mol.atom_count() || v.iter().flatten().any(|n| !n.is_finite())
-            }) || coords3.is_some_and(|v| {
-                v.len() != mol.atom_count() || v.iter().flatten().any(|n| !n.is_finite())
-            }) {
-                return Err(failure("geometry has invalid coordinates or atom count"));
-            }
-            let xy = coords2.map(|v| v.iter().map(|p| (p[0], p[1])).collect::<Vec<_>>());
-            let xyz = coords3.map(|v| v.iter().map(|p| (p[0], p[1], p[2])).collect::<Vec<_>>());
-            let xml = crate::cml::write_cml_geometry(&mol, xy.as_deref(), xyz.as_deref(), None);
-            let (written, _) = crate::parse_cml_strict(&xml).map_err(|e| failure(e.to_string()))?;
-            let atoms_preserved = mol.atoms().zip(written.atoms()).all(|((i, a), (j, b))| {
-                let mut a = a.clone();
-                let mut b = b.clone();
-                a.hydrogen_count = Some(chematic_core::implicit_hcount(&mol, i));
-                b.hydrogen_count = Some(chematic_core::implicit_hcount(&written, j));
-                a == b
-            });
-            if mol.atom_count() != written.atom_count()
-                || mol.bond_count() != written.bond_count()
-                || !atoms_preserved
-                || !mol
-                    .bonds()
-                    .map(|(_, b)| b)
-                    .eq(written.bonds().map(|(_, b)| b))
-                || !mol.stereo_groups().is_empty()
-            {
-                return Err(failure("molecule has attributes unsupported by CML output"));
-            }
-            let start = xml
-                .find("<molecule")
-                .ok_or_else(|| failure("generated molecule missing"))?;
-            let xml = &xml[start..];
-            let count = if component.coefficient == 1 {
-                String::new()
-            } else {
-                format!(" count=\"{}\"", component.coefficient)
-            };
-            if direct_molecules {
-                output.push_str(xml);
-                output.push('\n');
-            } else {
-                output.push_str(&format!(
-                    "<{}{count}>{}</{}>\n",
-                    tag.trim_end_matches("List"),
-                    xml,
-                    tag.trim_end_matches("List")
-                ));
-            }
+            write_component(
+                &mut output,
+                tag,
+                component,
+                geometry_by_id.get(component.id.as_str()).copied(),
+                direct_molecules,
+            )?;
         }
         output.push_str(&format!("</{tag}>\n"));
     }
-    let mut metadata = std::collections::HashMap::new();
-    for entry in condition_metadata {
-        if entry.title_present
-            && entry.units.is_none()
-            && entry.data_type.is_none()
-            && entry.dict_ref.is_none()
-        {
-            return Err(failure("empty condition metadata"));
-        }
-        if !step
-            .conditions
-            .iter()
-            .any(|condition| condition.key == entry.condition_key)
-            || metadata
-                .insert(entry.condition_key.as_str(), entry)
-                .is_some()
-        {
-            return Err(failure("unknown or duplicate condition metadata key"));
-        }
-        if !entry.title_present
-            && entry.dict_ref.as_ref().map(qualified_key).as_deref() != Some(&entry.condition_key)
-        {
-            return Err(failure("untitled condition key must match its dictRef"));
-        }
-    }
-    if !step.conditions.is_empty() {
-        output.push_str("<conditionList>\n");
-        for condition in &step.conditions {
-            let info = metadata.get(condition.key.as_str());
-            output.push_str("<scalar");
-            if info.is_none_or(|m| m.title_present) {
-                output.push_str(" title=\"");
-                output.push_str(&xml_attribute(&condition.key)?);
-                output.push('"');
-            }
-            if let Some(info) = info {
-                if let Some(ref units) = info.units {
-                    append_qname_attribute(&mut output, "units", "cmlunit", units)?;
-                }
-                if let Some(ref data_type) = info.data_type {
-                    append_qname_attribute(&mut output, "dataType", "cmltype", data_type)?;
-                }
-                if let Some(ref dict_ref) = info.dict_ref {
-                    append_qname_attribute(&mut output, "dictRef", "cmldict", dict_ref)?;
-                }
-            }
-            output.push('>');
-            output.push_str(&xml_attribute(&condition.value)?);
-            output.push_str("</scalar>\n");
-        }
-        output.push_str("</conditionList>\n");
-    }
+    write_conditions(&mut output, step, condition_metadata)?;
     output.push_str("</reaction>");
     if !direct_molecules {
         output.push_str("</reactionList>");
