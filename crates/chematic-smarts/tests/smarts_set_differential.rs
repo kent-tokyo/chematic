@@ -83,3 +83,27 @@ fn smarts_set_equals_per_pattern_matching() {
         assert!(matched > 500, "corpus exercises the patterns ({matched})");
     }
 }
+
+#[test]
+fn smarts_set_accessors_errors_and_collect() {
+    let err = SmartsSet::from_smarts(["C", "[C"]).unwrap_err();
+    assert_eq!(err.index, 1);
+    assert!(err.to_string().starts_with("SMARTS pattern 1: "), "{err}");
+    let empty = SmartsSet::new(Vec::new());
+    assert!(empty.is_empty());
+    assert_eq!(empty.len(), 0);
+    let config = MatchConfig {
+        use_chirality: true,
+        ..MatchConfig::default()
+    };
+    let queries = ["CO", "c1ccccc1"]
+        .iter()
+        .map(|s| chematic_smarts::parse_smarts(s).unwrap());
+    let set: SmartsSet = queries.collect();
+    assert!(!set.is_empty());
+    assert!(format!("{set:?}").contains("PlanInfo"));
+    let set = set.with_config(config.clone());
+    assert!(set.config().use_chirality);
+    let mol = chematic_smiles::parse("OCc1ccccc1").unwrap();
+    assert_eq!(set.matching_indices(&mol), vec![0, 1]);
+}

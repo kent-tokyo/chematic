@@ -363,3 +363,70 @@ demo '(1)' {chains}
         assert!(failed, "{chains}");
     }
 }
+
+#[test]
+fn registered_sequences_supply_or_refuse_the_default_correspondence() {
+    let ensemble = read(include_bytes!("fixtures/mmcif_macromolecule/1d3z.cif.gz"));
+    let model = |model_num| MmcifChainSelection {
+        label_asym_id: "A",
+        model_num,
+        alt_id: None,
+    };
+    // Same registered sequence in two NMR models: positions pair one-to-one.
+    let outcome = ensemble
+        .align_chain(
+            model(1),
+            &ensemble,
+            model(2),
+            MmcifAlignmentOptions::default(),
+        )
+        .unwrap();
+    assert_eq!(outcome.residues.len(), 76);
+    assert!(outcome.transform.rmsd.is_finite());
+
+    let header = "data_seq
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.pdbx_PDB_model_num
+ATOM 1 C CA ALA A 1 1 0 0 0 1
+ATOM 2 C CA GLY A 1 2 1 0 0 1
+ATOM 3 C CA SER A 1 3 0 2 0 1
+loop_
+_entity_poly_seq.entity_id
+_entity_poly_seq.num
+_entity_poly_seq.mon_id
+";
+    let build = |sequence: &[&str]| {
+        let rows: String = sequence
+            .iter()
+            .enumerate()
+            .map(|(i, mon)| format!("1 {} {mon}\n", i + 1))
+            .collect();
+        parse_mmcif_macromolecule(&format!("{header}{rows}")).unwrap()
+    };
+    let chain = || model(1);
+    let reference = build(&["ALA", "GLY", "SER"]);
+    let same = build(&["ALA", "GLY", "SER"]);
+    let renamed = build(&["ALA", "GLY", "THR"]);
+    let shorter = build(&["ALA", "GLY"]);
+    let align = |other: &MmcifMacromolecule| {
+        reference.align_chain(chain(), other, chain(), MmcifAlignmentOptions::default())
+    };
+    assert!(align(&same).unwrap().transform.rmsd <= 1e-6);
+    for other in [&renamed, &shorter] {
+        assert!(matches!(
+            align(other),
+            Err(MmcifStructureError::InvalidAlignment(_))
+        ));
+    }
+}

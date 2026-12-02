@@ -240,4 +240,44 @@ mod tests {
         let total: usize = clusters.iter().map(|c| c.len()).sum();
         assert_eq!(total, mols.len());
     }
+
+    #[test]
+    fn butina_distances_matches_rdkit_cluster_data() {
+        // RDKit 2026.09.2: Butina.ClusterData(d, 5, 0.25, isDistData=True)
+        // -> ((1, 0, 2), (4, 3))
+        let d = [0.1, 0.5, 0.2, 0.9, 0.9, 0.9, 0.3, 0.9, 0.9, 0.05];
+        let clusters = butina_cluster_distances(&d, 5, 0.25).unwrap();
+        assert_eq!(clusters, vec![vec![1, 0, 2], vec![4, 3]]);
+    }
+
+    #[test]
+    fn butina_distances_singletons_in_reverse_index_order() {
+        // RDKit: ClusterData([0.9]*3, 3, 0.25, isDistData=True) -> ((2,), (1,), (0,))
+        let clusters = butina_cluster_distances(&[0.9, 0.9, 0.9], 3, 0.25).unwrap();
+        assert_eq!(clusters, vec![vec![2], vec![1], vec![0]]);
+        // RDKit: ClusterData([], 1, ...) -> ((0,),)
+        assert_eq!(
+            butina_cluster_distances(&[], 1, 0.25).unwrap(),
+            vec![vec![0]]
+        );
+        assert!(butina_cluster_distances(&[], 0, 0.25).unwrap().is_empty());
+    }
+
+    #[test]
+    fn butina_distances_rejects_bad_input() {
+        assert!(butina_cluster_distances(&[0.1, 0.2], 3, 0.5).is_err());
+        assert!(butina_cluster_distances(&[0.1], 2, f64::NAN).is_err());
+        assert!(butina_cluster_distances(&[0.1], 2, -0.1).is_err());
+        assert!(butina_cluster_distances(&[-0.1], 2, 0.5).is_err());
+        assert!(butina_cluster_distances(&[f64::INFINITY], 2, 0.5).is_err());
+        assert!(butina_cluster_distances(&[], usize::MAX, 0.5).is_err());
+    }
+
+    #[test]
+    fn diversity_empty_inputs() {
+        assert!(maxmin_picks(&[], 3, sim).is_empty());
+        let mols = vec![parse("C").unwrap()];
+        assert!(maxmin_picks(&mols, 0, sim).is_empty());
+        assert!(butina_cluster(&[], 0.5, sim).is_empty());
+    }
 }

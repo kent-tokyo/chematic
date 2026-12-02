@@ -336,18 +336,6 @@ pub(crate) fn compute_angle(coords: &Coords3D, a: AtomIdx, center: AtomIdx, b: A
     cos_angle.dacos()
 }
 
-/// Return any unit vector perpendicular to `v`.
-#[allow(dead_code)]
-fn perpendicular_to(v: Point3) -> Point3 {
-    let candidate = if v.x.abs() < 0.9 {
-        Point3::new(1.0, 0.0, 0.0)
-    } else {
-        Point3::new(0.0, 1.0, 0.0)
-    };
-    let proj = v.scale(v.dot(&candidate));
-    candidate.sub(&proj).normalize()
-}
-
 /// Rotate vector `v` around unit axis `axis` by angle `theta` (radians).
 /// Uses Rodrigues' rotation formula.
 pub(crate) fn rotate_around_axis(v: Point3, axis: Point3, theta: f64) -> Point3 {

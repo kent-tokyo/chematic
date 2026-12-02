@@ -659,3 +659,29 @@ fn either_double_bonds_stay_either_after_a_round_trip() {
         );
     }
 }
+
+#[test]
+fn malformed_v3000_sgroup_records_are_refused() {
+    let template = "\n  test\n\n  0  0  0     0  0            999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 2 1 NSG 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0 0 0 0\nM  V30 2 C 1.5 0 0 0\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\nM  V30 END BOND\nM  V30 BEGIN SGROUP\nRECORDS\nM  V30 END SGROUP\nM  V30 END CTAB\nM  END\n";
+    let doc = |records: &[&str]| {
+        let body: Vec<String> = records.iter().map(|r| format!("M  V30 {r}")).collect();
+        template
+            .replace("NSG", &records.len().to_string())
+            .replace("RECORDS", &body.join("\n"))
+    };
+    let good = doc(&["1 SUP 1 ATOMS=(1 1) SAP=(3 1 0 1) CSTATE=(4 1 0 0 0) LABEL=Me"]);
+    read_annotated_mol(&good, 0).unwrap();
+    for records in [
+        &["1 GEN"][..],
+        &["X GEN 1 ATOMS=(1 1)"],
+        &["1 GEN 1 ATOMS=(1 1)", "1 GEN 2 ATOMS=(1 2)"],
+        &["1 GEN 1 ATOMS=(1 z)"],
+        &["1 GEN 1 ATOMS=(2 1)"],
+        &["1 GEN 1 ATOMS=(1 9)"],
+        &["1 SUP 1 ATOMS=(1 1) SAP=(3 x 0 1)"],
+        &["1 SUP 1 ATOMS=(1 1) SAP=(3 1 y 1)"],
+        &["1 SUP 1 ATOMS=(1 1) CSTATE=(4 q 0 0 0)"],
+    ] {
+        assert!(read_annotated_mol(&doc(records), 0).is_err(), "{records:?}");
+    }
+}
