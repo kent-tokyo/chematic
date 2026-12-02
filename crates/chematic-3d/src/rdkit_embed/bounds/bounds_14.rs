@@ -277,21 +277,6 @@ fn set_two_in_same_ring14(
     Ok(())
 }
 
-fn check_h2_nx3h1_ox2(mol: &RdkitMolView, a: usize) -> bool {
-    let at = &mol.atoms[a];
-    (at.atomic_num == 6 && at.total_num_hs_with_neighbors == 2)
-        || (at.atomic_num == 8 && at.total_num_hs_with_neighbors == 0)
-        || (at.atomic_num == 7 && mol.degree(a) == 3 && at.total_num_hs_with_neighbors == 1)
-}
-
-#[allow(dead_code)]
-fn check_nh_ch_ch_nh(mol: &RdkitMolView, a1: usize, a2: usize, a3: usize, a4: usize) -> bool {
-    mol.atoms[a1].atomic_num != 1
-        && mol.atoms[a4].atomic_num != 1
-        && check_h2_nx3h1_ox2(mol, a2)
-        && check_h2_nx3h1_ox2(mol, a3)
-}
-
 fn check_amide_ester14(
     mol: &RdkitMolView,
     bnd1: usize,

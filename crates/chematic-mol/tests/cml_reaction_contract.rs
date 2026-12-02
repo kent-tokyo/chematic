@@ -723,3 +723,31 @@ fn cml_reaction_refuses_malformed_structure_variants() {
     let many = format!("<reaction>{}</reaction>", "<x/>".repeat(200_001));
     assert!(parse_cml_reaction(&many).is_err());
 }
+
+#[test]
+fn cml_reaction_refuses_overflowing_counts_bad_coordinates_and_data_types() {
+    use chematic_mol::parse_cml_reaction_geometry;
+    let source = r#"<reaction><reactantList><reactant count="COUNT"><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction>"#;
+    // The mantissa fits in u32 but scaling it by the exponent overflows.
+    assert!(parse_cml_reaction(&source.replace("COUNT", "5e9")).is_err());
+    let geometry = r#"<reaction><reactantList><molecule><atomArray><atom id="a1" elementType="C" x2="X" y2="0"/></atomArray></molecule></reactantList></reaction>"#;
+    assert!(parse_cml_reaction_geometry(&geometry.replace('X', "1.5")).is_ok());
+    assert!(parse_cml_reaction_geometry(&geometry.replace('X', "abc")).is_err());
+    let conditions = r#"<reaction xmlns:t="urn:t"><reactantList><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactantList><conditionList><scalar title="temperature" dataType="TYPE">298</scalar></conditionList></reaction>"#;
+    assert!(parse_cml_reaction_geometry(&conditions.replace("TYPE", "t:double")).is_ok());
+    assert!(parse_cml_reaction_geometry(&conditions.replace("TYPE", "missing:double")).is_err());
+}
+
+#[test]
+fn cml_reaction_writer_refuses_empty_metadata_and_coordinate_free_geometry() {
+    use chematic_mol::{parse_cml_reaction_geometry, write_cml_reaction_geometry};
+    let input = r#"<reaction xmlns:t="urn:t"><reactantList><molecule><atomArray><atom id="a1" elementType="C" x2="0" y2="1"/></atomArray></molecule></reactantList><conditionList><scalar title="temperature" dataType="t:double">298</scalar></conditionList></reaction>"#;
+    let doc = parse_cml_reaction_geometry(input).unwrap();
+    assert!(write_cml_reaction_geometry(&doc).is_ok());
+    let mut bad = doc.clone();
+    bad.condition_metadata[0].data_type = None;
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+    let mut bad = doc;
+    bad.geometries[0].coordinates_2d = None;
+    assert!(write_cml_reaction_geometry(&bad).is_err());
+}

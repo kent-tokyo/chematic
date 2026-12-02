@@ -67,20 +67,6 @@ impl BoundsMatrix {
         }
     }
 
-    #[allow(dead_code)] // used by the bounds-matrix builder (next step)
-    pub(crate) fn set_upper_if_better(&mut self, i: usize, j: usize, v: f64) {
-        if v < self.upper(i, j) && v > self.lower(i, j) {
-            self.set_upper(i, j, v);
-        }
-    }
-
-    #[allow(dead_code)]
-    pub(crate) fn set_lower_if_better(&mut self, i: usize, j: usize, v: f64) {
-        if v > self.lower(i, j) && v < self.upper(i, j) {
-            self.set_lower(i, j, v);
-        }
-    }
-
     /// Build from a full `n x n` row-major matrix in RDKit's layout.
     pub fn from_raw(n: usize, data: Vec<f64>) -> Self {
         assert_eq!(data.len(), n * n);
