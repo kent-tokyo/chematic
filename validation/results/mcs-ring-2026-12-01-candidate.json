@@ -1,0 +1,1496 @@
+{
+  "fixture_sha256": "ddd95dcd6158729344874dca6f8387756de408adc51db167383efb5157e3dfbe",
+  "chematic": "1.2.11",
+  "rdkit": "2026.09.3",
+  "failures": 0,
+  "rows": [
+    {
+      "inputs": [
+        "CCO",
+        "CCCO"
+      ],
+      "negative": "C1CCOCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#8;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#8&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCO",
+        "CCO"
+      ],
+      "negative": "C1CCOCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#8;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#8&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCC",
+        "CCCCC"
+      ],
+      "negative": "C1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#6;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#6&!R]-&!@[#6&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCCC",
+        "CCCC"
+      ],
+      "negative": "C1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#6;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#6&!R]-&!@[#6&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCN",
+        "CCCN"
+      ],
+      "negative": "C1CCNCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#7;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#7&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCN",
+        "CCN"
+      ],
+      "negative": "C1CCNCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#7;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#7&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCS",
+        "CCCS"
+      ],
+      "negative": "C1CCSCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#16;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#16&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCS",
+        "CCS"
+      ],
+      "negative": "C1CCSCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#16;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#16&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "COC",
+        "CCOC"
+      ],
+      "negative": "C1COCC1",
+      "smarts": "[#6;!R]-;!@[#8;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#8&!R]-&!@[#6&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCOC",
+        "COC"
+      ],
+      "negative": "C1COCC1",
+      "smarts": "[#6;!R]-;!@[#8;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#8&!R]-&!@[#6&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCl",
+        "CCCCl"
+      ],
+      "negative": "ClC1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#17;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#17&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCCl",
+        "CCCl"
+      ],
+      "negative": "ClC1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#17;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#17&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCCC1",
+        "C1CC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CC1",
+        "C1CCCCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCCC1",
+        "C1CCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCC1",
+        "C1CCCCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCCC1",
+        "C1CCCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]-&@[#6&R]",
+      "counts": [
+        5,
+        4
+      ],
+      "reference_counts": [
+        5,
+        4
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCC1",
+        "C1CCCCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]-&@[#6&R]",
+      "counts": [
+        5,
+        4
+      ],
+      "reference_counts": [
+        5,
+        4
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCNCC1",
+        "C1CN1"
+      ],
+      "negative": "CCNCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#7;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#7&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CN1",
+        "C1CCNCC1"
+      ],
+      "negative": "CCNCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#7;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#7&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCOCC1",
+        "C1CO1"
+      ],
+      "negative": "CCOCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#8;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#8&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CO1",
+        "C1CCOCC1"
+      ],
+      "negative": "CCOCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#8;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#8&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CC1",
+        "CCC"
+      ],
+      "negative": "CCCC",
+      "smarts": null,
+      "reference_smarts": "",
+      "counts": [
+        0,
+        0
+      ],
+      "reference_counts": [
+        0,
+        0
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCC",
+        "C1CC1"
+      ],
+      "negative": "CCCC",
+      "smarts": null,
+      "reference_smarts": "",
+      "counts": [
+        0,
+        0
+      ],
+      "reference_counts": [
+        0,
+        0
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCCC1C2CCCCC2",
+        "C1CCC2CCCCC2C1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@1-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]1",
+      "reference_smarts": "[#6]1-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCC2CCCCC2C1",
+        "C1CCCCC1C2CCCCC2"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@1-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]1",
+      "reference_smarts": "[#6]1-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "c1ccccc1",
+        "Cc1ccccc1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]:;@1:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]1",
+      "reference_smarts": "[#6]1:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "Cc1ccccc1",
+        "c1ccccc1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]:;@1:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]1",
+      "reference_smarts": "[#6]1:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "c1ccccc1-c1ccccc1",
+        "c1ccc2ccccc2c1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]:;@1:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]1",
+      "reference_smarts": "[#6]1:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "c1ccc2ccccc2c1",
+        "c1ccccc1-c1ccccc1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]:;@1:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]:;@[#6;R]1",
+      "reference_smarts": "[#6]1:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@[#6]:&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCF",
+        "CCCF"
+      ],
+      "negative": "FC1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#9;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#9&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCF",
+        "CCF"
+      ],
+      "negative": "FC1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#9;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#9&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCBr",
+        "CCCBr"
+      ],
+      "negative": "BrC1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#35;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#35&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCBr",
+        "CCBr"
+      ],
+      "negative": "BrC1CCCCC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#35;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#35&!R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCO",
+        "CCCCO"
+      ],
+      "negative": "C1CCCCO1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#6;!R]-;!@[#8;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#6&!R]-&!@[#8&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCCO",
+        "CCCO"
+      ],
+      "negative": "C1CCCCO1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#6;!R]-;!@[#8;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#6&!R]-&!@[#8&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCN",
+        "CCCCN"
+      ],
+      "negative": "C1CCCCN1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#6;!R]-;!@[#7;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#6&!R]-&!@[#7&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCCN",
+        "CCCN"
+      ],
+      "negative": "C1CCCCN1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#6;!R]-;!@[#7;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#6&!R]-&!@[#7&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCOC",
+        "CCCOC"
+      ],
+      "negative": "C1CCCOC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#8;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#8&!R]-&!@[#6&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCOC",
+        "CCOC"
+      ],
+      "negative": "C1CCCOC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#8;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#8&!R]-&!@[#6&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCSC",
+        "CCCSC"
+      ],
+      "negative": "C1CCCSC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#16;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#16&!R]-&!@[#6&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCSC",
+        "CCSC"
+      ],
+      "negative": "C1CCCSC1",
+      "smarts": "[#6;!R]-;!@[#6;!R]-;!@[#16;!R]-;!@[#6;!R]",
+      "reference_smarts": "[#6&!R]-&!@[#6&!R]-&!@[#16&!R]-&!@[#6&!R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCC1",
+        "C1CC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CC1",
+        "C1CCCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCC1",
+        "C1CCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCC1",
+        "C1CCCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCCCC1",
+        "C1CCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCC1",
+        "C1CCCCCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#6&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCNCC1",
+        "C1CCN1"
+      ],
+      "negative": "CCCNCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#7;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#7&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCN1",
+        "C1CCNCC1"
+      ],
+      "negative": "CCCNCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#7;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#7&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCOCC1",
+        "C1CCO1"
+      ],
+      "negative": "CCCOCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#8;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#8&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCO1",
+        "C1CCOCC1"
+      ],
+      "negative": "CCCOCCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#6;R]-;@[#8;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R]-&@[#6&R])-&@[#8&R]",
+      "counts": [
+        4,
+        3
+      ],
+      "reference_counts": [
+        4,
+        3
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCSCC1",
+        "C1CS1"
+      ],
+      "negative": "CCSCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#16;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#16&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CS1",
+        "C1CCSCC1"
+      ],
+      "negative": "CCSCC",
+      "smarts": "[#6;R]-;@[#6;R]-;@[#16;R]",
+      "reference_smarts": "[#6&R](-&@[#6&R])-&@[#16&R]",
+      "counts": [
+        3,
+        2
+      ],
+      "reference_counts": [
+        3,
+        2
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCC1",
+        "CCCC"
+      ],
+      "negative": "CCCCCC",
+      "smarts": null,
+      "reference_smarts": "",
+      "counts": [
+        0,
+        0
+      ],
+      "reference_counts": [
+        0,
+        0
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "CCCC",
+        "C1CCC1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": null,
+      "reference_smarts": "",
+      "counts": [
+        0,
+        0
+      ],
+      "reference_counts": [
+        0,
+        0
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "c1ccncc1",
+        "Cc1ccncc1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]:;@1:;@[#6;R]:;@[#6;R]:;@[#7;R]:;@[#6;R]:;@[#6;R]1",
+      "reference_smarts": "[#6]1:&@[#6]:&@[#6]:&@[#7]:&@[#6]:&@[#6]:&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "Cc1ccncc1",
+        "c1ccncc1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]:;@1:;@[#6;R]:;@[#6;R]:;@[#7;R]:;@[#6;R]:;@[#6;R]1",
+      "reference_smarts": "[#6]1:&@[#6]:&@[#6]:&@[#7]:&@[#6]:&@[#6]:&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCCCC1CC2CCCCC2",
+        "C1CCC2CCCCC2C1"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@1-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]1",
+      "reference_smarts": "[#6]1-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    },
+    {
+      "inputs": [
+        "C1CCC2CCCCC2C1",
+        "C1CCCCC1CC2CCCCC2"
+      ],
+      "negative": "CCCCCC",
+      "smarts": "[#6;R]-;@1-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]-;@[#6;R]1",
+      "reference_smarts": "[#6]1-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@[#6]-&@1",
+      "counts": [
+        6,
+        6
+      ],
+      "reference_counts": [
+        6,
+        6
+      ],
+      "timed_out": false,
+      "reference_canceled": false,
+      "source_matches": [
+        true,
+        true
+      ],
+      "negative_matches": false,
+      "reference_negative_matches": false
+    }
+  ]
+}

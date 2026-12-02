@@ -189,7 +189,9 @@ def rd_summary(mol) -> dict | None:
         return None
     return {"smiles": rd_smiles(mol),
             "sgroups": sorted(sg.GetProp("TYPE") for sg in Chem.GetMolSubstanceGroups(mol)),
-            "props": sorted(p for p in mol.GetPropNames() if not p.startswith("_"))}
+            "props": sorted(p for p in mol.GetPropNames() if not p.startswith("_")),
+            "title": mol.GetProp("_Name") if mol.HasProp("_Name") else "",
+            "prop_values": {p: mol.GetProp(p) for p in mol.GetPropNames() if not p.startswith("_")}}
 
 
 def rd_from_block(text: str):
@@ -264,9 +266,9 @@ def check_document(doc, kind: str, rd_original) -> dict:
             out["E2_dropped_sgroups"] = len(info["dropped_sgroups"])
         except Exception as error:  # noqa: BLE001
             out["E2_remove_atom0"] = {"edit": "refused", "error": str(error)[:200]}
-    if kind == "sdf" and any(not k.startswith("_") for k, _ in doc.properties):
+    if kind == "sdf" and any(k not in ("_Name", "_MolFileComments") for k, _ in doc.properties):
         _, om = doc.to_molblock(v3000=True)
-        sd = [k for k, _ in doc.properties if not k.startswith("_")]
+        sd = [k for k, _ in doc.properties if k not in ("_Name", "_MolFileComments")]
         out["sd_items_via_molblock_reported"] = all(f"property {k}" in om for k in sd)
     for name, ed in edits.items():
         res = {}
@@ -292,6 +294,8 @@ def check_document(doc, kind: str, rd_original) -> dict:
                     "smiles_equal": got is not None and got["smiles"] == orig["smiles"],
                     "sgroup_types_equal": got is not None and got["sgroups"] == orig["sgroups"],
                     "props_equal": got is not None and got["props"] == orig["props"],
+                    "title_equal": got is not None and got["title"] == orig["title"],
+                    "prop_values_equal": got is not None and got["prop_values"] == orig["prop_values"],
                 }
         if kind == "cdxml":
             try:
@@ -410,6 +414,8 @@ def main() -> None:
         "smiles_equal": sum(x["smiles_equal"] for x in rk),
         "sgroup_types_equal": sum(x["sgroup_types_equal"] for x in rk),
         "props_equal": sum(x["props_equal"] for x in rk),
+        "title_equal": sum(x["title_equal"] for x in rk),
+        "prop_values_equal": sum(x["prop_values_equal"] for x in rk),
     }
     files = [r["rdkit_file_check"] for r in records if "rdkit_file_check" in r]
     summary["rdkit_check_cdxml_files"] = {

@@ -4,6 +4,66 @@ import pytest
 import chematic as ch
 
 
+@pytest.mark.parametrize("inputs,negative", [
+    (["CCO", "CCCO"], "C1CCOCC1"),
+    (["C1CCCCC1", "C1CC1"], "CCCCCC"),
+    (["CCO"], "C1CCOCC1"),
+])
+def test_ring_constrained_smarts_matches_sources_but_not_opposite_ring_class(inputs, negative):
+    for smiles in (inputs, inputs[::-1]):
+        smarts, timed_out = ch.find_mcs_smarts_checked(
+            [ch.from_smiles(s) for s in smiles],
+            ring_matches_ring_only=True,
+            bond_count_first=True,
+        )
+        query = ch.compile_smarts(smarts)
+        assert not timed_out
+        assert all(query.matches(ch.from_smiles(s)) for s in smiles)
+        assert not query.matches(ch.from_smiles(negative))
+
+
+def test_ring_constrained_smarts_preserves_search_limit():
+    with pytest.raises(ch.ChematicInputError) as error:
+        ch.find_mcs_smarts_checked(
+            [ch.from_smiles("CCO"), ch.from_smiles("CCCO")],
+            ring_matches_ring_only=True, max_search_nodes=0,
+        )
+    assert error.value.code == "mcs_resource_limit"
+    _, timed_out = ch.find_mcs_smarts_checked(
+        [ch.from_smiles("CCO"), ch.from_smiles("CCCO")],
+        ring_matches_ring_only=True, timeout_ms=0,
+    )
+    assert timed_out
+
+
+def test_ring_constrained_mcs_rejects_ring_to_nonring_bond_mapping():
+    inputs = ["C1CCCCC1C2CCCCC2", "C1CCC2CCCCC2C1"]
+    for smiles in (inputs, inputs[::-1]):
+        smarts, timed_out = ch.find_mcs_smarts_checked(
+            [ch.from_smiles(s) for s in smiles],
+            ring_matches_ring_only=True, bond_count_first=True,
+        )
+        query = ch.compile_smarts(smarts)
+        assert not timed_out
+        assert query.atom_count == 6
+        assert all(query.matches(ch.from_smiles(s)) for s in smiles)
+
+
+@pytest.mark.parametrize("inputs,options,negative", [
+    (["CO", "NO"], {"atom_compare": "any"}, "C1COCC1"),
+    (["CC", "C=C"], {"bond_compare": "any"}, "C1CCCCC1"),
+])
+def test_ring_constraints_apply_to_all_query_alternatives(inputs, options, negative):
+    smarts, timed_out = ch.find_mcs_smarts_checked(
+        [ch.from_smiles(s) for s in inputs],
+        ring_matches_ring_only=True, bond_count_first=True, **options,
+    )
+    query = ch.compile_smarts(smarts)
+    assert not timed_out
+    assert all(query.matches(ch.from_smiles(s)) for s in inputs)
+    assert not query.matches(ch.from_smiles(negative))
+
+
 @pytest.mark.parametrize("left,right,options", [
     ("NO", "CO", {"atom_compare": "any"}),
     ("C=N", "C#N", {"bond_compare": "any"}),
