@@ -7,9 +7,9 @@
   "scope": "Rust source declarations only; this is not semantic parity evidence",
   "results": {
     "wasm_export_count": 431,
-    "python_pyfunction_count": 354,
-    "python_registered_count": 354,
+    "python_pyfunction_count": 355,
+    "python_registered_count": 355,
     "python_declared_without_registration": [],
-    "surface_sha256": "e1d73dc3bd6f0e8618923a9d9bc3e55201d1e609ce24158f5deb3d68c3539ace"
+    "surface_sha256": "c24d81cb078d5089ee64b72946cc309d4df163ecd35d6694f5493ce220d7bbcf"
   }
 }
