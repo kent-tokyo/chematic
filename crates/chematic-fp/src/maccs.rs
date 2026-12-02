@@ -356,7 +356,7 @@ fn has_simple_cycle_in_core(adj: &[Vec<usize>], alive: &[bool], k: usize) -> boo
     let mut on_path = vec![false; n];
     (0..n).filter(|&s| alive[s]).any(|s| {
         on_path[s] = true;
-        let found = extend(&adj, &alive, &mut on_path, s, s, 1, k);
+        let found = extend(adj, alive, &mut on_path, s, s, 1, k);
         on_path[s] = false;
         found
     })

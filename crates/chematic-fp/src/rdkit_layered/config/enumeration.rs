@@ -109,7 +109,7 @@ impl Branched<'_, '_> {
             };
             if multiplicity > 0 {
                 self.budget.record(multiplicity)?;
-                (self.visit)(&path, multiplicity);
+                (self.visit)(path, multiplicity);
             }
         }
         if path.len() == self.c.max_path {

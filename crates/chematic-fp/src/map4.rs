@@ -162,8 +162,8 @@ fn circular_env_hash(mol: &Molecule, center: usize, radius: usize, dist: &[Vec<u
 
 fn minhash(shingles: &[u64], n_permutations: usize) -> Vec<u32> {
     let mut sig = vec![u32::MAX; n_permutations];
-    let mut chunks = sig.chunks_exact_mut(16);
-    for (block, output) in chunks.by_ref().enumerate() {
+    let (blocks, remainder) = sig.as_chunks_mut::<16>();
+    for (block, output) in blocks.iter_mut().enumerate() {
         let seeds = std::array::from_fn::<_, 16, _>(|i| {
             ((block * 16 + i) as u64).wrapping_mul(0x9e3779b97f4a7c15)
         });
@@ -179,10 +179,10 @@ fn minhash(shingles: &[u64], n_permutations: usize) -> Vec<u32> {
                 minima[i] = minima[i].min((value >> 32) as u32);
             }
         }
-        output.copy_from_slice(&minima);
+        *output = minima;
     }
     let start = n_permutations / 16 * 16;
-    for (offset, slot) in chunks.into_remainder().iter_mut().enumerate() {
+    for (offset, slot) in remainder.iter_mut().enumerate() {
         for &h in shingles {
             *slot = (*slot).min((fnv1a_mix(h, (start + offset) as u64) >> 32) as u32);
         }

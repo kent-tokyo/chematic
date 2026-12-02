@@ -795,35 +795,7 @@ impl TargetFeatures {
             }
         }
         if index.uses_paths {
-            let mut nb: Vec<(u64, [u8; 6], usize)> = Vec::new();
-            for b in 0..n {
-                let cb = all_props[b] & COARSE_FIELDS;
-                nb.clear();
-                for (t, bid) in mol.neighbors(AtomIdx(b as u32)) {
-                    let order = mol.bond(bid).order;
-                    let mut classes = [0u8; 6];
-                    let mut k = 1;
-                    for (c, q) in BOND_CLASSES.iter().enumerate() {
-                        if eval_bond_query(q, order, AtomIdx(b as u32), t, true, ctx) {
-                            classes[k] = c as u8 + 1;
-                            k += 1;
-                        }
-                    }
-                    nb.push((all_props[t.0 as usize] & COARSE_FIELDS, classes, k));
-                }
-                for i in 0..nb.len() {
-                    for j in i + 1..nb.len() {
-                        let (ca, xs, xn) = nb[i];
-                        let (cc, ys, yn) = nb[j];
-                        for &x in &xs[..xn] {
-                            for &y in &ys[..yn] {
-                                let slot = edges.entry(path_key(ca, x, cb, y, cc)).or_insert(0);
-                                *slot = slot.saturating_add(1);
-                            }
-                        }
-                    }
-                }
-            }
+            Self::add_path_keys(mol, ctx, &all_props, &mut edges);
         }
         let mut sig = [0; SIG_WORDS];
         for (id, &n) in labels.iter().enumerate() {
@@ -857,6 +829,44 @@ impl TargetFeatures {
             hetero,
             hetero_h,
             ch2,
+        }
+    }
+
+    /// Count two-bond coarse paths (a-b-c) keyed by atom and bond classes.
+    fn add_path_keys(
+        mol: &Molecule,
+        ctx: &EvalCtx<'_>,
+        all_props: &[u64],
+        edges: &mut FxHashMap<u64, u16>,
+    ) {
+        let mut nb: Vec<(u64, [u8; 6], usize)> = Vec::new();
+        for b in 0..mol.atom_count() {
+            let cb = all_props[b] & COARSE_FIELDS;
+            nb.clear();
+            for (t, bid) in mol.neighbors(AtomIdx(b as u32)) {
+                let order = mol.bond(bid).order;
+                let mut classes = [0u8; 6];
+                let mut k = 1;
+                for (c, q) in BOND_CLASSES.iter().enumerate() {
+                    if eval_bond_query(q, order, AtomIdx(b as u32), t, true, ctx) {
+                        classes[k] = c as u8 + 1;
+                        k += 1;
+                    }
+                }
+                nb.push((all_props[t.0 as usize] & COARSE_FIELDS, classes, k));
+            }
+            for i in 0..nb.len() {
+                for j in i + 1..nb.len() {
+                    let (ca, xs, xn) = nb[i];
+                    let (cc, ys, yn) = nb[j];
+                    for &x in &xs[..xn] {
+                        for &y in &ys[..yn] {
+                            let slot = edges.entry(path_key(ca, x, cb, y, cc)).or_insert(0);
+                            *slot = slot.saturating_add(1);
+                        }
+                    }
+                }
+            }
         }
     }
 
