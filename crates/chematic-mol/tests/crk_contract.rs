@@ -60,3 +60,22 @@ fn refuses_unknown_or_unrepresentable_content() {
         assert!(parse_crk(&bad).is_err(), "accepted {bad}");
     }
 }
+
+#[test]
+fn crk_refuses_blank_values_and_more_than_the_atom_limit() {
+    let source = include_str!("data/crk-openbabel-ethanol-3d.xml");
+    let blank = source.replacen("<Element>O</Element>", "<Element> </Element>", 1);
+    assert_ne!(blank, source);
+    assert!(parse_crk(&blank).is_err());
+
+    let atom = "<Atom ID=\"1\"><X>0</X><Y>0</Y><Z>0</Z><Element>C</Element></Atom>";
+    let many = format!(
+        "<Property Type=\"ModelStructure\"><Structure3D><Group Charge=\"0\" Spin=\"0\">{}</Group></Structure3D></Property>",
+        atom.repeat(100_001)
+    );
+    assert!(
+        parse_crk(&many)
+            .unwrap_err()
+            .contains("atom limit exceeded")
+    );
+}
