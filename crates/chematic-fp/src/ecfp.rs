@@ -1258,21 +1258,16 @@ mod tests {
         // *values* are RDKit's by construction; this exhaustively verifies
         // the Rust binary-search lookup never returns the wrong one).
         let table = crate::rdkit_isotope_delta_table::RDKIT_ISOTOPE_DELTA_TABLE;
-        let mut mismatches = 0usize;
-        for &(z, a, expected_delta) in table.iter() {
-            let got = rdkit_isotope_delta_for(z, a);
-            if got != Some(expected_delta) {
-                mismatches += 1;
-                if mismatches <= 5 {
-                    eprintln!("MISMATCH: Z={z} A={a} expected={expected_delta} got={got:?}");
-                }
-            }
-        }
-        assert_eq!(
-            mismatches,
-            0,
-            "{mismatches}/{} table entries did not round-trip through rdkit_isotope_delta_for",
-            table.len()
+        let mismatches: Vec<_> = table
+            .iter()
+            .filter(|&&(z, a, delta)| rdkit_isotope_delta_for(z, a) != Some(delta))
+            .collect();
+        assert!(
+            mismatches.is_empty(),
+            "{}/{} table entries did not round-trip through rdkit_isotope_delta_for, first: {:?}",
+            mismatches.len(),
+            table.len(),
+            &mismatches[..mismatches.len().min(5)]
         );
     }
 

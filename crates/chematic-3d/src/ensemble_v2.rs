@@ -705,15 +705,8 @@ mod tests {
         assert_eq!(r2.ensemble.conformer_count(), 1);
         let a = r1.ensemble.get_conformer(0).unwrap();
         let b = r2.ensemble.get_conformer(0).unwrap();
-        let mut any_diff = false;
-        for i in 0..mol.atom_count() {
-            let idx = AtomIdx(i as u32);
-            if a.get(idx) != b.get(idx) {
-                any_diff = true;
-            }
-        }
         assert!(
-            any_diff,
+            (0..mol.atom_count()).any(|i| a.get(AtomIdx(i as u32)) != b.get(AtomIdx(i as u32))),
             "different base seeds must not produce aliased output"
         );
     }

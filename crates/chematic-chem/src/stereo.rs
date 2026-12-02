@@ -288,12 +288,8 @@ mod tests {
         let before_chirality = molecule.atom(center).chirality;
         let before_cip = crate::assign_cip(&molecule).get(center);
         assert_ne!(before_chirality, Chirality::None, "fixture must be chiral");
-        assert!(before_cip.is_some(), "fixture must have an R/S assignment");
-        let expected_inverted_cip = match before_cip {
-            Some(chematic_core::CipCode::R) => Some(chematic_core::CipCode::S),
-            Some(chematic_core::CipCode::S) => Some(chematic_core::CipCode::R),
-            other => panic!("fixture must have an R/S assignment, got {other:?}"),
-        };
+        assert_eq!(before_cip, Some(chematic_core::CipCode::S), "fixture is S");
+        let expected_inverted_cip = Some(chematic_core::CipCode::R);
 
         let inverted = invert_stereocenter(&molecule, center);
         assert_eq!(inverted.bond(wedge).order, BondOrder::Down);
@@ -362,11 +358,12 @@ mod tests {
         let after =
             crate::assign_cip_with_mode(&inverted, crate::CipMode::Accurate).expect("accurate CIP");
 
-        let expected_target = match before_target {
-            Some(chematic_core::CipCode::R) => chematic_core::CipCode::S,
-            Some(chematic_core::CipCode::S) => chematic_core::CipCode::R,
-            other => panic!("test setup sanity: expected R/S, got {other:?}"),
-        };
+        assert_eq!(
+            before_target,
+            Some(chematic_core::CipCode::S),
+            "fixture is S"
+        );
+        let expected_target = chematic_core::CipCode::R;
         assert_eq!(
             after.get(target),
             Some(expected_target),
