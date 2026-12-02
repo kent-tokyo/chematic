@@ -363,3 +363,49 @@ pub(crate) fn substruct_match(t: &Target, q: &QueryMolecule) -> Vec<Vec<usize>> 
     s.match_all(&mut res);
     res
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn primitive_semantics_match_rdkit_substruct_counts() {
+        // RDKit 2026.09.2: len(AddHs(mol).GetSubstructMatches(q,
+        // uniquify=False, maxMatches=1000)); chirality is not compared.
+        let mol = chematic_chem::add_hydrogens(
+            &chematic_smiles::parse("OC1CC1C(=O)N[C@@H](C)C#N").unwrap(),
+        );
+        let view = chematic_smiles::rdkit_mol_view(&mol).unwrap();
+        let target = Target::new(&view);
+        for (smarts, expected) in [
+            ("[h1]", 0),
+            ("[D3]", 2),
+            ("[r3]", 3),
+            ("[x2]", 3),
+            ("[X4;H1]", 3),
+            ("[d3]", 4),
+            ("[$([#6]=O)]", 1),
+            ("[#6;@]", 7),
+            ("[C]~[C]", 12),
+            ("[#6]#[#7]", 1),
+            ("[#6]-[#8]", 1),
+            ("[#6]@[#6]", 6),
+            ("[!#1;D2]", 2),
+            ("[R2]", 0),
+            ("[#6;^2]", 1),
+            ("[#6;^3]", 5),
+            ("[c]", 0),
+            ("[C+0]", 7),
+            ("[N;H1]", 1),
+            ("[*]!@[*]", 36),
+            ("[C]=,#[*]", 2),
+        ] {
+            let query = chematic_smarts::parse_smarts(smarts).unwrap();
+            assert_eq!(
+                substruct_match(&target, &query).len(),
+                expected,
+                "{smarts}"
+            );
+        }
+    }
+}

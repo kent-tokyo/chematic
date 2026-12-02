@@ -608,6 +608,23 @@ mod policy_bridge_tests {
     /// (or `Mmff94WithUffFallback` silently fallen back on) ordinary
     /// ketones/aldehydes/amides/carboxylic acids.
     #[test]
+    fn unparameterized_types_are_cited_for_every_term_kind() {
+        // Ionic iron (MMFF94 type 87) has no bonded parameters, so a typed
+        // chain of it reports each bond and angle as missing; stretch-bend
+        // falls back to RDKit's period-based default.
+        let mol = parse("CCC").unwrap();
+        let types = [87u8, 87, 87];
+        let report = compute_mmff94_coverage(&mol, &types);
+        assert_eq!(report.bonds_missing.len(), 2);
+        assert_eq!(report.angles_missing.len(), 1);
+        assert!(report.stretch_bend_missing.is_empty());
+        assert_eq!(
+            report.angles_missing[0].description,
+            "Angle C(87)-C(87)-C(87) (atom indices [0, 1, 2])"
+        );
+    }
+
+    #[test]
     fn carbonyl_c_o_double_bond_is_not_falsely_reported_missing() {
         let mol = parse("CC=O").expect("acetaldehyde: C(sp3)-C(carbonyl)=O");
         let types = assign_mmff94_numeric_types(&mol).expect("types");
