@@ -138,6 +138,63 @@ fn pure_chain_layout_unaffected() {
     assert_layout_clean("CCCCCCCC");
 }
 
+// crown-k and crown-k-methyl are original SMILES under MIT OR Apache-2.0.
+// The first encodes only the six crown donors and K, as described in Acta
+// Cryst. E, https://journals.iucr.org/e/issues/2016/12/00/hb7621/ (read
+// 2026-12-02). The second adds one carbon for the occupied-cavity control.
+// Oracle: default compute_layout and detect_crossings in 1.2.11 give four
+// crossings for crown-k. A planar wheel has zero. SHA-256 of each UTF-8
+// SMILES without a trailing newline, in the order above:
+// 8739138702b3b61ae11288e39c19d4991aef6c3f4972a6e79977194486d0ccaa
+// 4827365f278a8b43d06465b1bdb2f0284ff5f709292601ead0dc882cd0b7f967
+#[test]
+fn crown_donor_bonds_do_not_cross_the_ring() {
+    // The [K(18-crown-6)]+ cation, without solvent or counterions.
+    let mol = chematic_smiles::parse("O1(->[K+]23456)CCO->2CCO->3CCO->4CCO->5CCO->6CC1").unwrap();
+    let layout = compute_layout(&mol);
+    let crossings = detect_crossings(&layout, &mol);
+    assert!(
+        crossings.is_empty(),
+        "ring bonds crossed by K–O bonds: {crossings:?}"
+    );
+}
+
+#[test]
+fn ring_donor_placement_keeps_clear_and_obstructed_drawings() {
+    // Methyl-substituted 18-crown-6. Move its substituent into the opening
+    // to check that the ion cannot be placed on top of it.
+    let mol =
+        chematic_smiles::parse("O1(->[K+]23456)C(C)CO->2CCO->3CCO->4CCO->5CCO->6CC1").unwrap();
+    let atoms: Vec<_> = mol.atoms().map(|(i, _)| i).collect();
+    let bonds = component_bonds(&mol, &atoms);
+    let rings = chematic_perception::find_sssr_shared(&mol);
+    let ion = AtomIdx(1);
+    let methyl = AtomIdx(3);
+    let mut placed: Vec<_> = compute_layout(&mol).coords.into_iter().map(Some).collect();
+    let donors: Vec<_> = mol
+        .neighbors(ion)
+        .map(|(d, _)| placed[d.0 as usize].unwrap())
+        .collect();
+    let center = Point::new(
+        donors.iter().map(|p| p.x).sum::<f64>() / donors.len() as f64,
+        donors.iter().map(|p| p.y).sum::<f64>() / donors.len() as f64,
+    );
+
+    // A slightly off-centre ion still has clear spokes. Keep that position.
+    placed[ion.0 as usize] = Some(Point::new(center.x + 2.0, center.y));
+    let clear = placed.clone();
+    coordination::clear_ring_donors(&mol, &atoms, &bonds, rings.rings(), &mut placed);
+    assert_eq!(placed, clear);
+
+    // From outside the ring a move would clear the crossings, but the
+    // pendant methyl now occupies the candidate position.
+    placed[ion.0 as usize] = Some(Point::new(center.x, center.y + 200.0));
+    placed[methyl.0 as usize] = Some(center);
+    let obstructed = placed.clone();
+    coordination::clear_ring_donors(&mol, &atoms, &bonds, rings.rings(), &mut placed);
+    assert_eq!(placed, obstructed);
+}
+
 // --- Issue #347 regressions ------------------------------------------
 
 #[test]

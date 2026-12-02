@@ -24,6 +24,7 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use chematic_core::{AtomIdx, BondIdx, Molecule};
 
 mod alkene;
+mod coordination;
 #[cfg(test)]
 mod issue_912_tests;
 mod sp_linear;
@@ -291,6 +292,8 @@ pub fn compute_layout(mol: &Molecule) -> Layout {
                 }
             }
         }
+
+        coordination::clear_ring_donors(mol, component_atoms, &comp_bonds, &rings, &mut placed);
 
         let component_facts: Vec<_> = facts
             .iter()
