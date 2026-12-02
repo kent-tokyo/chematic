@@ -18,6 +18,18 @@ pub fn assign_mmff94_numeric_types(mol: &Molecule) -> Result<Vec<u8>, NumericTyp
     assign_mmff94_numeric_types_with_view(mol).map(|(types, _)| types)
 }
 
+/// MMFF ring information: relevant cycles (as RDKit 2026.09 consumes), capped
+/// against unbounded enumeration on highly symmetric graphs, else the SSSR.
+fn mmff_rings(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
+    chematic_perception::relevant_cycles(mol, 10_000).unwrap_or_else(|_| {
+        chematic_perception::rdkit_sssr_ring_order(mol).unwrap_or_else(|| {
+            chematic_perception::find_symmetrized_sssr(mol)
+                .rings()
+                .to_vec()
+        })
+    })
+}
+
 /// Like [`assign_mmff94_numeric_types`], but also returns the MMFF-specific
 /// re-perceived molecule ([`compute_mmff94_aromatic_view`]'s output, same
 /// atom count/bond topology as `mol`, only [`chematic_core::BondOrder`]
@@ -67,13 +79,7 @@ pub fn assign_mmff94_numeric_types_with_view(
     // RDKit 2026.09 consumes relevant cycles. Their order also affects its
     // MMFF aromaticity pass; our enumeration is not an exact port of
     // RingDecomposerLib's order. Preserve the previous bounded fallback.
-    let rings = chematic_perception::relevant_cycles(mol, 10_000).unwrap_or_else(|_| {
-        chematic_perception::rdkit_sssr_ring_order(mol).unwrap_or_else(|| {
-            chematic_perception::find_symmetrized_sssr(mol)
-                .rings()
-                .to_vec()
-        })
-    });
+    let rings = mmff_rings(mol);
     // MMFF94 has its own, stricter, Kekule-based aromaticity perception
     // (RDKit's `setMMFFAromaticity`), distinct from chematic's own general
     // Huckel model -- most visibly for "mancude" ring systems where a ring

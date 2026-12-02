@@ -82,3 +82,29 @@ fn ecfp_stereo_flag_controls_non_tetrahedral_tags() {
         }
     }
 }
+
+#[test]
+fn metal_first_ferrocene_bonds_are_refused_before_morgan_hashing() {
+    // Fe opens every closure, so each Fe-C bond starts at the metal and the
+    // RDKit-parity dative rewrite (from the carbanion side) does not apply.
+    let ferrocene = chematic_smiles::parse(
+        "[Fe+2]123456789%10.[CH-]1%11C2=C3C4=C5%11.[CH-]6%12C7=C8C9=C%10%12",
+    )
+    .unwrap();
+    assert!(matches!(
+        chematic_fp::prepare_rdkit_morgan_ecfp4(&ferrocene),
+        Err(
+            chematic_fp::RdkitMorganError::UnsupportedCoordinationSanitization {
+                atomic_number: 26,
+                degree: 10,
+                ..
+            }
+        )
+    ));
+    // Carbanion-first bonds are rewritten as dative and stay in profile.
+    let rewritten = chematic_smiles::parse(
+        "[CH-]16C2=C3C4=C51.[CH-]7%11C8=C9C%10=C%12%11.[Fe+2]23456789%10%12",
+    )
+    .unwrap();
+    assert!(chematic_fp::prepare_rdkit_morgan_ecfp4(&rewritten).is_ok());
+}

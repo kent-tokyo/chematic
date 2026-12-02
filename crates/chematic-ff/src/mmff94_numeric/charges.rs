@@ -210,13 +210,7 @@ fn mmff_charge_rings(mol: &Molecule, types: &[u8]) -> Vec<Vec<AtomIdx>> {
     if !types.contains(&76) {
         return Vec::new();
     }
-    chematic_perception::relevant_cycles(mol, 10_000).unwrap_or_else(|_| {
-        chematic_perception::rdkit_sssr_ring_order(mol).unwrap_or_else(|| {
-            chematic_perception::find_symmetrized_sssr(mol)
-                .rings()
-                .to_vec()
-        })
-    })
+    mmff_rings(mol)
 }
 
 /// Compute MMFF94 partial charges using the full PBCI+CHG tables (Halgren 1996).

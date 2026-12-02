@@ -194,14 +194,12 @@ fn malformed_registration_tables_are_refused() {
         "loop_\n_struct_asym.id\n_struct_asym.entity_id\nA\n",
     ] {
         let text = [HEADER, rows, registration].concat();
-        let error = parse_mmcif_macromolecule(&text)
-            .err()
-            .or_else(|| {
-                parse_mmcif_macromolecule(&text)
-                    .unwrap()
-                    .polymer_chains(1)
-                    .err()
-            });
+        let error = parse_mmcif_macromolecule(&text).err().or_else(|| {
+            parse_mmcif_macromolecule(&text)
+                .unwrap()
+                .polymer_chains(1)
+                .err()
+        });
         assert!(error.is_some(), "{registration}");
     }
 }

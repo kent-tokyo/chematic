@@ -986,12 +986,12 @@ pub fn rdkit_embed_multiple_confs_mmff_gradient_rescue(
             .then_some(index)
         })
         .collect();
+    // Stable sort over ascending indices: equal energies keep index order.
     retry_indices.sort_by(|&left, &right| {
         detailed[left]
             .conformer
             .energy
             .total_cmp(&detailed[right].conformer.energy)
-            .then_with(|| left.cmp(&right))
     });
     retry_indices.truncate(retry_candidates);
 
@@ -1070,12 +1070,9 @@ fn rdkit_embed_multiple_confs_mmff_retry_policy(
             (conformer.status != 0 && conformer.energy.is_finite()).then_some(index)
         })
         .collect();
-    retry_indices.sort_by(|&left, &right| {
-        optimized[left]
-            .energy
-            .total_cmp(&optimized[right].energy)
-            .then_with(|| left.cmp(&right))
-    });
+    // Stable sort over ascending indices: equal energies keep index order.
+    retry_indices
+        .sort_by(|&left, &right| optimized[left].energy.total_cmp(&optimized[right].energy));
     retry_indices.truncate(retry_candidates);
 
     #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]

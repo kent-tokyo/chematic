@@ -450,9 +450,15 @@ demo '(2)' A
     };
     assert!(!refused(OPERATIONS, ""));
     // A matrix element that is not a finite number.
-    assert!(refused(&OPERATIONS.replace("2 1 0 0 10", "2 inf 0 0 10"), ""));
+    assert!(refused(
+        &OPERATIONS.replace("2 1 0 0 10", "2 inf 0 0 10"),
+        ""
+    ));
     // Finite operators whose product overflows the coordinates.
-    assert!(refused(&OPERATIONS.replace("2 1 0 0 10", "2 1e308 1e308 1e308 1e308"), ""));
+    assert!(refused(
+        &OPERATIONS.replace("2 1 0 0 10", "2 1e308 1e308 1e308 1e308"),
+        ""
+    ));
     let assemblies = "
 loop_
 _pdbx_struct_assembly.id

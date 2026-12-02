@@ -46,7 +46,10 @@ fn torsion_search_never_raises_the_best_energy() {
     // No minimization budget: the quality ensemble is returned untouched.
     let untouched = etkdg_embed_multiple_confs_mmff_torsion_search(&mol, 2, &options, 0).unwrap();
     assert_eq!(
-        untouched.iter().map(|c| c.energy.to_bits()).collect::<Vec<_>>(),
+        untouched
+            .iter()
+            .map(|c| c.energy.to_bits())
+            .collect::<Vec<_>>(),
         etkdg_embed_multiple_confs_mmff_best_gradient(&mol, 2, &options, 0)
             .unwrap()
             .iter()
