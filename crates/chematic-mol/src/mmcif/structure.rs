@@ -2,12 +2,15 @@
 
 mod connections;
 mod contacts;
+pub mod polymer;
 
 use std::collections::HashMap;
 
 use chematic_core::{Element, Molecule};
 
-use super::residues::{MmcifResidue, MmcifResidueDocument, MmcifResidueError, parse_residue_rows};
+use super::residues::{
+    AuthorSequence, MmcifResidue, MmcifResidueDocument, MmcifResidueError, parse_residue_rows,
+};
 use super::{MmcifError, MmcifParseLimits, split_tag, validate_mmcif_input};
 use crate::ccd::tokens::{Token, tokenize};
 use crate::{CcdComponent, CcdError, CcdParseLimits};
@@ -31,6 +34,7 @@ pub enum MmcifStructureError {
     AmbiguousAtom(String),
     InvalidConnection(usize),
     InvalidCutoff,
+    UnknownModel(i32),
 }
 
 impl std::fmt::Display for MmcifStructureError {
@@ -61,6 +65,7 @@ impl std::fmt::Display for MmcifStructureError {
             Self::InvalidConnection(index) => {
                 write!(f, "mmCIF struct_conn row {index} is malformed")
             }
+            Self::UnknownModel(model) => write!(f, "unknown mmCIF model {model}"),
             Self::InvalidCutoff => write!(f, "contact cutoff must be finite and positive"),
         }
     }
@@ -107,9 +112,17 @@ pub fn parse_mmcif_structure_with_limits(
     input: &str,
     limits: &MmcifParseLimits,
 ) -> Result<MmcifStructure, MmcifStructureError> {
+    let tokens = structure_tokens(input, limits)?;
+    structure_from_tokens(&tokens, limits, AuthorSequence::Numeric)
+}
+
+fn structure_tokens<'a>(
+    input: &'a str,
+    limits: &MmcifParseLimits,
+) -> Result<Vec<Token<'a>>, MmcifStructureError> {
     validate_mmcif_input(input, limits)
         .map_err(|error| MmcifStructureError::Residues(error.into()))?;
-    let tokens = tokenize(
+    let mut tokens = tokenize(
         input,
         &CcdParseLimits {
             max_tokens: input.len(),
@@ -132,8 +145,17 @@ pub fn parse_mmcif_structure_with_limits(
         })
         .nth(1)
         .map_or(tokens.len(), |(index, _)| index);
-    let tokens = &tokens[..end];
-    let document = read_residues(tokens, limits).map_err(MmcifStructureError::Residues)?;
+    tokens.truncate(end);
+    Ok(tokens)
+}
+
+fn structure_from_tokens(
+    tokens: &[Token<'_>],
+    limits: &MmcifParseLimits,
+    author_sequence: AuthorSequence,
+) -> Result<MmcifStructure, MmcifStructureError> {
+    let document =
+        read_residues(tokens, limits, author_sequence).map_err(MmcifStructureError::Residues)?;
     let connections = connections::parse(tokens)?;
     Ok(MmcifStructure {
         document,
@@ -144,6 +166,7 @@ pub fn parse_mmcif_structure_with_limits(
 fn read_residues(
     tokens: &[Token<'_>],
     limits: &MmcifParseLimits,
+    author_sequence: AuthorSequence,
 ) -> Result<MmcifResidueDocument, MmcifResidueError> {
     let atom_site_field = |token: &Token<'_>| {
         let (category, field) = split_tag(token.value)?;
@@ -167,6 +190,7 @@ fn read_residues(
         values[row_start..row_end].chunks(headers.len()),
         &values,
         limits,
+        author_sequence,
     )
 }
 

@@ -131,3 +131,14 @@ fn multiple_compounds_can_be_edited_independently() {
     assert_eq!(reread.compounds, doc.compounds);
     assert_eq!(reread.compounds[0].conformers[0].positions[0][0], -1.1712);
 }
+
+#[test]
+fn pubchem_xml_writer_refuses_changed_compound_or_conformer_counts() {
+    let source = include_str!("data/pubchem-cid24602-2d.xml");
+    let mut doc = parse_pubchem_xml(source).unwrap();
+    let mut extra = doc.clone();
+    extra.compounds.push(extra.compounds[0].clone());
+    assert!(write_pubchem_xml(&extra).is_err());
+    doc.compounds[0].conformers.clear();
+    assert!(write_pubchem_xml(&doc).is_err());
+}

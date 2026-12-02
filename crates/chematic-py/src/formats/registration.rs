@@ -219,6 +219,7 @@ fn register_remaining_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_turbomole,
         parse_mmcif_residues,
         parse_mmcif_structure,
+        parse_mmcif_polymers,
         extract_mmcif_ligand,
         mmcif_residue_contacts,
         mmcif_to_pdb_checked,

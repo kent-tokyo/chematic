@@ -135,3 +135,42 @@ fn rejects_underflow_and_conflicting_coordinate_units() {
     );
     assert!(parse_pubchem_xml(&conflict).is_err());
 }
+
+#[test]
+fn pubchem_xml_refuses_malformed_document_variants() {
+    let water = include_str!("data/pubchem-cid24602-2d.xml");
+    let variants = [
+        water.replace(
+            r#"<PC-CoordinateType value="twod">1</PC-CoordinateType>"#,
+            "",
+        ),
+        water.replace(
+            "<PC-Coordinates_aid_E>2</PC-Coordinates_aid_E>",
+            "<PC-Coordinates_aid_E>1</PC-Coordinates_aid_E>",
+        ),
+        water.replace(
+            "<PC-AtomInt_aid>3</PC-AtomInt_aid>",
+            "<PC-AtomInt_aid>2</PC-AtomInt_aid>",
+        ),
+        water.replace(
+            "<PC-Conformer_x_E>2.5369</PC-Conformer_x_E>",
+            "<PC-Conformer_x_E>1e999</PC-Conformer_x_E>",
+        ),
+        water.replace(
+            "<PC-Atoms_aid_E>3</PC-Atoms_aid_E>",
+            "<PC-Atoms_aid_E>2</PC-Atoms_aid_E>",
+        ),
+        water.replace(
+            r#"<PC-Element value="o">8</PC-Element>"#,
+            r#"<PC-Element value="o" extra="1">8</PC-Element>"#,
+        ),
+        water.replace("<PC-Compound>", "<PC-Other/><PC-Compound>"),
+        r#"<PC-Compound xmlns="http://www.ncbi.nlm.nih.gov"/>"#.to_owned(),
+        r#"<PC-Compounds xmlns="http://www.ncbi.nlm.nih.gov"/>"#.to_owned(),
+    ];
+    for (index, input) in variants.iter().enumerate() {
+        assert!(parse_pubchem_xml(input).is_err(), "variant {index}");
+    }
+    let oversized = " ".repeat(16 * 1024 * 1024 + 1);
+    assert!(parse_pubchem_xml(&oversized).is_err());
+}

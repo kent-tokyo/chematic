@@ -1,0 +1,2583 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "harness_sha256": "311971b016d55837d139f9bc867777ee6deab2afc456a9ee4a12435fef0caea0",
+  "threads": 1,
+  "blocks_per_corpus": 20,
+  "revisions": {
+    "baseline": "6bde462ca",
+    "candidate": "3f4af1eaa"
+  },
+  "wheel_sha256": {
+    "baseline": "fd2319c387c276dc3d01a6d26b0aa595b2feeb72947de3deaaf4862a150a4e66",
+    "candidate": "7a9a2715c4374229fb272d2db91b416989714ed181d2cb075ea4b2a8bcd5e273"
+  },
+  "verified_files": {
+    "baseline": 43,
+    "candidate": 43
+  },
+  "results": [
+    {
+      "corpus": "scripts/fixtures/chembl_accuracy_corpus_4999.smi",
+      "corpus_sha256": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e",
+      "summary": {
+        "pharmacophore_fp": {
+          "baseline_median_ns": 1996430770.5,
+          "candidate_median_ns": 87453437.5,
+          "baseline_parse_inclusive_median_ns": 2005419208.0,
+          "candidate_parse_inclusive_median_ns": 96672229.5,
+          "ratio_median": 22.810094286083363,
+          "ratio_bootstrap_95": [
+            22.76156501258295,
+            22.889250734982173
+          ]
+        },
+        "bertz_ct": {
+          "baseline_median_ns": 362084937.0,
+          "candidate_median_ns": 114633021.0,
+          "baseline_parse_inclusive_median_ns": 370803791.0,
+          "candidate_parse_inclusive_median_ns": 123069312.0,
+          "ratio_median": 3.160662038194091,
+          "ratio_bootstrap_95": [
+            3.1417904243545483,
+            3.1738054462712832
+          ]
+        },
+        "mhfp": {
+          "baseline_median_ns": 350435521.0,
+          "candidate_median_ns": 141361291.5,
+          "baseline_parse_inclusive_median_ns": 358772000.5,
+          "candidate_parse_inclusive_median_ns": 150157500.5,
+          "ratio_median": 2.4832744480824114,
+          "ratio_bootstrap_95": [
+            2.4734835592986757,
+            2.488703994800934
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1948615917,
+                "parse_ns": 9159291,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 362888125,
+                "parse_ns": 8926958,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349386166,
+                "parse_ns": 8293500,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76775424,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87414459,
+                "parse_ns": 9498500,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114825708,
+                "parse_ns": 8388542,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 140384708,
+                "parse_ns": 8645458,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80461824,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87331167,
+                "parse_ns": 9301750,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114235125,
+                "parse_ns": 8466875,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141269083,
+                "parse_ns": 8717834,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80658432,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1978749416,
+                "parse_ns": 9021375,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 362319167,
+                "parse_ns": 8771542,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349354083,
+                "parse_ns": 8276417,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76660736,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1998762375,
+                "parse_ns": 9048709,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 391221750,
+                "parse_ns": 9087416,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 352797667,
+                "parse_ns": 8636416,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76955648,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87289958,
+                "parse_ns": 9266458,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 115694500,
+                "parse_ns": 8430375,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141407833,
+                "parse_ns": 8742375,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80707584,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87603125,
+                "parse_ns": 9031708,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 113792875,
+                "parse_ns": 8256709,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141870042,
+                "parse_ns": 8509833,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80412672,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1992993542,
+                "parse_ns": 9028875,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 362104458,
+                "parse_ns": 8674875,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349930584,
+                "parse_ns": 8306625,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76791808,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1989315584,
+                "parse_ns": 9038084,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 365683667,
+                "parse_ns": 8832042,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349315667,
+                "parse_ns": 8237333,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76709888,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87094084,
+                "parse_ns": 9213041,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114065250,
+                "parse_ns": 8446500,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 146894167,
+                "parse_ns": 8662875,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80805888,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87492416,
+                "parse_ns": 9165958,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 115105458,
+                "parse_ns": 8465333,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 142065458,
+                "parse_ns": 8617459,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80789504,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1995112750,
+                "parse_ns": 9134000,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 359826875,
+                "parse_ns": 8819708,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 352942042,
+                "parse_ns": 8494459,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76726272,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 2001252541,
+                "parse_ns": 9015583,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 358494208,
+                "parse_ns": 8587584,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349577458,
+                "parse_ns": 8260250,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76824576,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87348667,
+                "parse_ns": 9151459,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 115344750,
+                "parse_ns": 8477459,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141828625,
+                "parse_ns": 8752750,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80658432,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87494000,
+                "parse_ns": 9182667,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114586542,
+                "parse_ns": 8330625,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 140876333,
+                "parse_ns": 8706041,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80461824,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1996185250,
+                "parse_ns": 8945375,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 362216334,
+                "parse_ns": 8676291,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 350707167,
+                "parse_ns": 8212792,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76742656,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 2008307291,
+                "parse_ns": 9079833,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 362841875,
+                "parse_ns": 8682834,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349218916,
+                "parse_ns": 8283208,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76808192,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87858250,
+                "parse_ns": 9296833,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114787583,
+                "parse_ns": 8564500,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 142316667,
+                "parse_ns": 8866167,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80363520,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87324500,
+                "parse_ns": 9343292,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114906000,
+                "parse_ns": 8437708,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141314750,
+                "parse_ns": 8648417,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80822272,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1999584083,
+                "parse_ns": 9207291,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 367158542,
+                "parse_ns": 9031333,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 351680333,
+                "parse_ns": 8644958,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76677120,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1997168334,
+                "parse_ns": 9144834,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 360863958,
+                "parse_ns": 8818709,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 351471500,
+                "parse_ns": 8442916,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76840960,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 86941167,
+                "parse_ns": 9232917,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114331917,
+                "parse_ns": 8446584,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 140986458,
+                "parse_ns": 8619583,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80232448,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87401583,
+                "parse_ns": 9195542,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114344333,
+                "parse_ns": 8483750,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141500041,
+                "parse_ns": 8707084,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80363520,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 2005440833,
+                "parse_ns": 9001417,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 363147792,
+                "parse_ns": 8918708,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 353211958,
+                "parse_ns": 8395917,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76791808,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1995385958,
+                "parse_ns": 9032833,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 360484084,
+                "parse_ns": 8882292,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349463750,
+                "parse_ns": 8316292,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76857344,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87705708,
+                "parse_ns": 9183208,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114789041,
+                "parse_ns": 8325458,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141993125,
+                "parse_ns": 8618167,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80396288,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87669916,
+                "parse_ns": 9058000,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114037709,
+                "parse_ns": 8233167,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 140413625,
+                "parse_ns": 8478041,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80330752,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1993398125,
+                "parse_ns": 9130250,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 363408667,
+                "parse_ns": 8778000,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 352968541,
+                "parse_ns": 8439584,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76660736,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1994789042,
+                "parse_ns": 9175250,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 359430833,
+                "parse_ns": 8921334,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 349550041,
+                "parse_ns": 8521042,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76595200,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87064041,
+                "parse_ns": 10126584,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114552042,
+                "parse_ns": 9344167,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141289542,
+                "parse_ns": 9682042,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80674816,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87773125,
+                "parse_ns": 9146084,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114679500,
+                "parse_ns": 8344625,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141876541,
+                "parse_ns": 8587500,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80723968,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1998787625,
+                "parse_ns": 9075750,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 361159708,
+                "parse_ns": 8652125,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 352982209,
+                "parse_ns": 8366375,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76791808,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1993165500,
+                "parse_ns": 9079625,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 362065416,
+                "parse_ns": 8762833,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 348615833,
+                "parse_ns": 8277000,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76939264,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87111833,
+                "parse_ns": 9234625,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114527250,
+                "parse_ns": 8460792,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 140826208,
+                "parse_ns": 8609500,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80265216,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87604875,
+                "parse_ns": 9234375,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 114227000,
+                "parse_ns": 8513667,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141514834,
+                "parse_ns": 8649959,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80379904,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1997836042,
+                "parse_ns": 9058417,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 359035542,
+                "parse_ns": 8743709,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 351266250,
+                "parse_ns": 8347541,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76775424,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1996676291,
+                "parse_ns": 9135083,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 359647959,
+                "parse_ns": 8776792,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 350163875,
+                "parse_ns": 8460167,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76709888,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 87653209,
+                "parse_ns": 9210292,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 115021792,
+                "parse_ns": 8352167,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141241875,
+                "parse_ns": 8614333,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80592896,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 88322958,
+                "parse_ns": 9308042,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 115399584,
+                "parse_ns": 8600666,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 141152917,
+                "parse_ns": 8671334,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 80363520,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 1996699291,
+                "parse_ns": 9008500,
+                "output_sha256": "8be319db0d0bbfae2d45b669622e0198c7837dcbb72c7b98016a651116fbd902",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 359569458,
+                "parse_ns": 8575792,
+                "output_sha256": "9e0b023979de5c9eb278d6038c4d81f884d6ca7259502e789a8bdfa319523612",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 350834084,
+                "parse_ns": 8297167,
+                "output_sha256": "73855cee368dbaf1710ea35d74dfff53de5930f384015b4adea0eceb14bba0a9",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 76677120,
+            "peak_rss_units": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "corpus": "scripts/fixtures/nci_first_5k_smiles_only.smi",
+      "corpus_sha256": "1d9fa413f33c4d2e2f2da9742cdbd7ce8f39d33b0b9fd78ce012a0b7f24e031d",
+      "summary": {
+        "pharmacophore_fp": {
+          "baseline_median_ns": 246524896.0,
+          "candidate_median_ns": 8334729.5,
+          "baseline_parse_inclusive_median_ns": 251215041.5,
+          "candidate_parse_inclusive_median_ns": 13063666.0,
+          "ratio_median": 29.60942714854999,
+          "ratio_bootstrap_95": [
+            29.460729077317232,
+            29.694344785914204
+          ]
+        },
+        "bertz_ct": {
+          "baseline_median_ns": 137553979.5,
+          "candidate_median_ns": 58065062.5,
+          "baseline_parse_inclusive_median_ns": 141937021.0,
+          "candidate_parse_inclusive_median_ns": 62135251.0,
+          "ratio_median": 2.3700776542858026,
+          "ratio_bootstrap_95": [
+            2.3502577142558767,
+            2.3792877970756603
+          ]
+        },
+        "mhfp": {
+          "baseline_median_ns": 188216916.5,
+          "candidate_median_ns": 89636938.0,
+          "baseline_parse_inclusive_median_ns": 192342271.0,
+          "candidate_parse_inclusive_median_ns": 94008855.0,
+          "ratio_median": 2.08975328547778,
+          "ratio_bootstrap_95": [
+            2.0851251291555934,
+            2.1042866991778055
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246100417,
+                "parse_ns": 4599792,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137554292,
+                "parse_ns": 4413125,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 188998833,
+                "parse_ns": 4135125,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77742080,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8219542,
+                "parse_ns": 4734791,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57789375,
+                "parse_ns": 4159584,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89283500,
+                "parse_ns": 4355416,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81887232,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8327417,
+                "parse_ns": 4764125,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57834792,
+                "parse_ns": 4151209,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89661917,
+                "parse_ns": 4423084,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81821696,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246787750,
+                "parse_ns": 4620542,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137548833,
+                "parse_ns": 4408375,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 187145292,
+                "parse_ns": 4152375,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77627392,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 245867209,
+                "parse_ns": 4626625,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137691250,
+                "parse_ns": 4379625,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 185804458,
+                "parse_ns": 4071625,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77774848,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8266917,
+                "parse_ns": 4689166,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 58187208,
+                "parse_ns": 4076583,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89020625,
+                "parse_ns": 4330834,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81723392,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8299667,
+                "parse_ns": 4699625,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57987667,
+                "parse_ns": 4080459,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89502958,
+                "parse_ns": 4315875,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81920000,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246336792,
+                "parse_ns": 4672750,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137388542,
+                "parse_ns": 4427208,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 188020000,
+                "parse_ns": 4099542,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77709312,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 247353250,
+                "parse_ns": 4675250,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 136362542,
+                "parse_ns": 4373667,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 187412958,
+                "parse_ns": 4085167,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77758464,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8342042,
+                "parse_ns": 4680583,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57702083,
+                "parse_ns": 4036292,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 88607417,
+                "parse_ns": 4268291,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81674240,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8346625,
+                "parse_ns": 4731208,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57439375,
+                "parse_ns": 4096791,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89611959,
+                "parse_ns": 4320750,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81969152,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246485042,
+                "parse_ns": 4634083,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137559833,
+                "parse_ns": 4303583,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 186856250,
+                "parse_ns": 4103083,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77725696,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 245240708,
+                "parse_ns": 4610667,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 138458000,
+                "parse_ns": 4413334,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 186460709,
+                "parse_ns": 4121625,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77545472,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8314917,
+                "parse_ns": 4974959,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 58142458,
+                "parse_ns": 4420292,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 90986125,
+                "parse_ns": 4627833,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81903616,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8322875,
+                "parse_ns": 4655792,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57575833,
+                "parse_ns": 4052209,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89319792,
+                "parse_ns": 4279958,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81952768,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 245681833,
+                "parse_ns": 4609166,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 136776875,
+                "parse_ns": 4383292,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 188146500,
+                "parse_ns": 4153500,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77840384,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 248941167,
+                "parse_ns": 4737583,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 136844042,
+                "parse_ns": 4491042,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 189771250,
+                "parse_ns": 4308041,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77709312,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8538375,
+                "parse_ns": 4752208,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 59636250,
+                "parse_ns": 4215000,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 92643959,
+                "parse_ns": 4450833,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 82034688,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8587625,
+                "parse_ns": 4874417,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 60524625,
+                "parse_ns": 4327750,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89856000,
+                "parse_ns": 4532250,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81838080,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 250682041,
+                "parse_ns": 4596583,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 139982458,
+                "parse_ns": 4514375,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 188889583,
+                "parse_ns": 4138916,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77742080,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 252071792,
+                "parse_ns": 4839084,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 141580916,
+                "parse_ns": 4502584,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 195636541,
+                "parse_ns": 4246125,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77578240,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8647166,
+                "parse_ns": 4854875,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 60268791,
+                "parse_ns": 4296167,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 94317250,
+                "parse_ns": 4444792,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81903616,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8516250,
+                "parse_ns": 4833083,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 59942875,
+                "parse_ns": 4214916,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 94843791,
+                "parse_ns": 4339417,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81821696,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246564750,
+                "parse_ns": 4746208,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 139251292,
+                "parse_ns": 4346750,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 192092708,
+                "parse_ns": 4286834,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77692928,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 256443166,
+                "parse_ns": 4832041,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 141114000,
+                "parse_ns": 4564125,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 193755458,
+                "parse_ns": 4292917,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77578240,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8427542,
+                "parse_ns": 4746584,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 59519583,
+                "parse_ns": 4161584,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 92723583,
+                "parse_ns": 4424417,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81657856,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8567750,
+                "parse_ns": 4814125,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 59667584,
+                "parse_ns": 4271125,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 93266458,
+                "parse_ns": 4468833,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81723392,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 252126542,
+                "parse_ns": 4928416,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137243958,
+                "parse_ns": 4474000,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 191057125,
+                "parse_ns": 4185542,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77611008,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 253694083,
+                "parse_ns": 4768958,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 141693541,
+                "parse_ns": 4524166,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 193712167,
+                "parse_ns": 4326083,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77512704,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8573541,
+                "parse_ns": 4805334,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 58651959,
+                "parse_ns": 4260500,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89231625,
+                "parse_ns": 4324625,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81772544,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8383333,
+                "parse_ns": 4666166,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57937333,
+                "parse_ns": 4081084,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89007750,
+                "parse_ns": 4300042,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81690624,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246482250,
+                "parse_ns": 4628000,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 136231375,
+                "parse_ns": 4307166,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 186879625,
+                "parse_ns": 4070625,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77709312,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246386500,
+                "parse_ns": 4559875,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137685208,
+                "parse_ns": 4351709,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 187256458,
+                "parse_ns": 4112416,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77709312,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8282750,
+                "parse_ns": 4670791,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57745291,
+                "parse_ns": 4055208,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89807833,
+                "parse_ns": 4350541,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81936384,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8306500,
+                "parse_ns": 4643458,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 58157834,
+                "parse_ns": 4044542,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89181292,
+                "parse_ns": 4287125,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81985536,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246109167,
+                "parse_ns": 4612708,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 135719416,
+                "parse_ns": 4416750,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 188178958,
+                "parse_ns": 4110000,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77758464,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246851833,
+                "parse_ns": 4632166,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 137553667,
+                "parse_ns": 4363167,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 188254875,
+                "parse_ns": 4129667,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77807616,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8278584,
+                "parse_ns": 4699000,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57720917,
+                "parse_ns": 4105167,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 90078250,
+                "parse_ns": 4322917,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81805312,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 8289459,
+                "parse_ns": 4639083,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 57533542,
+                "parse_ns": 4070375,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 89168875,
+                "parse_ns": 4257625,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 81838080,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "pharmacophore_fp": {
+                "elapsed_ns": 246266292,
+                "parse_ns": 4575834,
+                "output_sha256": "6f2fc6a08a65c1a7d6217f9b67c7a41f88f5c5b8e4095f3c3287c0e7cc9e0e41",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "bertz_ct": {
+                "elapsed_ns": 136703208,
+                "parse_ns": 4372958,
+                "output_sha256": "040bdf59ba66b361902c63d47007c5d921af35f867dd305a746166ea473028c8",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "mhfp": {
+                "elapsed_ns": 188370041,
+                "parse_ns": 4153125,
+                "output_sha256": "73e5e74eaba1cb59910f48407c6748aad3655217c6a0c5a6832c4ac2c3d632f1",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 77709312,
+            "peak_rss_units": "bytes"
+          }
+        }
+      ]
+    }
+  ]
+}

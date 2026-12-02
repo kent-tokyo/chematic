@@ -168,7 +168,12 @@ pub fn parse_mmcif_residues_with_limits(
     let rows = tokens[start..].chunks(headers.len()).take_while(|row| {
         row[0] != "loop_" && !row[0].starts_with("data_") && !row[0].starts_with('_')
     });
-    parse_residue_rows(&headers, rows, &tokens, limits)
+    parse_residue_rows(&headers, rows, &tokens, limits, AuthorSequence::Numeric)
+}
+
+pub(super) enum AuthorSequence {
+    Numeric,
+    Text,
 }
 
 pub(super) fn parse_residue_rows<'a>(
@@ -176,6 +181,7 @@ pub(super) fn parse_residue_rows<'a>(
     rows: impl Iterator<Item = &'a [String]>,
     tokens: &[String],
     limits: &MmcifParseLimits,
+    author_sequence: AuthorSequence,
 ) -> Result<MmcifResidueDocument, MmcifResidueError> {
     let c = MmcifColumns::from_headers(headers)?;
     let (cell, space_group) = scan_cell_and_symmetry(tokens);
@@ -211,7 +217,18 @@ pub(super) fn parse_residue_rows<'a>(
             .into());
         }
         let (residue, atom_id) = identities(row, &c, atom)?;
-        let record = parse_mmcif_atom(row, atom, &c)?;
+        let record = match author_sequence {
+            AuthorSequence::Numeric => parse_mmcif_atom(row, atom, &c)?,
+            AuthorSequence::Text => parse_mmcif_atom_with_author_sequence(
+                row,
+                atom,
+                &c,
+                residue
+                    .auth_seq_id
+                    .as_deref()
+                    .and_then(|id| id.parse().ok()),
+            )?,
+        };
         let next = doc.residues.len();
         let index = *lookup.entry(residue.clone()).or_insert_with(|| {
             doc.residues.push(MmcifResidue {

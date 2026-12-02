@@ -681,3 +681,45 @@ fn rich_direct_cml_requires_explicit_spectator_agents() {
     nonunit.reaction.steps[0].components[0].coefficient = 2;
     assert!(write_cml_reaction_geometry_direct(&nonunit).is_err());
 }
+
+#[test]
+fn cml_reaction_refuses_malformed_structure_variants() {
+    let mol = |atoms: &str, extra: &str| {
+        format!(
+            r#"<reaction><reactantList><reactant><molecule><atomArray>{atoms}</atomArray>{extra}</molecule></reactant></reactantList></reaction>"#
+        )
+    };
+    let invalid = [
+        // Unsupported molecule and bond child content.
+        mol(r#"<atom id="a1" elementType="C"/>"#, "<name>x</name>"),
+        mol(
+            r#"<atom id="a1" elementType="C"/><atom id="a2" elementType="C"/>"#,
+            r#"<bondArray><bond atomRefs2="a1 a2" order="1"><label/></bond></bondArray>"#,
+        ),
+        // Mixed coordinate dimensions between atoms.
+        mol(
+            r#"<atom id="a1" elementType="C" x2="0" y2="0"/><atom id="a2" elementType="C" x3="0" y3="0" z3="0"/>"#,
+            "",
+        ),
+        // Zero and missing component molecules.
+        r#"<reaction><reactantList><reactant count="0"><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction>"#.to_owned(),
+        r#"<reaction><reactantList><reactant count="0e1"><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList></reaction>"#.to_owned(),
+        r#"<reaction><reactantList><reactant/></reactantList></reaction>"#.to_owned(),
+        // Unknown root and unreferenced molecules.
+        "<molecule/>".to_owned(),
+        r#"<cml><moleculeList><molecule id="m0"><atomArray><atom id="a1" elementType="C"/></atomArray></molecule><molecule id="m1"><atomArray><atom id="b1" elementType="O"/></atomArray></molecule></moleculeList><reaction><reactantList><reactant><molecule ref="m0"/></reactant></reactantList></reaction></cml>"#.to_owned(),
+        // Reserved namespace on a qualified condition name.
+        r#"<reaction><reactantList><reactant><molecule><atomArray><atom id="a1" elementType="C"/></atomArray></molecule></reactant></reactantList><conditionList><scalar dictRef="xml:lang">1</scalar></conditionList></reaction>"#.to_owned(),
+    ];
+    for input in &invalid {
+        assert!(parse_cml_reaction(input).is_err(), "{input}");
+        assert!(
+            chematic_mol::parse_cml_reaction_geometry(input).is_err(),
+            "{input}"
+        );
+    }
+    let oversized = format!("<reaction>{}</reaction>", " ".repeat(16 * 1024 * 1024 + 1));
+    assert!(parse_cml_reaction(&oversized).is_err());
+    let many = format!("<reaction>{}</reaction>", "<x/>".repeat(200_001));
+    assert!(parse_cml_reaction(&many).is_err());
+}

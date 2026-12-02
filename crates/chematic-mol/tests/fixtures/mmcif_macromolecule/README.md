@@ -1,0 +1,19 @@
+# PDBx/mmCIF macromolecule test data
+
+The uncompressed files are the RCSB PDB entries retrieved 2026-12-02.
+Use the listed URLs and `gzip -n -c` to reproduce the stored files. The
+whole mmCIF preserves the link between registration and original atom rows.
+The [wwPDB archive terms](https://www.wwpdb.org/about/usage-policies) allow
+redistribution under CC0 1.0.
+
+| Entry | Source | SHA-256 before local compression |
+| --- | --- | --- |
+| 1STP | [1STP.cif](https://files.rcsb.org/download/1STP.cif) | `36be77b9722ebb9f603b27bf16cbc30057f87ab9923a2d2adab0eadbdb30c30f` |
+| 1AAY | [1AAY.cif](https://files.rcsb.org/download/1AAY.cif) | `41b8a72426810c08997e89928f8fb8dc897120dabff4011760bc0864aa8afe28` |
+| 1EHZ | [1EHZ.cif](https://files.rcsb.org/download/1EHZ.cif) | `3021dd2b6461f850bb66d6748d3c22a5e1bb6cc891c625c15d793f38215b28ab` |
+| 1D3Z | [1D3Z.cif](https://files.rcsb.org/download/1D3Z.cif) | `7242859f3508ff1711e5b38a78b14c960f137c096f36302406223c93b909c407` |
+
+1STP has 159 registered polymer positions and atoms at 121 of them.
+1AAY contains DNA and protein polymer entities. 1EHZ has RNA with
+modified monomer 2MG at label position 10. 1D3Z supplies separate models
+for the registered ubiquitin chain.
