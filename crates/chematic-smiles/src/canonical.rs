@@ -30,6 +30,7 @@ use crate::writer::{
 };
 
 include!("canonical/core.rs");
+include!("canonical/template.rs");
 include!("canonical/ez_planning.rs");
 include!("canonical/writer.rs");
 include!("canonical/stereo.rs");

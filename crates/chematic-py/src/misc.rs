@@ -47,6 +47,7 @@ pub(crate) fn cached_smarts(
 pub(crate) struct PySmartsQuery {
     source: String,
     query: Arc<chematic_smarts::QueryMolecule>,
+    prepared: chematic_smarts::match_vf2::PreparedQuery,
     folded: bool,
     required_elements: u128,
     atomic_number_only: bool,
@@ -144,9 +145,12 @@ impl PySmartsQuery {
                 query.atoms[0].query,
                 AtomQuery::Primitive(AtomPrimitive::AtomicNum(_))
             );
+        let query = Arc::new(query);
+        let prepared = chematic_smarts::match_vf2::PreparedQuery::new(Arc::clone(&query));
         Self {
             source,
-            query: Arc::new(query),
+            query,
+            prepared,
             folded,
             required_elements,
             atomic_number_only,
@@ -193,7 +197,7 @@ impl PySmartsQuery {
             uniquify: false,
             ..chematic_smarts::MatchConfig::default()
         };
-        chematic_smarts::has_match_perceived(&self.query, &mol.inner, &config)
+        self.prepared.has_match_perceived(&mol.inner, &config)
     }
 
     /// Match this query against many molecules with one Python/Rust call.
@@ -207,7 +211,7 @@ impl PySmartsQuery {
         };
         molecules
             .into_iter()
-            .map(|mol| chematic_smarts::has_match_perceived(&self.query, &mol.inner, &config))
+            .map(|mol| self.prepared.has_match_perceived(&mol.inner, &config))
             .collect()
     }
 
@@ -244,8 +248,7 @@ impl PySmartsQuery {
                     if !masks.is_none_or(|masks| masks[i] & required == required) {
                         return false;
                     }
-                    self.atomic_number_only
-                        || chematic_smarts::has_match_perceived(&self.query, mol, &config)
+                    self.atomic_number_only || self.prepared.has_match_perceived(mol, &config)
                 })
                 .collect()
         })

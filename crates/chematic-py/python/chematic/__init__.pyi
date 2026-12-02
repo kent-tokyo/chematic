@@ -4657,6 +4657,10 @@ def top_k_similar(query: str, smiles: list[str], k: int = 10) -> list[tuple[int,
     """
     ...
 
+def butina_cluster_distances(distances: list[float], n: int, cutoff: float) -> list[list[int]]:
+    """Cluster lower-triangular distances in RDKit's default Butina ordering."""
+    ...
+
 def butina_cluster(smiles: list[str], cutoff: float = 0.65) -> list[list[int]]:
     """Butina clustering — group molecules by ECFP4 Tanimoto similarity.
 

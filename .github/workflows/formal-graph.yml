@@ -1,6 +1,6 @@
-name: Formal graph edits and MCS
+name: Formal graph edits, MCS and SMARTS screens
 
-# Experimental, non-required check: Lean 4 specification vs. Rust graph edits and MCS.
+# Experimental Lean 4 differential check for graph edits, MCS and SMARTS screens.
 # See formal/graph/README.md.
 on:
   workflow_dispatch:
@@ -9,6 +9,10 @@ on:
       - crates/chematic-core/src/molecule/**
       - crates/chematic-smarts/src/mcs*.rs
       - crates/chematic-smarts/src/match_vf2.rs
+      - crates/chematic-smarts/src/match_vf2/**
+      - crates/chematic-smarts/src/parser.rs
+      - crates/chematic-smarts/src/parser/**
+      - crates/chematic-smarts/src/query.rs
       - formal/graph/**
       - .github/workflows/formal-graph.yml
 
@@ -21,7 +25,7 @@ env:
 
 jobs:
   graph:
-    name: Lean spec + differential test (edits, MCS)
+    name: Lean spec + differential test (edits, MCS, SMARTS screens)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

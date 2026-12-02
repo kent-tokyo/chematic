@@ -13,6 +13,8 @@ pub struct AtomIdx(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BondIdx(pub u32);
 
+include!("molecule/adjacency.rs");
+
 fn dedup_bond_indices(indices: Vec<BondIdx>) -> Vec<BondIdx> {
     let mut seen = std::collections::HashSet::new();
     indices
@@ -61,7 +63,7 @@ pub struct Molecule {
     atom_tags: Vec<Option<core::num::NonZeroU16>>,
     bonds: Vec<BondEntry>,
     /// adjacency[atom_idx] = list of (neighbor_atom_idx, bond_idx)
-    adjacency: Vec<Vec<(AtomIdx, BondIdx)>>,
+    adjacency: Vec<AdjacencyList>,
     /// Lossless display/interchange identity for `R`/`R<n>` and generic
     /// (`A`, `Q`, …) wildcard atoms.
     /// Kept outside [`Atom`] so chemistry primitives and the public atom
