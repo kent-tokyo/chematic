@@ -68,6 +68,8 @@ fn atom_expression(
             return Err(McsSmartsError::UnsupportedChirality);
         }
         AtomQuery::Primitive(AtomPrimitive::HCount(1)) => out.push_str(";H1"),
+        AtomQuery::Primitive(AtomPrimitive::RingMembership(true)) => out.push_str(";R"),
+        AtomQuery::Primitive(AtomPrimitive::RingMembership(false)) => out.push_str(";!R"),
         _ => return Err(McsSmartsError::UnsupportedAtomQuery),
     }
     Ok(())
@@ -88,6 +90,16 @@ fn bond_expression(query: &BondQuery, out: &mut String) -> Result<(), McsSmartsE
             bond_expression(left, out)?;
             out.push(',');
             bond_expression(right, out)?;
+        }
+        BondQuery::And(left, right) => {
+            bond_expression(left, out)?;
+            match right.as_ref() {
+                BondQuery::Primitive(BondPrimitive::Ring) => out.push_str(";@"),
+                BondQuery::Not(inner) if **inner == BondQuery::Primitive(BondPrimitive::Ring) => {
+                    out.push_str(";!@")
+                }
+                _ => return Err(McsSmartsError::UnsupportedBondQuery),
+            }
         }
         BondQuery::Any => {} // An unspecified SMARTS bond means single or aromatic.
         _ => return Err(McsSmartsError::UnsupportedBondQuery),

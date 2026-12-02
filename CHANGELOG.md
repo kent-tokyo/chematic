@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MCS with `ring_matches_ring_only` now compares ring-bond membership as
+  well as atom membership and preserves both constraints in returned SMARTS.
 - Annotated MOL writes report molecule properties the block cannot carry,
   and SDF writes report data items that cannot be represented. Invalid or
   empty data names, line-ending CR, and record delimiter lines are reported.
