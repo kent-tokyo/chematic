@@ -152,18 +152,14 @@ fn bounds_fulfilled(atoms: &[usize], mmat: &BoundsMatrix, pos: &[f64], dim: usiz
     true
 }
 
-fn have_opposite_sign(a: f64, b: f64) -> bool {
-    a.is_sign_negative() ^ b.is_sign_negative()
-}
-
 fn check_chiral_centers(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool {
     for c in args.chiral_centers {
         let vol = chiral_volume(c.idx[1], c.idx[2], c.idx[3], c.idx[4], pos, dim);
         let lb = c.vol_lower;
         let ub = c.vol_upper;
-        if (lb > 0.0 && vol < lb && (vol / lb < 0.8 || have_opposite_sign(vol, lb)))
-            || (ub < 0.0 && vol > ub && (vol / ub < 0.8 || have_opposite_sign(vol, ub)))
-        {
+        // RDKit also accepts `haveOppositeSign(vol, bound)`, but an opposite
+        // sign already makes `vol / bound` negative, hence below 0.8.
+        if (lb > 0.0 && vol < lb && vol / lb < 0.8) || (ub < 0.0 && vol > ub && vol / ub < 0.8) {
             return false;
         }
     }
