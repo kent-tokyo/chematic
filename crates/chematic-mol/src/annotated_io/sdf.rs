@@ -88,16 +88,25 @@ pub fn write_annotated_sdf(
     for (index, doc) in docs.iter().enumerate() {
         let written = write_annotated_mol(doc, format)?;
         text.push_str(&written.text);
-        omitted.extend(written.omitted.into_iter().map(|o| (index, o)));
+        omitted.extend(
+            written
+                .omitted
+                .into_iter()
+                .filter(|o| {
+                    !matches!(o, Omission::Property(key) if key != NAME_PROPERTY && key != COMMENT_PROPERTY)
+                })
+                .map(|o| (index, o)),
+        );
         for (key, value) in doc.properties() {
             if key == NAME_PROPERTY || key == COMMENT_PROPERTY {
                 continue;
             }
-            let representable = !key.contains(['<', '>', '\n'])
-                && !value
-                    .split('\n')
-                    .any(|l| l.trim_end_matches('\r').is_empty() || l == "$$$$")
-                || value.is_empty();
+            let representable = !key.is_empty()
+                && !key.contains(['<', '>', '\n', '\r'])
+                && (value.is_empty()
+                    || !value.split('\n').any(|line| {
+                        line.is_empty() || line.ends_with('\r') || line.trim_end() == "$$$$"
+                    }));
             if !representable {
                 omitted.push((index, Omission::Property(key.clone())));
                 continue;
