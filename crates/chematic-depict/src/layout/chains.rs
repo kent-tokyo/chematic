@@ -438,13 +438,14 @@ pub(super) fn dfs_zigzag(
         }
 
         // A chain atom whose zigzag position is already taken (two branches
-        // meeting) moves to the nearest free direction around its parent,
-        // keeping clear of the parent's other bonds; layouts without such a
-        // collision are unchanged.
+        // meeting) moves to the nearest free direction around its parent.
         let dir = free_direction(mol, parent, parent_pos, dir, placed);
-        let x = parent_pos.x + BOND_LEN * dir.cos();
-        let y = parent_pos.y + BOND_LEN * dir.sin();
-        placed[atom.0 as usize] = Some(Point::new(x, y));
+        let point = Point::new(
+            parent_pos.x + BOND_LEN * dir.cos(),
+            parent_pos.y + BOND_LEN * dir.sin(),
+        );
+        placed[atom.0 as usize] = Some(point);
+        termini::clear_terminal_bend(mol, atom, parent, atom_to_system, placed);
 
         let unplaced: Vec<AtomIdx> = mol
             .neighbors(atom)

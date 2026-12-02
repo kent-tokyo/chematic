@@ -90,6 +90,7 @@
 //!   silent drop of something this module claimed to understand.
 
 pub mod residues;
+pub mod structure;
 
 use chematic_core::{Atom, Element, Molecule, MoleculeBuilder};
 
@@ -572,7 +573,7 @@ impl MmcifColumns {
     }
 }
 
-fn mmcif_tokens(input: &str, limits: &MmcifParseLimits) -> Result<Vec<String>, MmcifError> {
+fn validate_mmcif_input(input: &str, limits: &MmcifParseLimits) -> Result<(), MmcifError> {
     if input.len() > limits.max_input_bytes {
         return Err(MmcifError::InputTooLarge {
             limit: limits.max_input_bytes,
@@ -586,6 +587,11 @@ fn mmcif_tokens(input: &str, limits: &MmcifParseLimits) -> Result<Vec<String>, M
             });
         }
     }
+    Ok(())
+}
+
+fn mmcif_tokens(input: &str, limits: &MmcifParseLimits) -> Result<Vec<String>, MmcifError> {
+    validate_mmcif_input(input, limits)?;
     let clean = input
         .lines()
         .map(strip_cif_comment)

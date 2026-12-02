@@ -165,8 +165,20 @@ pub fn parse_mmcif_residues_with_limits(
     let tokens = mmcif_tokens(input, limits)?;
     let (headers, start) =
         find_loop_by_category(&tokens, "atom_site").ok_or(MmcifError::NoAtomSiteLoop)?;
-    let c = MmcifColumns::from_headers(&headers)?;
-    let (cell, space_group) = scan_cell_and_symmetry(&tokens);
+    let rows = tokens[start..].chunks(headers.len()).take_while(|row| {
+        row[0] != "loop_" && !row[0].starts_with("data_") && !row[0].starts_with('_')
+    });
+    parse_residue_rows(&headers, rows, &tokens, limits)
+}
+
+pub(super) fn parse_residue_rows<'a>(
+    headers: &[String],
+    rows: impl Iterator<Item = &'a [String]>,
+    tokens: &[String],
+    limits: &MmcifParseLimits,
+) -> Result<MmcifResidueDocument, MmcifResidueError> {
+    let c = MmcifColumns::from_headers(headers)?;
+    let (cell, space_group) = scan_cell_and_symmetry(tokens);
     let known = c.indices();
     let unhandled_columns = headers
         .iter()
@@ -187,10 +199,7 @@ pub fn parse_mmcif_residues_with_limits(
     };
     let mut lookup = HashMap::new();
     let mut seen = HashSet::new();
-    for row in tokens[start..].chunks(c.width) {
-        if row[0] == "loop_" || row[0].starts_with("data_") || row[0].starts_with('_') {
-            break;
-        }
+    for row in rows {
         let atom = doc.parsed.atoms.len();
         if row.len() != c.width {
             return Err(MmcifResidueError::IncompleteRow { atom });

@@ -1,9 +1,11 @@
 import Graph.Edit
 import Graph.Embed
+import Graph.Maximum
+import Graph.Screen
 /-!
 # Differential checker
 
-`graph-check edit` and `graph-check mcs` read cases exported by the Rust
+`graph-check edit`, `graph-check mcs` and `graph-check screen` read cases exported by the Rust
 harness (`formal/graph/harness`) on stdin.
 
 ## `edit`
@@ -29,6 +31,7 @@ edit is judged on its own.
 ## `mcs`
 
     c <id>
+    exact                        compute optimum for default-options runs (≤6 atoms)
     g <name>; ga <labels...>; gb <u> <v> <class> ...   input graphs
     cert <from> <to> <f...>        a planted embedding of graph `from` into `to`
     run <name> <first> <second> exh|lim
@@ -38,6 +41,13 @@ edit is judged on its own.
     endrun
     same <run> <run>               metamorphic pair: equal sizes expected
     end
+
+## `screen`
+
+    <id> <exists> <finds> <required mask> <presence mask> <z aromatic>... / <queries...>
+
+Queries are in prefix notation. A number denotes an atomic number, and
+`arom`, `aliph`, `any`, `and`, `or`, and `not` denote the other constructors.
 -/
 open Graph
 
@@ -174,6 +184,7 @@ structure Run where
 
 structure McsCase where
   id : String := ""
+  exact : Bool := false
   graphs : List (String × LGraph) := []
   certs : List (String × String × List Nat) := []
   runs : List Run := []
@@ -207,6 +218,7 @@ def mcsLine (c : McsCase) (ws : List String) : McsCase :=
   let upd (f : Run → Run) := { c with cur := c.cur.map f }
   match ws with
   | ["c", id] => { c with id := id }
+  | ["exact"] => { c with exact := true }
   | ["g", name] => { c with graphs := c.graphs ++ [(name, ⟨[], []⟩)] }
   | "ga" :: rest =>
     { c with graphs := modifyLast c.graphs fun (n, g) => (n, { g with atoms := nums rest }) }
@@ -249,8 +261,9 @@ def connectedB (G : LGraph) : Bool := Id.run do
   return seen.all id
 
 /-- Verdicts of one MCS case (bugs are upper case). Also returns the number of
-runs whose result was proved isomorphic to a planted graph. -/
-def judgeMcs (c : McsCase) : List String × Nat := Id.run do
+runs whose result was proved isomorphic to a planted graph and the number
+of exact comparisons. -/
+def judgeMcs (c : McsCase) : List String × Nat × Nat := Id.run do
   let graph := fun n => (c.graphs.lookup n)
   let mut out : List String := []
   -- Certificates: identity for every graph plus the planted ones.
@@ -276,12 +289,32 @@ def judgeMcs (c : McsCase) : List String × Nat := Id.run do
           (r.second, r.first, q.atoms.length, q.bonds.length, r.name)]
     | _, _, _, _, _ => pure ()
   let mut isos := 0
+  let mut exactChecks := 0
   for r in c.runs do
     let (some g1, some g2) := (graph r.first, graph r.second)
       | out := out ++ [s!"BAD_INPUT run {r.name}"]
     let some q := r.q
-      | out := out ++ [s!"query_unsupported {r.name}"]
+      | out := out ++ [s!"{if c.exact then "UNSUPPORTED_QUERY" else "query_unsupported"} {r.name}"]
     if !qsimpleB q then out := out ++ [s!"NOT_SIMPLE {r.name}"]
+    if c.exact then
+      if g1.atoms.length > 6 || g2.atoms.length > 6 then
+        out := out ++ [s!"BAD_INPUT exact size bound {r.name}"]
+      else if q.atoms.length > min g1.atoms.length g2.atoms.length ||
+          !q.atoms.all (·.length == 1) ||
+          !q.bonds.all (fun (u, v, labels) =>
+            u < q.atoms.length && v < q.atoms.length && labels.length == 1) then
+        out := out ++ [s!"INVALID_DEFAULT_QUERY {r.name}"]
+      else
+        let vertices := List.range q.atoms.length
+        let edges := q.bonds.map fun (u, v, _) => (u, v, 0)
+        if !Maximum.connected vertices edges then
+          out := out ++ [s!"DISCONNECTED {r.name}"]
+        if r.exhaustive then
+          let (expectedAtoms, expectedBonds) := Maximum.optimum g1 g2
+          let (atoms, bonds) := (q.atoms.length, q.bonds.length)
+          exactChecks := exactChecks + 1
+          if (atoms, bonds) != (expectedAtoms, expectedBonds) then
+            out := out ++ [s!"NON_OPTIMAL {r.name} got {atoms}/{bonds}, expected {expectedAtoms}/{expectedBonds}"]
     for (lbl, e, g) in [("first", r.e1, g1), ("second", r.e2, g2)] do
       match e with
       | none => if q.atoms.length > 0 then out := out ++ [s!"NO_EMBEDDING {r.name} {lbl}"]
@@ -324,11 +357,66 @@ def judgeMcs (c : McsCase) : List String × Nat := Id.run do
         let size := fun (r : Run) => r.q.map fun q => (q.atoms.length, q.bonds.length)
         if size ra != size rb then out := out ++ [s!"NOT_INVARIANT {a} vs {b}"]
     | _, _ => out := out ++ [s!"BAD_INPUT same {a} {b}"]
-  return (out, isos)
+  return (out, isos, exactChecks)
 
 def isBug (v : String) : Bool := match v.toList.head? with
   | some ch => ch.isUpper
   | none => false
+
+/-! ## screen -/
+
+def parseScreenAtoms : List String → Option (List Screen.Atom)
+  | [] => some []
+  | z :: aromatic :: rest => do
+    let number ← z.toNat?
+    if aromatic != "0" && aromatic != "1" then none else
+      return ⟨number, aromatic == "1"⟩ :: (← parseScreenAtoms rest)
+  | _ => none
+
+/-- Parse prefix queries from right to left using a stack of complete terms. -/
+def parseScreenQueries (tokens : List String) : Option (List Screen.Query) :=
+  tokens.foldrM (fun token stack =>
+    match token, stack with
+    | "and", l :: r :: rest => some (.and l r :: rest)
+    | "or", l :: r :: rest => some (.or l r :: rest)
+    | "not", q :: rest => some (.not q :: rest)
+    | "arom", _ => some (.aromatic true :: stack)
+    | "aliph", _ => some (.aromatic false :: stack)
+    | "any", _ => some (.wildcard :: stack)
+    | z, _ => z.toNat?.map fun n => .number n :: stack) []
+
+def elementMask (numbers : List Nat) : Nat :=
+  numbers.foldl (fun mask z => if 0 < z && z < 128 then mask ||| (1 <<< z) else mask) 0
+
+def judgeScreen (ws : List String) : List String := Id.run do
+  let id := ws.headD "unknown"
+  let _ :: hasHit :: finds :: required :: presence :: rest := ws
+    | return [s!"BAD_INPUT {id}"]
+  let target := rest.takeWhile (· != "/")
+  let "/" :: clauses := rest.drop target.length
+    | return [s!"BAD_INPUT {id}"]
+  let (some atoms, some queries) := (parseScreenAtoms target, parseScreenQueries clauses)
+    | return [s!"BAD_INPUT {id}"]
+  if queries.isEmpty then return [s!"BAD_INPUT empty query {id}"]
+  let expected := if Screen.matchAtoms queries atoms then "1" else "0"
+  let mut errors := []
+  if hasHit != expected || finds != expected then
+    errors := errors ++ [s!"SCREEN_MATCH {id} exists={hasHit} finds={finds} expected={expected}"]
+  if required.toNat? != some (elementMask (queries.filterMap Screen.implied)) then
+    errors := errors ++ [s!"REQUIRED_MASK {id}"]
+  if presence.toNat? != some (elementMask (atoms.map (·.atomicNumber))) then
+    errors := errors ++ [s!"PRESENCE_MASK {id}"]
+  return errors
+
+def runScreen (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  for line in lines do
+    for verdict in judgeScreen (words line) do
+      IO.println verdict
+      bugs := bugs + 1
+  IO.println s!"screen_cases: {lines.size}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
 
 /-! ## driver -/
 
@@ -356,12 +444,14 @@ def runMcs (lines : Array String) : IO UInt32 := do
   let mut runs := 0
   let mut exh := 0
   let mut isos := 0
+  let mut exactChecks := 0
   let mut bugs := 0
   let mut notes : List (String × Nat) := []
   for line in lines do
     let ws := words line
     if ws == ["end"] then
-      let (vs, k) := judgeMcs c
+      let (vs, k, checked) := judgeMcs c
+      exactChecks := exactChecks + checked
       cases := cases + 1
       runs := runs + c.runs.length
       exh := exh + (c.runs.filter (·.exhaustive)).length
@@ -381,6 +471,7 @@ def runMcs (lines : Array String) : IO UInt32 := do
   IO.println s!"cases: {cases}"
   IO.println s!"runs: {runs} (exhaustive {exh})"
   IO.println s!"iso_to_planted: {isos}"
+  if exactChecks > 0 then IO.println s!"exact_mcs: {exactChecks}"
   for (k, n) in notes do IO.println s!"{k}: {n}"
   IO.println s!"BUGS: {bugs}"
   return if bugs > 0 then 1 else 0
@@ -390,4 +481,5 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["edit"] => runEdit lines
   | ["mcs"] => runMcs lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs < cases"; return 2
+  | ["screen"] => runScreen lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen < cases"; return 2
