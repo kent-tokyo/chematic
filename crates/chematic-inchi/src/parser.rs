@@ -179,11 +179,15 @@ pub fn parse_inchi_with_limits(
         }
     }
 
-    // Parse isotope layer (/i...)
-    let mut isotopes: HashMap<usize, u8> = HashMap::new();
-    for part in parts.iter().skip(1) {
+    // Parse isotope layer (/i...) and its mobile-hydrogen sublayer (/i.../h...)
+    let mut isotopes: HashMap<usize, AtomIsotope> = HashMap::new();
+    let mut mobile_isotopic_h = [0u8; 3];
+    for (pos, part) in parts.iter().enumerate().skip(1) {
         if let Some(isotope_str) = part.strip_prefix('i') {
             isotopes = parse_isotope_layer(isotope_str)?;
+            if let Some(h_str) = parts.get(pos + 1).and_then(|p| p.strip_prefix('h')) {
+                mobile_isotopic_h = parse_isotopic_hydrogens(h_str)?;
+            }
             break;
         }
     }
@@ -236,8 +240,8 @@ pub fn parse_inchi_with_limits(
     }
 
     // Apply isotopes if we parsed the isotope layer
-    if !isotopes.is_empty() {
-        mol = apply_isotopes(mol, &atom_idx_map, &isotopes);
+    if !isotopes.is_empty() || mobile_isotopic_h != [0; 3] {
+        mol = apply_isotopes(mol, &atom_idx_map, &isotopes, mobile_isotopic_h)?;
     }
 
     // Apply E/Z stereo if we parsed the /b layer
@@ -555,51 +559,73 @@ fn parse_charge_layer(q_str: &str) -> Result<HashMap<usize, i8>, InchiParseError
     Ok(charges)
 }
 
-/// Parse isotope layer: extract isotope information.
-/// Format: "2/13C" means atom 2 is C-13 isotope.
-/// Multiple specs separated by commas: "1/2H,2/13C"
-fn parse_isotope_layer(i_str: &str) -> Result<HashMap<usize, u8>, InchiParseError> {
-    let mut isotopes: HashMap<usize, u8> = HashMap::new();
+/// Isotopic labels InChI assigns to one atom in the `/i` layer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct AtomIsotope {
+    /// Mass-number shift from the element's rounded average atomic weight
+    /// (`+1` on carbon is 13C). `None` when the entry only labels hydrogens.
+    shift: Option<i16>,
+    /// Attached isotopic hydrogens: `[1H, 2H (D), 3H (T)]` counts.
+    hydrogens: [u8; 3],
+}
 
-    // Handle empty isotope layer
-    if i_str.is_empty() {
-        return Ok(isotopes);
-    }
-
-    // Split by comma to get individual isotope specs
+/// Parse the isotope layer (`/i...`).
+///
+/// Each comma-separated entry is an InChI atom number, an optional signed
+/// mass shift and optional isotopic hydrogens, e.g. `1+1` (13C on carbon),
+/// `2-1`, `3D`, `4D3`, `1+1D`, `5TD`, `6H` (explicit protium).
+fn parse_isotope_layer(i_str: &str) -> Result<HashMap<usize, AtomIsotope>, InchiParseError> {
+    let mut isotopes: HashMap<usize, AtomIsotope> = HashMap::new();
     for spec in i_str.split(',') {
         if spec.is_empty() {
             continue;
         }
-
-        // Each spec is atom_num/isotope_spec like "2/13C"
-        let parts: Vec<&str> = spec.split('/').collect();
-        if parts.len() >= 2 {
-            // First part is atom number
-            let atom_num: usize = parts[0].parse::<usize>().map_err(|_| {
-                InchiParseError::Unsupported("invalid atom number in isotope layer".to_string())
-            })?;
-
-            // Rest is isotope spec like "13C" or "2H"
-            let isotope_spec = parts[1];
-            let mut mass_str = String::new();
-
-            for ch in isotope_spec.chars() {
-                if ch.is_numeric() {
-                    mass_str.push(ch);
-                }
-            }
-
-            if !mass_str.is_empty() {
-                let mass: u8 = mass_str.parse::<u8>().map_err(|_| {
-                    InchiParseError::Unsupported("invalid isotope mass".to_string())
+        let digits = spec.bytes().take_while(u8::is_ascii_digit).count();
+        let atom_num: usize = spec[..digits].parse().map_err(|_| {
+            InchiParseError::Unsupported("invalid atom number in isotope layer".to_string())
+        })?;
+        let rest = &spec[digits..];
+        let (shift, rest) = match rest.as_bytes().first() {
+            Some(b'+' | b'-') => {
+                let len = 1 + rest[1..].bytes().take_while(u8::is_ascii_digit).count();
+                let shift: i16 = rest[..len].parse().map_err(|_| {
+                    InchiParseError::Unsupported("invalid isotope mass shift".to_string())
                 })?;
-                isotopes.insert(atom_num, mass);
+                (Some(shift), &rest[len..])
             }
-        }
+            _ => (None, rest),
+        };
+        let hydrogens = parse_isotopic_hydrogens(rest)?;
+        isotopes.insert(atom_num, AtomIsotope { shift, hydrogens });
     }
-
     Ok(isotopes)
+}
+
+/// Parse isotopic hydrogen counts such as `D`, `D2`, `TD` or `H2D` into
+/// `[1H, 2H, 3H]` counts. Used for atom entries and the mobile `/i.../h` sublayer.
+fn parse_isotopic_hydrogens(h_str: &str) -> Result<[u8; 3], InchiParseError> {
+    let bad = || InchiParseError::Unsupported("invalid isotopic hydrogen".to_string());
+    let mut counts = [0u8; 3];
+    let bytes = h_str.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let slot = match bytes[i] {
+            b'H' => 0,
+            b'D' => 1,
+            b'T' => 2,
+            _ => return Err(bad()),
+        };
+        i += 1;
+        let len = bytes[i..].iter().take_while(|b| b.is_ascii_digit()).count();
+        let n: u8 = if len == 0 {
+            1
+        } else {
+            h_str[i..i + len].parse().map_err(|_| bad())?
+        };
+        i += len;
+        counts[slot] = counts[slot].checked_add(n).ok_or_else(bad)?;
+    }
+    Ok(counts)
 }
 
 /// Apply charges to a molecule by rebuilding it with updated atom charges.
@@ -637,39 +663,103 @@ fn apply_charges(
     builder.build()
 }
 
-/// Apply isotopes to a molecule by rebuilding it with updated atom isotope masses.
+/// Apply the isotope layer: set heavy-atom mass numbers and turn the
+/// labelled hydrogens into explicit isotopic H atoms, as RDKit's
+/// `MolFromInchi` does.
+///
+/// A mass shift is relative to the element's average atomic weight rounded
+/// to an integer; a zero shift leaves the atom unlabelled, matching RDKit.
+/// Mobile isotopic hydrogens (`/i.../h`) are not tied to an atom by InChI;
+/// they go to the non-carbon atoms that still carry hydrogens, in InChI atom
+/// number order.
 fn apply_isotopes(
     mol: Molecule,
     atom_idx_map: &HashMap<usize, AtomIdx>,
-    isotopes: &HashMap<usize, u8>,
-) -> Molecule {
-    let mut builder = MoleculeBuilder::new();
-
-    // Copy all atoms, updating isotope masses
-    for i in 0..mol.atom_count() {
-        let idx = AtomIdx(i as u32);
-        let mut atom = mol.atom(idx).clone();
-
-        // Check if this atom has an isotope mass in our map
-        for (&atom_num, &atom_idx_in_map) in atom_idx_map {
-            if atom_idx_in_map == idx {
-                if let Some(&mass) = isotopes.get(&atom_num) {
-                    atom.isotope = Some(mass as u16);
-                }
-                break;
-            }
+    isotopes: &HashMap<usize, AtomIsotope>,
+    mobile_hydrogens: [u8; 3],
+) -> Result<Molecule, InchiParseError> {
+    let mut atoms: Vec<Atom> = mol.atoms().map(|(_, atom)| atom.clone()).collect();
+    let mut numbered: Vec<(usize, AtomIdx)> =
+        atom_idx_map.iter().map(|(&num, &idx)| (num, idx)).collect();
+    numbered.sort_unstable();
+    let too_many =
+        || InchiParseError::Unsupported("more isotopic hydrogens than hydrogens".to_string());
+    // (heavy atom, isotope mass) for each explicit isotopic hydrogen to add.
+    let mut new_hydrogens: Vec<(AtomIdx, u16)> = Vec::new();
+    let mut take_hydrogens = |atom: &mut Atom, idx: AtomIdx, counts: [u8; 3]| {
+        let total = counts.iter().map(|&c| u16::from(c)).sum::<u16>();
+        if total == 0 {
+            return Ok(());
         }
+        let available = u16::from(atom.hydrogen_count.unwrap_or(0));
+        let left = available.checked_sub(total).ok_or_else(too_many)?;
+        atom.hydrogen_count = Some(left as u8);
+        for (mass, &count) in (1u16..=3).zip(&counts) {
+            new_hydrogens.extend(std::iter::repeat_n((idx, mass), usize::from(count)));
+        }
+        Ok::<(), InchiParseError>(())
+    };
 
+    for &(num, idx) in &numbered {
+        let Some(spec) = isotopes.get(&num) else {
+            continue;
+        };
+        let atom = &mut atoms[idx.0 as usize];
+        // InChI lists every hydrogen in `/h`, so an atom absent from it has
+        // none; say so explicitly once the atom carries an isotope label.
+        atom.hydrogen_count.get_or_insert(0);
+        if let Some(shift) = spec.shift.filter(|&s| s != 0) {
+            let reference =
+                (chematic_core::atomic_weight::rdkit_average_atomic_weight(atom.element) + 0.5)
+                    .floor() as i32;
+            let mass = u16::try_from(reference + i32::from(shift))
+                .ok()
+                .filter(|&m| m > 0)
+                .ok_or_else(|| {
+                    InchiParseError::Unsupported("invalid isotope mass shift".to_string())
+                })?;
+            atom.isotope = Some(mass);
+        }
+        take_hydrogens(atom, idx, spec.hydrogens)?;
+    }
+
+    let mut mobile = mobile_hydrogens;
+    for &(_, idx) in &numbered {
+        if mobile == [0; 3] {
+            break;
+        }
+        let atom = &mut atoms[idx.0 as usize];
+        if atom.element == Element::C {
+            continue;
+        }
+        let mut room = atom.hydrogen_count.unwrap_or(0);
+        let mut counts = [0u8; 3];
+        for (slot, want) in counts.iter_mut().zip(mobile.iter_mut()) {
+            let n = room.min(*want);
+            *slot = n;
+            *want -= n;
+            room -= n;
+        }
+        take_hydrogens(atom, idx, counts)?;
+    }
+    if mobile != [0; 3] {
+        return Err(too_many());
+    }
+
+    let mut builder = MoleculeBuilder::new();
+    for atom in atoms {
         builder.add_atom(atom);
     }
-
-    // Copy all bonds
-    for i in 0..mol.bond_count() {
-        let bond = mol.bond(BondIdx(i as u32));
+    for (_, bond) in mol.bonds() {
         builder.add_bond(bond.atom1, bond.atom2, bond.order).ok();
     }
-
-    builder.build()
+    for (heavy, mass) in new_hydrogens {
+        let mut hydrogen = Atom::new(Element::H);
+        hydrogen.isotope = Some(mass);
+        let h = builder.add_atom(hydrogen);
+        builder.add_bond(heavy, h, BondOrder::Single).ok();
+    }
+    Ok(builder.build())
 }
 
 /// Parse E/Z stereo layer (/b...).
@@ -1065,19 +1155,23 @@ mod tests {
 
     #[test]
     fn test_parse_isotope_layer_single() {
-        let isotopes = parse_isotope_layer("2/13C").unwrap();
-        assert_eq!(isotopes.get(&2), Some(&13), "atom 2 should be C-13");
+        let isotopes = parse_isotope_layer("2+1").unwrap();
+        assert_eq!(
+            isotopes[&2].shift,
+            Some(1),
+            "atom 2 is one mass unit heavier"
+        );
+        assert_eq!(isotopes[&2].hydrogens, [0, 0, 0]);
     }
 
     #[test]
     fn test_parse_isotope_layer_multiple() {
-        let isotopes = parse_isotope_layer("1/2H,2/13C").unwrap();
-        assert_eq!(
-            isotopes.get(&1),
-            Some(&2),
-            "atom 1 should be H-2 (deuterium)"
-        );
-        assert_eq!(isotopes.get(&2), Some(&13), "atom 2 should be C-13");
+        let isotopes = parse_isotope_layer("1D3,2+1H2TD,3-2").unwrap();
+        assert_eq!(isotopes[&1].shift, None);
+        assert_eq!(isotopes[&1].hydrogens, [0, 3, 0], "atom 1 carries 3 D");
+        assert_eq!(isotopes[&2].shift, Some(1));
+        assert_eq!(isotopes[&2].hydrogens, [2, 1, 1]);
+        assert_eq!(isotopes[&3].shift, Some(-2));
     }
 
     #[test]
@@ -1366,7 +1460,17 @@ mod layer_update_contract_tests {
         );
         assert_eq!(changed.atom(AtomIdx(0)).isotope, Some(13));
         assert_eq!(changed.atom(AtomIdx(2)).charge, 0);
-        let changed = apply_isotopes(changed, &numbering, &HashMap::from([(3, 14), (999, 18)]));
+        let shift = |s| AtomIsotope {
+            shift: Some(s),
+            hydrogens: [0; 3],
+        };
+        let changed = apply_isotopes(
+            changed,
+            &numbering,
+            &HashMap::from([(3, shift(2)), (999, shift(6))]),
+            [0; 3],
+        )
+        .unwrap();
         assert_eq!(changed.atom(AtomIdx(0)).isotope, Some(13));
         assert_eq!(changed.atom(AtomIdx(1)).isotope, Some(14));
         assert_eq!(changed.atom(AtomIdx(2)).isotope, None);
@@ -1381,11 +1485,17 @@ mod layer_update_contract_tests {
         }
         for (idx, atom) in source.atoms() {
             assert_eq!(changed.atom(idx).element, atom.element);
-            assert_eq!(changed.atom(idx).hydrogen_count, atom.hydrogen_count);
+            // The isotope-labelled atom's hydrogen count becomes explicit.
+            let expected_h = if idx == AtomIdx(1) {
+                Some(0)
+            } else {
+                atom.hydrogen_count
+            };
+            assert_eq!(changed.atom(idx).hydrogen_count, expected_h);
         }
         // Omitted numbering entries must leave existing atom attributes intact.
         let sparse = HashMap::from([(3, AtomIdx(1))]);
-        let untouched = apply_isotopes(source.clone(), &sparse, &HashMap::new());
+        let untouched = apply_isotopes(source.clone(), &sparse, &HashMap::new(), [0; 3]).unwrap();
         let untouched = apply_charges(untouched, &sparse, &HashMap::new());
         for (idx, atom) in source.atoms() {
             assert_eq!(untouched.atom(idx).isotope, atom.isotope);
@@ -1407,11 +1517,12 @@ mod layer_update_contract_tests {
         }
 
         assert!(parse_isotope_layer("").unwrap().is_empty());
-        let isotopes = parse_isotope_layer(",1/13C,2/C").unwrap();
-        assert_eq!(isotopes.get(&1), Some(&13));
-        assert!(!isotopes.contains_key(&2));
-        assert!(parse_isotope_layer("x/13C").is_err());
-        assert!(parse_isotope_layer("1/999C").is_err());
+        let isotopes = parse_isotope_layer(",1+1,,2D").unwrap();
+        assert_eq!(isotopes[&1].shift, Some(1));
+        assert_eq!(isotopes[&2].hydrogens, [0, 1, 0]);
+        assert!(parse_isotope_layer("x+1").is_err());
+        assert!(parse_isotope_layer("1+99999").is_err());
+        assert!(parse_isotope_layer("1Q").is_err());
 
         assert!(parse_ez_stereo_layer("").unwrap().is_empty());
         let ez = parse_ez_stereo_layer(",3-2+,5-6-,bad+").unwrap();
