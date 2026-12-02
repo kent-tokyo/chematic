@@ -1,0 +1,12 @@
+<Property Type="ModelStructure">
+ <Structure3D>
+  <Group Charge="1" Spin="0">
+   <Atom ID="1">
+    <X>0</X>
+    <Y>0</Y>
+    <Z>0</Z>
+    <Element>N</Element>
+   </Atom>
+  </Group>
+ </Structure3D>
+</Property>

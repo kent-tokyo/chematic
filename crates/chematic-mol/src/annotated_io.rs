@@ -215,6 +215,27 @@ pub fn write_annotated_mol(
     for entry in conformer_and_property_omissions(doc, Some(format)) {
         note(&mut omitted, entry);
     }
+    for (key, _) in doc.properties() {
+        if key != NAME_PROPERTY && key != COMMENT_PROPERTY {
+            note(&mut omitted, Omission::Property(key.clone()));
+        }
+    }
+    if let Some(name) = doc.property(NAME_PROPERTY) {
+        let mut title = String::new();
+        crate::mol_header::append_title(&mut title, name);
+        if title.strip_suffix('\n') != Some(name) {
+            note(&mut omitted, Omission::Property(NAME_PROPERTY.to_owned()));
+        }
+    }
+    if doc
+        .property(COMMENT_PROPERTY)
+        .is_some_and(|comment| comment.is_empty() || comment.contains(['\r', '\n']))
+    {
+        note(
+            &mut omitted,
+            Omission::Property(COMMENT_PROPERTY.to_owned()),
+        );
+    }
     Ok(AnnotatedWrite { text, omitted })
 }
 
@@ -273,7 +294,11 @@ fn base_document(report: MolReadReport, input_id: u32) -> ReadDoc {
 fn header_metadata(doc: &AnnotatedMolecule) -> MolMetadata {
     MolMetadata::default()
         .with_name(doc.property(NAME_PROPERTY).unwrap_or(""))
-        .with_comment(doc.property(COMMENT_PROPERTY).unwrap_or(""))
+        .with_comment(
+            &doc.property(COMMENT_PROPERTY)
+                .unwrap_or("")
+                .replace(['\r', '\n'], " "),
+        )
 }
 
 fn write_ctab(doc: &AnnotatedMolecule, metadata: &MolMetadata, format: MolFormat) -> String {

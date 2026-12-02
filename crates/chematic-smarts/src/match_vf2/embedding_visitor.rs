@@ -16,10 +16,31 @@ pub fn for_each_embedding(
     config: &MatchConfig,
     mut visit: impl FnMut(&[u32]),
 ) -> bool {
-    visit_embeddings(query, mol, config, |mapping| {
+    visit_embeddings(query, mol, config, None, |mapping| {
         visit(mapping);
         true
     })
+}
+
+impl PreparedQuery {
+    /// Visit all embeddings using this query's precomputed search plan.
+    pub fn for_each_embedding(
+        &self,
+        mol: &Molecule,
+        config: &MatchConfig,
+        mut visit: impl FnMut(&[u32]),
+    ) -> bool {
+        visit_embeddings(
+            &self.query,
+            mol,
+            config,
+            Some(self.plan.clone()),
+            |mapping| {
+                visit(mapping);
+                true
+            },
+        )
+    }
 }
 
 /// [`for_each_embedding`] that stops as soon as `visit` returns `false`.
@@ -29,7 +50,7 @@ pub(crate) fn for_each_embedding_until(
     config: &MatchConfig,
     visit: impl FnMut(&[u32]) -> bool,
 ) -> bool {
-    visit_embeddings(query, mol, config, visit)
+    visit_embeddings(query, mol, config, None, visit)
 }
 
 /// Whether the default matcher finds enough different target-atom sets.
@@ -54,11 +75,21 @@ pub fn has_at_least_distinct_embeddings(
             .is_some();
     }
     let config = MatchConfig::default();
+    if let [atom] = query.atoms.as_slice()
+        && query.bonds.is_empty()
+    {
+        let ctx = super::set::new_ctx(mol, &config);
+        return mol
+            .atoms()
+            .filter(|(index, _)| eval_atom_query(&atom.query, *index, &ctx))
+            .nth(count - 1)
+            .is_some();
+    }
     if count == 1 {
         return has_match_with_config(query, mol, &config);
     }
     let mut sets = FxHashSet::default();
-    visit_embeddings(query, mol, &config, |mapping| {
+    visit_embeddings(query, mol, &config, None, |mapping| {
         let mut atoms = mapping.to_vec();
         atoms.sort_unstable();
         sets.insert(atoms);
@@ -71,6 +102,7 @@ fn visit_embeddings(
     query: &QueryMolecule,
     mol: &Molecule,
     config: &MatchConfig,
+    plan: Option<std::sync::Arc<PlanInfo>>,
     mut visit: impl FnMut(&[u32]) -> bool,
 ) -> bool {
     if query.atoms.is_empty() || query.atoms.len() > mol.atom_count() {
@@ -96,7 +128,10 @@ fn visit_embeddings(
         scratch: std::cell::RefCell::new(Vec::new()),
         props: std::cell::OnceCell::new(),
     };
-    let mut st = MapState::new(query, mol.atom_count(), None, &ctx);
+    let mut st = match plan {
+        Some(plan) => MapState::with_plan(query, mol.atom_count(), plan, &ctx),
+        None => MapState::new(query, mol.atom_count(), None, &ctx),
+    };
     visit_recursive(query, &ctx, &mut st, &mut visit);
     ctx.budget_exhausted.get()
 }

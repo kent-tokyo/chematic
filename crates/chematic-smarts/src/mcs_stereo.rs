@@ -3,8 +3,8 @@
 use chematic_core::{AtomIdx, BondIdx, Chirality, Molecule, STEREO_H_SENTINEL, StereoGroupKind};
 
 use super::{
-    Instant, McsConfig, McsState, PartialMapping, better_mapping, mapped_rows_share_common_bond,
-    record_mapping, reserve_search_node,
+    Instant, McsConfig, McsState, PartialMapping, RingSet, better_mapping,
+    mapped_rows_share_common_bond, record_mapping, reserve_search_node,
 };
 use crate::match_chirality::{permutation_parity, tetrahedral_frame_parity};
 use crate::query::{AtomPrimitive, AtomQuery, QueryMolecule};
@@ -18,6 +18,7 @@ pub(super) fn mapped_stereo_conflict(
     mols: &[&Molecule],
     mapping: &PartialMapping,
     config: &McsConfig,
+    ring_sets: &[RingSet],
 ) -> Option<StereoConflict> {
     mapping
         .query_to_mol
@@ -47,7 +48,7 @@ pub(super) fn mapped_stereo_conflict(
                 .neighbors(source_atom)
                 .filter_map(|(neighbor, bond)| Some((mapping.query_idx_of(0, neighbor)?, bond)))
                 .filter(|&(other, _)| {
-                    mapped_rows_share_common_bond(mols, mapping, q, other, config)
+                    mapped_rows_share_common_bond(mols, mapping, q, other, config, ring_sets)
                 })
                 .collect();
             let [a, b, c, ..] = ligands.as_slice() else {
@@ -109,7 +110,7 @@ pub(super) fn consider_stereo_subgraphs(
         if !better_mapping(state, &candidate) || !has_connected_common_bonds(state, &candidate) {
             continue;
         }
-        match mapped_stereo_conflict(state.mols, &candidate, state.config) {
+        match mapped_stereo_conflict(state.mols, &candidate, state.config, &state.ring_sets) {
             None => {
                 record_mapping(state, &candidate);
                 if state.proven_optimal {
@@ -145,7 +146,14 @@ fn has_connected_common_bonds(state: &McsState<'_>, mapping: &PartialMapping) ->
         for (neighbor, _) in state.mols[0].neighbors(source) {
             if let Some(other) = mapping.query_idx_of(0, neighbor)
                 && !seen[other]
-                && mapped_rows_share_common_bond(state.mols, mapping, q, other, state.config)
+                && mapped_rows_share_common_bond(
+                    state.mols,
+                    mapping,
+                    q,
+                    other,
+                    state.config,
+                    &state.ring_sets,
+                )
             {
                 seen[other] = true;
                 count += 1;

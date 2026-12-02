@@ -3,6 +3,123 @@ mod tests {
     use super::*;
     use crate::parser::parse;
 
+    #[test]
+    fn edge_refinement_matches_neighbor_reference() {
+        // The previous atom-wise implementation is the oracle for arbitrary
+        // starting ranks, including individualization states.
+        fn reference(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
+            let n = ranks.len();
+            let mut scratch = Vec::new();
+            let mut old_distinct = count_distinct(&ranks, &mut scratch);
+            for _ in 0..n + 2 {
+                let mut next = Vec::with_capacity(n);
+                for i in 0..n {
+                    let mut values: Vec<_> = mol
+                        .neighbors(AtomIdx(i as u32))
+                        .map(|(neighbor, bond)| {
+                            fnv_hash_sequence(
+                                ranks[neighbor.0 as usize],
+                                &[bond_order_value(mol.bond(bond).order)],
+                            )
+                        })
+                        .collect();
+                    values.sort_unstable();
+                    next.push(fnv_hash_sequence(ranks[i], &values));
+                }
+                let new_distinct = count_distinct(&next, &mut scratch);
+                ranks = next;
+                if new_distinct <= old_distinct {
+                    break;
+                }
+                old_distinct = new_distinct;
+            }
+            count_distinct(&ranks, &mut scratch);
+            ranks.iter().map(|rank| scratch.binary_search(rank).unwrap() as u64).collect()
+        }
+
+        let mut molecules: Vec<_> = ["C", "CC(=O)O", "c1ccccc1", "C/C=C\\C", "C.CN"]
+            .iter()
+            .map(|s| parse(s).unwrap())
+            .collect();
+        molecules.push(chematic_core::MoleculeBuilder::new().build());
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        let center = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
+        // Include a self-loop and more than eight neighbors, exercising both
+        // ends of one bond and the old implementation's overflow path.
+        builder.add_bond(center, center, BondOrder::Single).unwrap();
+        for i in 0..12 {
+            let atom = builder.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
+            builder.add_bond(center, atom, if i % 2 == 0 { BondOrder::Single } else { BondOrder::Double }).unwrap();
+        }
+        molecules.push(builder.build());
+        let mut state = 0x1234_5678_9abc_def0_u64;
+        for mol in molecules {
+            for modulus in [1, 2, 7, u64::MAX] {
+                for _ in 0..16 {
+                    let ranks: Vec<_> = (0..mol.atom_count()).map(|_| {
+                        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                        state % modulus
+                    }).collect();
+                    assert_eq!(refine_ranks(&mol, ranks.clone()), reference(&mol, ranks));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn element_emission_preserves_all_symbols_and_aromatic_case() {
+        for atomic_number in 1..=118 {
+            let element = chematic_core::Element::from_atomic_number(atomic_number).unwrap();
+            let symbol = element.symbol();
+            assert!(symbol.is_ascii());
+            for aromatic in [false, true] {
+                let mut out = String::new();
+                push_canonical_element(&mut out, symbol, aromatic);
+                assert_eq!(out, if aromatic { symbol.to_lowercase() } else { symbol.to_owned() });
+            }
+        }
+    }
+
+    #[test]
+    fn aromatic_plan_template_matches_full_candidate_writes_after_edits() {
+        use chematic_core::{Atom, Element};
+        let source = parse(
+            "O=C(Nc1ccc(C[C@H](/N=c2\\c(O)c(O)\\c2=N/Cc2ccccc2)C(=O)O)cc1)c1c(Cl)cncc1Cl",
+        )
+        .unwrap();
+        let sites: Vec<_> = source
+            .atoms()
+            .filter_map(|(idx, atom)| (atom.element == Element::N).then_some(idx))
+            .collect();
+        let mut planned = 0;
+        for site in sites {
+            let mut product = source.clone();
+            let oxygen = product.add_atom(Atom::organic(Element::O));
+            let sulfur = product.add_atom(Atom::organic(Element::S));
+            product.add_bond(oxygen, sulfur, BondOrder::Single).unwrap();
+            for (neighbor, bond) in source.neighbors(site) {
+                product.add_bond(oxygen, neighbor, source.bond(bond).order).unwrap();
+            }
+            product.remove_atom(site);
+            let ranks = morgan_ranks(&product);
+            let mut writer = CanonicalWriter::new(&product, &ranks);
+            let starts = writer.canonical_atom_list();
+            writer.find_ring_closures(&starts);
+            if writer.has_directional_alkene_candidate() {
+                writer.resolve_ez_markers();
+                writer.build_ez_groups();
+            }
+            if writer.has_aromatic_direction_stash()
+                && !writer.complete_ez_plan_slots().is_empty()
+                && !ez_semantic_signature(&product).is_empty()
+            {
+                let _ = writer.complete_aromatic_ez_plan();
+                planned += 1;
+            }
+        }
+        assert!(planned > 0, "fixture must exercise the complete planner");
+    }
+
     /// Positive control (section 3/19): directly verify -- by calling the
     /// legacy exhaustive enumeration itself, not by trusting a doc comment
     /// -- that budget exhaustion in the *old* design silently returns a
@@ -2585,7 +2702,9 @@ mod tests {
                         .collect();
                     for close_mask in 0usize..(1usize << ring_component_bonds.len()) {
                         let mut writer = CanonicalWriter::new(&mol, &ranks);
-                        writer.direct_ez_orders = Some(orders.clone());
+                        writer.direct_ez_orders = Some(
+                            orders.iter().map(|(&bond, &order)| (bond, order)).collect(),
+                        );
                         writer.ring_marker_on_close = ring_component_bonds
                             .iter()
                             .enumerate()

@@ -1,6 +1,6 @@
 //! PubChem compound JSON reader.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
@@ -94,18 +94,23 @@ impl Ctx {
         let Some(list) = atoms.get(key) else {
             return Ok(Vec::new());
         };
+        let mut seen = HashSet::new();
         self.array(list, key)?
             .iter()
             .map(|e| {
-                let aid = e.get("aid").and_then(Value::as_u64);
+                let aid = e
+                    .get("aid")
+                    .and_then(Value::as_u64)
+                    .and_then(|a| u32::try_from(a).ok());
                 let value = e.get(field).and_then(|v| {
                     v.as_i64().or_else(|| {
                         v.as_str()
                             .and_then(|s| RADICAL_NAMES.iter().find(|p| p.0 == s).map(|p| p.1))
                     })
                 });
-                match (aid.and_then(|a| index.get(&(a as u32))), value) {
-                    (Some(&i), Some(v)) => Ok((i, v)),
+                match (aid.and_then(|a| index.get(&a)), value) {
+                    (Some(&i), Some(v)) if seen.insert(i) => Ok((i, v)),
+                    (Some(_), Some(_)) => Err(self.err(format!("duplicate atoms.{key} entry"))),
                     _ => Err(self.err(format!("atoms.{key} entries need a known aid and {field}"))),
                 }
             })
@@ -255,6 +260,10 @@ fn conformers(
                     .ok_or_else(|| ctx.err(format!("coords aid {a} is not an atom")))
             })
             .collect::<Result<Vec<_>, _>>()?;
+        let mut unique_slots = HashSet::with_capacity(slots.len());
+        if slots.iter().any(|slot| !unique_slots.insert(*slot)) {
+            return Err(ctx.err("coords.aid values are not unique"));
+        }
         let empty = Vec::new();
         let list = match set.get("conformers") {
             Some(v) => ctx.array(v, "conformers")?,
@@ -305,8 +314,9 @@ fn compound(ctx: &Ctx, c: &Value, limit: usize) -> Result<PubchemCompound, Pubch
 /// Read `{"PC_Compounds": [...]}` (or one compound object): per compound
 /// the atoms, bonds, total charge and conformers, with the source object.
 /// Atom ids must be unique, bonds must join two different listed atoms
-/// once, and conformers must give every atom a position. Errors name the
-/// 0-based compound.
+/// once, and conformers must give every atom a position. Per-atom attribute
+/// references and coordinate IDs must be in range, known and non-duplicated.
+/// Errors name the 0-based compound.
 pub fn parse_pubchem_json_with_limits(
     input: &str,
     limits: &PubchemJsonLimits,

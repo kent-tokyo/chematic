@@ -31,6 +31,15 @@ pub use dlpoly_history::{
     write_dlpoly_history,
 };
 
+pub mod adf_input;
+pub use adf_input::{AdfInput, parse_adf_input, write_adf_input};
+
+pub mod quantum_geometry;
+pub use quantum_geometry::{write_adf_atoms, write_molpro_geometry, write_openbabel_adf};
+
+pub mod qchem_input;
+pub use qchem_input::{QchemAtom, QchemInput, parse_qchem_input, write_qchem_input};
+
 pub mod nwchem;
 pub use nwchem::{
     NwchemCenter, NwchemError, NwchemGeometry, NwchemLimits, NwchemNucleus, NwchemPrint,
@@ -59,6 +68,12 @@ pub mod cjson;
 pub mod cjson_output;
 pub mod cjson_record;
 pub mod cml;
+pub mod cml_reaction;
+pub use cml_reaction::{
+    CmlConditionMetadata, CmlQualifiedName, CmlReactionDocument, CmlReactionGeometry,
+    parse_cml_reaction, parse_cml_reaction_geometry, write_cml_reaction, write_cml_reaction_direct,
+    write_cml_reaction_geometry, write_cml_reaction_geometry_direct,
+};
 pub mod cml_named;
 pub mod conversion;
 pub mod cube;
@@ -118,6 +133,7 @@ pub use biosym_car::{
     biosym_car_element, parse_biosym_car, parse_biosym_car_with_limits, write_biosym_car,
 };
 pub mod pubchem_json;
+pub use pubchem_json::write_pubchem_json;
 pub use pubchem_json::{
     PubchemAtom, PubchemBond, PubchemCompound, PubchemConformer, PubchemJsonError,
     PubchemJsonLimits, parse_pubchem_json, parse_pubchem_json_with_limits,
@@ -199,8 +215,23 @@ pub use lpmd::{
     LpmdDocument, LpmdError, LpmdFrame, LpmdParseLimits, parse_lpmd, parse_lpmd_json,
     parse_lpmd_with_limits, write_lpmd, write_lpmd_with_limits,
 };
+pub mod jaguar_input;
+pub use jaguar_input::{JaguarAtom, JaguarInput, parse_jaguar_input, write_jaguar_input};
+
+pub mod pos;
+pub use pos::{PosAtom, PosRecord, parse_pos};
+pub mod mdff;
+pub mod mdff_labeled;
+pub use mdff_labeled::{
+    MdffLabeledAtom, MdffLabeledRecord, parse_mdff_labeled, parse_mdff_labeled_with_ions,
+    write_mdff_labeled, write_mdff_labeled_with_ions,
+};
 pub mod mmcif;
 pub mod mmcif_pdb;
+pub use mdff::{
+    MdffAtom, MdffRecord, parse_mdff, parse_mdff_with_ions, write_mdff, write_mdff_with_ions,
+};
+
 pub mod mol2000;
 pub mod mol2_kekule;
 pub mod mol2_rmsd;
@@ -548,3 +579,49 @@ pub use viewmol::{
     ViewmolAtom, ViewmolError, ViewmolParseLimits, ViewmolRecord, parse_viewmol,
     parse_viewmol_json, parse_viewmol_with_limits, write_viewmol, write_viewmol_with_limits,
 };
+
+/// Parallel Quantum Solutions Cartesian input.
+pub mod pqs;
+pub use pqs::{PqsAtom, PqsInput, parse_pqs, write_pqs};
+
+/// DALTON molecular input.
+pub mod dalton_input;
+pub use dalton_input::{
+    DaltonAtom, DaltonAtomType, DaltonInput, parse_dalton_input, write_dalton_input,
+};
+
+/// Chemical Resource Kit XML structure.
+pub mod crk;
+pub use crk::{CrkAtom, CrkBond, CrkRecord, parse_crk, write_crk};
+
+/// Ball and Stick structure records.
+pub mod ball_stick;
+pub use ball_stick::{BallStickAtom, BallStickRecord, parse_ball_stick, write_ball_stick};
+
+/// Cacao Cartesian structure records.
+pub mod cacao;
+pub use cacao::{CacaoAtom, CacaoRecord, parse_cacao, write_cacao};
+
+/// MacroModel molecular records.
+pub mod macromodel;
+pub use macromodel::{
+    MacroModelAtom, MacroModelConnection, MacroModelRecord, parse_macromodel, write_macromodel,
+};
+
+/// PCModel typed molecular records.
+pub mod pcmodel;
+pub use pcmodel::{PcmodelAtom, PcmodelBond, PcmodelRecord, parse_pcmodel, write_pcmodel};
+
+/// Feature single-frame coordinate records.
+pub mod feat;
+pub use feat::{FeatAtom, FeatRecord, parse_feat, write_feat};
+
+/// PubChem XML compound structure projection.
+pub mod pubchem_xml;
+pub use pubchem_xml::{
+    PubchemXmlCompound, PubchemXmlConformer, PubchemXmlDocument, parse_pubchem_xml,
+    write_pubchem_xml,
+};
+
+#[cfg(test)]
+mod format_boundary_tests;

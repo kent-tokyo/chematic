@@ -5,6 +5,8 @@
 
 mod dlpoly_history;
 pub use dlpoly_history::*;
+mod qchem_input;
+pub use qchem_input::*;
 mod nwchem;
 pub use nwchem::*;
 mod bgf;
@@ -48,6 +50,37 @@ mod chem3d;
 pub use chem3d::*;
 mod biosym_car;
 pub use biosym_car::*;
+mod cml_reaction;
+pub use cml_reaction::*;
+mod fps;
+pub use fps::*;
+
+mod dalton_input;
+pub use dalton_input::*;
+mod feat;
+pub use feat::*;
+mod pcmodel;
+pub use pcmodel::*;
+mod macromodel;
+pub use macromodel::*;
+mod cacao;
+pub use cacao::*;
+mod ball_stick;
+pub use ball_stick::*;
+mod crk;
+pub use crk::*;
+mod pqs;
+pub use pqs::*;
+mod jaguar_input;
+pub use jaguar_input::*;
+
+mod mdff;
+pub use mdff::*;
+mod pos;
+pub use pos::*;
+
+mod pubchem_xml;
+pub use pubchem_xml::*;
 mod pubchem_json;
 pub use pubchem_json::*;
 mod castep;

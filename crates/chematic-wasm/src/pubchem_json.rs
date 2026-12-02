@@ -20,3 +20,22 @@ pub fn parse_pubchem_json_json(text: &str) -> Result<String, JsValue> {
     }
     Ok(out)
 }
+
+/// Write PubChem compound records from JSON, retaining source metadata.
+#[wasm_bindgen]
+pub fn write_pubchem_json_json(text: &str) -> Result<String, JsValue> {
+    if text.len() > WASM_MAX_INPUT_BYTES {
+        return Err(JsValue::from_str("PubChem JSON input limit exceeded"));
+    }
+    let compounds: Vec<chematic_mol::PubchemCompound> =
+        serde_json::from_str(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if compounds.iter().any(|c| c.atoms.len() > WASM_MAX_ATOMS) {
+        return Err(JsValue::from_str("PubChem JSON atom limit exceeded"));
+    }
+    let out = chematic_mol::write_pubchem_json(&compounds)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("PubChem JSON output limit exceeded"));
+    }
+    Ok(out)
+}

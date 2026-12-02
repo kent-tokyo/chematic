@@ -102,6 +102,18 @@ fn butina_cluster(smiles: Vec<String>, cutoff: f64) -> Vec<Vec<usize>> {
         .collect()
 }
 
+/// Cluster a lower-triangular distance array using RDKit's default Butina ordering.
+/// The array contains (1, 0), (2, 0), (2, 1), and subsequent rows.
+/// Returns clusters in selection order with each centroid first.
+#[pyfunction]
+fn butina_cluster_distances(
+    distances: Vec<f64>,
+    n: usize,
+    cutoff: f64,
+) -> PyResult<Vec<Vec<usize>>> {
+    chematic_chem::butina_cluster_distances(&distances, n, cutoff).map_err(PyValueError::new_err)
+}
+
 /// MaxMin diversity picking — select `n` maximally diverse molecules.
 ///
 /// Returns a list of indices into the ``smiles`` list, in selection order.
@@ -491,6 +503,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         rdkit_usr_descriptors,
         tanimoto_map4,
         butina_cluster,
+        butina_cluster_distances,
         maxmin_picks,
         cosine_erg_vec,
         tanimoto_erg_vec,

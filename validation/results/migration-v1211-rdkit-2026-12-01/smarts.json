@@ -1,0 +1,137 @@
+{
+ "schema": "published-smarts-set-lane/v1",
+ "created_utc": "2026-12-01T11:11:01Z",
+ "host": {
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "cpus": 10
+ },
+ "script_sha256": "54e404567e9683a1d7818ab3dfae2e62ae0df755d44258222f33928cadcc6890",
+ "corpus": {
+  "path": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "rows": 3000
+ },
+ "patterns": {
+  "read": 946,
+  "rdkit_parsed": 946,
+  "by_source": {
+   "pains": 480,
+   "functional_groups": 38,
+   "rlewis": 428
+  },
+  "sha256": "f9d8d3fbd29c2562bc74b0039d34ae0a0cedebe33c8c9befd9d489bd9ed42180"
+ },
+ "arms": [
+  "chematic-1.2.11-set",
+  "rdkit"
+ ],
+ "load_average_start": [
+  5.3291015625,
+  3.2890625,
+  2.56689453125
+ ],
+ "blocks": [
+  {
+   "chematic-1.2.11-set": {
+    "version": "1.2.11",
+    "import_ns": 101911666,
+    "compile_ns": 4807291,
+    "parse_ns": 16007125,
+    "parse_refused": 0,
+    "match_ns": 706609750,
+    "match_repeat_ns": 986507042,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   },
+   "rdkit": {
+    "version": "2026.09.3",
+    "import_ns": 72311542,
+    "compile_ns": 1000277709,
+    "patterns_refused": 0,
+    "parse_ns": 273016708,
+    "parse_refused": 0,
+    "match_ns": 10103519666,
+    "n_pairs": 22415,
+    "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e"
+   }
+  }
+ ],
+ "load_average_end": [
+  6.326171875,
+  3.6025390625,
+  2.6904296875
+ ],
+ "summary": {
+  "chematic-1.2.11-set": {
+   "version": "1.2.11",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": null,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 1,
+    "p10": 4.807291,
+    "median": 4.807291,
+    "p90": 4.807291
+   },
+   "parse_ms": {
+    "n": 1,
+    "p10": 16.007125,
+    "median": 16.007125,
+    "p90": 16.007125
+   },
+   "match_ms": {
+    "n": 1,
+    "p10": 706.60975,
+    "median": 706.60975,
+    "p90": 706.60975
+   },
+   "match_repeat_ms": {
+    "n": 1,
+    "p10": 986.507042,
+    "median": 986.507042,
+    "p90": 986.507042
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  },
+  "rdkit": {
+   "version": "2026.09.3",
+   "n_pairs": 22415,
+   "digest": "de04d8f37c935f8d70df00df92d25286f5d082a9f43526435c654c7928276c2e",
+   "parse_refused": 0,
+   "patterns_refused": 0,
+   "digest_stable": true,
+   "compile_ms": {
+    "n": 1,
+    "p10": 1000.277709,
+    "median": 1000.277709,
+    "p90": 1000.277709
+   },
+   "parse_ms": {
+    "n": 1,
+    "p10": 273.016708,
+    "median": 273.016708,
+    "p90": 273.016708
+   },
+   "match_ms": {
+    "n": 1,
+    "p10": 10103.519666,
+    "median": 10103.519666,
+    "p90": 10103.519666
+   },
+   "vs_rdkit": {
+    "missing": 0,
+    "extra": 0,
+    "missing_examples": [],
+    "extra_examples": []
+   }
+  }
+ }
+}

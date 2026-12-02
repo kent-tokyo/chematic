@@ -1,5 +1,9 @@
 # Format capability matrix
 
+The [format-record CLI](format-record-cli.md) exposes bounded inspection and
+rewriting for selected format-specific records; POS is inspect-only.
+
+
 This page is the short map of chematic's format surfaces. A check mark means an
 API exists; it does not mean that every feature of the external format is
 supported or preserved. Use checked APIs and format-specific references when
@@ -36,6 +40,21 @@ means the operation is not exposed on that binding.
 | SMARTS | match | validate/match | match | Query evaluation, not a general writer |
 | [FASTA / one-letter sequence](fasta-sequences.md) | R/W | R/W | R/W | Peptide (L/D), RNA, DNA as all-atom `AnnotatedMolecule`; every record of a file; same graph and atom order as RDKit `MolFromSequence` |
 | BGF / BIOGRF 200 | bounded R/W | bounded R/W | bounded R/W | [Editable nonperiodic atom/connectivity records](bgf-records.md); periodic/extended dialects refuse |
+| VASP structure (`POSCAR`, `CONTCAR`, `VASP`) | bounded R/W | bounded R/W | — | [VASP 5 structure profile](crystal_scope.md); explicit species required |
+| [POS crystal basis (`pos`)](pos-crystal.md) | bounded R | bounded R | bounded R | One basis table, optional primitive vectors and opaque source; units not inferred |
+| [FPS fingerprints (`fps`)](fps-interchange.md) | bounded R/W | bounded R/W | bounded R/W | Streaming fingerprint records and header fields; no fingerprint-algorithm compatibility claim |
+| Standard InChI (`inchi`) | bounded R / optional W | bounded R / optional W | — | Standard generation requires native-inchi; default pure-Rust output is InChI-like, not standard |
+| Standard InChIKey (`inchikey`) | optional W | optional W | — | Standard generation requires native-inchi; default pure-Rust key is not standard |
+| SVG depiction (`svg`) | W | W | W | Depiction, not structure-preserving exchange |
+| PNG depiction (`png`) | optional W | — | — | Rust renderer requires png feature; not an editable structure |
+| ChemDraw binary (`cdx`) | bounded R | bounded R | bounded R | Concrete-molecule projection; unsupported chemistry or unapproved metadata loss refuses |
+| TURBOMOLE coordinates (`tmol`) | bounded R/W | bounded R/W | — | Standalone nonperiodic or 3D coordinate documents; explicit units and frozen flags |
+| Ketcher KET (`ket`) | bounded R/W | — | — | Rust molecular graph and coordinate subset; rich KET and reactions are not covered by this row |
+| Gaussian Z-matrix (`gzmat`) | bounded W | bounded W | — | Geometry template from caller-selected references; no deck parser |
+| GAMESS input (`gamin`, `inp`) | bounded W | bounded W | — | Geometry template; calculation controls are not inferred |
+| GRO (`gro`) | bounded R | bounded R | — | Fixed-width single-frame records; no writer |
+| MDL RXN (`rxn`) | bounded R/W | bounded R/W | bounded R/W | V2000 document profile across bindings; Rust and Python additionally expose V3000 |
+| Reaction SMILES (`rsmi`) | bounded R/W | bounded R/W | bounded R/W | Reaction graph representation; checked conversion limits apply |
 | Ghemical (`gpr`) | bounded R/W | bounded R/W | bounded R/W | [Version 100, one nm coordinate set and optional partial charges](gpr-preservation.md); CLI also available |
 | HIN | bounded R/source W | bounded R/source W | inspect/source W | No edited-graph writer |
 | MOL/SDF V2000/V3000 | R/W | R/W | R/W | Use checked/source routes for stereo and SD fields |
@@ -66,8 +85,9 @@ means the operation is not exposed on that binding.
 | [CSSR (`cssr`)](cssr.md) | R/W | R/W | R/W | Cell, space-group text, titles, fractional or Cartesian atoms with neighbor lists and charges; CCDC columns |
 | [Alchemy (`alc`)](alchemy.md) | R/W | R/W | R/W | Typed atoms with charges and typed bonds; Open Babel columns, byte-identical rewrite |
 | [Chem3D Cartesian (`c3d1`, `c3d2`)](chem3d.md) | R/W | R/W | R/W | Atoms with type numbers and neighbor lists; Open Babel columns, byte-identical rewrite; no bond orders |
-| [Biosym / Materials Studio CAR (`car`)](biosym-car.md) | R/W | R/W | R/W | Header, PBC cell, molecules of atoms with residue, potential type, element and charge; Materials Studio columns |
-| [PubChem compound JSON (`pcjson`)](pubchem-json.md) | R | R | R | Numeric or named enum codes; atoms, charges, isotopes, radicals, bond orders, all conformers, source object kept; molecule without stereo; no writer |
+| [Biosym / Materials Studio CAR (`car`)](biosym-car.md) | bounded R/W | bounded R/W | bounded R/W | Single frame; header, PBC cell, molecules of atoms with residue, potential type, element and charge; Materials Studio columns |
+| [PubChem compound XML (`pc`)](pubchem-xml.md) | bounded R/W | bounded R/W | bounded R/W | Structure, charge, isotope and conformers; source-preserving coordinate edits, stereo/properties not applied |
+| [PubChem compound JSON (`pcjson`)](pubchem-json.md) | bounded R/W | bounded R/W | bounded R/W | Numeric or named enum codes; existing conformer-coordinate edits retain source metadata; structural edits refuse |
 | [SHELX `.ins` / `.res`](shelx-files.md) | R (source W) | R | R | Cell, LATT/SYMM/SFAC/FVAR, atoms with free-variable decoding, Q peaks apart; lines kept byte for byte; asymmetric unit, no bonds |
 | [Quantum ESPRESSO pw.x output (`pwscf`)](pwscf-output.md) | R | R | R | Every configuration of every run with cell, energy, forces and stress; Å; no bonds; no writer |
 | [CASTEP output (`.castep`)](castep-output.md) | R | R | R | Every run and ionic step with cell, energies, force tables, stress; Å; no bonds; no writer |
@@ -76,6 +96,20 @@ means the operation is not exposed on that binding.
 | [ADF output (`adfout`)](adf-output.md) | R | R | R | `ATOMS` table, optimization steps, step and bonding energies, charge and multiplicity; no bonds; no writer |
 | [NWChem output (`nwo`)](nwchem-output.md) | R | R | R | Every geometry table with its SCF/DFT energy, total energies, gradient tables, charge and multiplicity; no bonds; no writer |
 | [GAMESS / Firefly output (`gamout`)](gamess-output.md) | R | R | R | Input geometry, every optimization step with its SCF energy, charge and multiplicity; no bonds; no writer |
+| [DALTON molecular input (`dalmol`)](dalton-input.md) | bounded R/W | bounded R/W | bounded R/W | NoSymmetry Cartesian groups; global or per-type basis, charge, Å or bohr retained |
+| [Feature (`feat`)](feature-format.md) | bounded R/W | bounded R/W | bounded R/W | One XYZ-style frame with title and coordinates; no bond inference |
+| [PCModel (`pcm`)](pcmodel.md) | bounded R/W | bounded R/W | bounded R/W | ATOMTYPES 1, type codes, XYZ, connection/orders and partial charges; no inferred elements |
+| [MacroModel (`mmd`, `mmod`)](macromodel.md) | bounded R/W | bounded R/W | bounded R/W | 19-field atoms, type codes, connection/order slots, XYZ and partial charge; fixed-column exact output |
+| [Cacao Cartesian (`caccrt`)](cacao-cartesian.md) | bounded R/W | bounded R/W | bounded R/W | `DIST 0 0 0`, title, six CELL values and XYZ; cell/coordinate semantics not inferred |
+| [Ball and Stick (`bs`)](ball-stick.md) | bounded R/W | bounded R/W | bounded R/W | Title, elements, XYZ and neighbor lists; no bond order, atom charge or stereo |
+| [Chemical Resource Kit (`crk2d`, `crk3d`)](crk.md) | bounded R/W | bounded R/W | bounded R/W | Single group, XYZ, group charge/spin, bond order/style; no inferred atom charge or stereo |
+| [PQS Cartesian input (`pqs`)](pqs-input.md) | bounded R/W | bounded R/W | bounded R/W | Inline `TEXT` and `GEOM=PQS` Cartesian template in Å; other cards and external geometry refuse |
+| [Q-Chem input (`qcin`)](qchem-input.md) | bounded R/W | bounded R/W | bounded R/W | Single Cartesian job with optional comment and REM lines; bohr or ambiguous unit settings refuse |
+| [Open Babel ADF (`adf`)](adf-input.md) | bounded R/W | bounded R/W | bounded R/W | Open Babel Cartesian template with title, charge and spin; flat Basis/Geometry lines retained as opaque text |
+| [Molpro input (`mp`)](molpro-input.md) | bounded W | bounded W | bounded W | Explicit angstrom XYZ geometry only; no electronic state or calculation settings |
+| Jaguar input (`jin`) | bounded R/W | bounded R/W | bounded R/W | Optional title and element-plus-number atom labels, Cartesian `&zmat` and selected `&gen` keywords, checked charge and multiplicity |
+| [MDFF (`POSFF`, `CONTFF`)](mdff.md) | bounded R/W | bounded R/W | bounded R/W | Cartesian/fractional cells; separate labeled API retains generic type labels and six extra numeric columns; optional IONS.POT |
+| [CML Reaction (`cmlr`)](cml-reaction.md) | bounded R/W | bounded R/W | bounded R/W | Single-step molecular graph with positive integer reactant/product counts; cml, mechanism, reactionList or reaction root; geometry API retains complete 2D/3D coordinates, reaction id/title and named conditions with qualified units, type and dictionary reference; direct graph output supports a tested Indigo subset; fractional counts and other metadata refuse |
 | [Q-Chem output (`qcout`)](qchem-output.md) | R | R | R | Every orientation frame with its SCF energy, charge and multiplicity; no bonds; no writer |
 | OpenDX | R/W | R/W | R/W | Strict and explicitly lossy writers |
 | ChemDoodle JSON | bounded R/W | bounded R/W | — | Molecular graph subset |

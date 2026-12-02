@@ -306,3 +306,33 @@ HETATM 4 C C1 C1 . NAG G T . 101 ? 3 0 0 1
         assert_eq!(residue.identity.auth_seq_id.as_deref(), Some(seq));
     }
 }
+
+#[test]
+fn structure_errors_have_distinct_messages() {
+    use chematic_mol::MmcifStructureError as E;
+    let errors = [
+        E::Syntax("x".into()),
+        E::ResidueIndex(3),
+        E::AlternateLocationRequired(vec!["A".into(), "B".into()]),
+        E::UnknownAlternateLocation("C".into()),
+        E::ComponentMismatch {
+            residue: Some("ALA".into()),
+            ccd: "GLY".into(),
+        },
+        E::AtomMismatch(4),
+        E::AmbiguousAtom("CA".into()),
+        E::InvalidConnection(5),
+        E::InvalidCutoff,
+        E::UnknownModel(2),
+        E::UnknownAssembly("9".into()),
+        E::ExpandedAtomLimit(10),
+        E::ChainInstanceIndex(6),
+        E::SameChain,
+        E::UnknownChain("Z".into()),
+        E::InvalidAlignment("gap".into()),
+    ];
+    let messages: std::collections::HashSet<String> =
+        errors.iter().map(ToString::to_string).collect();
+    assert_eq!(messages.len(), errors.len());
+    assert!(messages.iter().all(|m| !m.is_empty()));
+}
