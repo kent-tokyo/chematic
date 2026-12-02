@@ -530,59 +530,13 @@ impl<R: BufRead> Iterator for SmilesBatchReader<R> {
 #[cfg(test)]
 mod tests {
     use super::{BatchCanonicalization, SmilesBatchCanonicalizer};
-    use std::io::{self, BufRead, Read};
+    use std::io::{self, BufReader, Cursor, Read};
 
     struct FailingReader;
 
     impl Read for FailingReader {
         fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
             Err(io::Error::other("synthetic read failure"))
-        }
-    }
-
-    impl BufRead for FailingReader {
-        fn fill_buf(&mut self) -> io::Result<&[u8]> {
-            Err(io::Error::other("synthetic read failure"))
-        }
-
-        fn consume(&mut self, _amount: usize) {}
-    }
-
-    struct OneLineThenFail {
-        data: &'static [u8],
-        position: usize,
-    }
-
-    impl OneLineThenFail {
-        fn new() -> Self {
-            Self {
-                data: b"CCO\n",
-                position: 0,
-            }
-        }
-    }
-
-    impl Read for OneLineThenFail {
-        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-            let available = self.fill_buf()?;
-            let count = available.len().min(buf.len());
-            buf[..count].copy_from_slice(&available[..count]);
-            self.consume(count);
-            Ok(count)
-        }
-    }
-
-    impl BufRead for OneLineThenFail {
-        fn fill_buf(&mut self) -> io::Result<&[u8]> {
-            if self.position == self.data.len() {
-                Err(io::Error::other("synthetic read failure"))
-            } else {
-                Ok(&self.data[self.position..])
-            }
-        }
-
-        fn consume(&mut self, amount: usize) {
-            self.position = (self.position + amount).min(self.data.len());
         }
     }
 
@@ -688,7 +642,7 @@ mod tests {
 
     #[test]
     fn reader_io_error_is_terminal_and_exposes_unprocessed_boundary() {
-        let mut reader = SmilesBatchCanonicalizer::default().reader(FailingReader);
+        let mut reader = SmilesBatchCanonicalizer::default().reader(BufReader::new(FailingReader));
         let error = reader
             .next()
             .expect("I/O failure must be surfaced")
@@ -704,7 +658,8 @@ mod tests {
 
     #[test]
     fn reader_io_error_keeps_the_next_index_after_completed_records() {
-        let mut reader = SmilesBatchCanonicalizer::default().reader(OneLineThenFail::new());
+        let mut reader = SmilesBatchCanonicalizer::default()
+            .reader(BufReader::new(Cursor::new(b"CCO\n").chain(FailingReader)));
         let record = reader
             .next()
             .expect("first record must be emitted")

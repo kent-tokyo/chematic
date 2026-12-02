@@ -123,15 +123,7 @@ fn minimize_gradient_descent_reporting<F>(
 where
     F: Fn(&Coords3D) -> f64,
 {
-    if mol.atom_count() <= 1 {
-        return GradientDescentReport {
-            coords,
-            iterations: 0,
-            converged: true,
-            final_max_grad: 0.0,
-        };
-    }
-
+    // Every caller returns single-atom inputs unchanged before reaching here.
     let mut c = coords;
     let delta = 1e-4;
     let mut iterations = 0usize;
@@ -231,10 +223,7 @@ fn minimize_mmff94_with_config(
     coords: Coords3D,
     config: &MinimizeConfig,
 ) -> Coords3D {
-    if mol.atom_count() <= 1 {
-        return coords;
-    }
-
+    // `minimize_with_config` already returned single-atom inputs unchanged.
     // Assign MMFF94 types for all atoms
     let mmff94_types = match assign_mmff94_types(mol) {
         Ok(types) => types,

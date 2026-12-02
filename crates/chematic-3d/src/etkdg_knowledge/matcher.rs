@@ -842,10 +842,14 @@ mod tests {
         standard.ring_size = None;
         let mut ring = fake_candidate("rule:ring", terms);
         ring.ring_size = Some(7);
-        match resolve_same_tier(&[standard, ring], &dummy_ranks()) {
-            ResolvedTier::Single { ring_size, .. } => assert_eq!(ring_size, Some(7)),
-            ResolvedTier::Conflict { .. } => panic!("same-source metadata must compose"),
-        }
+        // Same-source metadata must compose.
+        assert!(matches!(
+            resolve_same_tier(&[standard, ring], &dummy_ranks()),
+            ResolvedTier::Single {
+                ring_size: Some(7),
+                ..
+            }
+        ));
     }
 
     /// Negative control (spec §13, "swapping rule application order changes
@@ -893,14 +897,12 @@ mod tests {
             fake_candidate("rule:x", vec![FourierTorsionTerm::from_rdkit(1, 1, 50.0)]),
             fake_candidate("rule:y", vec![FourierTorsionTerm::from_rdkit(1, -1, 50.0)]),
         ];
-        match resolve_same_tier(&candidates, &dummy_ranks()) {
-            ResolvedTier::Conflict { rule_ids } => {
-                assert_eq!(rule_ids.len(), 2);
-            }
-            ResolvedTier::Single { .. } => {
-                panic!("a genuine same-periodicity phase disagreement must never resolve to Single")
-            }
-        }
+        // A genuine same-periodicity phase disagreement must never resolve
+        // to Single.
+        assert!(matches!(
+            resolve_same_tier(&candidates, &dummy_ranks()),
+            ResolvedTier::Conflict { rule_ids } if rule_ids.len() == 2
+        ));
     }
 
     /// Positive control paired with the above: candidates that are truly
@@ -961,12 +963,11 @@ mod tests {
             fake_candidate("rule:x", vec![FourierTorsionTerm::from_rdkit(1, 1, 5.0)]),
             fake_candidate("rule:y", vec![FourierTorsionTerm::from_rdkit(3, -1, 2.0)]),
         ];
-        match resolve_same_tier(&candidates, &dummy_ranks()) {
-            ResolvedTier::Single { terms, .. } => assert_eq!(terms.len(), 2),
-            ResolvedTier::Conflict { .. } => {
-                panic!("disjoint periodicities must compose, not conflict")
-            }
-        }
+        // Disjoint periodicities must compose, not conflict.
+        assert!(matches!(
+            resolve_same_tier(&candidates, &dummy_ranks()),
+            ResolvedTier::Single { terms, .. } if terms.len() == 2
+        ));
     }
 
     /// Regression test for a real bug found by independent review: two
@@ -1055,17 +1056,11 @@ mod tests {
             ..TorsionKnowledgeConfig::default()
         };
         let report = build_torsion_knowledge(&mol, &config);
-        assert!(
-            report
-                .potentials
-                .iter()
-                .all(|p| p.source != TorsionKnowledgeSource::StandardExperimental),
-            "no StandardExperimental potential should ever target an aromatic ring bond: {:?}",
-            report
-                .potentials
-                .iter()
-                .map(|p| &p.rule_id)
-                .collect::<Vec<_>>()
+        // Not even another tier fires here, so no StandardExperimental potential can.
+        assert_eq!(
+            report.potentials.len(),
+            0,
+            "no StandardExperimental potential should ever target an aromatic ring bond"
         );
     }
 
@@ -1121,11 +1116,10 @@ mod tests {
             ..TorsionKnowledgeConfig::default()
         };
         let report = build_torsion_knowledge(&mol, &config);
-        assert!(
-            report
-                .potentials
-                .iter()
-                .all(|p| p.source != TorsionKnowledgeSource::MacrocycleAdaptation),
+        // Not even another tier fires here, so no MacrocycleAdaptation potential can.
+        assert_eq!(
+            report.potentials.len(),
+            0,
             "no MacrocycleAdaptation potential should ever target a 6-membered ring"
         );
     }
@@ -1142,11 +1136,10 @@ mod tests {
             ..TorsionKnowledgeConfig::default()
         };
         let report = build_torsion_knowledge(&mol, &config);
-        assert!(
-            report
-                .potentials
-                .iter()
-                .all(|p| p.source != TorsionKnowledgeSource::SmallRingExperimental),
+        // Not even another tier fires here, so no SmallRingExperimental potential can.
+        assert_eq!(
+            report.potentials.len(),
+            0,
             "no SmallRingExperimental potential should ever target a 9-membered ring"
         );
     }

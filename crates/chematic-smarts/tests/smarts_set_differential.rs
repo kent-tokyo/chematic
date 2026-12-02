@@ -116,3 +116,35 @@ fn anchored_query_set_keeps_query_positions() {
     assert!(set.queries()[0].is_none());
     assert_eq!(set.queries()[1].as_ref(), Some(&q));
 }
+
+#[test]
+fn smarts_set_prefilter_handles_contradictions_and_odd_shapes() {
+    // Conjunctions of two element sets, contradictory fixed fields, element-free
+    // atoms, rings, query bonds with a leading non-class primitive, and
+    // patterns with many labels: none may change the answer.
+    let patterns = [
+        "[C,N;N,O]",
+        "[#6&#7]",
+        "[C&c]",
+        "[C;H1&H2]",
+        "[!C&!N]",
+        "[*;R]1~*~*~*~*~1",
+        "C@;-C",
+        "C!@;=C",
+        "C1CC1",
+        "[$(*=O)]",
+        "[D4;C]",
+        "[N;D1,D2;H2]",
+        "[c;x2;r6]:[n;X2]",
+        "C~[#7;!R]~*",
+    ];
+    let mols = corpus(150);
+    let set = SmartsSet::from_smarts(patterns).unwrap();
+    let config = MatchConfig::default();
+    for mol in &mols {
+        let expected: Vec<usize> = (0..set.len())
+            .filter(|&i| has_match_with_config(set.query(i).unwrap(), mol, &config))
+            .collect();
+        assert_eq!(set.matching_indices(mol), expected);
+    }
+}

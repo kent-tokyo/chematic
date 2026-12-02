@@ -643,17 +643,6 @@ mod tests {
     }
 
     #[test]
-    fn test_ideal_bond_length_cc() {
-        assert!((ideal_bond_length_test(6, 6, BondOrder::Single) - 1.54).abs() < 0.01);
-    }
-
-    #[test]
-    fn test_ideal_bond_angle_sp2() {
-        let angle = ideal_bond_angle_test(true);
-        assert!((angle - 2.0 * PI / 3.0).abs() < 0.01); // 120°
-    }
-
-    #[test]
     fn test_generate_coords_dg_ethane() {
         let mol = parse("CC").unwrap();
         let coords = generate_coords_dg(&mol);
@@ -763,14 +752,13 @@ mod tests {
         assert_eq!(coords.atom_count(), 6);
 
         // All atoms should have non-zero positions
-        let mut all_nonzero = true;
-        for i in 0..6 {
-            let p = coords.get(AtomIdx(i as u32));
-            if p.x.abs() < 1e-10 && p.y.abs() < 1e-10 && p.z.abs() < 1e-10 {
-                all_nonzero = false;
-            }
-        }
-        assert!(all_nonzero, "some atoms have zero coordinates");
+        assert!(
+            (0..6).all(|i| {
+                let p = coords.get(AtomIdx(i as u32));
+                p.x.abs() >= 1e-10 || p.y.abs() >= 1e-10 || p.z.abs() >= 1e-10
+            }),
+            "some atoms have zero coordinates"
+        );
     }
 
     #[test]
@@ -903,19 +891,5 @@ mod tests {
                 bond.atom2.0
             );
         }
-    }
-
-    // Helper functions for testing
-    fn ideal_bond_length_test(a: u8, b: u8, order: BondOrder) -> f64 {
-        match (a.min(b), a.max(b), order) {
-            (6, 6, BondOrder::Single) => 1.54,
-            (6, 6, BondOrder::Double) => 1.34,
-            (6, 6, BondOrder::Triple) => 1.20,
-            _ => 1.54,
-        }
-    }
-
-    fn ideal_bond_angle_test(aromatic: bool) -> f64 {
-        if aromatic { 2.0 * PI / 3.0 } else { 1.91 }
     }
 }

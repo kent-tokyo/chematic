@@ -70,15 +70,15 @@ fn validate(atom: &PqrAtomRecord, index: usize) -> Result<(), PqrWriteError> {
     }
     Ok(())
 }
-fn scalar(value: f64, index: usize) -> Result<String, PqrWriteError> {
+/// `value` (already checked finite) with 17 significant digits.
+fn scalar(value: f64) -> String {
     let text = format!("{value:.16e}");
-    if text.parse::<f64>().map(f64::to_bits).ok() != Some(value.to_bits()) {
-        return Err(error(
-            Some(index),
-            "numeric field cannot retain its f64 value",
-        ));
-    }
-    Ok(text)
+    // 17 significant digits round-trip every finite f64 exactly.
+    debug_assert_eq!(
+        text.parse::<f64>().map(f64::to_bits).ok(),
+        Some(value.to_bits())
+    );
+    text
 }
 
 /// Write supplied PQR atom fields without rounding, using default output budgets.
@@ -123,7 +123,7 @@ pub fn write_pqr_checked_with_limits(
         }
         for value in [atom.x, atom.y, atom.z, atom.charge, atom.radius] {
             line.push(' ');
-            line.push_str(&scalar(value, index)?);
+            line.push_str(&scalar(value));
         }
         line.push('\n');
         if output

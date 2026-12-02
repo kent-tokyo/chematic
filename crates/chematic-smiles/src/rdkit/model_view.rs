@@ -171,6 +171,13 @@ mod shortcut_tests {
         let mut mol = crate::parse_template("c1ccccc1").unwrap();
         let shortcuts = Cell::new(0);
         let callbacks = Cell::new(0);
+        let count_polar = |input: &Molecule| {
+            callbacks.set(callbacks.get() + 1);
+            input
+                .atoms()
+                .filter(|(_, a)| matches!(a.element.atomic_number(), 7 | 8))
+                .count() as f64
+        };
         for _ in 0..2 {
             let value = with_rdkit_model_scalar_shortcut(
                 &mol,
@@ -179,13 +186,7 @@ mod shortcut_tests {
                     shortcuts.set(shortcuts.get() + 1);
                     no_polar_atoms(input).then_some(0.0)
                 },
-                |input| {
-                    callbacks.set(callbacks.get() + 1);
-                    input
-                        .atoms()
-                        .filter(|(_, a)| matches!(a.element.atomic_number(), 7 | 8))
-                        .count() as f64
-                },
+                count_polar,
             );
             assert_eq!(value.to_bits(), 0.0f64.to_bits());
         }
@@ -215,13 +216,7 @@ mod shortcut_tests {
                 shortcuts.set(shortcuts.get() + 1);
                 no_polar_atoms(input).then_some(0.0)
             },
-            |input| {
-                callbacks.set(callbacks.get() + 1);
-                input
-                    .atoms()
-                    .filter(|(_, a)| matches!(a.element.atomic_number(), 7 | 8))
-                    .count() as f64
-            },
+            count_polar,
         );
         assert_eq!(value, 1.0);
         assert_eq!(shortcuts.get(), 3);

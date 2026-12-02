@@ -705,15 +705,8 @@ mod tests {
         assert_eq!(r2.ensemble.conformer_count(), 1);
         let a = r1.ensemble.get_conformer(0).unwrap();
         let b = r2.ensemble.get_conformer(0).unwrap();
-        let mut any_diff = false;
-        for i in 0..mol.atom_count() {
-            let idx = AtomIdx(i as u32);
-            if a.get(idx) != b.get(idx) {
-                any_diff = true;
-            }
-        }
         assert!(
-            any_diff,
+            (0..mol.atom_count()).any(|i| a.get(AtomIdx(i as u32)) != b.get(AtomIdx(i as u32))),
             "different base seeds must not produce aliased output"
         );
     }
@@ -809,14 +802,14 @@ mod tests {
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -0.1] {
             let mut config = config_none(1, 1);
             config.rmsd_threshold = bad;
-            match embed_ensemble_v2(&mol, &config) {
-                Err(error @ EnsembleV2ConfigError::InvalidRmsdThreshold(_)) => {
-                    let message = error.to_string();
-                    assert!(message.contains("rmsd_threshold"));
-                    assert!(message.contains(&format!("got {bad}")));
-                }
-                Ok(_) => panic!("rmsd_threshold {bad} must be rejected"),
-            }
+            let error = embed_ensemble_v2(&mol, &config).err();
+            assert!(
+                matches!(error, Some(EnsembleV2ConfigError::InvalidRmsdThreshold(_))),
+                "rmsd_threshold {bad} must be rejected"
+            );
+            let message = error.unwrap().to_string();
+            assert!(message.contains("rmsd_threshold"));
+            assert!(message.contains(&format!("got {bad}")));
         }
     }
 
@@ -918,10 +911,11 @@ mod tests {
         );
         assert!(!selection.mixed_force_field);
 
-        match &selection.dispositions[&1] {
-            ConformerDisposition::Kept { conformer_index } => assert_eq!(*conformer_index, 0),
-            other => panic!("expected attempt 1 (lower energy) to be Kept, got {other:?}"),
-        }
+        // Attempt 1 (lower energy) is kept.
+        assert!(matches!(
+            selection.dispositions[&1],
+            ConformerDisposition::Kept { conformer_index: 0 }
+        ));
         match &selection.dispositions[&0] {
             ConformerDisposition::PrunedAsDuplicate {
                 representative_attempt_index,

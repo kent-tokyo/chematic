@@ -982,10 +982,8 @@ mod tests {
     fn test_parse_inchi_with_ez_stereo() {
         // InChI with E/Z stereo (/b layer)
         let result = parse_inchi("InChI=1S/C4H8/c1-3-4-2/h3-4H,1-2H3/b4-3-");
-        assert!(result.is_ok(), "should parse InChI with /b layer");
-        if let Ok(mol) = result {
-            assert!(mol.atom_count() > 0);
-        }
+        let mol = result.expect("should parse InChI with /b layer");
+        assert!(mol.atom_count() > 0);
     }
 
     #[test]
@@ -1171,10 +1169,8 @@ mod tests {
         // InChI with R/S stereo layer
         let result = parse_inchi("InChI=1S/C2H4O2/c1-2(3)4/h2H,1H3/t2-");
         // Should parse successfully with stereo information
-        assert!(result.is_ok(), "should parse InChI with /t layer");
-        if let Ok(mol) = result {
-            assert!(mol.atom_count() > 0);
-        }
+        let mol = result.expect("should parse InChI with /t layer");
+        assert!(mol.atom_count() > 0);
     }
 
     #[test]
@@ -1229,10 +1225,8 @@ mod tests {
         // InChI with /m layer (relative stereo metadata)
         let result = parse_inchi("InChI=1S/C4H10/c1-3-4-2/h3-4H,1-2H3/m0");
         // Should parse successfully even with /m layer
-        assert!(result.is_ok(), "should parse InChI with /m layer");
-        if let Ok(mol) = result {
-            assert!(mol.atom_count() > 0);
-        }
+        let mol = result.expect("should parse InChI with /m layer");
+        assert!(mol.atom_count() > 0);
     }
 
     #[test]
@@ -1240,10 +1234,8 @@ mod tests {
         // InChI with /s layer (stereo type metadata)
         let result = parse_inchi("InChI=1S/C2H6/c1-2/h1-2H3/s1");
         // Should parse successfully even with /s layer
-        assert!(result.is_ok(), "should parse InChI with /s layer");
-        if let Ok(mol) = result {
-            assert!(mol.atom_count() > 0);
-        }
+        let mol = result.expect("should parse InChI with /s layer");
+        assert!(mol.atom_count() > 0);
     }
 
     #[test]

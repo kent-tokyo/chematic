@@ -193,10 +193,8 @@ mod tests {
             canonical_smiles(&parse("[H]C(C(O)=O)N").unwrap()),
             "super_parent's final output matches the pinned end-to-end chain"
         );
-        match &result.audit {
-            ParentAudit::Composed(stages) => assert_eq!(stages.len(), 5, "one entry per stage"),
-            other => panic!("expected ParentAudit::Composed, got {other:?}"),
-        }
+        // One audit entry per stage.
+        assert!(matches!(&result.audit, ParentAudit::Composed(stages) if stages.len() == 5));
     }
 
     #[test]

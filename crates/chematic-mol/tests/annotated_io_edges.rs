@@ -333,3 +333,11 @@ fn sdf_and_cdxml_edges() {
     let empty = read_annotated_cdxml("<CDXML><page><fragment/></page></CDXML>").unwrap();
     assert!(empty.iter().all(|d| d.conformers().is_empty()));
 }
+
+#[test]
+fn annotated_cdxml_refuses_what_the_tolerant_parser_would_drop() {
+    let doc = r#"<CDXML><page><fragment><n id="1" p="0 0"/><n id="2" p="14 0" NodeType="GenericNickname" GenericNickname="Foo"/><b B="1" E="2"/></fragment></page></CDXML>"#;
+    let error = read_annotated_cdxml(doc).unwrap_err();
+    assert!(matches!(error, AnnotatedIoError::Cdxml(_)), "{error}");
+    assert!(error.to_string().contains("Foo"), "{error}");
+}

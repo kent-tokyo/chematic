@@ -669,19 +669,14 @@ mod tests {
     #[test]
     fn interrupted_before_initial_energy_preserves_input() {
         let mut pos = vec![3.0, -2.0];
-        let calls = Cell::new(0);
         let result = bfgs_minimize_interruptible(
             &mut pos,
             1e-4,
             200,
-            |_| {
-                calls.set(calls.get() + 1);
-                1.0
-            },
+            |_| panic!("energy must not run"),
             |_, _| panic!("gradient must not run"),
             || true,
         );
-        assert_eq!(calls.get(), 0);
         assert_eq!(pos, vec![3.0, -2.0]);
         assert_eq!(
             result,

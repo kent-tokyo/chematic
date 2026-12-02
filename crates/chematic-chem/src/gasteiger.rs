@@ -358,7 +358,6 @@ mod parameter_boundary_contract_tests {
         ))
         .unwrap();
         assert_eq!(fixture["rdkit_version"], "2026.03.1");
-        let mut failures = Vec::new();
         let mut nonfinite_rows = 0;
         for row in fixture["rows"].as_array().unwrap() {
             let source = row["smiles"].as_str().unwrap();
@@ -373,18 +372,16 @@ mod parameter_boundary_contract_tests {
             let expected = row["charges"].as_array().unwrap();
             assert_eq!(charges.len(), expected.len(), "{source},add_hs={explicit}");
             for (index, (actual, value)) in charges.iter().zip(expected).enumerate() {
+                // Non-finite references are spelled "nan", "+inf" and "-inf".
                 let agrees = match value.as_str() {
                     Some("nan") => actual.is_nan(),
-                    Some("+inf") => *actual == f64::INFINITY,
-                    Some("-inf") => *actual == f64::NEG_INFINITY,
+                    Some(text) => text.parse::<f64>().ok() == Some(*actual),
                     None => actual.is_finite() && (*actual - value.as_f64().unwrap()).abs() < 1e-12,
-                    other => panic!("unexpected reference {other:?}"),
                 };
-                if !agrees {
-                    failures.push(format!(
-                        "{source},add_hs={explicit},atom={index}: {actual:?} != {value}"
-                    ));
-                }
+                assert!(
+                    agrees,
+                    "{source},add_hs={explicit},atom={index}: {actual:?} != {value}"
+                );
             }
             if charges.iter().all(|v| v.is_finite()) {
                 if explicit {
@@ -404,6 +401,5 @@ mod parameter_boundary_contract_tests {
             "native unsupported-parameter fallback must occur"
         );
         assert_eq!(fixture["rows"].as_array().unwrap().len(), 78);
-        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 }

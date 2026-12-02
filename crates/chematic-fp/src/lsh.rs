@@ -231,12 +231,21 @@ mod tests {
 
     #[test]
     fn test_lsh_sorted_descending() {
-        let mut index = MhfpLshIndex::new(128);
-        // Add several aromatic and aliphatic molecules
-        for smi in &["c1ccccc1", "Cc1ccccc1", "c1ccc2ccccc2c1", "CC", "CCC"] {
+        // One row per band: any shared min-hash makes a candidate, so the
+        // query sees every substituted benzene with distinct similarities.
+        let mut index = MhfpLshIndex::with_bands(128, 1);
+        for smi in &[
+            "c1ccccc1",
+            "Cc1ccccc1",
+            "CCc1ccccc1",
+            "c1ccccc1O",
+            "Oc1ccccc1C",
+        ] {
             index.add(fp(smi));
         }
         let results = index.query(&fp("c1ccccc1"), 0.0);
+        assert_eq!(results.len(), 5);
+        assert_eq!(results[0], (0, 1.0));
         for w in results.windows(2) {
             assert!(
                 w[0].1 >= w[1].1,

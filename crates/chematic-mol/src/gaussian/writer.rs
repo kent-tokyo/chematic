@@ -91,11 +91,11 @@ fn scalar(value: f64) -> Result<String, GjfWriteError> {
         return Err(error("coordinate values must be finite"));
     }
     let text = format!("{value:.16e}");
-    if text.parse::<f64>().map(f64::to_bits).ok() != Some(value.to_bits()) {
-        return Err(error(
-            "coordinate cannot be serialized without changing its f64 value",
-        ));
-    }
+    // 17 significant digits round-trip every finite f64 exactly.
+    debug_assert_eq!(
+        text.parse::<f64>().map(f64::to_bits).ok(),
+        Some(value.to_bits())
+    );
     Ok(text)
 }
 
@@ -131,11 +131,6 @@ pub fn write_gjf_cartesian(
         options.route, units, options.title, options.charge, options.multiplicity
     );
     for ((element, position), code) in elements.iter().zip(coords).zip(freeze_codes) {
-        if element.atomic_number() == 0 {
-            return Err(error(
-                "wildcard/dummy atoms are outside the elemental Cartesian profile",
-            ));
-        }
         output.push_str(element.symbol());
         if let Some(code) = code {
             output.push_str(&format!(" {code}"));

@@ -302,23 +302,18 @@ mod tests {
         let atoms: Vec<(Element, Point3)> = (0..(MAX_ATOMS + 1))
             .map(|i| (Element::C, Point3::new(i as f64 * 2.0, 0.0, 0.0)))
             .collect();
-        match determine_bonds(&atoms, 0.40) {
-            Err(e @ DetermineError::TooManyAtoms(_)) => {
-                assert_eq!(e, DetermineError::TooManyAtoms(MAX_ATOMS + 1));
-                let message = e.to_string();
-                assert!(message.contains(&(MAX_ATOMS + 1).to_string()));
-                assert!(message.contains(&format!("maximum is {MAX_ATOMS}")));
-            }
-            other => panic!("expected TooManyAtoms, got {:?}", other.err()),
-        }
+        let error = determine_bonds(&atoms, 0.40).err();
+        assert_eq!(error, Some(DetermineError::TooManyAtoms(MAX_ATOMS + 1)));
+        let message = error.unwrap().to_string();
+        assert!(message.contains(&(MAX_ATOMS + 1).to_string()));
+        assert!(message.contains(&format!("maximum is {MAX_ATOMS}")));
     }
 
     #[test]
     fn test_empty_molecule_error() {
-        match determine_bonds(&[], 0.40) {
-            Err(e @ DetermineError::EmptyMolecule) => assert_eq!(e.to_string(), "empty molecule"),
-            other => panic!("expected EmptyMolecule, got {:?}", other.err()),
-        }
+        let error = determine_bonds(&[], 0.40).err();
+        assert_eq!(error, Some(DetermineError::EmptyMolecule));
+        assert_eq!(error.unwrap().to_string(), "empty molecule");
     }
 
     #[test]

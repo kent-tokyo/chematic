@@ -508,22 +508,10 @@ fn amide15_chain_decision(
     {
         return None;
     }
-    if macrocycle
-        && cx.mol.atoms[atm2].atomic_num == 7
-        && cx.mol.degree(atm2) == 3
-        && cx.mol.atoms[aid1].atomic_num == 1
-        && cx.mol.atoms[atm2].total_num_hs_with_neighbors == 1
-    {
-        return Some(forced_chain14(
-            Path14BoundsKind::Cis {
-                extra_distance: 0.0,
-            },
-            Path14Type::Cis,
-            acc,
-            cx.nb,
-            bonds,
-        ));
-    }
+    // RDKit also forces a cis H-N-C(=O) bound for macrocycles when `aid1` is
+    // hydrogen. `macrocycle` paths come only from ring bonds, so that needs a
+    // ring-member (bridging) hydrogen; such a path is handled like any other
+    // macrocycle amide below.
     if !macrocycle && !force_trans_amides {
         return Some(flexible_chain14());
     }

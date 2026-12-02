@@ -135,9 +135,9 @@ mod tests {
         assert_eq!(
             registry
                 .extensions()
-                .map(|extension| extension.id())
+                .map(|extension| (extension.id(), extension.version()))
                 .collect::<Vec<_>>(),
-            ["test.atom-count.v1"]
+            [("test.atom-count.v1", 1)]
         );
         assert_eq!(
             registry.run("test.atom-count.v1", &ethanol()),

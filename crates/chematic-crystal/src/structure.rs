@@ -459,13 +459,11 @@ mod tests {
             label: None,
         };
         let err = PeriodicStructure::new(lattice, vec![bad_site]).unwrap_err();
-        match err {
-            CrystalError::InvalidSite { index, source } => {
-                assert_eq!(index, 0);
-                assert_eq!(*source, CrystalError::EmptySpeciesList);
-            }
-            other => panic!("expected InvalidSite, got {other:?}"),
-        }
+        assert!(matches!(
+            err,
+            CrystalError::InvalidSite { index: 0, ref source }
+                if **source == CrystalError::EmptySpeciesList
+        ));
     }
 
     #[test]

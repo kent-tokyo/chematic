@@ -663,13 +663,13 @@ mod tests {
         builder.add_bond(a, b, BondOrder::QueryAny).unwrap();
         let mol = builder.build();
 
-        match rdkit_morgan_ecfp4_experimental(&mol) {
-            Err(RdkitMorganError::UnsupportedBondOrder { bond_idx, order }) => {
-                assert_eq!(bond_idx, BondIdx(0));
-                assert_eq!(order, BondOrder::QueryAny);
-            }
-            other => panic!("expected UnsupportedBondOrder, got {other:?}"),
-        }
+        assert!(matches!(
+            rdkit_morgan_ecfp4_experimental(&mol),
+            Err(RdkitMorganError::UnsupportedBondOrder {
+                bond_idx: BondIdx(0),
+                order: BondOrder::QueryAny,
+            })
+        ));
     }
 
     /// The explicit-aromatic preservation path must not be replaced by the

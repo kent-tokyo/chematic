@@ -490,9 +490,11 @@ fn grow_ring_system_3d(
         .filter(|&(i, _)| i != first_ring_idx)
         .map(|(_, ring)| ring)
         .collect();
-    let mut iterations = 0;
-    while !remaining.is_empty() && iterations < remaining.len() * 2 + 1 {
-        iterations += 1;
+    // Every pass that makes progress places at least one ring, so the loop
+    // ends with either nothing left or no remaining ring touching a placed
+    // atom (a ring system is atom-connected by construction, so the latter
+    // does not happen).
+    while !remaining.is_empty() {
         let mut progressed = false;
         remaining.retain(|ring| {
             let already: Vec<AtomIdx> = ring
@@ -522,25 +524,6 @@ fn grow_ring_system_3d(
         });
         if !progressed {
             break;
-        }
-    }
-    // Defensive fallback -- should not fire for any ring system reachable
-    // from a shared atom or edge (every ring system by construction is
-    // connected via atom-sharing; `group_ring_systems` only groups rings
-    // that already share an atom).
-    for ring in &remaining {
-        if let Some(&entry_atom) = ring.iter().find(|a| placed[a.0 as usize]) {
-            let entry_pos = coords.get(entry_atom);
-            place_first_ring_anchored_3d(
-                mol,
-                ring,
-                entry_atom,
-                entry_pos,
-                (1.0, 0.0),
-                true,
-                coords,
-                placed,
-            );
         }
     }
 }

@@ -242,3 +242,60 @@ fn reference_writer_exercises_depiction_and_checked_failure_paths() {
     // The first bond is also the first enhanced-stereo bond member above.
     assert_eq!(BondIdx(0).0, 0);
 }
+
+#[test]
+fn reference_writer_matches_for_aromatic_wavy_wedged_and_generic_inputs() {
+    let block = |atoms: &str, bonds: &str| {
+        let na = atoms.lines().count();
+        let nb = bonds.lines().count();
+        format!(
+            "\n  test\n\n  0  0  0     0  0            999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS {na} {nb} 0 0 0\nM  V30 BEGIN ATOM\n{atoms}M  V30 END ATOM\nM  V30 BEGIN BOND\n{bonds}M  V30 END BOND\nM  V30 END CTAB\nM  END\n"
+        )
+    };
+    let wavy = block(
+        "M  V30 1 C 0 0 0 0\nM  V30 2 C 1.3 0.75 0 0\nM  V30 3 O 2.6 0 0 0\nM  V30 4 A 3.9 0.75 0 0\n",
+        "M  V30 1 1 1 2 CFG=2\nM  V30 2 1 2 3\nM  V30 3 1 3 4\n",
+    );
+    let wedged_from_second = block(
+        "M  V30 1 F 0 0 0 0\nM  V30 2 C 1.3 0.75 0 0\nM  V30 3 Cl 2.6 0 0 0\nM  V30 4 Br 1.3 2.25 0 0\nM  V30 5 C 1.3 -0.75 0 0\n",
+        "M  V30 1 1 2 1 CFG=1\nM  V30 2 1 2 3\nM  V30 3 1 2 4 CFG=3\nM  V30 4 1 2 5\n",
+    );
+    let unspecified_alkene = block(
+        "M  V30 1 C 0 0 0 0\nM  V30 2 C 1.3 0.75 0 0\nM  V30 3 C 2.6 0 0 0\nM  V30 4 C 3.9 0.75 0 0\n",
+        "M  V30 1 1 1 2\nM  V30 2 2 2 3 CFG=2\nM  V30 3 1 3 4\n",
+    );
+    let mut molecules: Vec<Molecule> = [wavy, wedged_from_second, unspecified_alkene]
+        .iter()
+        .map(|text| read_mol_v3000_with_diagnostics(text).unwrap().mol)
+        .collect();
+    molecules.push(chematic_smiles::parse("c1ccccc1O").unwrap());
+    // Explicit wedge bond orders without perceived stereo skip the depiction.
+    for order in [BondOrder::Up, BondOrder::Down] {
+        let mut b = MoleculeBuilder::new();
+        let a = b.add_atom(Atom::new(Element::C));
+        let c = b.add_atom(Atom::new(Element::N));
+        b.add_bond(a, c, order).unwrap();
+        molecules.push(b.build());
+    }
+    let metadata = MolMetadata::default();
+    for mol in &molecules {
+        let coords: Vec<(f64, f64)> = (0..mol.atom_count())
+            .map(|i| (i as f64 * 1.3, (i % 2) as f64 * 0.75))
+            .collect();
+        assert_eq!(
+            write_mol_v3000(mol, &metadata, &coords),
+            reference::write_mol_v3000(mol, &metadata, &coords)
+        );
+        let conformer = Coords3D {
+            points: coords
+                .iter()
+                .map(|&(x, y)| Point3::new(x, y, 0.0))
+                .collect(),
+        };
+        coordinate_format_tests::assert_3d_contract(
+            &write_mol_v3000_with_conformer(mol, &metadata, &conformer),
+            &reference::write_mol_v3000_with_conformer(mol, &metadata, &conformer),
+            &conformer,
+        );
+    }
+}

@@ -473,13 +473,10 @@ mod tests {
         // shape instead and check `is_nan()` separately.
         let mut g = tiny_grid();
         g.values[3] = f64::NAN;
-        match g.validate() {
-            Err(GridError::NonFiniteValue { index, value }) => {
-                assert_eq!(index, 3);
-                assert!(value.is_nan());
-            }
-            other => panic!("expected NonFiniteValue, got {other:?}"),
-        }
+        assert!(matches!(
+            g.validate(),
+            Err(GridError::NonFiniteValue { index: 3, value }) if value.is_nan()
+        ));
     }
 
     #[test]

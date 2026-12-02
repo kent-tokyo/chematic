@@ -71,3 +71,24 @@ fn dalton_rejects_data_loss_and_accepts_reordered_header() {
     doc.comment = "invalid\ninput".into();
     assert!(write_dalton_input(&doc).is_err());
 }
+
+#[test]
+fn dalton_refuses_unknown_header_words_and_atom_totals_over_the_limit() {
+    let source = include_str!("data/dalton-openbabel-ethanol.mol");
+    let unknown_word = source.replace("NoSymmetry Angstrom", "NoSymmetry Angstrom Bohr");
+    assert!(parse_dalton_input(&unknown_word).is_err());
+    // Each type count is in range, but together they exceed 100,000 atoms.
+    let oxygens = "O 0.0 0.0 0.0\n".repeat(60_000);
+    let two_large_types = source.replace(
+        "Charge=8.0 Atoms=1\nO            -1.1712000000    0.2997000000    0.0000000000 \n",
+        &format!("Charge=8.0 Atoms=60000\n{oxygens}"),
+    );
+    assert_ne!(two_large_types, source);
+    let two_large_types = two_large_types.replace("Charge=6.0 Atoms=2", "Charge=6.0 Atoms=60000");
+    assert!(parse_dalton_input(&two_large_types).is_err());
+
+    let mut record = parse_dalton_input(source).unwrap();
+    let atom = record.atom_types[0].atoms[0].clone();
+    record.atom_types[0].atoms = vec![atom; 100_001];
+    assert!(write_dalton_input(&record).is_err());
+}

@@ -969,9 +969,7 @@ mod tests {
             if pattern == "?" || pattern.is_empty() {
                 continue;
             }
-            if parse_smarts(pattern).is_err() {
-                failed.push((i + 1, pattern));
-            }
+            failed.extend(parse_smarts(pattern).err().map(|_| (i + 1, pattern)));
         }
         assert!(
             failed.is_empty(),

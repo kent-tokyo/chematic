@@ -76,6 +76,38 @@ fn cdxml_document_structure_and_edit_errors_are_atomic() {
         assert!(!doc.apply(&edit).unwrap_err().to_string().is_empty());
         assert_eq!(doc.write(), DOCUMENT);
     }
+    for edit in [
+        CdxmlEdit::RemoveObject {
+            page_id: "missing".into(),
+            object_index: 0,
+        },
+        CdxmlEdit::ReplaceObject {
+            page_id: "p".into(),
+            object_index: 0,
+            raw_xml: "plain text".into(),
+        },
+    ] {
+        assert!(!doc.apply(&edit).unwrap_err().to_string().is_empty());
+    }
+    let inserted = doc
+        .apply(&CdxmlEdit::InsertObject {
+            page_id: "q".into(),
+            object_index: 1,
+            raw_xml: "<text id=\"added\"/>".into(),
+        })
+        .unwrap();
+    let written = inserted.write();
+    assert!(written.find("id=\"c\"").unwrap() < written.find("id=\"added\"").unwrap());
+    assert_eq!(inserted.page_count(), 2);
+    // Collection edits address any page, not only the first.
+    let removed = doc
+        .apply(&CdxmlEdit::RemoveObject {
+            page_id: "q".into(),
+            object_index: 0,
+        })
+        .unwrap();
+    assert!(!removed.write().contains("id=\"c\""));
+    assert!(removed.write().contains("id=\"t\""));
     assert!(doc.apply_json_edit("{").is_err());
     let changed = doc
         .apply(&CdxmlEdit::ReplaceObjectPath {

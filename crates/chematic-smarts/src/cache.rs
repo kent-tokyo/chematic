@@ -259,11 +259,9 @@ mod tests {
             "ester",
             "halide",
         ] {
-            if let Some(pat) = named_pattern(name) {
-                cache
-                    .compile(pat)
-                    .unwrap_or_else(|e| panic!("pattern '{}' failed: {}", name, e));
-            }
+            let pat = named_pattern(name).expect("listed names are named patterns");
+            let compiled = cache.compile(pat);
+            assert!(compiled.is_ok(), "pattern '{name}' failed: {compiled:?}");
         }
     }
 

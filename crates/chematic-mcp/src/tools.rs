@@ -1230,10 +1230,9 @@ mod tests {
     #[test]
     fn moljson_limits_and_roundtrip_are_exposed_through_tools() {
         let oversized = "x".repeat(MAX_MOLECULE_INPUT_BYTES + 1);
-        let error = match parse_moljson_arg(&oversized) {
-            Err(error) => error,
-            Ok(_) => panic!("oversized MolJSON must be rejected"),
-        };
+        let error = parse_moljson_arg(&oversized)
+            .err()
+            .expect("oversized MolJSON must be rejected");
         assert!(error.is_invalid_args());
         assert!(parse_moljson_arg("not json").is_err());
 

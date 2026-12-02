@@ -2170,4 +2170,69 @@ mod parent_budget_boundary_tests {
         // The enamine side still reaches the imine.
         assert!(smiles("C=CNC").contains(&canonical_smiles(&parse("CC=NC").unwrap())));
     }
+
+    #[test]
+    fn exocyclic_lactam_invariant_check_refuses_every_unexpected_change() {
+        let m = |smiles: &str| chematic_smiles::parse(smiles).unwrap();
+        let (a0, a1) = (AtomIdx(0), AtomIdx(1));
+        let b0 = BondIdx(0);
+        let check = |before: &str, after: &str, bond: BondIdx| {
+            exocyclic_lactam_shift_preserves_invariants(&m(before), &m(after), a0, a1, bond)
+        };
+        // Donor 0 loses and acceptor 1 gains one H; bond 0 becomes double.
+        assert!(check("[CH3][CH3]", "[CH2]=[CH4]", b0));
+        for (before, after, bond) in [
+            ("[CH3][CH3]", "[CH2]=[CH4].C", b0),     // atom count
+            ("[CH3][CH3]", "[CH2]=[NH4]", b0),       // element
+            ("[CH3][CH3]", "[CH3]=[CH4]", b0),       // donor H
+            ("[CH3][CH3]", "[CH2]=[CH3]", b0),       // acceptor H
+            ("[CH3][CH3].[CH4]", "[CH2]=[CH4].[CH3]", b0), // spectator H
+            ("[CH3][CH3].[CH4]", "[CH2].[CH4][CH4]", b0),  // bond endpoints
+            ("[CH3][CH3]", "[CH2][CH4]", b0),        // bond 0 not made double
+            ("[CH3][CH3].[CH3][CH3]", "[CH2]=[CH4].[CH3]=[CH3]", b0), // other bond
+        ] {
+            assert!(!check(before, after, bond), "{before} -> {after}");
+        }
+    }
+
+    #[test]
+    fn hydrogen_transfers_refuse_blocked_or_ineligible_sites() {
+        let m = |smiles: &str| chematic_smiles::parse(smiles).unwrap();
+        let none_a = HashSet::new();
+        let none_b = HashSet::new();
+        let (a0, a1, a2) = (AtomIdx(0), AtomIdx(1), AtomIdx(2));
+        let blocked_a: HashSet<AtomIdx> = [a0].into();
+        let blocked_b: HashSet<BondIdx> = [BondIdx(0)].into();
+
+        assert!(transfer_hydrogen_aromatic(&m("[nH]c"), a0, a1, &blocked_a).is_none());
+        assert!(transfer_hydrogen_aromatic(&m("[n]c"), a1, a0, &none_a).is_none());
+        let aromatic_zero_h = m("[NH0]C");
+        assert!(transfer_hydrogen_aromatic(&aromatic_zero_h, a0, a1, &none_a).is_none());
+
+        let lactam = |smiles: &str, atoms: &HashSet<AtomIdx>, bonds: &HashSet<BondIdx>| {
+            transfer_hydrogen_exocyclic_lactam(&m(smiles), a0, a1, a2, atoms, bonds)
+        };
+        assert!(lactam("OCN", &blocked_a, &none_b).is_none());
+        assert!(lactam("[O]CN", &none_a, &none_b).is_none());
+        assert!(lactam("OCN", &none_a, &blocked_b).is_none());
+
+        let lactim = |smiles: &str, atoms: &HashSet<AtomIdx>, bonds: &HashSet<BondIdx>| {
+            // bridge 1, oxygen 0, donor 2.
+            transfer_hydrogen_exocyclic_lactim(&m(smiles), a1, a0, a2, atoms, bonds)
+        };
+        assert!(lactim("O=C[NH]C", &blocked_a, &none_b).is_none());
+        assert!(lactim("O=C[NH2]", &none_a, &none_b).is_none());
+        assert!(lactim("OC[NH]C", &none_a, &none_b).is_none());
+        assert!(lactim("O=C[NH]C", &none_a, &blocked_b).is_none());
+
+        assert!(transfer_hydrogen_dual_flank(&m("[nH]c"), a0, a1, &blocked_a).is_none());
+        assert!(transfer_hydrogen_dual_flank(&m("[NH2]C"), a0, a1, &none_a).is_none());
+
+        let shift = |smiles: &str, atoms: &HashSet<AtomIdx>, bonds: &HashSet<BondIdx>| {
+            transfer_hydrogen(&m(smiles), a0, a1, a2, atoms, bonds)
+        };
+        assert!(shift("OC=C", &blocked_a, &none_b).is_none());
+        assert!(shift("OC=C", &none_a, &blocked_b).is_none());
+        assert!(shift("[O]C=C", &none_a, &none_b).is_none());
+    }
 }

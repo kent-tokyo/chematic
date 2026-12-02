@@ -9,6 +9,7 @@ on:
     # Every Monday at 3 AM UTC
     - cron: '0 3 * * 1'
   workflow_call:
+  workflow_dispatch:
 
 concurrency:
   # A new push to the same PR or to main cancels the superseded run, so a burst

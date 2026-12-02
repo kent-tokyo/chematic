@@ -385,10 +385,9 @@ mod tests {
     #[test]
     fn typed_errors_keep_actionable_context() {
         let mol = chematic_smiles::parse("CC").unwrap();
-        let error = match add_hydrogens_with_coords(&mol, &Coords3D::new_zeroed(1)) {
-            Ok(_) => panic!("coordinate count mismatch must fail"),
-            Err(error) => error,
-        };
+        let error = add_hydrogens_with_coords(&mol, &Coords3D::new_zeroed(1))
+            .err()
+            .expect("coordinate count mismatch must fail");
         assert_eq!(error.to_string(), "expected 2 atom coordinates, got 1");
         let wrapped: ExplicitHydrogenMmffError = error.into();
         assert!(wrapped.to_string().contains("expected 2 atom coordinates"));
@@ -536,10 +535,9 @@ mod tests {
         for smiles in ["ClP(Cl)(Cl)(Cl)Cl", "FP(F)(F)(F)F", "FS(F)(F)(F)(F)F"] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let coords = crate::generate_coords_etkdg(&mol);
-            let error = match refine_mmff94_with_explicit_hydrogens(&mol, &coords, 2000) {
-                Ok(_) => panic!("{smiles}: MMFF94 must refuse"),
-                Err(error) => error,
-            };
+            let result = refine_mmff94_with_explicit_hydrogens(&mol, &coords, 2000);
+            assert!(result.is_err(), "{smiles}: MMFF94 must refuse");
+            let error = result.err().unwrap();
             assert!(
                 matches!(
                     error,
