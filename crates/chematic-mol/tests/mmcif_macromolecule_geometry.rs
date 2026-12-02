@@ -264,3 +264,102 @@ fn fits_a_known_transform_and_reports_every_excluded_position() {
             .is_err()
     );
 }
+
+#[test]
+fn alignment_refuses_invalid_options_and_degenerate_pairs() {
+    let reference = [
+        ATOM_HEADER,
+        "1 C CA ALA A 1 1 0 0 0 1\n2 C CA GLY A 2 2 1 0 0 1\n3 C CA SER A 3 3 0 2 0 1\n4 C CA VAL A 4 4 0 0 3 1\n",
+    ]
+    .concat();
+    let line = [
+        ATOM_HEADER,
+        "1 C CA ALA B 1 1 0 0 0 1\n2 C CA GLY B 2 2 1 0 0 1\n3 C CA SER B 3 3 2 0 0 1\n4 C CA VAL B 4 4 3 0 0 1\n",
+    ]
+    .concat();
+    let first = parse_mmcif_macromolecule(&reference).unwrap();
+    let second = parse_mmcif_macromolecule(&line).unwrap();
+    let selection = |label| MmcifChainSelection {
+        label_asym_id: label,
+        model_num: 1,
+        alt_id: None,
+    };
+    let align = |correspondence: Option<&[(i64, i64)]>, atom_names: &[&str]| {
+        first.align_chain(
+            selection("A"),
+            &second,
+            selection("B"),
+            MmcifAlignmentOptions {
+                correspondence,
+                atom_names,
+            },
+        )
+    };
+    let pairs: &[(i64, i64)] = &[(1, 1), (2, 2), (3, 3), (4, 4)];
+    for (correspondence, names) in [
+        (Some(pairs), &[][..]),
+        (Some(pairs), &["CA", "CA"][..]),
+        (Some(&[(0, 1)][..]), &["CA"][..]),
+        (Some(&[(1, 1), (1, 2)][..]), &["CA"][..]),
+        (Some(pairs), &["CA"][..]),
+    ] {
+        assert!(matches!(
+            align(correspondence, names),
+            Err(MmcifStructureError::InvalidAlignment(_))
+        ));
+    }
+    assert!(
+        first
+            .align_chain(
+                selection("Z"),
+                &second,
+                selection("B"),
+                MmcifAlignmentOptions::default()
+            )
+            .is_err()
+    );
+    let set = first.coordinate_set(1, None, 100).unwrap();
+    assert_eq!(set.model_num(), 1);
+    assert_eq!(set.assembly_id(), None);
+    assert!(first.coordinate_set(7, None, 100).is_err());
+    assert!(first.coordinate_set(1, None, 1).is_err());
+}
+
+#[test]
+fn assembly_tables_refuse_unknown_chains_and_duplicate_ids() {
+    let generation = |chains: &str| {
+        format!(
+            "
+loop_
+_pdbx_struct_assembly_gen.assembly_id
+_pdbx_struct_assembly_gen.oper_expression
+_pdbx_struct_assembly_gen.asym_id_list
+demo '(1)' {chains}
+"
+        )
+    };
+    let text = |operations: &str, chains: &str| {
+        [
+            ATOM_HEADER,
+            "1 C CA ALA A 1 10 1 2 0 1\n",
+            operations,
+            &generation(chains),
+        ]
+        .concat()
+    };
+    let valid = parse_mmcif_macromolecule(&text(OPERATIONS, "A")).unwrap();
+    assert!(valid.coordinate_set(1, Some("demo"), 4).is_ok());
+    for (operations, chains) in [
+        (OPERATIONS.to_owned(), "Q"),
+        (OPERATIONS.to_owned(), "''"),
+        (
+            OPERATIONS.replace("3 0 -1 0 0 1 0 0 0 0 0 1 0", "1 0 -1 0 0 1 0 0 0 0 0 1 0"),
+            "A",
+        ),
+    ] {
+        let failed = parse_mmcif_macromolecule(&text(&operations, chains))
+            .map(|input| input.coordinate_set(1, Some("demo"), 4).is_err())
+            .unwrap_or(true);
+        assert!(failed, "{chains}");
+    }
+}
