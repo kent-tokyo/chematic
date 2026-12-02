@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.12] - 2026-12-03
+
 ### Added
 
 - The pure-Rust InChI reader (`parse_inchi`, used where the IUPAC library
@@ -86,7 +88,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `parse_inchi` applies the isotope layer (`/i1+1`, `/i1D3`, `/i/hD2`).
   It used to drop every real isotope layer.
-
 - MCS with `ring_matches_ring_only` now compares ring-bond membership as
   well as atom membership and preserves both constraints in returned SMARTS.
 - Annotated MOL writes report molecule properties the block cannot carry,
