@@ -3,7 +3,7 @@
 use super::{CcdError, CcdParseLimits, invalid};
 
 #[derive(Clone, Copy)]
-pub(super) struct Token<'a> {
+pub(crate) struct Token<'a> {
     pub value: &'a str,
     pub bare: bool,
 }
@@ -45,7 +45,7 @@ fn text_end(bytes: &[u8], start: usize) -> Result<usize, CcdError> {
         .find(|&i| bytes[i] == b';' && i > 0 && bytes[i - 1] == b'\n')
         .ok_or_else(|| invalid("unterminated semicolon text"))
 }
-pub(super) fn tokenize<'a>(
+pub(crate) fn tokenize<'a>(
     input: &'a str,
     limits: &CcdParseLimits,
 ) -> Result<Vec<Token<'a>>, CcdError> {

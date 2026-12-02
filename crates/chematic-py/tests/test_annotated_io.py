@@ -19,6 +19,54 @@ def view(doc):
     )
 
 
+@pytest.mark.parametrize("v3000", [False, True])
+def test_sdf_property_omissions_and_roundtrip(v3000):
+    first, second = AnnotatedMol.from_sdf(
+        (V2000 + "> <ID>\nX-1\n\n$$$$\n") * 2
+    )
+    first.set_property("empty", "")
+    first.set_property("lines", "one\ntwo")
+    first.set_property("bad>name", "")
+    first.set_property("", "empty name")
+    first.set_property("cr", "value\r")
+    first.set_property("separator", "$$$$\r")
+    first.set_property("separator_spaces", "before\n$$$$  \nafter")
+    second.set_property("ID", "X-2")
+
+    _, mol_omitted = first.to_molblock(v3000=v3000)
+    assert all(f"property {key}" in mol_omitted for key in
+               ("ID", "empty", "lines", "bad>name", "", "cr", "separator", "separator_spaces"))
+    text, omitted = AnnotatedMol.to_sdf([first, second], v3000=v3000)
+    assert {(0, f"property {key}") for key in ("bad>name", "", "cr", "separator", "separator_spaces")} <= set(omitted)
+    assert all((0, f"property {key}") not in omitted for key in ("ID", "empty", "lines"))
+    assert (1, "property ID") not in omitted
+    back = AnnotatedMol.from_sdf(text)
+    assert [doc.get_property("ID") for doc in back] == ["X-1", "X-2"]
+    assert back[0].get_property("empty") == ""
+    assert back[0].get_property("lines") == "one\ntwo"
+
+
+@pytest.mark.parametrize("v3000", [False, True])
+def test_sdf_output_is_readable_by_rdkit(v3000):
+    chem = pytest.importorskip("rdkit.Chem")
+    first, second = AnnotatedMol.from_sdf(
+        V2000 + "> <ID>\nX-1\n\n> <note>\none\ntwo\n\n$$$$\n"
+        + V2000 + "> <ID>\nX-2\n\n$$$$\n"
+    )
+    text, omitted = AnnotatedMol.to_sdf([first, second], v3000=v3000)
+    assert omitted == ([
+        (0, "sgroup 2 field FIELDTYPE"),
+        (1, "sgroup 2 field FIELDTYPE"),
+    ] if v3000 else [])
+    supplier = chem.SDMolSupplier()
+    supplier.SetData(text, sanitize=False, removeHs=False)
+    records = list(supplier)
+    assert len(records) == 2 and all(record is not None for record in records)
+    assert [record.GetProp("ID") for record in records] == ["X-1", "X-2"]
+    assert records[0].GetProp("note") == "one\ntwo"
+    assert all(record.GetProp("_Name") == "annotated fixture" for record in records)
+
+
 def test_v2000_sgroups_and_attachment_points_are_read():
     doc = AnnotatedMol.from_molblock(V2000)
     assert doc.get_property("_Name") == "annotated fixture"

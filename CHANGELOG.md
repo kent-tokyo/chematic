@@ -7,6 +7,19 @@ Older notes are preserved in the [v1.0.42–v1.1.9 archive](docs/archive/changel
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and public releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+
+- A two-bond side chain on a saturated ring atom can turn 30° to keep its
+  tip off an existing bond. This clears the ethyl group in vinblastine.
+
+### Fixed
+
+- Annotated MOL writes report molecule properties the block cannot carry,
+  and SDF writes report data items that cannot be represented. Invalid or
+  empty data names, line-ending CR, and record delimiter lines are reported.
+  Changed titles and comments are reported, and comment line breaks no longer
+  break the CTfile header.
+- 2D depiction keeps a terminal substituent clear of nearby bonds when rotating it to remove a crossing, including a methyl group in paclitaxel.
 
 ## [1.2.11] - 2026-12-01
 
