@@ -1,4 +1,4 @@
-# Graph edits and MCS: Lean 4 specification and differential test
+# Lean 4 specification and differential tests for graph edits, MCS and SMARTS screens
 
 Status: **experimental**, second step after the [Kekulé pilot](../kekule/README.md).
 Not part of the workspace, not a required CI check, not shipped in any
@@ -14,7 +14,8 @@ judges.
 | `lean/Graph/Edit.lean` | Reference `removeAtom`, `removeBond`, `renumber` on a model of `Molecule` (atoms, bonds, neighbour slots, bond directions + anchors, unspecified-stereo marks, stereo frames, stereo groups). |
 | `lean/Graph/Embed.lean` | `IsEmbedding Q G f` (a query graph embeds into a labelled graph, non-induced), its checker, size bounds and the "equal counts ⇒ isomorphism" theorem. |
 | `lean/Graph/Maximum.lean` | Independent exhaustive reference for the default two-input MCS objective. |
-| `lean/Main.lean` | `graph-check edit` / `graph-check mcs`: judge Rust results read on stdin. |
+| `lean/Graph/Screen.lean` | Soundness of the atom-count and implied-element screens, plus an executable matcher for atom-only queries. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs` and `graph-check screen` judge Rust results read on stdin. |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
 
@@ -54,6 +55,12 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   and `optimum_attained` shows the computed score is attained by a candidate
   or is the empty result.
 
+* SMARTS screens. `implied_sound` proves that an implied element is necessary
+  for any atom that satisfies the modeled predicate. `passes_of_fits` proves
+  that successful injective assignments for nonempty queries pass the
+  size and element-count checks. `matchAtoms_iff` connects the executable
+  atom-only matcher to the injective-assignment specification.
+
 **Tested (differential, Rust vs. Lean):**
 
 * Edits: each Rust step (`remove_atom`, `with_atom_removed`, `remove_bond`,
@@ -84,17 +91,28 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   Rust search in the first order. The Lean reference and fixed search yield
   4 atoms and 3 bonds.
 
+* SMARTS screen fixtures and seeded cases use unbonded queries made from
+  element numbers, symbols, aromaticity, wildcard, and Boolean operators.
+  Lean computes whether a match exists and compares it with both Rust
+  matcher APIs. It also compares the public required-element and
+  target-element presence masks, including wildcard targets with atomic
+  number zero. For SMARTS with bond predicates, dropping the bonds still
+  gives a necessary atom assignment, so the size and count argument applies
+  wherever the atom predicates have the modeled semantics.
+
 **Not covered:** chemistry of the edits (valence, implicit H, whether a frame
 still describes the same parity after a neighbour is removed); the Rust
 implementation itself (it is tested, not proved); MCS optimality for inputs larger than six atoms or non-default options; MCS
 options other than the two listed; connectivity of the larger witnesses is
 checked by an unproved executable check; higher-level edits (`delete_substructs`, `replace_substructs`, CDXML
-document edits).
+document edits). The SMARTS differential cases cover the listed atom predicates
+and leave recursive queries, rings, and stereochemistry to their existing tests.
 
 Verdicts that fail the run: edit `MISMATCH`, `BAD_INPUT`; MCS `INVALID_EMBEDDING`,
 `NO_EMBEDDING`, `SMARTS_*`, `NOT_SIMPLE`, `UNDERSIZED`, `NOT_INVARIANT`,
 and for exact cases `NON_OPTIMAL`, `DISCONNECTED`, `UNSUPPORTED_QUERY` and
-`INVALID_DEFAULT_QUERY`.
+`INVALID_DEFAULT_QUERY`. Screen failures report `SCREEN_MATCH`,
+`REQUIRED_MASK`, `PRESENCE_MASK` or `BAD_INPUT`.
 Runs that hit the search-node limit are only checked for validity.
 
 ## Running
@@ -103,6 +121,7 @@ Runs that hit the search-node limit are only checked for validity.
 formal/graph/run.sh                                  # needs lake (elan) and cargo
 GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
 # GRAPH_MCS_EXACT_CASES sets the random small-graph pair count (default 512).
+# GRAPH_SCREEN_CASES sets the random SMARTS case count (default 4096).
 ```
 
 ## Results (2026-11-29, Lean 4.29.1)

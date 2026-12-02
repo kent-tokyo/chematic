@@ -21,6 +21,116 @@ fn four_atom_chain() -> Molecule {
 }
 
 #[test]
+fn bulk_atom_removal_matches_descending_single_removals_for_every_subset() {
+    let mut source = four_atom_chain();
+    for index in 0..source.atom_count() {
+        source.set_tag(AtomIdx(index as u32), Some(index as u16 + 1));
+        source.set_stereo_neighbor_order(
+            AtomIdx(index as u32),
+            vec![0, 1, 2, 3, STEREO_H_SENTINEL, STEREO_VACANT_SENTINEL],
+        );
+    }
+    source.set_r_group(AtomIdx(3), RGroupLabel::numbered(7).unwrap());
+    for index in 0..source.bond_count() {
+        let bond = BondIdx(index as u32);
+        source.set_bond_direction(bond, BondOrder::Up);
+        source.set_bond_direction_anchor(bond, AtomIdx(index as u32));
+        source.set_bond_stereo_unspecified(bond);
+    }
+    source.add_stereo_group_with_bonds(
+        StereoGroup::new(
+            StereoGroupKind::And(2),
+            vec![AtomIdx(0), AtomIdx(2), AtomIdx(3)],
+        ),
+        vec![BondIdx(0), BondIdx(2)],
+    );
+    for bits in 0..16 {
+        let mask: Vec<_> = (0..4).map(|i| bits & (1 << i) != 0).collect();
+        let mut expected = source.clone();
+        for index in (0..mask.len()).rev() {
+            if mask[index] {
+                expected.remove_atom(AtomIdx(index as u32));
+            }
+        }
+        let mut actual = source.clone();
+        let remap = actual.remove_atoms_mask(&mask);
+        let mut next = 0;
+        let expected_remap: Vec<_> = mask
+            .iter()
+            .map(|&removed| {
+                if removed {
+                    None
+                } else {
+                    let mapped = AtomIdx(next);
+                    next += 1;
+                    Some(mapped)
+                }
+            })
+            .collect();
+        assert_eq!(remap, expected_remap, "mask={bits}");
+        assert_eq!(
+            actual.atoms().collect::<Vec<_>>(),
+            expected.atoms().collect::<Vec<_>>(),
+            "mask={bits}"
+        );
+        assert_eq!(
+            actual.bonds().collect::<Vec<_>>(),
+            expected.bonds().collect::<Vec<_>>(),
+            "mask={bits}"
+        );
+        assert_eq!(
+            actual.stereo_groups(),
+            expected.stereo_groups(),
+            "mask={bits}"
+        );
+        for i in 0..actual.atom_count() {
+            let idx = AtomIdx(i as u32);
+            assert_eq!(
+                actual.neighbor_slice(idx),
+                expected.neighbor_slice(idx),
+                "mask={bits}"
+            );
+            assert_eq!(actual.atom_tag(idx), expected.atom_tag(idx), "mask={bits}");
+            assert_eq!(
+                actual.r_group_label(idx),
+                expected.r_group_label(idx),
+                "mask={bits}"
+            );
+            assert_eq!(
+                actual.stereo_neighbor_order(idx),
+                expected.stereo_neighbor_order(idx),
+                "mask={bits}"
+            );
+        }
+        for i in 0..actual.bond_count() {
+            let idx = BondIdx(i as u32);
+            assert_eq!(
+                actual.bond_direction(idx),
+                expected.bond_direction(idx),
+                "mask={bits}"
+            );
+            assert_eq!(
+                actual.bond_direction_anchor(idx),
+                expected.bond_direction_anchor(idx),
+                "mask={bits}"
+            );
+            assert_eq!(
+                actual.bond_stereo_is_unspecified(idx),
+                expected.bond_stereo_is_unspecified(idx),
+                "mask={bits}"
+            );
+        }
+        for i in 0..actual.stereo_groups().len() {
+            assert_eq!(
+                actual.stereo_group_bond_indices(i),
+                expected.stereo_group_bond_indices(i),
+                "mask={bits}"
+            );
+        }
+    }
+}
+
+#[test]
 fn removing_an_atom_remaps_every_indexed_metadata_sidecar() {
     let mut mol = four_atom_chain();
     mol.set_bond_direction(BondIdx(0), BondOrder::Up);

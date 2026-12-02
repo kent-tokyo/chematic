@@ -5,6 +5,62 @@
 
 use chematic_core::Molecule;
 
+/// Cluster a lower-triangular distance array using RDKit's default Butina ordering.
+/// Distances are ordered by row: (1, 0), (2, 0), (2, 1), and so on.
+pub fn butina_cluster_distances(
+    distances: &[f64],
+    n: usize,
+    cutoff: f64,
+) -> Result<Vec<Vec<usize>>, &'static str> {
+    let expected = n
+        .checked_mul(n.saturating_sub(1))
+        .and_then(|v| v.checked_div(2));
+    if expected != Some(distances.len()) {
+        return Err("distance array length must equal n * (n - 1) / 2");
+    }
+    if !cutoff.is_finite() || cutoff < 0.0 || distances.iter().any(|d| !d.is_finite() || *d < 0.0) {
+        return Err("distances and cutoff must be finite and nonnegative");
+    }
+    let mut neighbors = vec![Vec::new(); n];
+    let mut offset = 0;
+    for i in 0..n {
+        for j in 0..i {
+            if distances[offset] <= cutoff {
+                neighbors[i].push(j);
+                neighbors[j].push(i);
+            }
+            offset += 1;
+        }
+    }
+    for list in &mut neighbors {
+        list.sort_unstable();
+    }
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_unstable_by_key(|&i| (std::cmp::Reverse(neighbors[i].len()), std::cmp::Reverse(i)));
+    let mut seen = vec![false; n];
+    let mut clusters = Vec::new();
+    for &i in &order {
+        if seen[i] || neighbors[i].is_empty() {
+            continue;
+        }
+        let mut cluster = vec![i];
+        seen[i] = true;
+        for &j in &neighbors[i] {
+            if !seen[j] {
+                seen[j] = true;
+                cluster.push(j);
+            }
+        }
+        clusters.push(cluster);
+    }
+    for i in order {
+        if !seen[i] {
+            clusters.push(vec![i]);
+        }
+    }
+    Ok(clusters)
+}
+
 /// MaxMin diversity picking.
 ///
 /// Returns the indices of `n` maximally diverse molecules from `mols`.
