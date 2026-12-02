@@ -75,10 +75,6 @@
       "decisions": 41,
       "lines": 323
     },
-    "crates/chematic-inchi/src/parser.rs::parse_inchi_with_limits#1": {
-      "decisions": 39,
-      "lines": 166
-    },
     "crates/chematic-mol/src/cjson_record.rs::validate_projection#1": {
       "decisions": 47,
       "lines": 105

@@ -1,0 +1,516 @@
+//! Bond-order, charge and mobile-hydrogen restoration for one InChI
+//! component.
+//!
+//! An InChI main layer gives the heavy-atom skeleton, fixed hydrogen counts,
+//! mobile-hydrogen groups (`(H2,3,4)`, `(H-,5,6)`) and the component's total
+//! charge, but no bond orders and no charge positions. This module searches
+//! for an assignment of
+//! - extra bond order (double/triple) on skeleton bonds,
+//! - each mobile hydrogen (and mobile negative charge) to one group atom,
+//! - the remaining charge to atoms,
+//!
+//! such that every main-group atom ends on one of its allowed valences.
+//! Atoms are filled most-constrained-first with backtracking under a step
+//! budget, preferring a bond to another unsatisfied atom, then a mobile
+//! hydrogen, then a bond to a hypervalent-capable neighbour, then a charge.
+
+/// One mobile-hydrogen group of the hydrogen layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct MobileGroup {
+    /// Hydrogens shared by the group.
+    pub hydrogens: u32,
+    /// Negative charges shared by the group (`(H-,..)`).
+    pub negative: u32,
+    /// Component-local atom indices (0-based).
+    pub atoms: Vec<usize>,
+}
+
+/// The heavy-atom skeleton of one component.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Skeleton {
+    /// Atomic numbers, in InChI order.
+    pub atomic_numbers: Vec<u8>,
+    /// Fixed hydrogen counts.
+    pub hydrogens: Vec<u32>,
+    /// Bonds between component-local atom indices.
+    pub bonds: Vec<(usize, usize)>,
+    pub mobile: Vec<MobileGroup>,
+    /// Total formal charge.
+    pub charge: i32,
+}
+
+/// A restored component.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Restored {
+    /// Bond orders (1..=3), parallel to [`Skeleton::bonds`].
+    pub orders: Vec<u8>,
+    /// Formal charges per atom.
+    pub charges: Vec<i32>,
+    /// Total hydrogens per atom (fixed + mobile).
+    pub hydrogens: Vec<u32>,
+}
+
+/// Search steps allowed per component before giving up.
+const STEP_BUDGET: usize = 200_000;
+
+/// Valence electrons of a main-group element, and whether it is in period 2
+/// (no expanded octet). `None` for elements left unconstrained (metals,
+/// hydrogen, unknowns).
+fn main_group(z: u8) -> Option<(i32, bool)> {
+    let e = match z {
+        5 | 13 | 31 | 49 | 81 => 3,
+        6 | 14 | 32 | 50 | 82 => 4,
+        7 | 15 | 33 | 51 | 83 => 5,
+        8 | 16 | 34 | 52 | 84 => 6,
+        9 | 17 | 35 | 53 | 85 => 7,
+        2 | 10 | 18 | 36 | 54 | 86 => 8,
+        _ => return None,
+    };
+    Some((e, (5..=9).contains(&z)))
+}
+
+/// Allowed total valences (bond orders + hydrogens) for an element at a
+/// charge. `None` means unconstrained.
+fn allowed(z: u8, charge: i32) -> Option<&'static [u32]> {
+    let (e, period2) = main_group(z)?;
+    let e = e - charge;
+    Some(match (e, period2) {
+        (5, true) if charge == 0 && z == 7 => &[3, 5],
+        (1, _) => &[1],
+        (2, _) => &[2],
+        (3, _) => &[3],
+        (4, _) => &[4],
+        (5, true) => &[3],
+        (6, true) => &[2],
+        (7, true) => &[1],
+        (5, false) => &[3, 5],
+        (6, false) => &[2, 4, 6],
+        (7, false) => &[1, 3, 5, 7],
+        (8, _) => &[0],
+        _ => &[],
+    })
+}
+
+struct Search<'a> {
+    sk: &'a Skeleton,
+    /// (neighbour, bond index) per atom.
+    adj: Vec<Vec<(usize, usize)>>,
+    orders: Vec<u8>,
+    charges: Vec<i32>,
+    mobile_h: Vec<u32>,
+    group_h_left: Vec<u32>,
+    group_neg_left: Vec<u32>,
+    /// Charge not yet placed (beyond the groups' negative charges).
+    free_charge: i32,
+    valence: Vec<u32>,
+    /// Unpaired electrons placed (last-resort pass only).
+    radicals: Vec<u32>,
+    /// Valence above atoms' lowest allowed valence the pass may use.
+    excess_budget: u32,
+    /// Valence above lowest allowed valence in the current state.
+    excess_now: u32,
+    allow_radicals: bool,
+    steps: usize,
+}
+
+impl Search<'_> {
+    fn set(&self, a: usize) -> Option<&'static [u32]> {
+        allowed(self.sk.atomic_numbers[a], self.charges[a])
+    }
+
+    /// Halogens take multiple bonds only to oxygen (perchlorate, iodate).
+    fn may_double(&self, a: usize, b: usize) -> bool {
+        let halogen = |z: u8| matches!(z, 9 | 17 | 35 | 53 | 85);
+        let (za, zb) = (self.sk.atomic_numbers[a], self.sk.atomic_numbers[b]);
+        !(halogen(za) && zb != 8 || halogen(zb) && za != 8)
+    }
+
+    /// A terminal oxygen or sulfur.
+    fn is_oxo(&self, a: usize) -> bool {
+        matches!(self.sk.atomic_numbers[a], 8 | 16) && self.adj[a].len() == 1
+    }
+
+    fn excess(&self, a: usize) -> u32 {
+        match self.set(a).and_then(|s| s.first()) {
+            Some(&base) => self.valence[a].saturating_sub(base),
+            None => 0,
+        }
+    }
+
+    fn satisfied(&self, a: usize) -> bool {
+        self.set(a).is_none_or(|s| s.contains(&self.valence[a]))
+    }
+
+    /// Whether `a` can take one more unit of valence and stay fixable.
+    fn has_room(&self, a: usize) -> bool {
+        self.set(a).is_some_and(|s| {
+            s.iter().any(|&v| v > self.valence[a])
+                && (self.valence[a] < s[0] || self.excess_now < self.excess_budget)
+        })
+    }
+
+    /// The choices that change atom `a`, in preference order.
+    fn moves(&self, a: usize) -> Vec<Move> {
+        let mut out = Vec::new();
+        if self.has_room(a) {
+            let mut bonded: Vec<Move> = Vec::new();
+            for &(b, bond) in &self.adj[a] {
+                if self.orders[bond] < 3 && self.has_room(b) && self.may_double(a, b) {
+                    let m = Move::Bond(bond);
+                    if self.satisfied(b) {
+                        bonded.push(m);
+                    } else {
+                        out.push(m);
+                    }
+                }
+            }
+            // Oxo first: a double bond to a terminal oxygen before other
+            // partners or a mobile hydrogen (P(=O)N-, not P(O)=N-, which
+            // InChI would not treat as the same mobile-H structure).
+            let is_oxo = |b: usize| self.is_oxo(b);
+            let partner = |m: &Move| match *m {
+                Move::Bond(bond) => {
+                    let (x, y) = self.sk.bonds[bond];
+                    if x == a { y } else { x }
+                }
+                _ => a,
+            };
+            out.sort_by_key(|m| !is_oxo(partner(m)));
+            bonded.sort_by_key(|m| !is_oxo(partner(m)));
+            if is_oxo(a) {
+                out.append(&mut bonded);
+            }
+            for (g, group) in self.sk.mobile.iter().enumerate() {
+                if self.group_h_left[g] > 0 && group.atoms.contains(&a) {
+                    out.push(Move::MobileH(g, a));
+                }
+            }
+            out.extend(bonded);
+        }
+        for (g, group) in self.sk.mobile.iter().enumerate() {
+            if self.group_neg_left[g] > 0 && group.atoms.contains(&a) {
+                out.push(Move::MobileNeg(g, a));
+            }
+        }
+        if self.allow_radicals && self.has_room(a) {
+            out.push(Move::Radical(a));
+        }
+        out
+    }
+
+    fn apply(&mut self, m: Move, sign: i32) {
+        let step = |x: &mut u32| {
+            *x = (*x as i32 + sign) as u32;
+        };
+        match m {
+            Move::Bond(bond) => {
+                let (a, b) = self.sk.bonds[bond];
+                self.orders[bond] = (i32::from(self.orders[bond]) + sign) as u8;
+                step(&mut self.valence[a]);
+                step(&mut self.valence[b]);
+            }
+            Move::MobileH(g, a) => {
+                step(&mut self.mobile_h[a]);
+                step(&mut self.valence[a]);
+                self.group_h_left[g] = (self.group_h_left[g] as i32 - sign) as u32;
+            }
+            Move::MobileNeg(g, a) => {
+                self.charges[a] -= sign;
+                self.group_neg_left[g] = (self.group_neg_left[g] as i32 - sign) as u32;
+            }
+            Move::Charge(a, c) => {
+                self.charges[a] += c * sign;
+                self.free_charge -= c * sign;
+            }
+            Move::Radical(a) => {
+                step(&mut self.radicals[a]);
+                step(&mut self.valence[a]);
+            }
+        }
+    }
+
+    fn solve(&mut self) -> bool {
+        self.steps += 1;
+        if self.steps > STEP_BUDGET {
+            return false;
+        }
+        let n = self.sk.atomic_numbers.len();
+        self.excess_now = (0..n).map(|a| self.excess(a)).sum();
+        if self.excess_now > self.excess_budget {
+            return false;
+        }
+        if self.free_charge != 0 {
+            let moves = self.charge_sites();
+            return self.try_moves(moves);
+        }
+        // Most constrained unsatisfied atom.
+        let mut best: Option<(usize, Vec<Move>)> = None;
+        for a in 0..n {
+            if self.satisfied(a) {
+                continue;
+            }
+            let moves = self.moves(a);
+            if moves.is_empty() {
+                return false;
+            }
+            // Fewest choices first; on a tie, terminal oxygens first so
+            // they settle as oxo groups.
+            let key = (moves.len(), !self.is_oxo(a));
+            if best
+                .as_ref()
+                .is_none_or(|(b, m)| key < (m.len(), !self.is_oxo(*b)))
+            {
+                best = Some((a, moves));
+            }
+        }
+        let moves = match best {
+            Some((_, moves)) => moves,
+            None => match self.pending_resource() {
+                None => return true,
+                Some(moves) => moves,
+            },
+        };
+        self.try_moves(moves)
+    }
+
+    /// Every atom is satisfied but hydrogens or charges are left to place:
+    /// the ways to place the next one.
+    fn pending_resource(&self) -> Option<Vec<Move>> {
+        for (g, group) in self.sk.mobile.iter().enumerate() {
+            if self.group_h_left[g] > 0 {
+                return Some(group.atoms.iter().map(|&a| Move::MobileH(g, a)).collect());
+            }
+            if self.group_neg_left[g] > 0 {
+                return Some(group.atoms.iter().map(|&a| Move::MobileNeg(g, a)).collect());
+            }
+        }
+        None
+    }
+
+    /// Where the next unit of the component's charge can go, most likely
+    /// first: metals, atoms over their neutral valence (quaternary N, B with
+    /// four bonds), then onium (N, P, S, O) or anion (O, S, N, halogen)
+    /// sites, then the rest; fewer hydrogens first within each.
+    fn charge_sites(&self) -> Vec<Move> {
+        let sign = self.free_charge.signum();
+        let n = self.sk.atomic_numbers.len();
+        let rank = |a: usize| -> (u8, u32, usize) {
+            let z = self.sk.atomic_numbers[a];
+            let h = self.sk.hydrogens[a];
+            let Some(set) = self.set(a) else {
+                return (0, h, a);
+            };
+            let v = self.valence[a];
+            if set.first().is_none_or(|&min| v > min) && !set.contains(&v) {
+                return (1, h, a);
+            }
+            let preferred: &[u8] = if sign > 0 {
+                &[7, 15, 16, 8, 34]
+            } else {
+                &[8, 16, 7, 34, 9, 17, 35, 53]
+            };
+            match preferred.iter().position(|&p| p == z) {
+                Some(i) => (2 + i as u8, h, a),
+                None => (u8::MAX, h, a),
+            }
+        };
+        let mut order: Vec<usize> = (0..n).collect();
+        order.sort_by_key(|&a| rank(a));
+        order.into_iter().map(|a| Move::Charge(a, sign)).collect()
+    }
+
+    fn try_moves(&mut self, moves: Vec<Move>) -> bool {
+        for m in moves {
+            self.apply(m, 1);
+            if self.solve() {
+                return true;
+            }
+            self.apply(m, -1);
+            if self.steps > STEP_BUDGET {
+                return false;
+            }
+        }
+        false
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Move {
+    Bond(usize),
+    MobileH(usize, usize),
+    MobileNeg(usize, usize),
+    Charge(usize, i32),
+    Radical(usize),
+}
+
+/// Restore one component, or `None` when no consistent structure is found
+/// within the step budget.
+///
+/// Passes, each tried only when the previous one fails, allow more valence
+/// above atoms' lowest valence (sulfones, phosphates, and neutral
+/// pentavalent nitrogen in nitro groups, N-oxides and azides, which
+/// [`separate_pentavalent_n`] later charge-separates), so thiophene stays
+/// divalent at sulfur. The last pass allows unpaired electrons, which InChI
+/// leaves where it disconnected a metal.
+pub(crate) fn restore(sk: &Skeleton) -> Option<Restored> {
+    [
+        (0, false),
+        (2, false),
+        (4, false),
+        (8, false),
+        (u32::MAX, false),
+        (0, true),
+        (u32::MAX, true),
+    ]
+    .into_iter()
+    .find_map(|(budget, radicals)| restore_pass(sk, budget, radicals))
+    .map(|mut r| {
+        separate_pentavalent_n(sk, &mut r);
+        r
+    })
+}
+
+/// Rewrite neutral pentavalent nitrogen as RDKit's `MolFromInchi` cleanup
+/// does: `N(=O)=O` becomes `[N+](=O)[O-]`, `N=N#N` becomes `N=[N+]=[N-]`.
+fn separate_pentavalent_n(sk: &Skeleton, r: &mut Restored) {
+    let n = sk.atomic_numbers.len();
+    for a in 0..n {
+        if sk.atomic_numbers[a] != 7 || r.charges[a] != 0 {
+            continue;
+        }
+        let valence: u32 = r.hydrogens[a]
+            + sk.bonds
+                .iter()
+                .zip(&r.orders)
+                .filter(|((x, y), _)| *x == a || *y == a)
+                .map(|(_, &o)| u32::from(o))
+                .sum::<u32>();
+        if valence != 5 {
+            continue;
+        }
+        // Prefer a multiply bonded neutral oxygen, then nitrogen, then any.
+        let partner = sk
+            .bonds
+            .iter()
+            .enumerate()
+            .filter(|&(i, &(x, y))| (x == a || y == a) && r.orders[i] >= 2)
+            .map(|(i, &(x, y))| (i, if x == a { y } else { x }))
+            .filter(|&(_, b)| r.charges[b] == 0)
+            .min_by_key(|&(_, b)| match sk.atomic_numbers[b] {
+                8 => 0,
+                7 => 1,
+                _ => 2,
+            });
+        if let Some((bond, b)) = partner {
+            r.orders[bond] -= 1;
+            r.charges[a] += 1;
+            r.charges[b] -= 1;
+        }
+    }
+}
+
+fn restore_pass(sk: &Skeleton, excess_budget: u32, allow_radicals: bool) -> Option<Restored> {
+    let n = sk.atomic_numbers.len();
+    let mut adj = vec![Vec::new(); n];
+    let mut valence: Vec<u32> = sk.hydrogens.clone();
+    for (i, &(a, b)) in sk.bonds.iter().enumerate() {
+        adj[a].push((b, i));
+        adj[b].push((a, i));
+        valence[a] += 1;
+        valence[b] += 1;
+    }
+    let group_neg: i32 = sk.mobile.iter().map(|g| g.negative as i32).sum();
+    let mut search = Search {
+        sk,
+        adj,
+        orders: vec![1; sk.bonds.len()],
+        charges: vec![0; n],
+        mobile_h: vec![0; n],
+        group_h_left: sk.mobile.iter().map(|g| g.hydrogens).collect(),
+        group_neg_left: sk.mobile.iter().map(|g| g.negative).collect(),
+        free_charge: sk.charge + group_neg,
+        valence,
+        radicals: vec![0; n],
+        excess_budget,
+        excess_now: 0,
+        allow_radicals,
+        steps: 0,
+    };
+    if !search.solve() {
+        return None;
+    }
+    let hydrogens = (0..n)
+        .map(|a| sk.hydrogens[a] + search.mobile_h[a])
+        .collect();
+    Some(Restored {
+        orders: search.orders,
+        charges: search.charges,
+        hydrogens,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn skeleton(z: &[u8], h: &[u32], bonds: &[(usize, usize)]) -> Skeleton {
+        Skeleton {
+            atomic_numbers: z.to_vec(),
+            hydrogens: h.to_vec(),
+            bonds: bonds.to_vec(),
+            mobile: Vec::new(),
+            charge: 0,
+        }
+    }
+
+    #[test]
+    fn benzene_gets_alternating_double_bonds() {
+        let ring = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0)];
+        let r = restore(&skeleton(&[6; 6], &[1; 6], &ring)).unwrap();
+        assert_eq!(r.orders.iter().filter(|&&o| o == 2).count(), 3);
+    }
+
+    #[test]
+    fn nitrile_gets_a_triple_bond() {
+        let r = restore(&skeleton(&[6, 6, 7], &[3, 0, 0], &[(0, 1), (1, 2)])).unwrap();
+        assert_eq!(r.orders, vec![1, 3]);
+    }
+
+    #[test]
+    fn mobile_hydrogen_and_charge_are_placed() {
+        // Acetate: C1-C2(O3)O4 with (H,3,4) and one proton removed.
+        let mut sk = skeleton(&[6, 6, 8, 8], &[3, 0, 0, 0], &[(0, 1), (1, 2), (1, 3)]);
+        sk.charge = -1;
+        let r = restore(&sk).unwrap();
+        assert_eq!(r.charges.iter().sum::<i32>(), -1);
+        assert_eq!(r.orders.iter().filter(|&&o| o == 2).count(), 1);
+        sk.charge = 0;
+        sk.mobile.push(MobileGroup {
+            hydrogens: 1,
+            negative: 0,
+            atoms: vec![2, 3],
+        });
+        let r = restore(&sk).unwrap();
+        assert_eq!(r.hydrogens[2] + r.hydrogens[3], 1);
+    }
+
+    #[test]
+    fn impossible_skeletons_are_reported() {
+        // Two saturated carbons cannot share a fourth bond.
+        assert!(restore(&skeleton(&[6, 6], &[4, 4], &[(0, 1)])).is_none());
+        // Too many hydrogens for any charge state.
+        assert!(restore(&skeleton(&[6], &[5], &[])).is_none());
+        // An odd ring of sp2 carbons needs an unpaired electron.
+        let ring = [(0, 1), (1, 2), (2, 0)];
+        let r = restore(&skeleton(&[6; 3], &[1; 3], &ring)).unwrap();
+        assert_eq!(r.orders.iter().filter(|&&o| o == 2).count(), 1);
+    }
+
+    #[test]
+    fn metals_are_unconstrained_and_take_free_charge() {
+        let mut sk = skeleton(&[11], &[0], &[]);
+        sk.charge = 1;
+        let r = restore(&sk).unwrap();
+        assert_eq!(r.charges, vec![1]);
+    }
+}

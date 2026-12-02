@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- The pure-Rust InChI reader (`parse_inchi`, used where the IUPAC library
+  is not linked) now restores full structures: bond orders, charge
+  positions, mobile hydrogens, `/p` protons, multi-component InChIs and
+  `/t` `/b` `/m` stereo. Of 9,990 ChEMBL and NCI InChIs, 9,983 are written
+  back unchanged by the IUPAC library. It may pick another tautomer or
+  resonance form of the same InChI than RDKit's `MolFromInchi`. Input that
+  fits no structure is now refused instead of returned as a skeleton.
+
 - More Open Babel formats, each with Rust, Python and WASM entry points
   and a reference page linked from the
   [format matrix](docs/reference/format-capabilities.md): Q-Chem
@@ -75,6 +83,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   agree on all rows, the compatible canonical tautomer on 9,997.
 
 ### Fixed
+
+- `parse_inchi` applies the isotope layer (`/i1+1`, `/i1D3`, `/i/hD2`).
+  It used to drop every real isotope layer.
 
 - MCS with `ring_matches_ring_only` now compares ring-bond membership as
   well as atom membership and preserves both constraints in returned SMARTS.
