@@ -13,6 +13,7 @@ judges.
 | `lean/Graph/Remap.lean` | The two index maps edits use: delete one slot (`dropRemap`) and filter a list (`keepRemap`). Injective, order preserving, onto, and the element at the new index is the one at the old index. |
 | `lean/Graph/Edit.lean` | Reference `removeAtom`, `removeBond`, `renumber` on a model of `Molecule` (atoms, bonds, neighbour slots, bond directions + anchors, unspecified-stereo marks, stereo frames, stereo groups). |
 | `lean/Graph/Embed.lean` | `IsEmbedding Q G f` (a query graph embeds into a labelled graph, non-induced), its checker, size bounds and the "equal counts ⇒ isomorphism" theorem. |
+| `lean/Graph/Maximum.lean` | Independent exhaustive reference for the default two-input MCS objective. |
 | `lean/Main.lean` | `graph-check edit` / `graph-check mcs`: judge Rust results read on stdin. |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
@@ -46,6 +47,13 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   bonds as a simple graph `G` is onto on atoms and bonds, i.e. the query is
   `G`).
 
+* The exact MCS reference has four main theorems. `mem_assignments` proves that all in-range
+  correspondences are enumerated. `connected_iff` proves the cut-based
+  connectivity check decides the specification. `best_ge_subgraph` bounds
+  every connected subgraph of the common edges for a valid correspondence,
+  and `optimum_attained` shows the computed score is attained by a candidate
+  or is the empty result.
+
 **Tested (differential, Rust vs. Lean):**
 
 * Edits: each Rust step (`remove_atom`, `with_atom_removed`, `remove_bond`,
@@ -65,16 +73,28 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   subgraph `B`, the bounds and `embedding_iso` give MCS(A, B) ≅ B (counted as
   `iso_to_planted`).
 
+* The exact MCS test uses fixed cases and seeded labelled graph pairs with
+  up to six atoms per input. The Lean reference enumerates partial injective correspondences
+  with equal element labels and includes every pairwise compatible bond.
+  Adding such bonds preserves connectivity and can only improve the
+  atom-first, bond-second score. The checker compares both Rust input orders
+  with that exact score when a run reports `Exhaustive`. It also exercises
+  the limited outcome, where it checks connectivity and embeddings.
+  The reduced #1371 fixture yields 3 atoms and 2 bonds with the pre-fix
+  Rust search in the first order. The Lean reference and fixed search yield
+  4 atoms and 3 bonds.
+
 **Not covered:** chemistry of the edits (valence, implicit H, whether a frame
 still describes the same parity after a neighbour is removed); the Rust
-implementation itself (it is tested, not proved); MCS optimality beyond the
-witnesses above (no independent maximum search); MCS options other than the
-two listed; connectivity of witnesses is checked by an unproved executable
-check; higher-level edits (`delete_substructs`, `replace_substructs`, CDXML
+implementation itself (it is tested, not proved); MCS optimality for inputs larger than six atoms or non-default options; MCS
+options other than the two listed; connectivity of the larger witnesses is
+checked by an unproved executable check; higher-level edits (`delete_substructs`, `replace_substructs`, CDXML
 document edits).
 
 Verdicts that fail the run: edit `MISMATCH`, `BAD_INPUT`; MCS `INVALID_EMBEDDING`,
-`NO_EMBEDDING`, `SMARTS_*`, `NOT_SIMPLE`, `UNDERSIZED`, `NOT_INVARIANT`.
+`NO_EMBEDDING`, `SMARTS_*`, `NOT_SIMPLE`, `UNDERSIZED`, `NOT_INVARIANT`,
+and for exact cases `NON_OPTIMAL`, `DISCONNECTED`, `UNSUPPORTED_QUERY` and
+`INVALID_DEFAULT_QUERY`.
 Runs that hit the search-node limit are only checked for validity.
 
 ## Running
@@ -82,6 +102,7 @@ Runs that hit the search-node limit are only checked for validity.
 ```sh
 formal/graph/run.sh                                  # needs lake (elan) and cargo
 GRAPH_EDIT_CASES=20000 GRAPH_MCS_CASES=1000 formal/graph/run.sh   # quicker
+# GRAPH_MCS_EXACT_CASES sets the random small-graph pair count (default 512).
 ```
 
 ## Results (2026-11-29, Lean 4.29.1)
