@@ -672,19 +672,10 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
         if gradient_differs { 0 } else { num_confs },
         o,
         gradient_differs,
-    );
+    )
+    .map_err(RdkitEmbedMmffError::from)
+    .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     let alternative = match alternative {
-        Ok(conformers) => conformers,
-        Err(_) if !gradient_differs => {
-            return Ok(refine_unfinished_quality_minimum(
-                mh,
-                compatibility,
-                max_iters,
-            ));
-        }
-        Err(error) => return Err(error.into()),
-    };
-    let alternative = match optimize_mmff_molecule(mh, alternative, max_iters) {
         Ok(conformers) => conformers,
         Err(_) if !gradient_differs => {
             return Ok(refine_unfinished_quality_minimum(
@@ -709,10 +700,9 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
         return Ok(selected);
     }
     let before_third = lowest_finite_energy(&selected);
-    let third = match embed_prepared_multiple_confs(&prepared, num_confs, num_confs * 2, o, false) {
-        Ok(coords) => optimize_mmff_molecule(mh, coords, max_iters),
-        Err(_) => return Ok(selected),
-    };
+    let third = embed_prepared_multiple_confs(&prepared, num_confs, num_confs * 2, o, false)
+        .map_err(RdkitEmbedMmffError::from)
+        .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     match third {
         Ok(third) => {
             let selected = refine_unfinished_quality_minimum(
@@ -731,16 +721,10 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
             if !improved || !fourth_seed_fits {
                 return Ok(selected);
             }
-            let fourth = match embed_prepared_multiple_confs(
-                &prepared,
-                num_confs,
-                num_confs * 3,
-                o,
-                false,
-            ) {
-                Ok(coords) => optimize_mmff_molecule(mh, coords, max_iters),
-                Err(_) => return Ok(selected),
-            };
+            let fourth =
+                embed_prepared_multiple_confs(&prepared, num_confs, num_confs * 3, o, false)
+                    .map_err(RdkitEmbedMmffError::from)
+                    .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
             match fourth {
                 Ok(fourth) => Ok(refine_unfinished_quality_minimum(
                     mh,

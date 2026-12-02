@@ -648,6 +648,64 @@ fn handle_dir_conflicts_across_double_bond(
     }
 }
 
+/// Count the neighbouring single bonds of one double-bond end when both ends
+/// already carry directions: a still-undirected bond copies its direction
+/// from the other neighbour. False when both neighbours were directed and
+/// disagree.
+fn count_side_with_both_set(
+    mol: &mut Mol,
+    st: &mut DirState,
+    atom: usize,
+    first: Side,
+    second: Option<Side>,
+) -> bool {
+    let mut consistent = true;
+    if let Some(sec) = second {
+        if st.bond_dir_counts[first.bond] == 0 {
+            set_direction_from_neighboring_bond(mol, sec, first);
+        } else if st.bond_dir_counts[sec.bond] == 0 {
+            set_direction_from_neighboring_bond(mol, first, sec);
+        } else {
+            consistent = same_side_dirs_are_compatible(mol, first, sec);
+        }
+        st.bond_dir_counts[sec.bond] += 1;
+        st.atom_dir_counts[atom] += 1;
+    }
+    st.bond_dir_counts[first.bond] += 1;
+    st.atom_dir_counts[atom] += 1;
+    consistent
+}
+
+/// Count the neighbouring single bonds of the one double-bond end that
+/// already carries a direction, and return the bond that controls it.
+fn count_directed_side(
+    mol: &mut Mol,
+    st: &mut DirState,
+    atom: usize,
+    first: Side,
+    second: Option<Side>,
+) -> Result<Side, RdkitSmilesError> {
+    if st.bond_dir_counts[first.bond] > 0 {
+        st.bond_dir_counts[first.bond] += 1;
+        st.atom_dir_counts[atom] += 1;
+        if let Some(sec) = second
+            && st.bond_dir_counts[sec.bond] != 0
+        {
+            // Incompatible directions only log a warning in RDKit.
+            st.bond_dir_counts[sec.bond] += 1;
+            st.atom_dir_counts[atom] += 1;
+        }
+        return Ok(first);
+    }
+    let sec = second
+        .ok_or_else(|| RdkitSmilesError::Unsupported("inconsistent double bond state".into()))?;
+    set_direction_from_neighboring_bond(mol, sec, first);
+    st.bond_dir_counts[sec.bond] += 1;
+    st.bond_dir_counts[first.bond] += 1;
+    st.atom_dir_counts[atom] += 2;
+    Ok(sec)
+}
+
 fn same_side_dirs_are_compatible(mol: &Mol, first: Side, second: Side) -> bool {
     let should_match = first.flipped != second.flipped;
     let dirs_match = mol.bonds[first.bond].dir == mol.bonds[second.bond].dir;
@@ -732,35 +790,9 @@ fn canonicalize_double_bond(
     });
 
     if dir1_set && dir2_set {
-        let mut atom1_consistent = true;
-        if let Some(sec) = second1 {
-            if st.bond_dir_counts[first1.bond] == 0 {
-                set_direction_from_neighboring_bond(mol, sec, first1);
-            } else if st.bond_dir_counts[sec.bond] == 0 {
-                set_direction_from_neighboring_bond(mol, first1, sec);
-            } else {
-                atom1_consistent = same_side_dirs_are_compatible(mol, first1, sec);
-            }
-            st.bond_dir_counts[sec.bond] += 1;
-            st.atom_dir_counts[atom1] += 1;
-        }
-        st.bond_dir_counts[first1.bond] += 1;
-        st.atom_dir_counts[atom1] += 1;
+        let atom1_consistent = count_side_with_both_set(mol, st, atom1, first1, second1);
 
-        let mut atom2_consistent = true;
-        if let Some(sec) = second2 {
-            if st.bond_dir_counts[first2.bond] == 0 {
-                set_direction_from_neighboring_bond(mol, sec, first2);
-            } else if st.bond_dir_counts[sec.bond] == 0 {
-                set_direction_from_neighboring_bond(mol, first2, sec);
-            } else {
-                atom2_consistent = same_side_dirs_are_compatible(mol, first2, sec);
-            }
-            st.bond_dir_counts[sec.bond] += 1;
-            st.atom_dir_counts[atom2] += 1;
-        }
-        st.bond_dir_counts[first2.bond] += 1;
-        st.atom_dir_counts[atom2] += 1;
+        let atom2_consistent = count_side_with_both_set(mol, st, atom2, first2, second2);
 
         // A failure only logs a warning in RDKit.
         let _ = handle_dir_conflicts_across_double_bond(
@@ -787,47 +819,10 @@ fn canonicalize_double_bond(
         st.bond_dir_counts[first1.bond] += 1;
         st.atom_dir_counts[atom1] += 1;
     } else if !dir2_set {
-        if st.bond_dir_counts[first1.bond] > 0 {
-            st.bond_dir_counts[first1.bond] += 1;
-            st.atom_dir_counts[atom1] += 1;
-            if let Some(sec) = second1
-                && st.bond_dir_counts[sec.bond] != 0
-            {
-                // Incompatible directions only log a warning in RDKit.
-                st.bond_dir_counts[sec.bond] += 1;
-                st.atom_dir_counts[atom1] += 1;
-            }
-        } else {
-            let sec = second1.ok_or_else(|| {
-                RdkitSmilesError::Unsupported("inconsistent double bond state".into())
-            })?;
-            set_direction_from_neighboring_bond(mol, sec, first1);
-            st.bond_dir_counts[sec.bond] += 1;
-            st.bond_dir_counts[first1.bond] += 1;
-            st.atom_dir_counts[atom1] += 2;
-            atom1_ctrl = sec;
-        }
+        atom1_ctrl = count_directed_side(mol, st, atom1, first1, second1)?;
     } else {
         set_from_bond1 = false;
-        if st.bond_dir_counts[first2.bond] > 0 {
-            st.bond_dir_counts[first2.bond] += 1;
-            st.atom_dir_counts[atom2] += 1;
-            if let Some(sec) = second2
-                && st.bond_dir_counts[sec.bond] != 0
-            {
-                st.bond_dir_counts[sec.bond] += 1;
-                st.atom_dir_counts[atom2] += 1;
-            }
-        } else {
-            let sec = second2.ok_or_else(|| {
-                RdkitSmilesError::Unsupported("inconsistent double bond state".into())
-            })?;
-            set_direction_from_neighboring_bond(mol, sec, first2);
-            st.bond_dir_counts[sec.bond] += 1;
-            st.bond_dir_counts[first2.bond] += 1;
-            st.atom_dir_counts[atom2] += 2;
-            atom2_ctrl = sec;
-        }
+        atom2_ctrl = count_directed_side(mol, st, atom2, first2, second2)?;
     }
 
     if set_from_bond1 {
