@@ -74,6 +74,24 @@ impl Default for InchiParseLimits {
 /// - /b: E/Z double bond stereo
 /// - /t: Tetrahedral (R/S) stereo
 ///
+/// # Limitations
+///
+/// This is a lightweight, skeleton-level reader, not InChI structure
+/// restoration. It does **not** reproduce what the IUPAC library (or
+/// RDKit's `MolFromInchi`) builds for:
+/// - bond orders: InChI connection tables carry none, so unsaturated and
+///   aromatic molecules come back with single bonds (benzene reads as six
+///   `[CH]` atoms);
+/// - hydrogen groups listing several atoms before `H` (`/h1-5,7H`) and
+///   mobile-H groups (`(H,3,4)`): these are rejected;
+/// - the per-component total charge `/q+1` and proton layer `/p`: InChI
+///   does not say which atom carries the charge, so these are rejected or
+///   ignored.
+///
+/// For an exact structure use [`crate::rdkit_mol_from_inchi`] (feature
+/// `native-inchi`), which wraps the IUPAC library and matches RDKit; the
+/// Python `chematic.from_inchi` already tries it first.
+///
 /// # Example
 /// ```ignore
 /// use chematic_inchi::parse_inchi;
