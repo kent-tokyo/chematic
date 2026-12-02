@@ -35,6 +35,12 @@ pub enum MmcifStructureError {
     InvalidConnection(usize),
     InvalidCutoff,
     UnknownModel(i32),
+    UnknownAssembly(String),
+    ExpandedAtomLimit(usize),
+    ChainInstanceIndex(usize),
+    SameChain,
+    UnknownChain(String),
+    InvalidAlignment(String),
 }
 
 impl std::fmt::Display for MmcifStructureError {
@@ -64,6 +70,16 @@ impl std::fmt::Display for MmcifStructureError {
             }
             Self::InvalidConnection(index) => {
                 write!(f, "mmCIF struct_conn row {index} is malformed")
+            }
+            Self::ChainInstanceIndex(index) => {
+                write!(f, "mmCIF chain instance index {index} is out of range")
+            }
+            Self::SameChain => write!(f, "choose distinct mmCIF chain instances"),
+            Self::UnknownChain(id) => write!(f, "unknown mmCIF polymer chain {id:?}"),
+            Self::InvalidAlignment(reason) => write!(f, "mmCIF chain alignment: {reason}"),
+            Self::UnknownAssembly(id) => write!(f, "unknown or undefined mmCIF assembly {id:?}"),
+            Self::ExpandedAtomLimit(limit) => {
+                write!(f, "mmCIF coordinates exceed expanded atom limit {limit}")
             }
             Self::UnknownModel(model) => write!(f, "unknown mmCIF model {model}"),
             Self::InvalidCutoff => write!(f, "contact cutoff must be finite and positive"),

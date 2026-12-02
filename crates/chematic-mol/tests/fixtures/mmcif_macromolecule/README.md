@@ -17,3 +17,14 @@ redistribution under CC0 1.0.
 1AAY contains DNA and protein polymer entities. 1EHZ has RNA with
 modified monomer 2MG at label position 10. 1D3Z supplies separate models
 for the registered ubiquitin chain.
+
+| Entry | Source | SHA-256 of uncompressed CIF |
+| --- | --- | --- |
+| 1BRS | [1BRS.cif](https://files.rcsb.org/download/1BRS.cif) | `1c98dcc3eac7ccb88657e3ab0f745121d7ddbd2fe11357c65dbaffdd5704f153` |
+| 1STP assembly 1 | [1STP-assembly1.cif.gz](https://files.rcsb.org/download/1STP-assembly1.cif.gz) | `32b75c8bfbdf8b9827d23fc9abfba97189bcedcdf5e0ba4fab8e56ae443290a6` |
+
+The 1STP assembly file is stored in its original compressed form, whose SHA-256 is
+`4ff784ccf51125242218998f116969d7abe97cab6a5e2ed68491d7ad81ba90ea`.
+The geometry tests compare the complete assembly against these coordinates,
+compare the 1AAY and 1BRS interfaces against exhaustive Euclidean distances,
+and independently fit two 1D3Z models with NumPy SVD.

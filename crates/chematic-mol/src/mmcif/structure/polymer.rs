@@ -1,5 +1,8 @@
 //! Registered polymer sequence positions and model-specific coordinates.
 
+mod alignment;
+mod assembly;
+mod interface;
 mod sequence;
 mod tables;
 
@@ -8,6 +11,13 @@ use std::collections::{BTreeMap, HashMap};
 use super::{AuthorSequence, structure_from_tokens, structure_tokens};
 use crate::{MmcifParseLimits, MmcifStructure, MmcifStructureError};
 use sequence::Registration;
+
+pub use alignment::{
+    MmcifAlignedResidue, MmcifAlignmentAtomPair, MmcifAlignmentObservation, MmcifAlignmentOmission,
+    MmcifAlignmentOptions, MmcifChainAlignment, MmcifChainSelection,
+};
+pub use assembly::{MmcifChainInstance, MmcifCoordinateSet};
+pub use interface::MmcifChainContact;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MmcifSequenceAlias {
@@ -51,6 +61,7 @@ pub struct MmcifPolymerChain {
 pub struct MmcifMacromolecule {
     structure: MmcifStructure,
     registration: Registration,
+    assemblies: assembly::Definitions,
 }
 
 pub fn parse_mmcif_macromolecule(input: &str) -> Result<MmcifMacromolecule, MmcifStructureError> {
@@ -64,9 +75,11 @@ pub fn parse_mmcif_macromolecule_with_limits(
     let tokens = structure_tokens(input, limits)?;
     let structure = structure_from_tokens(&tokens, limits, AuthorSequence::Text)?;
     let registration = sequence::read(&tokens)?;
+    let assemblies = assembly::read(&tokens)?;
     Ok(MmcifMacromolecule {
         structure,
         registration,
+        assemblies,
     })
 }
 

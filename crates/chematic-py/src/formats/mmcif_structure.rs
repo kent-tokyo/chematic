@@ -4,7 +4,7 @@ use chematic_mol::{
     MmcifStructureError, parse_ccd_component, parse_mmcif_structure as read_structure,
 };
 
-fn structure_error(error: MmcifStructureError) -> PyErr {
+pub(super) fn structure_error(error: MmcifStructureError) -> PyErr {
     PyValueError::new_err(error.to_string())
 }
 
@@ -107,6 +107,10 @@ pub(super) fn parse_mmcif_polymers<'py>(
         .map(|chain| polymer_chain_dict(py, chain))
         .collect::<PyResult<Vec<_>>>()?;
     result.set_item("chains", chains)?;
+    result.set_item(
+        "assembly_ids",
+        macromolecule.assembly_ids().collect::<Vec<_>>(),
+    )?;
     Ok(result)
 }
 
