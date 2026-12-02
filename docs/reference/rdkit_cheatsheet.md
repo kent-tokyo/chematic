@@ -53,6 +53,7 @@ clinical prediction models.
 | Topological torsion | `m.torsion_fp()` |
 | Layered | `m.layered_fp()` |
 | Tanimoto | `chematic.tanimoto(fp1, fp2)` |
+| `Butina.ClusterData(dists, n, cutoff, isDistData=True)` | `chematic.butina_cluster_distances(dists, n, cutoff)` (same lower-triangular input and RDKit's default ordering) |
 
 Do not infer bit identity from the generic `ecfp4()` name. The native
 fingerprint has its own documented definition; use an `rdkit_*` method when

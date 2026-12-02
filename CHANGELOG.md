@@ -7,10 +7,72 @@ Older notes are preserved in the [v1.0.42–v1.1.9 archive](docs/archive/changel
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and public releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- More Open Babel formats, each with Rust, Python and WASM entry points
+  and a reference page linked from the
+  [format matrix](docs/reference/format-capabilities.md): Q-Chem
+  Cartesian input, ADF Cartesian templates, Molpro angstrom XYZ geometry,
+  Jaguar Cartesian input (`&gen`, `&zmat`), PQS inline Cartesian
+  templates, DALTON NoSymmetry Cartesian input, CRK 2D/3D, Ball and Stick,
+  Cacao Cartesian, MacroModel (`mmd`, `mmod`), PCModel, Open Babel
+  Feature (`feat`), MDFF POSFF/CONTFF with optional IONS.POT, and POS
+  crystal-basis reading. Each is a bounded subset; unsupported controls
+  are refused. Most were checked against Open Babel 3.2.1 on small
+  fixtures, and the pages state what remains unverified.
+- PubChem compound XML (`pc`) reading and writing, and PubChem JSON
+  writing. Existing conformer coordinates can be edited while the source
+  record is kept; structural edits are refused.
+- CML Reaction (`cmlr`) reading and writing for a bounded single-step
+  graph subset, with a separate geometry API that keeps per-atom 2D/3D
+  coordinates, the reaction ID and title, and scalar conditions with
+  units.
+- FPS fingerprint files: editable `parse_fps_document` /
+  `write_fps_document` in Rust, Python and WASM. Widths that differ from
+  the header and zero-bit headers are refused.
+- `chematic format-record` CLI command: inspect a format-specific record
+  as JSON, edit permitted fields and write it back, for 19 format IDs.
+  See [format-record CLI](docs/reference/format-record-cli.md).
+- mmCIF structure workflows in Rust and Python:
+  [ligand extraction and residue contacts](docs/reference/mmcif-ligand-workflow.md)
+  (`extract_mmcif_ligand`, `mmcif_residue_contacts`),
+  [polymer sequences mapped to coordinates](docs/reference/mmcif-polymer-sequences.md)
+  (`parse_mmcif_polymers`),
+  [biological assemblies, chain contacts and chain superposition](docs/reference/mmcif-assembly-geometry.md)
+  (`mmcif_chain_instances`, `mmcif_chain_contacts`, `align_mmcif_chains`),
+  [deposited connections](docs/reference/mmcif-deposited-connections.md)
+  (`mmcif_deposited_connections`) and
+  [secondary structure ranges](docs/reference/mmcif-secondary-structure.md)
+  (`mmcif_secondary_structure`). 1STP assembly 1 matches the archived
+  RCSB assembly for all 4,004 coordinates.
+- Butina clustering on precomputed lower-triangular distances: Rust
+  `chematic_chem::butina_cluster_distances` and Python
+  `butina_cluster_distances`. Cluster order follows RDKit's default and
+  matches RDKit 2026.09.3 on 21 distance tables.
+
 ### Changed
 
+- Faster repeated work, with identical outputs on the recorded corpora
+  (macOS arm64, CPython 3.12, paired runs against the 1.2.11 wheel):
+  SMARTS matching about 2.2x, `SubstructLibrary` construction about 2x,
+  substructure replacement 2.1-3.1x
+  ([record](docs/benchmarks/2026-12-02-speed-paired/README.md));
+  2D pharmacophore fingerprints 23-30x, Bertz CT 2.4-3.2x, MHFP 2.1-2.5x
+  ([record](docs/benchmarks/2026-12-02-three-fingerprints/README.md));
+  MAP4, Layered and MACCS fingerprints 2.0-2.4x
+  ([record](docs/benchmarks/2026-12-02-map4-layered-maccs/README.md)).
+  MHFP keeps a bounded per-thread fragment cache (at most 8,192 entries).
 - A two-bond side chain on a saturated ring atom can turn 30° to keep its
   tip off an existing bond. This clears the ethyl group in vinblastine.
+- Lean 4 now computes the exact default MCS optimum for graphs of up to
+  six atoms and compares it with Rust's `Exhaustive` result in both input
+  orders (1,266 comparisons, no difference), and proves the SMARTS
+  atom-count and implied-element screens sound (4,106 cases checked
+  against both Rust matchers). See [formal/graph](formal/graph/README.md).
+- The RDKit migration guide records published 1.2.11 against RDKit
+  2026.9.3 on 10,000 molecules: Morgan fingerprints and ten SMARTS queries
+  agree on all rows, the compatible canonical tautomer on 9,997.
 
 ### Fixed
 
@@ -21,9 +83,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   empty data names, line-ending CR, and record delimiter lines are reported.
   Changed titles and comments are reported, and comment line breaks no longer
   break the CTfile header.
-- 2D depiction keeps a terminal substituent clear of nearby bonds when rotating it to remove a crossing, including a methyl group in paclitaxel.
-
-- In [K(18-crown-6)]+ the six coordination bonds meet inside the crown without crossing the ether ring.
+- 2D depiction keeps a terminal substituent clear of nearby bonds when
+  rotating it to remove a crossing, including a methyl group in paclitaxel.
+- In [K(18-crown-6)]+ the six coordination bonds meet inside the crown
+  without crossing the ether ring.
+- CDXML collection edits (`InsertObject`, `RemoveObject`) on any page after
+  the first failed to find their target page.
+- 3D connectivity-ordered ring growth could stop before every fused ring
+  was placed and leave fused rings to a defensive fallback.
 
 ## [1.2.11] - 2026-12-01
 
