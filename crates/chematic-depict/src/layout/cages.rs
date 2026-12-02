@@ -5,7 +5,7 @@
 use super::*;
 
 /// How close (in bond lengths) an atom may come to a bond it is not part of.
-const ON_BOND: f64 = 0.3;
+pub(super) const ON_BOND: f64 = 0.3;
 const RELAX_DEPTH: usize = 100;
 /// How close (in bond lengths) two non-bonded atoms may come, with a margin
 /// over half a bond so a drawing scaled to its median bond keeps them apart.
