@@ -4,6 +4,7 @@
 //! graph-diff-harness edit-random <seed> <count>   # random graphs + side tables
 //! graph-diff-harness edit-smiles <file>...        # real molecules (+ random side tables)
 //! graph-diff-harness mcs-random <seed> <count>    # random labelled graph pairs
+//! graph-diff-harness mcs-exact <seed> <count>     # fixed and random small graph pairs
 //! graph-diff-harness mcs-smiles <limit> <file>... # molecule vs itself / planted subgraph
 //! graph-diff-harness mcs-pairs <limit> <file>...  # consecutive molecules as pairs
 //! ```
@@ -668,9 +669,9 @@ fn mcs_case(
     writeln!(out, "end")
 }
 
-fn random_labelled(rng: &mut Rng) -> Molecule {
+fn random_labelled(rng: &mut Rng, max_atoms: u64) -> Molecule {
     loop {
-        let n = 1 + rng.below(9) as usize;
+        let n = 1 + rng.below(max_atoms) as usize;
         let mut b = MoleculeBuilder::new();
         let elems = [Element::C, Element::C, Element::N, Element::O];
         let atoms: Vec<AtomIdx> = (0..n)
@@ -716,6 +717,73 @@ fn mcs_graph_ok(mol: &Molecule, limit: usize) -> bool {
         && mol.bonds().all(|(_, b)| bond_class(b.order).is_some())
 }
 
+/// Both orientations are compared with an independent maximum. The limited
+/// run exercises the validity-only verdict even when its size is smaller.
+fn exact_case(out: &mut impl Write, id: &str, a: &Molecule, b: &Molecule) -> std::io::Result<()> {
+    writeln!(out, "c {id}\nexact")?;
+    emit_graph(out, "A", a)?;
+    emit_graph(out, "B", b)?;
+    let config = McsConfig::default();
+    run_mcs(out, "ab", ("A", a), ("B", b), &config)?;
+    run_mcs(out, "ba", ("B", b), ("A", a), &config)?;
+    let limited = McsConfig {
+        max_search_nodes: Some(1),
+        ..config
+    };
+    run_mcs(out, "limited", ("A", a), ("B", b), &limited)?;
+    writeln!(out, "end")
+}
+
+fn labelled_graph(atoms: &[Element], bonds: &[(u32, u32, BondOrder)]) -> Molecule {
+    let mut builder = MoleculeBuilder::new();
+    for &element in atoms {
+        builder.add_atom(Atom::new(element));
+    }
+    for &(a, b, order) in bonds {
+        builder.add_bond(AtomIdx(a), AtomIdx(b), order).unwrap();
+    }
+    builder.build()
+}
+
+fn exact_fixtures(out: &mut impl Write) -> std::io::Result<()> {
+    use BondOrder::{Aromatic as Ar, Double as D, Single as S};
+    const C: Element = Element::C;
+    const N: Element = Element::N;
+
+    // The four-atom common path must be allowed to reach N1 through C3.
+    // Reduced from the frontier regression in mcs_input_order_contract.rs.
+    let a = labelled_graph(
+        &[N, N, C, C],
+        &[
+            (0, 1, Ar),
+            (2, 3, D),
+            (3, 1, Ar),
+            (2, 0, D),
+            (1, 2, S),
+            (3, 0, S),
+        ],
+    );
+    let b = labelled_graph(
+        &[C, N, N, C, C],
+        &[(0, 2, D), (2, 3, S), (1, 3, Ar), (1, 0, D), (1, 4, D)],
+    );
+    exact_case(out, "frontier-regression", &a, &b)?;
+
+    for (name, a, b) in [
+        ("non-induced", "C1CC1", "CCC"),
+        ("bond-tiebreak", "C1CC1C", "C1CC1=C"),
+        ("no-common-element", "C", "N"),
+    ] {
+        exact_case(
+            out,
+            name,
+            &chematic_smiles::parse(a).unwrap(),
+            &chematic_smiles::parse(b).unwrap(),
+        )?;
+    }
+    Ok(())
+}
+
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let mut out = BufWriter::new(std::io::stdout().lock());
@@ -745,15 +813,25 @@ fn main() -> std::io::Result<()> {
         Some("mcs-random") => {
             let mut rng = Rng(seed);
             for case in 0..count {
-                let a = random_labelled(&mut rng);
+                let a = random_labelled(&mut rng, 9);
                 let id = format!("mcs-random-{seed}-{case}");
                 if rng.chance(1, 2) {
                     let (b, f) = planted(&mut rng, &a);
                     mcs_case(&mut rng, &mut out, &id, &a, &b, Some(&f))?;
                 } else {
-                    let b = random_labelled(&mut rng);
+                    let b = random_labelled(&mut rng, 9);
                     mcs_case(&mut rng, &mut out, &id, &a, &b, None)?;
                 }
+            }
+            Ok(())
+        }
+        Some("mcs-exact") => {
+            exact_fixtures(&mut out)?;
+            let mut rng = Rng(seed);
+            for case in 0..count {
+                let a = random_labelled(&mut rng, 6);
+                let b = random_labelled(&mut rng, 6);
+                exact_case(&mut out, &format!("mcs-exact-{seed}-{case}"), &a, &b)?;
             }
             Ok(())
         }
@@ -785,7 +863,7 @@ fn main() -> std::io::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: graph-diff-harness (edit-random|mcs-random) <seed> <count> | edit-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
+                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact) <seed> <count> | edit-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
             );
             std::process::exit(2)
         }
