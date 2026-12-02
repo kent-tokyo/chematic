@@ -116,7 +116,10 @@ fn approximate_inchi_roundtrips_the_full_special_chemistry_corpus() {
         }
     }
     assert!(parsed > 3_500);
-    assert!(reparsed > 3_000);
+    // The approximate writer's output is often not valid InChI (self-bonds,
+    // hydrogen counts that fit no structure), which the reader now refuses
+    // instead of returning a skeleton; it must still never panic.
+    assert!(reparsed > 700);
 }
 
 #[test]

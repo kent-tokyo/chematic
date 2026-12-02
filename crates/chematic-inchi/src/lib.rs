@@ -44,6 +44,7 @@ pub mod dedup;
 pub mod key;
 pub mod layers;
 pub mod parser;
+mod restore;
 
 #[cfg(feature = "native-inchi")]
 pub mod native;
