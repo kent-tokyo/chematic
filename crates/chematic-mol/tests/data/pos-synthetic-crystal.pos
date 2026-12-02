@@ -1,0 +1,16 @@
+3
+Synthetic example #221
+Primitive vectors
+a(1) = 4.0 0.0 0.0
+a(2) = 0.0 4.0 0.0
+a(3) = 0.0 0.0 4.0
+
+Volume = 64.0
+
+Basis Vectors:
+Atom Lattice Coordinates Cartesian Coordinates
+
+Si 0.0 0.0 0.0 0.0 0.0 0.0
+O 0.25 0.25 0.25 1.0 1.0 1.0
+O 0.75 0.75 0.75 3.0 3.0 3.0
+

@@ -305,9 +305,12 @@ _run_partial(SlowMol(), {"num_confs": 1000, "random_seed": 42, "max_iterations":
     worker = subprocess.Popen([sys.executable, "-c", script, str(checkpoint)])
     try:
         deadline = time.monotonic() + 10
-        while not checkpoint.exists() and time.monotonic() < deadline and worker.poll() is None:
+        while time.monotonic() < deadline and worker.poll() is None:
+            if checkpoint.exists() and _read_checkpoint(str(checkpoint))["attempts_completed"] >= 1:
+                break
             time.sleep(0.01)
-        assert checkpoint.exists(), "worker did not publish its first checkpoint"
+        else:
+            pytest.fail("worker did not publish its first completed checkpoint")
     finally:
         worker.kill()
         worker.wait()

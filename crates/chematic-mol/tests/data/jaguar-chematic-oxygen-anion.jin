@@ -1,0 +1,6 @@
+&gen
+iunit=1 molchg=-1 multip=2
+&
+&zmat
+O1 1 2 3
+&

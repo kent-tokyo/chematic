@@ -16,6 +16,8 @@ use serde::{Deserialize, Serialize};
 
 #[path = "pubchem_json/parse.rs"]
 mod parse;
+mod writer;
+pub use writer::write_pubchem_json;
 #[cfg(test)]
 #[path = "pubchem_json/tests.rs"]
 mod tests;

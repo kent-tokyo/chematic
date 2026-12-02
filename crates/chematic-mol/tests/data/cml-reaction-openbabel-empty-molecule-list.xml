@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<cml xmlns="http://www.xml-cml.org/schema">
+ <moleculeList/>
+<reactionList>
+  <reaction>
+   <reactantList>
+    <reactant>
+     <molecule ref="m0"/>
+    </reactant>
+   </reactantList>
+   <productList>
+    <product>
+     <molecule ref="m1"/>
+    </product>
+   </productList>
+  </reaction>
+ </reactionList>
+ </cml>
+

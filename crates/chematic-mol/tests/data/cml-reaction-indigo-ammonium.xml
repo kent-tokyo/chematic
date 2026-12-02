@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<cml>
+<reaction>
+<reactantList>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="N" formalCharge="1"/>
+    </atomArray>
+</molecule>
+</reactantList>
+<productList>
+<molecule>
+    <atomArray>
+        <atom id="a0" elementType="N" formalCharge="1"/>
+    </atomArray>
+</molecule>
+</productList>
+</reaction>
+</cml>
