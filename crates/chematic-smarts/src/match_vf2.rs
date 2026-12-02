@@ -84,7 +84,7 @@ struct EvalCtx<'a> {
     /// Packed per-atom label properties (see `set::target_props`), filled
     /// only by callers that precompute them ([`SmartsSet`]); when present,
     /// the existence search tests query-atom labels against them first.
-    props: std::cell::OnceCell<Vec<u64>>,
+    props: std::cell::OnceCell<std::sync::Arc<Vec<u64>>>,
 }
 
 impl EvalCtx<'_> {
@@ -387,6 +387,8 @@ fn find_matches_impl(
 mod embedding_visitor;
 pub(crate) use embedding_visitor::for_each_embedding_until;
 pub use embedding_visitor::{for_each_embedding, has_at_least_distinct_embeddings};
+mod prepared;
+pub use prepared::PreparedQuery;
 
 mod anchored;
 mod prefilter;
@@ -405,6 +407,17 @@ pub use set::{SmartsSet, SmartsSetError, SmartsSetStats};
 /// not materialize mappings. With a `max_visit_budget`, a search cut off by
 /// the budget returns `false` exactly like the `find_matches` form.
 pub fn has_match_with_config(query: &QueryMolecule, mol: &Molecule, config: &MatchConfig) -> bool {
+    has_match_with_plan(query, mol, config, None, false, None)
+}
+
+fn has_match_with_plan(
+    query: &QueryMolecule,
+    mol: &Molecule,
+    config: &MatchConfig,
+    plan: Option<std::sync::Arc<PlanInfo>>,
+    elements_screened: bool,
+    props: Option<std::sync::Arc<Vec<u64>>>,
+) -> bool {
     if query.atoms.is_empty() || query.atoms.len() > mol.atom_count() {
         return false;
     }
@@ -422,10 +435,13 @@ pub fn has_match_with_config(query: &QueryMolecule, mol: &Molecule, config: &Mat
     }
     // The element screen skips work a budgeted search would have counted, so
     // it is only used when no visit budget is configured.
-    if config.max_visit_budget.is_none() && !element_counts_allow_match(query, mol) {
+    if !elements_screened
+        && config.max_visit_budget.is_none()
+        && !element_counts_allow_match(query, mol)
+    {
         return false;
     }
-    exists_match(query, mol, None, config).0
+    exists_match(query, mol, None, config, plan, props).0
 }
 
 /// Existence-only counterpart of [`run_match_recursive`] with `max = Some(1)`:
@@ -436,6 +452,8 @@ fn exists_match(
     mol: &Molecule,
     rings: Option<&RingSet>,
     config: &MatchConfig,
+    plan: Option<std::sync::Arc<PlanInfo>>,
+    props: Option<std::sync::Arc<Vec<u64>>>,
 ) -> (bool, bool) {
     let ctx = EvalCtx {
         mol,
@@ -454,6 +472,9 @@ fn exists_match(
         scratch: std::cell::RefCell::new(Vec::new()),
         props: std::cell::OnceCell::new(),
     };
+    if let Some(props) = props {
+        let _ = ctx.props.set(props);
+    }
     if let [atom] = query.atoms.as_slice()
         && query.bonds.is_empty()
         && config.max_visit_budget.is_none()
@@ -464,7 +485,10 @@ fn exists_match(
             .any(|(idx, _)| eval_atom_query(&atom.query, idx, &ctx));
         return (found, false);
     }
-    let mut st = MapState::new(query, mol.atom_count(), None, &ctx);
+    let mut st = match plan {
+        Some(plan) => MapState::with_plan(query, mol.atom_count(), plan, &ctx),
+        None => MapState::new(query, mol.atom_count(), None, &ctx),
+    };
     let found = has_match_recursive(query, &ctx, &mut st);
     (found, ctx.budget_exhausted.get())
 }
@@ -510,7 +534,7 @@ pub fn has_match_bounded(
     if query.atoms.len() > mol.atom_count() {
         return MatchOutcome::NotFound;
     }
-    let (found, budget_exhausted) = exists_match(query, mol, Some(rings), config);
+    let (found, budget_exhausted) = exists_match(query, mol, Some(rings), config, None, None);
     if found {
         MatchOutcome::Found
     } else if budget_exhausted {
