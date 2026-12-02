@@ -83,7 +83,6 @@ async function initWasm() {
     depictSvgOpts = (mol, opts) => (opts ? mol.depict_svg_opts(opts) : mol.depict_svg());
     DepictOptions = mod.DepictOptions;
     wasmReady = true;
-    $("loading-overlay")?.classList.add("hidden");
   } catch (e) {
     // The loading overlay is a full-screen, high-z-index element that would
     // otherwise permanently hide this message behind "Loading chematic
@@ -784,7 +783,17 @@ function wireEvents() {
 
 (async () => {
   wireEvents();
-  await Promise.all([initWasm(), initAnalysisWorker()]);
+  try {
+    await Promise.all([initWasm(), initAnalysisWorker()]);
+  } catch (e) {
+    // initWasm already reports its own failure in the overlay.
+    const overlay = $("loading-overlay");
+    if (wasmReady && overlay) overlay.textContent = "Failed to start the analysis Worker: " + String(e);
+    throw e;
+  }
+  // Hide the overlay only once the analysis Worker is ready too, so the page
+  // never looks usable while parsing would still wait on Worker start-up.
+  $("loading-overlay")?.classList.add("hidden");
   showStatus("Ready. Load the sample dataset, paste SMILES, or drop a CSV/SDF/.smi file.");
 })();
 
