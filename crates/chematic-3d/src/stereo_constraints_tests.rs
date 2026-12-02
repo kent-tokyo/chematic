@@ -1333,4 +1333,65 @@ mod tests {
         assert_eq!(set1.double_bond, set2.double_bond);
         assert_eq!(set1.unsupported, set2.unsupported);
     }
+
+    #[test]
+    fn regular_tetrahedron_screen_rejects_degenerate_or_distorted_centres() {
+        let points = |xyz: &[[f64; 3]]| Coords3D {
+            points: xyz.iter().map(|&[x, y, z]| Point3::new(x, y, z)).collect(),
+        };
+        let s = 1.0 / 3.0_f64.sqrt();
+        let tetrahedral = [[s, s, s], [s, -s, -s], [-s, s, -s], [-s, -s, s]];
+        let halogens = mol("F[C@](Cl)(Br)I");
+        let regular = points(&[
+            tetrahedral[0],
+            [0.0, 0.0, 0.0],
+            tetrahedral[1],
+            tetrahedral[2],
+            tetrahedral[3],
+        ]);
+        assert!(tetrahedral_geometry_is_regular(
+            &halogens,
+            &regular,
+            AtomIdx(1)
+        ));
+        // Not a stereocentre.
+        assert!(!tetrahedral_geometry_is_regular(
+            &halogens,
+            &regular,
+            AtomIdx(0)
+        ));
+        // A ligand on the centre, and a flattened (near-planar) centre.
+        let mut collapsed = regular.clone();
+        collapsed.points[0] = Point3::new(0.0, 0.0, 0.0);
+        assert!(!tetrahedral_geometry_is_regular(
+            &halogens,
+            &collapsed,
+            AtomIdx(1)
+        ));
+        let flat = points(&[
+            [1.0, 0.0, 0.05],
+            [0.0, 0.0, 0.0],
+            [-0.5, 0.87, -0.05],
+            [-0.5, -0.87, 0.05],
+            [0.0, 1.0, -0.05],
+        ]);
+        assert!(!tetrahedral_geometry_is_regular(
+            &halogens,
+            &flat,
+            AtomIdx(1)
+        ));
+        // Implicit-H carbon with a ligand on the centre.
+        let implicit = mol("F[C@H](Cl)Br");
+        let degenerate = points(&[
+            [0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0],
+            tetrahedral[1],
+            tetrahedral[2],
+        ]);
+        assert!(!tetrahedral_geometry_is_regular(
+            &implicit,
+            &degenerate,
+            AtomIdx(1)
+        ));
+    }
 }

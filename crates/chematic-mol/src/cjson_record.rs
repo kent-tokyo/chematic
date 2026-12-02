@@ -361,6 +361,8 @@ impl<'de> Deserialize<'de> for UniqueValue {
     }
 }
 struct UniqueVisitor;
+// Every caller reads with `serde_json::from_str`, which hands strings to
+// `visit_str` (owned `visit_string` defaults to it) and `null` to `visit_unit`.
 impl<'de> Visitor<'de> for UniqueVisitor {
     type Value = UniqueValue;
     fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -383,13 +385,7 @@ impl<'de> Visitor<'de> for UniqueVisitor {
     fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Self::Value, E> {
         Ok(UniqueValue(Value::String(value.to_owned())))
     }
-    fn visit_string<E: serde::de::Error>(self, value: String) -> Result<Self::Value, E> {
-        Ok(UniqueValue(Value::String(value)))
-    }
     fn visit_unit<E: serde::de::Error>(self) -> Result<Self::Value, E> {
-        Ok(UniqueValue(Value::Null))
-    }
-    fn visit_none<E: serde::de::Error>(self) -> Result<Self::Value, E> {
         Ok(UniqueValue(Value::Null))
     }
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
