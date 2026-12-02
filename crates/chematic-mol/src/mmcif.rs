@@ -627,9 +627,18 @@ fn parse_mmcif_atom(
     row_index: usize,
     columns: &MmcifColumns,
 ) -> Result<MmcifAtomRecord, MmcifError> {
+    let author_sequence = optional_mmcif_int(columns.get(row, columns.auth_seq_id), "auth_seq_id")?;
+    parse_mmcif_atom_with_author_sequence(row, row_index, columns, author_sequence)
+}
+
+fn parse_mmcif_atom_with_author_sequence(
+    row: &[String],
+    row_index: usize,
+    columns: &MmcifColumns,
+    auth_seq_id: Option<i64>,
+) -> Result<MmcifAtomRecord, MmcifError> {
     let get = |column| columns.get(row, column);
     let label_seq_id = optional_mmcif_int(get(columns.label_seq_id), "label_seq_id")?;
-    let auth_seq_id = optional_mmcif_int(get(columns.auth_seq_id), "auth_seq_id")?;
     Ok(MmcifAtomRecord {
         group_pdb: get(columns.group_pdb).unwrap_or("ATOM").to_owned(),
         serial: get(columns.id)

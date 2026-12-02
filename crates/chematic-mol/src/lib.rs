@@ -501,6 +501,10 @@ pub use mmcif::residues::{
     parse_mmcif_residues, parse_mmcif_residues_with_limits,
 };
 
+pub use mmcif::structure::polymer::{
+    MmcifMacromolecule, MmcifPolymerChain, MmcifPolymerPosition, MmcifSequenceAlias,
+    parse_mmcif_macromolecule, parse_mmcif_macromolecule_with_limits,
+};
 pub use mmcif::structure::{
     MmcifLigand, MmcifObservation, MmcifResidueContact, MmcifStructure, MmcifStructureError,
     parse_mmcif_structure, parse_mmcif_structure_with_limits,
