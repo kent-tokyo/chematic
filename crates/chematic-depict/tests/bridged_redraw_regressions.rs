@@ -5,7 +5,7 @@
 //! Distances are in units of the drawing's median bond, over the whole
 //! molecule (substituents included).
 
-use chematic_depict::compute_layout;
+use chematic_depict::{compute_layout, detect_crossings};
 use chematic_smiles::parse;
 
 const ALPHA_PINENE: &str = "CC1=CCC2CC1C2(C)C";
@@ -14,6 +14,7 @@ const GINKGOLIDE_B: &str = "C[C@@H]1C(=O)O[C@@H]2[C@]1([C@@]34C(=O)O[C@H]5[C@]3(
 
 #[derive(Debug)]
 struct Overlaps {
+    crossings: usize,
     /// Non-bonded atom pairs closer than half a bond.
     collisions: usize,
     /// Carbon atoms within a quarter bond of a bond they are not on.
@@ -52,6 +53,7 @@ fn overlaps(smiles: &str) -> Overlaps {
     let bonded = |i: usize, j: usize| bonds.contains(&(i, j)) || bonds.contains(&(j, i));
     let n = labelled.len();
     let mut out = Overlaps {
+        crossings: detect_crossings(&layout, &mol).len(),
         collisions: 0,
         carbon_on_bond: 0,
         label_clashes: 0,
@@ -81,6 +83,21 @@ fn overlaps(smiles: &str) -> Overlaps {
         }
     }
     out
+}
+
+// Synthetic hydrocarbon reduced from the topology of PubChem CID 13342
+// (2026-12-01), with bond orders and side branches removed. This generated
+// test input is redistributed under this crate's MIT OR Apache-2.0 license.
+// SHA-256 of the UTF-8 SMILES and LF: 7964bd205f05fb8456af9b761a6b65b0791c411521b86aeb900ace90d2bbe0c8.
+// chematic 1.2.11 default layout puts the tip 3.386 px from a ring bond
+// (median bond 42.263 px). The existing relative thresholds apply below.
+#[test]
+fn terminal_chain_atom_clears_an_existing_ring_bond() {
+    let smiles = "C12C3C4(CCCCCCC4CCC3(CCC1)CC)CC2";
+    let m = overlaps(smiles);
+    assert_eq!(m.carbon_on_bond, 0, "{m:?}");
+    assert_eq!(m.collisions, 0, "{m:?}");
+    assert_eq!(m.crossings, 0, "{m:?}");
 }
 
 #[test]

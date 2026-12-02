@@ -7,6 +7,10 @@ Older notes are preserved in the [v1.0.42–v1.1.9 archive](docs/archive/changel
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and public releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+
+- A two-bond side chain on a saturated ring atom can turn 30° to keep its
+  tip off an existing bond. This clears the ethyl group in vinblastine.
 
 ## [1.2.11] - 2026-12-01
 
