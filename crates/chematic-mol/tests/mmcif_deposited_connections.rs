@@ -168,3 +168,46 @@ specific covale X 2 SG A A 10A B S1 ? ? ?
         Err(MmcifStructureError::UnknownModel(3))
     ));
 }
+
+#[test]
+fn connections_resolve_chain_only_and_atomless_partners() {
+    let input = r"data_example
+loop_
+_atom_site.group_PDB
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.auth_atom_id
+_atom_site.label_comp_id
+_atom_site.auth_comp_id
+_atom_site.label_asym_id
+_atom_site.auth_asym_id
+_atom_site.label_seq_id
+_atom_site.auth_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.pdbx_PDB_model_num
+ATOM S SG SG CYS CYS X A 2 10 0 0 0 1
+ATOM N N N GLY GLY X A 3 11 0 2 0 1
+loop_
+_struct_conn.id
+_struct_conn.conn_type_id
+_struct_conn.ptnr1_label_asym_id
+_struct_conn.ptnr1_label_atom_id
+_struct_conn.ptnr2_auth_asym_id
+_struct_conn.ptnr2_auth_atom_id
+_struct_conn.ptnr3_label_seq_id
+_struct_conn.ptnr3_label_atom_id
+_struct_conn.ptnr4_label_asym_id
+_struct_conn.ptnr4_label_seq_id
+chain covale X SG A N 3 N X 2
+";
+    let molecule = parse_mmcif_macromolecule(input).unwrap();
+    let connections = molecule.deposited_connections(1, None).unwrap();
+    assert_eq!(connections.len(), 1);
+    let endpoints = &connections[0].endpoints;
+    assert_eq!(endpoints[0].atom_indices, [0]);
+    assert_eq!(endpoints[1].atom_indices, [1]);
+    assert!(endpoints[2].atom_indices.is_empty());
+    assert!(endpoints.iter().all(|e| e.atom_indices.len() <= 1));
+}
