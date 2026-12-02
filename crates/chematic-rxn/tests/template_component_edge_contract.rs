@@ -90,3 +90,14 @@ fn library_batch_query_over_no_reactions_reports_zero_percent() {
     assert_eq!(ester.total_reactions, 0);
     assert_eq!(ester.match_percentage, 0.0);
 }
+
+#[test]
+fn ring_bond_between_two_product_groups_is_rejected() {
+    // The products parse as one SMILES ("[C:1]1.[O:2]1"), but each group on
+    // its own leaves a ring bond unclosed.
+    let err = match PreparedReaction::new("[C:1][O:2]>>([C:1]1).([O:2]1)") {
+        Ok(_) => panic!("a ring bond across product groups must be refused"),
+        Err(err) => err,
+    };
+    assert!(matches!(err, TransformError::SmirksParse(_)), "{err:?}");
+}
