@@ -78,13 +78,46 @@ fn extract_subgraph(mol: &Molecule, atom_set: &[AtomIdx]) -> Molecule {
         old_to_new.insert(idx, new_idx);
     }
 
-    for (_, bond) in mol.bonds() {
-        if let (Some(&n1), Some(&n2)) = (old_to_new.get(&bond.atom1), old_to_new.get(&bond.atom2)) {
-            let _ = builder.add_bond(n1, n2, bond.order);
+    let mut bond_indices = Vec::new();
+    for &atom in atom_set {
+        for (neighbor, bond_idx) in mol.neighbors(atom) {
+            if old_to_new.contains_key(&neighbor) {
+                bond_indices.push(bond_idx);
+            }
         }
+    }
+    bond_indices.sort_unstable_by_key(|idx| idx.0);
+    bond_indices.dedup();
+    for bond_idx in bond_indices {
+        let bond = mol.bond(bond_idx);
+        let n1 = old_to_new[&bond.atom1];
+        let n2 = old_to_new[&bond.atom2];
+        let _ = builder.add_bond(n1, n2, bond.order);
     }
 
     builder.build()
+}
+
+type FragmentAtomKey = (
+    chematic_core::Element,
+    Option<u16>,
+    i8,
+    Option<u8>,
+    bool,
+    chematic_core::Chirality,
+    bool,
+    Option<u16>,
+    Option<chematic_core::CipCode>,
+);
+type FragmentKey = (
+    Vec<FragmentAtomKey>,
+    Vec<(AtomIdx, AtomIdx, chematic_core::BondOrder)>,
+);
+// A bounded per-thread cache shares fragment hashes across molecules without
+// locking. Large fragments bypass it to bound retained memory.
+thread_local! {
+    static FRAGMENT_CACHE: std::cell::RefCell<FxHashMap<FragmentKey, u64>> =
+        std::cell::RefCell::new(FxHashMap::default());
 }
 
 /// Compute all MHFP shingles for a molecule (one per center × radius level).
@@ -96,33 +129,91 @@ fn extract_subgraph(mol: &Molecule, atom_set: &[AtomIdx]) -> Molecule {
 fn extract_fragment_hashes(mol: &Molecule, radius: u32) -> Vec<u64> {
     let mut hashes = Vec::with_capacity(mol.atom_count() * (radius as usize + 1));
 
-    for i in 0..mol.atom_count() {
-        let center = AtomIdx(i as u32);
-        let mut visited: FxHashSet<AtomIdx> = FxHashSet::default();
-        let mut discovered: Vec<AtomIdx> = vec![center];
-        visited.insert(center);
-        let mut frontier_start = 0;
+    // The builder carries only atoms and bond endpoints/orders into each fragment.
+    // Identical ordered fragments therefore have the same canonical SMILES.
+    FRAGMENT_CACHE.with_borrow_mut(|fragment_cache| {
+        for i in 0..mol.atom_count() {
+            let center = AtomIdx(i as u32);
+            let mut visited: FxHashSet<AtomIdx> = FxHashSet::default();
+            let mut discovered: Vec<AtomIdx> = vec![center];
+            visited.insert(center);
+            let mut frontier_start = 0;
 
-        // Emit shingle for the current atom set, then expand one shell at a time.
-        for r in 0..=radius {
-            let subgraph = extract_subgraph(mol, &discovered);
-            let smiles = chematic_smiles::canonical_smiles(&subgraph);
-            hashes.push(fnv1a_hash(smiles.as_bytes()));
-
-            if r < radius {
-                let frontier_end = discovered.len();
-                for j in frontier_start..frontier_end {
-                    for (nb, _) in mol.neighbors(discovered[j]) {
-                        if visited.insert(nb) {
-                            discovered.push(nb);
+            // Emit shingle for the current atom set, then expand one shell at a time.
+            for r in 0..=radius {
+                let atoms: Vec<_> = discovered
+                    .iter()
+                    .map(|&index| {
+                        let atom = mol.atom(index);
+                        (
+                            atom.element,
+                            atom.isotope,
+                            atom.charge,
+                            atom.hydrogen_count,
+                            atom.aromatic,
+                            atom.chirality,
+                            atom.wildcard,
+                            atom.atom_map,
+                            atom.cip_code,
+                        )
+                    })
+                    .collect();
+                let mut positions = vec![None; mol.atom_count()];
+                for (position, atom) in discovered.iter().enumerate() {
+                    positions[atom.0 as usize] = Some(AtomIdx(position as u32));
+                }
+                let mut bond_indices = Vec::new();
+                for &atom in &discovered {
+                    for (neighbor, bond_idx) in mol.neighbors(atom) {
+                        if positions[neighbor.0 as usize].is_some() {
+                            bond_indices.push(bond_idx);
                         }
                     }
                 }
-                frontier_start = frontier_end;
+                bond_indices.sort_unstable_by_key(|idx| idx.0);
+                bond_indices.dedup();
+                let bonds = bond_indices
+                    .iter()
+                    .map(|&index| {
+                        let bond = mol.bond(index);
+                        (
+                            positions[bond.atom1.0 as usize].unwrap(),
+                            positions[bond.atom2.0 as usize].unwrap(),
+                            bond.order,
+                        )
+                    })
+                    .collect();
+                let key = (atoms, bonds);
+                let hash = if let Some(&value) = fragment_cache.get(&key) {
+                    value
+                } else {
+                    let subgraph = extract_subgraph(mol, &discovered);
+                    let smiles = chematic_smiles::canonical_smiles(&subgraph);
+                    let value = fnv1a_hash(smiles.as_bytes());
+                    if subgraph.atom_count() <= 32 && key.1.len() <= 64 {
+                        if fragment_cache.len() >= 8192 {
+                            fragment_cache.clear();
+                        }
+                        fragment_cache.insert(key, value);
+                    }
+                    value
+                };
+                hashes.push(hash);
+
+                if r < radius {
+                    let frontier_end = discovered.len();
+                    for j in frontier_start..frontier_end {
+                        for (nb, _) in mol.neighbors(discovered[j]) {
+                            if visited.insert(nb) {
+                                discovered.push(nb);
+                            }
+                        }
+                    }
+                    frontier_start = frontier_end;
+                }
             }
         }
-    }
-
+    });
     hashes
 }
 
@@ -133,7 +224,9 @@ pub fn mhfp(mol: &Molecule) -> MhfpFingerprint {
 
 /// Generate MinHash fingerprint with custom configuration.
 pub fn mhfp_with_config(mol: &Molecule, config: &MhfpConfig) -> MhfpFingerprint {
-    let shingles = extract_fragment_hashes(mol, config.radius);
+    let mut shingles = extract_fragment_hashes(mol, config.radius);
+    shingles.sort_unstable();
+    shingles.dedup();
 
     if shingles.is_empty() {
         return MhfpFingerprint {
@@ -146,12 +239,13 @@ pub fn mhfp_with_config(mol: &Molecule, config: &MhfpConfig) -> MhfpFingerprint 
     let mut minhashes = vec![u64::MAX; config.num_hashes];
     for (h, slot) in minhashes.iter_mut().enumerate() {
         let seed = config.seed.wrapping_add(h as u64);
-        let seed_bytes = seed.to_le_bytes();
+        let seed_hash = fnv1a_hash(&seed.to_le_bytes());
         for &shingle in &shingles {
-            let mut buf = [0u8; 16];
-            buf[..8].copy_from_slice(&seed_bytes);
-            buf[8..].copy_from_slice(&shingle.to_le_bytes());
-            let v = fnv1a_hash(&buf);
+            let mut v = seed_hash;
+            for byte in shingle.to_le_bytes() {
+                v ^= u64::from(byte);
+                v = v.wrapping_mul(0x100000001b3);
+            }
             if v < *slot {
                 *slot = v;
             }
@@ -178,6 +272,66 @@ pub fn tanimoto_mhfp(mol1: &Molecule, mol2: &Molecule) -> f64 {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn cached_fragments_match_uncached_builder() {
+        for text in [
+            "CC(C)C",
+            "c1ccccc1",
+            "[13CH3:4][C@H](F)Cl",
+            "[Na+].[O-]C=O",
+            "C=C/C=C\\C",
+            "C1CC1",
+        ] {
+            let mol = parse(text).unwrap();
+            for radius in 0..=3 {
+                let mut expected = Vec::new();
+                for i in 0..mol.atom_count() {
+                    let mut visited = FxHashSet::default();
+                    let mut discovered = vec![AtomIdx(i as u32)];
+                    visited.insert(discovered[0]);
+                    let mut frontier = 0;
+                    for level in 0..=radius {
+                        let mut builder = MoleculeBuilder::new();
+                        let mut old_to_new = FxHashMap::default();
+                        for &atom in &discovered {
+                            old_to_new.insert(atom, builder.add_atom(mol.atom(atom).clone()));
+                        }
+                        for (_, bond) in mol.bonds() {
+                            if let (Some(&a), Some(&b)) =
+                                (old_to_new.get(&bond.atom1), old_to_new.get(&bond.atom2))
+                            {
+                                let _ = builder.add_bond(a, b, bond.order);
+                            }
+                        }
+                        let smiles = chematic_smiles::canonical_smiles(&builder.build());
+                        expected.push(fnv1a_hash(smiles.as_bytes()));
+                        if level < radius {
+                            let end = discovered.len();
+                            for j in frontier..end {
+                                for (neighbor, _) in mol.neighbors(discovered[j]) {
+                                    if visited.insert(neighbor) {
+                                        discovered.push(neighbor);
+                                    }
+                                }
+                            }
+                            frontier = end;
+                        }
+                    }
+                }
+                assert_eq!(
+                    extract_fragment_hashes(&mol, radius),
+                    expected,
+                    "{text}, radius {radius}"
+                );
+                assert_eq!(
+                    extract_fragment_hashes(&mol, radius),
+                    expected,
+                    "cached {text}, radius {radius}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn test_mhfp_consistency() {
