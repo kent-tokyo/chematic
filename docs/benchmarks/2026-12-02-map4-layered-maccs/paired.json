@@ -1,0 +1,2583 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "harness_sha256": "989dc5c4de3dae580008d95f31ccccf2d53c488ed683c1a872372adfd7bd69c8",
+  "threads": 1,
+  "blocks_per_corpus": 20,
+  "revisions": {
+    "baseline": "3f4af1eaa",
+    "candidate": "dd1b702d4"
+  },
+  "wheel_sha256": {
+    "baseline": "7a9a2715c4374229fb272d2db91b416989714ed181d2cb075ea4b2a8bcd5e273",
+    "candidate": "f170d5126bf278751d3a660c2b86d91a5c3fecb98dba3aaeafe40ff102454db5"
+  },
+  "verified_files": {
+    "baseline": 43,
+    "candidate": 43
+  },
+  "results": [
+    {
+      "corpus": "scripts/fixtures/chembl_accuracy_corpus_4999.smi",
+      "corpus_sha256": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e",
+      "summary": {
+        "map4": {
+          "baseline_median_ns": 3271024417.0,
+          "candidate_median_ns": 1606247854.5,
+          "baseline_parse_inclusive_median_ns": 3280135667.0,
+          "candidate_parse_inclusive_median_ns": 1615373687.5,
+          "ratio_median": 2.0366987924764115,
+          "ratio_bootstrap_95": [
+            2.0356758424338013,
+            2.03825971634468
+          ]
+        },
+        "rdkit_layered_config": {
+          "baseline_median_ns": 1349147291.5,
+          "candidate_median_ns": 576671499.5,
+          "baseline_parse_inclusive_median_ns": 1357825687.0,
+          "candidate_parse_inclusive_median_ns": 585074416.0,
+          "ratio_median": 2.3527359491676343,
+          "ratio_bootstrap_95": [
+            2.3368415471123916,
+            2.422850568522453
+          ]
+        },
+        "maccs": {
+          "baseline_median_ns": 465881916.5,
+          "candidate_median_ns": 229999625.0,
+          "baseline_parse_inclusive_median_ns": 474805708.5,
+          "candidate_parse_inclusive_median_ns": 238764771.0,
+          "ratio_median": 2.026190069170029,
+          "ratio_bootstrap_95": [
+            2.021385324219716,
+            2.030100045586793
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3272353667,
+                "parse_ns": 9239000,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1349977167,
+                "parse_ns": 8678500,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 466152541,
+                "parse_ns": 8939833,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230473728,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1610508584,
+                "parse_ns": 9242417,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 554456500,
+                "parse_ns": 8543084,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229697166,
+                "parse_ns": 8797333,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230539264,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1607246542,
+                "parse_ns": 9202084,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 579867375,
+                "parse_ns": 8576875,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 230062792,
+                "parse_ns": 8775708,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230309888,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3273566167,
+                "parse_ns": 9014000,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1355858875,
+                "parse_ns": 8542625,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465755917,
+                "parse_ns": 8849542,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230506496,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3275052125,
+                "parse_ns": 9217458,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1349832625,
+                "parse_ns": 8688166,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 464946209,
+                "parse_ns": 9051125,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230424576,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1607537916,
+                "parse_ns": 9163833,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 555030667,
+                "parse_ns": 8537625,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 232965125,
+                "parse_ns": 8884209,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230653952,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1606446791,
+                "parse_ns": 9141416,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 574536542,
+                "parse_ns": 8476209,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229816958,
+                "parse_ns": 8791583,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230588416,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3269291292,
+                "parse_ns": 9014041,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1351442083,
+                "parse_ns": 8530958,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465747042,
+                "parse_ns": 8816333,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230342656,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3272004166,
+                "parse_ns": 9249042,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1347446625,
+                "parse_ns": 8870917,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 488191750,
+                "parse_ns": 8880417,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230391808,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1607437667,
+                "parse_ns": 9159208,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 578404917,
+                "parse_ns": 8611292,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229404791,
+                "parse_ns": 8778917,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230490112,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1606109250,
+                "parse_ns": 8987916,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 576858708,
+                "parse_ns": 8436333,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 232147000,
+                "parse_ns": 8777000,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230424576,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3279201333,
+                "parse_ns": 9110875,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1354839208,
+                "parse_ns": 8608584,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 466981375,
+                "parse_ns": 8913125,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230359040,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3270534708,
+                "parse_ns": 9168125,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1368512500,
+                "parse_ns": 8573250,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465407375,
+                "parse_ns": 8977667,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230522880,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1604424959,
+                "parse_ns": 9039750,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 574941583,
+                "parse_ns": 8363250,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 230314541,
+                "parse_ns": 8705792,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230391808,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1603341875,
+                "parse_ns": 8954958,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 556518542,
+                "parse_ns": 8442458,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 232354959,
+                "parse_ns": 8634917,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230391808,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3270194333,
+                "parse_ns": 9120875,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1345986958,
+                "parse_ns": 8657125,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465615917,
+                "parse_ns": 8948458,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230506496,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3269878708,
+                "parse_ns": 9076708,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1346779792,
+                "parse_ns": 8561417,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465669792,
+                "parse_ns": 8977292,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230342656,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1605523458,
+                "parse_ns": 9179875,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 581047958,
+                "parse_ns": 8621708,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229832042,
+                "parse_ns": 8859000,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230621184,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1608710875,
+                "parse_ns": 8929666,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 554481000,
+                "parse_ns": 8698917,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 230390583,
+                "parse_ns": 8697250,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230326272,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3270598208,
+                "parse_ns": 9159291,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1346120916,
+                "parse_ns": 8698083,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465855250,
+                "parse_ns": 9001292,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230342656,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3272785541,
+                "parse_ns": 9173667,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1351061042,
+                "parse_ns": 8706542,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 467764916,
+                "parse_ns": 9027792,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230424576,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1607364583,
+                "parse_ns": 9194375,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 576844291,
+                "parse_ns": 8492709,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229463792,
+                "parse_ns": 8827584,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230490112,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1605129042,
+                "parse_ns": 9214708,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 553215667,
+                "parse_ns": 8532542,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229301416,
+                "parse_ns": 8834791,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230588416,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3275954958,
+                "parse_ns": 9329375,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1357691875,
+                "parse_ns": 8701708,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 467436417,
+                "parse_ns": 9010583,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230506496,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3272097666,
+                "parse_ns": 9037542,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1357865000,
+                "parse_ns": 8501458,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465353417,
+                "parse_ns": 8812125,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230309888,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1603915042,
+                "parse_ns": 9339917,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 577018875,
+                "parse_ns": 8616958,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229150333,
+                "parse_ns": 8757750,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230522880,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1604062084,
+                "parse_ns": 9109375,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 576498708,
+                "parse_ns": 8355083,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229291708,
+                "parse_ns": 8661625,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230440960,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3269195250,
+                "parse_ns": 8996709,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1346390083,
+                "parse_ns": 8525375,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 466232291,
+                "parse_ns": 8794750,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230440960,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3271180334,
+                "parse_ns": 9170667,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1348461958,
+                "parse_ns": 8668625,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 464247375,
+                "parse_ns": 9052500,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230424576,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1605966125,
+                "parse_ns": 9320791,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 552248041,
+                "parse_ns": 8550000,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 231377500,
+                "parse_ns": 8865458,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230653952,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1606201667,
+                "parse_ns": 9203458,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 577308041,
+                "parse_ns": 8511541,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229345958,
+                "parse_ns": 8894500,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230604800,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3269923625,
+                "parse_ns": 9205667,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1346538709,
+                "parse_ns": 8578209,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 464215542,
+                "parse_ns": 8860167,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230391808,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3270742958,
+                "parse_ns": 9172750,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1359507292,
+                "parse_ns": 8596458,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 467087583,
+                "parse_ns": 8901000,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230506496,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1606294042,
+                "parse_ns": 9048208,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 577477625,
+                "parse_ns": 8498833,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 230475000,
+                "parse_ns": 8734625,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230473728,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1604334750,
+                "parse_ns": 9194083,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 578774792,
+                "parse_ns": 8535750,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 229936458,
+                "parse_ns": 8742708,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230637568,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3272977250,
+                "parse_ns": 9104792,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1340144000,
+                "parse_ns": 8532958,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 465908583,
+                "parse_ns": 8846292,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230391808,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3269629834,
+                "parse_ns": 9171042,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1343694709,
+                "parse_ns": 8655000,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 469924292,
+                "parse_ns": 8896792,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230326272,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1611169583,
+                "parse_ns": 9165375,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 553617625,
+                "parse_ns": 8564625,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 230423833,
+                "parse_ns": 8732792,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230326272,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1607165833,
+                "parse_ns": 9061250,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 576970500,
+                "parse_ns": 8564250,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 231070958,
+                "parse_ns": 8633500,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230522880,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 3270868500,
+                "parse_ns": 9051833,
+                "output_sha256": "7482dcd96c2ae6ba3be4c4fd331890a863117fb6246f341465f4ecf242d22371",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 1347464666,
+                "parse_ns": 8486792,
+                "output_sha256": "43e0699b281424fe2399707b8bc94e945edf4a5342752e014251053aa02e17be",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 466087083,
+                "parse_ns": 8782959,
+                "output_sha256": "5299baf3c033bdd8476237e0581ba344b4db0f49159db65ad6266f8b12e0623c",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 230522880,
+            "peak_rss_units": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "corpus": "scripts/fixtures/nci_first_5k_smiles_only.smi",
+      "corpus_sha256": "1d9fa413f33c4d2e2f2da9742cdbd7ce8f39d33b0b9fd78ce012a0b7f24e031d",
+      "summary": {
+        "map4": {
+          "baseline_median_ns": 1098228271.5,
+          "candidate_median_ns": 516865187.5,
+          "baseline_parse_inclusive_median_ns": 1102890230.0,
+          "candidate_parse_inclusive_median_ns": 521578000.0,
+          "ratio_median": 2.1253940501461397,
+          "ratio_bootstrap_95": [
+            2.1237163739018445,
+            2.126309274407874
+          ]
+        },
+        "rdkit_layered_config": {
+          "baseline_median_ns": 514117583.5,
+          "candidate_median_ns": 231902729.0,
+          "baseline_parse_inclusive_median_ns": 518384604.5,
+          "candidate_parse_inclusive_median_ns": 236293062.0,
+          "ratio_median": 2.2161088584213084,
+          "ratio_bootstrap_95": [
+            2.2096038982687563,
+            2.223335727486231
+          ]
+        },
+        "maccs": {
+          "baseline_median_ns": 277661541.5,
+          "candidate_median_ns": 120909562.5,
+          "baseline_parse_inclusive_median_ns": 282203562.0,
+          "candidate_parse_inclusive_median_ns": 125436667.0,
+          "ratio_median": 2.2973491552146887,
+          "ratio_bootstrap_95": [
+            2.2930838164341356,
+            2.3049837509585096
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1099523625,
+                "parse_ns": 4602833,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 514025250,
+                "parse_ns": 4234542,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 278120125,
+                "parse_ns": 4468833,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229376000,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 517079875,
+                "parse_ns": 4639291,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 232239833,
+                "parse_ns": 4281791,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121036500,
+                "parse_ns": 4485208,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229588992,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 517325209,
+                "parse_ns": 4698292,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231771875,
+                "parse_ns": 4500333,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120916917,
+                "parse_ns": 4553584,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229670912,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1098958125,
+                "parse_ns": 4634542,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 515145625,
+                "parse_ns": 4215875,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277891416,
+                "parse_ns": 4471708,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229425152,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097627625,
+                "parse_ns": 4609208,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 515819667,
+                "parse_ns": 4211541,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277502292,
+                "parse_ns": 4534167,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229457920,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516236958,
+                "parse_ns": 4695000,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 234631917,
+                "parse_ns": 4313750,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121616958,
+                "parse_ns": 4627291,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229359616,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 514953792,
+                "parse_ns": 4617792,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231693917,
+                "parse_ns": 4212000,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 119110625,
+                "parse_ns": 4416333,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229638144,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097486209,
+                "parse_ns": 4621875,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 523729625,
+                "parse_ns": 4220333,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277529417,
+                "parse_ns": 4551541,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229392384,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097976000,
+                "parse_ns": 4787250,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 513766833,
+                "parse_ns": 4347500,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277670500,
+                "parse_ns": 4602458,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229703680,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 517258625,
+                "parse_ns": 4643625,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 232592458,
+                "parse_ns": 4254375,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121014041,
+                "parse_ns": 4470834,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229294080,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 517090042,
+                "parse_ns": 4729083,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231336000,
+                "parse_ns": 4268958,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120493625,
+                "parse_ns": 4521708,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229326848,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1098457875,
+                "parse_ns": 4653291,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 513115417,
+                "parse_ns": 4204000,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 276555000,
+                "parse_ns": 4529833,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229359616,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097850750,
+                "parse_ns": 4587792,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 510522208,
+                "parse_ns": 4207250,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277812083,
+                "parse_ns": 4450875,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229474304,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 517680458,
+                "parse_ns": 4672291,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231118875,
+                "parse_ns": 4234209,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121303334,
+                "parse_ns": 4487917,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229621760,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 515925500,
+                "parse_ns": 4614833,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 232306625,
+                "parse_ns": 4203333,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120818417,
+                "parse_ns": 4461875,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229703680,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1098135709,
+                "parse_ns": 4693417,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 514209917,
+                "parse_ns": 4299500,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277505167,
+                "parse_ns": 4578125,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229523456,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1098013083,
+                "parse_ns": 4608833,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 513392291,
+                "parse_ns": 4160209,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277465583,
+                "parse_ns": 4678583,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229326848,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 517168125,
+                "parse_ns": 4699791,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231557292,
+                "parse_ns": 4243458,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121817709,
+                "parse_ns": 4521417,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229408768,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 544219292,
+                "parse_ns": 4671500,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231273208,
+                "parse_ns": 4280250,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121210208,
+                "parse_ns": 4481417,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229752832,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1099075000,
+                "parse_ns": 4614291,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 517716333,
+                "parse_ns": 4294875,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277343958,
+                "parse_ns": 4455750,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229425152,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1098421959,
+                "parse_ns": 4679000,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 516685041,
+                "parse_ns": 4319625,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 276726416,
+                "parse_ns": 4525667,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229523456,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516658583,
+                "parse_ns": 4606125,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 232319208,
+                "parse_ns": 4275959,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120902208,
+                "parse_ns": 4500625,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229441536,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 517064959,
+                "parse_ns": 4772625,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231997583,
+                "parse_ns": 4316333,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120235875,
+                "parse_ns": 4565792,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229621760,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097676584,
+                "parse_ns": 4670792,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 510849625,
+                "parse_ns": 4266042,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 276923292,
+                "parse_ns": 4535041,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229556224,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1098320834,
+                "parse_ns": 4630500,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 511626959,
+                "parse_ns": 4178125,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277900209,
+                "parse_ns": 4481916,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229474304,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516871625,
+                "parse_ns": 4672917,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231807875,
+                "parse_ns": 4323709,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120434292,
+                "parse_ns": 4516875,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229736448,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516858750,
+                "parse_ns": 4752708,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231611667,
+                "parse_ns": 4313625,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 119650958,
+                "parse_ns": 4514250,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229670912,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1106671208,
+                "parse_ns": 4706583,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 517306917,
+                "parse_ns": 4331791,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 278331458,
+                "parse_ns": 4650667,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229490688,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097881375,
+                "parse_ns": 4690625,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 526656333,
+                "parse_ns": 4331250,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 281297583,
+                "parse_ns": 4686167,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229539840,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 518193750,
+                "parse_ns": 4685458,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 230901584,
+                "parse_ns": 4230334,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121060792,
+                "parse_ns": 4551416,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229720064,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516790541,
+                "parse_ns": 4628042,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 232453125,
+                "parse_ns": 4233458,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120507708,
+                "parse_ns": 4452209,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229376000,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1098655375,
+                "parse_ns": 4553250,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 513789208,
+                "parse_ns": 4166625,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277652583,
+                "parse_ns": 4482542,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229638144,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1100477583,
+                "parse_ns": 4607000,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 513274209,
+                "parse_ns": 4400292,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 278036458,
+                "parse_ns": 4515542,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229441536,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516700208,
+                "parse_ns": 4643666,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 233215000,
+                "parse_ns": 4200833,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121096791,
+                "parse_ns": 4477791,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229392384,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516513250,
+                "parse_ns": 4724167,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 231324708,
+                "parse_ns": 4288291,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 121047000,
+                "parse_ns": 4556292,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229310464,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097331083,
+                "parse_ns": 4678750,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 513490375,
+                "parse_ns": 4250084,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277395708,
+                "parse_ns": 4461583,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229670912,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1097559166,
+                "parse_ns": 4610958,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 514491000,
+                "parse_ns": 4223709,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 277822542,
+                "parse_ns": 4507792,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229687296,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516292208,
+                "parse_ns": 4624083,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 232266500,
+                "parse_ns": 4224833,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120481041,
+                "parse_ns": 4499083,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229326848,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 516691000,
+                "parse_ns": 4618792,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 233134125,
+                "parse_ns": 4225167,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 120126292,
+                "parse_ns": 4442667,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229326848,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "map4": {
+                "elapsed_ns": 1104454958,
+                "parse_ns": 4629875,
+                "output_sha256": "8f9a42ac5349f823a45bad9f4f65520e149b78510cfe20f17f6576f530d79a77",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "rdkit_layered_config": {
+                "elapsed_ns": 529085208,
+                "parse_ns": 4487917,
+                "output_sha256": "8c83c5eb981a67beee880ea9513ac69b9ae9db38d8b65f357a2ababb19ae804b",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              },
+              "maccs": {
+                "elapsed_ns": 282183542,
+                "parse_ns": 4678375,
+                "output_sha256": "d41cc7448c8b3b71b8ecf70dfcf793976df06c1b68d8164db6e0f65232f4ab80",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 229638144,
+            "peak_rss_units": "bytes"
+          }
+        }
+      ]
+    }
+  ]
+}

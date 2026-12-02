@@ -567,3 +567,28 @@ fn prepared_query_visits_the_same_embeddings() {
         }
     }
 }
+
+#[test]
+fn single_atom_threshold_matches_full_unique_search() {
+    for pattern in [
+        "[!#6;!#1;!H0]",
+        "[C;H3,H4]",
+        "[!#6;R]",
+        "[$([#6]~[#8])]",
+        "[#0,#7]",
+    ] {
+        let query = parse_smarts(pattern).unwrap();
+        for text in ["NCCO", "CCO", "c1ncccc1", "*O", "[NH4+].[Cl-]"] {
+            let molecule = chematic_smiles::parse(text).unwrap();
+            let matches =
+                find_matches_with_config(&query, &molecule, &MatchConfig::default()).len();
+            for count in 0..=matches + 1 {
+                assert_eq!(
+                    has_at_least_distinct_embeddings(&query, &molecule, count),
+                    matches >= count,
+                    "{pattern} {text} {count}"
+                );
+            }
+        }
+    }
+}

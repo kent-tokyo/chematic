@@ -93,7 +93,7 @@ fn compute(
     };
     let mut budget = enumeration::Budget::new(c);
     enumeration::enumerate(mol, c, &mut budget, |path, multiplicity| {
-        let hashes = prepared.hashes(path);
+        let hashes = prepared.hashes_unordered(path);
         let mut accepted = false;
         for (layer, seed) in hashes.seeds.into_iter().enumerate() {
             if c.layer_flags & (1 << layer) == 0 {
