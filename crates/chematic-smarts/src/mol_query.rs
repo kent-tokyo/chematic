@@ -712,4 +712,27 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn quadruple_bonds_match_like_rdkit() {
+        // RDKit 2026.09.2 HasSubstructMatch on C[Mo]$[Mo]C.
+        let target = chematic_smiles::parse("C[Mo]$[Mo]C").unwrap();
+        let mol = |s: &str| chematic_smiles::parse(s).unwrap();
+        assert!(has_substruct_mol(&target, &mol("[Mo]$[Mo]")));
+        assert!(!has_substruct_mol(&target, &mol("[Mo][Mo]")));
+        for (smarts, want) in [
+            ("[Mo;v5]", true),
+            ("[Mo;v4]", false),
+            ("[Mo]$[Mo]", true),
+            ("[Mo]-[Mo]", false),
+            ("[Mo]~[Mo]", true),
+        ] {
+            let q = crate::parse_smarts(smarts).unwrap();
+            assert_eq!(
+                crate::has_match_with_config(&q, &target, &crate::MatchConfig::default()),
+                want,
+                "{smarts}"
+            );
+        }
+    }
 }

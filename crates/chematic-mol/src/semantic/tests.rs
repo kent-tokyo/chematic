@@ -644,3 +644,40 @@ fn rejects_base_molecule_over_budget_without_semantic_additions() {
         })
     ));
 }
+
+#[test]
+fn json_decoding_refuses_non_integer_alternatives_and_non_string_ids() {
+    let model = SemanticModel {
+        atom_ids: vec!["a1".into()],
+        r_groups: vec![RGroupDefinition {
+            id: "r1".into(),
+            attachment_atoms: vec![AtomRef {
+                atom_id: "a1".into(),
+            }],
+            alternatives: vec!["[*]O".into()],
+            selected_alternative: None,
+            nested_groups: vec![],
+        }],
+        ..Default::default()
+    };
+    let selected = model
+        .apply_json_command(&serde_json::json!({"group_id": "r1", "alternative": 0}))
+        .unwrap();
+    assert_eq!(selected.r_groups[0].selected_alternative, Some(0));
+    assert!(matches!(
+        model.apply_json_command(&serde_json::json!({"group_id": "r1", "alternative": "0"})),
+        Err(SemanticError::InvalidJson(_))
+    ));
+    let unit = serde_json::json!({
+        "schema": "chematic.semantic.v1",
+        "atom_ids": ["a1"],
+        "bond_ids": [],
+        "r_groups": [],
+        "polymer_units": [{"id": 7, "attachment_atoms": ["a1"]}]
+    });
+    let error = SemanticModel::from_json(&unit).unwrap_err();
+    assert!(
+        matches!(&error, SemanticError::InvalidJson(message) if message == "id must be a string"),
+        "{error:?}"
+    );
+}

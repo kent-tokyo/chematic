@@ -244,3 +244,18 @@ fn pcmodel_and_macromodel_headers_and_rows() {
     assert!(chematic_mol::parse_macromodel(mmd).is_ok());
     assert!(chematic_mol::parse_macromodel(&long_row).is_err());
 }
+
+#[test]
+fn truncated_headers_and_bad_values_name_the_missing_card() {
+    let pqs = include_str!("data/pqs-openbabel-water.pqs");
+    let message = |text: &str| parse_pqs(text).unwrap_err();
+    assert!(message("TEXT water\nGEOM=PQS\n").contains("missing TEXT card"));
+    assert!(message("TEXT=water\nGEOM PQS\n").contains("missing GEOM card"));
+    assert!(message(&pqs.replace("0.960000", "0.9x")).contains("invalid coordinate"));
+
+    let adf = |text: &str| parse_adf_input(text).unwrap_err();
+    assert!(adf("TITLE t\n").contains("missing CHARGE"));
+    assert!(adf("TITLE t\nCHARGE 0 0\n").contains("missing atom-count header"));
+    assert!(adf("TITLE t\nCHARGE 0 0\nNumber of atoms\n").contains("missing atom count"));
+    assert!(adf("TITLE t\nCHARGE 0 0\nNumber of atoms\n1\n").contains("missing ATOMS"));
+}

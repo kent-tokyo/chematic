@@ -138,3 +138,35 @@ fn hashed_atom_pair_and_torsion_counts_match_rdkit() {
         ]
     );
 }
+
+#[test]
+fn quadruple_bonds_match_rdkit_pattern_and_torsion_fingerprints() {
+    // RDKit 2026.09.2: Chem.PatternFingerprint(m, 2048).GetOnBits() and
+    // GetHashedTopologicalTorsionFingerprint(m, 2048).GetNonzeroElements().
+    type Case<'a> = (&'a str, &'a [usize], &'a [(u32, u32)]);
+    let cases: [Case; 2] = [
+        (
+            "[W]$[W]C",
+            &[
+                173, 197, 217, 384, 429, 510, 622, 784, 963, 967, 1022, 1033, 1061, 1236, 1295,
+                1355,
+            ],
+            &[],
+        ),
+        (
+            "C[Mo]$[Mo]C",
+            &[
+                102, 173, 217, 429, 465, 605, 617, 622, 702, 854, 967, 1022, 1033, 1061, 1182,
+                1236, 1295, 1323, 1847, 1988, 2019,
+            ],
+            &[(1659, 1)],
+        ),
+    ];
+    for (smiles, pattern, torsion) in cases {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let fp = chematic_fp::rdkit_pattern_fp(&mol);
+        let bits: Vec<usize> = (0..2048).filter(|&i| fp.get(i)).collect();
+        assert_eq!(bits, pattern, "{smiles}");
+        assert_eq!(rdkit_torsion_counts(&mol, 2048), torsion, "{smiles}");
+    }
+}

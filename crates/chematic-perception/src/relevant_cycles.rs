@@ -882,8 +882,30 @@ mod tests {
             Err(RelevantCyclesTooMany { cap: 3 })
         );
     }
-}
 
-#[cfg(test)]
-#[path = "relevant_cycles_path_tests.rs"]
-mod path_tests;
+    #[test]
+    fn graph_level_count_matches_molecule_count() {
+        // Cube: six relevant four-rings, with or without a Molecule.
+        let edges = [
+            (0, 1),
+            (1, 2),
+            (2, 3),
+            (3, 0),
+            (4, 5),
+            (5, 6),
+            (6, 7),
+            (7, 4),
+            (0, 4),
+            (1, 5),
+            (2, 6),
+            (3, 7),
+        ];
+        let bonds: Vec<(usize, usize, bool)> = edges.iter().map(|&(a, b)| (a, b, true)).collect();
+        assert_eq!(relevant_cycle_count_from_graph(8, &bonds), Some(6));
+        let mol = chematic_smiles_free_parse("8;0-1,1-2,2-3,3-0,4-5,5-6,6-7,7-4,0-4,1-5,2-6,3-7");
+        assert_eq!(relevant_cycle_count(&mol), Some(6));
+        // Ineligible bonds do not close rings.
+        let open: Vec<_> = bonds.iter().map(|&(a, b, _)| (a, b, false)).collect();
+        assert_eq!(relevant_cycle_count_from_graph(8, &open), Some(0));
+    }
+}

@@ -107,3 +107,16 @@ fn zero_width_fragments_do_not_overlap() {
         }
     }
 }
+
+#[test]
+fn quadruple_bonds_are_drawn_with_the_triple_bond_glyph() {
+    let data = compute_depict_data(&parse("C[Mo]$[Mo]C").unwrap());
+    assert_eq!(
+        data.bonds.iter().map(|b| &b.kind).collect::<Vec<_>>(),
+        [
+            &DepictBondKind::Single,
+            &DepictBondKind::Triple,
+            &DepictBondKind::Single
+        ]
+    );
+}
