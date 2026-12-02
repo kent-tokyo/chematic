@@ -376,4 +376,26 @@ mod tests {
         assert_eq!(err.line, 1);
         assert_eq!(err.definition, "[Cl,fail]");
     }
+
+    #[test]
+    fn chirality_option_default_and_definition_errors() {
+        let r = SaltRemover::from_definitions("F[C@H](Cl)Br").unwrap();
+        // Opposite configuration: removed unless chirality is matched.
+        let mol = "CCO.F[C@@H](Cl)Br";
+        assert_eq!(atoms_after(&r, mol, false), 3);
+        let chiral = r.with_chirality(true);
+        assert_eq!(atoms_after(&chiral, mol, false), 7);
+        assert_eq!(atoms_after(&chiral, "CCO.F[C@H](Cl)Br", false), 3);
+        assert_eq!(
+            SaltRemover::default().salts().len(),
+            SaltRemover::rdkit_default().salts().len()
+        );
+        let err = SaltRemover::from_definitions("[Cl]\n\n[Na label").unwrap_err();
+        assert_eq!(err.line, 3);
+        let text = err.to_string();
+        assert!(
+            text.starts_with("invalid salt SMARTS \"[Na label\" (line 3): "),
+            "{text}"
+        );
+    }
 }

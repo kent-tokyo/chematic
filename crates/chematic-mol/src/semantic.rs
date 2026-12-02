@@ -566,12 +566,6 @@ fn validate_repeat_pattern(unit: &PolymerRepeatUnit) -> Result<(), SemanticError
                 reason: "repeat requires two [*] markers or explicit endpoint atoms".into(),
             });
         }
-        if has_placeholders && pattern.matches("[*]").count() != 2 {
-            return Err(SemanticError::InvalidExpansion {
-                id: unit.id.clone(),
-                reason: "repeat_smiles must contain exactly two [*] markers".into(),
-            });
-        }
     }
     if let Some([left, right]) = unit.repeat_endpoint_atoms
         && left == right

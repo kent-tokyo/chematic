@@ -455,19 +455,6 @@ pub fn get_torsion_preference(
         });
     }
 
-    // Imide N-C(=O)-C(=O): prefer 0° (both carbonyls on same side for conjugation)
-    if b_type == AtomType::NSp2
-        && c_type == AtomType::CCarbonyl
-        && mol
-            .neighbors(c_idx)
-            .any(|(n, _)| classify_atom_type(mol, n) == AtomType::CCarbonyl)
-    {
-        return Some(TorsionPreference {
-            angle_deg: 0.0,
-            penalty_per_degree: 0.15,
-        });
-    }
-
     // Benzyl (Ar-C-X): prefer 90° perpendicular to ring plane
     if b_type == AtomType::CAromatic && c_type == AtomType::CSp3 {
         return Some(TorsionPreference {
@@ -793,13 +780,10 @@ pub fn get_torsion_preference(
     // ── Amide/carbamate reverse: CCarbonyl-N traversal ───────────────────────
     // The A-B-C-D enumeration also visits bonds in reverse; ensure the
     // CCarbonyl→N direction returns the same preference as the N→CCarbonyl rules.
+    // (CCarbonyl→NSp2 is already answered by the hydrazone/oxime rule above.
+    // Rules shadowed by earlier ones -- imide, NSp→C, thioamide, aryl halide,
+    // P-O -- were removed: the first match wins, so they never fired.)
 
-    if b_type == AtomType::CCarbonyl && c_type == AtomType::NSp2 {
-        return Some(TorsionPreference {
-            angle_deg: 180.0,
-            penalty_per_degree: 0.20,
-        });
-    }
     if b_type == AtomType::CCarbonyl && c_type == AtomType::NSp3 {
         return Some(TorsionPreference {
             angle_deg: 180.0,
@@ -809,12 +793,6 @@ pub fn get_torsion_preference(
 
     // ── Isocyanate / carbodiimide N=C=O: linear sp centre ────────────────────
 
-    if b_type == AtomType::NSp && c_type == AtomType::CCarbonyl {
-        return Some(TorsionPreference {
-            angle_deg: 180.0,
-            penalty_per_degree: 0.18,
-        });
-    }
     if b_type == AtomType::CCarbonyl && c_type == AtomType::NSp {
         return Some(TorsionPreference {
             angle_deg: 180.0,
@@ -829,33 +807,6 @@ pub fn get_torsion_preference(
             angle_deg: 0.0,
             penalty_per_degree: 0.10,
         });
-    }
-    if b_type == AtomType::NSp && c_type == AtomType::CAromatic {
-        return Some(TorsionPreference {
-            angle_deg: 0.0,
-            penalty_per_degree: 0.10,
-        });
-    }
-
-    // ── Thioamide: NSp2-C(=S) — prefer trans (180°) like regular amide ───────
-    // C(=S) is classified CSp2Alkene (double bond to S, not O).
-    // The rule fires for N-C(=S) when the C is NOT a CCarbonyl.
-
-    if b_type == AtomType::NSp2 && c_type == AtomType::CSp2Alkene {
-        // Check if C has a S=C double bond (thioamide context)
-        let has_thio = mol.neighbors(c_idx).any(|(n, _)| {
-            mol.atom(n).element.atomic_number() == 16
-                && mol
-                    .bond_between(c_idx, n)
-                    .map(|(_, b)| b.order == chematic_core::BondOrder::Double)
-                    .unwrap_or(false)
-        });
-        if has_thio {
-            return Some(TorsionPreference {
-                angle_deg: 180.0,
-                penalty_per_degree: 0.15,
-            });
-        }
     }
 
     // ── Anomeric / vicinal-O gauche effect ────────────────────────────────────
@@ -901,34 +852,6 @@ pub fn get_torsion_preference(
         return Some(TorsionPreference {
             angle_deg: 0.0,
             penalty_per_degree: 0.10,
-        });
-    }
-
-    // ── Halogen adjacent to sp2 centre ───────────────────────────────────────
-    // Ar-Cl, Ar-Br, Ar-F: the halogen lone pair has no rotational preference
-    // but the aryl-halogen bond is effectively rigid.  A very soft anti preference
-    // biases the flanking chain away from the halogen σ* orbital.
-
-    if b_type == AtomType::CAromatic && c_type == AtomType::Halogen {
-        return Some(TorsionPreference {
-            angle_deg: 180.0,
-            penalty_per_degree: 0.03,
-        });
-    }
-
-    // ── Phosphorus ester / phosphonate P-O ───────────────────────────────────
-    // P-O-C chain in phosphates / phosphonates: prefer anti (180°).
-
-    if b_type == AtomType::P && c_type == AtomType::OSp3 {
-        return Some(TorsionPreference {
-            angle_deg: 180.0,
-            penalty_per_degree: 0.06,
-        });
-    }
-    if b_type == AtomType::OSp3 && c_type == AtomType::P {
-        return Some(TorsionPreference {
-            angle_deg: 180.0,
-            penalty_per_degree: 0.06,
         });
     }
 

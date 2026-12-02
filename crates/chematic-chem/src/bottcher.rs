@@ -446,4 +446,24 @@ mod tests {
         let b = score("[O-]C(=O)[C@H](C)Nc1ccccc1C(=O)O");
         assert!((a - b).abs() < 1e-9);
     }
+
+    #[test]
+    fn triple_bonds_count_three_in_valence_and_bond_sum() {
+        // Hand-computed from eq. 3: CH3 (d1 e1 V4 b1) = 2; C# (d2 e2 V4 b4)
+        // = 16; N (d1 e2 V5 b3) = 2*log2(15).
+        let expected = 2.0 + 16.0 + 2.0 * 15f64.log2();
+        assert!((score("CC#N") - expected).abs() < 1e-9, "{}", score("CC#N"));
+        // Symmetric dinitrile: every atom has an equivalent partner, so the
+        // second sum removes half of (2 * N + 2 * C).
+        let half = 2.0 * 15f64.log2() + 16.0;
+        assert!((score("N#CC#N") - half).abs() < 1e-9, "{}", score("N#CC#N"));
+        // Quadruple: Mo (d2 e2 V3 b5) = 4*log2(15), CH3 (d1 e2 V4 b1) = 4;
+        // the symmetric halves are counted once.
+        let quad = 4.0 + 4.0 * 15f64.log2();
+        assert!(
+            (score("C[Mo]$[Mo]C") - quad).abs() < 1e-9,
+            "{}",
+            score("C[Mo]$[Mo]C")
+        );
+    }
 }

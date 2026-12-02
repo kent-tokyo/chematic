@@ -238,3 +238,47 @@ fn writer_refuses_more_unwritable_records() {
     let json = serde_json::to_string(&many).unwrap();
     assert!(parse_xsf_json(&json, &limits).is_err());
 }
+
+#[test]
+fn keyword_and_block_refusals_name_the_cause() {
+    let message = |text: &str| parse_xsf(text).unwrap_err().message;
+    assert_eq!(message("CRYSTAL 1 2\n"), "unexpected text after CRYSTAL");
+    assert_eq!(message("CRYSTAL 1\n"), "CRYSTAL takes no number");
+    assert_eq!(
+        message("CRYSTAL\nPRIMVEC\n 1 0 0\n"),
+        "file ends inside a lattice vector block"
+    );
+    assert_eq!(
+        message("CRYSTAL\nPRIMVEC\n 1 0\n"),
+        "a lattice vector needs three numbers"
+    );
+    // Comments and blank lines inside blocks are skipped.
+    let commented = CRYSTAL.replace("PRIMVEC\n", "PRIMVEC\n\n# a\n");
+    let commented = commented.replace("PRIMCOORD\n 2 1\n", "PRIMCOORD\n 2 1\n# b\n");
+    assert_eq!(parse_xsf(&commented).unwrap(), parse_xsf(CRYSTAL).unwrap());
+    assert_eq!(
+        message(&CRYSTAL.replace("PRIMCOORD\n 2 1\n", "PRIMCOORD\n 2\n")),
+        "PRIMCOORD count line needs 'natoms flag'"
+    );
+    assert_eq!(
+        message(&CRYSTAL.replace("PRIMCOORD\n 2 1\n", "PRIMCOORD\n x 1\n")),
+        "invalid atom count"
+    );
+    // Animated CONVVEC with a step number lands on that step's cell.
+    let animated = ANIMATED.replace(
+        "PRIMVEC 2\n",
+        "CONVVEC 2\n 3.1 0 0\n 0 3.1 0\n 0 0 3.1\nPRIMVEC 2\n",
+    );
+    let record = parse_xsf(&animated).unwrap();
+    assert!(record.frames[1].convvec.is_some());
+    let limits = XsfLimits {
+        max_frames: 1,
+        ..XsfLimits::default()
+    };
+    assert_eq!(
+        parse_xsf_with_limits(&ANIMATED.replace("ANIMSTEPS 2\n", ""), &limits)
+            .unwrap_err()
+            .message,
+        "frame limit exceeded"
+    );
+}

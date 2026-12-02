@@ -107,3 +107,12 @@ fn smarts_set_accessors_errors_and_collect() {
     let mol = chematic_smiles::parse("OCc1ccccc1").unwrap();
     assert_eq!(set.matching_indices(&mol), vec![0, 1]);
 }
+
+#[test]
+fn anchored_query_set_keeps_query_positions() {
+    let q = chematic_smarts::parse_smarts("[OH]C").unwrap();
+    let set = chematic_smarts::AnchoredQuerySet::new(vec![None, Some(q.clone())]);
+    assert_eq!(set.queries().len(), 2);
+    assert!(set.queries()[0].is_none());
+    assert_eq!(set.queries()[1].as_ref(), Some(&q));
+}

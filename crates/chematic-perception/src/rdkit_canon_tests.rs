@@ -9,8 +9,11 @@ mod tests {
     #[test]
     fn ranks_match_rdkit_on_small_molecules() {
         // Chem.CanonicalRankAtoms(Chem.MolFromSmiles(s)), RDKit 2026.03.6.
-        let cases: [(&str, &[u32]); 3] = [
+        let cases: [(&str, &[u32]); 5] = [
             ("O=[N+]([O-])c1ccccc1", &[0, 8, 1, 7, 5, 3, 2, 4, 6]),
+            // Quadruple bonds are a distinct bond invariant (RDKit 2026.09.2).
+            ("[Mo]$[Mo][Mo]", &[1, 2, 0]),
+            ("[W]$[W]C", &[1, 2, 0]),
             ("CC(=O)O", &[0, 3, 1, 2]),
             ("N[C@@H](C)C(=O)O", &[1, 5, 0, 4, 2, 3]),
         ];

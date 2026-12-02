@@ -275,3 +275,53 @@ fn writer_refuses_values_that_do_not_fit() {
     let text = write_fchk(&ok).unwrap();
     assert_eq!(parse_fchk(&text).unwrap(), ok);
 }
+
+#[test]
+fn refusals_name_the_exact_cause() {
+    let message = |text: &str| parse_fchk(text).unwrap_err().message;
+    // No final newline is still a complete file.
+    assert_eq!(
+        parse_fchk(WATER.trim_end_matches('\n'))
+            .unwrap()
+            .sections
+            .len(),
+        12
+    );
+    let limits = FchkLimits {
+        max_sections: 1,
+        ..FchkLimits::default()
+    };
+    assert_eq!(
+        parse_fchk_with_limits(WATER, &limits).unwrap_err().message,
+        "section limit exceeded"
+    );
+    let header = "Atomic numbers                             I   N=           3";
+    assert_eq!(
+        message(&WATER.replace(header, &header.replace("  3", "  x"))),
+        "invalid array length"
+    );
+    let charge = "Charge                                     I                0";
+    assert!(
+        parse_fchk(&WATER.replace(charge, "Charge                                     I    0"))
+            .is_err()
+    );
+    // An array still open at end of file.
+    let end = WATER.find("Mulliken Charges").unwrap();
+    let open = format!(
+        "{}Mulliken Charges                           R   N=           3\n -3.3E-01\n",
+        &WATER[..end]
+    );
+    assert!(message(&open).contains("array ends after 1 of 3 values"));
+    assert_eq!(
+        message(&WATER.replace(
+            "           8           1           1",
+            "           8           x           1"
+        )),
+        "invalid integer 'x'"
+    );
+    let chars = format!(
+        "{}Labels                                     C   N=          11\nabc\n",
+        &WATER[..end]
+    );
+    assert_eq!(message(&chars), "character array is truncated");
+}
