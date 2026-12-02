@@ -9,7 +9,10 @@ fn run(args: &[&str], text: &str) -> std::process::Output {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    p.stdin.take().unwrap().write_all(text.as_bytes()).unwrap();
+    // A refusal can exit before reading stdin; a broken pipe is then expected.
+    if let Err(error) = p.stdin.take().unwrap().write_all(text.as_bytes()) {
+        assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe);
+    }
     p.wait_with_output().unwrap()
 }
 #[test]
