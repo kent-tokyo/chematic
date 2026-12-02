@@ -113,7 +113,10 @@ pub use erg::{
     erg_extended, erg_vec, erg_with_config, tanimoto_erg, tanimoto_erg_vec,
 };
 pub use fcfp::{fcfp, fcfp_with_bitinfo, fcfp4, fcfp6, tanimoto_fcfp4};
-pub use fps::{FpsError, FpsHeader, FpsReader, FpsRecord, FpsWriter};
+pub use fps::{
+    FpsDocument, FpsError, FpsHeader, FpsHexRecord, FpsReader, FpsRecord, FpsWriter,
+    parse_fps_document, write_fps_document,
+};
 pub use hdf::{HdfConfig, HdfFp, cosine_hdf, hdf, hdf_default};
 pub use layered::{layered_fp, layered_fp_by_layer, tanimoto_layered};
 pub use lsh::MhfpLshIndex;

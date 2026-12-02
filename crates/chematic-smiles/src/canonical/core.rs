@@ -79,6 +79,13 @@ fn winning_individualized_ranks_uncached(mol: &Molecule) -> (Vec<u64>, String) {
 /// normalization from stripping unrelated E/Z information.  Coupled ends
 /// remain handled by the writer's joint resolver.
 fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
+    // Moving a marker requires at least one directional bond. Avoid ring
+    // perception and rank refinement when there is no marker to move.
+    if !mol.bonds().any(|(idx, _)| {
+        matches!(crate::writer::raw_bond_direction(mol, idx), Some(BondOrder::Up | BondOrder::Down))
+    }) {
+        return Vec::new();
+    }
     let ends = CanonicalWriter::compute_stereo_alkene_ends(mol);
     // Multi-end coupled systems have additional global carrier constraints;
     // leave those to the writer's joint resolver until a complete equivalent
@@ -483,49 +490,49 @@ pub(crate) fn refine_ranks(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
     // Carry the previous distinct-count forward.  Recomputing it from the
     // unchanged `ranks` at the top of every iteration needlessly cloned and
     // sorted the same vector a second time.
-    let mut old_distinct = count_distinct(&ranks, &mut distinct_scratch);
+    let mut old_distinct = count_distinct_fast(&ranks, &mut distinct_scratch);
+    // Visit each bond once per refinement and accumulate its contribution at
+    // both endpoints. Reuse these buffers on subsequent iterations; self-loops
+    // contribute twice, just as they do in the molecule's adjacency lists.
+    let mut contributions: Vec<SmallVec<[u64; 4]>> = vec![SmallVec::new(); n];
     for _ in 0..max_iter {
-        for (i, next) in next_ranks.iter_mut().enumerate() {
-            let idx = AtomIdx(i as u32);
-            // Include bond order in the neighbor contribution so that atoms
-            // bonded via different bond types (e.g. O= vs O-H in acetic acid)
-            // receive distinct Morgan ranks even when neighbor atom ranks are
-            // otherwise identical.
-            // Molecular graphs overwhelmingly have degree <= 8. Keep
-            // the per-atom refinement scratch space on the stack for
-            // that common case; fall back to a Vec only for unusual
-            // highly branched atoms.
-            let mut inline = [0_u64; 8];
-            let mut inline_len = 0usize;
-            let mut overflow: Option<Vec<u64>> = None;
-            for (nb, bidx) in mol.neighbors(idx) {
-                let bond_val = bond_order_value(mol.bond(bidx).order);
-                let contribution = fnv_hash_sequence(ranks[nb.0 as usize], &[bond_val]);
-                if let Some(values) = overflow.as_mut() {
-                    values.push(contribution);
-                } else if inline_len < inline.len() {
-                    inline[inline_len] = contribution;
-                    inline_len += 1;
-                } else {
-                    let mut values = Vec::with_capacity(mol.degree(idx));
-                    values.extend_from_slice(&inline);
-                    values.push(contribution);
-                    overflow = Some(values);
+        for values in &mut contributions {
+            values.clear();
+        }
+        for (_, bond) in mol.bonds() {
+            let a = bond.atom1.0 as usize;
+            let b = bond.atom2.0 as usize;
+            let bond_val = bond_order_value(bond.order);
+            contributions[a].push(fnv_hash_sequence(ranks[b], &[bond_val]));
+            contributions[b].push(fnv_hash_sequence(ranks[a], &[bond_val]));
+        }
+        for (i, values) in contributions.iter_mut().enumerate() {
+            // Most atoms have at most three neighbors. Sort those values with
+            // comparisons and unroll the same FNV fold used by the fallback.
+            const P: u64 = 0x0000_0100_0000_01B3;
+            const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+            let h = OFFSET ^ ranks[i].wrapping_mul(P);
+            next_ranks[i] = match values.as_slice() {
+                [] => h,
+                &[a] => (h ^ a).wrapping_mul(P),
+                &[a, b] => {
+                    let (a, b) = (a.min(b), a.max(b));
+                    ((h ^ a).wrapping_mul(P) ^ b).wrapping_mul(P)
                 }
-            }
-            *next = match overflow {
-                Some(mut values) => {
+                &[a, b, c] => {
+                    let (a, b) = (a.min(b), a.max(b));
+                    let (b, c) = (b.min(c), b.max(c));
+                    let (a, b) = (a.min(b), a.max(b));
+                    (((h ^ a).wrapping_mul(P) ^ b).wrapping_mul(P) ^ c).wrapping_mul(P)
+                }
+                _ => {
                     values.sort_unstable();
-                    fnv_hash_sequence(ranks[i], &values)
-                }
-                None => {
-                    inline[..inline_len].sort_unstable();
-                    fnv_hash_sequence(ranks[i], &inline[..inline_len])
+                    fnv_hash_sequence(ranks[i], values)
                 }
             };
         }
 
-        let new_distinct = count_distinct(&next_ranks, &mut distinct_scratch);
+        let new_distinct = count_distinct_fast(&next_ranks, &mut distinct_scratch);
         std::mem::swap(&mut ranks, &mut next_ranks);
 
         if new_distinct <= old_distinct {
@@ -534,8 +541,7 @@ pub(crate) fn refine_ranks(mol: &Molecule, mut ranks: Vec<u64>) -> Vec<u64> {
         old_distinct = new_distinct;
     }
 
-    // The final distinct-count pass already sorted/deduplicated these exact
-    // ranks. Reuse its dictionary instead of sorting an index vector again.
+    count_distinct(&ranks, &mut distinct_scratch);
     for rank in &mut ranks {
         *rank = distinct_scratch
             .binary_search(rank)
@@ -711,6 +717,56 @@ fn count_distinct(ranks: &[u64], scratch: &mut Vec<u64>) -> usize {
     scratch.len()
 }
 
+fn count_distinct_fast(ranks: &[u64], scratch: &mut Vec<u64>) -> usize {
+    // At most half full, including in the presence of hash collisions.
+    // Larger inputs use the existing sort-based implementation.
+    if ranks.len() > 128 {
+        return count_distinct(ranks, scratch);
+    }
+    let mut keys = [0_u64; 256];
+    let mut occupied = [false; 256];
+    let mut count = 0;
+    for &rank in ranks {
+        let mut mixed = rank ^ (rank >> 33);
+        mixed = mixed.wrapping_mul(0xff51afd7ed558ccd);
+        let mut slot = (mixed ^ (mixed >> 33)) as usize & 255;
+        while occupied[slot] && keys[slot] != rank {
+            slot = (slot + 1) & 255;
+        }
+        if !occupied[slot] {
+            occupied[slot] = true;
+            keys[slot] = rank;
+            count += 1;
+        }
+    }
+    count
+}
+
+#[cfg(test)]
+mod distinct_count_tests {
+    use super::{count_distinct, count_distinct_fast};
+
+    #[test]
+    fn fast_count_matches_sort_with_duplicates_and_large_inputs() {
+        let mut state = 42_u64;
+        for len in 0..=160 {
+            for modulus in [1, 2, 7, 129, u64::MAX] {
+                let values: Vec<_> = (0..len)
+                    .map(|_| {
+                        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+                        state % modulus
+                    })
+                    .collect();
+                assert_eq!(
+                    count_distinct_fast(&values, &mut Vec::new()),
+                    count_distinct(&values, &mut Vec::new()),
+                    "len={len}, modulus={modulus}"
+                );
+            }
+        }
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct CanonicalWriter<'a> {
     mol: &'a Molecule,
@@ -737,6 +793,7 @@ pub(crate) struct CanonicalWriter<'a> {
     out: String,
     /// Atoms in the order `write_chain` emitted them.
     order: Vec<AtomIdx>,
+    bond_trace: Option<Vec<BondEvent>>,
     /// Union-find groups of directional (`/`/`\`) bonds that jointly encode
     /// one connected E/Z system — flipping every member preserves geometry,
     /// flipping a subset does not. Keyed/rooted by `BondIdx`.
@@ -788,7 +845,7 @@ pub(crate) struct CanonicalWriter<'a> {
     /// carrier election and component-global normalization: every eligible
     /// token slot is assigned explicitly, then the serialized candidate is
     /// reparsed and accepted only if it preserves rank-keyed E/Z facts.
-    direct_ez_orders: Option<HashMap<BondIdx, BondOrder>>,
+    direct_ez_orders: Option<SmallVec<[(BondIdx, BondOrder); 8]>>,
     /// Parent edge for the canonical DFS skeleton. Besides test diagnostics,
     /// allene parity needs the exact terminal-ligand order that serialization
     /// will use.

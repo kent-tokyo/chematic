@@ -18,7 +18,7 @@ use bounds::{AtomUpperBound, BondUpperBound, ReachBound};
 
 #[path = "mcs_frontier.rs"]
 mod frontier;
-use frontier::{extend_frontier_atom, mapped_rows_share_common_bond};
+use frontier::{bond_in_ring, extend_frontier_atom, mapped_rows_share_common_bond};
 
 #[path = "mcs_stereo.rs"]
 mod stereo;
@@ -321,7 +321,7 @@ fn find_mcs_impl(
     let result = if state.best.size < config.min_atoms {
         QueryMolecule::new()
     } else {
-        build_query(mols, &state.best, config)
+        build_query(mols, &state.best, config, &state.ring_sets)
     };
     if state.resource_limited {
         McsOutcome::ResourceLimited(result)
@@ -600,7 +600,7 @@ fn mcs_tiebreak_key(mapping: &PartialMapping) -> impl Iterator<Item = u32> + '_ 
 
 fn consider_mapping(state: &mut McsState<'_>, mapping: &PartialMapping) -> bool {
     if state.config.match_chiral_tag {
-        match mapped_stereo_conflict(state.mols, mapping, state.config) {
+        match mapped_stereo_conflict(state.mols, mapping, state.config, &state.ring_sets) {
             Some(StereoConflict::IncompatibleTag) => return false,
             Some(StereoConflict::Orientation(bonds)) => {
                 consider_stereo_subgraphs(state, mapping, bonds);
@@ -947,7 +947,7 @@ fn mapping_has_complete_rings(
                     let Some(q2) = mapping.query_idx_of(0, right) else {
                         return false;
                     };
-                    mapped_rows_share_common_bond(mols, mapping, q1, q2, config)
+                    mapped_rows_share_common_bond(mols, mapping, q1, q2, config, ring_sets)
                 }))
     })
 }
@@ -978,7 +978,12 @@ fn constrain_atom(
     query
 }
 
-fn build_query(mols: &[&Molecule], mapping: &PartialMapping, config: &McsConfig) -> QueryMolecule {
+fn build_query(
+    mols: &[&Molecule],
+    mapping: &PartialMapping,
+    config: &McsConfig,
+    ring_sets: &[RingSet],
+) -> QueryMolecule {
     let mut qmol = QueryMolecule::new();
     let mol0 = mols[0];
 
@@ -1006,7 +1011,16 @@ fn build_query(mols: &[&Molecule], mapping: &PartialMapping, config: &McsConfig)
             .map(|number| AtomQuery::Primitive(AtomPrimitive::AtomicNum(number)))
             .reduce(|left, right| AtomQuery::Or(Box::new(left), Box::new(right)))
             .expect("an MCS mapping includes its first input");
-        qmol.add_atom(constrain_atom(query, mol0.atom(row[0]), config));
+        let mut query = constrain_atom(query, mol0.atom(row[0]), config);
+        if config.ring_matches_ring_only {
+            query = AtomQuery::And(
+                Box::new(query),
+                Box::new(AtomQuery::Primitive(AtomPrimitive::RingMembership(
+                    ring_sets[0].contains_atom(row[0]),
+                ))),
+            );
+        }
+        qmol.add_atom(query);
     }
 
     // Add only bonds present in every input.  Extra edges in any one input
@@ -1019,7 +1033,7 @@ fn build_query(mols: &[&Molecule], mapping: &PartialMapping, config: &McsConfig)
             }
             let a2 = row2[0];
             if mol0.bond_between(a1, a2).is_some()
-                && mapped_rows_share_common_bond(mols, mapping, q1, q2, config)
+                && mapped_rows_share_common_bond(mols, mapping, q1, q2, config, ring_sets)
             {
                 // CompareAny and match_bonds=false may map different bond
                 // orders. Emit the observed alternatives, not mol0's order
@@ -1034,10 +1048,13 @@ fn build_query(mols: &[&Molecule], mapping: &PartialMapping, config: &McsConfig)
                         alternatives.push(query);
                     }
                 }
-                let bq = alternatives
+                let mut bq = alternatives
                     .into_iter()
                     .reduce(|left, right| BondQuery::Or(Box::new(left), Box::new(right)))
                     .expect("an MCS query bond includes its first input");
+                if config.ring_matches_ring_only {
+                    bq = constrain_ring_bond(bq, bond_in_ring(mol0, &ring_sets[0], a1, a2));
+                }
                 qmol.add_bond(q1, q2, bq);
             }
         }
@@ -1086,15 +1103,28 @@ fn bond_order_to_query(order: BondOrder) -> BondQuery {
 
 fn molecule_to_query(mol: &Molecule, config: &McsConfig) -> QueryMolecule {
     let mut qmol = QueryMolecule::new();
+    let rings = config.ring_matches_ring_only.then(|| find_sssr(mol));
 
-    for (_, atom) in mol.atoms() {
+    for (idx, atom) in mol.atoms() {
         let an = crate::match_vf2::effective_atomic_number(atom);
         let query = AtomQuery::Primitive(AtomPrimitive::AtomicNum(an));
-        qmol.add_atom(constrain_atom(query, atom, config));
+        let mut query = constrain_atom(query, atom, config);
+        if let Some(rings) = &rings {
+            query = AtomQuery::And(
+                Box::new(query),
+                Box::new(AtomQuery::Primitive(AtomPrimitive::RingMembership(
+                    rings.contains_atom(idx),
+                ))),
+            );
+        }
+        qmol.add_atom(query);
     }
 
     for (_, bond) in mol.bonds() {
-        let bq = bond_order_to_query(bond.order);
+        let mut bq = bond_order_to_query(bond.order);
+        if let Some(rings) = &rings {
+            bq = constrain_ring_bond(bq, bond_in_ring(mol, rings, bond.atom1, bond.atom2));
+        }
         qmol.add_bond(bond.atom1.0 as usize, bond.atom2.0 as usize, bq);
     }
 
@@ -1102,6 +1132,16 @@ fn molecule_to_query(mol: &Molecule, config: &McsConfig) -> QueryMolecule {
         constrain_query_chirality(&mut qmol, &[mol], |q, _| AtomIdx(q as u32));
     }
     qmol
+}
+
+fn constrain_ring_bond(query: BondQuery, in_ring: bool) -> BondQuery {
+    let ring = BondQuery::Primitive(BondPrimitive::Ring);
+    let constraint = if in_ring {
+        ring
+    } else {
+        BondQuery::Not(Box::new(ring))
+    };
+    BondQuery::And(Box::new(query), Box::new(constraint))
 }
 
 // ---------------------------------------------------------------------------

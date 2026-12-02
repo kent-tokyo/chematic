@@ -444,6 +444,7 @@ dependencies = [
  "criterion",
  "rayon",
  "rustc-hash",
+ "serde",
  "serde_json",
  "smallvec",
 ]

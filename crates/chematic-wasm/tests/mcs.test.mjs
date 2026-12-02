@@ -19,6 +19,24 @@ const wasm = await import(path.join(repoRoot, "crates/chematic-wasm/pkg-node/che
 const { mcs_smiles_json, mcs_smiles_json_with_config, mcs_smarts_json_with_config } = wasm;
 
 {
+  const inputs = ["CCO", "CCCO"];
+  const result = JSON.parse(mcs_smarts_json_with_config(
+    JSON.stringify(inputs), JSON.stringify({ ringMatchesRingOnly: true, bondCountFirst: true })
+  ));
+  assert.equal(result.wasTimedOut, false);
+  assert.equal(result.wasResourceLimited, false);
+  for (const [smiles, expected] of [...inputs.map(s => [s, true]), ["C1CCOCC1", false]]) {
+    const mol = wasm.parse_smiles(smiles);
+    try {
+      const matches = JSON.parse(wasm.smarts_match_atoms_with_chirality(result.smarts, mol, false));
+      assert.equal(matches.length > 0, expected, result.smarts);
+    } finally {
+      mol.free();
+    }
+  }
+}
+
+{
   const result = JSON.parse(mcs_smarts_json_with_config(
     JSON.stringify(["NO", "CO"]), JSON.stringify({ atomCompare: "any" })
   ));

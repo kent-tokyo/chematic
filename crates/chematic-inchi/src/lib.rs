@@ -158,9 +158,9 @@ pub use parser::{InchiParseError, InchiParseLimits, parse_inchi, parse_inchi_wit
 
 /// Simplified Reaction InChI (not IUPAC-standard, WASM-compatible).
 ///
-/// Generates a unique reaction identifier by combining InChI strings for
-/// reactants, products, and agents.  Components within each role are sorted
-/// for canonicality.
+/// Combines approximate InChI-like strings for reactants, products, and agents.
+/// Components within each role are sorted; the result is not guaranteed to
+/// uniquely identify a reaction or match a standard RInChI implementation.
 ///
 /// **Format** (pseudo-IUPAC, not bit-identical to the official IUPAC RInChI library):
 ///

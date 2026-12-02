@@ -1,0 +1,96 @@
+{
+  "indigo_version": "1.46.0.0-gb36d38f52-aarch64-darwin-appleclang-17000013",
+  "scope": "graph-only canonical component SMILES; includes one spectator; no geometry, arbitrary substances, coefficients or metadata",
+  "cases": [
+    {
+      "fixture": "ethanol",
+      "before": {
+        "reactants": [
+          "CCO",
+          "O"
+        ],
+        "products": [
+          "CC=O"
+        ],
+        "catalysts": []
+      },
+      "after": {
+        "reactants": [
+          "CCO",
+          "O"
+        ],
+        "products": [
+          "CC=O"
+        ],
+        "catalysts": []
+      }
+    },
+    {
+      "fixture": "benzene",
+      "before": {
+        "reactants": [
+          "c1ccccc1"
+        ],
+        "products": [
+          "c1ccccc1"
+        ],
+        "catalysts": []
+      },
+      "after": {
+        "reactants": [
+          "c1ccccc1"
+        ],
+        "products": [
+          "c1ccccc1"
+        ],
+        "catalysts": []
+      }
+    },
+    {
+      "fixture": "ammonium",
+      "before": {
+        "reactants": [
+          "[NH4+]"
+        ],
+        "products": [
+          "[NH4+]"
+        ],
+        "catalysts": []
+      },
+      "after": {
+        "reactants": [
+          "[NH4+]"
+        ],
+        "products": [
+          "[NH4+]"
+        ],
+        "catalysts": []
+      }
+    },
+    {
+      "fixture": "agent",
+      "before": {
+        "reactants": [
+          "CCO"
+        ],
+        "products": [
+          "CC=O"
+        ],
+        "catalysts": [
+          "O"
+        ]
+      },
+      "after": {
+        "reactants": [
+          "CCO"
+        ],
+        "products": [
+          "CC=O"
+        ],
+        "catalysts": [
+          "O"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<reaction xmlns="http://www.xml-cml.org/schema"><reactantList><reactant>
+<molecule id="id702" xmlns="http://www.xml-cml.org/schema">
+ <atomArray>
+  <atom id="a1" elementType="O" hydrogenCount="1" x3="-1.171200" y3="0.299700" z3="0.000000"/>
+  <atom id="a2" elementType="C" hydrogenCount="2" x3="-0.046300" y3="-0.566500" z3="0.000000"/>
+  <atom id="a3" elementType="C" hydrogenCount="3" x3="1.217500" y3="0.266800" z3="0.000000"/>
+  <atom id="a4" elementType="H" hydrogenCount="0" x3="-0.095800" y3="-1.212000" z3="0.881900"/>
+  <atom id="a5" elementType="H" hydrogenCount="0" x3="-0.095200" y3="-1.193800" z3="-0.894600"/>
+  <atom id="a6" elementType="H" hydrogenCount="0" x3="2.105000" y3="-0.372000" z3="-0.017700"/>
+  <atom id="a7" elementType="H" hydrogenCount="0" x3="1.242600" y3="0.930700" z3="-0.870400"/>
+  <atom id="a8" elementType="H" hydrogenCount="0" x3="1.261600" y3="0.905200" z3="0.888600"/>
+  <atom id="a9" elementType="H" hydrogenCount="0" x3="-1.129100" y3="0.836400" z3="0.809900"/>
+ </atomArray>
+ <bondArray>
+  <bond atomRefs2="a1 a2" order="1"/>
+  <bond atomRefs2="a1 a9" order="1"/>
+  <bond atomRefs2="a2 a3" order="1"/>
+  <bond atomRefs2="a2 a4" order="1"/>
+  <bond atomRefs2="a2 a5" order="1"/>
+  <bond atomRefs2="a3 a6" order="1"/>
+  <bond atomRefs2="a3 a7" order="1"/>
+  <bond atomRefs2="a3 a8" order="1"/>
+ </bondArray>
+</molecule>
+</reactant></reactantList></reaction>

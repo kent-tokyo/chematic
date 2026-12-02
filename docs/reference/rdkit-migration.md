@@ -38,6 +38,26 @@ code that already uses chematic Cleanup, see [Cleanup migration](cleanup-migrati
 | Batch processing | Python loops / `BulkTanimotoSimilarity` | `chematic.bulk.*`, `descriptors_df(...)` | Preserve original input index and all failure outcomes. |
 | Browser | `@rdkit/rdkit` | `@kent-tokyo/chematic` | Compare the published packages on the same operation and host. |
 
+To use an MCS query for ring-constrained searches, request the bond-first
+objective and retain its SMARTS:
+
+```python
+import chematic
+
+mols = [chematic.from_smiles(s) for s in ("CCO", "CCCO")]
+smarts, timed_out = chematic.find_mcs_smarts_checked(
+    mols, ring_matches_ring_only=True, bond_count_first=True, timeout_ms=2000
+)
+if timed_out or smarts is None:
+    raise ValueError("MCS was not proven optimal")
+query = chematic.compile_smarts(smarts)
+assert all(query.matches(mol) for mol in mols)
+assert not query.matches(chematic.from_smiles("C1CCOCC1"))
+```
+
+The returned query includes ring membership on atoms and bonds. Resource-limit
+exhaustion raises `ChematicInputError`; a timeout may return a partial query.
+
 The Python import surface is typed, but similarly named calls may have
 different defaults, result shapes, or supported chemistry. The
 [language-binding guide](language-bindings.md) maps Rust, Python and WASM
@@ -117,6 +137,32 @@ The reproducible CLI regression gate is
   filter matches; product tags are geometric).
 
 ## Move a persisted workflow safely
+
+For a batch of SMILES, the following uses the RDKit-compatible Morgan and
+tautomer profiles and compiles the SMARTS patterns once:
+
+```python
+import chematic
+
+patterns = chematic.SmartsSet(["c1ccccc1", "C(=O)O"])
+for smiles in ["CC(=O)O", "c1ccccc1O"]:
+    mol = chematic.from_smiles(smiles)
+    matches = patterns.get_matches(mol)  # indices into the pattern list
+    morgan_bits = mol.rdkit_ecfp4_numpy()  # radius 2, 2048 bits
+    tautomer_smiles = mol.rdkit_canonical_tautomer()
+    print(smiles, matches, morgan_bits.nonzero()[0], tautomer_smiles)
+```
+
+Handle parse and compatibility errors in the calling application and record
+the input that failed. `canonical_tautomer()` selects using chematic's own
+rules; use `rdkit_canonical_tautomer()` when migrating RDKit's default
+`TautomerEnumerator.Canonicalize` workflow. Verify SMARTS chirality options
+and fingerprint parameters against the original workflow.
+
+On the 10,000-row exposed corpus, chematic 1.2.11's RDKit-profile tautomer
+matched RDKit 2026.9.3 on 9,997 rows. Three selections differed. The
+[comparison record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-01-python-migration-v1211.md)
+lists the inputs, package hashes, other operation results and limitations.
 
 1. Pin both package versions, operation options, corpus hash and failure
    policy. Do not substitute a source-build result for a published package.

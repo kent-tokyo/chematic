@@ -1,0 +1,229 @@
+{
+  "openbabel": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+  "source": "crates/chematic-mol/tests/data/pubchem-cid702-3d.json",
+  "source_sha256": "8314c0b5c301f06dd3e8d662ddb5d431cd99b69a41811c9bb64f8461326fac78",
+  "read_option": "-ab (no bonds)",
+  "scope": "one 3D ethanol; sorted element/XYZ comparison only; no topology or metadata check",
+  "results": [
+    {
+      "id": "bs",
+      "write_exit": 0,
+      "write_bytes": 399,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "box",
+      "write_exit": 0,
+      "write_bytes": 807,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 8,
+      "same_elements": false,
+      "max_coordinate_error_angstrom": null
+    },
+    {
+      "id": "caccrt",
+      "write_exit": 0,
+      "write_bytes": 311,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "crk2d",
+      "write_exit": 0,
+      "write_bytes": 1852,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "crk3d",
+      "write_exit": 0,
+      "write_bytes": 1850,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "ct",
+      "write_exit": 0,
+      "write_bytes": 410,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.8946
+    },
+    {
+      "id": "dalmol",
+      "write_exit": 0,
+      "write_bytes": 708,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "feat",
+      "write_exit": 0,
+      "write_bytes": 312,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "gukin",
+      "write_exit": 0,
+      "write_bytes": 881,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "gukout",
+      "write_exit": 0,
+      "write_bytes": 0,
+      "write_report": "Not a valid output format0 molecules converted",
+      "read_exit": null,
+      "read_report": null,
+      "read_atom_count": null,
+      "same_elements": null,
+      "max_coordinate_error_angstrom": null
+    },
+    {
+      "id": "mcdl",
+      "write_exit": 0,
+      "write_bytes": 26,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "==============================\n*** Open Babel Error  in Convert\n  Convert failed with an exception\n0 molecules converted",
+      "read_atom_count": null,
+      "same_elements": null,
+      "max_coordinate_error_angstrom": null
+    },
+    {
+      "id": "mmd",
+      "write_exit": 0,
+      "write_bytes": 1037,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "mmod",
+      "write_exit": 0,
+      "write_bytes": 1037,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "mopin",
+      "write_exit": 0,
+      "write_bytes": 572,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 2.85861
+    },
+    {
+      "id": "pcm",
+      "write_exit": 0,
+      "write_bytes": 465,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "pqs",
+      "write_exit": 0,
+      "write_bytes": 459,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 0.0
+    },
+    {
+      "id": "tdd",
+      "write_exit": 0,
+      "write_bytes": 0,
+      "write_report": "==============================\n*** Open Babel Warning  in WriteMolecule\n  No thermo data in 702\n0 molecules converted",
+      "read_exit": null,
+      "read_report": null,
+      "read_atom_count": null,
+      "same_elements": null,
+      "max_coordinate_error_angstrom": null
+    },
+    {
+      "id": "therm",
+      "write_exit": 0,
+      "write_bytes": 0,
+      "write_report": "==============================\n*** Open Babel Warning  in WriteMolecule\n  No thermo data in 702\n0 molecules converted",
+      "read_exit": null,
+      "read_report": null,
+      "read_atom_count": null,
+      "same_elements": null,
+      "max_coordinate_error_angstrom": null
+    },
+    {
+      "id": "txt",
+      "write_exit": 0,
+      "write_bytes": 4,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 0,
+      "same_elements": false,
+      "max_coordinate_error_angstrom": null
+    },
+    {
+      "id": "yob",
+      "write_exit": 0,
+      "write_bytes": 520,
+      "write_report": "1 molecule converted",
+      "read_exit": 0,
+      "read_report": "1 molecule converted",
+      "read_atom_count": 9,
+      "same_elements": true,
+      "max_coordinate_error_angstrom": 1e-05
+    }
+  ]
+}

@@ -492,3 +492,103 @@ fn anchored_query_set_equals_per_molecule_first_anchored_match() {
         assert_eq!(set.first_match_per_atom(&mol, &rings), expected, "{smi}");
     }
 }
+
+#[test]
+fn prepared_query_matches_perceived_search() {
+    for pattern in [
+        "[#6]",
+        "c1ccccc1",
+        "[N;!$(N=O)]",
+        "[C,c]=O",
+        "[C@H](F)(Cl)Br",
+        "[R]~[R]",
+    ] {
+        let query = std::sync::Arc::new(parse_smarts(pattern).unwrap());
+        let prepared = PreparedQuery::new(query.clone());
+        for smiles in [
+            "CCO",
+            "C1=CC=CC=C1",
+            "c1ccccc1N",
+            "C[C@H](F)Cl",
+            "FC(Cl)Br",
+            "C1CCCCC1",
+            "[Na+].[O-]C=O",
+        ] {
+            let mol = parse(smiles).unwrap();
+            for use_chirality in [false, true] {
+                for max_visit_budget in [None, Some(2)] {
+                    let config = MatchConfig {
+                        use_chirality,
+                        max_visit_budget,
+                        ..MatchConfig::default()
+                    };
+                    assert_eq!(
+                        prepared.has_match_perceived(&mol, &config),
+                        crate::has_match_perceived(&query, &mol, &config),
+                        "{pattern} {smiles} {config:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn prepared_query_visits_the_same_embeddings() {
+    for pattern in [
+        "[*]~[*]",
+        "[R]~1~[R]~[R]~1",
+        "[$(C=O)]",
+        "c:c",
+        "[C@H](F)(Cl)Br",
+    ] {
+        let query = std::sync::Arc::new(parse_smarts(pattern).unwrap());
+        let prepared = PreparedQuery::new(query.clone());
+        for smiles in ["CCO", "c1ccccc1", "C1CC1", "CC(=O)N", "F[C@H](Cl)Br"] {
+            let mol = parse(smiles).unwrap();
+            for max_visit_budget in [None, Some(2), Some(50)] {
+                let config = MatchConfig {
+                    max_visit_budget,
+                    use_chirality: true,
+                    ..MatchConfig::default()
+                };
+                let mut original = Vec::new();
+                let mut optimized = Vec::new();
+                let original_exhausted =
+                    for_each_embedding(&query, &mol, &config, |m| original.push(m.to_vec()));
+                let optimized_exhausted =
+                    prepared.for_each_embedding(&mol, &config, |m| optimized.push(m.to_vec()));
+                assert_eq!(
+                    (original, original_exhausted),
+                    (optimized, optimized_exhausted),
+                    "{pattern} {smiles} {config:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn single_atom_threshold_matches_full_unique_search() {
+    for pattern in [
+        "[!#6;!#1;!H0]",
+        "[C;H3,H4]",
+        "[!#6;R]",
+        "[$([#6]~[#8])]",
+        "[#0,#7]",
+    ] {
+        let query = parse_smarts(pattern).unwrap();
+        for text in ["NCCO", "CCO", "c1ncccc1", "*O", "[NH4+].[Cl-]"] {
+            let molecule = chematic_smiles::parse(text).unwrap();
+            let matches =
+                find_matches_with_config(&query, &molecule, &MatchConfig::default()).len();
+            for count in 0..=matches + 1 {
+                assert_eq!(
+                    has_at_least_distinct_embeddings(&query, &molecule, count),
+                    matches >= count,
+                    "{pattern} {text} {count}"
+                );
+            }
+        }
+    }
+}

@@ -70,9 +70,9 @@ pub(super) fn enumerate(
         walker.budget.step()?;
         forbidden[root as usize] = true;
         walker.walk(
-            vec![root],
-            walker.nbrs[root as usize].clone(),
-            forbidden.clone(),
+            &mut vec![root],
+            walker.nbrs[root as usize].iter().copied().collect(),
+            &mut forbidden,
         )?;
     }
     Ok(())
@@ -87,9 +87,9 @@ struct Branched<'a, 'b> {
 impl Branched<'_, '_> {
     fn walk(
         &mut self,
-        path: Vec<u32>,
-        mut candidates: Vec<u32>,
-        mut forbidden: Vec<bool>,
+        path: &mut Vec<u32>,
+        mut candidates: SmallVec<[u32; 16]>,
+        forbidden: &mut [bool],
     ) -> Result<(), RdkitLayeredError> {
         self.budget.step()?;
         if path.len() >= self.c.min_path {
@@ -109,18 +109,20 @@ impl Branched<'_, '_> {
             };
             if multiplicity > 0 {
                 self.budget.record(multiplicity)?;
-                (self.visit)(&path, multiplicity);
+                (self.visit)(path, multiplicity);
             }
         }
         if path.len() == self.c.max_path {
             return Ok(());
         }
+        let mut changed: SmallVec<[u32; 16]> = SmallVec::new();
         while let Some(next) = candidates.pop() {
             self.budget.step()?;
             if forbidden[next as usize] {
                 continue;
             }
             forbidden[next as usize] = true;
+            changed.push(next);
             let mut stack = candidates.clone();
             stack.extend(
                 self.nbrs[next as usize]
@@ -128,9 +130,13 @@ impl Branched<'_, '_> {
                     .filter(|&&i| !forbidden[i as usize])
                     .copied(),
             );
-            let mut extended = path.clone();
-            extended.push(next);
-            self.walk(extended, stack, forbidden.clone())?;
+            path.push(next);
+            let result = self.walk(path, stack, forbidden);
+            path.pop();
+            result?;
+        }
+        for bond in changed {
+            forbidden[bond as usize] = false;
         }
         Ok(())
     }

@@ -14,6 +14,8 @@ use gaussian::*;
 
 mod cml;
 use cml::*;
+mod fps;
+use fps::*;
 
 mod serialized_input;
 use serialized_input::serialized_text;
@@ -23,6 +25,11 @@ use reaction_cx::normalize_reaction_cxsmiles;
 
 mod dlpoly_history;
 use dlpoly_history::{parse_dlpoly_history, write_dlpoly_history};
+mod qchem_input;
+use qchem_input::{
+    parse_adf_input, parse_qchem_input, write_adf_input, write_molpro_geometry,
+    write_openbabel_adf, write_qchem_input,
+};
 mod nwchem;
 use nwchem::{parse_nwchem_geometry, write_nwchem_geometry};
 mod bgf;
@@ -57,6 +64,32 @@ mod chem3d;
 use chem3d::*;
 mod biosym_car;
 use biosym_car::*;
+mod dalton_input;
+use dalton_input::*;
+mod feat;
+use feat::*;
+mod pcmodel;
+use pcmodel::*;
+mod macromodel;
+use macromodel::*;
+mod cacao;
+use cacao::*;
+mod ball_stick;
+use ball_stick::*;
+mod crk;
+use crk::*;
+mod pqs;
+use pqs::*;
+mod jaguar_input;
+use jaguar_input::*;
+
+mod mdff;
+use mdff::*;
+mod pos;
+use pos::*;
+
+mod pubchem_xml;
+use pubchem_xml::*;
 mod pubchem_json;
 use pubchem_json::*;
 mod castep;

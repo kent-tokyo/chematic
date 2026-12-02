@@ -416,6 +416,106 @@ fn sdf_records_keep_data_items_in_order() {
     assert_eq!(file_view(&back[1]), file_view(&docs[1]));
 }
 
+#[test]
+fn mol_and_sdf_report_property_losses_per_record() {
+    let mut first = read_annotated_mol(V2000, 0).unwrap();
+    first.set_property("ID", "X-1");
+    first.set_property("empty", "");
+    first.set_property("multiline", "line one\nline two");
+    first.set_property("bad>name", "");
+    first.set_property("", "empty name");
+    first.set_property("bad\rname", "value");
+    first.set_property("cr", "value\r");
+    first.set_property("separator", "$$$$\r");
+    first.set_property("separator_spaces", "one\n$$$$  \ntwo");
+    first.set_property("blank_line", "one\n\ntwo");
+    let mut second = read_annotated_mol(V2000, 1).unwrap();
+    second.set_property("ID", "X-2");
+
+    for format in [MolFormat::V2000, MolFormat::V3000] {
+        let mol = write_annotated_mol(&first, format).unwrap();
+        for (key, _) in first.properties() {
+            if key != "_Name" && key != "_MolFileComments" {
+                assert!(mol.omitted.contains(&Omission::Property(key.clone())));
+            }
+        }
+        let written = write_annotated_sdf(&[first.clone(), second.clone()], format).unwrap();
+        for key in [
+            "bad>name",
+            "",
+            "bad\rname",
+            "cr",
+            "separator",
+            "separator_spaces",
+            "blank_line",
+        ] {
+            assert!(
+                written
+                    .omitted
+                    .contains(&(0, Omission::Property(key.into())))
+            );
+        }
+        for key in ["ID", "empty", "multiline"] {
+            assert!(
+                !written
+                    .omitted
+                    .contains(&(0, Omission::Property(key.into())))
+            );
+        }
+        assert!(
+            !written
+                .omitted
+                .contains(&(1, Omission::Property("ID".into())))
+        );
+        let back = read_annotated_sdf(&written.text).unwrap();
+        assert_eq!(back.len(), 2);
+        for key in ["ID", "empty", "multiline"] {
+            assert_eq!(back[0].property(key), first.property(key));
+        }
+        assert_eq!(back[1].property("ID"), Some("X-2"));
+        for key in [
+            "bad>name",
+            "",
+            "bad\rname",
+            "cr",
+            "separator",
+            "separator_spaces",
+            "blank_line",
+        ] {
+            assert_eq!(back[0].property(key), None);
+        }
+    }
+}
+
+#[test]
+fn changed_header_properties_are_reported_and_do_not_break_records() {
+    let mut doc = read_annotated_mol(V2000, 0).unwrap();
+    doc.set_property("_Name", "name\nwith newline");
+    doc.set_property("_MolFileComments", "comment\r\nsecond line");
+    for format in [MolFormat::V2000, MolFormat::V3000] {
+        let written = write_annotated_mol(&doc, format).unwrap();
+        for key in ["_Name", "_MolFileComments"] {
+            assert!(written.omitted.contains(&Omission::Property(key.into())));
+        }
+        let back = read_annotated_mol(&written.text, 0).unwrap();
+        assert_eq!(back.property("_Name"), Some("name with newline"));
+        assert_eq!(
+            back.property("_MolFileComments"),
+            Some("comment  second line")
+        );
+        let sdf = write_annotated_sdf(&[doc.clone()], format).unwrap();
+        assert!(
+            sdf.omitted
+                .contains(&(0, Omission::Property("_Name".into())))
+        );
+        assert!(
+            sdf.omitted
+                .contains(&(0, Omission::Property("_MolFileComments".into())))
+        );
+        assert_eq!(read_annotated_sdf(&sdf.text).unwrap().len(), 1);
+    }
+}
+
 const CDXML: &str = r#"<CDXML><page><fragment>
 <n id="1" p="0 0"/>
 <n id="2" p="10 0"/>

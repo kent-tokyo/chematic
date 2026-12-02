@@ -81,7 +81,7 @@ fn collect_shingles(mol: &Molecule, max_radius: usize) -> Vec<u64> {
     // hash construction, but materialize each environment once.
     let env_hashes = precompute_environment_hashes(mol, max_radius, &dist);
 
-    let mut hashes = Vec::new();
+    let mut environments = rustc_hash::FxHashSet::default();
 
     for a in 0..n {
         for b in a..n {
@@ -99,17 +99,18 @@ fn collect_shingles(mol: &Molecule, max_radius: usize) -> Vec<u64> {
                     } else {
                         (env_b, env_a)
                     };
-                    // Encode: hash(env_a || env_b || distance)
-                    let mut h = fnv1a(ea.to_le_bytes().as_ref());
-                    h = fnv1a_extend(h, eb.to_le_bytes().as_ref());
-                    h = fnv1a_extend(h, &(d as u64).to_le_bytes());
-                    hashes.push(h);
+                    environments.insert((ea, eb, d));
                 }
             }
         }
     }
-    hashes.sort_unstable();
-    hashes.dedup();
+    let mut hashes = Vec::with_capacity(environments.len());
+    for (ea, eb, d) in environments {
+        let mut h = fnv1a(ea.to_le_bytes().as_ref());
+        h = fnv1a_extend(h, eb.to_le_bytes().as_ref());
+        h = fnv1a_extend(h, &(d as u64).to_le_bytes());
+        hashes.push(h);
+    }
     hashes
 }
 
@@ -161,15 +162,29 @@ fn circular_env_hash(mol: &Molecule, center: usize, radius: usize, dist: &[Vec<u
 
 fn minhash(shingles: &[u64], n_permutations: usize) -> Vec<u32> {
     let mut sig = vec![u32::MAX; n_permutations];
-    for &h in shingles {
-        for (i, slot) in sig.iter_mut().enumerate().take(n_permutations) {
-            // Deterministic hash family: H_i(x) = (a_i * x + b_i) mod p
-            // We use FNV-based mixing for speed (no true universal hash needed)
-            let mixed = fnv1a_mix(h, i as u64);
-            let v = (mixed >> 32) as u32;
-            if v < *slot {
-                *slot = v;
+    let (blocks, remainder) = sig.as_chunks_mut::<16>();
+    for (block, output) in blocks.iter_mut().enumerate() {
+        let seeds = std::array::from_fn::<_, 16, _>(|i| {
+            ((block * 16 + i) as u64).wrapping_mul(0x9e3779b97f4a7c15)
+        });
+        let mut minima = [u32::MAX; 16];
+        for &h in shingles {
+            for i in 0..16 {
+                let mut value = h.wrapping_add(seeds[i]);
+                value ^= value >> 30;
+                value = value.wrapping_mul(0xbf58476d1ce4e5b9);
+                value ^= value >> 27;
+                value = value.wrapping_mul(0x94d049bb133111eb);
+                value ^= value >> 31;
+                minima[i] = minima[i].min((value >> 32) as u32);
             }
+        }
+        *output = minima;
+    }
+    let start = n_permutations / 16 * 16;
+    for (offset, slot) in remainder.iter_mut().enumerate() {
+        for &h in shingles {
+            *slot = (*slot).min((fnv1a_mix(h, (start + offset) as u64) >> 32) as u32);
         }
     }
     sig
@@ -227,6 +242,24 @@ mod tests {
     use super::*;
     use chematic_smiles::parse;
 
+    #[test]
+    fn blocked_minhash_matches_scalar_for_arbitrary_lengths() {
+        for shingles in [&[][..], &[0, 1, u64::MAX, 0x123456789abcdef0][..]] {
+            for count in [0, 1, 15, 16, 17, 31, 32, 1024] {
+                let expected: Vec<u32> = (0..count)
+                    .map(|seed| {
+                        shingles
+                            .iter()
+                            .map(|&h| (fnv1a_mix(h, seed as u64) >> 32) as u32)
+                            .min()
+                            .unwrap_or(u32::MAX)
+                    })
+                    .collect();
+                assert_eq!(minhash(shingles, count), expected);
+            }
+        }
+    }
+
     fn collect_shingles_reference(mol: &Molecule, max_radius: usize) -> Vec<u64> {
         let n = mol.atom_count();
         let dist = bfs_all_pairs(mol);
@@ -263,8 +296,11 @@ mod tests {
     fn precomputed_environment_shingles_match_reference() {
         for smiles in ["C", "CCO", "c1ccccc1", "CC(C)Cc1ccc(cc1)C(C)C(=O)O"] {
             let mol = parse(smiles).expect("parse fixture");
+            let mut actual = collect_shingles(&mol, 2);
+            actual.sort_unstable();
+            actual.dedup();
             assert_eq!(
-                collect_shingles(&mol, 2),
+                actual,
                 collect_shingles_reference(&mol, 2),
                 "MAP4 shingle set changed for {smiles}"
             );

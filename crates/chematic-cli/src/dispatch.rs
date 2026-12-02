@@ -4,6 +4,18 @@ use super::*;
 
 pub(super) fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Command::FormatRecord {
+            format,
+            input,
+            output,
+            inspect,
+            from_json,
+            max_input_bytes,
+        } => {
+            let text = read_limited_input(input.as_ref(), max_input_bytes)?;
+            let result = format_record::convert(&text, format, inspect, from_json)?;
+            write_output(output.as_ref(), &result)
+        }
         command @ (Command::Gromos96 { .. }
         | Command::Lpmd { .. }
         | Command::Viewmol { .. }

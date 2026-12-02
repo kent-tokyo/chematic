@@ -27,6 +27,19 @@ const NAMED: &str = r#"{"atoms": {"aid": [1, 2, 3], "element": ["o", "c", "lp"]}
   "stereo": [], "charge": 0}"#;
 
 #[test]
+fn writer_preserves_and_edits_multiple_coordinate_sets() {
+    let mut record = parse_pubchem_json(NUMERIC).unwrap().remove(0);
+    record.conformers[0].positions[0] = [8.0, 9.0, 0.0];
+    record.conformers[1].positions[3] = [7.0, 6.0, 5.0];
+    let output = write_pubchem_json(&[record.clone()]).unwrap();
+    let roundtrip = parse_pubchem_json(&output).unwrap().remove(0);
+    assert_eq!(roundtrip.conformers, record.conformers);
+    assert_eq!(roundtrip.atoms, record.atoms);
+    assert_eq!(roundtrip.bonds, record.bonds);
+    assert_eq!(roundtrip.source["props"], record.source["props"]);
+}
+
+#[test]
 fn reads_numeric_codes_and_builds_a_molecule() {
     let c = parse_pubchem_json(NUMERIC).unwrap();
     assert_eq!(c.len(), 1);
@@ -74,6 +87,36 @@ fn reads_enum_names_and_a_bare_compound() {
     assert!(c.conformers[0].two_d);
     let empty = parse_pubchem_json(r#"{"PC_Compounds": [{"id": {}, "props": []}]}"#).unwrap();
     assert!(empty[0].atoms.is_empty() && empty[0].bonds.is_empty());
+}
+
+#[test]
+fn rejects_ambiguous_or_out_of_range_per_atom_ids() {
+    for (field, value) in [("charge", "1"), ("isotope", "13"), ("radical", "2")] {
+        let prop = if field == "radical" { "type" } else { "value" };
+        let record = |entries: &str| {
+            format!(r#"{{"atoms":{{"aid":[1],"element":[6],"{field}":[{entries}]}}}}"#)
+        };
+        let duplicate = format!(r#"{{"aid":1,"{prop}":{value}}},{{"aid":1,"{prop}":{value}}}"#);
+        assert!(
+            parse_pubchem_json(&record(&duplicate))
+                .unwrap_err()
+                .to_string()
+                .contains("duplicate")
+        );
+        let overflow = format!(r#"{{"aid":4294967297,"{prop}":{value}}}"#);
+        assert!(parse_pubchem_json(&record(&overflow)).is_err());
+    }
+}
+
+#[test]
+fn rejects_duplicate_coordinate_atom_ids() {
+    let source = r#"{"atoms":{"aid":[1],"element":[6]},"coords":[{"type":[1],"aid":[1,1],"conformers":[{"x":[0,5],"y":[0,0]}]}]}"#;
+    assert!(
+        parse_pubchem_json(source)
+            .unwrap_err()
+            .to_string()
+            .contains("coords.aid values are not unique")
+    );
 }
 
 #[test]
@@ -246,4 +289,84 @@ fn refuses_bad_records() {
             .to_string()
             .contains("atom limit")
     );
+}
+
+#[test]
+fn writer_refuses_unsupported_edits_and_malformed_sources() {
+    let msg = |records: &[PubchemCompound]| write_pubchem_json(records).unwrap_err().to_string();
+    let base = parse_pubchem_json(NUMERIC).unwrap().remove(0);
+
+    let mut charged = base.clone();
+    charged.total_charge = Some(1);
+    assert!(msg(&[charged]).contains("unsupported changes"));
+
+    let mut flat = base.clone();
+    flat.conformers[0].positions[0][2] = 1.0;
+    assert!(msg(&[flat]).contains("z positions"));
+
+    let mut swapped = base.clone();
+    swapped.conformers[0].two_d = false;
+    assert!(msg(&[swapped]).contains("dimension or atom count"));
+
+    let mut infinite = base.clone();
+    infinite.conformers[1].positions[0][0] = f64::INFINITY;
+    assert!(msg(&[infinite]).contains("finite"));
+
+    // A record without coordinates round-trips unchanged.
+    let bare = parse_pubchem_json(NAMED).unwrap();
+    let output = write_pubchem_json(&bare).unwrap();
+    assert_eq!(
+        parse_pubchem_json(&output).unwrap()[0].source,
+        bare[0].source
+    );
+
+    let one_atom = |coords: &str| {
+        parse_pubchem_json(&format!(
+            r#"{{"atoms":{{"aid":[1],"element":[6]}},"coords":{coords}}}"#
+        ))
+        .unwrap()
+        .remove(0)
+    };
+    let mut no_y = one_atom(r#"[{"type":[2],"aid":[1],"conformers":[{"x":[0],"y":[0],"z":[0]}]}]"#);
+    no_y.source["coords"][0]["conformers"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("y");
+    assert!(write_pubchem_json(&[no_y]).is_err());
+
+    let mut bad_axis =
+        one_atom(r#"[{"type":[2],"aid":[1],"conformers":[{"x":[0],"y":[0],"z":[0]}]}]"#);
+    bad_axis.source["coords"][0]["conformers"][0]["x"] = serde_json::json!(0);
+    assert!(write_pubchem_json(&[bad_axis]).is_err());
+
+    let mut no_aid =
+        one_atom(r#"[{"type":[2],"aid":[1],"conformers":[{"x":[0],"y":[0],"z":[0]}]}]"#);
+    no_aid.source["coords"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("aid");
+    assert!(write_pubchem_json(&[no_aid]).is_err());
+
+    let mut extra_set =
+        one_atom(r#"[{"type":[2],"aid":[1],"conformers":[{"x":[0],"y":[0],"z":[0]}]}]"#);
+    extra_set.conformers.clear();
+    assert!(write_pubchem_json(&[extra_set]).is_err());
+
+    let mut lost = one_atom(r#"[{"type":[2],"aid":[1],"conformers":[{"x":[0],"y":[0],"z":[0]}]}]"#);
+    lost.source.as_object_mut().unwrap().remove("coords");
+    assert!(write_pubchem_json(&[lost]).is_err());
+}
+
+#[test]
+fn writer_refuses_changed_source_shape() {
+    let base = parse_pubchem_json(NUMERIC).unwrap().remove(0);
+    let mut two = base.clone();
+    two.source = serde_json::json!({"PC_Compounds": [base.source.clone(), base.source.clone()]});
+    assert!(write_pubchem_json(&[two]).is_err());
+    let mut no_coords = base.clone();
+    no_coords.source.as_object_mut().unwrap().remove("coords");
+    assert!(write_pubchem_json(&[no_coords]).is_err());
+    let mut extra = base.clone();
+    extra.conformers.push(extra.conformers[0].clone());
+    assert!(write_pubchem_json(&[extra]).is_err());
 }

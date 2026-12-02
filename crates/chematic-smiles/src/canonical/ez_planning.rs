@@ -12,6 +12,7 @@ impl<'a> CanonicalWriter<'a> {
             next_ring: 1,
             out: String::with_capacity(n.saturating_mul(4) + mol.bond_count().saturating_mul(2)),
             order: Vec::with_capacity(n),
+            bond_trace: None,
             ez_group: HashMap::new(),
             ez_flip: HashMap::new(),
             forced_ez_flip: None,
@@ -129,9 +130,9 @@ impl<'a> CanonicalWriter<'a> {
 
     fn effective_order(&self, bidx: BondIdx) -> BondOrder {
         if let Some(orders) = &self.direct_ez_orders
-            && let Some(&order) = orders.get(&bidx)
+            && let Some((_, order)) = orders.iter().find(|(bond, _)| *bond == bidx)
         {
-            return order;
+            return *order;
         }
         if let Some(&resolved) = self.ez_marker.get(&bidx) {
             return resolved;
@@ -837,20 +838,10 @@ impl<'a> CanonicalWriter<'a> {
         // directional token on one of its substituent bonds; an end whose
         // substituent bonds are all slots and all left plain cannot, so such
         // plans are not written at all.
-        let slot_index: HashMap<BondIdx, usize> =
-            slots.iter().enumerate().map(|(i, &b)| (b, i)).collect();
-        let marker_sets: Vec<Vec<usize>> = self
-            .extract_ez_geometry_facts()
-            .iter()
-            .flat_map(|fact| fact.ends.iter().map(|end| end.atom))
-            .filter_map(|end| {
-                Self::substituents(self.mol, end)
-                    .iter()
-                    .map(|&(_, bond)| slot_index.get(&bond).copied())
-                    .collect::<Option<Vec<usize>>>()
-            })
-            .collect();
+        let marker_sets = self.complete_ez_marker_sets(&slots);
         let mut outputs: Vec<String> = Vec::new();
+        let mut template: Option<BondTemplate> = None;
+        let mut candidate = self.clone();
         for polarity_code in 0..polarity_plans {
             let digit = |slot: usize| (polarity_code / 3usize.pow(slot as u32)) % 3;
             if marker_sets
@@ -860,7 +851,7 @@ impl<'a> CanonicalWriter<'a> {
                 continue;
             }
             let mut code = polarity_code;
-            let orders: HashMap<BondIdx, BondOrder> = slots
+            let orders: SmallVec<[(BondIdx, BondOrder); 8]> = slots
                 .iter()
                 .map(|&bond| {
                     let choice = code % 3;
@@ -874,15 +865,54 @@ impl<'a> CanonicalWriter<'a> {
                     (bond, order)
                 })
                 .collect();
-            for close_mask in 0..ring_plans {
-                let mut candidate = self.clone();
-                candidate.direct_ez_orders = Some(orders.clone());
-                candidate.ring_marker_on_close = ring_slots
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, &bond)| ((close_mask & (1 << index)) != 0).then_some(bond))
-                    .collect();
-                outputs.push(candidate.serialize_prepared());
+            // Moving the token from one ring occurrence to the other has no
+            // effect for a bond whose chosen order has no direction. Avoid
+            // writing duplicate candidates for those inactive ring slots.
+            let active_ring_slots: Vec<_> = ring_slots
+                .iter()
+                .copied()
+                .filter(|bond| {
+                    orders.iter().any(|(candidate, order)| {
+                        candidate == bond && matches!(order, BondOrder::Up | BondOrder::Down)
+                    })
+                })
+                .collect();
+            candidate.direct_ez_orders = Some(orders);
+            for close_mask in 0..(1usize << active_ring_slots.len()) {
+                candidate.ring_marker_on_close.clear();
+                candidate.ring_marker_on_close.extend(
+                    active_ring_slots.iter().enumerate().filter_map(|(index, &bond)| {
+                        ((close_mask & (1 << index)) != 0).then_some(bond)
+                    }),
+                );
+                let output = if let Some(template) = &template {
+                    candidate.render_bond_template(template)
+                } else {
+                    let mut built = candidate.clone().serialize_bond_template();
+                    // Orders outside `slots` are fixed. A directional bond
+                    // can still be suppressed depending on other slots, so
+                    // keep those events too; other bond tokens are constant.
+                    built.events.retain(|event| {
+                        slots.contains(&event.bond)
+                            || matches!(
+                                candidate.effective_order(event.bond),
+                                BondOrder::Up | BondOrder::Down
+                            )
+                    });
+                    let output = built.text.clone();
+                    template = Some(built);
+                    output
+                };
+                #[cfg(test)]
+                {
+                    assert_eq!(output, candidate.clone().serialize_prepared());
+                    for bond in ring_slots.iter().filter(|bond| !active_ring_slots.contains(bond)) {
+                        let mut alternate = candidate.clone();
+                        alternate.ring_marker_on_close.insert(*bond);
+                        assert_eq!(output, alternate.serialize_prepared());
+                    }
+                }
+                outputs.push(output);
             }
         }
         outputs.sort_unstable();
@@ -893,6 +923,21 @@ impl<'a> CanonicalWriter<'a> {
                     && ez_semantic_signature(&reparsed) == expected
             })
         })
+    }
+
+    fn complete_ez_marker_sets(&self, slots: &[BondIdx]) -> Vec<Vec<usize>> {
+        let slot_index: HashMap<BondIdx, usize> =
+            slots.iter().enumerate().map(|(i, &b)| (b, i)).collect();
+        self.extract_ez_geometry_facts()
+            .iter()
+            .flat_map(|fact| fact.ends.iter().map(|end| end.atom))
+            .filter_map(|end| {
+                Self::substituents(self.mol, end)
+                    .iter()
+                    .map(|&(_, bond)| slot_index.get(&bond).copied())
+                    .collect::<Option<Vec<usize>>>()
+            })
+            .collect()
     }
 
     /// Read one rank-fixed reference substituent's side.  A monosubstituted

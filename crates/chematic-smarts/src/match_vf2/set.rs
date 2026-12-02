@@ -31,6 +31,13 @@ struct Entry {
     plan: Arc<PlanInfo>,
     /// `(atomic number, atoms needed)` for every element the pattern pins.
     need_elements: Box<[(u8, u16)]>,
+    allowed_elements: Box<[u128]>,
+    need_hetero: u16,
+    need_hetero_h: u16,
+    need_ch2: u16,
+    need_ring: bool,
+    wildcard_path: Option<(usize, usize, usize)>,
+    tail_constraint_path: Option<(usize, usize, usize)>,
     /// `(label id, atoms needed)`: query atoms whose top-level conjunction
     /// pins element / aromaticity / charge / H count / degree.
     need_labels: Box<[(u32, u16)]>,
@@ -157,6 +164,371 @@ fn label_is_complete(q: &AtomQuery, mask: &mut u64, value: &mut u64) -> bool {
         }
         AtomQuery::Or(..) | AtomQuery::Not(_) => false,
     }
+}
+
+// An element set implied by an atom query. None means no safe restriction.
+fn allowed_elements(query: &AtomQuery) -> Option<u128> {
+    match query {
+        AtomQuery::Primitive(AtomPrimitive::AtomicNum(z)) => {
+            Some(if *z < 128 { 1u128 << z } else { 0 })
+        }
+        AtomQuery::Primitive(AtomPrimitive::Symbol(_)) => {
+            implied_atomic_number(query).map(|z| if z < 128 { 1u128 << z } else { 0 })
+        }
+        AtomQuery::And(a, b) => match (allowed_elements(a), allowed_elements(b)) {
+            (Some(x), Some(y)) => Some(x & y),
+            (Some(x), None) | (None, Some(x)) => Some(x),
+            (None, None) => None,
+        },
+        AtomQuery::Or(a, b) => Some(allowed_elements(a)? | allowed_elements(b)?),
+        _ => None,
+    }
+}
+
+// Necessary atom properties for common heteroatom and hydrogen queries.
+fn hetero_requirements(query: &AtomQuery) -> u8 {
+    match query {
+        AtomQuery::And(a, b) => hetero_requirements(a) | hetero_requirements(b),
+        AtomQuery::Or(a, b) => hetero_requirements(a) & hetero_requirements(b),
+        AtomQuery::Not(inner) => match &**inner {
+            AtomQuery::Primitive(AtomPrimitive::AtomicNum(6)) => 1,
+            AtomQuery::Primitive(AtomPrimitive::AtomicNum(1)) => 2,
+            AtomQuery::Primitive(AtomPrimitive::HCount(0)) => 4,
+            _ => 0,
+        },
+        AtomQuery::Primitive(AtomPrimitive::AtomicNum(z)) if *z != 1 && *z != 6 => 3,
+        AtomQuery::Primitive(AtomPrimitive::HCount(h)) if *h > 0 => 4,
+        _ => 0,
+    }
+}
+
+// Recursive SMARTS embeddings are injective within each subquery, but may
+// overlap embeddings of other atoms. Take the maximum across those subqueries.
+fn recursive_requirements(query: &QueryMolecule) -> [u16; 3] {
+    fn nested(atom: &AtomQuery) -> [u16; 3] {
+        match atom {
+            AtomQuery::And(a, b) => {
+                let left = nested(a);
+                let right = nested(b);
+                std::array::from_fn(|i| left[i].max(right[i]))
+            }
+            AtomQuery::Or(a, b) => {
+                let left = nested(a);
+                let right = nested(b);
+                std::array::from_fn(|i| left[i].min(right[i]))
+            }
+            AtomQuery::Primitive(AtomPrimitive::Recursive(inner)) => recursive_requirements(inner),
+            _ => [0; 3],
+        }
+    }
+    let mut direct = [0u16; 3];
+    let mut recursive = [0u16; 3];
+    for atom in &query.atoms {
+        let required = hetero_requirements(&atom.query);
+        if required & 3 == 3 {
+            direct[0] = direct[0].saturating_add(1);
+            if required & 4 != 0 {
+                direct[1] = direct[1].saturating_add(1);
+            }
+        }
+        let (mask, value, _) = atom_label(&atom.query);
+        let fields = Z_FIELD | (0xff << H_SHIFT);
+        if mask & fields == fields && value & fields == (6 | (2 << H_SHIFT)) {
+            direct[2] = direct[2].saturating_add(1);
+        }
+        let inner = nested(&atom.query);
+        for i in 0..3 {
+            recursive[i] = recursive[i].max(inner[i]);
+        }
+    }
+    std::array::from_fn(|i| direct[i].max(recursive[i]))
+}
+
+// Positive ring predicates imply that the target graph contains a cycle.
+fn query_requires_ring(query: &QueryMolecule) -> bool {
+    fn atom(query: &AtomQuery) -> bool {
+        match query {
+            AtomQuery::And(a, b) => atom(a) || atom(b),
+            AtomQuery::Or(a, b) => atom(a) && atom(b),
+            AtomQuery::Primitive(AtomPrimitive::RingMembership(true))
+            | AtomQuery::Primitive(AtomPrimitive::RingSize(_))
+            | AtomQuery::Primitive(AtomPrimitive::MinRingSize(_)) => true,
+            AtomQuery::Primitive(AtomPrimitive::RingCount(n))
+            | AtomQuery::Primitive(AtomPrimitive::RingBondCount(n)) => *n > 0,
+            AtomQuery::Primitive(AtomPrimitive::Recursive(inner)) => query_requires_ring(inner),
+            _ => false,
+        }
+    }
+    fn bond(query: &BondQuery) -> bool {
+        match query {
+            BondQuery::Primitive(BondPrimitive::Ring) => true,
+            BondQuery::And(a, b) => bond(a) || bond(b),
+            BondQuery::Or(a, b) => bond(a) && bond(b),
+            _ => false,
+        }
+    }
+    query.atoms.iter().any(|a| atom(&a.query)) || query.bonds.iter().any(|b| bond(&b.query))
+}
+
+fn graph_has_cycle(mol: &Molecule) -> bool {
+    let mut parent: Vec<usize> = (0..mol.atom_count()).collect();
+    fn root(parent: &mut [usize], mut index: usize) -> usize {
+        while parent[index] != index {
+            parent[index] = parent[parent[index]];
+            index = parent[index];
+        }
+        index
+    }
+    for (_, bond) in mol.bonds() {
+        let a = root(&mut parent, bond.atom1.0 as usize);
+        let b = root(&mut parent, bond.atom2.0 as usize);
+        if a == b {
+            return true;
+        }
+        parent[a] = b;
+    }
+    false
+}
+
+// Recognize connected paths with unrestricted interior atoms and ~ bonds.
+fn wildcard_path(query: &QueryMolecule) -> Option<(usize, usize, usize)> {
+    let n = query.atoms.len();
+    if !(3..=7).contains(&n)
+        || query.bonds.len() != n - 1
+        || query.adj.len() != n
+        || query
+            .bonds
+            .iter()
+            .any(|bond| !matches!(bond.query, BondQuery::Primitive(BondPrimitive::Any)))
+    {
+        return None;
+    }
+    let endpoints: Vec<usize> = query
+        .adj
+        .iter()
+        .enumerate()
+        .filter_map(|(i, neighbors)| (neighbors.len() == 1).then_some(i))
+        .collect();
+    if endpoints.len() != 2
+        || query.adj.iter().enumerate().any(|(i, neighbors)| {
+            if endpoints.contains(&i) {
+                return false;
+            }
+            neighbors.len() != 2
+                || !matches!(
+                    query.atoms[i].query,
+                    AtomQuery::Primitive(AtomPrimitive::Wildcard)
+                )
+        })
+    {
+        return None;
+    }
+    let mut visited = vec![false; n];
+    let mut current = endpoints[0];
+    let mut previous = None;
+    for step in 0..n {
+        if visited[current] {
+            return None;
+        }
+        visited[current] = true;
+        if step == n - 1 {
+            return (current == endpoints[1]).then_some((endpoints[0], endpoints[1], n - 1));
+        }
+        let &(bond_index, next) = query.adj[current]
+            .iter()
+            .find(|(_, atom)| Some(*atom) != previous)?;
+        let bond = query.bonds.get(bond_index)?;
+        if next >= n
+            || !((bond.atom1 == current && bond.atom2 == next)
+                || (bond.atom2 == current && bond.atom1 == next))
+            || query.adj[next]
+                .iter()
+                .filter(|&&(edge, atom)| edge == bond_index && atom == current)
+                .count()
+                != 1
+        {
+            return None;
+        }
+        previous = Some(current);
+        current = next;
+    }
+    None
+}
+
+// A short path with a single constrained interior atom next to a
+// wildcard end can be searched from its other end, checking that the
+// constrained atom has a spare neighbor for the final wildcard.
+fn tail_constraint_path(query: &QueryMolecule) -> Option<(usize, usize, usize)> {
+    if !(5..=7).contains(&query.atoms.len()) || query.adj.len() != query.atoms.len() {
+        return None;
+    }
+    let constrained: Vec<_> = query
+        .adj
+        .iter()
+        .enumerate()
+        .filter_map(|(i, edges)| {
+            (edges.len() == 2
+                && !matches!(
+                    query.atoms[i].query,
+                    AtomQuery::Primitive(AtomPrimitive::Wildcard)
+                ))
+            .then_some(i)
+        })
+        .collect();
+    if constrained.len() != 1 {
+        return None;
+    }
+    let middle = constrained[0];
+    let end = query.adj[middle].iter().map(|&(_, i)| i).find(|&i| {
+        i < query.atoms.len()
+            && query.adj[i].len() == 1
+            && matches!(
+                query.atoms[i].query,
+                AtomQuery::Primitive(AtomPrimitive::Wildcard)
+            )
+    })?;
+    let mut relaxed = query.clone();
+    relaxed.atoms[middle].query = AtomQuery::Primitive(AtomPrimitive::Wildcard);
+    let (a, b, length) = wildcard_path(&relaxed)?;
+    let start = if a == end {
+        b
+    } else if b == end {
+        a
+    } else {
+        return None;
+    };
+    Some((start, middle, length))
+}
+
+fn has_tail_constraint_path(
+    query: &QueryMolecule,
+    ctx: &EvalCtx<'_>,
+    plan: (usize, usize, usize),
+) -> bool {
+    let (start, middle, length) = plan;
+    let starts: Vec<bool> = ctx
+        .mol
+        .atoms()
+        .map(|(i, _)| eval_atom_query(&query.atoms[start].query, i, ctx))
+        .collect();
+    let constraints: Vec<bool> = ctx
+        .mol
+        .atoms()
+        .map(|(i, _)| eval_atom_query(&query.atoms[middle].query, i, ctx))
+        .collect();
+    if !constraints.iter().any(|&x| x) {
+        return false;
+    }
+    fn walk(
+        mol: &Molecule,
+        atom: AtomIdx,
+        remaining: usize,
+        constraints: &[bool],
+        visited: &mut [bool],
+    ) -> bool {
+        if remaining == 1 {
+            return constraints[atom.0 as usize]
+                && mol
+                    .neighbors(atom)
+                    .any(|(next, _)| !visited[next.0 as usize]);
+        }
+        for (next, _) in mol.neighbors(atom) {
+            let index = next.0 as usize;
+            if !visited[index] {
+                visited[index] = true;
+                let found = walk(mol, next, remaining - 1, constraints, visited);
+                visited[index] = false;
+                if found {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    let mut visited = vec![false; ctx.mol.atom_count()];
+    for (i, &start) in starts.iter().enumerate() {
+        if start {
+            visited[i] = true;
+            let found = walk(
+                ctx.mol,
+                AtomIdx(i as u32),
+                length,
+                &constraints,
+                &mut visited,
+            );
+            visited[i] = false;
+            if found {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn has_wildcard_path(
+    query: &QueryMolecule,
+    ctx: &EvalCtx<'_>,
+    plan: (usize, usize, usize),
+) -> bool {
+    let (first, last, length) = plan;
+    let first_matches: Vec<bool> = ctx
+        .mol
+        .atoms()
+        .map(|(i, _)| eval_atom_query(&query.atoms[first].query, i, ctx))
+        .collect();
+    let last_matches: Vec<bool> = if query.atoms[first].query == query.atoms[last].query {
+        first_matches.clone()
+    } else {
+        ctx.mol
+            .atoms()
+            .map(|(i, _)| eval_atom_query(&query.atoms[last].query, i, ctx))
+            .collect()
+    };
+    let (starts, ends) = if first_matches.iter().filter(|&&x| x).count()
+        <= last_matches.iter().filter(|&&x| x).count()
+    {
+        (&first_matches, &last_matches)
+    } else {
+        (&last_matches, &first_matches)
+    };
+    if !ends.iter().any(|&matched| matched) {
+        return false;
+    }
+    fn walk(
+        mol: &Molecule,
+        atom: AtomIdx,
+        remaining: usize,
+        ends: &[bool],
+        visited: &mut [bool],
+    ) -> bool {
+        if remaining == 0 {
+            return ends[atom.0 as usize];
+        }
+        for (next, _) in mol.neighbors(atom) {
+            let index = next.0 as usize;
+            if !visited[index] {
+                visited[index] = true;
+                let found = walk(mol, next, remaining - 1, ends, visited);
+                visited[index] = false;
+                if found {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    let mut visited = vec![false; ctx.mol.atom_count()];
+    for (i, &matches) in starts.iter().enumerate() {
+        if matches {
+            visited[i] = true;
+            let found = walk(ctx.mol, AtomIdx(i as u32), length, ends, &mut visited);
+            visited[i] = false;
+            if found {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Bond class (see [`BOND_CLASSES`]) a query bond pins, 0 when none.
@@ -358,6 +730,9 @@ struct TargetFeatures {
     labels: Vec<u16>,
     edges: FxHashMap<u64, u16>,
     sig: [u64; SIG_WORDS],
+    hetero: u16,
+    hetero_h: u16,
+    ch2: u16,
 }
 
 impl TargetFeatures {
@@ -420,37 +795,8 @@ impl TargetFeatures {
             }
         }
         if index.uses_paths {
-            let mut nb: Vec<(u64, [u8; 6], usize)> = Vec::new();
-            for b in 0..n {
-                let cb = all_props[b] & COARSE_FIELDS;
-                nb.clear();
-                for (t, bid) in mol.neighbors(AtomIdx(b as u32)) {
-                    let order = mol.bond(bid).order;
-                    let mut classes = [0u8; 6];
-                    let mut k = 1;
-                    for (c, q) in BOND_CLASSES.iter().enumerate() {
-                        if eval_bond_query(q, order, AtomIdx(b as u32), t, true, ctx) {
-                            classes[k] = c as u8 + 1;
-                            k += 1;
-                        }
-                    }
-                    nb.push((all_props[t.0 as usize] & COARSE_FIELDS, classes, k));
-                }
-                for i in 0..nb.len() {
-                    for j in i + 1..nb.len() {
-                        let (ca, xs, xn) = nb[i];
-                        let (cc, ys, yn) = nb[j];
-                        for &x in &xs[..xn] {
-                            for &y in &ys[..yn] {
-                                let slot = edges.entry(path_key(ca, x, cb, y, cc)).or_insert(0);
-                                *slot = slot.saturating_add(1);
-                            }
-                        }
-                    }
-                }
-            }
+            Self::add_path_keys(mol, ctx, &all_props, &mut edges);
         }
-        let _ = ctx.props.set(all_props);
         let mut sig = [0; SIG_WORDS];
         for (id, &n) in labels.iter().enumerate() {
             if n > 0 {
@@ -460,16 +806,80 @@ impl TargetFeatures {
         for &key in edges.keys() {
             sig_set(&mut sig, key);
         }
-        Self { labels, edges, sig }
+        let mut hetero = 0u16;
+        let mut hetero_h = 0u16;
+        let mut ch2 = 0u16;
+        for &properties in &all_props {
+            let z = properties & Z_FIELD;
+            if z == 6 && (properties >> H_SHIFT) & 0xff == 2 {
+                ch2 = ch2.saturating_add(1);
+            }
+            if z != 1 && z != 6 {
+                hetero = hetero.saturating_add(1);
+                if (properties >> H_SHIFT) & 0xff != 0 {
+                    hetero_h = hetero_h.saturating_add(1);
+                }
+            }
+        }
+        let _ = ctx.props.set(std::sync::Arc::new(all_props));
+        Self {
+            labels,
+            edges,
+            sig,
+            hetero,
+            hetero_h,
+            ch2,
+        }
+    }
+
+    /// Count two-bond coarse paths (a-b-c) keyed by atom and bond classes.
+    fn add_path_keys(
+        mol: &Molecule,
+        ctx: &EvalCtx<'_>,
+        all_props: &[u64],
+        edges: &mut FxHashMap<u64, u16>,
+    ) {
+        let mut nb: Vec<(u64, [u8; 6], usize)> = Vec::new();
+        for b in 0..mol.atom_count() {
+            let cb = all_props[b] & COARSE_FIELDS;
+            nb.clear();
+            for (t, bid) in mol.neighbors(AtomIdx(b as u32)) {
+                let order = mol.bond(bid).order;
+                let mut classes = [0u8; 6];
+                let mut k = 1;
+                for (c, q) in BOND_CLASSES.iter().enumerate() {
+                    if eval_bond_query(q, order, AtomIdx(b as u32), t, true, ctx) {
+                        classes[k] = c as u8 + 1;
+                        k += 1;
+                    }
+                }
+                nb.push((all_props[t.0 as usize] & COARSE_FIELDS, classes, k));
+            }
+            for i in 0..nb.len() {
+                for j in i + 1..nb.len() {
+                    let (ca, xs, xn) = nb[i];
+                    let (cc, ys, yn) = nb[j];
+                    for &x in &xs[..xn] {
+                        for &y in &ys[..yn] {
+                            let slot = edges.entry(path_key(ca, x, cb, y, cc)).or_insert(0);
+                            *slot = slot.saturating_add(1);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     #[inline]
     fn admits(&self, entry: &Entry) -> bool {
-        entry
-            .sig
-            .iter()
-            .zip(&self.sig)
-            .all(|(need, have)| need & !have == 0)
+        self.ch2 >= entry.need_ch2
+            && self.hetero >= entry.need_hetero
+            && self.hetero_h >= entry.need_hetero_h
+            && entry
+                .sig
+                .iter()
+                .zip(&self.sig)
+                .all(|(need, have)| need & !have == 0)
             && entry
                 .need_labels
                 .iter()
@@ -493,10 +903,28 @@ impl Entry {
         }
         let mut need_elements: Vec<_> = elements.into_iter().collect();
         need_elements.sort_unstable();
+        let [need_hetero, need_hetero_h, need_ch2] = recursive_requirements(&query);
+        let need_ring = query_requires_ring(&query);
+        let wildcard_path = wildcard_path(&query);
+        let tail_constraint_path = tail_constraint_path(&query);
+        let allowed_elements = query
+            .atoms
+            .iter()
+            .filter_map(|atom| allowed_elements(&atom.query))
+            .filter(|mask| mask.count_ones() != 1)
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
         Self {
             query,
             plan,
             need_elements: need_elements.into_boxed_slice(),
+            allowed_elements,
+            need_ch2,
+            need_ring,
+            wildcard_path,
+            tail_constraint_path,
+            need_hetero,
+            need_hetero_h,
             need_labels: Box::new([]),
             need_edges: Box::new([]),
             sig: [0; SIG_WORDS],
@@ -508,20 +936,26 @@ impl Entry {
 struct TargetFacts {
     atom_count: usize,
     element_counts: [u16; 128],
+    present_elements: u128,
+    has_cycle: bool,
 }
 
 impl TargetFacts {
     fn new(mol: &Molecule) -> Self {
         let mut element_counts = [0u16; 128];
+        let mut present_elements = 0u128;
         for (_, atom) in mol.atoms() {
             let z = effective_atomic_number(atom) as usize;
             if z < 128 {
                 element_counts[z] = element_counts[z].saturating_add(1);
+                present_elements |= 1u128 << z;
             }
         }
         Self {
             atom_count: mol.atom_count(),
             element_counts,
+            present_elements,
+            has_cycle: graph_has_cycle(mol),
         }
     }
 
@@ -531,6 +965,11 @@ impl TargetFacts {
         let n = entry.query.atoms.len();
         n != 0
             && n <= self.atom_count
+            && (!entry.need_ring || self.has_cycle)
+            && entry
+                .allowed_elements
+                .iter()
+                .all(|mask| self.present_elements & mask != 0)
             && entry
                 .need_elements
                 .iter()
@@ -789,6 +1228,18 @@ impl SmartsSet {
                     .any(|(idx, _)| eval_atom_query(&atom.query, idx, ctx));
             }
         }
+        if self.config.max_visit_budget.is_none()
+            && !self.config.use_chirality
+            && let Some(plan) = entry.wildcard_path
+        {
+            return has_wildcard_path(query, ctx, plan);
+        }
+        if self.config.max_visit_budget.is_none()
+            && !self.config.use_chirality
+            && let Some(plan) = entry.tail_constraint_path
+        {
+            return has_tail_constraint_path(query, ctx, plan);
+        }
         // Per-search state; molecule-level memos in `ctx` are kept.
         ctx.visit_budget
             .set(self.config.max_visit_budget.unwrap_or(u64::MAX));
@@ -807,7 +1258,7 @@ impl FromIterator<QueryMolecule> for SmartsSet {
     }
 }
 
-fn new_ctx<'a>(mol: &'a Molecule, config: &'a MatchConfig) -> EvalCtx<'a> {
+pub(super) fn new_ctx<'a>(mol: &'a Molecule, config: &'a MatchConfig) -> EvalCtx<'a> {
     EvalCtx {
         mol,
         rings_given: None,
@@ -831,6 +1282,55 @@ fn new_ctx<'a>(mol: &'a Molecule, config: &'a MatchConfig) -> EvalCtx<'a> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn hetero_screens_keep_recursive_and_disjunctive_matches() {
+        let patterns = [
+            "[!#6;!#1;!H0]~*~[!#6;!#1;!H0]",
+            "[#8,#6]~[!#6;!#1]",
+            "[!#6;!#1]~[!#6;!#1]",
+            "[!#6;!#1;!H0]",
+            "[#0,#7]",
+            "[F,Cl,Br,I]~*",
+            "[#8;!#8]",
+            "[#6,#7;!#1]",
+            "[#8,#16]~[#6,#7]",
+            "*@*!@*@*",
+            "[R]",
+            "[$([R]1@[R]@[R]1),$([#8])]",
+            "[R,#6]",
+            "[!R]",
+            "[$([#8]~[CH2]~[CH2]),$([#7]~[CH2]~[CH2])]",
+            "[$([#8]~[CH2]),$([#7]~[CH3])]",
+            "[$([!#6;!#1;!H0]~[CH2]~[CH2])]",
+        ];
+        let queries: Vec<_> = patterns.iter().map(|p| parse_smarts(p).unwrap()).collect();
+        let set = SmartsSet::new(queries.clone());
+        for text in [
+            "CCO",
+            "ClCCBr",
+            "C1CC1",
+            "C1CCCCC1CC1CCCCC1",
+            "N->[Cu]",
+            "[Fe]C",
+            "NCCO",
+            "COC",
+            "NCCN",
+            "*O",
+            "c1ccncc1",
+            "[NH4+].[Cl-]",
+        ] {
+            let mol = chematic_smiles::parse(text).unwrap();
+            let expected: Vec<_> = queries
+                .iter()
+                .enumerate()
+                .filter_map(|(i, q)| {
+                    has_match_with_config(q, &mol, &MatchConfig::default()).then_some(i)
+                })
+                .collect();
+            assert_eq!(set.matching_indices(&mol), expected, "{text}");
+        }
+    }
+
     fn assert_sync<T: Send + Sync>() {}
 
     #[test]
@@ -852,6 +1352,12 @@ mod tests {
         "C-[C&H2&D2&+0]-O",
         "[c&H0&D3&+0]1:c:c:c:c:c:1",
         "*~*~*~*~*~*~*",
+        "[#8]~*~*~*~[#8]",
+        "[#7]~*~*~*~[#8]",
+        "[!#6;!#1;!H0]~*~*~[!#6;!#1;!H0]",
+        "[$([#8])]~*~[#7]",
+        "[CH3]~*~*~*~[CH2]~*",
+        "*~[CH2]~*~*~[CH3]",
         "[C@H](N)C(=O)O",
         "F-C(-F)-F",
         "[!#1]",
@@ -872,6 +1378,12 @@ mod tests {
         "O",
         "[Na+].[Cl-]",
         "C1CCC2(CC1)CCCC2",
+        "OCCCCO",
+        "CCCCCC",
+        "CC1CCCCC1",
+        "OCCN",
+        "O.CCC.N",
+        "N->[Cu]<-N",
     ];
 
     #[test]
