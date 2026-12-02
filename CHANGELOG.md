@@ -23,6 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   break the CTfile header.
 - 2D depiction keeps a terminal substituent clear of nearby bonds when rotating it to remove a crossing, including a methyl group in paclitaxel.
 
+- In [K(18-crown-6)]+ the six coordination bonds meet inside the crown without crossing the ether ring.
+
 ## [1.2.11] - 2026-12-01
 
 ### Added
