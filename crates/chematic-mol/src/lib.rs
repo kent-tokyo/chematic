@@ -532,6 +532,10 @@ pub use mmcif::residues::{
     parse_mmcif_residues, parse_mmcif_residues_with_limits,
 };
 
+pub use mmcif::structure::{
+    MmcifLigand, MmcifObservation, MmcifResidueContact, MmcifStructure, MmcifStructureError,
+    parse_mmcif_structure, parse_mmcif_structure_with_limits,
+};
 pub use mmcif_pdb::{MmcifPdbError, MmcifPdbReport, PdbNamespace, write_mmcif_pdb_checked};
 
 pub use gro::{
