@@ -2,6 +2,14 @@
 use super::*;
 use smallvec::SmallVec;
 
+struct BondFacts {
+    a: usize,
+    b: usize,
+    code: u32,
+    ring: bool,
+    ring_size: u32,
+}
+
 pub(super) struct Prepared<'a> {
     mol: &'a Molecule,
     aromaticity: Option<AromaticityModel>,
@@ -10,6 +18,7 @@ pub(super) struct Prepared<'a> {
     ring_info: RingInfo,
     path_degrees: Vec<u32>,
     has_self_bond: bool,
+    bond_facts: Vec<BondFacts>,
 }
 pub(super) struct Hashes {
     pub seeds: [Option<u32>; NUM_LAYERS],
@@ -30,21 +39,48 @@ impl<'a> Prepared<'a> {
         let atom_aromatic = (0..mol.atom_count())
             .map(|i| is_atom_aromatic(mol, aromaticity.as_ref(), AtomIdx(i as u32)))
             .collect();
+        let ring_info = compute_ring_info(mol);
+        let bond_facts = mol
+            .bonds()
+            .map(|(idx, bond)| {
+                let code = if is_bond_aromatic(mol, aromaticity.as_ref(), idx) {
+                    1
+                } else {
+                    layer2_bond_type_code(bond.order)
+                };
+                BondFacts {
+                    a: bond.atom1.0 as usize,
+                    b: bond.atom2.0 as usize,
+                    code,
+                    ring: ring_info.bond_in_ring[idx.0 as usize],
+                    ring_size: ring_info.bond_min_ring_size[idx.0 as usize] % 8,
+                }
+            })
+            .collect();
         Self {
             mol,
             aromaticity,
             anums,
             atom_aromatic,
-            ring_info: compute_ring_info(mol),
+            ring_info,
             path_degrees: vec![0; mol.atom_count()],
             has_self_bond: mol.bonds().any(|(_, bond)| bond.atom1 == bond.atom2),
+            bond_facts,
         }
     }
     pub fn hashes(&mut self, path: &[u32]) -> Hashes {
+        self.hashes_impl::<true>(path)
+    }
+
+    pub fn hashes_unordered(&mut self, path: &[u32]) -> Hashes {
+        self.hashes_impl::<false>(path)
+    }
+
+    fn hashes_impl<const SORT_ATOMS: bool>(&mut self, path: &[u32]) -> Hashes {
         let mut atoms: SmallVec<[usize; 14]> = SmallVec::new();
         for &bidx in path {
-            let bond = self.mol.bond(BondIdx(bidx));
-            for atom in [bond.atom1.0 as usize, bond.atom2.0 as usize] {
+            let bond = &self.bond_facts[bidx as usize];
+            for atom in [bond.a, bond.b] {
                 let degree = &mut self.path_degrees[atom];
                 if *degree == 0 {
                     atoms.push(atom);
@@ -55,6 +91,51 @@ impl<'a> Prepared<'a> {
         let loop_neighbors = self
             .has_self_bond
             .then(|| count_neighbors_pairwise(self.mol, path));
+        if path.len() <= 7 {
+            // Every feature code occupies fewer than 32 bits, so MAX sorts
+            // after the actual codes and pads each fixed-size array.
+            let mut layers = [[u32::MAX; 7]; NUM_LAYERS];
+            let mut counts = [path.len(); NUM_LAYERS];
+            counts[3] = 0;
+            for (i, &bidx) in path.iter().enumerate() {
+                let bond = &self.bond_facts[bidx as usize];
+                let a = bond.a;
+                let b = bond.b;
+                let d1 = self.path_degrees[a];
+                let d2 = self.path_degrees[b];
+                let n = loop_neighbors.as_ref().map_or(d1 + d2 - 2, |v| v[i]);
+                layers[0][i] = topology(d1, d2, n);
+                let code = bond.code;
+                layers[1][i] = bond_type(d1, d2, n, code);
+                layers[2][i] = atom_type(self.anums[a], self.anums[b], d1, d2, n);
+                if bond.ring {
+                    layers[3][counts[3]] = 1;
+                    counts[3] += 1;
+                }
+                layers[4][i] = bond.ring_size;
+                layers[5][i] = aromaticity(self.atom_aromatic[a], self.atom_aromatic[b], n);
+            }
+            let mut seeds = [None; NUM_LAYERS];
+            for i in 0..NUM_LAYERS {
+                if counts[i] == 0 {
+                    continue;
+                }
+                if i != 3 {
+                    sort_seven(&mut layers[i]);
+                }
+                let values = &layers[i][..counts[i]];
+                let mut hash = values.iter().fold(0, |h, &v| hash_combine(h, v));
+                hash = hash_combine(hash, atoms.len() as u32);
+                seeds[i] = Some(hash_combine(hash, (i + 1) as u32));
+            }
+            for &atom in &atoms {
+                self.path_degrees[atom] = 0;
+            }
+            if SORT_ATOMS {
+                atoms.sort_unstable();
+            }
+            return Hashes { seeds, atoms };
+        }
         // Default paths have at most seven bonds; configured longer paths spill.
         let mut layers: [SmallVec<[u32; 9]>; NUM_LAYERS] = Default::default();
         for (i, &bidx) in path.iter().enumerate() {
@@ -95,7 +176,9 @@ impl<'a> Prepared<'a> {
         for &atom in &atoms {
             self.path_degrees[atom] = 0;
         }
-        atoms.sort_unstable();
+        if SORT_ATOMS {
+            atoms.sort_unstable();
+        }
         Hashes { seeds, atoms }
     }
 }
@@ -146,3 +229,46 @@ fn aromaticity(mut a: bool, mut b: bool, n: u32) -> u32 {
 
 #[cfg(test)]
 mod oracle_tests;
+
+#[inline]
+fn sort_seven(values: &mut [u32; 7]) {
+    for (a, b) in [
+        (0, 6),
+        (2, 3),
+        (4, 5),
+        (0, 2),
+        (1, 4),
+        (3, 6),
+        (0, 1),
+        (2, 5),
+        (3, 4),
+        (1, 2),
+        (4, 6),
+        (2, 3),
+        (4, 5),
+        (1, 2),
+        (3, 4),
+        (5, 6),
+    ] {
+        let x = values[a];
+        let y = values[b];
+        values[a] = x.min(y);
+        values[b] = x.max(y);
+    }
+}
+
+#[cfg(test)]
+mod sorting_tests {
+    use super::sort_seven;
+
+    #[test]
+    fn network_sorts_every_binary_input() {
+        for bits in 0..128 {
+            let mut values = std::array::from_fn(|i| (bits >> i) & 1);
+            let mut expected = values;
+            expected.sort_unstable();
+            sort_seven(&mut values);
+            assert_eq!(values, expected, "{bits}");
+        }
+    }
+}
