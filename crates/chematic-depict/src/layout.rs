@@ -27,6 +27,7 @@ mod alkene;
 #[cfg(test)]
 mod issue_912_tests;
 mod sp_linear;
+mod termini;
 
 // ---------------------------------------------------------------------------
 // Constants

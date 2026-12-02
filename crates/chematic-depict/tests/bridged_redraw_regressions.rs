@@ -85,6 +85,21 @@ fn overlaps(smiles: &str) -> Overlaps {
     out
 }
 
+// Synthetic hydrocarbon reduced from the topology of PubChem CID 13342
+// (2026-12-01), with bond orders and side branches removed. This generated
+// test input is redistributed under this crate's MIT OR Apache-2.0 license.
+// SHA-256 of the UTF-8 SMILES and LF: 7964bd205f05fb8456af9b761a6b65b0791c411521b86aeb900ace90d2bbe0c8.
+// chematic 1.2.11 default layout puts the tip 3.386 px from a ring bond
+// (median bond 42.263 px). The existing relative thresholds apply below.
+#[test]
+fn terminal_chain_atom_clears_an_existing_ring_bond() {
+    let smiles = "C12C3C4(CCCCCCC4CCC3(CCC1)CC)CC2";
+    let m = overlaps(smiles);
+    assert_eq!(m.carbon_on_bond, 0, "{m:?}");
+    assert_eq!(m.collisions, 0, "{m:?}");
+    assert_eq!(m.crossings, 0, "{m:?}");
+}
+
 #[test]
 fn alpha_pinene_has_no_overlaps() {
     let m = overlaps(ALPHA_PINENE);
