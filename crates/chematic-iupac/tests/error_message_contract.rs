@@ -11,3 +11,12 @@ fn naming_errors_distinguish_empty_and_out_of_scope_structures() {
     assert_eq!(unsupported, IupacError::NotSupported);
     assert!(unsupported.to_string().contains("not supported"));
 }
+
+#[test]
+fn numbering_refuses_empty_and_long_alkyl_substituents() {
+    let empty = chematic_iupac::name_with_numbering(&MoleculeBuilder::new().build()).unwrap_err();
+    assert_eq!(empty, IupacError::Empty);
+    // 6-pentylundecane: substituent prefixes stop at butyl.
+    let branched = chematic_smiles::parse("CCCCCC(CCCCC)CCCCC").unwrap();
+    assert_eq!(name(&branched).unwrap_err(), IupacError::NotSupported);
+}

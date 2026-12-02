@@ -240,26 +240,15 @@ pub fn build_torsion_knowledge(
     let mut tier2: HashMap<BondKey, Vec<Candidate>> = HashMap::new();
     if config.use_small_ring_torsions {
         for rule in rules_smallring::SMALL_RING_TORSION_RULES {
-            let Some(query) = rules_smallring::parse_rule(rule) else {
-                report.skipped_bonds.push(parse_failure_diagnostic(
-                    rule.rule_id,
-                    rule.smarts,
-                    rule.source_line,
-                ));
-                continue;
-            };
-            for m in find_matches_with_config(&query, mol, &match_config) {
-                let Some(atoms) = atoms_by_map4(&query, &m) else {
-                    continue;
-                };
-                let (b, c) = (atoms[1], atoms[2]);
-                if mol.bond_between(b, c).is_none() {
-                    continue;
-                }
-                let key = bond_key(b, c);
-                let Some(bc) = classifications.get(&key) else {
-                    continue;
-                };
+            let matches = rule_bond_matches(
+                rules_smallring::parse_rule(rule),
+                (rule.rule_id, rule.smarts, rule.source_line),
+                mol,
+                &match_config,
+                &classifications,
+                &mut report,
+            );
+            for (atoms, key, bc) in matches {
                 let Some(size) = effective_ring_size(bc) else {
                     continue;
                 };
@@ -292,26 +281,15 @@ pub fn build_torsion_knowledge(
     let mut tier3: HashMap<BondKey, Vec<Candidate>> = HashMap::new();
     if config.use_macrocycle_torsions {
         for rule in rules_macrocycle::MACROCYCLE_TORSION_RULES {
-            let Some(query) = rules_macrocycle::parse_rule(rule) else {
-                report.skipped_bonds.push(parse_failure_diagnostic(
-                    rule.rule_id,
-                    rule.smarts,
-                    rule.source_line,
-                ));
-                continue;
-            };
-            for m in find_matches_with_config(&query, mol, &match_config) {
-                let Some(atoms) = atoms_by_map4(&query, &m) else {
-                    continue;
-                };
-                let (b, c) = (atoms[1], atoms[2]);
-                if mol.bond_between(b, c).is_none() {
-                    continue;
-                }
-                let key = bond_key(b, c);
-                let Some(bc) = classifications.get(&key) else {
-                    continue;
-                };
+            let matches = rule_bond_matches(
+                rules_macrocycle::parse_rule(rule),
+                (rule.rule_id, rule.smarts, rule.source_line),
+                mol,
+                &match_config,
+                &classifications,
+                &mut report,
+            );
+            for (atoms, key, bc) in matches {
                 let Some(size) = effective_ring_size(bc) else {
                     continue;
                 };
@@ -333,26 +311,15 @@ pub fn build_torsion_knowledge(
     let mut tier4: HashMap<BondKey, Vec<Candidate>> = HashMap::new();
     if config.use_exp_torsions {
         for rule in rules_standard::STANDARD_TORSION_RULES {
-            let Some(query) = rules_standard::parse_rule(rule) else {
-                report.skipped_bonds.push(parse_failure_diagnostic(
-                    rule.rule_id,
-                    rule.smarts,
-                    rule.source_line,
-                ));
-                continue;
-            };
-            for m in find_matches_with_config(&query, mol, &match_config) {
-                let Some(atoms) = atoms_by_map4(&query, &m) else {
-                    continue;
-                };
-                let (b, c) = (atoms[1], atoms[2]);
-                if mol.bond_between(b, c).is_none() {
-                    continue;
-                }
-                let key = bond_key(b, c);
-                let Some(bc) = classifications.get(&key) else {
-                    continue;
-                };
+            let matches = rule_bond_matches(
+                rules_standard::parse_rule(rule),
+                (rule.rule_id, rule.smarts, rule.source_line),
+                mol,
+                &match_config,
+                &classifications,
+                &mut report,
+            );
+            for (atoms, key, bc) in matches {
                 if bc.ring.is_in_any_ring() {
                     continue; // standard tier is acyclic-only, mirrors RDKit's `!@`
                 }
@@ -506,6 +473,35 @@ pub fn build_torsion_knowledge(
     }
 
     report
+}
+
+/// The table rule's matches whose central bond is a classified bond, as
+/// `(atoms mapped :1-:4, central bond key, classification)`. A rule whose
+/// SMARTS fails to parse is reported once as a global diagnostic and matches
+/// nothing.
+fn rule_bond_matches<'c>(
+    query: Option<QueryMolecule>,
+    (rule_id, smarts, source_line): (&str, &str, &str),
+    mol: &Molecule,
+    match_config: &MatchConfig,
+    classifications: &'c HashMap<BondKey, BondClassification>,
+    report: &mut TorsionKnowledgeReport,
+) -> Vec<([AtomIdx; 4], BondKey, &'c BondClassification)> {
+    let Some(query) = query else {
+        report
+            .skipped_bonds
+            .push(parse_failure_diagnostic(rule_id, smarts, source_line));
+        return Vec::new();
+    };
+    find_matches_with_config(&query, mol, match_config)
+        .iter()
+        .filter_map(|m| {
+            let atoms = atoms_by_map4(&query, m)?;
+            mol.bond_between(atoms[1], atoms[2])?;
+            let key = bond_key(atoms[1], atoms[2]);
+            Some((atoms, key, classifications.get(&key)?))
+        })
+        .collect()
 }
 
 fn parse_failure_diagnostic(
@@ -811,6 +807,24 @@ mod tests {
         assert_eq!(diagnostic.candidate_rule_ids, vec!["rule:broken"]);
         assert!(diagnostic.message.contains("source row 3"));
         assert!(diagnostic.message.contains("[C"));
+    }
+
+    #[test]
+    fn unparsable_rule_is_reported_once_and_matches_nothing() {
+        let mol = parse("CCCC").unwrap();
+        let mut report = TorsionKnowledgeReport::default();
+        let classifications = HashMap::new();
+        let matches = rule_bond_matches(
+            None,
+            ("rule:broken", "[C", "source row 3"),
+            &mol,
+            &MatchConfig::default(),
+            &classifications,
+            &mut report,
+        );
+        assert!(matches.is_empty());
+        assert_eq!(report.skipped_bonds.len(), 1);
+        assert_eq!(report.skipped_bonds[0].candidate_rule_ids, ["rule:broken"]);
     }
 
     #[test]

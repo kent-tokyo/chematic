@@ -101,3 +101,44 @@ fn errors_display_their_line() {
     };
     assert!(parse_gamess_output_with_limits(LOG, &limits).is_err());
 }
+
+#[test]
+fn table_and_header_refusals_name_their_cause() {
+    let message = |text: &str| parse_gamess_output(text).unwrap_err().message;
+    // No banner: the program defaults to GAMESS.
+    let bare: String = LOG
+        .lines()
+        .filter(|l| !l.contains("GAMESS VERSION"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    let out = parse_gamess_output(&bare).unwrap();
+    assert_eq!((out.program.as_str(), out.version), ("GAMESS", None));
+    // A table header on the last line.
+    let header = " ATOM      ATOMIC                      COORDINATES (BOHR)\n";
+    assert_eq!(message(header), "unexpected end of file");
+    assert_eq!(
+        message(&LOG.replace(
+            "SPIN MULTIPLICITY                            =    2",
+            "SPIN MULTIPLICITY = two"
+        )),
+        "invalid multiplicity 'two'"
+    );
+    assert_eq!(
+        message(&LOG.replace(
+            " H           1.0     1.8897261250",
+            " H           1.0     1.8897261250 9"
+        )),
+        "expected 'label charge x y z'"
+    );
+    let empty = format!("{header}           CHARGE         X\n\n");
+    assert_eq!(message(&empty), "empty coordinate table");
+    let step_first = LOG.split_once(" CHARGE OF MOLECULE").unwrap().1;
+    let step_first = format!(
+        " COORDINATES OF ALL ATOMS ARE (ANGS){}",
+        step_first
+            .split_once(" COORDINATES OF ALL ATOMS ARE (ANGS)")
+            .unwrap()
+            .1
+    );
+    assert_eq!(message(&step_first), "coordinates before the input table");
+}

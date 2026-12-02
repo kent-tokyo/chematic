@@ -652,24 +652,26 @@ fn tool_lipinski_check(args: &Value) -> Result<Value, ToolCallError> {
 }
 
 fn tool_name_to_smiles(args: &Value) -> Result<Value, ToolCallError> {
-    tool_name_to_smiles_with_lookup(args, |url| {
-        let agent = ureq::config::Config::builder()
-            .timeout_global(Some(std::time::Duration::from_secs(10)))
-            .build()
-            .new_agent();
-        let mut resp = agent.get(url).call().map_err(|e| {
-            ToolCallError::domain(
-                "PUBCHEM_LOOKUP_FAILED",
-                format!("PubChem request failed: {e}"),
-            )
-        })?;
-        let mut response_reader = resp.body_mut().as_reader();
-        read_bounded_response(&mut response_reader).map_err(|e| {
-            ToolCallError::domain(
-                "PUBCHEM_LOOKUP_FAILED",
-                format!("PubChem response read error: {e}"),
-            )
-        })
+    tool_name_to_smiles_with_lookup(args, pubchem_get)
+}
+
+fn pubchem_get(url: &str) -> Result<String, ToolCallError> {
+    let agent = ureq::config::Config::builder()
+        .timeout_global(Some(std::time::Duration::from_secs(10)))
+        .build()
+        .new_agent();
+    let mut resp = agent.get(url).call().map_err(|e| {
+        ToolCallError::domain(
+            "PUBCHEM_LOOKUP_FAILED",
+            format!("PubChem request failed: {e}"),
+        )
+    })?;
+    let mut response_reader = resp.body_mut().as_reader();
+    read_bounded_response(&mut response_reader).map_err(|e| {
+        ToolCallError::domain(
+            "PUBCHEM_LOOKUP_FAILED",
+            format!("PubChem response read error: {e}"),
+        )
     })
 }
 
@@ -1346,5 +1348,32 @@ mod tests {
     fn test_unknown_tool_is_invalid_args() {
         let result = call_tool("does_not_exist", &json!({}));
         assert!(result.unwrap_err().is_invalid_args());
+    }
+    #[test]
+    fn pubchem_get_reads_a_local_response_and_names_transport_failures() {
+        use std::io::Write;
+        use std::net::TcpListener;
+        fn serve(reply: &'static [u8]) -> String {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut buf = [0u8; 1024];
+                let _ = stream.read(&mut buf);
+                stream.write_all(reply).unwrap();
+            });
+            format!("http://{addr}/x")
+        }
+        let ok = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nCCO");
+        assert_eq!(pubchem_get(&ok).unwrap(), "CCO");
+        let short = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 50\r\nConnection: close\r\n\r\nCCO");
+        let error = pubchem_get(&short).unwrap_err();
+        assert!(error.legacy_message().contains("response read error"));
+        let closed = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap();
+        let error = pubchem_get(&format!("http://{closed}/x")).unwrap_err();
+        assert!(error.legacy_message().contains("PubChem request failed"));
     }
 }

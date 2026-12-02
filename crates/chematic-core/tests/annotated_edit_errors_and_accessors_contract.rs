@@ -112,3 +112,42 @@ fn identity_index_map_keeps_every_index() {
     assert_eq!(map.bond(BondIdx(1)), Some(BondIdx(1)));
     assert_eq!(map.atom(AtomIdx(3)), None);
 }
+
+#[test]
+fn index_fields_are_checked_against_the_molecule_and_sgroup() {
+    use chematic_core::annotated::SGroupIndexField;
+    let mut doc = AnnotatedMolecule::new(ethanol(), 0);
+    let field = |atoms: Vec<Option<AtomIdx>>, bonds: Vec<Option<BondIdx>>| SGroupIndexField {
+        key: "SAP".into(),
+        atoms,
+        bonds,
+        text: "1".into(),
+    };
+    let reason = |result: Result<(), EditError>| match result {
+        Err(EditError::InvalidSGroup { reason, .. }) => reason,
+        other => panic!("expected InvalidSGroup, got {other:?}"),
+    };
+    assert_eq!(
+        reason(doc.add_sgroup_index_field(0, field(vec![Some(AtomIdx(0))], vec![]))),
+        "no such S-group"
+    );
+    let g = doc.add_sgroup(sgroup(vec![AtomIdx(0)], vec![])).unwrap();
+    assert_eq!(
+        reason(doc.add_sgroup_index_field(g, field(vec![Some(AtomIdx(3))], vec![]))),
+        "index field atom out of range"
+    );
+    assert_eq!(
+        reason(doc.add_sgroup_index_field(g, field(vec![None], vec![Some(BondIdx(2))]))),
+        "index field bond out of range"
+    );
+    doc.add_sgroup_index_field(
+        g,
+        field(vec![Some(AtomIdx(0)), None], vec![Some(BondIdx(1))]),
+    )
+    .unwrap();
+    assert_eq!(doc.sgroup_index_fields(g).len(), 1);
+    doc.apply_replace_atom(AtomIdx(2), Atom::new(Element::N))
+        .unwrap();
+    assert_eq!(doc.molecule().atom(AtomIdx(2)).element, Element::N);
+    assert_eq!(doc.sgroup_index_fields(g).len(), 1);
+}
