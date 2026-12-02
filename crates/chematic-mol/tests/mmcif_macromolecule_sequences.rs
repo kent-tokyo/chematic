@@ -175,3 +175,33 @@ fn coordinates_only_leave_registered_sequence_unknown() {
     assert!(chains[0].positions.is_none());
     assert_eq!(chains[0].observed_residue_indices, [0]);
 }
+
+#[test]
+fn malformed_registration_tables_are_refused() {
+    let rows = "ATOM 1 C CA ALA A 1 1 1 A ? 0 0 0 1\n";
+    for registration in [
+        // A registration tag with no value.
+        "_struct_asym.id\nloop_\n_atom_type.symbol\nC\n",
+        // The same item twice.
+        "_struct_asym.id A\n_struct_asym.id B\n",
+        // A loop mixing two categories, or repeating a tag.
+        "loop_\n_struct_asym.id\n_entity_poly_seq.num\nA 1\n",
+        "loop_\n_struct_asym.id\n_struct_asym.id\nA A\n",
+        // A category given as items and then as a loop.
+        "_struct_asym.id A\nloop_\n_struct_asym.entity_id\n1\n",
+        "loop_\n_struct_asym.id\nA\nloop_\n_struct_asym.entity_id\n1\n",
+        // Rows that do not fill the loop.
+        "loop_\n_struct_asym.id\n_struct_asym.entity_id\nA\n",
+    ] {
+        let text = [HEADER, rows, registration].concat();
+        let error = parse_mmcif_macromolecule(&text)
+            .err()
+            .or_else(|| {
+                parse_mmcif_macromolecule(&text)
+                    .unwrap()
+                    .polymer_chains(1)
+                    .err()
+            });
+        assert!(error.is_some(), "{registration}");
+    }
+}

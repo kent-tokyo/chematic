@@ -430,3 +430,34 @@ _entity_poly_seq.mon_id
         ));
     }
 }
+
+#[test]
+fn nonfinite_operations_and_duplicate_assemblies_are_refused() {
+    let generation = "
+loop_
+_pdbx_struct_assembly_gen.assembly_id
+_pdbx_struct_assembly_gen.oper_expression
+_pdbx_struct_assembly_gen.asym_id_list
+demo '(2)' A
+";
+    let atoms = "1 C CA ALA A 1 10 1 2 0 1\n";
+    let refused = |operations: &str, extra: &str| {
+        let text = [ATOM_HEADER, atoms, operations, generation, extra].concat();
+        match parse_mmcif_macromolecule(&text) {
+            Err(_) => true,
+            Ok(input) => input.coordinate_set(1, Some("demo"), 4).is_err(),
+        }
+    };
+    assert!(!refused(OPERATIONS, ""));
+    // A matrix element that is not a finite number.
+    assert!(refused(&OPERATIONS.replace("2 1 0 0 10", "2 inf 0 0 10"), ""));
+    // Finite operators whose product overflows the coordinates.
+    assert!(refused(&OPERATIONS.replace("2 1 0 0 10", "2 1e308 1e308 1e308 1e308"), ""));
+    let assemblies = "
+loop_
+_pdbx_struct_assembly.id
+demo
+demo
+";
+    assert!(refused(OPERATIONS, assemblies));
+}
