@@ -1,8 +1,9 @@
 //! CML text readers exposed to Python.
-use super::serialized_input::owned_serialized_text;
+use super::serialized_input::{owned_serialized_text, serialized_text};
 use crate::Mol;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyDict;
 use std::sync::Arc;
 
 type CmlWith3d = (Mol, Option<Vec<Vec<f64>>>);
@@ -85,4 +86,91 @@ pub(super) fn from_cml_strict(
             props: Default::default(),
         })
         .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+/// Read a one-step CML Reaction with graph-only molecular components.
+#[pyfunction]
+pub(super) fn parse_cml_reaction<'py>(
+    py: Python<'py>,
+    #[pyo3(from_py_with=serialized_text)] text: &str,
+) -> PyResult<Bound<'py, PyAny>> {
+    let doc = chematic_mol::parse_cml_reaction(text).map_err(PyValueError::new_err)?;
+    let json = serde_json::to_string(&doc).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    py.import("json")?.call_method1("loads", (json,))
+}
+
+/// Write a graph-only one-step CML Reaction.
+#[pyfunction]
+pub(super) fn write_cml_reaction(py: Python<'_>, document: &Bound<'_, PyDict>) -> PyResult<String> {
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("allow_nan", false)?;
+    let json: String = py
+        .import("json")?
+        .call_method("dumps", (document,), Some(&kwargs))?
+        .extract()?;
+    let doc: chematic_rxn::ReactionDocument =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    chematic_mol::write_cml_reaction(&doc).map_err(PyValueError::new_err)
+}
+
+/// Read a CML reaction with atom-ordered 2D and/or 3D coordinates.
+#[pyfunction]
+pub(super) fn parse_cml_reaction_geometry<'py>(
+    py: Python<'py>,
+    #[pyo3(from_py_with=serialized_text)] text: &str,
+) -> PyResult<Bound<'py, PyAny>> {
+    let doc = chematic_mol::parse_cml_reaction_geometry(text).map_err(PyValueError::new_err)?;
+    let json = serde_json::to_string(&doc).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    py.import("json")?.call_method1("loads", (json,))
+}
+
+/// Write a CML reaction with atom-ordered 2D and/or 3D coordinates.
+#[pyfunction]
+pub(super) fn write_cml_reaction_geometry(
+    py: Python<'_>,
+    document: &Bound<'_, PyDict>,
+) -> PyResult<String> {
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("allow_nan", false)?;
+    let json: String = py
+        .import("json")?
+        .call_method("dumps", (document,), Some(&kwargs))?
+        .extract()?;
+    let doc: chematic_mol::CmlReactionDocument =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    chematic_mol::write_cml_reaction_geometry(&doc).map_err(PyValueError::new_err)
+}
+
+/// Write a graph-only CML reaction with direct molecule list children.
+#[pyfunction]
+pub(super) fn write_cml_reaction_direct(
+    py: Python<'_>,
+    document: &Bound<'_, PyDict>,
+) -> PyResult<String> {
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("allow_nan", false)?;
+    let json: String = py
+        .import("json")?
+        .call_method("dumps", (document,), Some(&kwargs))?
+        .extract()?;
+    let doc: chematic_rxn::ReactionDocument =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    chematic_mol::write_cml_reaction_direct(&doc).map_err(PyValueError::new_err)
+}
+
+/// Write a rich CML reaction with direct molecule list children.
+#[pyfunction]
+pub(super) fn write_cml_reaction_geometry_direct(
+    py: Python<'_>,
+    document: &Bound<'_, PyDict>,
+) -> PyResult<String> {
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("allow_nan", false)?;
+    let json: String = py
+        .import("json")?
+        .call_method("dumps", (document,), Some(&kwargs))?
+        .extract()?;
+    let doc: chematic_mol::CmlReactionDocument =
+        serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    chematic_mol::write_cml_reaction_geometry_direct(&doc).map_err(PyValueError::new_err)
 }

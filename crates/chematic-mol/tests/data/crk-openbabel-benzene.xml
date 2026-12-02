@@ -1,0 +1,78 @@
+<Property Type="ModelStructure">
+ <Structure3D>
+  <Group Charge="0" Spin="0">
+   <Atom ID="1">
+    <X>0</X>
+    <Y>0</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="2">
+    <X>0</X>
+    <Y>0</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="3">
+    <X>0</X>
+    <Y>0</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="4">
+    <X>0</X>
+    <Y>0</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="5">
+    <X>0</X>
+    <Y>0</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="6">
+    <X>0</X>
+    <Y>0</Y>
+    <Z>0</Z>
+    <Element>C</Element>
+   </Atom>
+   <Bond>
+    <From>1</From>
+    <To>2</To>
+    <Order>1.5</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>2</From>
+    <To>3</To>
+    <Order>1.5</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>3</From>
+    <To>4</To>
+    <Order>1.5</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>4</From>
+    <To>5</To>
+    <Order>1.5</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>5</From>
+    <To>6</To>
+    <Order>1.5</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>1</From>
+    <To>6</To>
+    <Order>1.5</Order>
+    <Style>0</Style>
+   </Bond>
+  </Group>
+ </Structure3D>
+</Property>
