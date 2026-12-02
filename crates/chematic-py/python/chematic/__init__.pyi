@@ -6335,6 +6335,32 @@ def parse_mmcif_residues(text: str, *, max_input_bytes: Optional[int] = None, ma
     ...
 
 
+class MmcifLigandResult(TypedDict):
+    mol: Mol
+    alternate_location: str | None
+    observations: list[tuple[int, tuple[float, float, float]] | None]
+    missing_heavy_atom_ids: list[str]
+    covalent_connection_ids: list[str]
+    stereo_lost: bool
+
+class MmcifResidueContact(TypedDict):
+    residue_index: int
+    ligand_atom_index: int
+    neighbor_atom_index: int
+    distance_angstrom: float
+
+def parse_mmcif_structure(text: str) -> dict[str, Any]:
+    """Read deposited residues and atom rows for ligand and contact selection."""
+    ...
+
+def extract_mmcif_ligand(text: str, residue_index: int, ccd_text: str, *, alt_id: str | None = None, allow_stereo_loss: bool = False) -> MmcifLigandResult:
+    """Return the isolated CCD graph with observations in graph atom order."""
+    ...
+
+def mmcif_residue_contacts(text: str, residue_index: int, cutoff_angstrom: float, *, alt_id: str | None = None) -> list[MmcifResidueContact]:
+    """Return nearest atom pairs to the selection within the same model."""
+    ...
+
 def mmcif_to_pdb_checked(text: str, *, namespace: str = "auth", allow_metadata_loss: bool = False) -> dict[str, Any]:
     """Checked single-model PDB coordinate block with original source sidecar."""
     ...

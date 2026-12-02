@@ -8,7 +8,7 @@ use serde::Serialize;
 
 mod fields;
 mod reader;
-mod tokens;
+pub(crate) mod tokens;
 pub use reader::{parse_ccd_component, parse_ccd_component_with_limits};
 
 /// Bounds for one CCD data block. The whole dictionary is not a single component.
