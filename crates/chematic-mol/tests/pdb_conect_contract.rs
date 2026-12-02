@@ -198,3 +198,16 @@ fn empty_and_crlf_are_deterministic() {
     assert!(edges("").is_empty());
     assert_eq!(edges(TEXT), edges(&TEXT.replace('\n', "\r\n")));
 }
+#[test]
+fn more_than_three_conect_repeats_are_an_unknown_multiplicity() {
+    let four = format!("{}{}", atoms(), "CONECT   10   20\n".repeat(4));
+    assert!(matches!(
+        parse_pdb_conect(&four),
+        Err(PdbConectError::Multiplicity {
+            source: 10,
+            target: 20,
+            forward: 4,
+            reverse: 0
+        })
+    ));
+}

@@ -697,12 +697,13 @@ impl CdxmlDocument {
                     return self.parse_edited_lines(lines);
                 }
                 seen_objects += 1;
-            } else if in_target && line.starts_with("</page") {
-                if let CdxmlEdit::InsertObject {
-                    object_index: target,
-                    raw_xml,
-                    ..
-                } = edit
+            } else if line.starts_with("</page") {
+                if in_target
+                    && let CdxmlEdit::InsertObject {
+                        object_index: target,
+                        raw_xml,
+                        ..
+                    } = edit
                     && seen_objects == *target
                 {
                     lines.insert(index, raw_xml.clone());

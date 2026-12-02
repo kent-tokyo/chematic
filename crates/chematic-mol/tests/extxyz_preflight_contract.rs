@@ -28,3 +28,33 @@ fn invalid_header_metadata_does_not_write_a_partial_frame() {
         assert!(output.is_empty());
     }
 }
+
+#[test]
+fn bracketed_and_control_names_are_refused_before_writing() {
+    let base = parse_extxyz("1\n\nC 0 0 0\n").unwrap();
+    let mut frames = Vec::new();
+    for key in ["k[1]", "k\u{1}"] {
+        let mut frame = base.clone();
+        frame.info.push((key.into(), "value".into()));
+        frames.push((frame, "info key"));
+    }
+    for name in ["q[1]", "q{x}", "q\u{1}"] {
+        let mut frame = base.clone();
+        frame.properties.push(XyzProperty {
+            name: name.into(),
+            kind: XyzPropertyKind::Real,
+            count: 1,
+            values: vec![vec![XyzValue::Real(1.0)]],
+        });
+        frames.push((frame, "property name"));
+    }
+    for (frame, field) in frames {
+        let mut output = Vec::new();
+        let error = ExtxyzWriter::new(&mut output)
+            .write_frame(&frame)
+            .unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains(field), "{error}");
+        assert!(output.is_empty());
+    }
+}

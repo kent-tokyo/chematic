@@ -211,18 +211,12 @@ pub fn parse_pdb_conect_with_options_and_limits(
                 reverse,
             });
         }
+        // `read_bonds` refuses a fourth repeat, and a recorded pair has
+        // at least one, so the multiplicity is 1, 2 or 3.
         let order = match forward.max(reverse) {
             1 => BondOrder::Single,
             2 => BondOrder::Double,
-            3 => BondOrder::Triple,
-            _ => {
-                return Err(PdbConectError::Multiplicity {
-                    source: a,
-                    target: b,
-                    forward,
-                    reverse,
-                });
-            }
+            _ => BondOrder::Triple,
         };
         builder
             .add_bond(indices[&a], indices[&b], order)

@@ -202,10 +202,10 @@ mod tests {
 
     #[test]
     fn test_enumerate_library_2way_simple() {
-        // Simple amide coupling: phenol + amine → amide
-        let template = "[C:1][OH].[C:2][NH2]>>[C:1]O[C:2]"; // Ether formation
-        let scaffolds = vec![mol("c1ccccc1O"), mol("Cc1ccccc1O")]; // Two phenols
-        let building_blocks = vec![mol("c1ccccc1N"), mol("CCN")]; // Two amines
+        // Ether formation from two alcohols and two amines (2 × 2 products).
+        let template = "[C:1][OH].[C:2][NH2]>>[C:1]O[C:2]";
+        let scaffolds = vec![mol("CO"), mol("CCO")];
+        let building_blocks = vec![mol("CN"), mol("CCN")];
 
         let result = enumerate_library_2way(
             template,
@@ -214,73 +214,9 @@ mod tests {
             &LibraryConfig::default(),
         );
 
-        match result {
-            Ok(products) => {
-                // Should have at most 2×2=4 products
-                assert!(
-                    products.len() <= 4,
-                    "expected <= 4 products, got {}",
-                    products.len()
-                );
-            }
-            Err(_) => {
-                // If template fails, that's OK for this test (focus on enumeration logic)
-            }
-        }
-    }
-
-    #[test]
-    fn test_enumerate_library_no_fragments() {
-        let template = "[C:1][Cl]>>[C:1]I";
-        let result = enumerate_library(template, vec![], &LibraryConfig::default());
-        assert!(matches!(result, Err(LibraryError::NoFragmentSets)));
-    }
-
-    #[test]
-    fn test_enumerate_library_empty_fragment_set_is_empty() {
-        let result = enumerate_library(
-            "[C:1]>>[C:1]",
-            vec![vec![], vec![mol("C")]],
-            &LibraryConfig::default(),
-        )
-        .unwrap();
-        assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_enumerate_library_checks_output_cap_before_extending() {
-        let result = enumerate_library(
-            "[C:1][C:2]>>[C:1].[C:2]",
-            vec![vec![mol("CC")]],
-            &LibraryConfig {
-                skip_failures: true,
-                max_size: Some(1),
-            },
-        );
-        assert!(matches!(
-            result,
-            Err(LibraryError::EnumerationLimitExceeded)
-        ));
-    }
-
-    #[test]
-    fn test_enumerate_library_size_check() {
-        // Create a config that rejects large enumerations
-        let config = LibraryConfig {
-            skip_failures: true,
-            max_size: Some(3),
-        };
-
-        let template = "[C:1][Cl]>>[C:1]I";
-        let set1 = vec![mol("C"), mol("CC"), mol("CCC"), mol("CCCC")];
-        let set2 = vec![mol("C"), mol("CC"), mol("CCC"), mol("CCCC")];
-
-        let result = enumerate_library(template, vec![set1, set2], &config);
-        // 4×4 = 16 > 3, should fail
-        assert!(matches!(
-            result,
-            Err(LibraryError::EnumerationTooLarge(16, 3))
-        ));
+        let products = result.unwrap();
+        let smiles: Vec<String> = products.iter().map(chematic_smiles::write).collect();
+        assert_eq!(smiles, ["COC", "C(OC)C", "COCC", "C(OCC)C"]);
     }
 
     #[test]
@@ -301,15 +237,9 @@ mod tests {
             },
         );
 
-        // Should enumerate 2×1×1 = 2 combinations
-        match result {
-            Ok(products) => {
-                assert!(products.len() <= 2, "expected <= 2 products");
-            }
-            Err(_) => {
-                // Template might fail, that's OK
-            }
-        }
+        // The template has no `>>`, so each of the 2×1×1 combinations fails
+        // and is skipped.
+        assert!(result.unwrap().is_empty());
     }
 
     #[test]

@@ -535,6 +535,33 @@ pub struct VerifiedDedupReport {
 /// list is sorted by its lowest member index, and every index list within
 /// an entry is in ascending (input) order.
 pub fn deduplicate_verified(mols: &[Molecule], policy: IdentityPolicy) -> VerifiedDedupReport {
+    dedup_report(mols, |m| match identity_verify(m, policy) {
+        Verify::Invalid => KeyOutcome::Invalid,
+        Verify::Unavailable => KeyOutcome::Unavailable,
+        Verify::Ok(raw) => verified_identity_key(&raw, policy).into(),
+    })
+}
+
+/// One molecule's verified identity key for [`dedup_report`].
+enum KeyOutcome {
+    Invalid,
+    Unavailable,
+    Key(String),
+}
+
+impl From<Result<String, ()>> for KeyOutcome {
+    fn from(key: Result<String, ()>) -> Self {
+        key.map_or(KeyOutcome::Unavailable, KeyOutcome::Key)
+    }
+}
+
+/// The verified-dedup partitions shared by [`deduplicate_verified`] and
+/// [`deduplicate_verified_with_accurate_cip_preflight`]; only how each
+/// molecule's identity key is computed differs.
+fn dedup_report(
+    mols: &[Molecule],
+    identity_key: impl Fn(&Molecule) -> KeyOutcome,
+) -> VerifiedDedupReport {
     let n = mols.len();
     let mut canonical_key: Vec<String> = Vec::with_capacity(n);
     let mut verified_key: Vec<Option<String>> = Vec::with_capacity(n);
@@ -543,23 +570,17 @@ pub fn deduplicate_verified(mols: &[Molecule], policy: IdentityPolicy) -> Verifi
 
     for (i, m) in mols.iter().enumerate() {
         canonical_key.push(canonical_smiles(m));
-        match identity_verify(m, policy) {
-            Verify::Invalid => {
+        verified_key.push(match identity_key(m) {
+            KeyOutcome::Invalid => {
                 invalid_molecules.push(i);
-                verified_key.push(None);
+                None
             }
-            Verify::Unavailable => {
+            KeyOutcome::Unavailable => {
                 verification_unavailable.push(i);
-                verified_key.push(None);
+                None
             }
-            Verify::Ok(raw) => match verified_identity_key(&raw, policy) {
-                Ok(k) => verified_key.push(Some(k)),
-                Err(()) => {
-                    verification_unavailable.push(i);
-                    verified_key.push(None);
-                }
-            },
-        }
+            KeyOutcome::Key(k) => Some(k),
+        });
     }
 
     // Partition 1: verified-identity groups (drives `groups`/`canonical_splits`).
@@ -1031,115 +1052,15 @@ pub fn deduplicate_verified_with_accurate_cip_preflight(
     mols: &[Molecule],
     policy: IdentityPolicy,
 ) -> VerifiedDedupReport {
-    let n = mols.len();
-    let mut canonical_key: Vec<String> = Vec::with_capacity(n);
-    let mut verified_key: Vec<Option<String>> = Vec::with_capacity(n);
-    let mut verification_unavailable: Vec<usize> = Vec::new();
-    let mut invalid_molecules: Vec<usize> = Vec::new();
-
-    for (i, m) in mols.iter().enumerate() {
-        canonical_key.push(canonical_smiles(m));
+    dedup_report(mols, |m| {
         match identity_verify_with_accurate_preflight(m, policy) {
-            PreflightVerify::Invalid => {
-                invalid_molecules.push(i);
-                verified_key.push(None);
-            }
-            PreflightVerify::Unavailable => {
-                verification_unavailable.push(i);
-                verified_key.push(None);
-            }
+            PreflightVerify::Invalid => KeyOutcome::Invalid,
+            PreflightVerify::Unavailable => KeyOutcome::Unavailable,
             PreflightVerify::Ok(raw, supplement) => {
-                match verified_identity_key_with_supplement(&raw, &supplement, policy) {
-                    Ok(k) => verified_key.push(Some(k)),
-                    Err(()) => {
-                        verification_unavailable.push(i);
-                        verified_key.push(None);
-                    }
-                }
+                verified_identity_key_with_supplement(&raw, &supplement, policy).into()
             }
         }
-    }
-
-    let mut by_verified: HashMap<&str, Vec<usize>> = HashMap::new();
-    for (i, k) in verified_key.iter().enumerate() {
-        if let Some(k) = k {
-            by_verified.entry(k.as_str()).or_default().push(i);
-        }
-    }
-
-    let mut groups: Vec<VerifiedGroup> = Vec::new();
-    let mut canonical_splits: Vec<CanonicalSplit> = Vec::new();
-    for members in by_verified.into_values() {
-        if members.len() < 2 {
-            continue;
-        }
-        let mut members = members;
-        members.sort_unstable();
-
-        let mut by_canon_within: HashMap<&str, Vec<usize>> = HashMap::new();
-        for &i in &members {
-            by_canon_within
-                .entry(canonical_key[i].as_str())
-                .or_default()
-                .push(i);
-        }
-        groups.push(VerifiedGroup {
-            members: members.clone(),
-        });
-        if by_canon_within.len() > 1 {
-            let mut canonical_subgroups: Vec<Vec<usize>> = by_canon_within.into_values().collect();
-            canonical_subgroups.sort_by_key(|g| g[0]);
-            canonical_splits.push(CanonicalSplit {
-                members,
-                canonical_subgroups,
-            });
-        }
-    }
-
-    let mut by_canonical: HashMap<&str, Vec<usize>> = HashMap::new();
-    for i in 0..n {
-        if verified_key[i].is_some() {
-            by_canonical
-                .entry(canonical_key[i].as_str())
-                .or_default()
-                .push(i);
-        }
-    }
-
-    let mut canonical_collisions: Vec<CanonicalCollision> = Vec::new();
-    for mut members in by_canonical.into_values() {
-        if members.len() < 2 {
-            continue;
-        }
-        members.sort_unstable();
-        let mut by_ident_within: HashMap<&str, Vec<usize>> = HashMap::new();
-        for &i in &members {
-            let k = verified_key[i].as_deref().expect("filtered to Some above");
-            by_ident_within.entry(k).or_default().push(i);
-        }
-        if by_ident_within.len() > 1 {
-            let mut verified_subgroups: Vec<Vec<usize>> = by_ident_within.into_values().collect();
-            verified_subgroups.sort_by_key(|g| g[0]);
-            canonical_collisions.push(CanonicalCollision {
-                canonical_key_members: members,
-                verified_subgroups,
-            });
-        }
-    }
-
-    groups.sort_by_key(|g| g.members[0]);
-    canonical_splits.sort_by_key(|s| s.members[0]);
-    canonical_collisions.sort_by_key(|c| c.canonical_key_members[0]);
-    verification_unavailable.sort_unstable();
-    invalid_molecules.sort_unstable();
-
-    VerifiedDedupReport {
-        groups,
-        canonical_splits,
-        canonical_collisions,
-        verification_unavailable,
-        invalid_molecules,
-    }
+    })
 }
 
 mod indexed_graph;
