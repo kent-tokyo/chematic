@@ -1,0 +1,50 @@
+{
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "rows": 10000,
+  "chematic": "1.2.11",
+  "rdkit": "2026.09.3",
+  "queries": [
+    "c1ccccc1",
+    "[N;H1,H2]",
+    "C(=O)O",
+    "[R]",
+    "[Cl,Br,I]",
+    "[nH]",
+    "[O-]",
+    "C#N",
+    "[C@H](F)Cl",
+    "[$([N+](=O)[O-])]"
+  ],
+  "counts": {
+    "smarts_match": 10000,
+    "morgan_match": 10000,
+    "rdkit_tautomer_match": 9997,
+    "native_tautomer_match": 7788,
+    "native_tautomer_different": 2212,
+    "rdkit_tautomer_different": 3
+  },
+  "rdkit_tautomer_differences": [
+    [
+      7467,
+      "N=C1NC(=O)[CH](S1)C2=CC=CC=C2",
+      "rdkit_tautomer",
+      "Nc1nc(O)c(-c2ccccc2)s1",
+      "N=c1[nH]c(O)c(-c2ccccc2)s1"
+    ],
+    [
+      7550,
+      "OC1=C(O)C=C2C(=C1)OC3=CC(=O)C(=CC3=C2C4=CC=CC=C4)O",
+      "rdkit_tautomer",
+      "O=C1C=C2Oc3cc(O)c(O)cc3C(c3ccccc3)=C2CC1=O",
+      "O=c1cc2oc3cc(O)c(O)cc3c(-c3ccccc3)c-2cc1O"
+    ],
+    [
+      7791,
+      "N=C1NC(=O)CS1",
+      "rdkit_tautomer",
+      "Nc1nc(O)cs1",
+      "N=c1[nH]c(O)cs1"
+    ]
+  ]
+}

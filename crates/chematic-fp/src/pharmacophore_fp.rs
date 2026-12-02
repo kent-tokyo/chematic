@@ -43,6 +43,7 @@ pub fn pharmacophore_fp_2d(mol: &Molecule) -> BitVec2048 {
     // Each pair (i,j) gets a bin based on topological distance.
     // For 2D, we use a simple heuristic: atom pair distance on molecule graph.
     let n = features.len();
+    let mut distances = vec![None; mol.atom_count()];
     for i in 0..n {
         for j in (i + 1)..n {
             let ti = feature_type_to_index(features[i].ftype);
@@ -51,8 +52,13 @@ pub fn pharmacophore_fp_2d(mol: &Molecule) -> BitVec2048 {
             // which atom happens to appear first in `features` (detection/parse order).
             let (t_lo, t_hi) = if ti <= tj { (ti, tj) } else { (tj, ti) };
 
-            // Simple distance metric: atom graph distance (BFS)
-            let dist = topological_distance(mol, features[i].atom, features[j].atom);
+            if 6 + (t_lo * 6 + t_hi) * 341 >= 2048 {
+                continue;
+            }
+            let source = features[i].atom;
+            let row = distances[source.0 as usize]
+                .get_or_insert_with(|| topological_distances(mol, source));
+            let dist = row[features[j].atom.0 as usize];
             let bin = distance_to_bin_2d(dist);
 
             // Pair-specific bit: 6 + (t_lo * 6 + t_hi) * 341 + bin
@@ -110,51 +116,21 @@ fn distance_to_bin_2d(dist: usize) -> usize {
     }
 }
 
-// Helper: compute topological distance between two atoms via BFS
-fn topological_distance(
-    mol: &Molecule,
-    a: chematic_core::AtomIdx,
-    b: chematic_core::AtomIdx,
-) -> usize {
-    if a == b {
-        return 0;
-    }
-
-    use std::collections::VecDeque;
-    let mut visited = vec![false; mol.atom_count()];
+// Compute all distances from one feature atom, reusing the row for each pair.
+fn topological_distances(mol: &Molecule, source: chematic_core::AtomIdx) -> Vec<usize> {
     let mut dist = vec![usize::MAX; mol.atom_count()];
-    let mut queue = VecDeque::new();
-
-    queue.push_back(a);
-    visited[a.0 as usize] = true;
-    dist[a.0 as usize] = 0;
-
-    while let Some(curr) = queue.pop_front() {
-        if curr == b {
-            return dist[b.0 as usize];
-        }
-
-        // Iterate through all bonds to find neighbors of curr
-        for (_, bond) in mol.bonds() {
-            let next = if bond.atom1 == curr {
-                Some(bond.atom2)
-            } else if bond.atom2 == curr {
-                Some(bond.atom1)
-            } else {
-                None
-            };
-
-            if let Some(next_idx) = next
-                && !visited[next_idx.0 as usize]
-            {
-                visited[next_idx.0 as usize] = true;
-                dist[next_idx.0 as usize] = dist[curr.0 as usize] + 1;
-                queue.push_back(next_idx);
+    let mut queue = std::collections::VecDeque::new();
+    dist[source.0 as usize] = 0;
+    queue.push_back(source);
+    while let Some(atom) = queue.pop_front() {
+        for (neighbor, _) in mol.neighbors(atom) {
+            if dist[neighbor.0 as usize] == usize::MAX {
+                dist[neighbor.0 as usize] = dist[atom.0 as usize] + 1;
+                queue.push_back(neighbor);
             }
         }
     }
-
-    usize::MAX
+    dist
 }
 
 #[cfg(test)]

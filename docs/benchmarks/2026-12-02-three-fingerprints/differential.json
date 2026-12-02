@@ -1,0 +1,10 @@
+{
+  "chembl_accuracy_corpus_4999": {
+    "baseline": "5008 1 7bbc8ee4b11cf37f16afff3e9e0fdec1b182f7425600385fd9b8fbe563022103",
+    "candidate": "5008 1 7bbc8ee4b11cf37f16afff3e9e0fdec1b182f7425600385fd9b8fbe563022103"
+  },
+  "nci_first_5k_smiles_only": {
+    "baseline": "5007 2 5ecd0d1c95b7e45b13d3bf9d0179677e5c8f4104f9608d643ef59a3f13cdc7d1",
+    "candidate": "5007 2 5ecd0d1c95b7e45b13d3bf9d0179677e5c8f4104f9608d643ef59a3f13cdc7d1"
+  }
+}

@@ -450,7 +450,7 @@ impl TargetFeatures {
                 }
             }
         }
-        let _ = ctx.props.set(all_props);
+        let _ = ctx.props.set(std::sync::Arc::new(all_props));
         let mut sig = [0; SIG_WORDS];
         for (id, &n) in labels.iter().enumerate() {
             if n > 0 {

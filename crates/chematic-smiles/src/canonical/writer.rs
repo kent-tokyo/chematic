@@ -431,6 +431,11 @@ impl<'a> CanonicalWriter<'a> {
     }
 
     fn serialize_prepared_with_order(mut self) -> (String, Vec<AtomIdx>) {
+        self.serialize_fragments();
+        (self.out, self.order)
+    }
+
+    fn serialize_fragments(&mut self) {
         // Phase 2: canonical DFS serialization.
         let mut first = true;
         for start in self.canonical_atom_list() {
@@ -443,8 +448,6 @@ impl<'a> CanonicalWriter<'a> {
             first = false;
             self.write_chain(start);
         }
-
-        (self.out, self.order)
     }
 
     /// Return all atoms sorted in canonical order: highest rank first, ties
@@ -558,7 +561,8 @@ impl<'a> CanonicalWriter<'a> {
                 next: 0,
             }
         };
-        let mut stack = vec![enter(self, root, None, visited, in_stack)];
+        let mut stack: SmallVec<[Frame; 16]> = SmallVec::new();
+        stack.push(enter(self, root, None, visited, in_stack));
 
         while let Some(frame) = stack.last_mut() {
             let Some(&(neighbor, bidx)) = frame.neighbors.get(frame.next) else {
@@ -616,12 +620,13 @@ impl<'a> CanonicalWriter<'a> {
             close_branch: bool,
         }
         let children = self.visit_atom(root, None, None);
-        let mut stack = vec![Frame {
+        let mut stack: SmallVec<[Frame; 16]> = SmallVec::new();
+        stack.push(Frame {
             atom: root,
             children,
             next: 0,
             close_branch: false,
-        }];
+        });
         while let Some(frame) = stack.last_mut() {
             if frame.close_branch {
                 self.out.push(')');
@@ -650,6 +655,7 @@ impl<'a> CanonicalWriter<'a> {
             if !is_last {
                 self.out.push('(');
             }
+            self.record_bond_event(bidx, atom, child, None, written_bond);
             let grandchildren = self.visit_atom(child, Some(atom), written_bond);
             stack.push(Frame {
                 atom: child,
@@ -704,9 +710,14 @@ impl<'a> CanonicalWriter<'a> {
                 }
             };
             let order = self.suppress_lone_marker(bond, order);
-            if !self.bond_is_implicit(atom, partner, order) {
-                self.out
-                    .push_str(bond_token_from(self.mol, bond, order, atom));
+            let token = if self.bond_is_implicit(atom, partner, order) {
+                None
+            } else {
+                Some(bond_token_from(self.mol, bond, order, atom))
+            };
+            self.record_bond_event(bond, atom, partner, Some(is_open), token);
+            if let Some(token) = token {
+                self.out.push_str(token);
             }
             self.write_ring_number(number);
         }
@@ -827,12 +838,7 @@ impl<'a> CanonicalWriter<'a> {
             if let Some(iso) = atom.isotope {
                 self.out.push_str(&iso.to_string());
             }
-            let sym = if atom.aromatic {
-                atom.element.symbol().to_lowercase()
-            } else {
-                atom.element.symbol().to_string()
-            };
-            self.out.push_str(&sym);
+            push_canonical_element(&mut self.out, atom.element.symbol(), atom.aromatic);
 
             match chirality {
                 Chirality::CounterClockwise if self.mol.is_allene_stereo(idx) => {
@@ -863,7 +869,7 @@ impl<'a> CanonicalWriter<'a> {
 
             self.out.push(']');
         } else if atom.aromatic {
-            self.out.push_str(&atom.element.symbol().to_lowercase());
+            push_canonical_element(&mut self.out, atom.element.symbol(), true);
         } else {
             self.out.push_str(atom.element.symbol());
         }
@@ -1066,5 +1072,15 @@ impl<'a> CanonicalWriter<'a> {
             Chirality::None => Chirality::None,
             other => crate::writer::remap_nontetrahedral(other, original, canonical),
         }
+    }
+}
+
+/// Element symbols are ASCII; write the aromatic form without allocating a
+/// temporary lowercase string for every aromatic atom.
+fn push_canonical_element(out: &mut String, symbol: &str, aromatic: bool) {
+    if aromatic {
+        out.extend(symbol.bytes().map(|byte| char::from(byte.to_ascii_lowercase())));
+    } else {
+        out.push_str(symbol);
     }
 }
