@@ -221,6 +221,7 @@ fn register_remaining_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse_mmcif_structure,
         parse_mmcif_polymers,
         mmcif_deposited_connections,
+        mmcif_secondary_structure,
         mmcif_chain_instances,
         mmcif_chain_contacts,
         align_mmcif_chains,

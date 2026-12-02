@@ -6411,6 +6411,20 @@ def mmcif_deposited_connections(text: str, *, model_num: int = 1, residue_index:
     """Resolve deposited struct_conn partners to source atom rows."""
     ...
 
+class MmcifSecondaryStructureRange(TypedDict):
+    id: str
+    kind: Literal["helix", "strand", "turn", "other"]
+    conformation_type: str | None
+    sheet_id: str | None
+    start_label_asym_id: str
+    start_label_seq_id: int
+    end_label_asym_id: str
+    end_label_seq_id: int
+
+def mmcif_secondary_structure(text: str, *, label_asym_id: str | None = None, label_seq_id: int | None = None) -> list[MmcifSecondaryStructureRange]:
+    """Return deposited secondary structure ranges, optionally filtered by chain or position."""
+    ...
+
 class MmcifChainInstance(TypedDict):
     label_asym_id: str
     operation_ids: list[str]
