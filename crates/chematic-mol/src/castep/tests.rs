@@ -170,3 +170,47 @@ fn errors_display_their_line() {
             .contains("changed")
     );
 }
+
+#[test]
+fn header_and_table_refusals_name_their_cause() {
+    let message = |text: &str| parse_castep_output(text).unwrap_err().message;
+    // A second banner line before the structure keeps the first version.
+    let twice = RUN.replacen(
+        " | Welcome to Academic Release CASTEP version 23.1 |\n",
+        " | Welcome to CASTEP |\n | Welcome to Academic Release CASTEP version 23.1 |\n",
+        1,
+    );
+    let runs = parse_castep_output(&twice).unwrap().runs;
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].version.as_deref(), Some("23.1"));
+    assert_eq!(
+        message(&RUN.replace("cell =    2", "cell =    two")),
+        "invalid ion count 'two'"
+    );
+    assert_eq!(
+        message(&RUN.replace(
+            "                         Total number of ions in cell =    2\n",
+            ""
+        )),
+        "table before 'Total number of ions in cell'"
+    );
+    assert_eq!(
+        message(&RUN.replace(
+            "   0.0000000   5.0000000   0.0000000        0.0000000   1.2566371   0.0000000",
+            "   0.0000000"
+        )),
+        "expected three numbers"
+    );
+    assert_eq!(
+        message(&RUN.replacen(
+            "            x  H:D          2         0.300000   0.000000   0.000000   x",
+            "            y  H:D          2         0.300000   0.000000   0.000000   x",
+            1
+        )),
+        "expected 'x label n u v w x'"
+    );
+    let cut = &RUN[..RUN
+        .find("            x  H:D          2         0.300000")
+        .unwrap()];
+    assert_eq!(message(cut), "unexpected end of file");
+}
