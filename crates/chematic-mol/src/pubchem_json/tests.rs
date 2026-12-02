@@ -356,3 +356,17 @@ fn writer_refuses_unsupported_edits_and_malformed_sources() {
     lost.source.as_object_mut().unwrap().remove("coords");
     assert!(write_pubchem_json(&[lost]).is_err());
 }
+
+#[test]
+fn writer_refuses_changed_source_shape() {
+    let base = parse_pubchem_json(NUMERIC).unwrap().remove(0);
+    let mut two = base.clone();
+    two.source = serde_json::json!({"PC_Compounds": [base.source.clone(), base.source.clone()]});
+    assert!(write_pubchem_json(&[two]).is_err());
+    let mut no_coords = base.clone();
+    no_coords.source.as_object_mut().unwrap().remove("coords");
+    assert!(write_pubchem_json(&[no_coords]).is_err());
+    let mut extra = base.clone();
+    extra.conformers.push(extra.conformers[0].clone());
+    assert!(write_pubchem_json(&[extra]).is_err());
+}

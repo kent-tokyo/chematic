@@ -165,6 +165,14 @@ fn pubchem_xml_refuses_malformed_document_variants() {
             r#"<PC-Element value="o" extra="1">8</PC-Element>"#,
         ),
         water.replace("<PC-Compound>", "<PC-Other/><PC-Compound>"),
+        water.replace(
+            "<PC-Atoms_aid_E>1</PC-Atoms_aid_E>",
+            "<PC-Atoms_aid_E>0</PC-Atoms_aid_E>",
+        ),
+        water.replace(
+            "<PC-Atoms_aid_E>1</PC-Atoms_aid_E>",
+            r#"<PC-Atoms_aid_E value="one">1</PC-Atoms_aid_E>"#,
+        ),
         r#"<PC-Compound xmlns="http://www.ncbi.nlm.nih.gov"/>"#.to_owned(),
         r#"<PC-Compounds xmlns="http://www.ncbi.nlm.nih.gov"/>"#.to_owned(),
     ];
@@ -173,4 +181,15 @@ fn pubchem_xml_refuses_malformed_document_variants() {
     }
     let oversized = " ".repeat(16 * 1024 * 1024 + 1);
     assert!(parse_pubchem_xml(&oversized).is_err());
+}
+
+#[test]
+fn pubchem_xml_reads_compounds_without_coordinates() {
+    let water = include_str!("data/pubchem-cid24602-2d.xml");
+    let start = water.find("    <PC-Compound_coords>").unwrap();
+    let end = water.find("</PC-Compound_coords>").unwrap() + "</PC-Compound_coords>\n".len();
+    let bare = format!("{}{}", &water[..start], &water[end..]);
+    let parsed = parse_pubchem_xml(&bare).unwrap();
+    assert!(parsed.compounds[0].conformers.is_empty());
+    assert_eq!(parsed.compounds[0].atoms.len(), 3);
 }
