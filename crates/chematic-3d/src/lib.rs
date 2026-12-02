@@ -744,10 +744,9 @@ mod tests {
     fn test_xyz_unknown_element() {
         let xyz = "2\n\nXx   0.0 0.0 0.0\nC    1.0 1.0 1.0\n";
         let result = parse_xyz(xyz);
-        match result {
-            Err(e @ XyzError::UnknownElement(_)) => assert!(e.to_string().contains("Xx")),
-            _ => panic!("expected UnknownElement error"),
-        }
+        let error = result.err();
+        assert!(matches!(error, Some(XyzError::UnknownElement(_))));
+        assert!(error.unwrap().to_string().contains("Xx"));
     }
 
     #[test]

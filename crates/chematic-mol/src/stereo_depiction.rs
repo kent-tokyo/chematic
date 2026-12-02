@@ -1171,21 +1171,16 @@ mod tests {
     }
 
     #[test]
-    fn ring_double_bond_stereo_is_written_as_either_not_guessed() {
-        // A macrocyclic E/Z bond cannot be set by reflecting one side; it is
-        // written "either" (bond stereo 3) instead of with a wrong geometry.
+    fn ring_double_bond_stereo_is_expressed_by_the_macrocycle_layout() {
+        // A macrocyclic E/Z bond cannot be set by reflecting one side. The
+        // layout draws it with the requested geometry, so the bond is not
+        // left to the "either" (bond stereo 3) fallback and round-trips.
         let mol = parse("C1CCCC/C=C/CCCCC1").unwrap();
         let d = super::stereo_depiction(&mol, &[]);
+        assert!(d.unexpressed_double_bonds.is_empty());
         let v2 = write_mol(&mol, &MolMetadata::default());
-        for &b in &d.unexpressed_double_bonds {
-            let line = v2.lines().nth(4 + mol.atom_count() + b.0 as usize).unwrap();
-            assert_eq!(line[9..12].trim(), "3", "{v2}");
-        }
         let back = canonical_smiles(&read_mol_with_diagnostics(&v2).unwrap().mol);
-        assert!(
-            back == canonical_smiles(&mol) || !back.contains('/'),
-            "{back}"
-        );
+        assert_eq!(back, canonical_smiles(&mol), "{v2}");
     }
 
     #[test]

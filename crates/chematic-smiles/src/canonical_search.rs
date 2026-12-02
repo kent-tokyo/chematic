@@ -1168,9 +1168,9 @@ mod tests {
             max_search_nodes: Some(1),
             max_automorphism_tests: Some(1),
         };
-        match canonical_smiles_with_limits(&mol, &limits) {
-            Err(CanonicalizationError::SearchBudgetExceeded { .. }) => {}
-            other => panic!("expected SearchBudgetExceeded, got {other:?}"),
-        }
+        assert!(matches!(
+            canonical_smiles_with_limits(&mol, &limits),
+            Err(CanonicalizationError::SearchBudgetExceeded { .. })
+        ));
     }
 }
