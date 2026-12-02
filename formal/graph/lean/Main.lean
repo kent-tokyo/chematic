@@ -1,10 +1,11 @@
 import Graph.Edit
 import Graph.Embed
 import Graph.Maximum
+import Graph.Screen
 /-!
 # Differential checker
 
-`graph-check edit` and `graph-check mcs` read cases exported by the Rust
+`graph-check edit`, `graph-check mcs` and `graph-check screen` read cases exported by the Rust
 harness (`formal/graph/harness`) on stdin.
 
 ## `edit`
@@ -40,6 +41,13 @@ edit is judged on its own.
     endrun
     same <run> <run>               metamorphic pair: equal sizes expected
     end
+
+## `screen`
+
+    <id> <exists> <finds> <required mask> <presence mask> <z aromatic>... / <queries...>
+
+Queries are in prefix notation. A number denotes an atomic number, and
+`arom`, `aliph`, `any`, `and`, `or`, and `not` denote the other constructors.
 -/
 open Graph
 
@@ -355,6 +363,61 @@ def isBug (v : String) : Bool := match v.toList.head? with
   | some ch => ch.isUpper
   | none => false
 
+/-! ## screen -/
+
+def parseScreenAtoms : List String → Option (List Screen.Atom)
+  | [] => some []
+  | z :: aromatic :: rest => do
+    let number ← z.toNat?
+    if aromatic != "0" && aromatic != "1" then none else
+      return ⟨number, aromatic == "1"⟩ :: (← parseScreenAtoms rest)
+  | _ => none
+
+/-- Parse prefix queries from right to left using a stack of complete terms. -/
+def parseScreenQueries (tokens : List String) : Option (List Screen.Query) :=
+  tokens.foldrM (fun token stack =>
+    match token, stack with
+    | "and", l :: r :: rest => some (.and l r :: rest)
+    | "or", l :: r :: rest => some (.or l r :: rest)
+    | "not", q :: rest => some (.not q :: rest)
+    | "arom", _ => some (.aromatic true :: stack)
+    | "aliph", _ => some (.aromatic false :: stack)
+    | "any", _ => some (.wildcard :: stack)
+    | z, _ => z.toNat?.map fun n => .number n :: stack) []
+
+def elementMask (numbers : List Nat) : Nat :=
+  numbers.foldl (fun mask z => if 0 < z && z < 128 then mask ||| (1 <<< z) else mask) 0
+
+def judgeScreen (ws : List String) : List String := Id.run do
+  let id := ws.headD "unknown"
+  let _ :: hasHit :: finds :: required :: presence :: rest := ws
+    | return [s!"BAD_INPUT {id}"]
+  let target := rest.takeWhile (· != "/")
+  let "/" :: clauses := rest.drop target.length
+    | return [s!"BAD_INPUT {id}"]
+  let (some atoms, some queries) := (parseScreenAtoms target, parseScreenQueries clauses)
+    | return [s!"BAD_INPUT {id}"]
+  if queries.isEmpty then return [s!"BAD_INPUT empty query {id}"]
+  let expected := if Screen.matchAtoms queries atoms then "1" else "0"
+  let mut errors := []
+  if hasHit != expected || finds != expected then
+    errors := errors ++ [s!"SCREEN_MATCH {id} exists={hasHit} finds={finds} expected={expected}"]
+  if required.toNat? != some (elementMask (queries.filterMap Screen.implied)) then
+    errors := errors ++ [s!"REQUIRED_MASK {id}"]
+  if presence.toNat? != some (elementMask (atoms.map (·.atomicNumber))) then
+    errors := errors ++ [s!"PRESENCE_MASK {id}"]
+  return errors
+
+def runScreen (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  for line in lines do
+    for verdict in judgeScreen (words line) do
+      IO.println verdict
+      bugs := bugs + 1
+  IO.println s!"screen_cases: {lines.size}"
+  IO.println s!"BUGS: {bugs}"
+  return if lines.isEmpty || bugs > 0 then 1 else 0
+
 /-! ## driver -/
 
 partial def readLines (h : IO.FS.Stream) (acc : Array String) : IO (Array String) := do
@@ -418,4 +481,5 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["edit"] => runEdit lines
   | ["mcs"] => runMcs lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs < cases"; return 2
+  | ["screen"] => runScreen lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen < cases"; return 2

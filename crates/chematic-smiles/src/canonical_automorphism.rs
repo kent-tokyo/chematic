@@ -469,7 +469,7 @@ pub(crate) fn is_cell_preserving_automorphism(
         && verify_full_bijection(graph, image)
 }
 
-fn verify_full_bijection(graph: &CanonicalColoredGraph, image: &[u32]) -> bool {
+pub(crate) fn verify_full_bijection(graph: &CanonicalColoredGraph, image: &[u32]) -> bool {
     let n = image.len();
     let mut seen: SmallVec<[bool; 64]> = smallvec![false; n];
     for (i, &v) in image.iter().enumerate() {

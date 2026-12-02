@@ -78,9 +78,13 @@ pub enum DerivedSlot {
     /// The stereo declarations RDKit's `useChirality` compares (its legacy
     /// stereo perception); `chematic-chem`.
     RdkitUseChiralityStereo = 19,
+    /// Atomic numbers present for repeated SMARTS screening.
+    SmartsElementPresence = 20,
+    /// Atom-property signature for repeated SMARTS existence screening.
+    SmartsAtomSignature = 21,
 }
 
-const SLOT_COUNT: usize = 20;
+const SLOT_COUNT: usize = 22;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure

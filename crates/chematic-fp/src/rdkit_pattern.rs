@@ -65,13 +65,13 @@
 //! SMILES rejected by RDKit. This is corpus agreement, not a general
 //! guarantee for all chemical structures or RDKit versions.
 
+mod specialized;
+
 use std::sync::LazyLock;
 
 use chematic_core::{AtomIdx, BondOrder, Molecule};
-use chematic_perception::aromaticity::{
-    AromaticityAlgorithm, AromaticityModel, assign_aromaticity_ex,
-};
-use chematic_smarts::{MatchConfig, QueryMolecule, for_each_embedding, parse_smarts};
+use chematic_perception::aromaticity::{AromaticityAlgorithm, assign_aromaticity_ex};
+use chematic_smarts::{MatchConfig, QueryMolecule, parse_smarts};
 
 use crate::bitvec::BitVec2048;
 use crate::rdkit_morgan_hash::hash_combine;
@@ -97,10 +97,27 @@ const PATTERNS: [&str; 13] = [
 /// [`PATTERNS`], pre-compiled once. `chematic-smarts`'s own docs note that
 /// re-parsing a SMARTS string is the dominant overhead in repeated matching --
 /// these 13 patterns are fixed and reused for every molecule.
-static COMPILED_PATTERNS: LazyLock<Vec<QueryMolecule>> = LazyLock::new(|| {
+struct CompiledPattern {
+    query: std::sync::Arc<QueryMolecule>,
+    prepared: chematic_smarts::match_vf2::PreparedQuery,
+    plan: Option<specialized::Plan>,
+}
+
+static COMPILED_PATTERNS: LazyLock<Vec<CompiledPattern>> = LazyLock::new(|| {
     PATTERNS
         .iter()
-        .map(|s| parse_smarts(s).unwrap_or_else(|e| panic!("built-in pattern '{s}': {e}")))
+        .map(|s| {
+            let query = std::sync::Arc::new(
+                parse_smarts(s).unwrap_or_else(|e| panic!("built-in pattern '{s}': {e}")),
+            );
+            let prepared = chematic_smarts::match_vf2::PreparedQuery::new(query.clone());
+            let plan = specialized::Plan::compile(&query);
+            CompiledPattern {
+                query,
+                prepared,
+                plan,
+            }
+        })
         .collect()
 });
 
@@ -143,7 +160,7 @@ fn rdkit_bond_type_code(order: BondOrder) -> u32 {
 ///    orders in chematic while RDKit reported `AROMATIC` for the same bonds
 ///    -- caught an NCI-corpus sample at 30.4% bit-exact).
 /// 2. **Over-eager re-perception on partially-aromatic-marked input.**
-///    Naively falling back to [`AromaticityModel::is_bond_aromatic`] for
+///    Naively falling back to [`chematic_perception::AromaticityModel::is_bond_aromatic`] for
 ///    *every* non-literally-aromatic bond regressed a ChEMBL-corpus sample
 ///    from 100% to 94.1%: for a molecule like
 ///    `C1=C(c2ccccc2)N2CCCN=C2c2ccccc21` (two lowercase, literally-aromatic
@@ -156,21 +173,15 @@ fn rdkit_bond_type_code(order: BondOrder) -> u32 {
 ///    fallback to the entire molecule.
 fn matched_bond_code_slice(
     mol: &Molecule,
-    model: Option<&AromaticityModel>,
+    bond_codes: &[u32],
     m: &[u32],
     a1: usize,
     a2: usize,
 ) -> u32 {
-    let (bidx, bond) = mol
+    let (bidx, _) = mol
         .bond_between(AtomIdx(m[a1]), AtomIdx(m[a2]))
         .expect("a matched pattern bond must exist between its mapped target atoms");
-    if bond.order == BondOrder::Aromatic {
-        return 12;
-    }
-    match model {
-        Some(model) if model.is_bond_aromatic(bidx) => 12,
-        _ => rdkit_bond_type_code(bond.order),
-    }
+    bond_codes[bidx.0 as usize]
 }
 
 /// RDKit-bit-exact Pattern fingerprint, matching
@@ -223,35 +234,57 @@ fn rdkit_pattern_fp_input(mol: &Molecule, trust_view: bool) -> BitVec2048 {
         Some(assign_aromaticity_ex(mol, AromaticityAlgorithm::RdkitLike))
     };
 
+    // Hash inputs depend only on the target and are shared by every embedding.
+    let atom_numbers: Vec<_> = mol
+        .atoms()
+        .map(|(idx, _)| crate::rdkit_atomic_num(mol, idx))
+        .collect();
+    let bond_codes: Vec<_> = mol
+        .bonds()
+        .map(|(idx, bond)| {
+            if bond.order == BondOrder::Aromatic
+                || aromaticity
+                    .as_ref()
+                    .is_some_and(|model| model.is_bond_aromatic(idx))
+            {
+                12
+            } else {
+                rdkit_bond_type_code(bond.order)
+            }
+        })
+        .collect();
+
     // Only the embedding count and the set of per-embedding bit ids are
     // observable, so embeddings are visited without building result maps.
-    let mut bit_ids: Vec<u32> = Vec::new();
-    for (i, query) in COMPILED_PATTERNS.iter().enumerate() {
+    let target = specialized::Target::new(mol);
+    for (i, entry) in COMPILED_PATTERNS.iter().enumerate() {
+        let CompiledPattern {
+            query,
+            prepared,
+            plan,
+        } = entry;
         let p_idx = (i + 1) as u32;
-        bit_ids.clear();
-        let _ = for_each_embedding(query, mol, &cfg, |m| {
-            let mut bit_id = p_idx;
-            for &t in m {
-                let an = crate::rdkit_atomic_num(mol, AtomIdx(t));
-                bit_id = hash_combine(bit_id, an);
-            }
-            for qb in &query.bonds {
-                let code =
-                    matched_bond_code_slice(mol, aromaticity.as_ref(), m, qb.atom1, qb.atom2);
-                bit_id = hash_combine(bit_id, code);
-            }
-            bit_ids.push(bit_id);
-        });
-
         let mut m_idx = p_idx
             .wrapping_add(query.atoms.len() as u32)
             .wrapping_add(query.bonds.len() as u32);
-        for _ in 0..bit_ids.len() {
+        let mut visit = |m: &[u32]| {
+            let mut bit_id = p_idx;
+            for &t in m {
+                let an = atom_numbers[t as usize];
+                bit_id = hash_combine(bit_id, an);
+            }
+            for qb in &query.bonds {
+                let code = matched_bond_code_slice(mol, &bond_codes, m, qb.atom1, qb.atom2);
+                bit_id = hash_combine(bit_id, code);
+            }
+            fp.set((bit_id % FP_SIZE) as usize);
             m_idx = hash_combine(m_idx, 0xBEEF);
             fp.set((m_idx % FP_SIZE) as usize);
-        }
-        for &bit_id in &bit_ids {
-            fp.set((bit_id % FP_SIZE) as usize);
+        };
+        if let Some(plan) = plan {
+            target.for_each(plan, &mut visit);
+        } else {
+            let _ = prepared.for_each_embedding(mol, &cfg, &mut visit);
         }
     }
     fp

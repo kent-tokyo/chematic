@@ -51,6 +51,20 @@ def test_delete_substructs():
     assert smi(chematic.delete_substructs(m("CCO.CC"), m("CC"))) == "O"
 
 
+def test_delete_unchanged_result_has_independent_properties():
+    source = m("CCO")
+    source.SetProp("name", "source")
+    for result in (
+        chematic.delete_substructs(source, m("N")),
+        chematic.delete_substructs(source, m("CC"), only_frags=True),
+    ):
+        assert result is not source
+        assert result.smiles == source.smiles
+        assert not result.HasProp("name")
+        result.SetProp("name", "result")
+        assert source.GetProp("name") == "source"
+
+
 def test_replace_substructs():
     out = chematic.replace_substructs(m("OCCOCCO"), m("O"), m("N"))
     assert [smi(x) for x in out] == ["NCCOCCO", "OCCNCCO", "NCCOCCO"]

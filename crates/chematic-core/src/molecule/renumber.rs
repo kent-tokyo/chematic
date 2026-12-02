@@ -79,7 +79,7 @@ impl Molecule {
                 self.adjacency[old.0 as usize]
                     .iter()
                     .map(|(nb, bond)| Ok((mapped_atom(&inverse, nb.0, "adjacency")?, *bond)))
-                    .collect::<Result<Vec<_>, RenumberError>>()
+                    .collect::<Result<AdjacencyList, RenumberError>>()
             })
             .collect::<Result<Vec<_>, _>>()?;
         for bond in &mut output.bonds {
