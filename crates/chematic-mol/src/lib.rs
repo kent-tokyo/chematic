@@ -505,9 +505,9 @@ pub use mmcif::structure::polymer::{
     MmcifAlignedResidue, MmcifAlignmentAtomPair, MmcifAlignmentObservation, MmcifAlignmentOmission,
     MmcifAlignmentOptions, MmcifChainAlignment, MmcifChainContact, MmcifChainInstance,
     MmcifChainSelection, MmcifConnectionEndpoint, MmcifConnectionPartner, MmcifCoordinateSet,
-    MmcifDepositedConnection, MmcifMacromolecule, MmcifPolymerChain,
-    MmcifPolymerPosition, MmcifSecondaryStructureKind, MmcifSecondaryStructureRange,
-    MmcifSequenceAlias, parse_mmcif_macromolecule, parse_mmcif_macromolecule_with_limits,
+    MmcifDepositedConnection, MmcifMacromolecule, MmcifPolymerChain, MmcifPolymerPosition,
+    MmcifSecondaryStructureKind, MmcifSecondaryStructureRange, MmcifSequenceAlias,
+    parse_mmcif_macromolecule, parse_mmcif_macromolecule_with_limits,
 };
 pub use mmcif::structure::{
     MmcifLigand, MmcifObservation, MmcifResidueContact, MmcifStructure, MmcifStructureError,

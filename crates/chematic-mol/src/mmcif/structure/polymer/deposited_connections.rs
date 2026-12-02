@@ -30,7 +30,9 @@ impl MmcifConnectionPartner {
     /// True for explicitly nonidentity symmetry, false for 1 and 1_555, or None
     /// when the row does not specify symmetry.
     pub fn requires_symmetry(&self) -> Option<bool> {
-        self.symmetry.as_deref().map(|value| !matches!(value, "1" | "1_555"))
+        self.symmetry
+            .as_deref()
+            .map(|value| !matches!(value, "1" | "1_555"))
     }
 
     fn matches_residue(&self, identity: &MmcifResidueIdentity) -> bool {

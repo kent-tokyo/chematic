@@ -106,3 +106,29 @@ ATOM C CA CYS A 1 1 0 0 0
     }
     assert!(molecule.secondary_structure_at("A", 4).next().is_none());
 }
+
+#[test]
+fn conformation_types_map_to_kinds() {
+    assert_eq!(
+        [Kind::Helix, Kind::Strand, Kind::Turn, Kind::Other].map(Kind::as_str),
+        ["helix", "strand", "turn", "other"]
+    );
+    let mut text = String::new();
+    GzDecoder::new(&include_bytes!("fixtures/mmcif_macromolecule/1crn.cif.gz")[..])
+        .read_to_string(&mut text)
+        .unwrap();
+    for (first, second, kinds) in [
+        ("TURN_P", "STRN", [Kind::Turn, Kind::Strand]),
+        ("BEND", "helx_p", [Kind::Other, Kind::Helix]),
+    ] {
+        let edited = text
+            .replacen("HELX_P HELX_P1", &format!("{first} HELX_P1"), 1)
+            .replacen("HELX_P HELX_P2", &format!("{second} HELX_P2"), 1);
+        let molecule = parse_mmcif_macromolecule(&edited).unwrap();
+        let found: Vec<_> = molecule.secondary_structure()[..2]
+            .iter()
+            .map(|range| range.kind)
+            .collect();
+        assert_eq!(found, kinds);
+    }
+}
