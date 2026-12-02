@@ -146,6 +146,19 @@ follows RDKit's enamine-to-imine rules. Stereo perception, chiral matching,
 RDKit-compatible BFGS, MACCS, QED, Crippen LogP/MR and rotatable bonds are
 faster with bit-identical output.
 
+## v1.2.12 release candidate
+
+The source restores full structures from InChI in the pure-Rust reader
+(bond orders, charges, mobile hydrogens, protons, isotopes and stereo; 9,983
+of 9,990 ChEMBL and NCI InChIs are written back unchanged), adds more Open
+Babel formats, PubChem XML, CML Reaction, FPS fingerprint files, mmCIF
+assembly and secondary-structure workflows and Butina clustering on
+precomputed distances. MCS ring constraints are kept in returned SMARTS,
+annotated MOL/SDF writes report what they cannot carry, and several
+fingerprints and descriptors are faster with identical output. Release
+artifact qualification and the published-wheel chemistry gates remain to be
+run on the tagged source.
+
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
 The channel records for these releases had kept their pre-publication

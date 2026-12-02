@@ -2525,6 +2525,11 @@ export function molden_record_json(text: string): string;
 export function molecule_report_json(smiles: string): string;
 
 /**
+ * Write a Molpro XYZ geometry from a JSON array of atoms; no electronic state is inferred.
+ */
+export function molpro_geometry_from_json(text: string): string;
+
+/**
  * Concrete CDX/CDXML fragment handles, in source fragment order.
  */
 export function mols_from_chemdraw_block(data: Uint8Array | number[], format: string, allow_metadata_loss: boolean): MolHandle[];
@@ -2607,6 +2612,11 @@ export function nwchem_geometry_from_json(json: string): string;
 export function nwchem_geometry_json(text: string): string;
 
 /**
+ * Write Open Babel ADF Cartesian input from a JSON molecule record.
+ */
+export function openbabel_adf_from_json(json: string): string;
+
+/**
  * Parse an OpenDX (APBS scalar-field subset) file and return its full
  * [`chematic_mol::VolumetricGrid`] as JSON (same shape as
  * [`cube_grid_json`]; `atoms` is always empty -- OpenDX has no atom
@@ -2676,6 +2686,11 @@ export function orca_output_to_json(text: string): string;
 export function pains_matches_json(mol: MolHandle): string;
 
 /**
+ * Read a bounded Open Babel Cartesian ADF template as JSON.
+ */
+export function parse_adf_input_json(text: string): string;
+
+/**
  * Read an ADF output as JSON: the ATOMS table, optimization steps, bonding and
  * step energies, charge, multiplicity.
  */
@@ -2687,9 +2702,19 @@ export function parse_adf_output_json(text: string): string;
 export function parse_alchemy_json(text: string): string;
 
 /**
+ * Read a bounded Ball and Stick record as JSON.
+ */
+export function parse_ball_stick_json(text: string): string;
+
+/**
  * Read a Biosym CAR file as editable JSON (plus `atomic_numbers`).
  */
 export function parse_biosym_car_json(text: string): string;
+
+/**
+ * Read a bounded Cacao Cartesian record as JSON.
+ */
+export function parse_cacao_json(text: string): string;
 
 /**
  * Read a CASTEP .castep output as JSON: every run and ionic step with cell
@@ -2714,6 +2739,21 @@ export function parse_chem3d_json(text: string): string;
 export function parse_cjson_record_json(text: string): string;
 
 /**
+ * Read a one-step CML reaction with atom-ordered 2D and/or 3D coordinates.
+ */
+export function parse_cml_reaction_geometry_json(text: string): string;
+
+/**
+ * Read a one-step CML Reaction with graph-only molecular components.
+ */
+export function parse_cml_reaction_json(text: string): string;
+
+/**
+ * Read a bounded CRK structure as JSON.
+ */
+export function parse_crk_json(text: string): string;
+
+/**
  * Read a CSSR file as editable JSON (plus `atomic_numbers`).
  */
 export function parse_cssr_json(text: string): string;
@@ -2735,11 +2775,26 @@ export function parse_cxsmarts_json(s: string): string;
 export function parse_cxsmiles_json(s: string): string;
 
 /**
+ * Read a bounded Cartesian DALTON input as JSON.
+ */
+export function parse_dalton_input_json(text: string): string;
+
+/**
  * Read a Gaussian formatted checkpoint as editable JSON
  * `{"title", "job_line", "sections": [{"name", "value": {"<Kind>": ...}}]}`;
  * real numbers stay source decimal strings.
  */
 export function parse_fchk_json(text: string): string;
+
+/**
+ * Read a bounded Feature record as JSON.
+ */
+export function parse_feat_json(text: string): string;
+
+/**
+ * Parse a bounded FPS fingerprint file into a JSON document.
+ */
+export function parse_fps_document_json(text: string): string;
 
 /**
  * Read a bounded fract record as editable JSON. All numeric fields are strings
@@ -2776,6 +2831,11 @@ export function parse_gromos96_json(text: string, length_unit: string): string;
 export function parse_hin_record_json(text: string): string;
 
 /**
+ * Read a bounded Cartesian Jaguar input as JSON.
+ */
+export function parse_jaguar_input_json(text: string): string;
+
+/**
  * Read a Jaguar log as JSON: input, symmetrized, step and final geometries with
  * SCF energies, LMP2 energies, charge, multiplicity.
  */
@@ -2785,6 +2845,26 @@ export function parse_jaguar_output_json(text: string): string;
  * Read geometry as editable JSON, with raw decimal fields, all frames and column order.
  */
 export function parse_lpmd_json(text: string): string;
+
+/**
+ * Read a bounded MacroModel record as JSON.
+ */
+export function parse_macromodel_json(text: string): string;
+
+/**
+ * Read an MDFF POSFF/CONTFF geometry record without a companion IONS.POT file.
+ */
+export function parse_mdff_json(text: string): string;
+
+/**
+ * Read MDFF with opaque type labels and an optional IONS.POT companion.
+ */
+export function parse_mdff_labeled_with_ions_json(text: string, ions?: string | null): string;
+
+/**
+ * Read geometry and optional IONS.POT as JSON.
+ */
+export function parse_mdff_with_ions_json(text: string, ions?: string | null): string;
 
 /**
  * Inspect partial charges, atom types and source retention for MOL2.
@@ -2804,6 +2884,21 @@ export function parse_molpro_output_json(text: string): string;
 export function parse_nwchem_output_json(text: string): string;
 
 /**
+ * Read a bounded PCModel record as JSON.
+ */
+export function parse_pcmodel_json(text: string): string;
+
+/**
+ * Read a bounded POS crystal basis table with optional primitive vectors.
+ */
+export function parse_pos_json(text: string): string;
+
+/**
+ * Read a bounded Cartesian PQS input as JSON.
+ */
+export function parse_pqs_json(text: string): string;
+
+/**
  * Read PubChem compound JSON (`PC_Compounds`) as a JSON array: per
  * compound its atoms, bonds, total charge, conformers, source object and
  * `smiles`.
@@ -2811,10 +2906,20 @@ export function parse_nwchem_output_json(text: string): string;
 export function parse_pubchem_json_json(text: string): string;
 
 /**
+ * Read PubChem XML structural projections as JSON, retaining the source XML.
+ */
+export function parse_pubchem_xml_json(text: string): string;
+
+/**
  * Read a Quantum ESPRESSO pw.x output as JSON: every configuration of
  * every run with cell (Å), energy (Ry), forces (Ry/bohr), stress (Ry/bohr³).
  */
 export function parse_pwscf_output_json(text: string): string;
+
+/**
+ * Read one Cartesian Q-Chem job as JSON.
+ */
+export function parse_qchem_input_json(text: string): string;
 
 /**
  * Read a Q-Chem log as JSON: every Standard Nuclear Orientation frame (Å)
@@ -3003,6 +3108,11 @@ export function protein_from_mmcif_json(text: string): string;
  * Amino-acid-only PDB projection as stable JSON.
  */
 export function protein_from_pdb_json(text: string): string;
+
+/**
+ * Write Q-Chem input from a JSON record containing Cartesian atoms and REM lines.
+ */
+export function qchem_input_from_json(json: string): string;
 
 /**
  * Coordinates (Å) plus molecular charge/multiplicity from a QCSchema
@@ -3938,9 +4048,19 @@ export function whim_descriptors_json(mol: MolHandle): string;
 export function whim_getaway_combined_json(mol: MolHandle): string;
 
 /**
+ * Write a bounded Open Babel Cartesian ADF template from JSON.
+ */
+export function write_adf_input_json(text: string): string;
+
+/**
  * Write a record from `parse_alchemy_json`.
  */
 export function write_alchemy_from_json(json: string): string;
+
+/**
+ * Write a bounded Ball and Stick record from JSON.
+ */
+export function write_ball_stick_json(text: string): string;
 
 /**
  * Write a record from `parse_biosym_car_json`.
@@ -3948,9 +4068,39 @@ export function write_alchemy_from_json(json: string): string;
 export function write_biosym_car_from_json(json: string): string;
 
 /**
+ * Write a bounded Cacao Cartesian record from JSON.
+ */
+export function write_cacao_json(text: string): string;
+
+/**
  * Write a record from `parse_chem3d_json`.
  */
 export function write_chem3d_from_json(json: string): string;
+
+/**
+ * Write a graph-only CML reaction with direct molecule list children.
+ */
+export function write_cml_reaction_direct_json(text: string): string;
+
+/**
+ * Write a rich CML reaction with direct molecule list children.
+ */
+export function write_cml_reaction_geometry_direct_json(text: string): string;
+
+/**
+ * Write a one-step CML reaction with atom-ordered 2D and/or 3D coordinates.
+ */
+export function write_cml_reaction_geometry_json(text: string): string;
+
+/**
+ * Write a graph-only one-step CML Reaction.
+ */
+export function write_cml_reaction_json(text: string): string;
+
+/**
+ * Write a bounded CRK structure from JSON.
+ */
+export function write_crk_json(text: string): string;
 
 /**
  * Write a record from `parse_cssr_json`.
@@ -3964,9 +4114,24 @@ export function write_cssr_from_json(json: string): string;
 export function write_cube_json(grid_json: string): string;
 
 /**
+ * Write a bounded Cartesian DALTON input from JSON.
+ */
+export function write_dalton_input_json(text: string): string;
+
+/**
  * Write a record from `parse_fchk_json` in Gaussian's layout.
  */
 export function write_fchk_from_json(json: string): string;
+
+/**
+ * Write a bounded Feature record from JSON.
+ */
+export function write_feat_json(text: string): string;
+
+/**
+ * Validate and write an FPS fingerprint document from JSON.
+ */
+export function write_fps_document_json(json: string): string;
 
 /**
  * Serialize validated edited fields; duplicate/unknown JSON keys refuse.
@@ -3982,6 +4147,11 @@ export function write_gpr_from_json(json: string): string;
  * Write current fields without rescaling; unknown or duplicate keys refuse.
  */
 export function write_gromos96_from_json(text: string): string;
+
+/**
+ * Write a bounded Cartesian Jaguar input from JSON.
+ */
+export function write_jaguar_input_json(text: string): string;
 
 /**
  * Write a LAMMPS data file from the JSON shape [`lammps_data_to_json`]
@@ -4006,6 +4176,26 @@ export function write_lammps_trajectory_json(json: string): string;
  * Write current fields without rescaling; unknown or duplicate keys refuse.
  */
 export function write_lpmd_from_json(text: string): string;
+
+/**
+ * Write a bounded MacroModel record from JSON.
+ */
+export function write_macromodel_json(text: string): string;
+
+/**
+ * Write an MDFF POSFF/CONTFF geometry record without a companion IONS.POT file.
+ */
+export function write_mdff_json(text: string): string;
+
+/**
+ * Write labeled MDFF geometry and its optional companion from JSON.
+ */
+export function write_mdff_labeled_with_ions_json(text: string): string;
+
+/**
+ * Write geometry and optional IONS.POT from a JSON record.
+ */
+export function write_mdff_with_ions_json(text: string): string;
 
 /**
  * Write an mmCIF file from atom records in the JSON shape
@@ -4055,6 +4245,11 @@ export function write_orca_input_json(json: string): string;
 export function write_orca_input_json_checked(input_json: string): string;
 
 /**
+ * Write a bounded PCModel record from JSON.
+ */
+export function write_pcmodel_json(text: string): string;
+
+/**
  * Write a PQR file from atom records in the JSON shape [`pqr_to_json`]'s
  * `"atoms"` array uses. Each atom's `chain_id` independently controls
  * whether that line is written with or without the (optional) chain
@@ -4068,6 +4263,21 @@ export function write_pqr_json(records_json: string): string;
  * incompatible elements. Non-atom source metadata is not represented.
  */
 export function write_pqr_json_checked(records_json: string): string;
+
+/**
+ * Write a bounded Cartesian PQS input from JSON.
+ */
+export function write_pqs_json(text: string): string;
+
+/**
+ * Write PubChem compound records from JSON, retaining source metadata.
+ */
+export function write_pubchem_json_json(text: string): string;
+
+/**
+ * Apply coordinate edits to the preserved PubChem XML source.
+ */
+export function write_pubchem_xml_json(text: string): string;
 
 /**
  * Non-canonical SMILES for `mol`.
@@ -4477,6 +4687,7 @@ export interface InitOutput {
     readonly molhandle_veber_passes: (a: number) => number;
     readonly molhandle_wiener_index: (a: number) => number;
     readonly molhandle_zagreb_index_m1: (a: number) => number;
+    readonly molpro_geometry_from_json: (a: number, b: number) => [number, number, number, number];
     readonly mols_from_chemdraw_block: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly mqn_json: (a: number) => [number, number];
     readonly mr_per_atom_json: (a: number) => [number, number];
@@ -4491,6 +4702,7 @@ export interface InitOutput {
     readonly num_hydrogens: (a: number) => number;
     readonly nwchem_geometry_from_json: (a: number, b: number) => [number, number, number, number];
     readonly nwchem_geometry_json: (a: number, b: number) => [number, number, number, number];
+    readonly openbabel_adf_from_json: (a: number, b: number) => [number, number, number, number];
     readonly opendx_grid_json: (a: number, b: number) => [number, number, number, number];
     readonly opendx_shape_u32: (a: number, b: number) => [number, number, number];
     readonly opendx_values_f64: (a: number, b: number) => [number, number, number];
@@ -4499,30 +4711,49 @@ export interface InitOutput {
     readonly orca_input_to_json: (a: number, b: number) => [number, number, number, number];
     readonly orca_output_to_json: (a: number, b: number) => [number, number, number, number];
     readonly pains_matches_json: (a: number) => [number, number];
+    readonly parse_adf_input_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_adf_output_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_alchemy_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_ball_stick_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_biosym_car_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_cacao_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_castep_output_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_ccd_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_chem3d_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_cjson_record_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_cml_reaction_geometry_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_cml_reaction_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_crk_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_cssr_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_cxsmarts_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_cxsmiles_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_dalton_input_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_fchk_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_feat_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_fps_document_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_fract_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_gamess_output_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_gjf_document_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_gpr_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_gromos96_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly parse_hin_record_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_jaguar_input_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_jaguar_output_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_lpmd_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_macromodel_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_mdff_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_mdff_labeled_with_ions_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly parse_mdff_with_ions_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly parse_mol2_record_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_molpro_output_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_nwchem_output_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_pcmodel_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_pos_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_pqs_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_pubchem_json_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_pubchem_xml_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_pwscf_output_json: (a: number, b: number) => [number, number, number, number];
+    readonly parse_qchem_input_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_qchem_output_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_shelx_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_smiles: (a: number, b: number) => [number, number, number];
@@ -4549,6 +4780,7 @@ export interface InitOutput {
     readonly project_cml_to_cjson: (a: number, b: number) => [number, number, number, number];
     readonly protein_from_mmcif_json: (a: number, b: number) => [number, number, number, number];
     readonly protein_from_pdb_json: (a: number, b: number) => [number, number, number, number];
+    readonly qchem_input_from_json: (a: number, b: number) => [number, number, number, number];
     readonly qcschema_molecule_coords_json: (a: number, b: number) => [number, number, number, number];
     readonly qcschema_validate_atomic_input: (a: number, b: number) => [number, number, number, number];
     readonly qcschema_validate_atomic_result: (a: number, b: number) => [number, number, number, number];
@@ -4680,26 +4912,46 @@ export interface InitOutput {
     readonly wasm_linear_memory_bytes: () => number;
     readonly whim_descriptors_json: (a: number) => [number, number];
     readonly whim_getaway_combined_json: (a: number) => [number, number];
+    readonly write_adf_input_json: (a: number, b: number) => [number, number, number, number];
     readonly write_alchemy_from_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_ball_stick_json: (a: number, b: number) => [number, number, number, number];
     readonly write_biosym_car_from_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_cacao_json: (a: number, b: number) => [number, number, number, number];
     readonly write_chem3d_from_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_cml_reaction_direct_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_cml_reaction_geometry_direct_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_cml_reaction_geometry_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_cml_reaction_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_crk_json: (a: number, b: number) => [number, number, number, number];
     readonly write_cssr_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_cube_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_dalton_input_json: (a: number, b: number) => [number, number, number, number];
     readonly write_fchk_from_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_feat_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_fps_document_json: (a: number, b: number) => [number, number, number, number];
     readonly write_fract_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_gpr_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_gromos96_from_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_jaguar_input_json: (a: number, b: number) => [number, number, number, number];
     readonly write_lammps_data_json: (a: number, b: number) => [number, number, number, number];
     readonly write_lammps_dump_frame_json: (a: number, b: number) => [number, number, number, number];
     readonly write_lammps_trajectory_json: (a: number, b: number) => [number, number, number, number];
     readonly write_lpmd_from_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_macromodel_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_mdff_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_mdff_labeled_with_ions_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_mdff_with_ions_json: (a: number, b: number) => [number, number, number, number];
     readonly write_mmcif_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly write_opendx_json: (a: number, b: number) => [number, number, number, number];
     readonly write_opendx_lossy_json: (a: number, b: number) => [number, number, number, number];
     readonly write_orca_input_json: (a: number, b: number) => [number, number, number, number];
     readonly write_orca_input_json_checked: (a: number, b: number) => [number, number, number, number];
+    readonly write_pcmodel_json: (a: number, b: number) => [number, number, number, number];
     readonly write_pqr_json: (a: number, b: number) => [number, number, number, number];
     readonly write_pqr_json_checked: (a: number, b: number) => [number, number, number, number];
+    readonly write_pqs_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_pubchem_json_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_pubchem_xml_json: (a: number, b: number) => [number, number, number, number];
     readonly write_smiles: (a: number) => [number, number];
     readonly write_unixyz_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_viewmol_from_json: (a: number, b: number) => [number, number, number, number];
