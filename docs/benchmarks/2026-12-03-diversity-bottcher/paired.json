@@ -1,0 +1,2583 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "harness_sha256": "7a59cc7c30cfdd8c61ad57ffc8956544b19f88d26824780cf911992fcde54e06",
+  "threads": 1,
+  "blocks_per_corpus": 20,
+  "revisions": {
+    "baseline": "881cec5b2",
+    "candidate": "f56ec06de"
+  },
+  "wheel_sha256": {
+    "baseline": "5cc93feedf0e1870aee174e10b319dda36a60128ab06a0bfd5d23a676ecc7805",
+    "candidate": "0c174e888e3caf571ea1541fbe1fac051b9ab07c46861f94bd03b45fbdc2619a"
+  },
+  "verified_files": {
+    "baseline": 43,
+    "candidate": 43
+  },
+  "results": [
+    {
+      "corpus": "scripts/fixtures/chembl_accuracy_corpus_4999.smi",
+      "corpus_sha256": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e",
+      "summary": {
+        "maxmin": {
+          "baseline_median_ns": 3280794833.0,
+          "candidate_median_ns": 22318208.0,
+          "baseline_parse_inclusive_median_ns": 3280794833.0,
+          "candidate_parse_inclusive_median_ns": 22318208.0,
+          "ratio_median": 147.0774849790962,
+          "ratio_bootstrap_95": [
+            145.85774011790275,
+            151.30341296243506
+          ]
+        },
+        "butina": {
+          "baseline_median_ns": 732400042.0,
+          "candidate_median_ns": 12797458.5,
+          "baseline_parse_inclusive_median_ns": 732400042.0,
+          "candidate_parse_inclusive_median_ns": 12797458.5,
+          "ratio_median": 57.100295842835465,
+          "ratio_bootstrap_95": [
+            56.049231678777794,
+            61.68385499355096
+          ]
+        },
+        "bottcher": {
+          "baseline_median_ns": 298163687.5,
+          "candidate_median_ns": 134687958.5,
+          "baseline_parse_inclusive_median_ns": 312916145.5,
+          "candidate_parse_inclusive_median_ns": 149353499.0,
+          "ratio_median": 2.2368916457707577,
+          "ratio_bootstrap_95": [
+            2.2187058321239412,
+            2.264814597959026
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3338057584,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 737467667,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 300755958,
+                "parse_ns": 14697042,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65224704,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 21123708,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 11750666,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 126698250,
+                "parse_ns": 13925500,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65847296,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 21279583,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 11886291,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 126694208,
+                "parse_ns": 14544833,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65748992,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3285700792,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 744530416,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 297311958,
+                "parse_ns": 13919667,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65093632,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3429835250,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 734635541,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 304086958,
+                "parse_ns": 15037000,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 64913408,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 23523167,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 13081333,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 134696250,
+                "parse_ns": 14461916,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65601536,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 23532792,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 12834875,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 136684083,
+                "parse_ns": 14669541,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65847296,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3325295000,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 732539375,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 298018042,
+                "parse_ns": 14169958,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65028096,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3253006875,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 702817208,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 308450125,
+                "parse_ns": 14534333,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65028096,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22430000,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 13020916,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 135758292,
+                "parse_ns": 15119042,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65650688,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 23548334,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 12370875,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 137351084,
+                "parse_ns": 15165792,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65748992,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3355278708,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 720650875,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 293026250,
+                "parse_ns": 15477708,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65224704,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3351350625,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 732582250,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 296356209,
+                "parse_ns": 15152583,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65011712,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22059625,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 13096000,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 133413750,
+                "parse_ns": 15701208,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65667072,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22064459,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 14539459,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 136116875,
+                "parse_ns": 15496750,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 66371584,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3324282875,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 735128375,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 305867709,
+                "parse_ns": 14674417,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 64978944,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3304987375,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 739903333,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 301048125,
+                "parse_ns": 15093833,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65011712,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22471875,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 13018708,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 135579292,
+                "parse_ns": 15490875,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65667072,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22040750,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 13083375,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 135393959,
+                "parse_ns": 15309125,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65634304,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3260934792,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 743844458,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 303098500,
+                "parse_ns": 15204708,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65159168,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3251017250,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 732260709,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 298309333,
+                "parse_ns": 15334958,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 64946176,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 21217417,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 11862292,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 125761584,
+                "parse_ns": 13924291,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65732608,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 21138833,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 11705667,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 124876125,
+                "parse_ns": 14149875,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65683456,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3256291125,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 726548417,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 299598791,
+                "parse_ns": 17631667,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65126400,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3261056708,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 736402834,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 296229500,
+                "parse_ns": 15399917,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65142784,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22678709,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 11782958,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 134679667,
+                "parse_ns": 15339625,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65765376,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 21182417,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 11766542,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 134042458,
+                "parse_ns": 14613375,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65716224,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3297801292,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 725261291,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 297165917,
+                "parse_ns": 14114875,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65060864,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3280552416,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 729832291,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 302784833,
+                "parse_ns": 15364000,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65060864,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22483584,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 12541250,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 135536834,
+                "parse_ns": 14324084,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65650688,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 21250250,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 11930750,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 126619291,
+                "parse_ns": 14284791,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65765376,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3202082250,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 738392791,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 297432375,
+                "parse_ns": 14152375,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65060864,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3263421250,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 702037625,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 282032791,
+                "parse_ns": 14935375,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65093632,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22329000,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 12859208,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 133098834,
+                "parse_ns": 14134084,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65634304,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22331083,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 13060375,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 132264416,
+                "parse_ns": 13811167,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65781760,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3274507333,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 721293916,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 296801750,
+                "parse_ns": 14938542,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65142784,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3281037250,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 728157708,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 301811417,
+                "parse_ns": 14712417,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65208320,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 22307416,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 13056958,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 135030083,
+                "parse_ns": 15536667,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65748992,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 23440416,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 12760042,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 135066416,
+                "parse_ns": 14482416,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65716224,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 3274478583,
+                "parse_ns": 0,
+                "output_sha256": "ca59b4ed7aaba6edb44901ce8b7e7ad8a8e20380898262003b5d2d056d9dad03",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 728936000,
+                "parse_ns": 0,
+                "output_sha256": "e04a07412f8ac4db284274fad667ad4fb747fb017c11aad29f2c504109bcd104",
+                "parse_outcomes_sha256": "8edcccc7169fd64e3ba614a57055bbe63e1c71bd25c84a62d5350e25c78d7681",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 296224584,
+                "parse_ns": 15404916,
+                "output_sha256": "e00a27dab5aa545fa36badda52cde155e65529ab857e261afdcdb6b3ce70e0a0",
+                "parse_outcomes_sha256": "bc3c8dc8ea3cc224fe5c188960f5d6971f8cc7cba6885a4be8717e872f2c9298",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 65126400,
+            "peak_rss_units": "bytes"
+          }
+        }
+      ]
+    },
+    {
+      "corpus": "scripts/fixtures/nci_first_5k_smiles_only.smi",
+      "corpus_sha256": "1d9fa413f33c4d2e2f2da9742cdbd7ce8f39d33b0b9fd78ce012a0b7f24e031d",
+      "summary": {
+        "maxmin": {
+          "baseline_median_ns": 1506158416.5,
+          "candidate_median_ns": 16200854.5,
+          "baseline_parse_inclusive_median_ns": 1506158416.5,
+          "candidate_parse_inclusive_median_ns": 16200854.5,
+          "ratio_median": 92.35853724645438,
+          "ratio_bootstrap_95": [
+            89.52843695200423,
+            95.25937280892765
+          ]
+        },
+        "butina": {
+          "baseline_median_ns": 369575603.5,
+          "candidate_median_ns": 6453333.0,
+          "baseline_parse_inclusive_median_ns": 369575603.5,
+          "candidate_parse_inclusive_median_ns": 6453333.0,
+          "ratio_median": 56.96052555165868,
+          "ratio_bootstrap_95": [
+            55.12065161363529,
+            57.543406264309965
+          ]
+        },
+        "bottcher": {
+          "baseline_median_ns": 124220917.0,
+          "candidate_median_ns": 61321604.5,
+          "baseline_parse_inclusive_median_ns": 131655271.0,
+          "candidate_parse_inclusive_median_ns": 68552000.5,
+          "ratio_median": 2.0458185639292576,
+          "ratio_bootstrap_95": [
+            2.0152788569268774,
+            2.1012318487848294
+          ]
+        }
+      },
+      "blocks": [
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1510039791,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 371332250,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 125786875,
+                "parse_ns": 7547792,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55771136,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 16658917,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6832667,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 61347709,
+                "parse_ns": 7302667,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56393728,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 17286666,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6449041,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 61635000,
+                "parse_ns": 7939541,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56328192,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1481832667,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 371317209,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 133205250,
+                "parse_ns": 7411958,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55853056,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1549198584,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 374383834,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 125388583,
+                "parse_ns": 7183583,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55984128,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15784917,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6416292,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 58348416,
+                "parse_ns": 7185292,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56328192,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15734542,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6444584,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 56279166,
+                "parse_ns": 6602333,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56262656,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1485299833,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 371130334,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 125665791,
+                "parse_ns": 7374291,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55836672,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1511080125,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 369289041,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 122325625,
+                "parse_ns": 7866292,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55705600,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15743292,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6418583,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 58133792,
+                "parse_ns": 7114084,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56279040,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 14924959,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6417250,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 56819875,
+                "parse_ns": 6826416,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56344576,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1483130708,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 373058083,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 124075834,
+                "parse_ns": 7166417,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55721984,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1482227333,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 358637833,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 120389666,
+                "parse_ns": 7110750,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55689216,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15783292,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6432041,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 58561083,
+                "parse_ns": 7176292,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56573952,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 16843833,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6455750,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 61935208,
+                "parse_ns": 7581250,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56262656,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1514819875,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 369293416,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 124551000,
+                "parse_ns": 7220667,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55803904,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1495366500,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 367588417,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 124117667,
+                "parse_ns": 7772417,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55640064,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15749500,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 7121334,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 65257167,
+                "parse_ns": 7163708,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56573952,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 16616792,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6954375,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 61080500,
+                "parse_ns": 7348834,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56262656,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1508902917,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 374591167,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 123619083,
+                "parse_ns": 7176792,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55820288,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1492442250,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 369857791,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 131284500,
+                "parse_ns": 7936500,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55705600,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 17127125,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6405542,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 62568417,
+                "parse_ns": 7175375,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56311808,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15751458,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6480750,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 63032542,
+                "parse_ns": 7640000,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56311808,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1487223833,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 372137041,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 125044250,
+                "parse_ns": 7161916,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55869440,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1505996875,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 356221709,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 121296875,
+                "parse_ns": 8000209,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55967744,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15718500,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6426750,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 58493583,
+                "parse_ns": 7175292,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56393728,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 17357667,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 7159458,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 61295500,
+                "parse_ns": 7158125,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56328192,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1533534875,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 374307792,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 123868541,
+                "parse_ns": 7202417,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55787520,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1506319958,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 367750125,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 126857458,
+                "parse_ns": 7291792,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55902208,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 16901458,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 7132875,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 63329625,
+                "parse_ns": 7202292,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56229888,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 16971208,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6667000,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 62981500,
+                "parse_ns": 7318417,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56131584,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1503543333,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 366942042,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 122237959,
+                "parse_ns": 7983542,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55672832,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1496593583,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 369076708,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 123447458,
+                "parse_ns": 7296292,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55787520,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 17002208,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6412875,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 61967750,
+                "parse_ns": 7223000,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56279040,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 16764958,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6754958,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 61559750,
+                "parse_ns": 7166333,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56295424,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1510725625,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 372892250,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 124324167,
+                "parse_ns": 7214708,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55656448,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1512464542,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 367947000,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 119929167,
+                "parse_ns": 7222375,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55590912,
+            "peak_rss_units": "bytes"
+          },
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15733917,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6450916,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 58752958,
+                "parse_ns": 7074125,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56279040,
+            "peak_rss_units": "bytes"
+          }
+        },
+        {
+          "candidate": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 15770041,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 6483375,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 58395875,
+                "parse_ns": 7248000,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 56279040,
+            "peak_rss_units": "bytes"
+          },
+          "baseline": {
+            "operations": {
+              "maxmin": {
+                "elapsed_ns": 1507171625,
+                "parse_ns": 0,
+                "output_sha256": "b20818dc9b3f71b94386093c3ca9409d399ba96416924d8da9e9a2e156f75377",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "butina": {
+                "elapsed_ns": 368794500,
+                "parse_ns": 0,
+                "output_sha256": "b91f51fa2e9a3fcf98656335f95c5f15f4f5b06ba3a0a66f36b8cf7058ef3ec5",
+                "parse_outcomes_sha256": "3346e4355d36b10eb69a8ff567e737c9d7bf19c06353d74f4cac0d04008fec54",
+                "successes": 512,
+                "failures": 0
+              },
+              "bottcher": {
+                "elapsed_ns": 124645542,
+                "parse_ns": 7201542,
+                "output_sha256": "31801187a67c6122035f88422f23abf56c106f953c511235cbde31ba56ed2783",
+                "parse_outcomes_sha256": "3d2b38aac2951645e21348a435f53a59681fb71c262fa1bb1adf117c6302b32f",
+                "successes": 3000,
+                "failures": 0
+              }
+            },
+            "peak_rss": 55640064,
+            "peak_rss_units": "bytes"
+          }
+        }
+      ]
+    }
+  ]
+}
