@@ -42,8 +42,47 @@ pub fn autocorr_2d(mol: &Molecule) -> Vec<f64> {
     if mol.atom_count() < 2 {
         return vec![0.0; 7];
     }
-    let dist = topo_dist_usize(mol);
-    autocorr_2d_with_dist(mol, &dist)
+    let heavy = distance_heavy_atoms(mol);
+    let n = heavy.len();
+    let mut positions = vec![usize::MAX; mol.atom_count()];
+    for (i, atom) in heavy.iter().enumerate() {
+        positions[atom.0 as usize] = i;
+    }
+    let adjacency: Vec<Vec<usize>> = heavy.iter().map(|&atom| {
+        mol.neighbors(atom).filter_map(|(neighbor, _)| {
+            let p = positions[neighbor.0 as usize];
+            (p != usize::MAX).then_some(p)
+        }).collect()
+    }).collect();
+    let values: Vec<f64> = heavy.iter().map(|&atom| atomic_valence(mol, atom)).collect();
+    let mut result = vec![0.0; 7];
+    let mut dist = vec![usize::MAX; n];
+    let mut queue = Vec::with_capacity(n);
+    for i in 0..n {
+        dist.fill(usize::MAX);
+        queue.clear();
+        dist[i] = 0;
+        queue.push(i);
+        let mut head = 0;
+        while head < queue.len() {
+            let current = queue[head];
+            head += 1;
+            if dist[current] == 7 { continue; }
+            for &next in &adjacency[current] {
+                if dist[next] == usize::MAX {
+                    dist[next] = dist[current] + 1;
+                    queue.push(next);
+                }
+            }
+        }
+        for j in i + 1..n {
+            let d = dist[j];
+            if d <= 7 {
+                result[d - 1] += values[i] * values[j];
+            }
+        }
+    }
+    result
 }
 
 fn autocorr_2d_with_dist(mol: &Molecule, dist: &[Vec<usize>]) -> Vec<f64> {

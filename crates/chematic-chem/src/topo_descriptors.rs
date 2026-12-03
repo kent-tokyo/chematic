@@ -23,6 +23,29 @@ fn heavy_indices(mol: &Molecule) -> Vec<usize> {
         .collect()
 }
 
+/// Compact heavy-atom adjacency shared by distance-based indices.
+fn heavy_adjacency(
+    mol: &Molecule,
+    heavy: &[usize],
+    mut edge: impl FnMut(usize, usize),
+) -> Vec<Vec<usize>> {
+    let mut positions = vec![usize::MAX; mol.atom_count()];
+    for (i, &atom) in heavy.iter().enumerate() {
+        positions[atom] = i;
+    }
+    let mut adjacent = vec![Vec::new(); heavy.len()];
+    for (_, bond) in mol.bonds() {
+        let u = positions[bond.atom1.0 as usize];
+        let v = positions[bond.atom2.0 as usize];
+        if u != usize::MAX && v != usize::MAX {
+            adjacent[u].push(v);
+            adjacent[v].push(u);
+            edge(u, v);
+        }
+    }
+    adjacent
+}
+
 /// Heavy-atom degree for each atom index (0 for H atoms).
 ///
 /// Avoids repeating the neighbor-filter loop inside bond-level loops.
@@ -175,8 +198,113 @@ fn chi_n(mol: &Molecule, n: usize) -> f64 {
 /// Computed on the hydrogen-depleted graph.
 pub fn wiener_index(mol: &Molecule) -> f64 {
     let heavy = heavy_indices(mol);
-    let heavy_set: FxHashSet<usize> = heavy.iter().copied().collect();
-    wiener_index_with_topology(mol, &heavy, &heavy_set)
+    let n = heavy.len();
+    let adjacent = heavy_adjacency(mol, &heavy, |_, _| {});
+    let mut parent = vec![usize::MAX; n];
+    let mut sizes = vec![1u64; n];
+    let mut queue = Vec::with_capacity(n);
+    let mut sum = 0u64;
+    for root in 0..n {
+        if parent[root] != usize::MAX {
+            continue;
+        }
+        parent[root] = root;
+        queue.clear();
+        queue.push(root);
+        let mut head = 0;
+        let mut degrees = 0;
+        while head < queue.len() {
+            let u = queue[head];
+            head += 1;
+            degrees += adjacent[u].len();
+            for &v in &adjacent[u] {
+                if parent[v] == usize::MAX {
+                    parent[v] = u;
+                    queue.push(v);
+                }
+            }
+        }
+        if degrees / 2 != queue.len() - 1 {
+            // Remove pendant trees and count the contribution of each bridge.
+            // Their vertex counts become weights on the remaining 2-core.
+            let count = queue.len() as u64;
+            let mut degree: Vec<usize> = adjacent.iter().map(Vec::len).collect();
+            let mut leaves: Vec<usize> =
+                queue.iter().copied().filter(|&u| degree[u] == 1).collect();
+            let mut next_leaf = 0;
+            while next_leaf < leaves.len() {
+                let u = leaves[next_leaf];
+                next_leaf += 1;
+                if degree[u] != 1 {
+                    continue;
+                }
+                let v = adjacent[u]
+                    .iter()
+                    .copied()
+                    .find(|&v| degree[v] > 0)
+                    .expect("leaf neighbor");
+                sum += sizes[u] * (count - sizes[u]);
+                sizes[v] += sizes[u];
+                degree[u] = 0;
+                degree[v] -= 1;
+                if degree[v] == 1 {
+                    leaves.push(v);
+                }
+            }
+            let core: Vec<usize> = queue.iter().copied().filter(|&u| degree[u] > 0).collect();
+            let mut seen = vec![0u64; n];
+            let mut frontier = vec![0u64; n];
+            let mut pending = vec![0u64; n];
+            for sources in core.chunks(64) {
+                seen.fill(0);
+                frontier.fill(0);
+                for (bit, &u) in sources.iter().enumerate() {
+                    frontier[u] = 1u64 << bit;
+                    seen[u] = frontier[u];
+                }
+                let mut distance = 0u64;
+                loop {
+                    pending.fill(0);
+                    for &u in &core {
+                        let mask = frontier[u];
+                        if mask != 0 {
+                            for &v in &adjacent[u] {
+                                if degree[v] > 0 {
+                                    pending[v] |= mask;
+                                }
+                            }
+                        }
+                    }
+                    distance += 1;
+                    let mut any = false;
+                    for &v in &core {
+                        let mut fresh = pending[v] & !seen[v];
+                        frontier[v] = fresh;
+                        seen[v] |= fresh;
+                        any |= fresh != 0;
+                        while fresh != 0 {
+                            let bit = fresh.trailing_zeros() as usize;
+                            let source = sources[bit];
+                            if source < v {
+                                sum += sizes[source] * sizes[v] * distance;
+                            }
+                            fresh &= fresh - 1;
+                        }
+                    }
+                    if !any {
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
+        let count = queue.len() as u64;
+        for &u in queue.iter().skip(1).rev() {
+            sum += sizes[u] * (count - sizes[u]);
+            sizes[parent[u]] += sizes[u];
+        }
+    }
+    sum as f64
 }
 
 fn wiener_index_with_topology(
@@ -218,52 +346,115 @@ pub fn padmakar_ivan_index(mol: &Molecule) -> u64 {
     if n > 1000 {
         return u64::MAX;
     }
-    let heavy_set: FxHashSet<usize> = heavy.iter().copied().collect();
-
-    // Map original atom index → compressed heavy-atom position 0..n
-    let mut pos: FxHashMap<usize, usize> =
-        FxHashMap::with_capacity_and_hasher(n, Default::default());
-    for (p, &h) in heavy.iter().enumerate() {
-        pos.insert(h, p);
-    }
-
-    // Full BFS distance matrix for heavy atoms: dist[p][q] = d(heavy[p], heavy[q])
-    let mut dist = vec![vec![usize::MAX; n]; n];
-    for p in 0..n {
-        dist[p][p] = 0;
-        let row = bfs_from(mol, heavy[p], &heavy_set);
-        for q in 0..n {
-            let d = row[heavy[q]];
-            if d != usize::MAX {
-                dist[p][q] = d;
-            }
-        }
-    }
-
-    // Sum n_u + n_v over each heavy-atom bond
-    let mut pi_val = 0u64;
-    for (_, bond) in mol.bonds() {
-        let u = bond.atom1.0 as usize;
-        let v = bond.atom2.0 as usize;
-        if !heavy_set.contains(&u) || !heavy_set.contains(&v) {
+    // In a bipartite connected component, the distances from any vertex to
+    // the endpoints of an edge have opposite parity, so none are equal.
+    let mut edges = Vec::new();
+    let adjacent = heavy_adjacency(mol, &heavy, |u, v| edges.push((u, v)));
+    let mut color = vec![u8::MAX; n];
+    let mut queue = Vec::with_capacity(n);
+    let mut total = 0u64;
+    for start in 0..n {
+        if color[start] != u8::MAX {
             continue;
         }
-        let pu = pos[&u];
-        let pv = pos[&v];
-
-        let mut n_u = 0u64;
-        let mut n_v = 0u64;
-        for (du, dv) in dist[pu].iter().zip(dist[pv].iter()) {
-            if du < dv {
-                n_u += 1;
-            } else if dv < du {
-                n_v += 1;
+        color[start] = 0;
+        queue.clear();
+        queue.push(start);
+        let mut head = 0;
+        let mut degree_sum = 0usize;
+        let mut bipartite = true;
+        while head < queue.len() {
+            let u = queue[head];
+            head += 1;
+            degree_sum += adjacent[u].len();
+            for &v in &adjacent[u] {
+                if color[v] == u8::MAX {
+                    color[v] = 1 - color[u];
+                    queue.push(v);
+                } else if color[v] == color[u] {
+                    bipartite = false;
+                }
             }
-            // equidistant vertices contribute 0
         }
-        pi_val += n_u + n_v;
+        total += (degree_sum / 2) as u64 * queue.len() as u64;
+        if bipartite {
+            continue;
+        }
+
+        // Pendant trees have the same equal-distance relationships as their
+        // attachment vertex. Count them as weights on the remaining core.
+        let mut degree: Vec<usize> = adjacent.iter().map(Vec::len).collect();
+        let mut weight = vec![1u64; n];
+        let mut leaves: Vec<usize> = queue.iter().copied().filter(|&u| degree[u] == 1).collect();
+        let mut head = 0;
+        while head < leaves.len() {
+            let u = leaves[head];
+            head += 1;
+            if degree[u] != 1 {
+                continue;
+            }
+            let v = adjacent[u]
+                .iter()
+                .copied()
+                .find(|&v| degree[v] > 0)
+                .expect("leaf neighbor");
+            weight[v] += weight[u];
+            degree[u] = 0;
+            degree[v] -= 1;
+            if degree[v] == 1 {
+                leaves.push(v);
+            }
+        }
+        let core_edges: Vec<_> = edges
+            .iter()
+            .copied()
+            .filter(|&(u, v)| degree[u] > 0 && degree[v] > 0 && color[u] != u8::MAX)
+            .collect();
+        let core: Vec<usize> = queue.iter().copied().filter(|&u| degree[u] > 0).collect();
+        let mut seen = vec![0u64; n];
+        let mut frontier = vec![0u64; n];
+        let mut pending = vec![0u64; n];
+        for sources in core.chunks(64) {
+            seen.fill(0);
+            frontier.fill(0);
+            for (bit, &u) in sources.iter().enumerate() {
+                frontier[u] = 1u64 << bit;
+                seen[u] = frontier[u];
+            }
+            loop {
+                for &(u, v) in &core_edges {
+                    let mut equal = frontier[u] & frontier[v];
+                    while equal != 0 {
+                        let bit = equal.trailing_zeros() as usize;
+                        total -= weight[sources[bit]];
+                        equal &= equal - 1;
+                    }
+                }
+                pending.fill(0);
+                for &u in &core {
+                    let mask = frontier[u];
+                    if mask != 0 {
+                        for &v in &adjacent[u] {
+                            if degree[v] > 0 {
+                                pending[v] |= mask;
+                            }
+                        }
+                    }
+                }
+                let mut any = false;
+                for &u in &core {
+                    let fresh = pending[u] & !seen[u];
+                    frontier[u] = fresh;
+                    seen[u] |= fresh;
+                    any |= fresh != 0;
+                }
+                if !any {
+                    break;
+                }
+            }
+        }
     }
-    pi_val
+    total
 }
 
 // ─── Kappa Shape Indices ─────────────────────────────────────────────────────

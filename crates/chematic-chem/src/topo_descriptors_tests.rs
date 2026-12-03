@@ -44,6 +44,86 @@ mod tests {
         assert_eq!(wiener_index(&mol("C")) as u32, 0);
     }
 
+    #[test]
+    fn distance_indices_match_matrix_reference() {
+        for smiles in ["C", "CC.CCC", "C1CC1", "C1CCC1", "c1ccccc1", "C1CC2CCC1C2", "[2H]C([2H])NC=O", "CC.C1CC1", "CC(=O)Oc1ccccc1C(=O)O"] {
+            let m = mol(smiles);
+            let heavy = heavy_indices(&m);
+            let matrix = topological_distance_matrix(&m);
+            let mut w = 0u64;
+            for (i, row) in matrix.iter().enumerate() {
+                for &d in row.iter().skip(i + 1) {
+                    if d != u32::MAX { w += u64::from(d); }
+                }
+            }
+            let mut pi = 0u64;
+            for (_, bond) in m.bonds() {
+                let u = heavy.iter().position(|&a| a == bond.atom1.0 as usize);
+                let v = heavy.iter().position(|&a| a == bond.atom2.0 as usize);
+                if let (Some(u), Some(v)) = (u, v) {
+                    pi += matrix[u].iter().zip(&matrix[v]).filter(|(a, b)| a != b).count() as u64;
+                }
+            }
+            assert_eq!(wiener_index(&m), w as f64, "{smiles}");
+            assert_eq!(padmakar_ivan_index(&m), pi, "{smiles}");
+        }
+    }
+
+    #[test]
+    fn distance_indices_match_corpus_matrices() {
+        for corpus in [include_str!("../../../scripts/fixtures/chembl_accuracy_corpus_4999.smi"), include_str!("../../../scripts/fixtures/nci_first_5k_smiles_only.smi")] {
+            let mut checked = 0;
+            for smiles in corpus.lines().take(1000) {
+                let Ok(m) = parse(smiles) else { continue };
+                let heavy = heavy_indices(&m);
+                let matrix = topological_distance_matrix(&m);
+                let mut w = 0u64;
+                for (i, row) in matrix.iter().enumerate() {
+                    for &d in row.iter().skip(i + 1) {
+                        if d != u32::MAX { w += u64::from(d); }
+                    }
+                }
+                let mut pi = 0u64;
+                for (_, bond) in m.bonds() {
+                    let u = heavy.iter().position(|&a| a == bond.atom1.0 as usize);
+                    let v = heavy.iter().position(|&a| a == bond.atom2.0 as usize);
+                    if let (Some(u), Some(v)) = (u, v) {
+                        pi += matrix[u].iter().zip(&matrix[v]).filter(|(a, b)| a != b).count() as u64;
+                    }
+                }
+                assert_eq!(wiener_index(&m), w as f64, "{smiles}");
+                assert_eq!(padmakar_ivan_index(&m), pi, "{smiles}");
+                assert_eq!(crate::autocorr_2d(&m), crate::distance_descriptor_bundle(&m).autocorr_2d, "{smiles}");
+                checked += 1;
+            }
+            assert!(checked > 900);
+        }
+    }
+
+    #[test]
+    fn wiener_large_ring_crosses_word_boundary() {
+        for n in [63usize, 64, 65, 129] {
+            let smiles = format!("C1{}C1", "C".repeat(n - 2));
+            let m = mol(&smiles);
+            let matrix = topological_distance_matrix(&m);
+            let expected: u64 = matrix.iter().enumerate().map(|(i, row)| row.iter().skip(i + 1).map(|&v| u64::from(v)).sum::<u64>()).sum();
+            assert_eq!(wiener_index(&m), expected as f64, "ring {n}");
+            let mut expected_pi = 0u64;
+            for (_, bond) in m.bonds() {
+                let u = bond.atom1.0 as usize;
+                let v = bond.atom2.0 as usize;
+                expected_pi += matrix[u].iter().zip(&matrix[v]).filter(|(a, b)| a != b).count() as u64;
+            }
+            assert_eq!(padmakar_ivan_index(&m), expected_pi, "ring {n}");
+        }
+    }
+
+    #[test]
+    fn pi_retains_large_molecule_guard() {
+        let m = mol(&"C".repeat(1001));
+        assert_eq!(padmakar_ivan_index(&m), u64::MAX);
+    }
+
     // ── Kappa Indices ─────────────────────────────────────────────────────────
 
     #[test]
