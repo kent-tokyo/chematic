@@ -7,6 +7,9 @@ use rayon::prelude::*;
 
 use crate::Mol;
 
+/// `(template, slot)` pairs matched by one molecule.
+type Slots = Vec<(usize, usize)>;
+
 /// Reaction templates (SMIRKS) compiled once and judged against many
 /// molecules: which templates a molecule is a reactant of, and which
 /// templates can run on a pool of molecules.
@@ -58,7 +61,7 @@ impl PyReactionTemplateSet {
 
     /// Ascending ``(template, slot)`` pairs whose reactant template matches
     /// ``mol``.
-    fn get_reactant_slots(&self, py: Python<'_>, mol: &Mol) -> Vec<(usize, usize)> {
+    fn get_reactant_slots(&self, py: Python<'_>, mol: &Mol) -> Slots {
         let (set, m) = (&self.inner, &mol.inner);
         py.detach(|| slots(set, &set.hits(m)))
     }
@@ -78,7 +81,7 @@ impl PyReactionTemplateSet {
         py: Python<'_>,
         mols: Vec<PyRef<'_, Mol>>,
         n_threads: Option<usize>,
-    ) -> PyResult<Vec<Vec<(usize, usize)>>> {
+    ) -> PyResult<Vec<Slots>> {
         let targets: Vec<Arc<chematic_core::Molecule>> =
             mols.iter().map(|m| m.inner.clone()).collect();
         let set = &self.inner;
@@ -99,7 +102,7 @@ impl PyReactionTemplateSet {
         py: Python<'_>,
         smiles: Vec<String>,
         n_threads: Option<usize>,
-    ) -> PyResult<Vec<Option<Vec<(usize, usize)>>>> {
+    ) -> PyResult<Vec<Option<Slots>>> {
         let set = &self.inner;
         crate::smarts_set::run_parallel(py, n_threads, || {
             smiles
@@ -141,7 +144,7 @@ impl PyReactionTemplateSet {
     }
 }
 
-fn slots(set: &ReactionTemplateSet, hits: &MoleculeHits) -> Vec<(usize, usize)> {
+fn slots(set: &ReactionTemplateSet, hits: &MoleculeHits) -> Slots {
     set.slots_of(hits)
         .into_iter()
         .map(|s| (s.template, s.slot))
