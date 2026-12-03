@@ -919,7 +919,10 @@ fn canonicalize_double_bonds(
         // RDKit 2026.09 also drops the stereo when a stereo atom is not
         // traversed (a fragment that leaves it out).
         if !canonicalizable_stereo_double(mol, b)
-            || mol.bonds[b].stereo_atoms.iter().any(|&a| st.atom_visit[a] == 0)
+            || mol.bonds[b]
+                .stereo_atoms
+                .iter()
+                .any(|&a| st.atom_visit[a] == 0)
         {
             clear_bond_stereo(mol, b);
             continue;
