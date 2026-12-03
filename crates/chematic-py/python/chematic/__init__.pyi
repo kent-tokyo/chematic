@@ -5361,7 +5361,8 @@ def find_mcs(
     :func:`find_mcs_checked` when that distinction matters.
 
     ``atom_compare`` is one of ``"elements"`` (default), ``"any_heavy_atom"``,
-    ``"rdkit_any_heavy_atom"``, or ``"any"``.
+    ``"rdkit_any_heavy_atom"``, ``"any"``, or ``"isotopes"`` (RDKit
+    ``CompareIsotopes``: atoms match by isotope label only, giving ``[N*]``).
     ``bond_compare`` is one of ``"order_or_aromatic"`` (default, RDKit
     ``CompareOrderExact``), ``"order"`` (RDKit ``CompareOrder``: single and
     aromatic bonds may match) or ``"any"``.

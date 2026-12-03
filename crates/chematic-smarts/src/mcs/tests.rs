@@ -755,3 +755,28 @@ fn complete_rings_only_matches_rdkit_ring_closure_rule() {
         }
     }
 }
+
+/// RDKit `CompareIsotopes`: atoms match by isotope label only. Expected
+/// counts and SMARTS atoms from RDKit 2026.09.3.
+#[test]
+fn atom_compare_isotopes_matches_rdkit_compare_isotopes() {
+    let config = McsConfig {
+        atom_compare: AtomCompare::Isotopes,
+        bond_compare: BondCompare::Order,
+        ..McsConfig::default()
+    };
+    let cases = [
+        ("[1*]c1ccccc1[2*]", "[1*]c1ccccc1[3*]", (7, 7), "[1*]"),
+        // Labels act as atom types: 13C matches the 13N label too.
+        ("[13CH3]CO", "[13NH2]CN", (3, 2), "[13*]"),
+    ];
+    for (a, b, expected, labelled) in cases {
+        let (a, b) = (parse(a).unwrap(), parse(b).unwrap());
+        let query = find_mcs_with_objective_checked(&[&a, &b], &config, McsObjective::BondCount)
+            .into_query();
+        assert_eq!((query.atom_count(), query.bonds.len()), expected);
+        let smarts = crate::mcs_query_to_smarts(&query).unwrap();
+        assert!(smarts.contains(labelled), "{smarts}");
+        assert!(smarts.contains("[0*]"), "{smarts}");
+    }
+}

@@ -49,6 +49,11 @@ pub enum AtomCompare {
     AnyHeavyAtom,
     /// Any atom matches any other atom, including hydrogen.
     Any,
+    /// Atoms match when their isotope labels are equal (no label counts as
+    /// 0), whatever their element: RDKit's `rdFMCS.AtomCompare.CompareIsotopes`,
+    /// used to match custom atom types written as isotope labels. The query
+    /// atoms are `[N*]` (isotope `N`, any element).
+    Isotopes,
 }
 
 /// Bond-level comparison mode for MCS search.
@@ -931,6 +936,9 @@ fn atoms_compatible(
     {
         return false;
     }
+    if *compare == AtomCompare::Isotopes && a.isotope.unwrap_or(0) != b.isotope.unwrap_or(0) {
+        return false;
+    }
     if match_charge && a.charge != b.charge {
         return false;
     }
@@ -1137,11 +1145,15 @@ fn build_query(
                 numbers.push(number);
             }
         }
-        let query = numbers
-            .into_iter()
-            .map(|number| AtomQuery::Primitive(AtomPrimitive::AtomicNum(number)))
-            .reduce(|left, right| AtomQuery::Or(Box::new(left), Box::new(right)))
-            .expect("an MCS mapping includes its first input");
+        let query = if config.atom_compare == AtomCompare::Isotopes {
+            isotope_query(mol0.atom(row[0]))
+        } else {
+            numbers
+                .into_iter()
+                .map(|number| AtomQuery::Primitive(AtomPrimitive::AtomicNum(number)))
+                .reduce(|left, right| AtomQuery::Or(Box::new(left), Box::new(right)))
+                .expect("an MCS mapping includes its first input")
+        };
         let mut query = constrain_atom(query, mol0.atom(row[0]), config);
         if config.ring_matches_ring_only {
             query = AtomQuery::And(
@@ -1232,13 +1244,22 @@ fn bond_order_to_query(order: BondOrder) -> BondQuery {
 // Convert a single molecule to a QueryMolecule (for the single-mol case)
 // ---------------------------------------------------------------------------
 
+/// `[N*]`: isotope label `N` (0 when unlabeled), any element.
+fn isotope_query(atom: &chematic_core::Atom) -> AtomQuery {
+    AtomQuery::Primitive(AtomPrimitive::Isotope(atom.isotope.unwrap_or(0)))
+}
+
 fn molecule_to_query(mol: &Molecule, config: &McsConfig) -> QueryMolecule {
     let mut qmol = QueryMolecule::new();
     let rings = config.ring_matches_ring_only.then(|| find_sssr(mol));
 
     for (idx, atom) in mol.atoms() {
         let an = crate::match_vf2::effective_atomic_number(atom);
-        let query = AtomQuery::Primitive(AtomPrimitive::AtomicNum(an));
+        let query = if config.atom_compare == AtomCompare::Isotopes {
+            isotope_query(atom)
+        } else {
+            AtomQuery::Primitive(AtomPrimitive::AtomicNum(an))
+        };
         let mut query = constrain_atom(query, atom, config);
         if let Some(rings) = &rings {
             query = AtomQuery::And(

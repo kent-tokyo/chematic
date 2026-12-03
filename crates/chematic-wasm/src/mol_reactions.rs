@@ -51,6 +51,8 @@ enum AtomCompareJson {
     RdkitAnyHeavyAtom,
     #[serde(rename = "any")]
     Any,
+    #[serde(rename = "isotopes")]
+    Isotopes,
 }
 
 impl From<AtomCompareJson> for chematic_smarts::AtomCompare {
@@ -60,6 +62,7 @@ impl From<AtomCompareJson> for chematic_smarts::AtomCompare {
             AtomCompareJson::AnyHeavyAtom => chematic_smarts::AtomCompare::AnyHeavyAtom,
             AtomCompareJson::RdkitAnyHeavyAtom => chematic_smarts::AtomCompare::AnyHeavyAtom,
             AtomCompareJson::Any => chematic_smarts::AtomCompare::Any,
+            AtomCompareJson::Isotopes => chematic_smarts::AtomCompare::Isotopes,
         }
     }
 }

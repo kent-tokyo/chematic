@@ -22,6 +22,9 @@ pub(super) fn atom_class(
         AtomCompare::Elements => Some(effective_atomic_number(atom)),
         AtomCompare::Any => Some(0),
         AtomCompare::AnyHeavyAtom => (effective_atomic_number(atom) > 1).then_some(0),
+        // Folding labels into 256 classes only merges classes, which keeps
+        // the counts an upper bound; `atoms_compatible` compares labels exactly.
+        AtomCompare::Isotopes => Some((atom.isotope.unwrap_or(0) & 0xff) as u8),
     }
 }
 

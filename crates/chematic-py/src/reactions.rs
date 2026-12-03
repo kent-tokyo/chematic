@@ -995,9 +995,10 @@ fn build_mcs_config(
         "any_heavy_atom" => AtomCompare::AnyHeavyAtom,
         "rdkit_any_heavy_atom" => AtomCompare::AnyHeavyAtom,
         "any" => AtomCompare::Any,
+        "isotopes" => AtomCompare::Isotopes,
         other => {
             return Err(PyValueError::new_err(format!(
-                "invalid atom_compare {other:?}: expected \"elements\", \"any_heavy_atom\", \"rdkit_any_heavy_atom\", or \"any\""
+                "invalid atom_compare {other:?}: expected \"elements\", \"any_heavy_atom\", \"rdkit_any_heavy_atom\", \"any\", or \"isotopes\""
             )));
         }
     };
@@ -1075,7 +1076,12 @@ fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> {
     let mut builder = MoleculeBuilder::new();
     for (idx, qa) in qmol.atoms.iter().enumerate() {
         let number = extract_atomic_num(&qa.query);
-        let mut atom = if number == Some(0) {
+        let mut atom = if let AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) = &qa.query {
+            // atom_compare="isotopes": `[N*]`, any element with label N.
+            let mut atom = Atom::wildcard();
+            atom.isotope = (*mass != 0).then_some(*mass);
+            atom
+        } else if number == Some(0) {
             Atom::wildcard()
         } else {
             Atom::new(

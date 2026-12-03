@@ -192,3 +192,15 @@ def test_bond_compare_order_matches_rdkit_compare_order():
     assert ch.find_mcs_smarts_checked(
         mols, bond_compare=ch.McsBondCompare.ORDER, bond_count_first=True
     ) == (order, False)
+
+
+def test_atom_compare_isotopes_matches_rdkit_compare_isotopes():
+    # RDKit CompareIsotopes: labels are atom types, element is ignored.
+    mols = [ch.from_smiles("[13CH3]CO"), ch.from_smiles("[13NH2]CN")]
+    smarts, limited = ch.find_mcs_smarts_checked(
+        mols, atom_compare="isotopes", bond_count_first=True
+    )
+    assert not limited
+    assert smarts.count("*") == 3 and "[13*]" in smarts
+    mcs = ch.find_mcs(mols, atom_compare=ch.McsAtomCompare.ISOTOPES)
+    assert mcs is not None and mcs.rdkit_num_atoms() == 3
