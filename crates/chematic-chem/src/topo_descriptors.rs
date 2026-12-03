@@ -24,26 +24,53 @@ fn heavy_indices(mol: &Molecule) -> Vec<usize> {
 }
 
 /// Compact heavy-atom adjacency shared by distance-based indices.
+struct HeavyAdjacency {
+    offsets: Vec<usize>,
+    neighbors: Vec<usize>,
+}
+
+impl std::ops::Index<usize> for HeavyAdjacency {
+    type Output = [usize];
+    fn index(&self, atom: usize) -> &Self::Output {
+        &self.neighbors[self.offsets[atom]..self.offsets[atom + 1]]
+    }
+}
+
 fn heavy_adjacency(
     mol: &Molecule,
     heavy: &[usize],
     mut edge: impl FnMut(usize, usize),
-) -> Vec<Vec<usize>> {
+) -> HeavyAdjacency {
     let mut positions = vec![usize::MAX; mol.atom_count()];
     for (i, &atom) in heavy.iter().enumerate() {
         positions[atom] = i;
     }
-    let mut adjacent = vec![Vec::new(); heavy.len()];
+    let mut offsets = vec![0usize; heavy.len() + 1];
     for (_, bond) in mol.bonds() {
         let u = positions[bond.atom1.0 as usize];
         let v = positions[bond.atom2.0 as usize];
         if u != usize::MAX && v != usize::MAX {
-            adjacent[u].push(v);
-            adjacent[v].push(u);
+            offsets[u + 1] += 1;
+            offsets[v + 1] += 1;
+        }
+    }
+    for i in 1..offsets.len() {
+        offsets[i] += offsets[i - 1];
+    }
+    let mut neighbors = vec![0; offsets[heavy.len()]];
+    let mut cursor = offsets[..heavy.len()].to_vec();
+    for (_, bond) in mol.bonds() {
+        let u = positions[bond.atom1.0 as usize];
+        let v = positions[bond.atom2.0 as usize];
+        if u != usize::MAX && v != usize::MAX {
+            neighbors[cursor[u]] = v;
+            cursor[u] += 1;
+            neighbors[cursor[v]] = u;
+            cursor[v] += 1;
             edge(u, v);
         }
     }
-    adjacent
+    HeavyAdjacency { offsets, neighbors }
 }
 
 /// Heavy-atom degree for each atom index (0 for H atoms).
@@ -228,7 +255,7 @@ pub fn wiener_index(mol: &Molecule) -> f64 {
             // Remove pendant trees and count the contribution of each bridge.
             // Their vertex counts become weights on the remaining 2-core.
             let count = queue.len() as u64;
-            let mut degree: Vec<usize> = adjacent.iter().map(Vec::len).collect();
+            let mut degree: Vec<usize> = (0..n).map(|u| adjacent[u].len()).collect();
             let mut leaves: Vec<usize> =
                 queue.iter().copied().filter(|&u| degree[u] == 1).collect();
             let mut next_leaf = 0;
@@ -252,6 +279,32 @@ pub fn wiener_index(mol: &Molecule) -> f64 {
                 }
             }
             let core: Vec<usize> = queue.iter().copied().filter(|&u| degree[u] > 0).collect();
+            // A single cycle has distances determined by positions around it.
+            if core.len() >= 3 && core.iter().all(|&u| degree[u] == 2) {
+                let mut ring = Vec::with_capacity(core.len());
+                let mut current = core[0];
+                let mut previous = usize::MAX;
+                loop {
+                    ring.push(current);
+                    let next = adjacent[current]
+                        .iter()
+                        .copied()
+                        .find(|&v| degree[v] > 0 && v != previous)
+                        .expect("cycle neighbor");
+                    if next == ring[0] {
+                        break;
+                    }
+                    previous = current;
+                    current = next;
+                }
+                for i in 0..ring.len() {
+                    for j in (i + 1)..ring.len() {
+                        let d = (j - i).min(ring.len() - (j - i));
+                        sum += sizes[ring[i]] * sizes[ring[j]] * d as u64;
+                    }
+                }
+                continue;
+            }
             let mut seen = vec![0u64; n];
             let mut frontier = vec![0u64; n];
             let mut pending = vec![0u64; n];
@@ -383,7 +436,7 @@ pub fn padmakar_ivan_index(mol: &Molecule) -> u64 {
 
         // Pendant trees have the same equal-distance relationships as their
         // attachment vertex. Count them as weights on the remaining core.
-        let mut degree: Vec<usize> = adjacent.iter().map(Vec::len).collect();
+        let mut degree: Vec<usize> = (0..n).map(|u| adjacent[u].len()).collect();
         let mut weight = vec![1u64; n];
         let mut leaves: Vec<usize> = queue.iter().copied().filter(|&u| degree[u] == 1).collect();
         let mut head = 0;
