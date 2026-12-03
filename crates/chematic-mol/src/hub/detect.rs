@@ -24,6 +24,12 @@ pub fn hub_detect_output_program(text: &str) -> Option<&'static str> {
         ("Program PWSCF", "pwscf"),
         ("Entering Gaussian System", "g09"),
         ("Gaussian, Inc.", "g09"),
+        ("GAMESS-UK", "gukout"),
+        ("Dalton - An Electronic Structure Program", "dallog"),
+        ("Psi4: An Open-Source Ab Initio", "psi4"),
+        ("x T B", "xtbout"),
+        ("This run of MOLCAS", "molcas"),
+        ("MOLCAS", "molcas"),
         ("GAMESS VERSION", "gamout"),
         ("Firefly version", "gamout"),
         ("PC GAMESS version", "gamout"),
@@ -32,6 +38,9 @@ pub fn hub_detect_output_program(text: &str) -> Option<&'static str> {
         return Some(id);
     }
     // CASTEP prints its name as a block-letter banner and in "CASTEP version".
+    if head.contains("MOPAC") && head.contains("Stewart") {
+        return Some("mopout");
+    }
     if head.contains("CASTEP version") || head.contains("CCC   AA    SSS  TTTTT  EEEEE  PPPP") {
         return Some("castep");
     }

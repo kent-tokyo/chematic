@@ -49,6 +49,20 @@ Canonical SMILES of every record were compared with Open Babel 3.1.0 output
 | cclib regression outputs (220 files, 12 programs) | 199 | Open Babel gives no structure for 18 ADF outputs and garbled ones for 3 ORCA scans |
 | Open Babel `test/files` structures (184 records) | 161 | Open Babel radicals on CDXML; alias expansion; wedge-only stereo cases |
 
+Outputs of programs without a dedicated chematic parser, scored against the
+molecule named by the cclib file (divinylbenzene, water, benzene, ...):
+
+| Format | Files | chematic | Open Babel |
+|---|---|---|---|
+| `mopout` (MOPAC) | 6 | 6 | 6 |
+| `dallog` (DALTON) | 23 | 21 | 0 |
+| `gukout` (GAMESS-UK) | 17 | 17 | 13 |
+| `psi4` (Psi4) | 37 | 37 | not read |
+| `molcas` (OpenMolcas) | 6 | 6 | not read |
+| `xtbout` (xtb optimizations) | 3 | 1 | not read |
+
+DALTON TD and xtb single-point outputs print no geometry.
+
 Each structure of 45 Open Babel test molecules (`forcefield.sdf`,
 `more-mmff94.sdf`, `gaff.sdf`) was written by Open Babel to a format, read back by
 both tools and compared with the canonical SMILES of the source record:

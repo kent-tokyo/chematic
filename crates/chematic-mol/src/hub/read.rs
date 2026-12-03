@@ -93,7 +93,9 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
             s.energy_hartree = r.total_energy().ok().flatten();
             Ok(vec![s])
         }
-        _ => super::read_more::read(id, text, o).unwrap_or_else(|| read_qc::read(id, text, o)),
+        _ => super::read_more::read(id, text, o)
+            .or_else(|| super::read_qc_more::read(id, text, o))
+            .unwrap_or_else(|| read_qc::read(id, text, o)),
     }
 }
 

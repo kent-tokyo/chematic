@@ -31,6 +31,8 @@ mod read;
 mod read_more;
 #[path = "hub/read_qc.rs"]
 mod read_qc;
+#[path = "hub/read_qc_more.rs"]
+mod read_qc_more;
 #[path = "hub/registry.rs"]
 mod registry;
 #[cfg(test)]

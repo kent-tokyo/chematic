@@ -151,3 +151,16 @@ fn every_writable_format_round_trips_water() {
         assert!(can.starts_with("O"), "{}: {can}", f.id);
     }
 }
+
+#[test]
+fn reads_mopac_and_psi4_outputs() {
+    let o = HubOptions::default();
+    let mopac = " ** MOPAC2012, James J. P. Stewart **\n          CHARGE ON SYSTEM =     0\n\n          CARTESIAN COORDINATES\n\n    NO.       ATOM         X         Y         Z\n\n     1         O        0.0000    0.0000    0.1170\n     2         H        0.0000    0.7570   -0.4670\n     3         H        0.0000   -0.7570   -0.4670\n\n";
+    assert_eq!(hub_detect_format(Some("w.out"), mopac), Some("mopout"));
+    assert_eq!(hub_convert(mopac, "mopout", "can", &o).unwrap(), "O\n");
+    let psi4 = "    Geometry (in Bohr), charge = -1, multiplicity = 1:\n\n       Center              X                  Y                   Z               Mass\n    ------------   -----------------  -----------------  -----------------  -----------------\n         O            0.000000000000     0.000000000000     0.000000000000    15.994914619570\n         H            0.000000000000     0.000000000000     1.832000000000     1.007825032230\n\n";
+    let s = hub_read("psi4", psi4, &o).unwrap();
+    assert_eq!(s[0].atomic_numbers, vec![8, 1]);
+    assert_eq!(s[0].charge, Some(-1));
+    assert!((s[0].positions.as_ref().unwrap()[1][2] - 0.9694).abs() < 1e-3);
+}
