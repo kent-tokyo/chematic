@@ -38,6 +38,8 @@ mod registry;
 #[cfg(test)]
 #[path = "hub/tests.rs"]
 mod tests;
+#[cfg(test)]
+mod tests_fixtures;
 #[path = "hub/write.rs"]
 mod write;
 #[path = "hub/write_more.rs"]

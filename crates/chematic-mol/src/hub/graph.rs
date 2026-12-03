@@ -9,7 +9,7 @@ use super::{HubOptions, HubStructure};
 #[path = "bonds.rs"]
 mod bonds;
 #[path = "residues.rs"]
-mod residues;
+pub(in crate::hub) mod residues;
 use super::HubResidueAtom;
 
 /// Element of every atom; refuses dummy atoms.

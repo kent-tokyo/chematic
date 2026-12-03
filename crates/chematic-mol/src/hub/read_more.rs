@@ -764,9 +764,25 @@ fn tolerant_block(
         if !inside {
             if lower.starts_with(start) {
                 inside = true;
-                bohr = lower.contains("units au")
-                    || lower.contains("units bohr")
-                    || lower.contains("units atomic");
+                let units = lower
+                    .split_once("units")
+                    .and_then(|(_, r)| r.split_whitespace().next());
+                bohr = matches!(units, Some("au" | "a.u." | "bohr" | "atomic"));
+                if !matches!(
+                    units,
+                    None | Some(
+                        "au" | "a.u."
+                            | "bohr"
+                            | "atomic"
+                            | "an"
+                            | "ang"
+                            | "angs"
+                            | "angstrom"
+                            | "angstroms"
+                    )
+                ) {
+                    return Err(strict_error);
+                }
             }
             continue;
         }

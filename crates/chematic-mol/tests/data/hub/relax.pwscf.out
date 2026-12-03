@@ -1,0 +1,47 @@
+     Program PWSCF v.7.3 starts on  1Jan2026 at 10: 0: 0
+
+     lattice parameter (alat)  =      12.0000  a.u.
+     number of atoms/cell      =            2
+     celldm(1)=  12.000000  celldm(2)=   0.000000  celldm(3)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   1.000000   0.000000   0.000000 )
+               a(2) = (   0.000000   1.000000   0.000000 )
+               a(3) = (   0.000000   0.000000   1.000000 )
+
+     site n.     atom                  positions (alat units)
+         1           C   tau(   1) = (   0.1880000   0.0000000   0.0000000  )
+         2           O1  tau(   2) = (   0.0000000   0.0000000   0.0000000  )
+
+!    total energy              =     -43.09625738 Ry
+
+     Forces acting on atoms (cartesian axes, Ry/au):
+
+     atom    1 type  2   force =    -0.21576369    0.00000000    0.00000000
+     atom    2 type  1   force =     0.21576369    0.00000000    0.00000000
+
+          total   stress  (Ry/bohr**3)                   (kbar)     P=       -1.00
+  -0.00001000   0.00000000   0.00000000           -1.00        0.00        0.00
+   0.00000000  -0.00001000   0.00000000            0.00       -1.00        0.00
+   0.00000000   0.00000000  -0.00001000            0.00        0.00       -1.00
+
+CELL_PARAMETERS (alat= 12.00000000)
+   1.010000000   0.000000000   0.000000000
+   0.000000000   1.000000000   0.000000000
+   0.000000000   0.000000000   1.000000000
+
+ATOMIC_POSITIONS (crystal)
+C             0.5000000000        0.0000000000        0.0000000000
+O1            0.0000000000        0.0000000000        0.0000000000    0   0   0
+
+!    total energy              =     -43.10000000 Ry
+!!   total energy              =     -43.20000000 Ry
+
+     Final energy   =     -43.2000000000 Ry
+Begin final coordinates
+ATOMIC_POSITIONS (angstrom)
+C             1.0000000000        0.0000000000        0.0000000000
+O1            0.0000000000        0.0000000000        0.0000000000
+End final coordinates
+
+     JOB DONE.

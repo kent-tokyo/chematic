@@ -37,10 +37,10 @@ pub fn hub_detect_output_program(text: &str) -> Option<&'static str> {
     if let Some(&(_, id)) = SIGNATURES.iter().find(|(s, _)| head.contains(s)) {
         return Some(id);
     }
-    // CASTEP prints its name as a block-letter banner and in "CASTEP version".
     if head.contains("MOPAC") && head.contains("Stewart") {
         return Some("mopout");
     }
+    // CASTEP prints its name as a block-letter banner and in "CASTEP version".
     if head.contains("CASTEP version") || head.contains("CCC   AA    SSS  TTTTT  EEEEE  PPPP") {
         return Some("castep");
     }

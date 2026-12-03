@@ -40,14 +40,14 @@ fn nucleic(res: &str) -> Option<char> {
 }
 
 /// The residue's bond orders come from its template.
-pub(super) fn is_standard(res: &str) -> bool {
+pub(in crate::hub) fn is_standard(res: &str) -> bool {
     let res = res.trim();
     protein(res) || nucleic(res).is_some() || matches!(res, "HOH" | "WAT")
 }
 
 /// Whether atoms `a` and `b` (trimmed names) of standard residue `res` are
 /// double bonded.
-pub(super) fn is_double_bond(res: &str, a: &str, b: &str) -> bool {
+pub(in crate::hub) fn is_double_bond(res: &str, a: &str, b: &str) -> bool {
     let res = res.trim();
     let (a, b) = (a.trim(), b.trim());
     let is = |x: &str, y: &str| (a == x && b == y) || (a == y && b == x);

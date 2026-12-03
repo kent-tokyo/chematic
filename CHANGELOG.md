@@ -21,7 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   caccrt, feat, unixyz, vmol, qcin, jin, pqs, nw), plus MOPAC, DALTON,
   GAMESS-UK, Psi4, OpenMolcas and xtb output readers, and writers for gro,
   pqr, mmcif, hin, car, bgf (DREIDING types), c3d1/c3d2 (MM2 types) and
-  DL_POLY CONFIG. Gaussian logs
+  DL_POLY CONFIG and XSF. Multi-molecule CML files read every molecule,
+  extended-XYZ `Lattice=` cells are kept, and PDBQT input gets the hydrogens
+  AutoDock leaves out. Gaussian logs
   without `Standard orientation` now read `Input orientation`.
 - `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
   Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D
@@ -78,6 +80,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `write_pdbqt` writes the element symbol as the AutoDock type of elements
+  outside its table (Ti, Si, ...) instead of `X`, which no reader accepts.
 - MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`
   (`checkIfRingsAreClosed`, 2026.09.3). Rings are checked bond by bond on the
   input with the fewest bonds (RDKit's query), so a complete ring whose fusion

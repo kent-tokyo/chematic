@@ -1,0 +1,144 @@
+<Property Type="ModelStructure">
+ <Structure3D>
+  <Group Charge="0" Spin="0">
+   <Atom ID="1">
+    <X>1.0292</X>
+    <Y>0.0563</Y>
+    <Z>0.0438</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="2">
+    <X>2.3659</X>
+    <Y>0.0757</Y>
+    <Z>-0.0381</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="3">
+    <X>3.0293</X>
+    <Y>0.38</Y>
+    <Z>-1.3224</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="4">
+    <X>2.4506</X>
+    <Y>0.6276</Y>
+    <Z>-2.3674</Z>
+    <Element>O</Element>
+   </Atom>
+   <Atom ID="5">
+    <X>4.3707</X>
+    <Y>0.3356</Y>
+    <Z>-1.1348</Z>
+    <Element>O</Element>
+   </Atom>
+   <Atom ID="6">
+    <X>5.1137</X>
+    <Y>0.6169</Y>
+    <Z>-2.3221</Z>
+    <Element>C</Element>
+   </Atom>
+   <Atom ID="7">
+    <X>0.5284</X>
+    <Y>-0.1655</Y>
+    <Z>0.9797</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="8">
+    <X>0.4064</X>
+    <Y>0.2618</Y>
+    <Z>-0.8234</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="9">
+    <X>2.9937</X>
+    <Y>-0.1278</Y>
+    <Z>0.8208</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="10">
+    <X>6.1784</X>
+    <Y>0.5597</Y>
+    <Z>-2.0809</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="11">
+    <X>4.8937</X>
+    <Y>1.6274</Y>
+    <Z>-2.6815</Z>
+    <Element>H</Element>
+   </Atom>
+   <Atom ID="12">
+    <X>4.8937</X>
+    <Y>-0.125</Y>
+    <Z>-3.0967</Z>
+    <Element>H</Element>
+   </Atom>
+   <Bond>
+    <From>1</From>
+    <To>2</To>
+    <Order>2</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>1</From>
+    <To>7</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>1</From>
+    <To>8</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>2</From>
+    <To>3</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>2</From>
+    <To>9</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>3</From>
+    <To>4</To>
+    <Order>2</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>3</From>
+    <To>5</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>5</From>
+    <To>6</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>6</From>
+    <To>10</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>6</From>
+    <To>11</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+   <Bond>
+    <From>6</From>
+    <To>12</To>
+    <Order>1</Order>
+    <Style>0</Style>
+   </Bond>
+  </Group>
+ </Structure3D>
+</Property>

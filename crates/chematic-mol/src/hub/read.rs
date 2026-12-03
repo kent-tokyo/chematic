@@ -22,6 +22,7 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
             let (m, c, q) = crate::parse_pdbqt(text).map_err(|e| e.to_string())?;
             let mut s = coordinate_structure(&m, arrays(&c), String::new());
             s.partial_charges = Some(q);
+            s.implicit_hydrogens = true;
             Ok(vec![s])
         }
         "xyz" => xyz(text, o),
@@ -174,6 +175,55 @@ fn mol2(text: &str) -> Result<Vec<HubStructure>, String> {
 }
 
 pub(super) fn cml(text: &str) -> Result<Vec<HubStructure>, String> {
+    let blocks = cml_molecules(text);
+    if blocks.len() > 1 {
+        let mut out = Vec::new();
+        for b in blocks {
+            out.extend(cml_one(&b)?);
+        }
+        return Ok(out);
+    }
+    cml_one(text)
+}
+
+/// Top-level `<molecule>` elements of a CML file, each as its own document.
+fn cml_molecules(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let (mut depth, mut start, mut at) = (0usize, 0usize, 0usize);
+    while let Some(k) = text[at..].find("molecule") {
+        let i = at + k;
+        at = i + "molecule".len();
+        let bytes = text.as_bytes();
+        let open = i >= 1 && bytes[i - 1] == b'<';
+        let close = i >= 2 && &text[i - 2..i] == "</";
+        let delimited = matches!(
+            bytes.get(at),
+            Some(b' ' | b'>' | b'/' | b'\n' | b'\t' | b'\r')
+        );
+        if open && delimited {
+            if depth == 0 {
+                start = i - 1;
+            }
+            // A self-closing `<molecule/>` holds no atoms.
+            let end = text[at..].find('>').map_or(text.len(), |e| at + e);
+            if !text[..end].ends_with('/') {
+                depth += 1;
+            }
+        } else if close && depth > 0 {
+            depth -= 1;
+            if depth == 0 {
+                let end = text[at..].find('>').map_or(text.len(), |e| at + e);
+                out.push(format!(
+                    "<cml xmlns=\"http://www.xml-cml.org/schema\">{}</cml>",
+                    &text[start..=end.min(text.len() - 1)]
+                ));
+            }
+        }
+    }
+    out
+}
+
+fn cml_one(text: &str) -> Result<Vec<HubStructure>, String> {
     let (m, three_d) = match crate::parse_cml_with_3d(text) {
         Ok(v) => v,
         // The 3D reader takes one direct molecule; the graph reader is broader.
@@ -355,7 +405,13 @@ fn pdb_element(a: &chematic_3d::PdbAtom, line: &str) -> Option<Element> {
 }
 
 fn xyz(text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
-    let frames = crate::parse_xyz_all(text).map_err(|e| e.to_string())?;
+    // Extended-XYZ comment lines carry the cell (`Lattice="..."`).
+    let frames = if text.contains("Lattice=") {
+        crate::parse_extxyz_all(text).or_else(|_| crate::parse_xyz_all(text))
+    } else {
+        crate::parse_xyz_all(text)
+    }
+    .map_err(|e| e.to_string())?;
     let out = frames
         .into_iter()
         .map(|f| {

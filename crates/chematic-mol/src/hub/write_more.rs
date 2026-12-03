@@ -37,6 +37,7 @@ pub(super) fn writer(id: &str) -> Option<Writer> {
         "c3d1" => c3d1,
         "c3d2" => c3d2,
         "config" => dlpoly,
+        "xsf" => xsf,
         _ => return None,
     })
 }
@@ -472,18 +473,28 @@ fn gpr(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
 /// Residue labels of each atom: the source's, else one `UNL` residue with
 /// element-numbered atom names.
 fn residue_labels(s: &HubStructure) -> Result<Vec<super::HubResidueAtom>, String> {
-    if let Some(r) = s.residues.as_ref().filter(|r| r.len() == s.atom_count()) {
-        return Ok(r.clone());
-    }
+    let source = s.residues.as_ref().filter(|r| r.len() == s.atom_count());
     Ok(elements(s)?
         .iter()
         .enumerate()
-        .map(|(i, e)| super::HubResidueAtom {
-            atom_name: format!("{}{}", e.symbol(), i + 1),
-            residue_name: "UNL".into(),
-            residue_number: 1,
-            chain: String::new(),
-            hetero: true,
+        .map(|(i, e)| {
+            let mut r = source.map_or_else(
+                || super::HubResidueAtom {
+                    atom_name: String::new(),
+                    residue_name: String::new(),
+                    residue_number: 1,
+                    chain: String::new(),
+                    hetero: true,
+                },
+                |r| r[i].clone(),
+            );
+            if r.atom_name.trim().is_empty() {
+                r.atom_name = format!("{}{}", e.symbol(), i + 1);
+            }
+            if r.residue_name.trim().is_empty() {
+                r.residue_name = "UNL".into();
+            }
+            r
         })
         .collect())
 }
@@ -554,7 +565,7 @@ fn pqr(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
             format!("{:<4}", truncate(name, 4))
         };
         out.push_str(&format!(
-            "{:<6}{:>5} {} {:>3} {:1}{:>4}    {:8.3}{:8.3}{:8.3} {:11.8} {:7.3} {:>2}\n",
+            "{:<6}{:>5} {} {:>3} {:1}{:>4}    {:8.3}{:8.3}{:8.3} {:11.8} {:7.3}\n",
             if r.hetero { "HETATM" } else { "ATOM" },
             (i + 1) % 100_000,
             name,
@@ -565,8 +576,7 @@ fn pqr(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
             q[1],
             q[2],
             charges.and_then(|c| c.get(i).copied()).unwrap_or(0.0),
-            e.vdw_radius(),
-            e.symbol()
+            e.vdw_radius()
         ));
     }
     out.push_str("END\n");
@@ -873,4 +883,28 @@ fn dlpoly(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
         atoms,
     })
     .map_err(err)
+}
+
+/// XCrySDen structure: `CRYSTAL` with `PRIMVEC`/`PRIMCOORD` when the
+/// structure has a cell, else a molecular `ATOMS` block.
+fn xsf(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
+    let p = positions(s)?;
+    let z = z(s)?;
+    let mut out = String::new();
+    if let Some(c) = s.cell {
+        out.push_str("CRYSTAL\nPRIMVEC\n");
+        for v in c {
+            out.push_str(&format!("{:16.9} {:16.9} {:16.9}\n", v[0], v[1], v[2]));
+        }
+        out.push_str(&format!("PRIMCOORD\n{} 1\n", z.len()));
+    } else {
+        out.push_str("ATOMS\n");
+    }
+    for (z, q) in z.iter().zip(p) {
+        out.push_str(&format!(
+            "{z:3} {:16.9} {:16.9} {:16.9}\n",
+            q[0], q[1], q[2]
+        ));
+    }
+    Ok(out)
 }
