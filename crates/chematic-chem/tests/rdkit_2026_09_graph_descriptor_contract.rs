@@ -86,4 +86,7 @@ fn ipc_keeps_precision_for_large_molecules() {
     let got = ipc(&mol(&"C".repeat(120)));
     let want = 3.2592886384332892e25;
     assert!((got - want).abs() <= 1e-9 * want, "{got} != {want}");
+    // Explicit hydrogen atoms are folded into their heavy atom.
+    assert_eq!(ipc(&mol("[H]O[H]")), 0.0);
+    assert!(close(ipc(&mol("[H]c1ccccc1")), 34.39946188043973));
 }

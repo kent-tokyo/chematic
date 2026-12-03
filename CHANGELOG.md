@@ -73,6 +73,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   relevant cycles for large macrocycles like `symmetrizeSSSR` in 2026.09.
   Stress-v1 corpus vs RDKit 2026.09.3: hash 3,490 -> 4,056 / 4,058,
   fragment SMILES 4,010 -> 4,058, ring counts and MQN 4,054 -> 4,058.
+- RDKit 2026.09 parity for graph descriptors: hybridization (SMARTS `^n`,
+  Gasteiger) no longer conjugates radical centres, treats aromatic boron as
+  SP and ignores the donor end of dative bonds; PEOE_VSA, BalabanJ and Ipc
+  fold explicit `[H]` atoms like RDKit; BertzCT weighs a dative bond as 1
+  (RDKit 2026.09 `calcBertzCT`, was the enum value 17); Ipc uses RDKit
+  2026.09's eigenvalue expansion, which keeps precision beyond ~80 atoms.
+  Stress-v1 vs RDKit 2026.09.3: PEOE_VSA 3,856 -> 4,033 / 4,058, BertzCT
+  3,921 -> 4,058, BalabanJ 4,013 -> 4,058, Ipc (within tolerance) 3,979 ->
+  4,058.
 - COSMolKit comparison harness supports COSMolKit 0.6.x and no longer lets
   RDKit MMFF typing mutate the molecule used for the UFF reference.
 - MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`

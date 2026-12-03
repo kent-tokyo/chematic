@@ -353,7 +353,10 @@ pub fn try_ipc(mol: &Molecule) -> Result<f64, GraphDescriptorError> {
             max_atoms: 1000,
         });
     }
-    Ok(crate::rdkit_descriptor_list::ipc_and_avg(mol).0)
+    // RDKit's molecule: explicit `[H]` atoms folded into their heavy atom.
+    Ok(chematic_smiles::with_rdkit_model_molecule(mol, |m| {
+        crate::rdkit_descriptor_list::ipc_and_avg(m).0
+    }))
 }
 
 /// Legacy Ipc API.
