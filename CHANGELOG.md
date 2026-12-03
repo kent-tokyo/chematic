@@ -82,6 +82,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Stress-v1 vs RDKit 2026.09.3: PEOE_VSA 3,856 -> 4,033 / 4,058, BertzCT
   3,921 -> 4,058, BalabanJ 4,013 -> 4,058, Ipc (within tolerance) 3,979 ->
   4,058.
+- Canonical tautomer follows RDKit 2026.09.3 `Canonicalize`: scoring
+  terms are pre-screened against the input (`makeOptimizedScorer`), and
+  score ties prefer retained stereo before SMILES order
+  (`N=C1NC(=O)CS1` -> `N=c1[nH]c(O)cs1`). 10k corpus rows 3,501-10,000:
+  6,497 -> 6,500 / 6,500.
 - COSMolKit comparison harness supports COSMolKit 0.6.x and no longer lets
   RDKit MMFF typing mutate the molecule used for the UFF reference.
 - MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`
