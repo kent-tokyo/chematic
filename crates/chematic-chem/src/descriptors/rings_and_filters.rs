@@ -58,7 +58,7 @@ fn rdkit_num_rings_uncached(mol: &Molecule) -> usize {
                 Some(RingCountDecision::Relevant { legacy_count }) => (legacy_count, true),
                 Some(RingCountDecision::Count(_)) => unreachable!(),
                 None => {
-                    let legacy = rdkit_ring_list(mol);
+                    let legacy = rdkit_legacy_ring_list(mol);
                     let may_need = legacy
                         .iter()
                         .any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE);
@@ -317,15 +317,41 @@ fn two_cycle_system_rings(
     Some(if lengths[0] == lengths[1] { 3 } else { 2 })
 }
 
-/// RDKit's ring information (`SanitizeMol`'s symmetrized SSSR), falling back
-/// to chematic's symmetrized SSSR where RDKit itself would use its
-/// approximate ring finder.
-pub(crate) fn rdkit_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
+/// RDKit 2026.03's ring information (`SanitizeMol`'s legacy symmetrized
+/// SSSR), falling back to chematic's symmetrized SSSR where RDKit itself
+/// would use its approximate ring finder.
+pub(crate) fn rdkit_legacy_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
     chematic_perception::rdkit_sssr_ring_order(mol).unwrap_or_else(|| {
         chematic_perception::find_symmetrized_sssr(mol)
             .rings()
             .to_vec()
     })
+}
+
+/// Most relevant cycles RDKit's ring information is listed for; larger
+/// families keep the legacy list (RDKit itself enumerates them all).
+const RDKIT_RING_LIST_MAX_CYCLES: usize = 10_000;
+
+/// RDKit 2026.09's ring information: `SanitizeMol` stores the relevant
+/// cycles of RingDecomposerLib (`symmetrizeSSSR`'s default RDL backend).
+/// They equal the legacy symmetrized SSSR unless a ring system has
+/// equally short alternative paths, which needs a ring of at least
+/// eleven atoms; those systems (bis-quinolinium macrocycles, for example)
+/// list every relevant cycle. Organometallic graphs whose sanitize-time
+/// dative rewrite is not represented in the input keep the legacy list,
+/// as [`rdkit_num_rings`] does.
+pub(crate) fn rdkit_ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
+    const RELEVANT_FAMILY_MIN_SIZE: usize = 11;
+    let legacy = rdkit_legacy_ring_list(mol);
+    if legacy.iter().any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE)
+        && !chematic_perception::rdkit_organometallic_dative_bonds(mol)
+            .iter()
+            .any(|&dative| dative)
+        && let Ok(rings) = chematic_perception::relevant_cycles(mol, RDKIT_RING_LIST_MAX_CYCLES)
+    {
+        return rings;
+    }
+    legacy
 }
 
 /// Total number of rings (SSSR count).
