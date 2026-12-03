@@ -11,6 +11,10 @@ fn unsupported(detail: impl Into<String>) -> RdkitSmilesError {
 }
 
 pub(super) fn prepare(mol: &Molecule) -> Result<Mol, RdkitSmilesError> {
+    prepare_impl(mol, false)
+}
+
+fn prepare_impl(mol: &Molecule, matrix_only: bool) -> Result<Mol, RdkitSmilesError> {
     if mol.atom_count() > 1024 || mol.bond_count() > 16_384 {
         return Err(unsupported(format!(
             "graph query resource limit: {} atoms / {} bonds; maxima are 1024 / 16384",
@@ -21,7 +25,11 @@ pub(super) fn prepare(mol: &Molecule) -> Result<Mol, RdkitSmilesError> {
     if mol.bonds().any(|(_, b)| b.atom1 == b.atom2) {
         return Err(unsupported("graph queries do not support self bonds"));
     }
-    let model = super::rdkit_mol_for_writing(mol)?;
+    let model = if matrix_only {
+        super::rdkit_mol_for_graph(mol)?
+    } else {
+        super::rdkit_mol_for_writing(mol)?
+    };
     matrices::checked_len(model.atoms.len())?;
     Ok(model)
 }
@@ -41,12 +49,22 @@ pub fn rdkit_adjacency_matrix(
     use_bo: bool,
     empty_value: i32,
 ) -> Result<Vec<Vec<f64>>, RdkitSmilesError> {
+    let (matrix, n) = rdkit_adjacency_matrix_flat(mol, use_bo, empty_value)?;
+    matrices::into_rows(matrix, n)
+}
+
+/// Flat storage for consumers that can avoid nested row allocations.
+pub fn rdkit_adjacency_matrix_flat(
+    mol: &Molecule,
+    use_bo: bool,
+    empty_value: i32,
+) -> Result<(Vec<f64>, usize), RdkitSmilesError> {
     if empty_value != 0 {
         return Err(unsupported(
             "nonzero adjacency empty_value is unsupported; use 0",
         ));
     }
-    let model = prepare(mol)?;
+    let model = prepare_impl(mol, true)?;
     let n = model.atoms.len();
     let mut matrix = matrices::filled(matrices::checked_len(n)?, 0.0)?;
     for bond in &model.bonds {
@@ -61,7 +79,7 @@ pub fn rdkit_adjacency_matrix(
             1.0
         };
     }
-    matrices::into_rows(matrix, n)
+    Ok((matrix, n))
 }
 
 fn indices(capacity: usize) -> Result<Vec<usize>, RdkitSmilesError> {

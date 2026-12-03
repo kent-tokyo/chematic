@@ -72,7 +72,13 @@ pub(crate) fn distance_mat(
         d[bond.begin * n + bond.end] = contrib;
         d[bond.end * n + bond.begin] = contrib;
     }
-    floyd_warshall(n, &mut d)?;
+    if mol.bonds.iter().any(|bond| {
+        bond.begin == bond.end || (use_bo && (bond.aromatic || bond.bt.as_double() != 1.0))
+    }) {
+        floyd_warshall(n, &mut d)?;
+    } else {
+        unweighted_distances(mol, &mut d);
+    }
     if use_atom_wts {
         for i in 0..n {
             d[i * n + i] = 6.0 / f64::from(mol.atoms[i].anum);
@@ -81,18 +87,54 @@ pub(crate) fn distance_mat(
     Ok(d)
 }
 
+/// Breadth-first traversal computes exact integral distances on unweighted bonds.
+fn unweighted_distances(mol: &Mol, distances: &mut [f64]) {
+    let n = mol.atoms.len();
+    let mut neighbors = vec![Vec::new(); n];
+    for bond in &mol.bonds {
+        neighbors[bond.begin].push(bond.end);
+        neighbors[bond.end].push(bond.begin);
+    }
+    let mut queue = Vec::with_capacity(n);
+    for start in 0..n {
+        let row = &mut distances[start * n..(start + 1) * n];
+        // Reset direct edges so that the first discovery determines each distance.
+        row.fill(LOCAL_INF);
+        row[start] = 0.0;
+        queue.clear();
+        queue.push(start);
+        let mut cursor = 0;
+        while cursor < queue.len() {
+            let current = queue[cursor];
+            cursor += 1;
+            let next_distance = row[current] + 1.0;
+            for &next in &neighbors[current] {
+                if row[next] == LOCAL_INF {
+                    row[next] = next_distance;
+                    queue.push(next);
+                }
+            }
+        }
+    }
+}
+
 /// RDKit's `FloydWarshall` (`v1 <= v2` keeps the old distance).
 fn floyd_warshall(n: usize, d: &mut [f64]) -> Result<(), RdkitSmilesError> {
     let mut last = filled(d.len(), 0.0)?;
     last.copy_from_slice(d);
     let mut curr = filled(d.len(), 0.0)?;
     for k in 0..n {
-        for i in 0..n {
-            let dik = last[i * n + k];
-            for j in 0..n {
-                let v1 = last[i * n + j];
-                let v2 = dik + last[k * n + j];
-                curr[i * n + j] = if v1 <= v2 { v1 } else { v2 };
+        let via = &last[k * n..(k + 1) * n];
+        for (previous, output) in last.chunks_exact(n).zip(curr.chunks_exact_mut(n)) {
+            let dik = previous[k];
+            // All bond lengths are positive and distances are capped at LOCAL_INF.
+            if dik == LOCAL_INF {
+                output.copy_from_slice(previous);
+                continue;
+            }
+            for ((old, &step), value) in previous.iter().zip(via).zip(output.iter_mut()) {
+                let candidate = dik + step;
+                *value = if *old <= candidate { *old } else { candidate };
             }
         }
         std::mem::swap(&mut curr, &mut last);
@@ -142,11 +184,20 @@ pub fn rdkit_distance_matrix(
     use_bo: bool,
     use_atom_wts: bool,
 ) -> Result<Vec<Vec<f64>>, RdkitSmilesError> {
-    checked_len(mol.atom_count())?;
-    let m = super::rdkit_mol_for_writing(mol)?;
-    let n = m.atoms.len();
-    let d = distance_mat(&m, use_bo, use_atom_wts)?;
+    let (d, n) = rdkit_distance_matrix_flat(mol, use_bo, use_atom_wts)?;
     into_rows(d, n)
+}
+
+/// Flat topological distances and the matrix dimension.
+pub fn rdkit_distance_matrix_flat(
+    mol: &Molecule,
+    use_bo: bool,
+    use_atom_wts: bool,
+) -> Result<(Vec<f64>, usize), RdkitSmilesError> {
+    checked_len(mol.atom_count())?;
+    let m = super::rdkit_mol_for_graph(mol)?;
+    let n = m.atoms.len();
+    Ok((distance_mat(&m, use_bo, use_atom_wts)?, n))
 }
 
 /// `Chem.Get3DDistanceMatrix(m, useAtomWts=...)` for RDKit's molecule of
@@ -194,6 +245,82 @@ mod tests {
                 .to_string()
                 .contains("overflow")
         );
+    }
+
+    #[test]
+    fn optimized_floyd_matches_original_order() {
+        for n in [1, 2, 7, 31] {
+            let mut original: Vec<f64> = (0..n * n)
+                .map(|i| {
+                    if i / n == i % n {
+                        0.0
+                    } else if (i * 19) % 11 < 3 {
+                        (i % 5 + 1) as f64 / 3.0
+                    } else {
+                        LOCAL_INF
+                    }
+                })
+                .collect();
+            let mut optimized = original.clone();
+            let mut current = vec![0.0; n * n];
+            for k in 0..n {
+                for i in 0..n {
+                    for j in 0..n {
+                        let a = original[i * n + j];
+                        let b = original[i * n + k] + original[k * n + j];
+                        current[i * n + j] = if a <= b { a } else { b };
+                    }
+                }
+                std::mem::swap(&mut original, &mut current);
+            }
+            floyd_warshall(n, &mut optimized).unwrap();
+            assert_eq!(optimized, original);
+        }
+    }
+
+    #[test]
+    fn graph_preparation_matches_stereo_preparation_for_matrices() {
+        for smiles in [
+            "C[C@H](O)Cl",
+            "F/C=C/F",
+            "c1ccccc1",
+            "C[N+](C)(C)C",
+            "[H]C([H])([H])[H]",
+            "C.C",
+        ] {
+            let mol = crate::parse(smiles).unwrap();
+            let original = super::super::rdkit_mol_for_writing(&mol).unwrap();
+            let graph = super::super::rdkit_mol_for_graph(&mol).unwrap();
+            for weighted in [false, true] {
+                for atom_weights in [false, true] {
+                    assert_eq!(
+                        distance_mat(&original, weighted, atom_weights).unwrap(),
+                        distance_mat(&graph, weighted, atom_weights).unwrap(),
+                        "{smiles}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn breadth_first_matches_floyd_warshall() {
+        for smiles in ["C", "CC(C)O", "c1ccccc1", "C1CCC2CCCCC2C1", "CC.O", "N#N"] {
+            let molecule = crate::parse(smiles).unwrap();
+            let model = super::super::rdkit_mol_for_writing(&molecule).unwrap();
+            let n = model.atoms.len();
+            let actual = distance_mat(&model, false, false).unwrap();
+            let mut reference = vec![LOCAL_INF; n * n];
+            for i in 0..n {
+                reference[i * n + i] = 0.0;
+            }
+            for bond in &model.bonds {
+                reference[bond.begin * n + bond.end] = 1.0;
+                reference[bond.end * n + bond.begin] = 1.0;
+            }
+            floyd_warshall(n, &mut reference).unwrap();
+            assert_eq!(actual, reference, "{smiles}");
+        }
     }
 
     #[test]

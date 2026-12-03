@@ -455,9 +455,10 @@ pub use atom_environment::{
     RdkitAtomEnvironment, RdkitAtomEnvironmentLimits, rdkit_atom_environment,
     rdkit_atom_environment_with_limits,
 };
-pub use graph_queries::{rdkit_adjacency_matrix, rdkit_shortest_path};
+pub use graph_queries::{rdkit_adjacency_matrix, rdkit_adjacency_matrix_flat, rdkit_shortest_path};
 pub use matrices::{
     rdkit_distance_matrix, rdkit_distance_matrix_3d, rdkit_distance_matrix_3d_checked,
+    rdkit_distance_matrix_flat,
 };
 pub use path_enumeration::{
     RdkitPathLimits, RdkitPathParams, rdkit_paths_of_length, rdkit_paths_of_length_with_limits,
@@ -1006,6 +1007,17 @@ fn rdkit_mol_for_writing(mol: &Molecule) -> Result<mol::Mol, RdkitSmilesError> {
     }
     stereo::legacy_stereo_perception_unflagged(&mut m);
     Ok(m)
+}
+
+/// Prepare the sanitized graph for connectivity-only matrix operations.
+fn rdkit_mol_for_graph(mol: &Molecule) -> Result<mol::Mol, RdkitSmilesError> {
+    let mut model = parse::from_chematic(mol)?;
+    if has_added_hydrogens(mol) {
+        sanitize::sanitize_keeping_hs(&mut model)?;
+    } else {
+        sanitize::remove_hs_and_sanitize(&mut model)?;
+    }
+    Ok(model)
 }
 
 /// RDKit's sanitized model of `mol` (`Chem.MolFromSmiles`) projected onto
