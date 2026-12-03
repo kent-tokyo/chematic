@@ -91,7 +91,8 @@ fn tanimoto_map4(a: Vec<u32>, b: Vec<u32>) -> f64 {
 #[pyo3(signature = (smiles, cutoff = 0.65))]
 fn butina_cluster(smiles: Vec<String>, cutoff: f64) -> Vec<Vec<usize>> {
     let (original_indices, mols) = parse_indexed_smiles(&smiles);
-    chematic_chem::butina_cluster(&mols, cutoff, chematic_fp::tanimoto_ecfp4)
+    let fingerprints: Vec<_> = mols.iter().map(chematic_fp::ecfp4).collect();
+    chematic_chem::butina_cluster_by(&fingerprints, cutoff, |a, b| a.tanimoto(b))
         .into_iter()
         .map(|cluster| {
             cluster
@@ -125,7 +126,11 @@ fn butina_cluster_distances(
 #[pyfunction]
 fn maxmin_picks(smiles: Vec<String>, n: usize) -> Vec<usize> {
     let (original_indices, mols) = parse_indexed_smiles(&smiles);
-    chematic_chem::maxmin_picks(&mols, n, chematic_fp::tanimoto_ecfp4)
+    if n == 0 {
+        return Vec::new();
+    }
+    let fingerprints: Vec<_> = mols.iter().map(chematic_fp::ecfp4).collect();
+    chematic_chem::maxmin_picks_by(&fingerprints, n, |a, b| a.tanimoto(b))
         .into_iter()
         .map(|parsed_index| original_indices[parsed_index])
         .collect()

@@ -690,9 +690,7 @@ pub fn potential_stereocenter_indices(mol: &Molecule) -> Vec<AtomIdx> {
     use std::collections::HashMap;
 
     // Pass 1: graph-only provisional R/S assignments.
-    let provisional: HashMap<_, CipCode> = crate::cip::assign_cip(mol)
-        .assignments
-        .into_iter()
+    let provisional: HashMap<_, CipCode> = crate::cip::tetrahedral_assignments(mol)
         .filter(|(_, c)| matches!(c, CipCode::R | CipCode::S))
         .collect();
 
