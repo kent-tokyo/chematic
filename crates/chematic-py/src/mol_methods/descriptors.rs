@@ -421,6 +421,23 @@ impl Mol {
         molecule_descriptors_dict(py, &self.inner)
     }
 
+    /// RDKit's full 2D descriptor list, ``Descriptors.CalcMolDescriptors``
+    /// (RDKit 2026.09.3): the 217 names of ``chematic.RDKIT_DESCRIPTOR_NAMES``
+    /// in RDKit's order, each mapped to a float computed with RDKit's
+    /// definitions. NaN where RDKit raises.
+    ///
+    /// ```python
+    /// d = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O").rdkit_descriptors()
+    /// d["BCUT2D_MWHI"], d["fr_ester"]
+    /// ```
+    fn rdkit_descriptors<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let d = PyDict::new(py);
+        for (name, value) in chematic_chem::rdkit_descriptor_map(&self.inner) {
+            d.set_item(name, value)?;
+        }
+        Ok(d)
+    }
+
     /// Human-readable summary of key properties — suitable for LLM prompts or MCP responses.
     ///
     /// ```python

@@ -1,0 +1,66 @@
+{
+  "rdkit": "2026.09.3",
+  "chematic": "1.2.12",
+  "input": "raw",
+  "rows": 10000,
+  "rows_with_any_difference": 7,
+  "names_all_equal": 210,
+  "differences": {
+    "FpDensityMorgan1": {
+      "rows": 1,
+      "first": {
+        "smiles": "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+        "rdkit": 1.0666666666666667,
+        "chematic": NaN
+      }
+    },
+    "FpDensityMorgan2": {
+      "rows": 1,
+      "first": {
+        "smiles": "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+        "rdkit": 1.6666666666666667,
+        "chematic": NaN
+      }
+    },
+    "FpDensityMorgan3": {
+      "rows": 1,
+      "first": {
+        "smiles": "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+        "rdkit": 1.8666666666666667,
+        "chematic": NaN
+      }
+    },
+    "BertzCT": {
+      "rows": 1,
+      "first": {
+        "smiles": "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+        "rdkit": 1223.6724123604783,
+        "chematic": 5428.206127220114
+      }
+    },
+    "NumAliphaticHeterocycles": {
+      "rows": 6,
+      "first": {
+        "smiles": "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+        "rdkit": 4.0,
+        "chematic": 2.0
+      }
+    },
+    "NumAliphaticRings": {
+      "rows": 6,
+      "first": {
+        "smiles": "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+        "rdkit": 4.0,
+        "chematic": 2.0
+      }
+    },
+    "NumHeterocycles": {
+      "rows": 6,
+      "first": {
+        "smiles": "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+        "rdkit": 6.0,
+        "chematic": 4.0
+      }
+    }
+  }
+}

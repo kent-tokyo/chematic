@@ -524,6 +524,10 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         "PHARMACOPHORE_FP_VERSION",
         chematic_fp::PharmacophoreFpVersion::LATEST.number(),
     )?;
+    m.add(
+        "RDKIT_DESCRIPTOR_NAMES",
+        pyo3::types::PyTuple::new(m.py(), chematic_chem::RDKIT_DESCRIPTOR_NAMES)?,
+    )?;
     crate::descriptor_distances::register(m)?;
     crate::sparse_similarity::register(m)
 }

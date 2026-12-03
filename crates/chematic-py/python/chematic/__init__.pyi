@@ -80,6 +80,7 @@ _FileSystemPath = str | bytes | PathLike[str] | PathLike[bytes]
 
 __version__: str
 PHARMACOPHORE_FP_VERSION: int
+RDKIT_DESCRIPTOR_NAMES: tuple[str, ...]
 """Default bit-layout version of :meth:`Mol.pharmacophore_fp` / :meth:`Mol.pharmacophore_fp_3d` (currently 2)."""
 
 def rdkit_pick_tautomer(candidates: Iterable[Mol], *, max_candidates: int = 1000) -> Mol:
@@ -1580,6 +1581,13 @@ class Mol:
 
             import pandas as pd
             df = pd.DataFrame([chematic.from_smiles(s).descriptors() for s in smiles_list])
+        """
+        ...
+
+    def rdkit_descriptors(self) -> dict[str, float]:
+        """RDKit's full 2D descriptor list (``Descriptors.CalcMolDescriptors``,
+        RDKit 2026.09.3): the 217 names of ``RDKIT_DESCRIPTOR_NAMES`` in RDKit's
+        order, computed with RDKit's definitions. NaN where RDKit raises.
         """
         ...
 

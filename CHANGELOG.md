@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
+  Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D
+  descriptor list (`Descriptors.CalcMolDescriptors`, 2026.09.3) in RDKit's
+  order, names in `chematic.RDKIT_DESCRIPTOR_NAMES` / `RDKIT_DESCRIPTOR_NAMES`.
+  Adds descriptors chematic lacked or defined differently (EState indices,
+  `EState_VSA`/`VSA_EState`, `BCUT2D_*`, `Chi0n`..`Chi4n`, `Phi`, `SPS`,
+  `Ipc`/`AvgIpc` from the eigenvalue expansion RDKit 2026.09 uses,
+  `FpDensityMorgan*`, carbocycle and heterocycle counts, all 85 `fr_*`).
+  On the RDKit.js 10k corpus, 210 of 217 descriptors equal RDKit 2026.09.3
+  (1e-6) on every row; the other values differ on 7 molecules (a ferrocene
+  and six bis-quinolinium macrocycles whose rings RDKit finds with its
+  fallback ring finder). [Record](benchmarks/2026-12-03-rdkit-descriptor-list.md).
 - Rust `find_mcs_with_comparison_checked` with the non-exhaustive
   `McsAtomComparison` / `McsBondComparison` enums, which add the RDKit FMCS
   modes below without changing `AtomCompare`/`BondCompare`.

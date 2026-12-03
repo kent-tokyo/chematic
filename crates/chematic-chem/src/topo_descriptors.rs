@@ -687,7 +687,7 @@ pub fn labute_asa_per_atom(mol: &Molecule) -> Vec<f64> {
 
 /// RDKit's `PeriodicTable::getNouterElecs`, indexed by atomic number - 1.
 /// Generated with RDKit 2026.03.1.
-const RDKIT_N_OUTER_ELECS: [u8; 118] = [
+pub(crate) const RDKIT_N_OUTER_ELECS: [u8; 118] = [
     1, 2, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 2, 3,
     4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 3, 4, 5, 6,
     7, 8, 9, 10, 11, 12, 13, 14, 15, 4, 5, 6, 7, 8, 9, 10, 11, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 3,

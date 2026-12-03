@@ -385,7 +385,7 @@ pub fn fraction_rotatable_bonds(mol: &Molecule) -> f64 {
 /// information: each ring of [`rdkit_ring_list`] as `(bonds aromatic?,
 /// bonds single non-aromatic?, any non-carbon atom on a ring bond?)`, on the
 /// RDKit-perceived aromaticity of `mol`.
-fn rdkit_ring_classes(mol: &Molecule) -> Vec<(bool, bool, bool)> {
+pub(crate) fn rdkit_ring_classes(mol: &Molecule) -> Vec<(bool, bool, bool)> {
     let view = descriptor_aromaticity(mol);
     let view: &Molecule = &view;
     rdkit_ring_list(view)
