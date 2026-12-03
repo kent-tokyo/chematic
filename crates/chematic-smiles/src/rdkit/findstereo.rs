@@ -191,6 +191,21 @@ fn bond_stereo_info(mol: &Mol, b: usize) -> StereoInfo {
     info
 }
 
+/// `getStereoInfo(const Bond *)`'s `explore_bond_end` rejection: an end atom
+/// with two explicit neighbours, another double bond and total valence 4
+/// (an allene / cumulene / azide centre) makes the bond `StereoType::Unspecified`,
+/// so `updateBonds` never reports it.
+fn is_cumulated_double_bond(mol: &Mol, b: usize) -> bool {
+    let bond = &mol.bonds[b];
+    [bond.begin, bond.end].into_iter().any(|atom| {
+        mol.degree(atom) == 2
+            && mol.total_valence(atom) == 4
+            && mol.atom_bonds[atom]
+                .iter()
+                .any(|&nb| nb != b && mol.bonds[nb].bt == BondType::Double)
+    })
+}
+
 /// `getBondSymbol`.
 fn bond_symbol(mol: &Mol, b: usize) -> String {
     let bond = &mol.bonds[b];
@@ -498,7 +513,7 @@ fn update_bonds(mol: &Mol, ranks: &[u32], st: &mut State, res: &mut Vec<StereoIn
         if !(st.known_bonds[bidx] || st.possible_bonds[bidx]) {
             continue;
         }
-        if mol.bonds[bidx].bt != BondType::Double {
+        if mol.bonds[bidx].bt != BondType::Double || is_cumulated_double_bond(mol, bidx) {
             continue;
         }
         let mut info = bond_stereo_info(mol, bidx);

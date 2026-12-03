@@ -8,6 +8,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Python `Mol.cip_stereo()` now uses the accurate CIP engine by default.
+  On the pinned stereo differential it matches RDKit 2026.09.3
+  `rdCIPLabeler` on every molecule of the rdkit-js 10k corpus (legacy: 112
+  differ) and differs on 95 of 10,275 fully specified stereoisomers
+  (legacy: 1,543), mostly dative-bond and wildcard molecules. Pass
+  `mode="legacy"` for the previous labels.
+  [Record](benchmarks/2026-12-03-stereo-rdkit-differential.md).
+- `iupac_name_stereo` takes R/S from the accurate engine and returns
+  `NotSupported` when a centre is unresolved.
+
+### Fixed
+
+- Accurate CIP labels P/As centres with a hydrogen and a lone pair
+  (`C[P@H]CC`, `C1CC[P@H]C1`) and acyclic pseudo-asymmetric P centres
+  (`r`/`s`) as RDKit does; they were reported unresolved.
+- `rdkit_stereoisomer_count` no longer counts cumulated double bonds
+  (azides, allenes, cumulenes) as stereo flips, matching RDKit's
+  `GetStereoisomerCount` (93 of 14,058 corpus molecules differed).
+
 ## [1.2.12] - 2026-12-03
 
 ### Added
