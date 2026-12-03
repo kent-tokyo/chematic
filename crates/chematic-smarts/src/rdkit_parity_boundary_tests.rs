@@ -86,7 +86,6 @@ fn candidate_tristate_and_keyed_cache_boundaries_are_explicit() {
         symmetrized_rings: None,
         size_model: None,
         ring_model: None,
-        bond_ring_counts: None,
         config: &config,
         visit_budget: std::cell::Cell::new(u64::MAX),
         budget_exhausted: std::cell::Cell::new(false),

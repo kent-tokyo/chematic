@@ -1,17 +1,19 @@
 """RDKit extensions from the release after 2026.09: bond ring-count SMARTS
 `@{n}`, CXSMARTS joint rings `jr:`, and the unified bridgehead definition."""
 
+import pytest
+
 import chematic
 
 
 def test_bond_ring_count_smarts():
     naphthalene = chematic.from_smiles("c1ccc2ccccc2c1")
-    assert len(naphthalene.find_matches("*@{2}*")) == 1
-    assert len(naphthalene.find_matches("*@{1}*")) == 10
-    assert len(naphthalene.find_matches("*@{2-}*")) == 1
-    result = naphthalene.find_matches_rdkit_parity("*@{2}*", profile="2026.09.1")
-    assert result["status"] == "ok"
-    assert len(result["matches"]) == 1
+    assert len(naphthalene.find_cxsmarts_matches("*@{2}*")) == 1
+    assert len(naphthalene.find_cxsmarts_matches("*@{1}*")) == 10
+    assert len(naphthalene.find_cxsmarts_matches("*@{2-}*")) == 1
+    assert len(naphthalene.find_cxsmarts_matches("c-,:;@{2}c |jr:0,1|")) == 1
+    with pytest.raises(ValueError):
+        naphthalene.find_cxsmarts_matches("*!@{2}*")
 
 
 def test_joint_ring_cxsmarts():

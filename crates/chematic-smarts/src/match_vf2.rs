@@ -1407,16 +1407,6 @@ fn eval_bond_primitive(
                     .iter()
                     .any(|ring| ring.contains(&a) && ring.contains(&b))
         }
-        // `@{n}`: the bond is an edge of exactly `n` SSSR rings (the basis
-        // `[RN]` counts in this matcher). Dative bonds are in no ring.
-        BondPrimitive::RingCount(n) => {
-            let count = if order == BondOrder::Dative {
-                0
-            } else {
-                crate::query::rings_with_edge(ctx.rings().rings(), a, b)
-            };
-            count == usize::from(*n)
-        }
         // `/` and `\\` match a single or aromatic bond without constraining
         // cis/trans, as in RDKit (which ignores bond stereo when matching):
         // `C/C` matches ethane, and the answer for `F/C=C/F` does not depend

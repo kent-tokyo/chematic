@@ -11,19 +11,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - RDKit extensions from the release after 2026.09, ahead of that release:
-  - SMARTS bond ring counts `@{n}`, `@{n-}`, `@{-n}`, `@{n-m}`
-    (`BondPrimitive::RingCount`). The RDKit-parity matcher counts RDKit's
-    `numBondRings` (profile `2026.09.1`: relevant cycles); it equals an
-    emulation over RDKit 2026.09.3's ring information on all 14,058
-    molecules of the RDKit.js 10k and stress-v1 corpora
-    (`scripts/validation/rdkit_ring_query_extensions.py`). The default
-    matcher counts SSSR rings, like its `[R<n>]`.
-  - CXSMARTS joint rings `jr:` (`CxSmarts::joint_rings`,
-    `CxSmarts::find_matches`, Python `Mol.find_cxsmarts_matches`, WASM
-    `parse_cxsmarts_json` `jointRings`): RDKit's final joint-ring check;
-    differs from the emulation on 1 of 14,058 molecules (a ferrocene,
-    where RDKit's ring finder handles the metal differently). Bare atom
-    indices after a `,` now continue a `^` radical list as well.
+  - Bond ring counts `@{n}`, `@{n-}`, `@{-n}`, `@{n-m}` and CXSMARTS joint
+    rings `jr:` through a new, additive API: `parse_cxsmarts_ring_query`
+    returns a `CxRingQuery` (`bond_ring_counts`, `joint_rings`) whose
+    `find_matches` applies RDKit's ring checks; Python
+    `Mol.find_cxsmarts_matches`. Existing types are unchanged:
+    `parse_smarts` and `parse_cxsmarts` still reject `@{` and ignore `jr:`.
+    A `@{...}` term must be an AND term of its bond (not under `!` or `,`)
+    and outside recursive SMARTS. Rings are RDKit 2026.09's ring list
+    (relevant cycles). Against an emulation over RDKit 2026.09.3's ring
+    information on the RDKit.js 10k corpus, stress-v1 and 10 cages, only one
+    ferrocene differs, where RDKit's ring finder handles the metal
+    differently (`scripts/validation/rdkit_ring_query_extensions.py`). Bare
+    atom indices after a `,` now continue a `^` radical list as well.
   - Unified bridgehead definition: Rust `find_bridgeheads`,
     `bridgehead_atoms`, `num_bridgehead_atoms_v3`; Python
     `Mol.bridgehead_atoms()`, `Mol.find_bridgeheads()`

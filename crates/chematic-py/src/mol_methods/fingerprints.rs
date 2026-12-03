@@ -957,12 +957,15 @@ impl Mol {
     /// Return atom-index lists for all matches of a CXSMARTS query.
     ///
     /// Like :meth:`find_matches`, but the pattern may carry a trailing
-    /// ``|...|`` CX block. Joint-ring constraints ``jr:`` (an RDKit extension
-    /// planned for the release after 2026.09) are enforced: in
-    /// ``"CCCC |jr:0,1,2,-3|"`` atoms 0-2 must share a ring and atom 3 must be
-    /// a ring atom outside every ring they share::
+    /// ``|...|`` CX block and uses the ring queries planned for the RDKit
+    /// release after 2026.09. Joint rings ``jr:``: in ``"CCCC |jr:0,1,2,-3|"``
+    /// atoms 0-2 must share a ring and atom 3 must be a ring atom outside
+    /// every ring they share. Bond ring counts ``@{n}``, ``@{n-}``, ``@{-n}``,
+    /// ``@{n-m}``: ``"*@{2}*"`` matches bonds in exactly two rings; each must
+    /// be an AND term of its bond, not under ``!`` or ``,``::
     ///
     ///     mol.find_cxsmarts_matches("[#6]~[#6]~[#6] |jr:0,2|")
+    ///     mol.find_cxsmarts_matches("c-;@{2}c")
     ///
     /// Each match lists target atoms in query-atom order. Rings are the
     /// target's relevant cycles, RDKit 2026.09's ring list.
@@ -973,7 +976,7 @@ impl Mol {
         cxsmarts: &str,
         use_chirality: bool,
     ) -> PyResult<Vec<Vec<usize>>> {
-        let cx = chematic_smarts::parse_cxsmarts(cxsmarts).map_err(|e| {
+        let cx = chematic_smarts::parse_cxsmarts_ring_query(cxsmarts).map_err(|e| {
             crate::errors::malformed("smarts", format!("invalid CXSMARTS '{cxsmarts}': {e}"))
         })?;
         let config = chematic_smarts::MatchConfig {

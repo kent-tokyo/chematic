@@ -18,11 +18,26 @@ use crate::{MatchConfig, QueryMolecule, SmartsError, parse_smarts};
 /// `CCCC |jr:0,1,2,-3|` asks for atoms 0-2 in one ring and atom 3 in a ring
 /// but not that one.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct JointRingConstraint {
     /// Query atoms that must share a ring.
     pub joint: Vec<usize>,
     /// Query atoms that must not lie in any ring shared by all `joint` atoms.
     pub excluded: Vec<usize>,
+}
+
+/// A bond ring-count query `@{n}` / `@{n-}` / `@{-n}` / `@{n-m}` (RDKit
+/// extension, next RDKit release): query bond `bond` must be an edge of at
+/// least `min` and at most `max` rings of the target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct BondRingCount {
+    /// Index into the query's bonds.
+    pub bond: usize,
+    /// Fewest rings the bond may be in.
+    pub min: u8,
+    /// Most rings the bond may be in (`None`: no upper bound).
+    pub max: Option<u8>,
 }
 
 /// One CXSMARTS atom property entry.
@@ -40,8 +55,6 @@ pub struct CxSmarts {
     pub atom_labels: Vec<Option<String>>,
     pub atom_props: Vec<CxQueryAtomProp>,
     pub atom_radicals: Vec<Option<u8>>,
-    /// `jr:` joint-ring constraints, checked by [`CxSmarts::find_matches`].
-    pub joint_rings: Vec<JointRingConstraint>,
 }
 
 impl CxSmarts {
@@ -52,14 +65,31 @@ impl CxSmarts {
             atom_labels: vec![None; n],
             atom_props: Vec::new(),
             atom_radicals: vec![None; n],
-            joint_rings: Vec::new(),
         }
     }
+}
 
-    /// All matches of the query in `mol` that also satisfy the
-    /// [`joint_rings`](Self::joint_rings) constraints, like RDKit's
-    /// substructure search with a CXSMARTS query. Without `jr:` fields this
-    /// is [`crate::find_matches_perceived`].
+/// A (CX)SMARTS query with RDKit's next-release ring queries: bond ring
+/// counts `@{n}` and CXSMARTS joint rings `jr:`. Parse it with
+/// [`parse_cxsmarts_ring_query`] and match it with
+/// [`find_matches`](Self::find_matches).
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CxRingQuery {
+    /// The query graph and CX metadata. Each `@{...}` term is a plain `@`
+    /// here (`!@` for `@{0}`, `~` for a range that includes 0), and each
+    /// `jr:` atom is ANDed with `R`.
+    pub cx: CxSmarts,
+    /// `@{...}` bond ring counts, one per query bond that has any.
+    pub bond_ring_counts: Vec<BondRingCount>,
+    /// `jr:` joint-ring constraints.
+    pub joint_rings: Vec<JointRingConstraint>,
+}
+
+impl CxRingQuery {
+    /// All matches of the query in `mol` that also satisfy the ring counts
+    /// and joint rings, like RDKit's substructure search. Without either
+    /// this is [`crate::find_matches_perceived`].
     ///
     /// Rings are the target's relevant cycles (RDKit 2026.09's ring list),
     /// or its symmetrized SSSR when there are more than 100,000 of them.
@@ -70,11 +100,12 @@ impl CxSmarts {
         mol: &Molecule,
         config: &MatchConfig,
     ) -> Vec<FxHashMap<usize, AtomIdx>> {
-        if self.joint_rings.iter().all(|c| c.joint.is_empty()) {
-            return crate::find_matches_perceived(&self.query, mol, config);
+        let query = &self.cx.query;
+        if self.bond_ring_counts.is_empty() && self.joint_rings.iter().all(|c| c.joint.is_empty()) {
+            return crate::find_matches_perceived(query, mol, config);
         }
         let raw = crate::find_matches_perceived(
-            &self.query,
+            query,
             mol,
             &MatchConfig {
                 max_matches: None,
@@ -82,11 +113,26 @@ impl CxSmarts {
                 ..config.clone()
             },
         );
-        let rings = target_ring_members(mol, MAX_RELEVANT_CYCLES);
+        let rings = target_rings(mol, MAX_RELEVANT_CYCLES);
+        let members = ring_members(mol, &rings);
         let mut seen = FxHashSet::default();
         let mut out = Vec::new();
         for m in raw {
-            if !joint_rings_hold(&self.joint_rings, &m, &rings) {
+            let counts_hold = self.bond_ring_counts.iter().all(|c| {
+                let b = &query.bonds[c.bond];
+                // A match maps every query atom.
+                let (x, y) = (m[&b.atom1], m[&b.atom2]);
+                let n = if mol
+                    .bond_between(x, y)
+                    .is_some_and(|(_, e)| e.order == chematic_core::BondOrder::Dative)
+                {
+                    0
+                } else {
+                    rings_with_edge(&rings, x, y)
+                };
+                n >= usize::from(c.min) && c.max.is_none_or(|max| n <= usize::from(max))
+            });
+            if !counts_hold || !joint_rings_hold(&self.joint_rings, &m, &members) {
                 continue;
             }
             if config.uniquify {
@@ -105,17 +151,34 @@ impl CxSmarts {
     }
 }
 
+/// Number of `rings` (each in ring order) that have `a`–`b` as an edge.
+fn rings_with_edge(rings: &[Vec<AtomIdx>], a: AtomIdx, b: AtomIdx) -> usize {
+    rings
+        .iter()
+        .filter(|ring| {
+            let n = ring.len();
+            ring.iter().enumerate().any(|(i, &x)| {
+                let y = ring[(i + 1) % n];
+                (x == a && y == b) || (x == b && y == a)
+            })
+        })
+        .count()
+}
+
 /// Above this many relevant cycles `jr:` uses the symmetrized SSSR.
 const MAX_RELEVANT_CYCLES: usize = 100_000;
 
+/// The target's relevant cycles, or its symmetrized SSSR past `max_cycles`.
+fn target_rings(mol: &Molecule, max_cycles: usize) -> Vec<Vec<AtomIdx>> {
+    chematic_perception::relevant_cycles(mol, max_cycles).unwrap_or_else(|_| {
+        chematic_perception::find_symmetrized_sssr(mol)
+            .rings()
+            .to_vec()
+    })
+}
+
 /// Per target atom, the sorted indices of the rings containing it.
-fn target_ring_members(mol: &Molecule, max_cycles: usize) -> Vec<Vec<u32>> {
-    let rings: Vec<Vec<AtomIdx>> = chematic_perception::relevant_cycles(mol, max_cycles)
-        .unwrap_or_else(|_| {
-            chematic_perception::find_symmetrized_sssr(mol)
-                .rings()
-                .to_vec()
-        });
+fn ring_members(mol: &Molecule, rings: &[Vec<AtomIdx>]) -> Vec<Vec<u32>> {
     let mut members = vec![Vec::new(); mol.atom_count()];
     for (r, ring) in rings.iter().enumerate() {
         for a in ring {
@@ -152,13 +215,36 @@ fn joint_rings_hold(
 }
 
 /// Parse CXSMARTS, preserving supported CX metadata.
+///
+/// RDKit's next-release ring queries (`@{n}`, `jr:`) are not part of
+/// [`CxSmarts`]; parse them with [`parse_cxsmarts_ring_query`].
 pub fn parse_cxsmarts(input: &str) -> Result<CxSmarts, SmartsError> {
     let (base, cx) = split_cx(input);
     let mut out = CxSmarts::new(parse_smarts(base.trim())?);
     if let Some(cx) = cx {
-        parse_cx_block(cx, &mut out);
+        parse_cx_block(cx, &mut out, None);
     }
     Ok(out)
+}
+
+/// Parse (CX)SMARTS with RDKit's next-release ring queries: bond ring
+/// counts `@{n}`, `@{n-}`, `@{-n}`, `@{n-m}` and CXSMARTS joint rings
+/// `jr:`. Each `@{...}` must be an AND term of its bond (`C-@{2}C`,
+/// `C=;@{1-}C`), not under `!` or `,` and not inside recursive SMARTS;
+/// otherwise this is an error.
+pub fn parse_cxsmarts_ring_query(input: &str) -> Result<CxRingQuery, SmartsError> {
+    let (base, cx) = split_cx(input);
+    let (query, bond_ring_counts) = crate::parser::parse_smarts_with_ring_counts(base.trim())?;
+    let mut out = CxSmarts::new(query);
+    let mut joint_rings = Vec::new();
+    if let Some(cx) = cx {
+        parse_cx_block(cx, &mut out, Some(&mut joint_rings));
+    }
+    Ok(CxRingQuery {
+        cx: out,
+        bond_ring_counts,
+        joint_rings,
+    })
 }
 
 fn split_cx(input: &str) -> (&str, Option<&str>) {
@@ -175,10 +261,16 @@ fn split_cx(input: &str) -> (&str, Option<&str>) {
 /// The atom-list field that bare `,`-separated atom indices continue.
 enum AtomList {
     Radical(u8),
-    JointRing(usize),
+    /// The last `jr:` group.
+    JointRing,
 }
 
-fn parse_cx_block(cx: &str, out: &mut CxSmarts) {
+/// `joint_rings` is `None` when `jr:` fields are ignored ([`parse_cxsmarts`]).
+fn parse_cx_block(
+    cx: &str,
+    out: &mut CxSmarts,
+    mut joint_rings: Option<&mut Vec<JointRingConstraint>>,
+) {
     let mut list: Option<AtomList> = None;
     for field in split_cx_fields(cx) {
         if field.len() >= 2 && field.starts_with('$') && field.ends_with('$') {
@@ -188,10 +280,11 @@ fn parse_cx_block(cx: &str, out: &mut CxSmarts) {
             parse_atom_props(rest, out);
             list = None;
         } else if let Some(rest) = field.strip_prefix("jr:") {
-            out.joint_rings.push(JointRingConstraint::default());
-            let index = out.joint_rings.len() - 1;
-            add_joint_ring_atom(rest, index, out);
-            list = Some(AtomList::JointRing(index));
+            list = joint_rings.as_deref_mut().map(|groups| {
+                groups.push(JointRingConstraint::default());
+                add_joint_ring_atom(rest, groups, out);
+                AtomList::JointRing
+            });
         } else if let Some(rest) = field.strip_prefix('^') {
             list = parse_radicals(rest, out).map(AtomList::Radical);
         } else if field
@@ -203,7 +296,11 @@ fn parse_cx_block(cx: &str, out: &mut CxSmarts) {
         {
             // `jr:0,1,-3` and `^1:0,2` continue their atom list after a `,`.
             match list {
-                Some(AtomList::JointRing(index)) => add_joint_ring_atom(&field, index, out),
+                Some(AtomList::JointRing) => {
+                    if let Some(groups) = joint_rings.as_deref_mut() {
+                        add_joint_ring_atom(&field, groups, out);
+                    }
+                }
                 Some(AtomList::Radical(class)) => {
                     if let Ok(atom) = field.parse::<usize>()
                         && atom < out.atom_radicals.len()
@@ -219,9 +316,9 @@ fn parse_cx_block(cx: &str, out: &mut CxSmarts) {
     }
 }
 
-/// Add atom `raw` (`-N` for an excluded atom) to joint-ring group `index`,
+/// Add atom `raw` (`-N` for an excluded atom) to the last joint-ring group,
 /// and require it to be a ring atom, as RDKit does.
-fn add_joint_ring_atom(raw: &str, index: usize, out: &mut CxSmarts) {
+fn add_joint_ring_atom(raw: &str, groups: &mut [JointRingConstraint], out: &mut CxSmarts) {
     let (excluded, digits) = match raw.strip_prefix('-') {
         Some(d) => (true, d),
         None => (false, raw),
@@ -232,8 +329,7 @@ fn add_joint_ring_atom(raw: &str, index: usize, out: &mut CxSmarts) {
     if atom >= out.query.atom_count() {
         return;
     }
-    let named_before = out
-        .joint_rings
+    let named_before = groups
         .iter()
         .any(|c| c.joint.contains(&atom) || c.excluded.contains(&atom));
     if !named_before {
@@ -244,7 +340,9 @@ fn add_joint_ring_atom(raw: &str, index: usize, out: &mut CxSmarts) {
             Box::new(AtomQuery::Primitive(AtomPrimitive::RingMembership(true))),
         );
     }
-    let group = &mut out.joint_rings[index];
+    let Some(group) = groups.last_mut() else {
+        return;
+    };
     if excluded {
         group.excluded.push(atom);
     } else {
@@ -393,13 +491,17 @@ mod tests {
         );
     }
 
+    fn ring_query(s: &str) -> CxRingQuery {
+        parse_cxsmarts_ring_query(s).unwrap()
+    }
+
     fn cx_matches(cxsmarts: &str, smiles: &str) -> Vec<Vec<u32>> {
-        let cx = parse_cxsmarts(cxsmarts).unwrap();
+        let cx = ring_query(cxsmarts);
         let mol = chematic_smiles::parse(smiles).unwrap();
         let mut out: Vec<Vec<u32>> = cx
             .find_matches(&mol, &MatchConfig::default())
             .into_iter()
-            .map(|m| (0..cx.query.atom_count()).map(|q| m[&q].0).collect())
+            .map(|m| (0..cx.cx.query.atom_count()).map(|q| m[&q].0).collect())
             .collect();
         out.sort();
         out
@@ -407,7 +509,12 @@ mod tests {
 
     #[test]
     fn joint_ring_field_parses_groups_and_ring_queries() {
-        let cx = parse_cxsmarts("CCCC |jr:0,1,2,-3,jr:1,3|").unwrap();
+        let cx = ring_query("CCCC |jr:0,1,2,-3,jr:1,3|");
+        // The plain CXSMARTS parser ignores `jr:`, as before.
+        assert_eq!(
+            parse_cxsmarts("CCCC |jr:0,1|").unwrap(),
+            parse_cxsmarts("CCCC").unwrap()
+        );
         assert_eq!(
             cx.joint_rings,
             vec![
@@ -461,7 +568,7 @@ mod tests {
     fn joint_ring_edge_cases() {
         // Out-of-range and malformed atoms are ignored; a bare index after
         // an unrelated field continues nothing.
-        let cx = parse_cxsmarts("CC |jr:0,7,-x,atomProp:0.a.b,1|").unwrap();
+        let cx = ring_query("CC |jr:0,7,-x,atomProp:0.a.b,1|");
         assert_eq!(
             cx.joint_rings,
             vec![JointRingConstraint {
@@ -470,7 +577,7 @@ mod tests {
             }]
         );
         // `max_matches` counts matches that pass the ring check.
-        let cx = parse_cxsmarts("c~c |jr:0,1|").unwrap();
+        let cx = ring_query("c~c |jr:0,1|");
         let mol = chematic_smiles::parse("c1ccccc1-c1ccccc1").unwrap();
         let config = MatchConfig {
             max_matches: Some(3),
@@ -484,7 +591,7 @@ mod tests {
         assert_eq!(cx.find_matches(&mol, &config).len(), 24);
         // An excluded-only group constrains nothing but ring membership:
         // every bond of methylcyclopropane has a ring atom.
-        let cx = parse_cxsmarts("C~C |jr:-1|").unwrap();
+        let cx = ring_query("C~C |jr:-1|");
         let mol = chematic_smiles::parse("CC1CC1").unwrap();
         assert_eq!(cx.find_matches(&mol, &MatchConfig::default()).len(), 4);
     }
@@ -492,7 +599,7 @@ mod tests {
     #[test]
     fn joint_ring_groups_combine_and_fall_back_to_symmetrized_sssr() {
         // A group with joint atoms plus an excluded-only group.
-        let cx = parse_cxsmarts("c~c |jr:0,1,jr:-1,jr:x|").unwrap();
+        let cx = ring_query("c~c |jr:0,1,jr:-1,jr:x|");
         assert_eq!(cx.joint_rings.len(), 3);
         let mol = chematic_smiles::parse("c1ccccc1-c1ccccc1").unwrap();
         assert_eq!(cx.find_matches(&mol, &MatchConfig::default()).len(), 12);
@@ -500,9 +607,93 @@ mod tests {
         // relevant cycles of cubane.
         let cubane = chematic_smiles::parse("C12C3C4C1C5C2C3C45").unwrap();
         assert_eq!(
-            target_ring_members(&cubane, 0),
-            target_ring_members(&cubane, MAX_RELEVANT_CYCLES)
+            target_rings(&cubane, 0).len(),
+            target_rings(&cubane, MAX_RELEVANT_CYCLES).len()
         );
+    }
+
+    #[test]
+    fn bond_ring_counts_parse_like_rdkit() {
+        let counts = |s: &str| {
+            ring_query(s)
+                .bond_ring_counts
+                .iter()
+                .map(|c| (c.bond, c.min, c.max))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(counts("C@{2}C"), vec![(0, 2, Some(2))]);
+        assert_eq!(counts("C@{12}C"), vec![(0, 12, Some(12))]);
+        assert_eq!(counts("C@{1-2}C"), vec![(0, 1, Some(2))]);
+        assert_eq!(counts("C@{-1}C"), vec![(0, 0, Some(1))]);
+        assert_eq!(counts("C@{2-}C"), vec![(0, 2, None)]);
+        assert_eq!(counts("CC-;@{2}C"), vec![(1, 2, Some(2))]);
+        // AND terms intersect.
+        assert_eq!(counts("C@{1-}&@{-2}&@{-3}C"), vec![(0, 1, Some(2))]);
+        assert_eq!(counts("C@{-3}@{2-}C"), vec![(0, 2, Some(3))]);
+        // Ring closures and branches keep their own bond.
+        assert_eq!(counts("C1CC@{2}1"), vec![(2, 2, Some(2))]);
+        assert_eq!(counts("C@{1}1CC1"), vec![(2, 1, Some(1))]);
+        assert_eq!(counts("C(@{0}C)C"), vec![(0, 0, Some(0))]);
+        // The query graph holds the plain ring query in their place.
+        let q = ring_query("C-@{2}C").cx.query;
+        assert_eq!(
+            q.bonds[0].query,
+            BondQuery::And(
+                Box::new(BondQuery::Primitive(BondPrimitive::Single)),
+                Box::new(BondQuery::Primitive(BondPrimitive::Ring))
+            )
+        );
+        let bond = |s: &str| ring_query(s).cx.query.bonds[0].query.clone();
+        assert_eq!(
+            bond("C@{0}C"),
+            BondQuery::Not(Box::new(BondQuery::Primitive(BondPrimitive::Ring)))
+        );
+        assert_eq!(bond("C@{-2}C"), BondQuery::Primitive(BondPrimitive::Any));
+        assert_eq!(
+            bond("C@{3-2}C"),
+            BondQuery::Not(Box::new(BondQuery::Primitive(BondPrimitive::Any)))
+        );
+        assert_eq!(bond("C@C"), BondQuery::Primitive(BondPrimitive::Ring));
+        // Malformed, negated, OR-ed and recursive terms are errors, and plain
+        // SMARTS does not accept `@{`.
+        for bad in [
+            "C@{}C",
+            "C@{-}C",
+            "C@{2C",
+            "C@{a}C",
+            "C!@{2}C",
+            "C!!@{2}C",
+            "C@{1},=C",
+            "C=,@{1}C",
+            "C@{1}C!@{2}C",
+            "C!@{1}C@{2}C",
+            "[C;$(C@{2}C)]",
+        ] {
+            assert!(
+                parse_cxsmarts_ring_query(bad).is_err(),
+                "{bad} should be an error"
+            );
+        }
+        assert!(parse_cxsmarts("C@{2}C").is_err());
+        assert!(crate::parse_smarts("C@{2}C").is_err());
+    }
+
+    #[test]
+    fn bond_ring_counts_match_fusion_bonds() {
+        let count = |s: &str, smiles: &str| cx_matches(s, smiles).len();
+        // Naphthalene: one fusion bond in two rings, ten bonds in one.
+        let naph = "c1ccc2ccccc2c1";
+        assert_eq!(count("*@{2}*", naph), 1);
+        assert_eq!(count("*@{1}*", naph), 10);
+        assert_eq!(count("*@{2-}*", naph), 1);
+        assert_eq!(count("*@{-1}*", naph), 10);
+        assert_eq!(count("*@{0}*", "CCc1ccccc1"), 2);
+        assert_eq!(count("*@{1-2}*", "CCc1ccccc1"), 6);
+        assert_eq!(count("*@{3-2}*", naph), 0);
+        // Combined with `jr:`.
+        assert_eq!(count("c@{2}c |jr:0,1|", naph), 1);
+        // A dative bond is in no ring.
+        assert_eq!(count("[N]@{0}[Pt]", "C1CC[N]1->[Pt]"), 1);
     }
 
     #[test]

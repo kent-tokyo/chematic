@@ -592,15 +592,3 @@ fn single_atom_threshold_matches_full_unique_search() {
         }
     }
 }
-
-#[test]
-fn smarts_set_bond_ring_count_needs_a_ring() {
-    let set = crate::SmartsSet::new([
-        parse_smarts("*@{2}*").unwrap(),
-        parse_smarts("*@{0}*").unwrap(),
-    ]);
-    let chain = parse("CCC").unwrap();
-    let naphthalene = parse("c1ccc2ccccc2c1").unwrap();
-    assert_eq!(set.matching_indices(&chain), vec![1]);
-    assert_eq!(set.matching_indices(&naphthalene), vec![0]);
-}

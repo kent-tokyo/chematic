@@ -1885,11 +1885,13 @@ class Mol:
     ) -> list[list[int]]:
         """Return target atoms (in query-atom order) for each CXSMARTS match.
 
-        The pattern may carry a trailing ``|...|`` CX block; joint-ring
-        constraints ``jr:`` (RDKit extension, release after 2026.09) are
-        enforced: ``"CCCC |jr:0,1,2,-3|"`` needs atoms 0-2 in one ring and
-        atom 3 a ring atom outside every ring they share. Rings are the
-        target's relevant cycles. Raises ``ValueError`` for invalid CXSMARTS.
+        The pattern may carry a trailing ``|...|`` CX block. RDKit ring
+        queries from the release after 2026.09 are enforced: joint rings
+        ``"CCCC |jr:0,1,2,-3|"`` (atoms 0-2 in one ring, atom 3 a ring atom
+        outside every ring they share) and bond ring counts ``"*@{2}*"``
+        (``@{n}``, ``@{n-}``, ``@{-n}``, ``@{n-m}``; each an AND term of its
+        bond). Rings are the target's relevant cycles. Raises ``ValueError``
+        for invalid CXSMARTS.
         """
         ...
 

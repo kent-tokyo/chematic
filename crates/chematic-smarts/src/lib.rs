@@ -25,7 +25,10 @@ pub mod rdkit_parity_match;
 pub mod rdkit_ring_model;
 
 pub use cache::{SmartsCache, named_pattern};
-pub use cx::{CxQueryAtomProp, CxSmarts, parse_cxsmarts};
+pub use cx::{
+    BondRingCount, CxQueryAtomProp, CxRingQuery, CxSmarts, JointRingConstraint, parse_cxsmarts,
+    parse_cxsmarts_ring_query,
+};
 pub use generic::{generic_label_query, query_from_molecule};
 pub use hybridization::{rdkit_bond_is_conjugated, rdkit_hybridization};
 pub use match_vf2::{

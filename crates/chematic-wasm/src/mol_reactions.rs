@@ -258,23 +258,13 @@ pub fn parse_cxsmarts_json(s: &str) -> Result<String, JsValue> {
         })
         .collect::<Vec<_>>()
         .join(",");
-    let list = |v: &[usize]| v.iter().map(usize::to_string).collect::<Vec<_>>().join(",");
-    let joint_rings = cx.joint_rings.iter().map(|c| {
-        format!(
-            r#"{{"joint":[{}],"excluded":[{}]}}"#,
-            list(&c.joint),
-            list(&c.excluded)
-        )
-    });
-    let joint_rings = joint_rings.collect::<Vec<_>>().join(",");
     Ok(format!(
-        r#"{{"atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"jointRings":[{}]}}"#,
+        r#"{{"atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{}}}"#,
         cx.query.atom_count(),
         cx.query.bonds.len(),
         json_option_string_array(&cx.atom_labels),
         atom_props,
-        json_option_u8_array(&cx.atom_radicals),
-        joint_rings
+        json_option_u8_array(&cx.atom_radicals)
     ))
 }
 
