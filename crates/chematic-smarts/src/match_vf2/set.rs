@@ -262,6 +262,7 @@ fn query_requires_ring(query: &QueryMolecule) -> bool {
     fn bond(query: &BondQuery) -> bool {
         match query {
             BondQuery::Primitive(BondPrimitive::Ring) => true,
+            BondQuery::Primitive(BondPrimitive::RingCount(n)) => *n > 0,
             BondQuery::And(a, b) => bond(a) || bond(b),
             BondQuery::Or(a, b) => bond(a) && bond(b),
             _ => false,

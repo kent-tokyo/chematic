@@ -407,12 +407,53 @@ impl<'a> Parser<'a> {
                     None
                 }
             }
+            b'@' if self.src.get(self.pos + 1) == Some(&b'{') => {
+                self.advance(); // consume '@'
+                Some(
+                    self.try_parse_bond_ring_count()
+                        .unwrap_or(BondQuery::Primitive(BondPrimitive::Ring)),
+                )
+            }
             c if self.is_bond_token_at(self.pos, c) => {
                 let prim = self.consume_bond_prim()?;
                 Some(BondQuery::Primitive(prim))
             }
             _ => None,
         }
+    }
+
+    /// The `{n}`, `{n-}`, `{-n}` or `{n-m}` suffix of a bond ring-count query
+    /// `@{...}` (RDKit extension), with `@` already consumed. On malformed
+    /// input nothing is consumed and `None` is returned, so the caller falls
+    /// back to a plain `@` and the stray `{` is reported by the atom parser.
+    fn try_parse_bond_ring_count(&mut self) -> Option<BondQuery> {
+        let start = self.pos;
+        let fail = |p: &mut Self| {
+            p.pos = start;
+            None
+        };
+        if self.peek() != Some(b'{') {
+            return None;
+        }
+        self.advance(); // consume '{'
+        let lo = self.parse_count_number();
+        let (lo, hi) = match self.peek() {
+            Some(b'}') => match lo {
+                Some(n) => (n, Some(n)),
+                None => return fail(self),
+            },
+            Some(b'-') => {
+                self.advance(); // consume '-'
+                let hi = self.parse_count_number();
+                if self.peek() != Some(b'}') || (lo.is_none() && hi.is_none()) {
+                    return fail(self);
+                }
+                (lo.unwrap_or(0), hi)
+            }
+            _ => return fail(self),
+        };
+        self.advance(); // consume '}'
+        Some(bond_ring_count_range(lo, hi))
     }
 
     /// Consume a single bond primitive character (caller must verify `peek` is a bond token).
@@ -1258,6 +1299,27 @@ fn range_query(lo: u8, hi: Option<u8>, make: impl Fn(u8) -> AtomPrimitive) -> At
         Some(hi) => any_of(lo, hi),
         None if lo == 0 => AtomQuery::Primitive(AtomPrimitive::Wildcard),
         None => AtomQuery::Not(Box::new(any_of(0, lo - 1))),
+    }
+}
+
+/// Bond ring-count range `@{lo-hi}` over [`BondPrimitive::RingCount`], with
+/// the same desugaring as [`range_query`]: an open upper bound becomes
+/// `NOT (RingCount(0) OR … OR RingCount(lo - 1))`.
+fn bond_ring_count_range(lo: u8, hi: Option<u8>) -> BondQuery {
+    let prim = |n: u8| BondQuery::Primitive(BondPrimitive::RingCount(n));
+    let any_of = |from: u8, to: u8| -> BondQuery {
+        let mut q = prim(from);
+        for v in from.saturating_add(1)..=to {
+            q = BondQuery::Or(Box::new(q), Box::new(prim(v)));
+        }
+        q
+    };
+    match hi {
+        // An empty range matches nothing.
+        Some(hi) if lo > hi => BondQuery::Not(Box::new(BondQuery::Primitive(BondPrimitive::Any))),
+        Some(hi) => any_of(lo, hi),
+        None if lo == 0 => BondQuery::Primitive(BondPrimitive::Any),
+        None => BondQuery::Not(Box::new(any_of(0, lo - 1))),
     }
 }
 

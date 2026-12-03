@@ -665,7 +665,7 @@ pub(super) fn zero_order_product_bond(q: &BondQuery) -> bool {
     }
     let lone_any = matches!(q, BondQuery::Primitive(BondPrimitive::Any));
     match first(q) {
-        BondQuery::Primitive(BondPrimitive::Ring) => true,
+        BondQuery::Primitive(BondPrimitive::Ring | BondPrimitive::RingCount(_)) => true,
         BondQuery::Primitive(BondPrimitive::Any) => !lone_any,
         _ => false,
     }

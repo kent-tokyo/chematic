@@ -316,12 +316,19 @@ fn run_on_parity_target<S: MatchSink>(
         None
     };
 
+    let bond_ring_counts = if query_uses_bond_ring_count(query) {
+        Some(rdkit_bond_ring_counts(mol_ref, config)?)
+    } else {
+        None
+    };
+
     let ctx = EvalCtx {
         mol: mol_ref,
         rings,
         symmetrized_rings,
         size_model,
         ring_model,
+        bond_ring_counts: bond_ring_counts.as_deref(),
         config: &config.base,
         visit_budget: std::cell::Cell::new(config.base.max_visit_budget.unwrap_or(u64::MAX)),
         budget_exhausted: std::cell::Cell::new(false),
@@ -605,6 +612,67 @@ fn query_uses_ring_size(query: &QueryMolecule) -> bool {
         .any(|atom| atom_query_uses_ring_size(&atom.query))
 }
 
+/// Whether `query` (or a recursive SMARTS inside it) uses `@{n}`.
+fn query_uses_bond_ring_count(query: &QueryMolecule) -> bool {
+    fn bond_uses(q: &BondQuery) -> bool {
+        match q {
+            BondQuery::Primitive(BondPrimitive::RingCount(_)) => true,
+            BondQuery::Primitive(_) | BondQuery::Any => false,
+            BondQuery::And(a, b) | BondQuery::Or(a, b) => bond_uses(a) || bond_uses(b),
+            BondQuery::Not(a) => bond_uses(a),
+        }
+    }
+    fn atom_uses(q: &AtomQuery) -> bool {
+        match q {
+            AtomQuery::Primitive(AtomPrimitive::Recursive(sub)) => query_uses_bond_ring_count(sub),
+            AtomQuery::Primitive(_) => false,
+            AtomQuery::And(a, b) | AtomQuery::Or(a, b) => atom_uses(a) || atom_uses(b),
+            AtomQuery::Not(a) => atom_uses(a),
+        }
+    }
+    query.bonds.iter().any(|b| bond_uses(&b.query))
+        || query.atoms.iter().any(|a| atom_uses(&a.query))
+}
+
+/// Per bond, how many rings of the profile's ring list contain it: RDKit's
+/// `RingInfo::numBondRings`, which `@{n}` queries. RDKit 2026.09's list is
+/// every relevant cycle; 2026.03's is its symmetrized SSSR.
+fn rdkit_bond_ring_counts(
+    mol: &Molecule,
+    config: &RdkitParityConfig,
+) -> Result<Vec<u8>, RdkitParityError> {
+    let cap = config.ring_model_budget.max_candidates;
+    let exceeded = |examined: usize| RdkitParityError::RingModelBudgetExceeded {
+        candidates_examined: examined,
+        cap,
+    };
+    let rings: Vec<Vec<AtomIdx>> = match config.ring_count_model {
+        RdkitRingCountModel::RelevantCycles => chematic_perception::relevant_cycles(mol, cap)
+            .map_err(|_| exceeded(cap.saturating_add(1)))?,
+        RdkitRingCountModel::SymmetrizedSssr => {
+            let result =
+                chematic_perception::find_symmetrized_sssr_with_diagnostics_bounded(mol, Some(cap));
+            if result.status() == SymmetrizedSssrStatus::CapExhausted {
+                return Err(exceeded(result.candidates_examined()));
+            }
+            result.into_ring_set().rings().to_vec()
+        }
+    };
+    let mut counts = vec![0u8; mol.bond_count()];
+    for ring in &rings {
+        let n = ring.len();
+        for i in 0..n {
+            if let Some((bond, entry)) = mol.bond_between(ring[i], ring[(i + 1) % n])
+                && entry.order != BondOrder::Dative
+            {
+                let slot = &mut counts[bond.0 as usize];
+                *slot = slot.saturating_add(1);
+            }
+        }
+    }
+    Ok(counts)
+}
+
 fn atom_query_uses_ring_size(q: &AtomQuery) -> bool {
     match q {
         AtomQuery::Primitive(AtomPrimitive::RingSize(_)) => true,
@@ -670,6 +738,9 @@ struct EvalCtx<'a> {
     symmetrized_rings: Option<&'a RingSet>,
     size_model: Option<&'a RdkitParityRingModel>,
     ring_model: Option<&'a RdkitParityRingModel>,
+    /// Per bond, the number of rings of the profile's ring list it lies in
+    /// (`@{n}`); built only when the query uses that primitive.
+    bond_ring_counts: Option<&'a [u8]>,
     config: &'a MatchConfig,
     visit_budget: std::cell::Cell<u64>,
     budget_exhausted: std::cell::Cell<bool>,
@@ -1219,6 +1290,10 @@ fn eval_bond_primitive(
         // Dative bonds are excluded from the ring model, even when both
         // endpoints happen to lie in another ring of that model.
         BondPrimitive::Ring => order != BondOrder::Dative && ctx.bond_atoms_share_ring(bond),
+        // `@{n}`: RDKit's `numBondRings` over the profile's ring list.
+        BondPrimitive::RingCount(n) => ctx
+            .bond_ring_counts
+            .is_some_and(|counts| counts[bond.0 as usize] == *n),
         // `/` and `\\` match a single or aromatic bond without constraining
         // cis/trans, as in RDKit (which ignores bond stereo when matching):
         // `C/C` matches ethane, and the answer for `F/C=C/F` does not depend

@@ -247,6 +247,12 @@ fn parse_cxsmarts_json_preserves_metadata() {
     assert!(json.contains(r#""atomLabels":["C1","O2"]"#), "{json}");
     assert!(json.contains(r#""key":"role""#), "{json}");
     assert!(json.contains(r#""atomRadicals":[2,null]"#), "{json}");
+    assert!(json.contains(r#""jointRings":[]"#), "{json}");
+    let json = parse_cxsmarts_json("CCCC |jr:0,1,2,-3|").unwrap();
+    assert!(
+        json.contains(r#""jointRings":[{"joint":[0,1,2],"excluded":[3]}]"#),
+        "{json}"
+    );
 }
 
 #[test]

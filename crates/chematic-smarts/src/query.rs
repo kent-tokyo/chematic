@@ -96,6 +96,10 @@ pub enum BondPrimitive {
     Any,
     /// `@` ring bond (both endpoints share at least one ring).
     Ring,
+    /// `@{n}` (RDKit extension, next RDKit release) — the bond lies in exactly
+    /// `n` rings of the ring basis. Ranges `@{n-}`, `@{-n}` and `@{n-m}`
+    /// are desugared into OR/NOT combinations of this primitive by the parser.
+    RingCount(u8),
     /// `/` cis-like geometric direction (for E/Z double bonds).
     Up,
     /// `\` trans-like geometric direction (for E/Z double bonds).
@@ -104,6 +108,24 @@ pub enum BondPrimitive {
     DativeForward,
     /// `<-` dative bond from the second query atom (donor) to the first.
     DativeBackward,
+}
+
+/// Number of `rings` (each in ring order) that have `a`–`b` as an edge.
+pub(crate) fn rings_with_edge(
+    rings: &[Vec<chematic_core::AtomIdx>],
+    a: chematic_core::AtomIdx,
+    b: chematic_core::AtomIdx,
+) -> usize {
+    rings
+        .iter()
+        .filter(|ring| {
+            let n = ring.len();
+            ring.iter().enumerate().any(|(i, &x)| {
+                let y = ring[(i + 1) % n];
+                (x == a && y == b) || (x == b && y == a)
+            })
+        })
+        .count()
 }
 
 /// Logical combination of bond primitives.
