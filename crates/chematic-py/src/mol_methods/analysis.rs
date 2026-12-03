@@ -546,8 +546,22 @@ impl Mol {
     ///
     /// ``coords``: ``[[x,y,z], ...]`` list (Å), one per heavy atom.
     fn autocorr_3d(&self, coords: Vec<[f64; 3]>) -> PyResult<Vec<f64>> {
-        let c3d = checked_coords3d(&self.inner, &coords)?;
-        Ok(chematic_3d::autocorr_3d(&self.inner, &c3d))
+        if coords.len() != self.inner.atom_count() {
+            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                "expected {} coordinates, got {}",
+                self.inner.atom_count(),
+                coords.len()
+            )));
+        }
+        if coords.iter().flatten().any(|value| !value.is_finite()) {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "coordinates must all be finite",
+            ));
+        }
+        Ok(chematic_3d::descriptors_3d::autocorr_3d_arrays(
+            &self.inner,
+            &coords,
+        ))
     }
 
     // -----------------------------------------------------------------------

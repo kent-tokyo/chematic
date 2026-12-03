@@ -223,23 +223,71 @@ pub fn getaway_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
         })
         .collect();
 
-    // ── Step 5: topological distance matrix (BFS) ────────────────────────────
-    let topo = heavy_topo_dist_local(mol, &heavy);
-
-    // ── Step 6: GETAWAY H and R descriptors ─────────────────────────────────
+    // Build compact heavy-atom adjacency and stop each search at lag 8.
     const MAX_LAG: usize = 8;
+    let mut positions = vec![usize::MAX; mol.atom_count()];
+    for (i, &atom) in heavy.iter().enumerate() {
+        positions[atom] = i;
+    }
+    let mut adjacency = vec![Vec::new(); hn];
+    for (_, bond) in mol.bonds() {
+        let u = positions[bond.atom1.0 as usize];
+        let v = positions[bond.atom2.0 as usize];
+        if u != usize::MAX && v != usize::MAX {
+            adjacency[u].push(v);
+            adjacency[v].push(u);
+        }
+    }
     let mut h_lags = vec![0.0f64; MAX_LAG];
     let mut w_lags = [0usize; MAX_LAG];
-
-    for i in 0..hn {
-        for j in (i + 1)..hn {
-            let d = topo[i][j];
-            if d == 0 || d as usize > MAX_LAG {
-                continue;
+    // Explore up to 64 source atoms at once using a bit per source.
+    let mut seen = vec![0u64; hn];
+    let mut frontier = vec![0u64; hn];
+    let mut pending = vec![0u64; hn];
+    let mut distances = vec![u8::MAX; hn * hn.min(64)];
+    for first in (0..hn).step_by(64) {
+        let count = (hn - first).min(64);
+        seen.fill(0);
+        frontier.fill(0);
+        distances.fill(u8::MAX);
+        for bit in 0..count {
+            frontier[first + bit] = 1u64 << bit;
+            seen[first + bit] = 1u64 << bit;
+        }
+        for d in 1..=MAX_LAG {
+            pending.fill(0);
+            for u in 0..hn {
+                if frontier[u] != 0 {
+                    for &v in &adjacency[u] {
+                        pending[v] |= frontier[u];
+                    }
+                }
             }
-            let k = (d - 1) as usize;
-            h_lags[k] += (leverage[i] * leverage[j]).sqrt();
-            w_lags[k] += 1;
+            let mut any = false;
+            for v in 0..hn {
+                let mut fresh = pending[v] & !seen[v];
+                frontier[v] = fresh;
+                seen[v] |= fresh;
+                any |= fresh != 0;
+                while fresh != 0 {
+                    let bit = fresh.trailing_zeros() as usize;
+                    distances[bit * hn + v] = d as u8;
+                    fresh &= fresh - 1;
+                }
+            }
+            if !any {
+                break;
+            }
+        }
+        for bit in 0..count {
+            let i = first + bit;
+            for j in (i + 1)..hn {
+                let d = distances[bit * hn + j] as usize;
+                if d <= MAX_LAG {
+                    h_lags[d - 1] += (leverage[i] * leverage[j]).sqrt();
+                    w_lags[d - 1] += 1;
+                }
+            }
         }
     }
 
@@ -287,40 +335,6 @@ fn mat3_inv(m: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
             (m[0][0] * m[1][1] - m[0][1] * m[1][0]) * d,
         ],
     ]
-}
-
-/// BFS topological distance matrix for a subset of atoms.
-/// Avoids a cross-crate dependency on chematic-chem.
-fn heavy_topo_dist_local(mol: &Molecule, heavy: &[usize]) -> Vec<Vec<u32>> {
-    use std::collections::{HashSet, VecDeque};
-    let heavy_set: HashSet<usize> = heavy.iter().copied().collect();
-    let hn = heavy.len();
-    let mut matrix = vec![vec![u32::MAX; hn]; hn];
-    for (p, &start) in heavy.iter().enumerate() {
-        matrix[p][p] = 0;
-        let n_atoms = mol.atom_count();
-        let mut dist = vec![usize::MAX; n_atoms];
-        dist[start] = 0;
-        let mut queue = VecDeque::new();
-        queue.push_back(start);
-        while let Some(cur) = queue.pop_front() {
-            let d = dist[cur];
-            for (nb, _) in mol.neighbors(chematic_core::AtomIdx(cur as u32)) {
-                let ni = nb.0 as usize;
-                if heavy_set.contains(&ni) && dist[ni] == usize::MAX {
-                    dist[ni] = d + 1;
-                    queue.push_back(ni);
-                }
-            }
-        }
-        for (q, &h) in heavy.iter().enumerate() {
-            let d = dist[h];
-            if d != usize::MAX {
-                matrix[p][q] = d as u32;
-            }
-        }
-    }
-    matrix
 }
 
 /// Combined WHIM + GETAWAY descriptor vector for ML.
@@ -386,6 +400,17 @@ pub fn rdf_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
 /// For each lag, sum over all atom pairs (i,j) with distance in bin of v(i) * v(j),
 /// where v(i) is the atomic mass (simplified feature for 3D self-correlation).
 pub fn autocorr_3d(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
+    autocorr_3d_impl(mol, |i| coords.get(chematic_core::AtomIdx(i as u32)))
+}
+
+/// The same descriptor over validated row-major coordinate arrays.
+pub fn autocorr_3d_arrays(mol: &Molecule, coords: &[[f64; 3]]) -> Vec<f64> {
+    autocorr_3d_impl(mol, |i| {
+        crate::coords::Point3::new(coords[i][0], coords[i][1], coords[i][2])
+    })
+}
+
+fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Point3) -> Vec<f64> {
     if mol.atom_count() < 2 {
         return vec![0.0; 8];
     }
@@ -393,30 +418,50 @@ pub fn autocorr_3d(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
     let n = mol.atom_count();
     let mut result = vec![0.0; 8];
 
-    for lag in 1..=8 {
-        let lower = (lag - 1) as f64;
-        let upper = lag as f64;
-        let mut sum = 0.0;
-
-        for i in 0..n {
-            let idx_i = chematic_core::AtomIdx(i as u32);
-            let atom_i = mol.atom(idx_i);
-            let mass_i = atom_i.element.atomic_mass();
-            let p_i = coords.get(idx_i);
-
-            for j in (i + 1)..n {
-                let idx_j = chematic_core::AtomIdx(j as u32);
-                let atom_j = mol.atom(idx_j);
-                let mass_j = atom_j.element.atomic_mass();
-                let p_j = coords.get(idx_j);
-
-                let dist = p_i.distance(&p_j);
-                if dist >= lower && dist < upper {
-                    sum += mass_i * mass_j;
-                }
+    let masses: Vec<f64> = mol
+        .atoms()
+        .map(|(_, atom)| atom.element.atomic_mass())
+        .collect();
+    for i in 0..n {
+        let p_i = point(i);
+        for j in (i + 1)..n {
+            let p_j = point(j);
+            let dx = p_i.x - p_j.x;
+            let dy = p_i.y - p_j.y;
+            let dz = p_i.z - p_j.z;
+            let d2 = dx * dx + dy * dy + dz * dz;
+            if d2 < 64.0 {
+                let lag = if d2 < 16.0 {
+                    if d2 < 4.0 {
+                        if d2 < 1.0 { 0 } else { 1 }
+                    } else if d2 < 9.0 {
+                        2
+                    } else {
+                        3
+                    }
+                } else if d2 < 36.0 {
+                    if d2 < 25.0 { 4 } else { 5 }
+                } else if d2 < 49.0 {
+                    6
+                } else {
+                    7
+                };
+                // Close to a bin boundary, retain the original sqrt-based
+                // decision to account for floating-point rounding.
+                let lower = (lag * lag) as f64;
+                let upper = ((lag + 1) * (lag + 1)) as f64;
+                let actual = if (d2 - lower).abs() < 1e-12 || (d2 - upper).abs() < 1e-12 {
+                    let distance = d2.sqrt();
+                    if distance >= 8.0 {
+                        continue;
+                    }
+                    distance as usize
+                } else {
+                    lag
+                };
+                result[actual] += masses[i] * masses[j];
             }
         }
-        result[lag - 1] = sum;
     }
 
     result
@@ -514,6 +559,37 @@ mod tests {
         // Single atom: no pairs → all zeros
         for val in ac {
             assert!((val - 0.0).abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn autocorr_3d_respects_distance_bin_boundaries() {
+        let mol = parse("CC").unwrap();
+        let mass = mol.atom(chematic_core::AtomIdx(0)).element.atomic_mass();
+        let mut cases = vec![0.0, f64::INFINITY, f64::NAN];
+        for boundary in 1..=8 {
+            let x = boundary as f64;
+            cases.extend([x.next_down(), x, x.next_up()]);
+        }
+        for distance in cases {
+            let coords = Coords3D {
+                points: vec![
+                    crate::coords::Point3::zero(),
+                    crate::coords::Point3::new(distance, 0.0, 0.0),
+                ],
+            };
+            let got = autocorr_3d(&mol, &coords);
+            let distance = coords.points[0].distance(&coords.points[1]);
+            let expected: Vec<f64> = (1..=8)
+                .map(|lag| {
+                    if distance >= (lag - 1) as f64 && distance < lag as f64 {
+                        mass * mass
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
+            assert_eq!(got, expected, "distance={distance}");
         }
     }
 
