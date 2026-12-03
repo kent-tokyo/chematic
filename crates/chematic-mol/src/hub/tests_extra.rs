@@ -428,3 +428,48 @@ fn chains_are_kept_by_biomolecular_writers() {
         assert!(text.contains(" B ") || text.contains("B"), "{id}");
     }
 }
+
+#[test]
+fn every_reader_refuses_garbage_without_panicking() {
+    let o = HubOptions {
+        frames: HubFrames::All,
+        ..HubOptions::default()
+    };
+    let inputs = [
+        "",
+        "garbage\n",
+        "1\n\nQq 0 0 0\n",
+        "2\ntitle\nC 0 0 0\nC 1.5 0 x\n",
+        "<?xml version=\"1.0\"?><a/>",
+        "{\"x\": 1}",
+        "data_x\nloop_\n_atom_site_label\nC1\n",
+        "ATOM      1  C   UNL     1       0.000   0.000   0.000\n",
+        "#\n\nt\n\n0 1\nXx 0 0 0\n\n",
+        "$molecule\n0 1\nC 0 0 0\n$end\n",
+    ];
+    for f in HUB_FORMATS.iter().filter(|f| f.read) {
+        for text in inputs {
+            let _ = hub_read(f.id, text, &o);
+        }
+    }
+}
+
+#[test]
+fn every_writer_handles_odd_structures() {
+    let o = HubOptions::default();
+    let no_coords = hub_read("smi", "CCO", &o).unwrap();
+    let mut dummy = hub_read("sdf", ACETONITRILE, &o).unwrap();
+    dummy[0].molecule = None;
+    dummy[0].atomic_numbers[1] = 0;
+    let mut heavy = hub_read("xyz", "2\n\nOg 0 0 0\nTs 3 0 0\n", &o).unwrap();
+    heavy[0].charge = Some(-2);
+    heavy[0].multiplicity = Some(3);
+    let mut two = hub_read("sdf", ACETONITRILE, &o).unwrap();
+    two.extend(hub_read("sdf", data!("hub/ma.sdf"), &o).unwrap());
+    for f in HUB_FORMATS.iter().filter(|f| f.write) {
+        for s in [&no_coords, &dummy, &heavy, &two] {
+            let _ = hub_write(f.id, s, &o);
+        }
+        assert!(hub_write(f.id, &[], &o).is_err(), "{}", f.id);
+    }
+}
