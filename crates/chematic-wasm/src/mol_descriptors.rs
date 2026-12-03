@@ -138,6 +138,22 @@ pub fn sa_score(mol: &MolHandle) -> f64 {
     chematic_chem::sa_score(&mol.inner)
 }
 
+/// RDKit's full 2D descriptor list (`Descriptors.CalcMolDescriptors`,
+/// RDKit 2026.09.3) as a JSON object whose keys keep RDKit's order;
+/// `null` where RDKit raises.
+#[wasm_bindgen]
+pub fn rdkit_descriptor_list_json(mol: &MolHandle) -> String {
+    let parts: Vec<String> = chematic_chem::rdkit_descriptor_map(&mol.inner)
+        .into_iter()
+        .map(|(name, value)| {
+            let value = serde_json::Number::from_f64(value)
+                .map_or_else(|| "null".to_string(), |n| n.to_string());
+            format!("\"{name}\":{value}")
+        })
+        .collect();
+    format!("{{{}}}", parts.join(","))
+}
+
 /// SlogP_VSA descriptors (12 bins) as a JSON array.
 #[wasm_bindgen]
 pub fn slogp_vsa_json(mol: &MolHandle) -> String {

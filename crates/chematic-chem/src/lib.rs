@@ -47,6 +47,7 @@ pub mod nmr;
 pub mod parent;
 pub mod pka;
 pub mod qed;
+pub mod rdkit_descriptor_list;
 mod rdkit_graph;
 pub mod recap;
 pub mod resonance;
@@ -152,6 +153,7 @@ pub use parent::{
 };
 pub use pka::{PkaSite, PkaSiteType, pka_acid, pka_base, pka_both, predict_pka};
 pub use qed::{qed, qed_with_bundle};
+pub use rdkit_descriptor_list::{RDKIT_DESCRIPTOR_NAMES, rdkit_descriptor_map, rdkit_descriptors};
 pub use rdkit_graph::GraphDescriptorError;
 pub use recap::{recap_breakable_bond_count, recap_fragment};
 pub use resonance::{
