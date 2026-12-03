@@ -27,6 +27,8 @@ mod detect;
 mod graph;
 #[path = "hub/read.rs"]
 mod read;
+#[path = "hub/read_more.rs"]
+mod read_more;
 #[path = "hub/read_qc.rs"]
 mod read_qc;
 #[path = "hub/registry.rs"]
@@ -36,6 +38,8 @@ mod registry;
 mod tests;
 #[path = "hub/write.rs"]
 mod write;
+#[path = "hub/write_more.rs"]
+mod write_more;
 
 pub use detect::{hub_detect_format, hub_detect_output_program};
 pub use registry::{HUB_FORMATS, HubFormat, hub_format};

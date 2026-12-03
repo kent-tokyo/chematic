@@ -131,3 +131,23 @@ fn round_trips_between_coordinate_formats() {
         assert!((p[1][1] - 0.757).abs() < 1e-3, "{fmt}: {p:?}");
     }
 }
+
+#[test]
+fn every_writable_format_round_trips_water() {
+    let o = HubOptions::default();
+    let skip_read_back = ["smi", "can"];
+    for f in HUB_FORMATS.iter().filter(|f| f.write) {
+        let text =
+            hub_convert(WATER_XYZ, "xyz", f.id, &o).unwrap_or_else(|e| panic!("{}: {e}", f.id));
+        if !f.read || skip_read_back.contains(&f.id) {
+            continue;
+        }
+        let back = hub_read(f.id, &text, &o).unwrap_or_else(|e| panic!("{}: {e}\n{text}", f.id));
+        assert_eq!(back.len(), 1, "{}", f.id);
+        let mut z = back[0].atomic_numbers.clone();
+        z.sort_unstable();
+        assert_eq!(z, vec![1, 1, 8], "{}", f.id);
+        let can = hub_write("can", &back, &o).unwrap_or_else(|e| panic!("{}: {e}", f.id));
+        assert!(can.starts_with("O"), "{}: {can}", f.id);
+    }
+}

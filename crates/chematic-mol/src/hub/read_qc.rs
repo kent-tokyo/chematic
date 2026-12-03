@@ -83,6 +83,13 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
                 .collect();
             charged(frames, r.charge, r.multiplicity)
         }
+        other => return read_more_programs(other, text, o),
+    };
+    Ok(select(frames, o))
+}
+
+fn read_more_programs(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStructure>, String> {
+    let frames = match id {
         "nwo" => {
             let r = crate::parse_nwchem_output(text).map_err(|e| e.to_string())?;
             let mut frames = Vec::with_capacity(r.frames.len());

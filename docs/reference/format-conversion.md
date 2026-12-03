@@ -3,7 +3,8 @@
 `chematic convert` (CLI), `chematic.convert` (Python), `convert_formats`
 (WASM) and Rust `hub_convert` convert between any two registered formats, the
 way `obabel -i X -o Y` does. Format IDs follow Open Babel's names and aliases
-(`g09`, `g16`, `orca`, `gamout`, `nwo`, `tmol`, `mol2`, `sdf`, ...).
+(`g09`, `g16`, `orca`, `gamout`, `nwo`, `tmol`, `mol2`, `sdf`, `cif`, `mmcif`,
+`gro`, `pqr`, `hin`, `mrv`, `alc`, `bgf`, `cssr`, `gpr`, `qcin`, `nw`, ...).
 `chematic formats` (or `chematic.formats()`, `conversion_formats_json()`)
 lists every ID with its aliases and whether it reads, writes or both.
 
@@ -48,5 +49,46 @@ Canonical SMILES of every record were compared with Open Babel 3.1.0 output
 | cclib regression outputs (220 files, 12 programs) | 199 | Open Babel gives no structure for 18 ADF outputs and garbled ones for 3 ORCA scans |
 | Open Babel `test/files` structures (184 records) | 161 | Open Babel radicals on CDXML; alias expansion; wedge-only stereo cases |
 
+Each structure of 45 Open Babel test molecules (`forcefield.sdf`,
+`more-mmff94.sdf`, `gaff.sdf`) was written by Open Babel to a format, read back by
+both tools and compared with the canonical SMILES of the source record:
+
+| Format | chematic | Open Babel |
+|---|---|---|
+| alc | 36 | 37 |
+| bgf | 37 | 37 |
+| bs | 36 | 4 |
+| c3d1 / c3d2 | 36 | 33 |
+| caccrt | 36 | 23 |
+| cif | 36 | 33 |
+| CONFIG | 36 | 0 |
+| crk2d / crk3d | 37 | 13 / 17 |
+| cssr | 36 | 0 |
+| feat, pqs, unixyz, vmol | 36 | 33 |
+| gpr, hin | 37 | 17 |
+| gro, pqr | 36 | 31 |
+| jin | 37 | 33 |
+| mmcif | 36 | 33 |
+| mrv | 43 | 42 |
+| nw | 36 | 0 |
+| qcin | 38 | 0 |
+
+The records both tools miss are zwitterions and nitro/oxime anions written to
+formats that carry no formal charges.
+
+Reading is tolerant where Open Babel's own output departs from the strict
+format profiles: Cartesian coordinates under `_atom_site_fract_*` in a CIF
+without a cell, CML written as `.mrv`, full NWChem and Jaguar decks, PQR with
+free-format charge columns, CAR space-group symbols and extended DL_POLY
+headers. A bond network through metals (ionic crystals, frameworks) is written
+as Kekulé SMILES without aromaticity perception.
+
 Format-specific APIs remain the route when source-exact preservation matters;
 see the [format capability matrix](format-capabilities.md).
+
+The comparison is reproducible with `scripts/validation/hub_multi_vs_ob.py`
+(per-record SMILES of real files: lines of `format path` on stdin) and
+`scripts/validation/hub_gen_vs_ob.py OUTDIR FORMATS SDF...` (Open Babel writes,
+both tools read back), with `HUB_CONVERT` pointing at
+`cargo build --release -p chematic-mol --example hub_convert` and `OBABEL` at
+Open Babel 3.1.0 (`pip install openbabel-wheel`) next to RDKit.

@@ -15,7 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `convert_formats`, Rust `hub_convert`): Open Babel format IDs and aliases,
   bond and bond-order perception from coordinates, PDB residue templates,
   quantum-chemistry output readers (Gaussian, ORCA, GAMESS, Q-Chem, NWChem,
-  Molpro, Jaguar, ADF, CASTEP, pw.x) with banner detection. Gaussian logs
+  Molpro, Jaguar, ADF, CASTEP, pw.x) with banner detection, and 26 more
+  formats routed through the existing chematic modules (cif, mmcif, gro, pqr,
+  hin, mrv, ket, alc, bgf, c3d1/2, cssr, car, gpr, CONFIG, crk2d/3d, bs,
+  caccrt, feat, unixyz, vmol, qcin, jin, pqs, nw). Gaussian logs
   without `Standard orientation` now read `Input orientation`.
 - `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
   Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D

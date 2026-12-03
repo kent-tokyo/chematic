@@ -93,7 +93,7 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
             s.energy_hartree = r.total_energy().ok().flatten();
             Ok(vec![s])
         }
-        _ => read_qc::read(id, text, o),
+        _ => super::read_more::read(id, text, o).unwrap_or_else(|| read_qc::read(id, text, o)),
     }
 }
 
@@ -171,7 +171,7 @@ fn mol2(text: &str) -> Result<Vec<HubStructure>, String> {
     Ok(out)
 }
 
-fn cml(text: &str) -> Result<Vec<HubStructure>, String> {
+pub(super) fn cml(text: &str) -> Result<Vec<HubStructure>, String> {
     let (m, three_d) = match crate::parse_cml_with_3d(text) {
         Ok(v) => v,
         // The 3D reader takes one direct molecule; the graph reader is broader.
@@ -185,6 +185,16 @@ fn cml(text: &str) -> Result<Vec<HubStructure>, String> {
         }
     };
     if let Some(p) = three_d {
+        let mut m = m;
+        // Stereo marks absent (Open Babel writes none): read them from 3D.
+        if m.atoms()
+            .all(|(_, a)| a.chirality == chematic_core::Chirality::None)
+        {
+            crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(
+                &mut m,
+                &super::graph::tuples3(&p),
+            );
+        }
         return Ok(vec![HubStructure::from_molecule(m, Some(p), String::new())]);
     }
     let (m2, flat) = crate::parse_cml(text).map_err(|e| e.to_string())?;
@@ -229,7 +239,7 @@ fn cdxml(text: &str) -> Result<Vec<HubStructure>, String> {
         .collect())
 }
 
-fn pdb(text: &str) -> Result<Vec<HubStructure>, String> {
+pub(super) fn pdb(text: &str) -> Result<Vec<HubStructure>, String> {
     let title = text
         .lines()
         .find_map(|l| {

@@ -50,6 +50,13 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             let name = if s.title.is_empty() { "LIG" } else { &s.title };
             Ok(crate::write_pdbqt(&m, &tuples3(p), &charges, name))
         }),
+        other => write_coordinates(other, all, o),
+    }
+}
+
+/// Writers of coordinate-only formats.
+fn write_coordinates(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    match id {
         "xyz" => each(all, |s| {
             let p = positions(s)?;
             let frame = crate::XyzFrame {
@@ -107,6 +114,13 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             crate::write_gjf_cartesian(&elements(s)?, p, &vec![None; p.len()], &options)
                 .map_err(|e| e.to_string())
         }),
+        other => write_inputs(other, all, o),
+    }
+}
+
+/// Writers of quantum-chemistry input geometries.
+fn write_inputs(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    match id {
         "tmol" => single(all, "tmol", |s| {
             let p = positions(s)?;
             let g = crate::TurbomoleGeometry {
@@ -196,7 +210,10 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             };
             crate::write_fhiaims(&g).map_err(|e| e.to_string())
         }),
-        other => Err(format!("no writer for '{other}'")),
+        other => match super::write_more::writer(other) {
+            Some(f) => single(all, other, |s| f(s, o)),
+            None => Err(format!("no writer for '{other}'")),
+        },
     }
 }
 
@@ -246,8 +263,32 @@ fn smiles_graph(s: &HubStructure, o: &HubOptions) -> Result<Molecule, String> {
     } else {
         m
     };
-    // Aromatic SMILES, as Open Babel and RDKit write them.
+    // Aromatic SMILES, as Open Babel and RDKit write them. Ring perception
+    // on a metal-bridged network (ionic crystals, frameworks) is exponential
+    // and such rings cannot be aromatic: those stay Kekulé.
+    if metal_network(&m) {
+        return Ok(m);
+    }
     Ok(chematic_perception::apply_aromaticity(&m))
+}
+
+/// Whether bonds to metals close more than a handful of rings.
+fn metal_network(m: &Molecule) -> bool {
+    let metal = |z: u8| {
+        !matches!(
+            z,
+            1..=2 | 5..=10 | 14..=18 | 32..=36 | 51..=54 | 84..=86
+        )
+    };
+    let metal_bonds = m
+        .bonds()
+        .filter(|(_, b)| {
+            [b.atom1, b.atom2]
+                .iter()
+                .any(|&i| metal(m.atom(i).element.atomic_number()))
+        })
+        .count();
+    metal_bonds > 0 && m.bond_count() as i64 - m.atom_count() as i64 > 16
 }
 
 fn smiles(all: &[HubStructure], o: &HubOptions, canonical: bool) -> Result<String, String> {

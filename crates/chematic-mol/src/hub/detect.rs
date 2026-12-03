@@ -50,6 +50,7 @@ pub fn hub_detect_format(file_name: Option<&str>, text: &str) -> Option<&'static
         match lower.as_str() {
             "coord" => return Some("tmol"),
             "geometry.in" => return Some("fhiaims"),
+            "config" | "revcon" => return Some("config"),
             _ => {}
         }
         if let Some((_, ext)) = lower.rsplit_once('.') {

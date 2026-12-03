@@ -56,73 +56,82 @@ pub(crate) fn perceive(
     total_charge: Option<i32>,
     residues: Option<&[super::HubResidueAtom]>,
 ) -> Molecule {
-    let n = elements.len();
     let implicit_h = may_omit_hydrogens
         && !elements
             .iter()
             .any(|e| e.is_some_and(|e| e.atomic_number() == 1));
-    let mut neighbors = connectivity(elements, positions, tolerance);
-    trim_overbonded(elements, positions, &mut neighbors);
-    let edges: Vec<(usize, usize)> = (0..n)
-        .flat_map(|i| {
-            neighbors[i]
-                .iter()
-                .filter(move |&&j| j > i)
-                .map(move |&j| (i, j))
-        })
-        .collect();
-    // Standard residues take their bond orders from templates and are left
-    // out of the matching.
-    let template: Vec<bool> = (0..n)
-        .map(|i| residues.is_some_and(|r| super::residues::is_standard(&r[i].residue_name)))
-        .collect();
-    let base: Vec<u8> = edges
-        .iter()
-        .map(|&(a, b)| {
-            let Some(r) = residues else { return 1 };
-            let (x, y) = (&r[a], &r[b]);
-            let same = x.residue_name == y.residue_name
-                && x.residue_number == y.residue_number
-                && x.chain == y.chain;
-            if template[a]
-                && same
-                && super::residues::is_double_bond(&x.residue_name, &x.atom_name, &y.atom_name)
-            {
-                2
-            } else {
-                1
-            }
-        })
-        .collect();
-    let mut order = base.clone();
-    // Bond length over the covalent radius sum: short bonds are paired first.
-    let ratio: Vec<f64> = edges
-        .iter()
-        .map(|&(a, b)| match (elements[a], elements[b]) {
-            (Some(x), Some(y)) => {
-                distance(&positions[a], &positions[b])
-                    / (x.covalent_radius() as f64 + y.covalent_radius() as f64)
-            }
-            _ => 1.0,
-        })
-        .collect();
-    let mut charge = vec![0i8; n];
-    let degree: Vec<usize> = neighbors.iter().map(Vec::len).collect();
-    let mut target: Vec<i32> = (0..n)
-        .map(|i| match elements[i] {
-            Some(e) => initial_target(e, degree[i], &mut charge[i]),
-            None => degree[i] as i32,
-        })
-        .collect();
+    let mut p = Perception::new(elements, positions, tolerance, residues);
     if implicit_h {
-        for i in 0..n {
-            let Some(e) = elements[i] else { continue };
-            let extra = geometric_capacity(i, e, &neighbors, positions, elements);
-            target[i] = target[i].min(degree[i] as i32 + extra);
-        }
+        p.cap_by_geometry();
     }
-    for i in 0..n {
-        if template[i] {
+    p.assign();
+    p.repair();
+    p.distribute_charge(total_charge);
+    p.build(implicit_h)
+}
+
+/// Working state of one perception.
+struct Perception<'a> {
+    elements: &'a [Option<Element>],
+    positions: &'a [[f64; 3]],
+    neighbors: Vec<Vec<usize>>,
+    edges: Vec<(usize, usize)>,
+    degree: Vec<usize>,
+    template: Vec<bool>,
+    base: Vec<u8>,
+    order: Vec<u8>,
+    ratio: Vec<f64>,
+    target: Vec<i32>,
+    charge: Vec<i8>,
+}
+
+impl<'a> Perception<'a> {
+    fn new(
+        elements: &'a [Option<Element>],
+        positions: &'a [[f64; 3]],
+        tolerance: f64,
+        residues: Option<&[super::HubResidueAtom]>,
+    ) -> Self {
+        let n = elements.len();
+        let mut neighbors = connectivity(elements, positions, tolerance);
+        trim_overbonded(elements, positions, &mut neighbors);
+        let edges: Vec<(usize, usize)> = (0..n)
+            .flat_map(|i| {
+                neighbors[i]
+                    .iter()
+                    .filter(move |&&j| j > i)
+                    .map(move |&j| (i, j))
+            })
+            .collect();
+        // Standard residues take their bond orders from templates and are
+        // left out of the matching.
+        let template: Vec<bool> = (0..n)
+            .map(|i| residues.is_some_and(|r| super::residues::is_standard(&r[i].residue_name)))
+            .collect();
+        let base: Vec<u8> = edges
+            .iter()
+            .map(|&(a, b)| template_order(residues, &template, a, b))
+            .collect();
+        // Bond length over the covalent radius sum: short bonds pair first.
+        let ratio: Vec<f64> = edges
+            .iter()
+            .map(|&(a, b)| match (elements[a], elements[b]) {
+                (Some(x), Some(y)) => {
+                    distance(&positions[a], &positions[b])
+                        / (x.covalent_radius() as f64 + y.covalent_radius() as f64)
+                }
+                _ => 1.0,
+            })
+            .collect();
+        let mut charge = vec![0i8; n];
+        let degree: Vec<usize> = neighbors.iter().map(Vec::len).collect();
+        let mut target: Vec<i32> = (0..n)
+            .map(|i| match elements[i] {
+                Some(e) => initial_target(e, degree[i], &mut charge[i]),
+                None => degree[i] as i32,
+            })
+            .collect();
+        for i in (0..n).filter(|&i| template[i]) {
             target[i] = edges
                 .iter()
                 .zip(&base)
@@ -130,111 +139,193 @@ pub(crate) fn perceive(
                 .map(|(_, &o)| o as i32)
                 .sum();
         }
-    }
-    assign_orders(&edges, &degree, &ratio, &base, &mut order, &target, n);
-    // Leftover repair rounds (bounded).
-    for _ in 0..4 {
-        let left = leftover(&edges, &order, &target, n);
-        if !left.iter().any(|&r| r > 0) {
-            break;
+        Perception {
+            elements,
+            positions,
+            neighbors,
+            order: base.clone(),
+            edges,
+            degree,
+            template,
+            base,
+            ratio,
+            target,
+            charge,
         }
-        let mut changed = false;
-        for i in 0..n {
-            // Only terminal atoms (S=O, P=O, nitro O) pull a neighbor up a
-            // valence; ring atoms never make a ring S or Se hypervalent.
-            if left[i] <= 0 || degree[i] != 1 {
+    }
+
+    /// Without hydrogen atoms, bond angles and lengths cap each atom.
+    fn cap_by_geometry(&mut self) {
+        for i in 0..self.elements.len() {
+            let Some(e) = self.elements[i] else { continue };
+            if self.template[i] {
                 continue;
             }
-            for &j in &neighbors[i] {
-                let Some(e) = elements[j] else { continue };
-                if left[j] != 0 || template[j] {
-                    continue;
-                }
-                // Only hypervalent main-group elements move up a valence; a
-                // carbon capped by its geometry must stay capped.
-                let hypervalent =
-                    matches!(e.atomic_number(), 15 | 16 | 17 | 33 | 34 | 35 | 52 | 53);
-                let valences = e.normal_valences();
-                if let Some(&next) = valences
-                    .iter()
-                    .find(|&&v| hypervalent && v as i32 > target[j])
-                {
-                    target[j] = next as i32;
-                    changed = true;
-                    break;
-                }
-                if e.atomic_number() == 7 && charge[j] == 0 && degree[j] == 3 {
-                    charge[j] = 1;
-                    target[j] += 1;
-                    changed = true;
-                    break;
-                }
-            }
+            let extra = geometric_capacity(i, e, &self.neighbors, self.positions, self.elements);
+            self.target[i] = self.target[i].min(self.degree[i] as i32 + extra);
         }
-        if !changed {
-            break;
-        }
-        assign_orders(&edges, &degree, &ratio, &base, &mut order, &target, n);
     }
-    let left = leftover(&edges, &order, &target, n);
-    // A stated negative total charge goes to atoms left one bond short,
-    // electronegative ones first.
-    let mut deficit = total_charge.map_or(0, |q| {
-        q - charge.iter().map(|&c| c as i32).sum::<i32>()
-            + (0..n)
-                .filter(|&i| {
-                    terminal_chalcogen_anion(i, elements, &degree, &left, &neighbors, &charge)
-                })
-                .count() as i32
-    });
-    for z in [8u8, 16, 7, 6] {
-        for i in 0..n {
-            if deficit >= 0 {
+
+    fn assign(&mut self) {
+        let n = self.elements.len();
+        assign_orders(
+            &self.edges,
+            &self.degree,
+            &self.ratio,
+            &self.base,
+            &mut self.order,
+            &self.target,
+            n,
+        );
+    }
+
+    fn leftover(&self) -> Vec<i32> {
+        leftover(&self.edges, &self.order, &self.target, self.elements.len())
+    }
+
+    /// Leftover repair rounds (bounded): a terminal atom one bond short pulls
+    /// a hypervalent neighbor up a valence, or makes a nitro-like N cationic.
+    fn repair(&mut self) {
+        for _ in 0..4 {
+            let left = self.leftover();
+            if !left.iter().any(|&r| r > 0) {
                 break;
             }
-            if left[i] == 1
-                && charge[i] == 0
-                && elements[i].is_some_and(|e| e.atomic_number() == z)
-                && !terminal_chalcogen_anion(i, elements, &degree, &left, &neighbors, &charge)
+            let mut changed = false;
+            for i in 0..self.elements.len() {
+                // Ring atoms never make a ring S or Se hypervalent.
+                if left[i] > 0 && self.degree[i] == 1 {
+                    changed |= self.raise_neighbor(i, &left);
+                }
+            }
+            if !changed {
+                break;
+            }
+            self.assign();
+        }
+    }
+
+    fn raise_neighbor(&mut self, i: usize, left: &[i32]) -> bool {
+        for k in 0..self.neighbors[i].len() {
+            let j = self.neighbors[i][k];
+            let Some(e) = self.elements[j] else { continue };
+            if left[j] != 0 || self.template[j] {
+                continue;
+            }
+            // Only hypervalent main-group elements move up a valence; a
+            // carbon capped by its geometry must stay capped.
+            let hypervalent = matches!(e.atomic_number(), 15 | 16 | 17 | 33 | 34 | 35 | 52 | 53);
+            if let Some(&next) = e
+                .normal_valences()
+                .iter()
+                .find(|&&v| hypervalent && v as i32 > self.target[j])
             {
-                charge[i] = -1;
-                deficit += 1;
+                self.target[j] = next as i32;
+                return true;
+            }
+            if e.atomic_number() == 7 && self.charge[j] == 0 && self.degree[j] == 3 {
+                self.charge[j] = 1;
+                self.target[j] += 1;
+                return true;
+            }
+        }
+        false
+    }
+
+    fn anion(&self, i: usize, left: &[i32]) -> bool {
+        terminal_chalcogen_anion(
+            i,
+            self.elements,
+            &self.degree,
+            left,
+            &self.neighbors,
+            &self.charge,
+        )
+    }
+
+    /// A stated negative total charge goes to atoms left one bond short,
+    /// electronegative ones first.
+    fn distribute_charge(&mut self, total_charge: Option<i32>) {
+        let Some(q) = total_charge else { return };
+        let n = self.elements.len();
+        let left = self.leftover();
+        let anions = (0..n).filter(|&i| self.anion(i, &left)).count() as i32;
+        let mut deficit = q - self.charge.iter().map(|&c| c as i32).sum::<i32>() + anions;
+        for z in [8u8, 16, 7, 6] {
+            for i in 0..n {
+                if deficit >= 0 {
+                    return;
+                }
+                if left[i] == 1
+                    && self.charge[i] == 0
+                    && self.elements[i].is_some_and(|e| e.atomic_number() == z)
+                    && !self.anion(i, &left)
+                {
+                    self.charge[i] = -1;
+                    deficit += 1;
+                }
             }
         }
     }
-    let mut builder = MoleculeBuilder::new();
-    for i in 0..n {
-        let mut atom = match elements[i] {
-            Some(e) => Atom::new(e),
-            None => {
-                let mut a = Atom::new(Element::C);
-                a.wildcard = true;
-                a
+
+    fn build(mut self, implicit_h: bool) -> Molecule {
+        let left = self.leftover();
+        let mut builder = MoleculeBuilder::new();
+        for i in 0..self.elements.len() {
+            let mut atom = match self.elements[i] {
+                Some(e) => Atom::new(e),
+                None => {
+                    let mut a = Atom::new(Element::C);
+                    a.wildcard = true;
+                    a
+                }
+            };
+            if self.anion(i, &left) {
+                self.charge[i] = -1;
             }
-        };
-        if terminal_chalcogen_anion(i, elements, &degree, &left, &neighbors, &charge) {
-            charge[i] = -1;
+            atom.charge = self.charge[i];
+            // Every hydrogen of a coordinate file is an atom: never add
+            // implicit hydrogens, and leave unsatisfied valence as radicals.
+            // Without any hydrogen atom, hydrogens are implicit.
+            if !implicit_h {
+                atom.hydrogen_count = Some(0);
+            }
+            builder.add_atom(atom);
         }
-        atom.charge = charge[i];
-        // Every hydrogen of a coordinate file is an atom: never add implicit
-        // hydrogens, and leave unsatisfied valence as radicals. Without any
-        // hydrogen atom, hydrogens are implicit.
-        if !implicit_h {
-            atom.hydrogen_count = Some(0);
+        for (k, &(a, b)) in self.edges.iter().enumerate() {
+            let bond = match self.order[k] {
+                1 => BondOrder::Single,
+                2 => BondOrder::Double,
+                _ => BondOrder::Triple,
+            };
+            builder
+                .add_bond(AtomIdx(a as u32), AtomIdx(b as u32), bond)
+                .expect("perceived bond endpoints are valid atoms");
         }
-        builder.add_atom(atom);
+        builder.build()
     }
-    for (k, &(a, b)) in edges.iter().enumerate() {
-        let bond = match order[k] {
-            1 => BondOrder::Single,
-            2 => BondOrder::Double,
-            _ => BondOrder::Triple,
-        };
-        builder
-            .add_bond(AtomIdx(a as u32), AtomIdx(b as u32), bond)
-            .expect("perceived bond endpoints are valid atoms");
+}
+
+/// Template bond order of a bond inside one standard residue, else 1.
+fn template_order(
+    residues: Option<&[super::HubResidueAtom]>,
+    template: &[bool],
+    a: usize,
+    b: usize,
+) -> u8 {
+    let Some(r) = residues else { return 1 };
+    let (x, y) = (&r[a], &r[b]);
+    let same = x.residue_name == y.residue_name
+        && x.residue_number == y.residue_number
+        && x.chain == y.chain;
+    if template[a]
+        && same
+        && super::residues::is_double_bond(&x.residue_name, &x.atom_name, &y.atom_name)
+    {
+        2
+    } else {
+        1
     }
-    builder.build()
 }
 
 /// A terminal O/S one bond short next to a cation (nitro-like): −1.
