@@ -10,8 +10,8 @@ use chematic_iupac::IupacError;
 /// Generate a local IUPAC name with CIP stereochemistry prefix.
 ///
 /// Calls [`chematic_iupac::name_with_numbering`] for the base name and its
-/// parent-chain numbering, then [`crate::assign_cip`] to collect R/S
-/// assignments. One stereocentre is written without a locant:
+/// parent-chain numbering, then [`crate::assign_cip_with_mode`] in
+/// [`crate::CipMode::Accurate`] to collect R/S assignments. One stereocentre is written without a locant:
 /// `(R)-butan-2-ol`. Several are written with the parent-chain locants the
 /// base name uses, in locant order: `(2R,3S)-3-methylpentan-2-ol`. When both
 /// numbering directions give the name the same locants, the direction that
@@ -23,12 +23,19 @@ use chematic_iupac::IupacError;
 /// `Err(IupacError::NotSupported)` when several stereocentres cannot all be
 /// given parent-chain locants (for example a stereocentre inside a
 /// substituent, or a namer that does not report its numbering) rather than
-/// guessing them.
+/// guessing them. A stereocentre the accurate CIP engine cannot resolve also
+/// returns `Err(IupacError::NotSupported)`.
 pub fn iupac_name_stereo(mol: &Molecule) -> Result<String, IupacError> {
     let numbered = chematic_iupac::name_with_numbering(mol)?;
     let base = numbered.name;
 
-    let cip = crate::assign_cip(mol);
+    // The accurate engine agrees with RDKit's `rdCIPLabeler` where the legacy
+    // engine mislabels; a centre it cannot resolve is not guessed.
+    let cip = crate::assign_cip_with_mode(mol, crate::CipMode::Accurate)
+        .map_err(|_| IupacError::NotSupported)?;
+    if !cip.unresolved.is_empty() {
+        return Err(IupacError::NotSupported);
+    }
     let rs_pairs: Vec<(AtomIdx, char)> = cip
         .assignments
         .iter()

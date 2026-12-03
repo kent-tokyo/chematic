@@ -82,10 +82,19 @@ def test_cip_stereo_achiral():
     assert m.cip_stereo() == []
 
 
-def test_cip_stereo_mode_legacy_is_default():
-    """mode='legacy' (the default) must match calling cip_stereo() with no args."""
+def test_cip_stereo_mode_accurate_is_default():
+    """mode='accurate' (the default since 1.2.13) must match calling cip_stereo() with no args."""
     m = chematic.from_smiles("C[C@H](N)C(=O)O")
-    assert m.cip_stereo() == m.cip_stereo(mode="legacy")
+    assert m.cip_stereo() == m.cip_stereo(mode="accurate")
+
+
+def test_cip_stereo_default_fixes_legacy_ring_label():
+    """The legacy engine labels C22 S here; RDKit's rdCIPLabeler and the default give R."""
+    m = chematic.from_smiles("C=C(C)c1cc2c3c(ccc2o1)[C@@H]1COc2cc(O)ccc2[C@@H]1O3")
+    default = {d["atom_idx"]: d["descriptor"] for d in m.cip_stereo()}
+    legacy = {d["atom_idx"]: d["descriptor"] for d in m.cip_stereo(mode="legacy")}
+    assert default == {12: "R", 22: "R"}
+    assert legacy[22] == "S"
 
 
 def test_cip_stereo_mode_accurate_merges_ez_with_tetrahedral():

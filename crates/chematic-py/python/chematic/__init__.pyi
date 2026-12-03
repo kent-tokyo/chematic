@@ -2677,13 +2677,15 @@ class Mol:
         """
         ...
 
-    def cip_stereo(self, mode: str = "legacy") -> list[dict]:
+    def cip_stereo(self, mode: str = "accurate") -> list[dict]:
         """CIP stereochemistry assignments — list of ``{"atom_idx": int, "descriptor": str}`` dicts.
 
         Double-bond descriptors are ``"E"``, ``"Z"``, ``"seqCis"`` or ``"seqTrans"``.
         Entries for individual bonds carry ``"bond_idx"`` and ``"bond_atoms"``.
         Odd cumulenes in accurate mode carry the full path as ``"cumulene_atoms"``.
-        ``mode="accurate"`` uses the hierarchical-digraph engine; its labels
+        ``mode="accurate"`` (the default since 1.2.13) uses the
+        hierarchical-digraph engine that matches RDKit's ``rdCIPLabeler``;
+        ``mode="legacy"`` keeps the pre-1.2.13 fast engine. Accurate labels
         that flip with the ring's Kekulé spelling carry ``"kekule_dependent":
         True``. Saturated ring lone-pair centres use the recorded ligand order.
         Call :meth:`rdkit_parsed` first to apply RDKit's reader conventions.

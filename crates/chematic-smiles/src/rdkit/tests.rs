@@ -663,6 +663,29 @@ fn stereoisomer_count_uses_find_potential_stereo() {
     }
 }
 
+/// `getStereoInfo` drops a double bond with a cumulated end (an allene,
+/// cumulene or azide centre: degree 2, another double bond, valence 4), so
+/// `GetStereoisomerCount` does not count it (RDKit 2026.09.3).
+#[test]
+fn stereoisomer_count_skips_cumulated_double_bonds() {
+    for (smiles, want) in [
+        ("[N-]=[N+]=Nc1ccccc1", 1),
+        ("CC=C=CC", 1),
+        ("C=C=CCN", 1),
+        ("CC=C=C=CC", 1),
+        ("CC(Cl)=C=C(C)Br", 1),
+        ("S=C=Nc1ccc(C=CC)cc1", 2),
+        ("CC=C=CC(O)CC", 2),
+    ] {
+        let mol = crate::parse(smiles).expect("parses");
+        assert_eq!(
+            super::rdkit_stereoisomer_count(&mol).unwrap(),
+            want,
+            "{smiles}"
+        );
+    }
+}
+
 /// RDKit 2026.03.1 `MolToMolBlock` switches to V3000 for a dative bond.
 #[test]
 fn mol_block_2d_writes_v3000_for_dative_bonds() {
