@@ -13,6 +13,7 @@ p = argparse.ArgumentParser()
 p.add_argument('baseline')
 p.add_argument('candidate')
 p.add_argument('--blocks', type=int, default=20)
+p.add_argument('--cold', action='store_true')
 p.add_argument('--output', required=True)
 a = p.parse_args()
 worker = Path(__file__).with_name('bench_graph_matrices.py')
@@ -27,7 +28,10 @@ for case in cases:
             result = {}
             for label in (('baseline', 'candidate') if block % 2 == 0 else ('candidate', 'baseline')):
                 env = dict(os.environ, PYTHONPATH=getattr(a, label))
-                raw = subprocess.check_output([sys.executable, str(worker), '--case', case, '--operation', operation], env=env)
+                command = [sys.executable, str(worker), '--case', case, '--operation', operation]
+                if a.cold:
+                    command.append('--cold')
+                raw = subprocess.check_output(command, env=env)
                 result[label] = json.loads(raw)
             if result['baseline']['digest'] != result['candidate']['digest'] or result['baseline']['sizes'] != result['candidate']['sizes']:
                 raise RuntimeError(f'output differs: {case} {operation}')

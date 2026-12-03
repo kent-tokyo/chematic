@@ -11,10 +11,13 @@ fn unsupported(detail: impl Into<String>) -> RdkitSmilesError {
 }
 
 pub(super) fn prepare(mol: &Molecule) -> Result<Mol, RdkitSmilesError> {
-    prepare_impl(mol, false)
+    validate_input(mol)?;
+    let model = super::rdkit_mol_for_writing(mol)?;
+    matrices::checked_len(model.atoms.len())?;
+    Ok(model)
 }
 
-fn prepare_impl(mol: &Molecule, matrix_only: bool) -> Result<Mol, RdkitSmilesError> {
+fn validate_input(mol: &Molecule) -> Result<(), RdkitSmilesError> {
     if mol.atom_count() > 1024 || mol.bond_count() > 16_384 {
         return Err(unsupported(format!(
             "graph query resource limit: {} atoms / {} bonds; maxima are 1024 / 16384",
@@ -25,13 +28,7 @@ fn prepare_impl(mol: &Molecule, matrix_only: bool) -> Result<Mol, RdkitSmilesErr
     if mol.bonds().any(|(_, b)| b.atom1 == b.atom2) {
         return Err(unsupported("graph queries do not support self bonds"));
     }
-    let model = if matrix_only {
-        super::rdkit_mol_for_graph(mol)?
-    } else {
-        super::rdkit_mol_for_writing(mol)?
-    };
-    matrices::checked_len(model.atoms.len())?;
-    Ok(model)
+    Ok(())
 }
 
 /// RDKit 2026.09.1 `Chem.GetAdjacencyMatrix(m, useBO, emptyVal=0)`.
@@ -64,7 +61,9 @@ pub fn rdkit_adjacency_matrix_flat(
             "nonzero adjacency empty_value is unsupported; use 0",
         ));
     }
-    let model = prepare_impl(mol, true)?;
+    validate_input(mol)?;
+    let cached = super::rdkit_mol_for_graph(mol);
+    let model = cached.as_ref().as_ref().map_err(Clone::clone)?;
     let n = model.atoms.len();
     let mut matrix = matrices::filled(matrices::checked_len(n)?, 0.0)?;
     for bond in &model.bonds {

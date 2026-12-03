@@ -1010,14 +1010,16 @@ fn rdkit_mol_for_writing(mol: &Molecule) -> Result<mol::Mol, RdkitSmilesError> {
 }
 
 /// Prepare the sanitized graph for connectivity-only matrix operations.
-fn rdkit_mol_for_graph(mol: &Molecule) -> Result<mol::Mol, RdkitSmilesError> {
-    let mut model = parse::from_chematic(mol)?;
-    if has_added_hydrogens(mol) {
-        sanitize::sanitize_keeping_hs(&mut model)?;
-    } else {
-        sanitize::remove_hs_and_sanitize(&mut model)?;
-    }
-    Ok(model)
+fn rdkit_mol_for_graph(mol: &Molecule) -> std::sync::Arc<Result<mol::Mol, RdkitSmilesError>> {
+    mol.derived(chematic_core::DerivedSlot::RdkitGraphMatrixModel, || {
+        let mut model = parse::from_chematic(mol)?;
+        if has_added_hydrogens(mol) {
+            sanitize::sanitize_keeping_hs(&mut model)?;
+        } else {
+            sanitize::remove_hs_and_sanitize(&mut model)?;
+        }
+        Ok(model)
+    })
 }
 
 /// RDKit's sanitized model of `mol` (`Chem.MolFromSmiles`) projected onto

@@ -195,9 +195,10 @@ pub fn rdkit_distance_matrix_flat(
     use_atom_wts: bool,
 ) -> Result<(Vec<f64>, usize), RdkitSmilesError> {
     checked_len(mol.atom_count())?;
-    let m = super::rdkit_mol_for_graph(mol)?;
+    let cached = super::rdkit_mol_for_graph(mol);
+    let m = cached.as_ref().as_ref().map_err(Clone::clone)?;
     let n = m.atoms.len();
-    Ok((distance_mat(&m, use_bo, use_atom_wts)?, n))
+    Ok((distance_mat(m, use_bo, use_atom_wts)?, n))
 }
 
 /// `Chem.Get3DDistanceMatrix(m, useAtomWts=...)` for RDKit's molecule of
@@ -279,6 +280,22 @@ mod tests {
     }
 
     #[test]
+    fn graph_model_cache_is_shared_and_invalidated_by_edit() {
+        let mut mol = crate::parse("CCO").unwrap();
+        let first = super::super::rdkit_mol_for_graph(&mol);
+        let same = super::super::rdkit_mol_for_graph(&mol);
+        assert!(std::sync::Arc::ptr_eq(&first, &same));
+        let cloned = mol.clone();
+        let separate = super::super::rdkit_mol_for_graph(&cloned);
+        assert!(!std::sync::Arc::ptr_eq(&first, &separate));
+        let last = mol.atoms().last().unwrap().0;
+        mol.remove_atom(last);
+        let changed = super::super::rdkit_mol_for_graph(&mol);
+        assert!(!std::sync::Arc::ptr_eq(&first, &changed));
+        assert_eq!(changed.as_ref().as_ref().unwrap().atoms.len(), 2);
+    }
+
+    #[test]
     fn graph_preparation_matches_stereo_preparation_for_matrices() {
         for smiles in [
             "C[C@H](O)Cl",
@@ -290,7 +307,8 @@ mod tests {
         ] {
             let mol = crate::parse(smiles).unwrap();
             let original = super::super::rdkit_mol_for_writing(&mol).unwrap();
-            let graph = super::super::rdkit_mol_for_graph(&mol).unwrap();
+            let cached = super::super::rdkit_mol_for_graph(&mol);
+            let graph = cached.as_ref().as_ref().unwrap();
             for weighted in [false, true] {
                 for atom_weights in [false, true] {
                     assert_eq!(
