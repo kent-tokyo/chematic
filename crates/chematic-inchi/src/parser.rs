@@ -66,7 +66,7 @@ impl Default for InchiParseLimits {
 /// search for a structure in which every main-group atom has an allowed
 /// valence, placing mobile hydrogens (`(H,3,4)`), `/p` protons and charges
 /// on the way, then `/i` isotopes and `/t` `/b` `/m` stereo. The result
-/// writes back to the same InChI (9,983 of 9,990 ChEMBL and NCI InChIs);
+/// writes back to the same InChI (9,988 of 9,990 ChEMBL and NCI InChIs);
 /// it may be another tautomer or resonance form of it than the one RDKit's
 /// `MolFromInchi` returns. `rdkit_mol_from_inchi` (feature
 /// `native-inchi`) reproduces RDKit exactly.
@@ -637,10 +637,24 @@ fn remove_proton(skeletons: &mut [Skeleton], acidity: &[u8]) -> bool {
             return true;
         }
     }
+    // An atom already deprotonated here gives a second proton only when no
+    // other site is left (two waters become two hydroxides, not H2O + O2-).
+    for fresh_only in [true, false] {
+        if remove_proton_from_site(skeletons, acidity, fresh_only) {
+            return true;
+        }
+    }
+    false
+}
+
+fn remove_proton_from_site(skeletons: &mut [Skeleton], acidity: &[u8], fresh_only: bool) -> bool {
     for &z in acidity {
         for sk in skeletons.iter_mut() {
-            let site = (0..sk.atomic_numbers.len())
-                .find(|&a| sk.atomic_numbers[a] == z && sk.hydrogens[a] > 0);
+            let site = (0..sk.atomic_numbers.len()).find(|&a| {
+                sk.atomic_numbers[a] == z
+                    && sk.hydrogens[a] > 0
+                    && !(fresh_only && sk.mobile.iter().any(|g| g.negative > 0 && g.atoms == [a]))
+            });
             if let Some(a) = site {
                 // The deprotonated atom keeps the negative charge.
                 sk.hydrogens[a] -= 1;
@@ -661,6 +675,24 @@ fn add_proton(skeletons: &mut [Skeleton]) -> bool {
     for sk in skeletons.iter_mut() {
         if let Some(g) = sk.mobile.iter_mut().find(|g| g.negative > 0) {
             g.negative -= 1;
+            g.hydrogens += 1;
+            sk.charge += 1;
+            return true;
+        }
+    }
+    // A proton added to a molecule with an amine/imine mobile-H group and a
+    // ring site for the charge joins that group (acriflavine: four H over
+    // the two amino N, the charge on the ring N), not a new group over every
+    // heteroatom.
+    for sk in skeletons.iter_mut() {
+        if !crate::restore::has_ring_onium_site(sk) {
+            continue;
+        }
+        if let Some(g) = sk
+            .mobile
+            .iter_mut()
+            .find(|g| g.hydrogens > 0 && g.atoms.iter().all(|&a| sk.atomic_numbers[a] == 7))
+        {
             g.hydrogens += 1;
             sk.charge += 1;
             return true;
