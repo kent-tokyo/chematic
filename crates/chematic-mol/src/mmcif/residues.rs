@@ -78,18 +78,47 @@ impl From<MmcifError> for MmcifResidueError {
     }
 }
 
-fn value(row: &[String], columns: &MmcifColumns, col: Option<usize>) -> Option<String> {
+fn value<T: AsRef<str>>(row: &[T], columns: &MmcifColumns, col: Option<usize>) -> Option<String> {
     columns
         .get(row, col)
         .filter(|s| !is_cif_placeholder(s))
         .map(str::to_owned)
 }
 
-fn identities(
-    row: &[String],
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct BorrowedResidueIdentity<'a> {
+    model_num: i32,
+    label_asym_id: Option<&'a str>,
+    auth_asym_id: Option<&'a str>,
+    entity_id: Option<&'a str>,
+    label_seq_id: Option<i64>,
+    auth_seq_id: Option<&'a str>,
+    insertion_code: Option<&'a str>,
+    label_comp_id: Option<&'a str>,
+    auth_comp_id: Option<&'a str>,
+}
+
+impl BorrowedResidueIdentity<'_> {
+    fn to_owned(self) -> MmcifResidueIdentity {
+        MmcifResidueIdentity {
+            model_num: self.model_num,
+            label_asym_id: self.label_asym_id.map(str::to_owned),
+            auth_asym_id: self.auth_asym_id.map(str::to_owned),
+            entity_id: self.entity_id.map(str::to_owned),
+            label_seq_id: self.label_seq_id,
+            auth_seq_id: self.auth_seq_id.map(str::to_owned),
+            insertion_code: self.insertion_code.map(str::to_owned),
+            label_comp_id: self.label_comp_id.map(str::to_owned),
+            auth_comp_id: self.auth_comp_id.map(str::to_owned),
+        }
+    }
+}
+
+fn identities<'a, T: AsRef<str>>(
+    row: &'a [T],
     c: &MmcifColumns,
     atom: usize,
-) -> Result<(MmcifResidueIdentity, MmcifAtomIdentity), MmcifResidueError> {
+) -> Result<(BorrowedResidueIdentity<'a>, MmcifAtomIdentity), MmcifResidueError> {
     let model = optional_mmcif_int(c.get(row, c.model), "pdbx_PDB_model_num")?.unwrap_or(1);
     let model_num =
         i32::try_from(model)
@@ -107,16 +136,17 @@ fn identities(
             field: "formal charge",
         });
     }
-    let residue = MmcifResidueIdentity {
+    let field = |column| c.get(row, column).filter(|s| !is_cif_placeholder(s));
+    let residue = BorrowedResidueIdentity {
         model_num,
-        label_asym_id: value(row, c, c.label_asym_id),
-        auth_asym_id: value(row, c, c.auth_asym_id),
-        entity_id: value(row, c, c.entity_id),
+        label_asym_id: field(c.label_asym_id),
+        auth_asym_id: field(c.auth_asym_id),
+        entity_id: field(c.entity_id),
         label_seq_id: optional_mmcif_int(c.get(row, c.label_seq_id), "label_seq_id")?,
-        auth_seq_id: value(row, c, c.auth_seq_id),
-        insertion_code: value(row, c, c.ins_code),
-        label_comp_id: value(row, c, c.label_comp_id),
-        auth_comp_id: value(row, c, c.auth_comp_id),
+        auth_seq_id: field(c.auth_seq_id),
+        insertion_code: field(c.ins_code),
+        label_comp_id: field(c.label_comp_id),
+        auth_comp_id: field(c.auth_comp_id),
     };
     let atom_id = MmcifAtomIdentity {
         label_atom_id: value(row, c, c.label_atom_id),
@@ -176,10 +206,10 @@ pub(super) enum AuthorSequence {
     Text,
 }
 
-pub(super) fn parse_residue_rows<'a>(
+pub(super) fn parse_residue_rows<'a, T: AsRef<str> + 'a>(
     headers: &[String],
-    rows: impl Iterator<Item = &'a [String]>,
-    tokens: &[String],
+    rows: impl Iterator<Item = &'a [T]>,
+    tokens: &[T],
     limits: &MmcifParseLimits,
     author_sequence: AuthorSequence,
 ) -> Result<MmcifResidueDocument, MmcifResidueError> {
@@ -204,6 +234,7 @@ pub(super) fn parse_residue_rows<'a>(
         atom_to_residue: Vec::new(),
     };
     let mut lookup = HashMap::new();
+    let mut last_residue = None;
     let mut seen = HashSet::new();
     for row in rows {
         let atom = doc.parsed.atoms.len();
@@ -223,28 +254,31 @@ pub(super) fn parse_residue_rows<'a>(
                 row,
                 atom,
                 &c,
-                residue
-                    .auth_seq_id
-                    .as_deref()
-                    .and_then(|id| id.parse().ok()),
+                residue.auth_seq_id.and_then(|id| id.parse().ok()),
             )?,
         };
-        let next = doc.residues.len();
-        let index = *lookup.entry(residue.clone()).or_insert_with(|| {
+        let index = if let Some((_, index)) = last_residue.filter(|(last, _)| *last == residue) {
+            index
+        } else if let Some(&index) = lookup.get(&residue) {
+            index
+        } else {
+            let index = doc.residues.len();
+            lookup.insert(residue, index);
             doc.residues.push(MmcifResidue {
-                identity: residue,
+                identity: residue.to_owned(),
                 atom_indices: Vec::new(),
             });
-            next
-        });
+            index
+        };
+        last_residue = Some((residue, index));
         // Label atom names are authoritative when supplied; author names are
         // only the fallback. Different alt IDs stay separate atoms in a residue.
-        let name = atom_id
-            .label_atom_id
-            .as_ref()
-            .or(atom_id.auth_atom_id.as_ref())
-            .cloned();
-        if !seen.insert((index, name, atom_id.alt_id.clone())) {
+        let field = |column| {
+            c.get(row, column)
+                .filter(|value| !is_cif_placeholder(value))
+        };
+        let name = field(c.label_atom_id).or_else(|| field(c.auth_atom_id));
+        if !seen.insert((index, name, field(c.alt_id))) {
             return Err(MmcifResidueError::DuplicateAtom {
                 atom,
                 residue: index,

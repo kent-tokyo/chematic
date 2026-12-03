@@ -82,10 +82,14 @@ pub fn parse_mmcif_macromolecule_with_limits(
 ) -> Result<MmcifMacromolecule, MmcifStructureError> {
     let tokens = structure_tokens(input, limits)?;
     let structure = structure_from_tokens(&tokens, limits, AuthorSequence::Text)?;
-    let registration = sequence::read(&tokens)?;
-    let assemblies = assembly::read(&tokens)?;
-    let connections = deposited_connections::read(&tokens)?;
-    let secondary_structure = secondary_structure::read(&tokens)?;
+    // The atom_site loop has already been parsed into the structure. The
+    // metadata readers do not use it, and macromolecular coordinates can make
+    // it much larger than all the other categories combined.
+    let metadata = tables::without_atom_site_loop(&tokens);
+    let registration = sequence::read(&metadata)?;
+    let assemblies = assembly::read(&metadata)?;
+    let connections = deposited_connections::read(&metadata)?;
+    let secondary_structure = secondary_structure::read(&metadata)?;
     Ok(MmcifMacromolecule {
         structure,
         registration,

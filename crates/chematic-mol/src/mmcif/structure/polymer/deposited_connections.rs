@@ -54,12 +54,16 @@ impl MmcifConnectionPartner {
             .is_none_or(|expected| Some(expected) == identity.label_seq_id)
     }
 
-    fn read(row: &tables::Row<'_, '_>, number: usize) -> Result<Option<Self>, MmcifStructureError> {
-        let field = |name: &str| {
-            row.get(&format!("ptnr{number}_{name}"))
-                .or_else(|| row.get(&format!("pdbx_ptnr{number}_{name}")))
+    fn read(
+        row: &tables::Row<'_, '_>,
+        number: usize,
+        columns: &[[Option<usize>; 2]; 12],
+    ) -> Result<Option<Self>, MmcifStructureError> {
+        let field = |index: usize| {
+            row.get_at(columns[index][0])
+                .or_else(|| row.get_at(columns[index][1]))
         };
-        let label_seq_id = field("label_seq_id")
+        let label_seq_id = field(0)
             .map(|value| {
                 value
                     .parse()
@@ -68,19 +72,17 @@ impl MmcifConnectionPartner {
             .transpose()?;
         let partner = Self {
             number,
-            label_asym_id: field("label_asym_id").map(str::to_owned),
-            auth_asym_id: field("auth_asym_id").map(str::to_owned),
-            label_comp_id: field("label_comp_id").map(str::to_owned),
-            auth_comp_id: field("auth_comp_id").map(str::to_owned),
+            label_asym_id: field(1).map(str::to_owned),
+            auth_asym_id: field(2).map(str::to_owned),
+            label_comp_id: field(3).map(str::to_owned),
+            auth_comp_id: field(4).map(str::to_owned),
             label_seq_id,
-            auth_seq_id: field("auth_seq_id").map(str::to_owned),
-            insertion_code: field("pdb_ins_code").map(str::to_owned),
-            label_atom_id: field("label_atom_id").map(str::to_owned),
-            auth_atom_id: field("auth_atom_id").map(str::to_owned),
-            alt_id: field("label_alt_id")
-                .or_else(|| field("auth_alt_id"))
-                .map(str::to_owned),
-            symmetry: field("symmetry").map(str::to_owned),
+            auth_seq_id: field(5).map(str::to_owned),
+            insertion_code: field(6).map(str::to_owned),
+            label_atom_id: field(7).map(str::to_owned),
+            auth_atom_id: field(8).map(str::to_owned),
+            alt_id: field(9).or_else(|| field(10)).map(str::to_owned),
+            symmetry: field(11).map(str::to_owned),
         };
         // The primary partners always exist as references. An optional third
         // partner is present only when the row supplies an identity field.
@@ -128,12 +130,43 @@ pub(super) fn read(tokens: &[Token<'_>]) -> Result<Vec<Connection>, MmcifStructu
     let Some(table) = tables.get(CATEGORY) else {
         return Ok(Vec::new());
     };
+    let fields = [
+        "label_seq_id",
+        "label_asym_id",
+        "auth_asym_id",
+        "label_comp_id",
+        "auth_comp_id",
+        "auth_seq_id",
+        "pdb_ins_code",
+        "label_atom_id",
+        "auth_atom_id",
+        "label_alt_id",
+        "auth_alt_id",
+        "symmetry",
+    ];
+    let Some(first) = table.rows(CATEGORY).next() else {
+        return Ok(Vec::new());
+    };
+    let columns: Vec<_> = (1..=3)
+        .map(|number| {
+            fields.map(|field| {
+                [
+                    first.index(&format!("ptnr{number}_{field}")),
+                    first.index(&format!("pdbx_ptnr{number}_{field}")),
+                ]
+            })
+        })
+        .collect();
     table
         .rows(CATEGORY)
         .map(|row| {
             let mut partners = Vec::with_capacity(3);
             for number in 1..=3 {
-                partners.extend(MmcifConnectionPartner::read(&row, number)?);
+                partners.extend(MmcifConnectionPartner::read(
+                    &row,
+                    number,
+                    &columns[number - 1],
+                )?);
             }
             Ok(Connection {
                 id: row.require("id")?.to_owned(),

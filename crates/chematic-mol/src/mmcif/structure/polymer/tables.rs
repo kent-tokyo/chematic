@@ -15,10 +15,17 @@ pub(super) struct Row<'a, 'b> {
 }
 
 impl<'a> Row<'a, '_> {
-    pub(super) fn get(&self, name: &str) -> Option<&'a str> {
-        let index = self.headers.iter().position(|field| field == name)?;
-        let token = self.values[index];
+    pub(super) fn index(&self, name: &str) -> Option<usize> {
+        self.headers.iter().position(|field| field == name)
+    }
+
+    pub(super) fn get_at(&self, index: Option<usize>) -> Option<&'a str> {
+        let token = self.values[index?];
         (!token.bare || !matches!(token.value, "." | "?")).then_some(token.value)
+    }
+
+    pub(super) fn get(&self, name: &str) -> Option<&'a str> {
+        self.get_at(self.index(name))
     }
 
     pub(super) fn require(&self, name: &str) -> Result<&'a str, MmcifStructureError> {
@@ -40,6 +47,43 @@ impl<'a> Table<'a> {
                 category,
             })
     }
+}
+
+/// Exclude coordinate values after they have been consumed by the structure
+/// reader. Retain the header and first value so surrounding items remain separated.
+pub(super) fn without_atom_site_loop<'a>(tokens: &[Token<'a>]) -> Vec<Token<'a>> {
+    let mut metadata = Vec::with_capacity(tokens.len().min(4096));
+    let mut index = 0;
+    while index < tokens.len() {
+        if tokens[index].keyword("loop_") {
+            let start = index + 1;
+            let width = tokens[start..]
+                .iter()
+                .take_while(|token| token.tag())
+                .count();
+            let end = start
+                + width
+                + tokens[start + width..]
+                    .iter()
+                    .take_while(|token| !token.control())
+                    .count();
+            let is_atom_site = tokens
+                .get(start)
+                .and_then(|token| split_tag(token.value))
+                .is_some_and(|(category, _)| category.eq_ignore_ascii_case("atom_site"));
+            let retained_end = if is_atom_site {
+                (start + width + 1).min(end)
+            } else {
+                end
+            };
+            metadata.extend_from_slice(&tokens[index..retained_end]);
+            index = end;
+        } else {
+            metadata.push(tokens[index]);
+            index += 1;
+        }
+    }
+    metadata
 }
 
 pub(super) fn read<'a>(
@@ -149,5 +193,42 @@ impl<'a> Reader<'a, '_> {
             },
         );
         Ok(end)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::CcdParseLimits;
+    use crate::ccd::tokens::tokenize;
+
+    #[test]
+    fn filtering_atom_rows_preserves_missing_value_error() {
+        let input = "_entity_poly.entity_id\nloop_\n_atom_site.id\n1\n_other.item value\n";
+        let tokens = tokenize(input, &CcdParseLimits::default()).unwrap();
+        let filtered = without_atom_site_loop(&tokens);
+        let original_error = read(&tokens, &["entity_poly"]).err().unwrap();
+        let filtered_error = read(&filtered, &["entity_poly"]).err().unwrap();
+        assert_eq!(original_error.to_string(), filtered_error.to_string());
+    }
+
+    #[test]
+    fn filtering_atom_rows_preserves_following_scalar_item() {
+        let input = "loop_\n_atom_site.id\n1\n_entity_poly.entity_id 42\n";
+        let tokens = tokenize(input, &CcdParseLimits::default()).unwrap();
+        let filtered = without_atom_site_loop(&tokens);
+        let original = read(&tokens, &["entity_poly"]).unwrap();
+        let reduced = read(&filtered, &["entity_poly"]).unwrap();
+        let entity = |tables: &HashMap<String, Table<'_>>| {
+            tables["entity_poly"]
+                .rows("entity_poly")
+                .next()
+                .unwrap()
+                .get("entity_id")
+                .unwrap()
+                .to_owned()
+        };
+        assert_eq!(entity(&original), "42");
+        assert_eq!(entity(&reduced), entity(&original));
     }
 }
