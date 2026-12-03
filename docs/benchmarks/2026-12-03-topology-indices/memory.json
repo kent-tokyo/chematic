@@ -1,0 +1,310 @@
+{
+  "autocorr_2d": {
+    "baseline": [
+      {
+        "operation": "autocorr_2d",
+        "before": 39305216,
+        "after": 51920896,
+        "delta": 12615680,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39370752,
+        "after": 51970048,
+        "delta": 12599296,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39223296,
+        "after": 51838976,
+        "delta": 12615680,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39354368,
+        "after": 51937280,
+        "delta": 12582912,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39534592,
+        "after": 52117504,
+        "delta": 12582912,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      }
+    ],
+    "candidate": [
+      {
+        "operation": "autocorr_2d",
+        "before": 39272448,
+        "after": 39419904,
+        "delta": 147456,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39370752,
+        "after": 39518208,
+        "delta": 147456,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39370752,
+        "after": 39550976,
+        "delta": 180224,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39305216,
+        "after": 39485440,
+        "delta": 180224,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      },
+      {
+        "operation": "autocorr_2d",
+        "before": 39337984,
+        "after": 39534592,
+        "delta": 196608,
+        "value": [
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0,
+          15984.0
+        ]
+      }
+    ]
+  },
+  "padmakar_ivan_index": {
+    "baseline": [
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39436288,
+        "after": 47841280,
+        "delta": 8404992,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39436288,
+        "after": 47824896,
+        "delta": 8388608,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39272448,
+        "after": 47661056,
+        "delta": 8388608,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39354368,
+        "after": 47759360,
+        "delta": 8404992,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39321600,
+        "after": 47710208,
+        "delta": 8388608,
+        "value": 997002
+      }
+    ],
+    "candidate": [
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39370752,
+        "after": 39518208,
+        "delta": 147456,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39370752,
+        "after": 39485440,
+        "delta": 114688,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39239680,
+        "after": 39354368,
+        "delta": 114688,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39387136,
+        "after": 39550976,
+        "delta": 163840,
+        "value": 997002
+      },
+      {
+        "operation": "padmakar_ivan_index",
+        "before": 39354368,
+        "after": 39452672,
+        "delta": 98304,
+        "value": 997002
+      }
+    ]
+  },
+  "wiener_index": {
+    "baseline": [
+      {
+        "operation": "wiener_index",
+        "before": 39387136,
+        "after": 39550976,
+        "delta": 163840,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39305216,
+        "after": 39485440,
+        "delta": 180224,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39321600,
+        "after": 39485440,
+        "delta": 163840,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39370752,
+        "after": 39550976,
+        "delta": 180224,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39370752,
+        "after": 39550976,
+        "delta": 180224,
+        "value": 124625250.0
+      }
+    ],
+    "candidate": [
+      {
+        "operation": "wiener_index",
+        "before": 39288832,
+        "after": 39370752,
+        "delta": 81920,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39272448,
+        "after": 39370752,
+        "delta": 98304,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39272448,
+        "after": 39370752,
+        "delta": 98304,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39288832,
+        "after": 39387136,
+        "delta": 98304,
+        "value": 124625250.0
+      },
+      {
+        "operation": "wiener_index",
+        "before": 39387136,
+        "after": 39501824,
+        "delta": 114688,
+        "value": 124625250.0
+      }
+    ]
+  }
+}
