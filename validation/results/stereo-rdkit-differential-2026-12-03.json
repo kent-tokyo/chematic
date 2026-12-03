@@ -1521,132 +1521,6 @@
        "smiles": "*C[C@@H](CCc1ccc(O)c(OC)c1)N(C)/[C:47](S)=N/CCc1ccccc1"
       }
      ],
-     "extra_atom_dative": [
-      {
-       "chematic": [
-        [
-         "a",
-         1,
-         "S"
-        ],
-        [
-         "a",
-         4,
-         "S"
-        ],
-        [
-         "a",
-         5,
-         "R"
-        ],
-        [
-         "a",
-         7,
-         "R"
-        ],
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "a",
-         19,
-         "S"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         4,
-         "S"
-        ],
-        [
-         "a",
-         5,
-         "R"
-        ],
-        [
-         "a",
-         7,
-         "R"
-        ],
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "a",
-         19,
-         "S"
-        ]
-       ],
-       "smiles": "C[C@H]1(->C)O[C@H]2[C@@H]3O[C@H](c4cccc[c]4[Cu])O[C@@H]3CO[C@@]2(COS(N)(=O)=O)O1"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         1,
-         "R"
-        ],
-        [
-         "a",
-         4,
-         "S"
-        ],
-        [
-         "a",
-         5,
-         "R"
-        ],
-        [
-         "a",
-         7,
-         "R"
-        ],
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "a",
-         19,
-         "S"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         4,
-         "S"
-        ],
-        [
-         "a",
-         5,
-         "R"
-        ],
-        [
-         "a",
-         7,
-         "R"
-        ],
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "a",
-         19,
-         "S"
-        ]
-       ],
-       "smiles": "C[C@@H]1(->C)O[C@H]2[C@@H]3O[C@H](c4cccc[c]4[Cu])O[C@@H]3CO[C@@]2(COS(N)(=O)=O)O1"
-      }
-     ],
      "missing_bond": [
       {
        "chematic": [
@@ -1757,300 +1631,6 @@
         ]
        ],
        "smiles": "CC1=C2CC[C@H](/[3CH]=N/N=C(N)N)[C@@]2(C)CC/[As@H]1=N\\N=C(N)N"
-      }
-     ],
-     "missing_bond_dative": [
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "Z"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N\\C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "Z"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N\\C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "Z"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "Z"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C\\C(->[C@@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C\\C(->[C@@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         16,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "b",
-         17,
-         18,
-         "Z"
-        ],
-        [
-         "b",
-         19,
-         21,
-         "Z"
-        ]
-       ],
-       "smiles": "NS(=O)(=O)[1c]1ccc(-n2nc(CO)c(Cl)c2[C@H]2/C=C\\C(Cl)=C\\C->2)cc1"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         16,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "b",
-         17,
-         18,
-         "Z"
-        ],
-        [
-         "b",
-         19,
-         21,
-         "Z"
-        ]
-       ],
-       "smiles": "NS(=O)(=O)[1c]1ccc(-n2nc(CO)c(Cl)c2[C@H]2/C=C\\C(Cl)=C\\C->2)cc1"
       }
      ],
      "wrong_atom": [
@@ -2224,42 +1804,6 @@
         ]
        ],
        "smiles": "O=C(O[C@H]1[C@H]2CC[N@](CC2)[C@H]1[C@H](c1ccccc1)c1cccc[3cH]1)c1ccccc1"
-      }
-     ],
-     "wrong_atom_dative": [
-      {
-       "chematic": [
-        [
-         "a",
-         4,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         4,
-         "S"
-        ]
-       ],
-       "smiles": "OCCO[C@H]1(->C2=NCCN2)COc2ccccc2O1"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         4,
-         "S"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         4,
-         "R"
-        ]
-       ],
-       "smiles": "OCCO[C@@H]1(->C2=NCCN2)COc2ccccc2O1"
       }
      ]
     },
@@ -2485,7 +2029,20 @@
      ],
      "missing_atom_dative": [
       {
-       "chematic": [],
+       "chematic": [
+        [
+         "b",
+         10,
+         11,
+         "Z"
+        ],
+        [
+         "b",
+         12,
+         13,
+         "E"
+        ]
+       ],
        "rdkit": [
         [
          "a",
@@ -2508,7 +2065,20 @@
        "smiles": "C=COC(=O)n1c([S@+]([O-])C/C2=N\\C=C\\C(SCC)=C->2C)nc2ccccc21"
       },
       {
-       "chematic": [],
+       "chematic": [
+        [
+         "b",
+         10,
+         11,
+         "Z"
+        ],
+        [
+         "b",
+         12,
+         13,
+         "Z"
+        ]
+       ],
        "rdkit": [
         [
          "a",
@@ -2531,7 +2101,20 @@
        "smiles": "C=COC(=O)n1c([S@@+]([O-])C/C2=N\\C=C/C(SCC)=C->2C)nc2ccccc21"
       },
       {
-       "chematic": [],
+       "chematic": [
+        [
+         "b",
+         10,
+         11,
+         "E"
+        ],
+        [
+         "b",
+         12,
+         13,
+         "Z"
+        ]
+       ],
        "rdkit": [
         [
          "a",
@@ -2787,300 +2370,6 @@
         ]
        ],
        "smiles": "NC(=S)N/N=C1\\[C@@H](O)[C@H](O)[C@H](O)[C@@H](O)[C@H]1O"
-      }
-     ],
-     "missing_bond_dative": [
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "Z"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N\\C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "Z"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N\\C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "Z"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "R"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "Z"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C/C(->[C@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C\\C(->[C@@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         2,
-         "R"
-        ],
-        [
-         "a",
-         15,
-         "S"
-        ],
-        [
-         "b",
-         9,
-         10,
-         "E"
-        ],
-        [
-         "b",
-         11,
-         13,
-         "E"
-        ]
-       ],
-       "smiles": "CC[C@@H]1CCN(C)C2=C/C3=N/C(O)=C\\C(->[C@@H]3C=C21)C(F)(F)F"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         16,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "b",
-         17,
-         18,
-         "Z"
-        ],
-        [
-         "b",
-         19,
-         21,
-         "Z"
-        ]
-       ],
-       "smiles": "NS(=O)(=O)[1c]1ccc(-n2nc(CO)c(Cl)c2[C@H]2/C=C\\C(Cl)=C\\C->2)cc1"
-      },
-      {
-       "chematic": [
-        [
-         "a",
-         16,
-         "R"
-        ]
-       ],
-       "rdkit": [
-        [
-         "a",
-         16,
-         "R"
-        ],
-        [
-         "b",
-         17,
-         18,
-         "Z"
-        ],
-        [
-         "b",
-         19,
-         21,
-         "Z"
-        ]
-       ],
-       "smiles": "NS(=O)(=O)[1c]1ccc(-n2nc(CO)c(Cl)c2[C@H]2/C=C\\C(Cl)=C\\C->2)cc1"
       }
      ],
      "wrong_atom": [
@@ -4202,20 +3491,16 @@
     "cip": {
      "abstain_oracle_unstable": 22,
      "compared": 10275,
-     "extra_atom_dative": 2,
      "missing_bond": 2,
-     "missing_bond_dative": 123,
-     "molecules_differing": 95,
-     "wrong_atom": 3,
-     "wrong_atom_dative": 2
+     "molecules_differing": 19,
+     "wrong_atom": 3
     },
     "cip_legacy": {
      "compared": 10275,
      "missing_atom": 906,
      "missing_atom_dative": 19,
      "missing_bond": 2,
-     "missing_bond_dative": 123,
-     "molecules_differing": 1543,
+     "molecules_differing": 1474,
      "wrong_atom": 1018,
      "wrong_atom_dative": 20,
      "wrong_bond": 5

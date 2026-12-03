@@ -3,7 +3,7 @@
 Script: [`scripts/validation/rdkit_stereo_differential.py`](../scripts/validation/rdkit_stereo_differential.py).
 Records: [published 1.2.12](../validation/results/stereo-rdkit-differential-v1.2.12-2026-12-03.json)
 and [this change](../validation/results/stereo-rdkit-differential-2026-12-03.json)
-(development wheels: the CIP and count fixes of #1468 on main `65755ff8`, and enhanced stereo on main `bd7fd9a4`). Host: Linux x86-64, CPython 3.13,
+(development wheels: the CIP and count fixes of #1468 on main `65755ff8`, enhanced stereo on main `bd7fd9a4`, and the dative-bond CIP fixes on main `e677c1d8`). Host: Linux x86-64, CPython 3.13,
 RDKit 2026.09.3 from PyPI.
 
 Each molecule is read by `Chem.MolFromSmiles` and by
@@ -25,7 +25,7 @@ side reports a label).
 |---|---|---:|---:|---:|
 | CIP labels, default `cip_stereo()` vs `rdCIPLabeler` | rdkit-js-10k | 1,687 | 112 | **0** |
 | | stress-v1 | 1,100 | 126 | **5** |
-| | stereoisomers-v1 | 10,275 | 1,543 | **95** |
+| | stereoisomers-v1 | 10,275 | 1,543 | **19** |
 | `GetStereoisomerCount` | rdkit-js-10k | 10,000 | 50 | **0** |
 | | stress-v1 | 4,058 | 43 | **1** |
 | | stereoisomers-v1 | 10,349 | 69 | **0** |
@@ -38,12 +38,14 @@ side reports a label).
 
 ### What remains
 
-- **CIP, 95 + 5 molecules.** 28 are deliberate abstentions: a wildcard `*`
+- **CIP, 19 + 5 molecules.** 28 are deliberate abstentions: a wildcard `*`
   next to (or reversing) the centre (`cip_stereo_unresolved()` reports
-  `oracle_unstable`). 127 differences sit on dative-bond molecules from the
-  stress corpus (`C->...` ring double bonds with E/Z labels, mostly). The
-  rest are 2 E/Z bonds next to `As=N`, and 3 centres next to a `[3cH]`
-  (mass number 3 on carbon, below natural carbon).
+  `oracle_unstable`). The rest are 2 E/Z bonds next to `As=N`, and 3
+  centres next to a `[3cH]` (mass number 3 on carbon, below natural
+  carbon). Dative-bond molecules no longer differ (127 differences before):
+  a dative bond no longer closes a ring for the small-ring E/Z rule, and a
+  tagged carbon with four heavy neighbours (one dative) and a hydrogen takes
+  the heavy neighbours as its ligands, as RDKit's labeler does.
 - **Isomer enumeration, 26.** 20 are RDKit spelling: its enumerator emits
   a SMILES that RDKit itself canonicalizes differently after a reparse; the
   reparsed strings equal chematic's. The others are radicals or atom-mapped

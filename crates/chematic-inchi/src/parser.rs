@@ -66,7 +66,7 @@ impl Default for InchiParseLimits {
 /// search for a structure in which every main-group atom has an allowed
 /// valence, placing mobile hydrogens (`(H,3,4)`), `/p` protons and charges
 /// on the way, then `/i` isotopes and `/t` `/b` `/m` stereo. The result
-/// writes back to the same InChI (9,988 of 9,990 ChEMBL and NCI InChIs);
+/// writes back to the same InChI (all 9,990 ChEMBL and NCI InChIs tested);
 /// it may be another tautomer or resonance form of it than the one RDKit's
 /// `MolFromInchi` returns. `rdkit_mol_from_inchi` (feature
 /// `native-inchi`) reproduces RDKit exactly.
@@ -683,20 +683,23 @@ fn add_proton(skeletons: &mut [Skeleton]) -> bool {
     // A proton added to a molecule with an amine/imine mobile-H group and a
     // ring site for the charge joins that group (acriflavine: four H over
     // the two amino N, the charge on the ring N), not a new group over every
-    // heteroatom.
-    for sk in skeletons.iter_mut() {
-        if !crate::restore::has_ring_onium_site(sk) {
-            continue;
-        }
-        if let Some(g) = sk
-            .mobile
-            .iter_mut()
-            .find(|g| g.hydrogens > 0 && g.atoms.iter().all(|&a| sk.atomic_numbers[a] == 7))
-        {
-            g.hydrogens += 1;
-            sk.charge += 1;
-            return true;
-        }
+    // heteroatom. Of several such components, the least charged one takes
+    // it (two phenazinium dyes under `/p+2` get one proton each).
+    let joinable = |sk: &Skeleton| {
+        crate::restore::has_ring_onium_site(sk).then(|| {
+            sk.mobile
+                .iter()
+                .position(|g| g.hydrogens > 0 && g.atoms.iter().any(|&a| sk.atomic_numbers[a] == 7))
+        })?
+    };
+    if let Some((sk, g)) = skeletons
+        .iter_mut()
+        .filter_map(|sk| joinable(sk).map(|g| (sk, g)))
+        .min_by_key(|(sk, _)| sk.charge)
+    {
+        sk.mobile[g].hydrogens += 1;
+        sk.charge += 1;
+        return true;
     }
     for sk in skeletons.iter_mut() {
         let sites: Vec<usize> = (0..sk.atomic_numbers.len())
