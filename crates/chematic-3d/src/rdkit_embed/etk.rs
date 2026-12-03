@@ -608,7 +608,8 @@ impl Etk3dField {
 
 #[derive(Clone, Copy)]
 enum TorsionGradientMode {
-    /// Preserve RDKit 2026.09.1's incorrect sixth Fourier term exactly.
+    /// RDKit 2026.09.3's gradient, bit for bit (RDKit fixed the sixth
+    /// Fourier term of 2026.09.1, issue #8715, in 2026.09.2).
     Rdkit2026_09,
     /// Differentiate the sixth Fourier term in [`torsion_energy_m6`] exactly.
     Corrected,
@@ -643,24 +644,41 @@ fn torsion_gradients_with_mode(
         let c5 = cos_phi * c4;
         let fc = &term.fc;
         let signs = term.signs.map(f64::from);
-        let sixth = match mode {
-            TorsionGradientMode::Rdkit2026_09 => fc[4] * signs[4] * (32.0 * c5 - 32.0 * c3 + 6.0),
-            TorsionGradientMode::Corrected => {
-                fc[5] * signs[5] * (32.0 * c5 - 32.0 * c3 + 6.0 * cos_phi)
-            }
-        };
-        let de_dphi = -fc[0] * signs[0] * sin_phi
+        let common = -fc[0] * signs[0] * sin_phi
             - 2.0 * fc[1] * signs[1] * (2.0 * cos_phi * sin_phi)
             - 3.0 * fc[2] * signs[2] * (4.0 * c2 * sin_phi - sin_phi)
             - 4.0 * fc[3] * signs[3] * (8.0 * c3 * sin_phi - 4.0 * cos_phi * sin_phi)
-            - 5.0 * fc[4] * signs[4] * (16.0 * c4 * sin_phi - 12.0 * c2 * sin_phi + sin_phi)
-            - 6.0 * sixth * sin_phi;
-        let divisor = if is_double_zero(sin_phi) {
-            cos_phi
-        } else {
-            sin_phi
+            - 5.0 * fc[4] * signs[4] * (16.0 * c4 * sin_phi - 12.0 * c2 * sin_phi + sin_phi);
+        let sin_term = match mode {
+            TorsionGradientMode::Rdkit2026_09 => {
+                // RDKit 2026.09.3 `TorsionAngleContribs::getGrad`, in its
+                // evaluation order: the sixfold term multiplies sin(phi)
+                // inside the bracket and the result is scaled by the
+                // reciprocal of sin(phi) (or cos(phi)).
+                let de_dphi = common
+                    - 6.0
+                        * fc[5]
+                        * signs[5]
+                        * (32.0 * c5 * sin_phi - 32.0 * c3 * sin_phi + 6.0 * cos_phi * sin_phi);
+                -de_dphi
+                    * (if is_double_zero(sin_phi) {
+                        1.0 / cos_phi
+                    } else {
+                        1.0 / sin_phi
+                    })
+            }
+            TorsionGradientMode::Corrected => {
+                let sixth = fc[5] * signs[5] * (32.0 * c5 - 32.0 * c3 + 6.0 * cos_phi);
+                let de_dphi = common - 6.0 * sixth * sin_phi;
+                let divisor = if is_double_zero(sin_phi) {
+                    cos_phi
+                } else {
+                    sin_phi
+                };
+                -de_dphi / divisor
+            }
         };
-        torsion_grad(&r, &tt, &d, term.idx, grad, -de_dphi / divisor, cos_phi);
+        torsion_grad(&r, &tt, &d, term.idx, grad, sin_term, cos_phi);
     }
 }
 
@@ -1138,10 +1156,9 @@ mod numerical_contract_tests {
         let pos = [0.2, 1.1, -0.4, 0.0, 0.0, 0.0, 1.0, 0.1, 0.2, 1.5, -0.7, 1.2];
 
         assert!(max_gradient_error(&field, &pos, true) < 2e-5);
-        assert!(
-            max_gradient_error(&field, &pos, false) > 1.0,
-            "the RDKit 2026.09 compatibility lane must retain issue #8715"
-        );
+        // RDKit fixed issue #8715 in 2026.09.2; the compatibility lane now
+        // follows that fix.
+        assert!(max_gradient_error(&field, &pos, false) < 2e-5);
     }
 
     #[test]

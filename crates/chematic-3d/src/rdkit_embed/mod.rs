@@ -1,4 +1,4 @@
-//! Port of RDKit 2026.09.1's distance-geometry embedding
+//! Port of RDKit 2026.09.3's distance-geometry embedding
 //! (`DGeomHelpers::EmbedMolecule`, ETKDGv3). The compatibility lane targets
 //! the same fixed-seed behavior while treating platform-dependent final-bit
 //! coordinate drift as a versioned artifact-gate concern.

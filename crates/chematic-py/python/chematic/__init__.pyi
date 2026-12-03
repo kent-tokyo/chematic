@@ -447,7 +447,7 @@ class Mol:
         enforce_chirality: bool = True,
         ignore_smoothing_failures: bool = False,
     ) -> list[list[float]]:
-        """RDKit 2026.09.1's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
+        """RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
         (ETKDGv3 defaults), bit for bit, on this explicit-hydrogen molecule
         (``m.add_hydrogens().rdkit_embed()`` ==
         ``EmbedMolecule(Chem.AddHs(m), randomSeed=42)``): one ``[x, y, z]``
@@ -472,7 +472,7 @@ class Mol:
         prune_rms_thresh: float = -1.0,
         use_symmetry_for_pruning: bool = True,
     ) -> list[list[list[float]]]:
-        """RDKit 2026.09.1's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
+        """RDKit 2026.09.3's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
         defaults on this explicit-hydrogen molecule. Failed attempts are
         omitted; reusable setup is shared across conformers. Seed zero uses
         attempts 0, 2, 3, ... to fix RDKit #9738 while preserving the first
@@ -778,7 +778,7 @@ class Mol:
         do_triangle_smoothing: bool = True,
         use_macrocycle_14_config: bool = False,
     ) -> list[list[float]]:
-        """``rdDistGeom.GetMoleculeBoundsMatrix`` (RDKit 2026.09.1,
+        """``rdDistGeom.GetMoleculeBoundsMatrix`` (RDKit 2026.09.3,
         ``scaleVDW=False``) for the explicit-hydrogen molecule: upper bounds
         above the diagonal, lower bounds below. Raises ``ValueError`` for
         unsupported inputs."""
