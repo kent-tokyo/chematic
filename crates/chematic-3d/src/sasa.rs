@@ -21,6 +21,22 @@ use crate::dg::generate_coords;
 // Fibonacci directions for the default 100-point sphere.
 include!("sasa_default_sphere.rs");
 
+const fn packed_directions() -> [(wide::f32x4, wide::f32x4, wide::f32x4); 100] {
+    let zero = wide::f32x4::new([0.0; 4]);
+    let mut output = [(zero, zero, zero); 100];
+    let mut i = 0;
+    while i < 100 {
+        let p = DEFAULT_SPHERE_DIRECTIONS[i];
+        output[i] = (
+            wide::f32x4::new([p.x as f32; 4]),
+            wide::f32x4::new([p.y as f32; 4]),
+            wide::f32x4::new([p.z as f32; 4]),
+        );
+        i += 1;
+    }
+    output
+}
+static PACKED: [(wide::f32x4, wide::f32x4, wide::f32x4); 100] = packed_directions();
 /// Standard Bondi VDW radii (Ångströms) from Bondi 1964.
 fn bondi_vdw_radius(atomic_number: u8) -> f64 {
     match atomic_number {
@@ -308,11 +324,17 @@ fn count_exposed_points(
         })
         .collect();
     let mut exposed_count = 0;
-    for &direction in directions {
+    for (index, &direction) in directions.iter().enumerate() {
         let mut is_exposed = true;
-        let x = f32x4::splat(direction.x as f32);
-        let y = f32x4::splat(direction.y as f32);
-        let z = f32x4::splat(direction.z as f32);
+        let (x, y, z) = if directions.len() == 100 {
+            PACKED[index]
+        } else {
+            (
+                f32x4::splat(direction.x as f32),
+                f32x4::splat(direction.y as f32),
+                f32x4::splat(direction.z as f32),
+            )
+        };
         for &(cx, cy, cz, low, high, first, count) in &packs {
             let dot = cx * x + cy * y + cz * z;
             if dot.cmp_lt(low).any() {
@@ -553,6 +575,49 @@ mod tests {
                             );
                         }
                     }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn optimized_sasa_matches_reference_at_occlusion_boundaries() {
+        let mol = parse("CC").unwrap();
+        let probe = 1.4;
+        let radius = bondi_vdw_radius(6) + probe;
+        let threshold = radius - 1e-6;
+        for origin in [0.0, 1e8, 1e15] {
+            let center = Point3::new(origin, 0.0, 0.0);
+            let sphere = generate_sphere_points(center, radius, 100);
+            for &index in &[0usize, 7, 30, 60, 99] {
+                for delta in [-1e-6, -1e-10, -1e-14, 0.0, 1e-14, 1e-10, 1e-6] {
+                    let point = sphere[index];
+                    let coords = Coords3D {
+                        points: vec![
+                            center,
+                            Point3::new(point.x + threshold + delta, point.y, point.z),
+                        ],
+                    };
+                    let expected: Vec<f64> = (0..2)
+                        .map(|i| {
+                            let own = coords.get(AtomIdx(i as u32));
+                            let other = coords.get(AtomIdx((1 - i) as u32));
+                            let exposed = generate_sphere_points(own, radius, 100)
+                                .iter()
+                                .filter(|&&p| {
+                                    p.distance(&other).partial_cmp(&threshold)
+                                        != Some(std::cmp::Ordering::Less)
+                                })
+                                .count();
+                            (exposed as f64 / 100.0)
+                                * (4.0 * std::f64::consts::PI * radius * radius)
+                        })
+                        .collect();
+                    assert_eq!(
+                        sasa_per_atom(&mol, &coords, probe, 100),
+                        expected,
+                        "origin {origin} index {index} delta {delta}"
+                    );
                 }
             }
         }
