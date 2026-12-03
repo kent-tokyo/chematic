@@ -87,7 +87,18 @@ fn bottcher_complexity_terms_impl(
     let aromatic = if shortcuts && (already_nonaromatic_forest(mol) || already_aromatic(mol)) {
         None
     } else {
-        Some(chematic_perception::apply_aromaticity(mol))
+        let normalized = chematic_perception::apply_aromaticity(mol);
+        // Aromaticity normalization can change bond orders, but the cyclic
+        // bonds are unchanged when the eligible graph is the same. Reuse the
+        // flags already computed during perception for the subsequent symmetry
+        // calculation, without rerunning bridge detection.
+        if same_ring_graph(mol, &normalized)
+            && let Some(flags) =
+                mol.derived_if_computed::<Vec<bool>>(chematic_core::DerivedSlot::RingBondFlags)
+        {
+            normalized.seed_derived(chematic_core::DerivedSlot::RingBondFlags, flags);
+        }
+        Some(normalized)
     };
     let mol = aromatic.as_ref().unwrap_or(mol);
     let n = mol.atom_count();
@@ -201,6 +212,28 @@ fn bottcher_complexity_terms_impl(
         total,
         atoms: terms.into_iter().flatten().collect(),
     })
+}
+
+fn same_ring_graph(a: &Molecule, b: &Molecule) -> bool {
+    fn eligible(order: BondOrder) -> bool {
+        matches!(
+            order,
+            BondOrder::Single
+                | BondOrder::Double
+                | BondOrder::Triple
+                | BondOrder::Quadruple
+                | BondOrder::Aromatic
+                | BondOrder::Up
+                | BondOrder::Down
+        )
+    }
+    a.atom_count() == b.atom_count()
+        && a.bond_count() == b.bond_count()
+        && a.bonds().zip(b.bonds()).all(|((_, left), (_, right))| {
+            left.atom1 == right.atom1
+                && left.atom2 == right.atom2
+                && eligible(left.order) == eligible(right.order)
+        })
 }
 
 // Rebuilding cannot change a simple, ordered graph whose perceived aromatic
@@ -349,16 +382,18 @@ fn mesomeric_oxygens(mol: &Molecule, order: &impl Fn(BondIdx) -> f64) -> Mesomer
         pairs: Vec::new(),
     };
     for (center, _) in mol.atoms() {
-        let double: SmallVec<[AtomIdx; 2]> = mol
-            .neighbors(center)
-            .filter(|&(nb, b)| terminal_o(nb) && order(b) == 2.0)
-            .map(|(nb, _)| nb)
-            .collect();
-        let single: SmallVec<[AtomIdx; 2]> = mol
-            .neighbors(center)
-            .filter(|&(nb, b)| terminal_o(nb) && order(b) == 1.0)
-            .map(|(nb, _)| nb)
-            .collect();
+        let mut double: SmallVec<[AtomIdx; 2]> = SmallVec::new();
+        let mut single: SmallVec<[AtomIdx; 2]> = SmallVec::new();
+        for (neighbor, bond) in mol.neighbors(center) {
+            if terminal_o(neighbor) {
+                let bond_order = order(bond);
+                if bond_order == 2.0 {
+                    double.push(neighbor);
+                } else if bond_order == 1.0 {
+                    single.push(neighbor);
+                }
+            }
+        }
         for &d in &double {
             for &s in &single {
                 for x in [d, s] {
