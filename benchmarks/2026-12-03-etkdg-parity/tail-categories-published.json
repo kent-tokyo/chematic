@@ -1,0 +1,171 @@
+{
+ "set": "categories",
+ "host": {
+  "platform": "Linux-6.18.44-fc-v1157-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4
+ },
+ "protocol": {
+  "attempts": 20,
+  "budget_s": 60.0,
+  "seed_schedule": "42*(k+1)",
+  "mmff_iters": 200,
+  "jobs": 2,
+  "thresholds_A": [
+   1.0,
+   1.5,
+   2.0
+  ],
+  "budgets_s": [
+   1,
+   5,
+   15,
+   30,
+   60
+  ]
+ },
+ "arms": {
+  "rdkit-2026.9.3": "2026.09.3",
+  "chematic-1.2.12": "1.2.12",
+  "chematic-1.2.10": "1.2.10",
+  "cosmolkit-0.6.5": "0.6.5"
+ },
+ "summary": {
+  "rdkit-2026.9.3": {
+   "molecules": 55,
+   "conformers": 1100,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 183,
+   "seconds_per_conformer": {
+    "n": 1100,
+    "median": 0.0104796035,
+    "p90": 0.059943832,
+    "p95": 0.117239163,
+    "p99": 0.327616066,
+    "max": 0.524996362
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.23183192999999996,
+    "p90": 0.9875103719999997,
+    "p95": 2.002316912,
+    "p99": 2.6542059940000002,
+    "max": 7.113284358000001
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "max": 0.0
+   }
+  },
+  "chematic-1.2.12": {
+   "molecules": 55,
+   "conformers": 1100,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 189,
+   "seconds_per_conformer": {
+    "n": 1100,
+    "median": 0.0062125295,
+    "p90": 0.045681009,
+    "p95": 0.084112251,
+    "p99": 0.230632206,
+    "max": 0.502112057
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.11681314400000001,
+    "p90": 0.8117578339999998,
+    "p95": 1.4480945949999997,
+    "p99": 2.082350838,
+    "max": 5.256091908
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 7.105427357601002e-15,
+    "p90": 0.005657436273779126,
+    "p95": 0.04260463987858998,
+    "p99": 1.2207465145702514,
+    "max": 2.5240292890439733
+   }
+  },
+  "chematic-1.2.10": {
+   "molecules": 55,
+   "conformers": 1100,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 189,
+   "seconds_per_conformer": {
+    "n": 1100,
+    "median": 0.007245156,
+    "p90": 0.058942204,
+    "p95": 0.126083704,
+    "p99": 0.428116124,
+    "max": 1.05422644
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.14934089199999998,
+    "p90": 1.060939195,
+    "p95": 2.0629789110000005,
+    "p99": 3.199603376,
+    "max": 9.662102872
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 7.105427357601002e-15,
+    "p90": 0.005657436273779126,
+    "p95": 0.04260463987858998,
+    "p99": 1.2207465145702514,
+    "max": 2.5240292890439733
+   }
+  },
+  "cosmolkit-0.6.5": {
+   "molecules": 55,
+   "conformers": 1100,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 187,
+   "seconds_per_conformer": {
+    "n": 1100,
+    "median": 0.01438639,
+    "p90": 0.103076079,
+    "p95": 0.174085496,
+    "p99": 0.487328839,
+    "max": 0.879313699
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.30737855599999997,
+    "p90": 1.4392824830000002,
+    "p95": 2.7122791529999994,
+    "p99": 3.7826824749999997,
+    "max": 10.926133853999998
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "max": 0.0032237361730445002
+   }
+  }
+ }
+}

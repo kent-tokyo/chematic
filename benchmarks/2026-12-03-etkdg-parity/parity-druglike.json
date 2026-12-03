@@ -1,0 +1,20 @@
+{
+ "set": "druglike",
+ "rdkit": "2026.09.3",
+ "molecules": 492,
+ "tol_A": 0.01,
+ "arms": {
+  "chematic-dev": {
+   "matched": 491,
+   "errors": 0
+  },
+  "chematic-1.2.12": {
+   "matched": 109,
+   "errors": 0
+  },
+  "cosmolkit-0.6.5": {
+   "matched": 351,
+   "errors": 0
+  }
+ }
+}
