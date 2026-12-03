@@ -8,6 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **2D/3D pharmacophore fingerprints now encode all 21 feature-type pairs
+  (format version 2).** The previous bit layout put pair `(a, b)` at offset
+  `6 + (a * 6 + b) * 341`, so only the 6 pairs containing a donor fit in 2048
+  bits; o-, m- and p-xylene gave the same fingerprint. Version 2 uses an
+  upper-triangle pair index with 24 topological bins (2D) or 36 Euclidean
+  bins of 0.5/2.5 Å (3D); the 3D layout is also independent of feature order.
+  On the RDKit.js 10k corpus distinct 2D fingerprints rise from 4,232 to 6,025.
+  `Mol.pharmacophore_fp`, `pharmacophore_fp_numpy`, `pharmacophore_fp_3d` and
+  `pharmacophore_fp_3d_numpy` take `version=` (default 2, exposed as
+  `chematic.PHARMACOPHORE_FP_VERSION`); `version=1` reproduces 1.2.12
+  fingerprints bit for bit (checked on the 10k corpus). Rust:
+  `PharmacophoreFpVersion`, `pharmacophore_fp_2d_with_version`,
+  `pharmacophore_fp_3d_with_version`. Store the version with saved
+  fingerprints and compare only fingerprints of the same version.
+
 ## [1.2.12] - 2026-12-03
 
 ### Added

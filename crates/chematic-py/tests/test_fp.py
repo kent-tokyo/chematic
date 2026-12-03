@@ -616,3 +616,27 @@ def test_rdkit_avalon_fp_matches_rdkit(aspirin):
     assert len(raw) == 64
     bits = [i * 8 + j for i, b in enumerate(raw) for j in range(8) if b >> j & 1]
     assert bits[:5] == [13, 15, 41, 67, 85] and len(bits) == 54
+
+
+def test_pharmacophore_fp_v2_separates_xylene_isomers_v1_kept():
+    import chematic
+
+    assert chematic.PHARMACOPHORE_FP_VERSION == 2
+    xylenes = [chematic.from_smiles(s) for s in ("Cc1ccccc1C", "Cc1cccc(C)c1", "Cc1ccc(C)cc1")]
+    v2 = [m.pharmacophore_fp() for m in xylenes]
+    assert len(set(v2)) == 3
+    assert v2[0] == xylenes[0].pharmacophore_fp(version=2)
+    # version=1 reproduces the 1.2.12 layout, which only encodes donor pairs.
+    v1 = [m.pharmacophore_fp(version=1) for m in xylenes]
+    assert len(set(v1)) == 1
+    with pytest.raises(ValueError):
+        xylenes[0].pharmacophore_fp(version=3)
+
+
+def test_pharmacophore_fp_3d_version_argument(aspirin):
+    coords = [[float(i), 0.0, 0.0] for i in range(aspirin.rdkit_num_atoms())]
+    v1 = aspirin.pharmacophore_fp_3d(coords, version=1)
+    v2 = aspirin.pharmacophore_fp_3d(coords)
+    assert len(v1) == len(v2) == 256
+    assert v1 != v2
+    assert aspirin.pharmacophore_fp_3d_numpy(coords, version=1).shape == (2048,)

@@ -5,16 +5,32 @@
 
 use crate::coords::Coords3D;
 use chematic_core::Molecule;
-use chematic_fp::BitVec2048;
+use chematic_fp::{BitVec2048, PharmacophoreFpVersion, pharmacophore_pair_index};
 use chematic_perception::{FeatureType, detect_features};
 
-/// Generate a 3D pharmacophore fingerprint from molecular features and 3D coordinates.
+/// Euclidean distance bins per feature pair in the 3D V2 layout.
+pub const PHARMACOPHORE_3D_V2_BINS: usize = 36;
+
+/// Generate a 3D pharmacophore fingerprint (latest layout,
+/// [`PharmacophoreFpVersion::V2`]: all 21 feature-type pairs).
 ///
 /// Uses Euclidean distances in 3D space instead of topological distances.
-/// Returns a 2048-bit vector encoding:
-/// - Bits 0-5:   Feature type presence (Donor, Acceptor, Aromatic, Hydrophobic, Positive, Negative)
-/// - Bits 6-2047: Feature-pair distance bins (6 feature types × 341 distance bins)
+/// See [`PharmacophoreFpVersion`] for the bit layout and
+/// [`pharmacophore_fp_3d_with_version`] to reproduce the 1.2.12 layout.
 pub fn pharmacophore_fp_3d(mol: &Molecule, coords: &Coords3D) -> BitVec2048 {
+    pharmacophore_fp_3d_with_version(mol, coords, PharmacophoreFpVersion::LATEST)
+}
+
+/// Generate a 3D pharmacophore fingerprint with an explicit bit layout.
+///
+/// `V1` reproduces the layout shipped up to 1.2.12: ordered pair index
+/// `ti * 6 + tj` with 341 bins of 0.1 Å, so only pairs whose first feature is
+/// a donor fit in 2048 bits and the result depends on feature order.
+pub fn pharmacophore_fp_3d_with_version(
+    mol: &Molecule,
+    coords: &Coords3D,
+    version: PharmacophoreFpVersion,
+) -> BitVec2048 {
     let mut fp = BitVec2048::new();
     let features = detect_features(mol);
 
@@ -23,18 +39,11 @@ pub fn pharmacophore_fp_3d(mol: &Molecule, coords: &Coords3D) -> BitVec2048 {
     }
 
     // Feature type presence bits (0-5)
-    let mut types_seen = [false; 6];
     for feat in &features {
-        let type_idx = feature_type_to_index(feat.ftype);
-        types_seen[type_idx] = true;
-    }
-    for (i, &seen) in types_seen.iter().enumerate() {
-        if seen {
-            fp.set(i);
-        }
+        fp.set(feature_type_to_index(feat.ftype));
     }
 
-    // Feature-pair 3D distances (6-2047)
+    // Feature-pair 3D distances
     let n = features.len();
     for i in 0..n {
         for j in (i + 1)..n {
@@ -46,11 +55,16 @@ pub fn pharmacophore_fp_3d(mol: &Molecule, coords: &Coords3D) -> BitVec2048 {
             let pj = coords.get(features[j].atom);
             let dist = pi.distance(&pj);
 
-            let bin = distance_to_bin_3d(dist);
-
-            // Pair-specific bit
-            let pair_idx = ti * 6 + tj;
-            let bit_pos = 6 + pair_idx * 341 + bin;
+            let bit_pos = match version {
+                PharmacophoreFpVersion::V1 => 6 + (ti * 6 + tj) * 341 + distance_to_bin_3d_v1(dist),
+                PharmacophoreFpVersion::V2 => {
+                    if !dist.is_finite() {
+                        continue;
+                    }
+                    6 + pharmacophore_pair_index(ti, tj) * PHARMACOPHORE_3D_V2_BINS
+                        + distance_to_bin_3d_v2(dist)
+                }
+            };
             if bit_pos < 2048 {
                 fp.set(bit_pos);
             }
@@ -77,8 +91,18 @@ fn feature_type_to_index(ftype: FeatureType) -> usize {
     }
 }
 
-// Helper: map Euclidean distance (Angstroms) to bin (0-340)
-fn distance_to_bin_3d(dist: f64) -> usize {
+// Helper: V2 map of Euclidean distance (Angstroms) to bin (0-35):
+// 0.5 Å steps below 15 Å, 2.5 Å steps up to 27.5 Å, then one open bin.
+fn distance_to_bin_3d_v2(dist: f64) -> usize {
+    if dist < 15.0 {
+        (dist.max(0.0) / 0.5) as usize
+    } else {
+        (30 + ((dist - 15.0) / 2.5) as usize).min(PHARMACOPHORE_3D_V2_BINS - 1)
+    }
+}
+
+// Helper: V1 map of Euclidean distance (Angstroms) to bin (0-340)
+fn distance_to_bin_3d_v1(dist: f64) -> usize {
     let dist_int = (dist * 10.0) as usize; // Convert to 0.1 Å steps
     if dist_int <= 100 {
         dist_int
@@ -92,6 +116,9 @@ fn distance_to_bin_3d(dist: f64) -> usize {
 mod tests {
     use super::*;
     use crate::dg::generate_coords;
+    use chematic_fp::PHARMACOPHORE_FEATURE_PAIRS;
+
+    const _: () = assert!(6 + PHARMACOPHORE_FEATURE_PAIRS * PHARMACOPHORE_3D_V2_BINS <= 2048);
     use chematic_smiles::parse;
 
     #[test]
@@ -114,6 +141,46 @@ mod tests {
         assert!(
             fp.get(0) || fp.get(1),
             "ethanol should have donor/acceptor in 3D"
+        );
+    }
+
+    #[test]
+    fn v2_layout_fits_and_bins_are_monotone() {
+        let mut last = 0;
+        for k in 0..400 {
+            let bin = distance_to_bin_3d_v2(k as f64 * 0.1);
+            assert!(bin >= last && bin < PHARMACOPHORE_3D_V2_BINS);
+            last = bin;
+        }
+        assert_eq!(distance_to_bin_3d_v2(0.49), 0);
+        assert_eq!(distance_to_bin_3d_v2(14.99), 29);
+        assert_eq!(distance_to_bin_3d_v2(15.0), 30);
+        assert_eq!(distance_to_bin_3d_v2(1e9), PHARMACOPHORE_3D_V2_BINS - 1);
+    }
+
+    #[test]
+    fn v2_is_feature_order_independent_and_sees_non_donor_pairs() {
+        // Same molecule, atoms listed in opposite order; coordinates follow atoms.
+        let a = parse("CCCCC").unwrap();
+        let line = |n: usize| Coords3D {
+            points: (0..n)
+                .map(|i| chematic_core::Point3::new(1.5 * i as f64, 0.0, 0.0))
+                .collect(),
+        };
+        let fp = pharmacophore_fp_3d(&a, &line(5));
+        // Hydrophobic-hydrophobic pair at 1.5, 3.0, 4.5, 6.0 Å -> bins 3, 6, 9, 12.
+        let hh = 6 + pharmacophore_pair_index(3, 3) * PHARMACOPHORE_3D_V2_BINS;
+        for bin in [3, 6, 9, 12] {
+            assert!(fp.get(hh + bin), "missing HH bin {bin}");
+        }
+        let v1 = pharmacophore_fp_3d_with_version(&a, &line(5), PharmacophoreFpVersion::V1);
+        assert_eq!(v1.popcount(), 1, "V1 drops every non-donor pair");
+
+        let b = parse("OCCN").unwrap();
+        let c = parse("NCCO").unwrap();
+        assert_eq!(
+            pharmacophore_fp_3d(&b, &line(4)),
+            pharmacophore_fp_3d(&c, &line(4))
         );
     }
 

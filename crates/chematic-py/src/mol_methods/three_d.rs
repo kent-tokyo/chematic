@@ -145,15 +145,31 @@ impl Mol {
     /// Pharmacophore 2D fingerprint as bytes (256 bytes = 2048 bits).
     ///
     /// Compatible with :func:`tanimoto`. Encodes HBD, HBA, hydrophobic,
-    /// aromatic, and positive/negative pharmacophore features.
-    fn pharmacophore_fp(&self) -> Vec<u8> {
-        bitvec2048_to_bytes(&chematic_fp::pharmacophore_fp_2d(&self.inner))
+    /// aromatic, and positive/negative pharmacophore features plus binned
+    /// topological distances for every feature-type pair.
+    ///
+    /// ``version`` selects the bit layout (default
+    /// :data:`PHARMACOPHORE_FP_VERSION`, currently 2: all 21 feature pairs).
+    /// ``version=1`` reproduces fingerprints from chematic 1.2.12 and older,
+    /// which only encode the 6 donor pairs. Store the version with saved
+    /// fingerprints and only compare fingerprints of the same version.
+    #[pyo3(signature = (version = 2))]
+    fn pharmacophore_fp(&self, version: u32) -> PyResult<Vec<u8>> {
+        let version = pharmacophore_version(version)?;
+        Ok(bitvec2048_to_bytes(
+            &chematic_fp::pharmacophore_fp_2d_with_version(&self.inner, version),
+        ))
     }
 
     /// Two-dimensional pharmacophore fingerprint as a dense NumPy bit vector.
-    fn pharmacophore_fp_numpy<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<u8>> {
-        let packed = self.pharmacophore_fp();
-        packed_fingerprint_to_numpy(py, &packed, 2048)
+    #[pyo3(signature = (version = 2))]
+    fn pharmacophore_fp_numpy<'py>(
+        &self,
+        py: Python<'py>,
+        version: u32,
+    ) -> PyResult<Bound<'py, PyArray1<u8>>> {
+        let packed = self.pharmacophore_fp(version)?;
+        Ok(packed_fingerprint_to_numpy(py, &packed, 2048))
     }
 
     /// MHFP (MinHash Fingerprint) — 128 u64 hash values.
@@ -753,21 +769,27 @@ impl Mol {
     /// Requires 3D coordinates. Complements the 2D version from :meth:`pharmacophore_fp`.
     ///
     /// ``coords``: ``[[x,y,z], ...]`` (Å), one per heavy atom.
-    fn pharmacophore_fp_3d(&self, coords: Vec<[f64; 3]>) -> PyResult<Vec<u8>> {
+    ///
+    /// ``version`` selects the bit layout as in :meth:`pharmacophore_fp`
+    /// (2 = all 21 feature pairs in 0.5 Å bins; 1 = chematic 1.2.12 layout).
+    #[pyo3(signature = (coords, version = 2))]
+    fn pharmacophore_fp_3d(&self, coords: Vec<[f64; 3]>, version: u32) -> PyResult<Vec<u8>> {
+        let version = pharmacophore_version(version)?;
         let c3d = checked_coords3d(&self.inner, &coords)?;
-        Ok(bitvec2048_to_bytes(&chematic_3d::pharmacophore_fp_3d(
-            &self.inner,
-            &c3d,
-        )))
+        Ok(bitvec2048_to_bytes(
+            &chematic_3d::pharmacophore_fp_3d_with_version(&self.inner, &c3d, version),
+        ))
     }
 
     /// Three-dimensional pharmacophore fingerprint as a dense NumPy bit vector.
+    #[pyo3(signature = (coords, version = 2))]
     fn pharmacophore_fp_3d_numpy<'py>(
         &self,
         py: Python<'py>,
         coords: Vec<[f64; 3]>,
+        version: u32,
     ) -> PyResult<Bound<'py, PyArray1<u8>>> {
-        let packed = self.pharmacophore_fp_3d(coords)?;
+        let packed = self.pharmacophore_fp_3d(coords, version)?;
         Ok(packed_fingerprint_to_numpy(py, &packed, 2048))
     }
 
@@ -935,4 +957,12 @@ impl Mol {
     fn randic_index(&self) -> f64 {
         chematic_chem::randic_index(&self.inner)
     }
+}
+
+fn pharmacophore_version(version: u32) -> PyResult<chematic_fp::PharmacophoreFpVersion> {
+    chematic_fp::PharmacophoreFpVersion::from_number(version).ok_or_else(|| {
+        PyValueError::new_err(format!(
+            "unsupported pharmacophore fingerprint version {version} (expected 1 or 2)"
+        ))
+    })
 }

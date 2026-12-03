@@ -79,6 +79,8 @@ from numpy import ndarray
 _FileSystemPath = str | bytes | PathLike[str] | PathLike[bytes]
 
 __version__: str
+PHARMACOPHORE_FP_VERSION: int
+"""Default bit-layout version of :meth:`Mol.pharmacophore_fp` / :meth:`Mol.pharmacophore_fp_3d` (currently 2)."""
 
 def rdkit_pick_tautomer(candidates: Iterable[Mol], *, max_candidates: int = 1000) -> Mol:
     """Copy the highest-scoring supplied Mol; do not enumerate or clean stereo.
@@ -1778,12 +1780,12 @@ class Mol:
         """Native pattern fingerprint as a numpy bit vector."""
         ...
 
-    def pharmacophore_fp_numpy(self) -> ndarray:
+    def pharmacophore_fp_numpy(self, version: int = 2) -> ndarray:
         """Two-dimensional pharmacophore fingerprint as a numpy bit vector."""
         ...
 
     def pharmacophore_fp_3d_numpy(
-        self, coords: Sequence[Sequence[float]]
+        self, coords: Sequence[Sequence[float]], version: int = 2
     ) -> ndarray:
         """Three-dimensional pharmacophore fingerprint as a numpy bit vector."""
         ...
@@ -2633,8 +2635,20 @@ class Mol:
         """Write molecule as 3D SDF with ``> <PARTIAL_CHARGES>`` property."""
         ...
 
-    def pharmacophore_fp(self) -> bytes:
-        """Pharmacophore 2D fingerprint (256 bytes = 2048 bits). Compatible with :func:`tanimoto`."""
+    def pharmacophore_fp(self, version: int = 2) -> bytes:
+        """Pharmacophore 2D fingerprint (256 bytes = 2048 bits). Compatible with :func:`tanimoto`.
+
+        ``version=2`` (default, :data:`PHARMACOPHORE_FP_VERSION`) encodes all 21
+        feature-type pairs. ``version=1`` reproduces chematic 1.2.12 and older,
+        which only encode the 6 donor pairs. Compare only fingerprints of the
+        same version.
+        """
+        ...
+
+    def pharmacophore_fp_3d(
+        self, coords: Sequence[Sequence[float]], version: int = 2
+    ) -> bytes:
+        """3D pharmacophore fingerprint (256 bytes = 2048 bits); same versions as :meth:`pharmacophore_fp`."""
         ...
 
     def mhfp(self) -> list[int]:
