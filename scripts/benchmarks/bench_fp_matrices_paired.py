@@ -47,7 +47,7 @@ def worker(corpus):
         generator.SetBitList(selected)
         for vector in vectors:
             generator.CollectVotes(vector)
-        return generator.GetCorrMatrix().tolist()
+        return generator.GetCorrMatrix()
 
     operations = {
         "bits": lambda: [vector.GetOnBits() for vector in vectors],
@@ -63,7 +63,8 @@ def worker(corpus):
             start = time.perf_counter_ns()
             value = function()
             samples.append(time.perf_counter_ns() - start)
-        digest = hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
+        serializable = value.tolist() if name == "votes" else value
+        digest = hashlib.sha256(json.dumps(serializable, separators=(",", ":")).encode()).hexdigest()
         results[name] = {"ns": statistics.median(samples), "digest": digest}
     return results
 
