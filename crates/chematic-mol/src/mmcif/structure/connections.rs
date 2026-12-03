@@ -54,45 +54,73 @@ fn field(token: &Token<'_>) -> Option<String> {
     (!token.bare || !is_cif_placeholder(token.value)).then(|| token.value.to_owned())
 }
 
+struct ConnectionColumns {
+    kind: Option<usize>,
+    id: Option<usize>,
+    partners: [[[Option<usize>; 2]; 9]; 3],
+}
+
+impl ConnectionColumns {
+    fn new(headers: &[String]) -> Self {
+        let find = |key: &str| headers.iter().position(|field| field == key);
+        let names = [
+            "label_asym_id",
+            "auth_asym_id",
+            "label_comp_id",
+            "auth_comp_id",
+            "label_seq_id",
+            "auth_seq_id",
+            "pdb_ins_code",
+            "label_alt_id",
+            "auth_alt_id",
+        ];
+        Self {
+            kind: find("conn_type_id"),
+            id: find("id"),
+            partners: std::array::from_fn(|index| {
+                let number = index + 1;
+                names.map(|name| {
+                    [
+                        find(&format!("ptnr{number}_{name}")),
+                        find(&format!("pdbx_ptnr{number}_{name}")),
+                    ]
+                })
+            }),
+        }
+    }
+}
+
 fn read_row(
-    headers: &[String],
+    columns: &ConnectionColumns,
     row: &[Token<'_>],
     index: usize,
 ) -> Result<Option<Connection>, MmcifStructureError> {
-    let get = |key: &str| {
-        headers
-            .iter()
-            .position(|field| field == key)
-            .and_then(|i| field(&row[i]))
-    };
+    let get = |column: Option<usize>| column.and_then(|i| field(&row[i]));
     let invalid = || MmcifStructureError::InvalidConnection(index);
-    let kind = get("conn_type_id")
-        .ok_or_else(invalid)?
-        .to_ascii_lowercase();
+    let kind = get(columns.kind).ok_or_else(invalid)?.to_ascii_lowercase();
     if kind != "disulf" && !kind.starts_with("covale") {
         return Ok(None);
     }
-    let id = get("id").ok_or_else(invalid)?;
+    let id = get(columns.id).ok_or_else(invalid)?;
     let mut partners = Vec::new();
-    for n in 1..=3 {
-        let partner_field = |key: &str| {
-            get(&format!("ptnr{n}_{key}")).or_else(|| get(&format!("pdbx_ptnr{n}_{key}")))
-        };
+    for (index, columns) in columns.partners.iter().enumerate() {
+        let partner_field =
+            |field: usize| get(columns[field][0]).or_else(|| get(columns[field][1]));
         let partner = Partner {
-            label_asym_id: partner_field("label_asym_id"),
-            auth_asym_id: partner_field("auth_asym_id"),
-            label_comp_id: partner_field("label_comp_id"),
-            auth_comp_id: partner_field("auth_comp_id"),
-            label_seq_id: partner_field("label_seq_id")
+            label_asym_id: partner_field(0),
+            auth_asym_id: partner_field(1),
+            label_comp_id: partner_field(2),
+            auth_comp_id: partner_field(3),
+            label_seq_id: partner_field(4)
                 .map(|s| s.parse().map_err(|_| invalid()))
                 .transpose()?,
-            auth_seq_id: partner_field("auth_seq_id"),
-            insertion_code: partner_field("pdb_ins_code"),
-            alt_id: partner_field("label_alt_id").or_else(|| partner_field("auth_alt_id")),
+            auth_seq_id: partner_field(5),
+            insertion_code: partner_field(6),
+            alt_id: partner_field(7).or_else(|| partner_field(8)),
         };
         if partner.label_asym_id.is_some() || partner.auth_asym_id.is_some() {
             partners.push(partner);
-        } else if n <= 2 {
+        } else if index < 2 {
             return Err(invalid());
         }
     }
@@ -140,7 +168,8 @@ pub(super) fn parse(tokens: &[Token<'_>]) -> Result<Vec<Connection>, MmcifStruct
         }
     }
     if !single_headers.is_empty()
-        && let Some(connection) = read_row(&single_headers, &single_values, 0)?
+        && let Some(connection) =
+            read_row(&ConnectionColumns::new(&single_headers), &single_values, 0)?
     {
         result.push(connection);
     }
@@ -160,8 +189,9 @@ fn read_loop(
     if !rows.remainder().is_empty() {
         return Err(MmcifStructureError::InvalidConnection(count / fields.len()));
     }
+    let columns = ConnectionColumns::new(fields);
     for (index, row) in rows.enumerate() {
-        if let Some(connection) = read_row(fields, row, index)? {
+        if let Some(connection) = read_row(&columns, row, index)? {
             result.push(connection);
         }
     }
