@@ -1,0 +1,128 @@
+//! Graphs, elements and coordinates of hub structures, as writers need them.
+
+use std::borrow::Cow;
+
+use chematic_core::{Atom, Element, Molecule, MoleculeBuilder};
+
+use super::{HubOptions, HubStructure};
+
+#[path = "bonds.rs"]
+mod bonds;
+#[path = "residues.rs"]
+mod residues;
+use super::HubResidueAtom;
+
+/// Element of every atom; refuses dummy atoms.
+pub(super) fn elements(s: &HubStructure) -> Result<Vec<Element>, String> {
+    s.atomic_numbers
+        .iter()
+        .enumerate()
+        .map(|(i, &z)| {
+            Element::from_atomic_number(z)
+                .ok_or_else(|| format!("atom {} has no element (atomic number {z})", i + 1))
+        })
+        .collect()
+}
+
+/// 3D coordinates; refuses a structure without them.
+pub(super) fn positions(s: &HubStructure) -> Result<&[[f64; 3]], String> {
+    match &s.positions {
+        Some(p) if p.len() == s.atom_count() => Ok(p),
+        Some(p) => Err(format!(
+            "{} coordinates for {} atoms",
+            p.len(),
+            s.atom_count()
+        )),
+        None => Err("the structure has no coordinates (this format needs 3D coordinates)".into()),
+    }
+}
+
+/// The molecular graph: the source graph, else bonds perceived from the
+/// coordinates, else atoms without bonds.
+pub(super) fn graph<'a>(
+    s: &'a HubStructure,
+    options: &HubOptions,
+) -> Result<Cow<'a, Molecule>, String> {
+    if let Some(m) = &s.molecule {
+        return Ok(Cow::Borrowed(m));
+    }
+    let elements: Vec<Option<Element>> = s
+        .atomic_numbers
+        .iter()
+        .map(|&z| Element::from_atomic_number(z))
+        .collect();
+    if options.perceive_bonds
+        && let Some(p) = &s.positions
+        && p.len() == elements.len()
+    {
+        let mut m = bonds::perceive(
+            &elements,
+            p,
+            options.bond_tolerance,
+            s.implicit_hydrogens,
+            s.charge,
+            s.residues.as_deref().filter(|r| r.len() == elements.len()),
+        );
+        if !s.two_dimensional {
+            // Tetrahedral and double-bond stereo from the geometry.
+            crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(&mut m, &tuples3(p));
+        }
+        return Ok(Cow::Owned(m));
+    }
+    let mut builder = MoleculeBuilder::new();
+    for e in elements {
+        let mut atom = match e {
+            Some(e) => Atom::new(e),
+            None => {
+                let mut a = Atom::new(Element::C);
+                a.wildcard = true;
+                a
+            }
+        };
+        atom.hydrogen_count = Some(0);
+        builder.add_atom(atom);
+    }
+    Ok(Cow::Owned(builder.build()))
+}
+
+/// Coordinates for a writer that accepts 2D drawings: the structure's own,
+/// else a 2D depiction layout (Å, 1.5 Å bonds). The flag is true for 2D.
+pub(super) fn positions_or_layout(
+    s: &HubStructure,
+    molecule: &Molecule,
+) -> Result<(Vec<[f64; 3]>, bool), String> {
+    if s.positions.is_some() {
+        return Ok((positions(s)?.to_vec(), s.two_dimensional));
+    }
+    let layout = chematic_depict::compute_layout(molecule);
+    let scale = 1.5 / chematic_depict::BOND_LEN;
+    Ok((
+        layout
+            .coords
+            .iter()
+            .map(|p| [p.x * scale, -p.y * scale, 0.0])
+            .collect(),
+        true,
+    ))
+}
+
+pub(super) fn tuples3(p: &[[f64; 3]]) -> Vec<(f64, f64, f64)> {
+    p.iter().map(|q| (q[0], q[1], q[2])).collect()
+}
+
+pub(super) fn tuples2(p: &[[f64; 3]]) -> Vec<(f64, f64)> {
+    p.iter().map(|q| (q[0], q[1])).collect()
+}
+
+pub(super) fn coords3d(p: &[[f64; 3]]) -> chematic_core::Coords3D {
+    chematic_core::Coords3D {
+        points: p
+            .iter()
+            .map(|q| chematic_core::Point3::new(q[0], q[1], q[2]))
+            .collect(),
+    }
+}
+
+pub(super) fn arrays(p: &[(f64, f64, f64)]) -> Vec<[f64; 3]> {
+    p.iter().map(|&(x, y, z)| [x, y, z]).collect()
+}

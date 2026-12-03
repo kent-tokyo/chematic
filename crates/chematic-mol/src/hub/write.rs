@@ -1,0 +1,397 @@
+//! Hub writers.
+
+use std::fmt::Write as _;
+
+use chematic_core::Molecule;
+
+use super::graph::{coords3d, elements, graph, positions, positions_or_layout, tuples2, tuples3};
+use super::{HubOptions, HubStructure};
+
+pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    match id {
+        "smi" | "can" => smiles(all, o, id == "can"),
+        "sdf" => sdf(all, o),
+        "mol2" => each(all, |s| {
+            let m = graph(s, o)?;
+            let (p, _) = positions_or_layout(s, &m)?;
+            Ok(crate::write_mol2(&m, &tuples3(&p)))
+        }),
+        "cml" => each(all, |s| {
+            let m = graph(s, o)?;
+            let (p, flat) = positions_or_layout(s, &m)?;
+            let name = (!s.title.is_empty()).then_some(s.title.as_str());
+            Ok(if flat {
+                crate::cml::write_cml_geometry(&m, Some(&tuples2(&p)), None, name)
+            } else {
+                crate::cml::write_cml_geometry(&m, None, Some(&tuples3(&p)), name)
+            })
+        }),
+        "cjson" => single(all, "cjson", |s| {
+            let m = graph(s, o)?;
+            let (p, _) = positions_or_layout(s, &m)?;
+            Ok(crate::write_cjson(&m, &tuples3(&p)))
+        }),
+        "cdxml" => single(all, "cdxml", |s| {
+            let m = graph(s, o)?;
+            let (p, _) = positions_or_layout(s, &m)?;
+            // Å, y up -> CDXML points (14.4 pt bonds for 1.5 Å), y down.
+            let k = 14.4 / 1.5;
+            let pts: Vec<(f64, f64)> = p.iter().map(|q| (q[0] * k, -q[1] * k)).collect();
+            Ok(crate::write_cdxml(&m, &pts))
+        }),
+        "pdb" => pdb(all, o),
+        "pdbqt" => single(all, "pdbqt", |s| {
+            let m = graph(s, o)?;
+            let p = positions(s)?;
+            let charges = s
+                .partial_charges
+                .clone()
+                .unwrap_or_else(|| vec![0.0; s.atom_count()]);
+            let name = if s.title.is_empty() { "LIG" } else { &s.title };
+            Ok(crate::write_pdbqt(&m, &tuples3(p), &charges, name))
+        }),
+        "xyz" => each(all, |s| {
+            let p = positions(s)?;
+            let frame = crate::XyzFrame {
+                atoms: elements(s)?
+                    .into_iter()
+                    .zip(p)
+                    .map(|(element, q)| crate::XyzAtom {
+                        element,
+                        x: q[0],
+                        y: q[1],
+                        z: q[2],
+                    })
+                    .collect(),
+                comment: one_line(&s.title),
+                lattice: None,
+                properties: Vec::new(),
+                info: Vec::new(),
+            };
+            Ok(crate::write_xyz(&frame))
+        }),
+        "exyz" => each(all, |s| {
+            let p = positions(s)?;
+            let g = crate::ExyzGeometry {
+                header: one_line(&s.title),
+                atoms: elements(s)?
+                    .into_iter()
+                    .zip(p)
+                    .map(|(element, q)| crate::ExyzAtom {
+                        element,
+                        position_angstrom: *q,
+                        virtual_atom: false,
+                    })
+                    .collect(),
+                cell: s.cell.map(|c| crate::ExyzCell {
+                    lattice_angstrom: c,
+                    offset_angstrom: [0.0; 3],
+                }),
+                source_text: String::new(),
+            };
+            crate::write_exyz(&g).map_err(|e| e.to_string())
+        }),
+        "gjf" => single(all, "gjf", |s| {
+            let p = positions(s)?;
+            let options = crate::GjfWriteOptions {
+                charge: s.charge.unwrap_or(0),
+                multiplicity: s.multiplicity.unwrap_or(1),
+                units: crate::GjfCoordinateUnits::Angstrom,
+                title: if s.title.trim().is_empty() {
+                    "Title".to_string()
+                } else {
+                    one_line(&s.title)
+                },
+                route: "#Put Keywords Here, check Charge and Multiplicity.".into(),
+            };
+            crate::write_gjf_cartesian(&elements(s)?, p, &vec![None; p.len()], &options)
+                .map_err(|e| e.to_string())
+        }),
+        "tmol" => single(all, "tmol", |s| {
+            let p = positions(s)?;
+            let g = crate::TurbomoleGeometry {
+                atoms: elements(s)?
+                    .into_iter()
+                    .zip(p)
+                    .map(|(element, q)| crate::TurbomoleAtom {
+                        element,
+                        position_angstrom: *q,
+                        frozen: false,
+                    })
+                    .collect(),
+                lattice_angstrom: s.cell,
+                source_text: String::new(),
+            };
+            crate::write_turbomole(&g).map_err(|e| e.to_string())
+        }),
+        "mop" => single(all, "mop", |s| {
+            let p = positions(s)?;
+            let g = crate::MopacCartesianGeometry {
+                keywords: s
+                    .property("mopac_keywords")
+                    .unwrap_or("PUT KEYWORDS HERE")
+                    .to_string(),
+                title: one_line(&s.title),
+                comment: String::new(),
+                atoms: elements(s)?
+                    .into_iter()
+                    .zip(p)
+                    .map(|(element, q)| crate::MopacAtom {
+                        element,
+                        label: None,
+                        row: crate::MopacCartesianRow {
+                            position_angstrom: *q,
+                            optimization_flags: None,
+                        },
+                    })
+                    .collect(),
+                translation_vectors: Vec::new(),
+                source_text: String::new(),
+            };
+            crate::write_mopac_cartesian(&g).map_err(|e| e.to_string())
+        }),
+        "dmol" => single(all, "dmol", |s| {
+            let p = positions(s)?;
+            let k = 1.0 / crate::DMOL3_BOHR_ANGSTROM;
+            let g = crate::Dmol3Geometry {
+                atoms: elements(s)?
+                    .into_iter()
+                    .zip(p)
+                    .map(|(element, q)| crate::Dmol3Atom {
+                        element,
+                        position_bohr: q.map(|v| v * k),
+                    })
+                    .collect(),
+                cell_bohr: s.cell.map(|c| c.map(|r| r.map(|v| v * k))),
+                source_text: String::new(),
+            };
+            crate::write_dmol3(&g).map_err(|e| e.to_string())
+        }),
+        "fhiaims" => single(all, "fhiaims", |s| {
+            let p = positions(s)?;
+            let g = crate::FhiaimsGeometry {
+                atoms: elements(s)?
+                    .into_iter()
+                    .zip(p)
+                    .map(|(element, q)| crate::FhiaimsAtom {
+                        element,
+                        coordinates: crate::FhiaimsCoordinates::Cartesian(*q),
+                        constraints: [false; 3],
+                        initial_charge: None,
+                        initial_moment: None,
+                    })
+                    .collect(),
+                lattice_vectors: s
+                    .cell
+                    .map(|c| {
+                        c.iter()
+                            .map(|v| crate::FhiaimsLatticeVector {
+                                vector_angstrom: *v,
+                                constraints: [false; 3],
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                source_text: String::new(),
+            };
+            crate::write_fhiaims(&g).map_err(|e| e.to_string())
+        }),
+        other => Err(format!("no writer for '{other}'")),
+    }
+}
+
+fn one_line(text: &str) -> String {
+    text.lines().next().unwrap_or("").trim().to_string()
+}
+
+fn each(
+    all: &[HubStructure],
+    f: impl Fn(&HubStructure) -> Result<String, String>,
+) -> Result<String, String> {
+    let mut out = String::new();
+    for (k, s) in all.iter().enumerate() {
+        out.push_str(&f(s).map_err(|e| prefix(all.len(), k, e))?);
+    }
+    Ok(out)
+}
+
+fn single(
+    all: &[HubStructure],
+    id: &str,
+    f: impl Fn(&HubStructure) -> Result<String, String>,
+) -> Result<String, String> {
+    if all.len() > 1 {
+        return Err(format!(
+            "{} structures given; a {id} file holds one (write each separately, or keep only the last frame)",
+            all.len()
+        ));
+    }
+    f(&all[0])
+}
+
+fn prefix(total: usize, k: usize, e: String) -> String {
+    if total > 1 {
+        format!("structure {}: {e}", k + 1)
+    } else {
+        e
+    }
+}
+
+/// The graph SMILES are written from: hydrogens that can be implicit are
+/// removed when the option asks for it.
+fn smiles_graph(s: &HubStructure, o: &HubOptions) -> Result<Molecule, String> {
+    let m = graph(s, o)?.into_owned();
+    let m = if o.smiles_implicit_hydrogens {
+        chematic_chem::remove_hydrogens(&m)
+    } else {
+        m
+    };
+    // Aromatic SMILES, as Open Babel and RDKit write them.
+    Ok(chematic_perception::apply_aromaticity(&m))
+}
+
+fn smiles(all: &[HubStructure], o: &HubOptions, canonical: bool) -> Result<String, String> {
+    let mut out = String::new();
+    for (k, s) in all.iter().enumerate() {
+        let m = smiles_graph(s, o).map_err(|e| prefix(all.len(), k, e))?;
+        let text = if canonical {
+            chematic_smiles::canonical_smiles(&m)
+        } else {
+            chematic_smiles::write(&m)
+        };
+        out.push_str(&text);
+        let title = one_line(&s.title);
+        if !title.is_empty() {
+            out.push('\t');
+            out.push_str(&title);
+        }
+        out.push('\n');
+    }
+    Ok(out)
+}
+
+fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    let mut out = String::new();
+    for (k, s) in all.iter().enumerate() {
+        let m = graph(s, o).map_err(|e| prefix(all.len(), k, e))?;
+        let (p, flat) = positions_or_layout(s, &m).map_err(|e| prefix(all.len(), k, e))?;
+        let meta = crate::MolMetadata {
+            name: one_line(&s.title),
+            ..crate::MolMetadata::default()
+        };
+        let block = if flat {
+            crate::write_mol_with_coords(&m, &meta, &tuples2(&p))
+        } else {
+            crate::write_mol_with_conformer(&m, &meta, &coords3d(&p))
+        };
+        out.push_str(&block);
+        for (key, value) in &s.properties {
+            let _ = write!(out, "> <{key}>\n{value}\n\n");
+        }
+        out.push_str("$$$$\n");
+    }
+    Ok(out)
+}
+
+fn pdb(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    let mut out = String::new();
+    let models = all.len() > 1;
+    for (k, s) in all.iter().enumerate() {
+        let m = graph(s, o).map_err(|e| prefix(all.len(), k, e))?;
+        let p = positions(s).map_err(|e| prefix(all.len(), k, e))?;
+        if models {
+            let _ = writeln!(out, "MODEL     {:>4}", k + 1);
+        } else if !s.title.trim().is_empty() {
+            let _ = writeln!(out, "COMPND    {}", one_line(&s.title));
+        }
+        pdb_atoms(&mut out, s, &m, p);
+        conect(&mut out, &m);
+        if models {
+            out.push_str("ENDMDL\n");
+        }
+    }
+    out.push_str("END\n");
+    Ok(out)
+}
+
+/// ATOM/HETATM records: residue names and atom names from the source when
+/// it has them, else `HETATM` lines of one `UNL` residue named by element.
+fn pdb_atoms(out: &mut String, s: &HubStructure, m: &Molecule, p: &[[f64; 3]]) {
+    let residues = s.residues.as_ref().filter(|r| r.len() == p.len());
+    for (i, (_, atom)) in m.atoms().enumerate() {
+        let symbol = if atom.wildcard {
+            "Du"
+        } else {
+            atom.element.symbol()
+        };
+        let (record, name, res, chain, number) = match residues {
+            Some(r) => {
+                let a = &r[i];
+                (
+                    if a.hetero { "HETATM" } else { "ATOM  " },
+                    a.atom_name.clone(),
+                    a.residue_name.clone(),
+                    a.chain.clone(),
+                    a.residue_number,
+                )
+            }
+            None => (
+                "HETATM",
+                if symbol.len() == 1 {
+                    format!(" {symbol:<3}")
+                } else {
+                    format!("{symbol:<4}")
+                },
+                "UNL".to_string(),
+                String::new(),
+                1,
+            ),
+        };
+        let name: String = format!("{name:<4}").chars().take(4).collect();
+        let chain = chain.chars().next().unwrap_or(' ');
+        let charge = match atom.charge {
+            0 => String::new(),
+            c if c > 0 => format!("{c}+"),
+            c => format!("{}-", -c),
+        };
+        let q = p[i];
+        let _ = writeln!(
+            out,
+            "{record}{:>5} {name} {res:>3} {chain}{number:>4}    {:>8.3}{:>8.3}{:>8.3}  1.00  0.00          {:>2}{charge:<2}",
+            (i + 1) % 100_000,
+            q[0],
+            q[1],
+            q[2],
+            symbol.to_ascii_uppercase(),
+        );
+    }
+}
+
+/// CONECT records (up to four partners per line; a double bond is listed
+/// twice, as Open Babel does).
+fn conect(out: &mut String, m: &Molecule) {
+    let n = m.atom_count();
+    let mut partners: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for (_, b) in m.bonds() {
+        let (a, c) = (b.atom1.0 as usize, b.atom2.0 as usize);
+        let times = match b.order {
+            chematic_core::BondOrder::Double => 2,
+            chematic_core::BondOrder::Triple => 3,
+            _ => 1,
+        };
+        for _ in 0..times {
+            partners[a].push(c);
+            partners[c].push(a);
+        }
+    }
+    for (i, list) in partners.iter_mut().enumerate() {
+        list.sort_unstable();
+        for chunk in list.chunks(4) {
+            let _ = write!(out, "CONECT{:>5}", i + 1);
+            for j in chunk {
+                let _ = write!(out, "{:>5}", j + 1);
+            }
+            out.push('\n');
+        }
+    }
+}

@@ -89,6 +89,8 @@ mod gamess;
 pub use gamess::*;
 mod jaguar;
 pub use jaguar::*;
+mod hub;
+pub use hub::*;
 mod molpro;
 pub use molpro::*;
 mod adf;

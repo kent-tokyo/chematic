@@ -29,9 +29,9 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
         command @ (Command::Molden { .. }
         | Command::DlpolyConfig { .. }
         | Command::GjfDocument { .. }) => run_remaining_formats(command),
-        command @ (Command::ConvertWithReport { .. } | Command::Convert { .. }) => {
-            run_conversion(command)
-        }
+        command @ (Command::ConvertWithReport { .. }
+        | Command::Convert { .. }
+        | Command::Formats { .. }) => run_conversion(command),
         command @ (Command::Descriptors { .. }
         | Command::Parse { .. }
         | Command::Cxsmiles { .. }
@@ -367,10 +367,82 @@ fn run_conversion(command: Command) -> Result<(), String> {
             input,
             output,
             max_input_bytes,
+            all_frames,
+            no_bond_perception,
         } => {
             let text = read_limited_input(input.as_ref(), max_input_bytes)?;
-            let converted = convert_text(&text, &input_format, &output_format)?;
+            let input_format = if input_format.eq_ignore_ascii_case("auto") {
+                let name = input.as_ref().map(|p| p.to_string_lossy().into_owned());
+                chematic_mol::hub_detect_format(name.as_deref(), &text)
+                    .ok_or("could not detect the input format; pass --input-format")?
+                    .to_string()
+            } else {
+                input_format
+            };
+            let output_format = if output_format.eq_ignore_ascii_case("auto") {
+                let name = output
+                    .as_ref()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .ok_or("--output-format auto needs an --output file name")?;
+                chematic_mol::hub_detect_format(Some(&name), "")
+                    .ok_or("could not tell the output format from the file name")?
+                    .to_string()
+            } else {
+                output_format
+            };
+            let legacy = conversion_format::format_name(&input_format).is_some()
+                && conversion_format::format_name(&output_format).is_some();
+            let converted = if legacy && !all_frames && !no_bond_perception {
+                convert_text(&text, &input_format, &output_format)?
+            } else {
+                let options = chematic_mol::HubOptions {
+                    frames: if all_frames {
+                        chematic_mol::HubFrames::All
+                    } else {
+                        chematic_mol::HubFrames::Last
+                    },
+                    perceive_bonds: !no_bond_perception,
+                    max_input_bytes,
+                    ..chematic_mol::HubOptions::default()
+                };
+                chematic_mol::hub_convert(&text, &input_format, &output_format, &options)
+                    .map_err(|e| e.to_string())?
+            };
             write_output(output.as_ref(), &converted)
+        }
+        Command::Formats { json } => {
+            let text = if json {
+                let rows: Vec<serde_json::Value> = chematic_mol::HUB_FORMATS
+                    .iter()
+                    .map(|f| {
+                        serde_json::json!({
+                            "id": f.id, "aliases": f.aliases, "description": f.description,
+                            "read": f.read, "write": f.write,
+                        })
+                    })
+                    .collect();
+                format!("{}\n", serde_json::Value::Array(rows))
+            } else {
+                let mut out = String::new();
+                for f in chematic_mol::HUB_FORMATS {
+                    let dir = match (f.read, f.write) {
+                        (true, true) => "R/W",
+                        (true, false) => "R",
+                        _ => "W",
+                    };
+                    let aliases = if f.aliases.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" ({})", f.aliases.join(", "))
+                    };
+                    out.push_str(&format!(
+                        "{:<10} {:<4} {}{}\n",
+                        f.id, dir, f.description, aliases
+                    ));
+                }
+                out
+            };
+            write_output(None, &text)
         }
         _ => unreachable!("conversion dispatcher received another command"),
     }
