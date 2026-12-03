@@ -96,6 +96,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Standard InChI writing passes hydrogens as RDKit 2026.09.3 `MolToInchi`
+  does: the InChI library counts hydrogens on C, N, O and the halogens
+  unless the atom is a radical (RDKit's `assignRadicals`, including
+  hypervalent iodine), and a charge-separated perchlorate is written back
+  as `O=Cl(=O)(=O)O` first (RDKit's `rCleanUp`), so perchloric acid and
+  perchlorate get the mobile-H layer RDKit writes. On the rdkit-js 10k and
+  stress corpora chematic's InChI now differs from RDKit's for 2 of 13,858
+  molecules (17 before; both are E/Z on a C=C between deuteriums).
 - RDKit 2026.09 parity: `MolHash` `HetAtomTautomerv2` / `HetAtomProtomerv2`
   now follow 2026.09.3 (chiral-neighbour and aromatic-to-exocyclic skips,
   stereo exocyclic double bonds kept); fragment SMILES moves or drops

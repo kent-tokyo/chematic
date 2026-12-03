@@ -174,6 +174,8 @@ pub(crate) fn standard_inchi_no_stereo(mol: &Molecule) -> Result<String, InchiEr
 /// `options` is either null (default: full stereo) or a NUL-terminated
 /// options string understood by the InChI C library's option parser.
 fn generate_standard_inchi(mol: &Molecule, options: *const c_char) -> Result<String, InchiError> {
+    let reverted = convert::rdkit_reverse_cleanup(mol);
+    let mol = reverted.as_ref().unwrap_or(mol);
     let (mut atoms, mut stereo) = convert::mol_to_inchi_atoms(mol).map_err(|e| match e {
         ConvertError::KekulizationFailed(msg) => InchiError::KekulizationFailed(msg),
     })?;
