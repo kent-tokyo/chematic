@@ -214,6 +214,7 @@ pub(super) fn parse_residue_rows<'a, T: AsRef<str> + 'a>(
     author_sequence: AuthorSequence,
 ) -> Result<MmcifResidueDocument, MmcifResidueError> {
     let c = MmcifColumns::from_headers(headers)?;
+    let estimated_atoms = rows.size_hint().0.min(limits.max_atoms);
     let (cell, space_group) = scan_cell_and_symmetry(tokens);
     let known = c.indices();
     let unhandled_columns = headers
@@ -224,18 +225,18 @@ pub(super) fn parse_residue_rows<'a, T: AsRef<str> + 'a>(
         .collect();
     let mut doc = MmcifResidueDocument {
         parsed: MmcifResult {
-            atoms: Vec::new(),
+            atoms: Vec::with_capacity(estimated_atoms),
             cell,
             space_group,
             unhandled_columns,
         },
         residues: Vec::new(),
-        atom_ids: Vec::new(),
-        atom_to_residue: Vec::new(),
+        atom_ids: Vec::with_capacity(estimated_atoms),
+        atom_to_residue: Vec::with_capacity(estimated_atoms),
     };
     let mut lookup = HashMap::new();
     let mut last_residue = None;
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::with_capacity(estimated_atoms);
     for row in rows {
         let atom = doc.parsed.atoms.len();
         if row.len() != c.width {
