@@ -65,6 +65,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Accurate CIP on dative-bond molecules matches RDKit 2026.09.3
+  `rdCIPLabeler`: a dative bond no longer closes a ring for the small-ring
+  E/Z rule, and a tagged carbon with four heavy neighbours (one dative, or a
+  metal) and a hydrogen takes the heavy neighbours as ligands
+  (`F[C@H](Cl)(Br)->C` is labelled as `F[C@](Cl)(Br)C`). Fully specified
+  stereoisomers differing from RDKit: 95 to 14 of 10,275, all wildcard
+  abstentions.
+- Accurate `cip_stereo()` (Python) and `cip_assignments_accurate_json`
+  (WASM) keep the E/Z of a double bond whose first atom is itself an R/S
+  centre (`CC/[As@H](C)=N\N`: As S and the bond Z, as RDKit).
+- Accurate CIP Rule 2 on isotope-labelled rings follows RDKit's labeler: a
+  light label such as `[3cH]` or `[11cH]` ortho to the centre's ring bond
+  now ranks as RDKit ranks it (`F[C@H](c1ccccc1)c1cccc[11cH]1` is R).
+- The pure-Rust InChI reader also restores protonated cations whose
+  mobile-H group spans an O and several cationic components under one
+  `/p`: all 9,990 ChEMBL and NCI InChIs now write back unchanged.
 - MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`
   (`checkIfRingsAreClosed`, 2026.09.3). Rings are checked bond by bond on the
   input with the fewest bonds (RDKit's query), so a complete ring whose fusion
