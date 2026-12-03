@@ -353,22 +353,21 @@ fn mass_values(v: &mut Values, input: &Molecule, mol: &Molecule, anum: &[u32]) -
         .fold(0.0, |acc, (m, _)| acc + m);
     v.insert("HeavyAtomMolWt", heavy_mass);
     v.insert("ExactMolWt", crate::descriptors::exact_mass(mol));
-    match chematic_smiles::rdkit::rdkit_valence_and_radical_electrons(input) {
-        Ok((valence, radicals)) => {
-            v.insert("NumValenceElectrons", f64::from(valence));
-            v.insert("NumRadicalElectrons", f64::from(radicals));
-        }
-        Err(_) => {
-            let valence: i64 = mol
-                .atoms()
-                .map(|(i, a)| {
-                    i64::from(total_hs(mol, i)) + i64::from(n_outer_elecs(anum[i.0 as usize]))
-                        - i64::from(a.charge)
-                })
-                .sum();
-            v.insert("NumValenceElectrons", valence as f64);
-        }
-    }
+    // `CalcNumValenceElectrons`: outer-shell electrons plus hydrogens
+    // minus formal charge.
+    let valence: i64 = mol
+        .atoms()
+        .map(|(i, a)| {
+            i64::from(total_hs(mol, i)) + i64::from(n_outer_elecs(anum[i.0 as usize]))
+                - i64::from(a.charge)
+        })
+        .sum();
+    v.insert("NumValenceElectrons", valence as f64);
+    let radicals = chematic_smiles::rdkit::rdkit_valence_and_radical_electrons(input);
+    v.insert(
+        "NumRadicalElectrons",
+        radicals.map_or(f64::NAN, |(_, r)| f64::from(r)),
+    );
     masses
 }
 
