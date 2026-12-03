@@ -98,6 +98,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Accurate CIP Rule 2 on isotope-labelled rings follows RDKit's labeler: a
   light label such as `[3cH]` or `[11cH]` ortho to the centre's ring bond
   now ranks as RDKit ranks it (`F[C@H](c1ccccc1)c1cccc[11cH]1` is R).
+- Standard InChI writing matches RDKit 2026.09.3 `MolToInchi` for two more
+  inputs: a hydrogen bonded to no heavy atom is written as its own component
+  (`[Na].[H]` is `InChI=1S/Na.H`; `[H][H]` is `InChI=1S/H2/h1H` instead of an
+  error), and isotope labels more than 100 from the average mass use RDKit's
+  shift encoding (`[200CH4]` is `/i1-63`). The reader decodes those shifts
+  back (`/i1-63` on carbon is mass 200). Sulfoxide and other lone-pair
+  centres (`C[S@](=O)c1ccccc1`, esomeprazole) and a CH next to a deuterium
+  (`C[C@H]([2H])O`) now keep their configuration in `/t` instead of losing
+  it. On the rdkit-js 10k and stress corpora, chematic's InChI differs from
+  RDKit's for 17 of 13,858 molecules (76 before), and 13,246 of 13,371 RDKit InChIs read back unchanged
+  (13,051 before).
 - The pure-Rust InChI reader also restores protonated cations whose
   mobile-H group spans an O and several cationic components under one
   `/p`: all 9,990 ChEMBL and NCI InChIs now write back unchanged.
