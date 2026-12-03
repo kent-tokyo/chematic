@@ -17,6 +17,11 @@
 //! ```
 
 pub mod annotated_io;
+pub mod bigsmiles;
+pub use bigsmiles::{
+    BigSmiles, BigSmilesError, BondDescriptor, DescriptorKind, parse_bigsmiles, read_bigsmiles,
+    write_bigsmiles,
+};
 pub mod bgf;
 mod element_symbol;
 pub use bgf::{
