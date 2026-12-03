@@ -101,6 +101,7 @@ nav:
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md
     - SMARTS Sets: reference/smarts-set.md
+    - Reaction Template Sets: reference/reaction-template-set.md
     - Salt Remover: reference/salt-remover.md
     - Böttcher Complexity: reference/bottcher-complexity.md
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md

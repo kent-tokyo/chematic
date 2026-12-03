@@ -107,7 +107,7 @@ fn matches(set: &SmartsSet, mol: &chematic_core::Molecule) -> Vec<usize> {
     with_perceived_target(mol, |t| set.matching_indices(t))
 }
 
-fn run_parallel<T: Send>(
+pub(crate) fn run_parallel<T: Send>(
     py: Python<'_>,
     n_threads: Option<usize>,
     work: impl FnOnce() -> T + Send,
