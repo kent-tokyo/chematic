@@ -120,28 +120,37 @@ fn unweighted_distances(mol: &Mol, distances: &mut [f64]) {
 
 /// RDKit's `FloydWarshall` (`v1 <= v2` keeps the old distance).
 fn floyd_warshall(n: usize, d: &mut [f64]) -> Result<(), RdkitSmilesError> {
+    // With zero diagonal and positive edges, row k and column k stay fixed
+    // during iteration k, so in-place updates use exactly the same operands.
+    if (0..n).all(|i| d[i * n + i] == 0.0) {
+        let mut via = filled(n, 0.0)?;
+        for k in 0..n {
+            via.copy_from_slice(&d[k * n..(k + 1) * n]);
+            for row in d.chunks_exact_mut(n) {
+                let dik = row[k];
+                if dik == LOCAL_INF {
+                    continue;
+                }
+                for (value, &step) in row.iter_mut().zip(&via) {
+                    *value = value.min(dik + step);
+                }
+            }
+        }
+        return Ok(());
+    }
     let mut last = filled(d.len(), 0.0)?;
     last.copy_from_slice(d);
     let mut curr = filled(d.len(), 0.0)?;
     for k in 0..n {
         let via = &last[k * n..(k + 1) * n];
-        let reachable: Vec<usize> = via
-            .iter()
-            .enumerate()
-            .filter_map(|(j, &value)| (value < LOCAL_INF).then_some(j))
-            .collect();
         for (previous, output) in last.chunks_exact(n).zip(curr.chunks_exact_mut(n)) {
             let dik = previous[k];
-            output.copy_from_slice(previous);
-            // Bond lengths are positive, so unreachable paths cannot improve a distance.
             if dik == LOCAL_INF {
+                output.copy_from_slice(previous);
                 continue;
             }
-            for &j in &reachable {
-                let candidate = dik + via[j];
-                if previous[j] > candidate {
-                    output[j] = candidate;
-                }
+            for ((&old, &step), value) in previous.iter().zip(via).zip(output.iter_mut()) {
+                *value = old.min(dik + step);
             }
         }
         std::mem::swap(&mut curr, &mut last);
@@ -284,6 +293,25 @@ mod tests {
             floyd_warshall(n, &mut optimized).unwrap();
             assert_eq!(optimized, original);
         }
+    }
+
+    #[test]
+    fn floyd_preserves_nonzero_diagonal_semantics() {
+        let mut actual = vec![1.0, 1.0, 1.0, 0.0];
+        let mut expected = actual.clone();
+        let mut next = vec![0.0; 4];
+        for k in 0..2 {
+            for i in 0..2 {
+                for j in 0..2 {
+                    let old = expected[i * 2 + j];
+                    let candidate = expected[i * 2 + k] + expected[k * 2 + j];
+                    next[i * 2 + j] = if old <= candidate { old } else { candidate };
+                }
+            }
+            std::mem::swap(&mut expected, &mut next);
+        }
+        floyd_warshall(2, &mut actual).unwrap();
+        assert_eq!(actual, expected);
     }
 
     #[test]
