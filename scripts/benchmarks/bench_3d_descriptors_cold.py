@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 import json
+import resource
 from pathlib import Path
 import statistics
 import sys
@@ -28,4 +29,7 @@ for _ in range(7):
     start = time.perf_counter_ns()
     output = [getattr(mol, operation)(coords) for mol, _, coords in batch]
     samples.append((time.perf_counter_ns() - start) / len(batch))
-print(json.dumps({'ns': statistics.median(samples), 'values': output, 'input_sha256': hashlib.sha256(''.join(records).encode()).hexdigest()}))
+rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+if sys.platform != 'darwin':
+    rss *= 1024  # Linux reports KiB; macOS reports bytes.
+print(json.dumps({'ns': statistics.median(samples), 'peak_rss_bytes': rss, 'values': output, 'input_sha256': hashlib.sha256(''.join(records).encode()).hexdigest()}))

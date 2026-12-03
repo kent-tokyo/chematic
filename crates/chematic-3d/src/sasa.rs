@@ -273,21 +273,24 @@ fn count_exposed_points(
     });
     // Precompute neighbor positions and radii to avoid redundant lookups in the inner loop
     type Occluder = (Point3, f64, f32, f32, f32, f32, f32, f64);
-    let mut neighbors: Vec<Occluder> = atoms
-        .iter()
-        .copied()
-        .enumerate()
-        .filter(|(j, _)| {
-            *j != atom_idx && proximity.is_none_or(|p| p.masks[atom_idx] & (1u64 << *j) != 0)
-        })
-        .map(|(_, atom)| atom)
-        .filter(|(pos, radius)| {
-            if proximity.is_some() {
-                return true;
+    let mut remaining = proximity.map(|p| p.masks[atom_idx]);
+    let mut cursor = 0;
+    let candidates = std::iter::from_fn(|| {
+        if let Some(bits) = remaining.as_mut() {
+            if *bits == 0 {
+                return None;
             }
-            // A sphere cannot occlude a point on the target sphere when the
-            // centers are farther apart than the sum of their radii. Keep a
-            // margin for floating point rounding and unusual inputs.
+            let j = bits.trailing_zeros() as usize;
+            *bits &= *bits - 1;
+            return Some(atoms[j]);
+        }
+        while cursor < atoms.len() {
+            let j = cursor;
+            cursor += 1;
+            if j == atom_idx {
+                continue;
+            }
+            let (pos, radius) = atoms[j];
             let coordinate_scale = atom_pos
                 .x
                 .abs()
@@ -298,15 +301,17 @@ fn count_exposed_points(
                 .max(pos.z.abs());
             let limit =
                 atom_radius.abs() + radius.abs() + 1e-5 + coordinate_scale * (8.0 * f64::EPSILON);
-            if !limit.is_finite() {
-                return true;
-            }
             let dx = atom_pos.x - pos.x;
             let dy = atom_pos.y - pos.y;
             let dz = atom_pos.z - pos.z;
             let d2 = dx * dx + dy * dy + dz * dz;
-            !d2.is_finite() || d2 <= limit * limit
-        })
+            if !limit.is_finite() || !d2.is_finite() || d2 <= limit * limit {
+                return Some((pos, radius));
+            }
+        }
+        None
+    });
+    let mut neighbors: smallvec::SmallVec<[Occluder; 16]> = candidates
         .map(|(pos, radius)| {
             let threshold = radius - 1e-6;
             let dx = atom_pos.x - pos.x;
@@ -380,7 +385,7 @@ fn count_exposed_points(
     }
 
     use wide::{CmpGt, CmpLt, f32x4};
-    let packs: Vec<_> = neighbors
+    let packs: smallvec::SmallVec<[_; 4]> = neighbors
         .chunks(4)
         .enumerate()
         .map(|(pack_idx, chunk)| {

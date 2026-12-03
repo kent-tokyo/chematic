@@ -262,11 +262,18 @@ pub fn getaway_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
                 *level = frontier & u64::MAX.checked_shl((i + 1) as u32).unwrap_or(0);
             }
             let mut remaining = levels.iter().fold(0, |a, &b| a | b);
+            // Transpose the three lag bits once, then decode each destination
+            // without searching all eight levels for every pair.
+            let one = levels[1] | levels[3] | levels[5] | levels[7];
+            let two = levels[2] | levels[3] | levels[6] | levels[7];
+            let four = levels[4] | levels[5] | levels[6] | levels[7];
             while remaining != 0 {
                 let j = remaining.trailing_zeros() as usize;
                 remaining &= remaining - 1;
                 let bit = 1u64 << j;
-                let d = levels.iter().position(|x| *x & bit != 0).unwrap();
+                let d = (one & bit != 0) as usize
+                    | (((two & bit != 0) as usize) << 1)
+                    | (((four & bit != 0) as usize) << 2);
                 h_lags[d] += (leverage[i] * leverage[j]).sqrt();
                 w_lags[d] += 1;
             }

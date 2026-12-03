@@ -31,6 +31,6 @@ for corpus in a.corpus:
             rows.append(pair)
         ratios = [x['baseline']['ns'] / x['candidate']['ns'] for x in rows]
         bootstrap = sorted(statistics.median(rng.choices(ratios, k=len(ratios))) for _ in range(10000))
-        results[f'{Path(corpus).name}/{operation}'] = {'pairs': rows, 'median_ratio': statistics.median(ratios), 'lower_95': bootstrap[249], 'upper_95': bootstrap[9749]}
+        results[f'{Path(corpus).name}/{operation}'] = {'pairs': rows, 'median_ratio': statistics.median(ratios), 'lower_95': bootstrap[249], 'upper_95': bootstrap[9749], 'median_baseline_peak_rss_bytes': statistics.median(x['baseline']['peak_rss_bytes'] for x in rows), 'median_candidate_peak_rss_bytes': statistics.median(x['candidate']['peak_rss_bytes'] for x in rows)}
         print(corpus, operation, statistics.median(ratios), bootstrap[249], file=sys.stderr, flush=True)
 print(json.dumps(results, indent=2))
