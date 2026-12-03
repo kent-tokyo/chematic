@@ -56,20 +56,6 @@ fn bond_type_as_double(order: BondOrder) -> f64 {
     }
 }
 
-/// `float(bond.GetBondType())` (the `BondType` enum value) for a
-/// non-aromatic bond, as `GraphDescriptors._LookUpBondOrder` uses it.
-fn bond_type_enum_value(order: BondOrder) -> f64 {
-    match order {
-        BondOrder::Double => 2.0,
-        BondOrder::Triple => 3.0,
-        BondOrder::Quadruple => 4.0,
-        BondOrder::Zero => 21.0,
-        BondOrder::Dative => 17.0,
-        BondOrder::Aromatic => 12.0,
-        _ => 1.0,
-    }
-}
-
 /// `Chem.GetDistanceMatrix(mol, useBO, useAtomWts=0)`, row-major `n × n`.
 ///
 /// Port of `MolOps::getDistanceMat` + `FloydWarshall` (`Matrices.cpp`),
@@ -131,37 +117,6 @@ fn info_entropy(values: &[f64]) -> f64 {
     accum / std::f64::consts::LN_2
 }
 
-/// numpy's pairwise summation (`DOUBLE_pairwise_sum`), as `numpy.add.reduce`
-/// (and so `numpy.trace`) applies it to a float64 vector.
-fn numpy_pairwise_sum(a: &[f64]) -> f64 {
-    let n = a.len();
-    if n < 8 {
-        let mut res = 0.0;
-        for &x in a {
-            res += x;
-        }
-        res
-    } else if n <= 128 {
-        let mut r = [a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]];
-        let mut i = 8;
-        while i < n - (n % 8) {
-            for (k, rk) in r.iter_mut().enumerate() {
-                *rk += a[i + k];
-            }
-            i += 8;
-        }
-        let mut res = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
-        for &x in &a[i..] {
-            res += x;
-        }
-        res
-    } else {
-        let mut n2 = n / 2;
-        n2 -= n2 % 8;
-        numpy_pairwise_sum(&a[..n2]) + numpy_pairwise_sum(&a[n2..])
-    }
-}
-
 /// RDKit `GraphDescriptors.BalabanJ` (Balaban, *Chem. Phys. Lett.* **89**,
 /// 399–404, 1982), bit-identical to RDKit.
 ///
@@ -173,6 +128,11 @@ fn numpy_pairwise_sum(a: &[f64]) -> f64 {
 /// Returns 0.0 for molecules larger than 1000 atoms (the O(n³) all-pairs
 /// path computation is impractical at that scale).
 pub fn try_balaban_j(mol: &Molecule) -> Result<f64, GraphDescriptorError> {
+    // RDKit's molecule: explicit `[H]` atoms folded into their heavy atom.
+    chematic_smiles::with_rdkit_model_molecule(mol, try_balaban_j_impl)
+}
+
+fn try_balaban_j_impl(mol: &Molecule) -> Result<f64, GraphDescriptorError> {
     let n = mol.atom_count();
     if n > 1000 {
         return Err(GraphDescriptorError {
@@ -263,7 +223,9 @@ pub fn bertz_ct(mol: &Molecule) -> f64 {
         let order = if is_aromatic(bond.order) {
             1.5
         } else {
-            bond_type_enum_value(bond.order)
+            // RDKit 2026.09 `calcBertzCT` (the 2026.03 Python code used the
+            // `BondType` enum value: a dative bond weighed 17).
+            bond_type_as_double(bond.order)
         };
         bond_order.insert((a1, a2), order);
         if !neighbors[a1].contains(&a2) {
@@ -373,15 +335,15 @@ fn python_percent_4f(x: f64) -> String {
 }
 
 /// RDKit `GraphDescriptors.Ipc` (Bonchev & Trinajstić, *J. Chem. Phys.*
-/// **67**, 4517–4533, 1977), bit-identical to RDKit for molecules whose
-/// characteristic polynomial stays in the range where the reference
-/// `numpy.dot` (BLAS) result is order-independent.
+/// **67**, 4517–4533, 1977) as RDKit 2026.09 `calcIpc` computes it.
 ///
-/// The characteristic polynomial of the hydrogen-suppressed adjacency
-/// matrix is computed by `Graphs.CharacteristicPolynomial`'s
-/// Le Verrier–Faddeev–Frame recursion; Ipc = Σ|cᵢ| · H(|c|).
+/// The characteristic polynomial of the adjacency matrix is expanded from
+/// its eigenvalues in order of increasing magnitude; Ipc = Σ|cᵢ| · H(|c|).
+/// RDKit 2026.03's Le Verrier–Faddeev–Frame recursion lost all precision
+/// beyond about 80 atoms. RDKit uses Eigen's solver and chematic a
+/// Householder/QL solver, so results agree to rounding, not bit for bit.
 ///
-/// Returns 0.0 for molecules larger than 1000 atoms.
+/// Returns an error for molecules larger than 1000 atoms.
 pub fn try_ipc(mol: &Molecule) -> Result<f64, GraphDescriptorError> {
     let n = mol.atom_count();
     if n > 1000 {
@@ -391,64 +353,7 @@ pub fn try_ipc(mol: &Molecule) -> Result<f64, GraphDescriptorError> {
             max_atoms: 1000,
         });
     }
-    let mut nbrs: Vec<Vec<usize>> = vec![Vec::new(); n];
-    for (_, bond) in mol.bonds() {
-        let (i, j) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
-        if i != j && !nbrs[i].contains(&j) {
-            nbrs[i].push(j);
-            nbrs[j].push(i);
-        }
-    }
-    for nb in &mut nbrs {
-        nb.sort_unstable();
-    }
-    let mut res = vec![0.0f64; n + 1];
-    res[0] = 1.0;
-    // An = A (0/1); the first trace is 0.
-    let mut an = vec![0.0f64; n * n];
-    for (i, nb) in nbrs.iter().enumerate() {
-        for &j in nb {
-            an[i * n + j] = 1.0;
-        }
-    }
-    let mut diag = vec![0.0f64; n];
-    let mut bn = vec![0.0f64; n * n];
-    for (step, res_step) in res.iter_mut().enumerate().take(n + 1).skip(1) {
-        for (i, di) in diag.iter_mut().enumerate() {
-            *di = an[i * n + i];
-        }
-        let c = 1.0 / step as f64 * numpy_pairwise_sum(&diag);
-        *res_step = c;
-        if step == n {
-            break;
-        }
-        // Bn = An - c·I
-        bn.copy_from_slice(&an);
-        for i in 0..n {
-            bn[i * n + i] = an[i * n + i] - c;
-        }
-        // An = A · Bn, accumulating over k in index order (as the BLAS
-        // kernel does for each output element).
-        for (i, nb) in nbrs.iter().enumerate() {
-            let row = &mut an[i * n..(i + 1) * n];
-            row.fill(0.0);
-            for &k in nb {
-                let brow = &bn[k * n..(k + 1) * n];
-                for (r, b) in row.iter_mut().zip(brow) {
-                    *r += *b;
-                }
-            }
-        }
-    }
-    for r in res.iter_mut().skip(1) {
-        *r = -*r;
-    }
-    let cpoly: Vec<f64> = res.iter().map(|x| x.abs()).collect();
-    let mut total = 0.0f64;
-    for &x in &cpoly {
-        total += x;
-    }
-    Ok(total * info_entropy(&cpoly))
+    Ok(crate::rdkit_descriptor_list::ipc_and_avg(mol).0)
 }
 
 /// Legacy Ipc API.
@@ -480,10 +385,12 @@ mod tests {
 
     #[test]
     fn ipc_matches_rdkit() {
-        assert_eq!(ipc(&mol("c1ccccc1")), 34.3994618804395);
-        assert_eq!(ipc(&mol("CC")), 2.0);
+        // RDKit 2026.09.3 (eigenvalue expansion): equal to rounding.
+        let close = |a: f64, b: f64| (a - b).abs() <= 1e-12 * b.abs().max(1.0);
+        assert!(close(ipc(&mol("c1ccccc1")), 34.39946188043973));
+        assert!(close(ipc(&mol("CC")), 1.9999999999999996));
         assert_eq!(ipc(&mol("C")), 0.0);
-        assert_eq!(ipc(&mol("CC(=O)Oc1ccccc1C(=O)O")), 729.6807528797516);
+        assert!(close(ipc(&mol("CC(=O)Oc1ccccc1C(=O)O")), 729.6807528797531));
     }
 
     #[test]
