@@ -318,6 +318,17 @@ impl Mol {
             })
             .collect::<PyResult<Vec<_>>>()?;
         if mode == "accurate" {
+            // An E/Z bond whose first atom is itself an R/S centre
+            // (`C/[As@H](C)=N\N`) has no atom entry to carry it.
+            for (bidx, code) in ez_bonds {
+                let bond = self.inner.bond(bidx);
+                let d = PyDict::new(py);
+                d.set_item("atom_idx", bond.atom1.0 as usize)?;
+                d.set_item("bond_idx", bidx.0 as usize)?;
+                d.set_item("bond_atoms", (bond.atom1.0 as usize, bond.atom2.0 as usize))?;
+                d.set_item("descriptor", if code == CipCode::E { "E" } else { "Z" })?;
+                entries.push(d);
+            }
             append_extended_cip_entries(py, &self.inner, relative_bonds, &mut entries)?;
         }
         Ok(entries)
