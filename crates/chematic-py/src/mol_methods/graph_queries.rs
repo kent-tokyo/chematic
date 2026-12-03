@@ -18,20 +18,29 @@ impl Mol {
         py: Python<'py>,
         use_bo: bool,
     ) -> PyResult<Bound<'py, PyAny>> {
-        use numpy::{IntoPyArray, ndarray::Array2};
+        use numpy::{PyArray2, PyArrayMethods};
         let (values, n) = chematic_smiles::rdkit_adjacency_matrix_flat(&self.inner, use_bo, 0)
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
         if use_bo {
-            Ok(Array2::from_shape_vec((n, n), values)
-                .expect("matrix shape")
-                .into_pyarray(py)
-                .into_any())
+            let result = PyArray2::<f64>::zeros(py, [n, n], false);
+            result
+                .readwrite()
+                .as_slice_mut()
+                .expect("contiguous array")
+                .copy_from_slice(&values);
+            Ok(result.into_any())
         } else {
-            let ints: Vec<i32> = values.into_iter().map(|value| value as i32).collect();
-            Ok(Array2::from_shape_vec((n, n), ints)
-                .expect("matrix shape")
-                .into_pyarray(py)
-                .into_any())
+            let result = PyArray2::<i32>::zeros(py, [n, n], false);
+            for (output, value) in result
+                .readwrite()
+                .as_slice_mut()
+                .expect("contiguous array")
+                .iter_mut()
+                .zip(values)
+            {
+                *output = value as i32;
+            }
+            Ok(result.into_any())
         }
     }
 
@@ -43,13 +52,17 @@ impl Mol {
         use_bo: bool,
         use_atom_wts: bool,
     ) -> PyResult<Bound<'py, numpy::PyArray2<f64>>> {
-        use numpy::{IntoPyArray, ndarray::Array2};
+        use numpy::{PyArray2, PyArrayMethods};
         let (values, n) =
             chematic_smiles::rdkit_distance_matrix_flat(&self.inner, use_bo, use_atom_wts)
                 .map_err(|e| PyValueError::new_err(e.to_string()))?;
-        Ok(Array2::from_shape_vec((n, n), values)
-            .expect("matrix shape")
-            .into_pyarray(py))
+        let result = PyArray2::<f64>::zeros(py, [n, n], false);
+        result
+            .readwrite()
+            .as_slice_mut()
+            .expect("contiguous array")
+            .copy_from_slice(&values);
+        Ok(result)
     }
 
     /// Unweighted shortest path, including endpoints in sanitized RDKit order.

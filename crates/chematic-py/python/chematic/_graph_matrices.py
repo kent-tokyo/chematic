@@ -69,7 +69,7 @@ def adjacency_matrix(
             "native matrix preparation changed atom indices (for example by removing "
             "explicit H); use the native rdkit matrix API for its prepared indexing"
         )
-    return output.copy()
+    return output
 
 
 def distance_matrix(
@@ -89,4 +89,4 @@ def distance_matrix(
             "native matrix preparation changed atom indices (for example by removing "
             "explicit H); use the native rdkit matrix API for its prepared indexing"
         )
-    return output.copy()
+    return output
