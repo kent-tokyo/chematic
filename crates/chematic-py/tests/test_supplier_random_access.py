@@ -116,3 +116,17 @@ def test_tdt_name_and_properties(tmp_path):
         a, b = supplier[i], list(iter(supplier))[i]
         assert a.GetProp('_Name') == b.GetProp('_Name')
         assert a.GetProp('ACTIVITY') == b.GetProp('ACTIVITY')
+
+
+@pytest.mark.parametrize('writer,supplier,suffix', [
+    (chem.SDWriter, chem.SDMolSupplier, '.sdf'),
+    (chem.SmilesWriter, chem.SmilesMolSupplier, '.smi'),
+    (chem.TDTWriter, chem.TDTMolSupplier, '.tdt'),
+])
+def test_index_accepts_pathlike_and_bytes(tmp_path, writer, supplier, suffix):
+    import os
+    path = tmp_path / ('分子' + suffix)
+    with writer(path) as output:
+        output.write(chem.MolFromSmiles('CC'))
+    for value in (path, os.fsencode(path)):
+        assert chem.MolToSmiles(supplier(value)[0]) == 'CC'
