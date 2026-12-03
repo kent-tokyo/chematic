@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `ReactionTemplateSet` (Rust `chematic_rxn`, Python
+  `chematic.ReactionTemplateSet`): many reaction templates judged against
+  many molecules for template-based reaction discovery and retrosynthesis
+  screening. `reactant_slots` / `get_reactant_slots` list every
+  `(template, slot)` a molecule matches (RDKit `IsMoleculeReactant` and its
+  `which` list); `applicable_to_pool` / `get_applicable_to_pool` list the
+  templates that can run on a molecule pool with the candidates per slot.
+  `profile="rdkit"` follows RDKit's reading, `"native"` chematic's
+  `run_reactants`. On 51,562 USPTO templates x 1,000 reactants the RDKit
+  profile returns the same 30,218 matches as RDKit 2026.09.3 in 0.6 s on one
+  thread, versus 94 s for RDKit on 4 processes
+  ([record](benchmarks/2026-12-03-reaction-template-set.md),
+  [guide](docs/reference/reaction-template-set.md)).
+  `chematic_smarts::for_each_embedding_until` is now public.
 - RDKit extensions from the release after 2026.09, ahead of that release:
   - Bond ring counts `@{n}`, `@{n-}`, `@{-n}`, `@{n-m}` and CXSMARTS joint
     rings `jr:` through a new, additive API: `parse_cxsmarts_ring_query`

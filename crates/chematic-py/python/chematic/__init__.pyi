@@ -5358,6 +5358,30 @@ class SmartsSet:
         self, smiles: Iterable[str], n_threads: Optional[int] = None
     ) -> list[Optional[list[int]]]: ...
 
+class ReactionTemplateSet:
+    """Reaction templates (SMIRKS) compiled once and judged against many
+    molecules: which templates a molecule is a reactant of
+    (``get_reactant_slots`` / ``get_reactant_of``, RDKit
+    ``IsMoleculeReactant``) and which templates can run on a molecule pool
+    (``get_applicable_to_pool``). ``profile="native"`` follows chematic's
+    ``run_reactants`` (reactant ``@``/``@@`` must hold), ``profile="rdkit"``
+    RDKit's ``RunReactants`` matching."""
+
+    def __init__(self, templates: Iterable[str], profile: str = "native") -> None: ...
+    def __len__(self) -> int: ...
+    def num_reactant_templates(self, index: int) -> int: ...
+    def get_reactant_slots(self, mol: Mol) -> list[tuple[int, int]]: ...
+    def get_reactant_of(self, mol: Mol) -> list[int]: ...
+    def get_reactant_slots_many(
+        self, mols: Iterable[Mol], n_threads: Optional[int] = None
+    ) -> list[list[tuple[int, int]]]: ...
+    def get_reactant_slots_smiles(
+        self, smiles: Iterable[str], n_threads: Optional[int] = None
+    ) -> list[Optional[list[tuple[int, int]]]]: ...
+    def get_applicable_to_pool(
+        self, mols: Iterable[Mol], n_threads: Optional[int] = None
+    ) -> list[tuple[int, list[list[int]]]]: ...
+
 class SaltRemover:
     """``rdkit.Chem.SaltRemover.SaltRemover``: removes whole fragments that
     match salt SMARTS, applied in definition order (RDKit ``Salts.txt``

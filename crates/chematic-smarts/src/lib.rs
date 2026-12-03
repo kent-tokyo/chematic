@@ -35,7 +35,8 @@ pub use match_vf2::{
     AnchoredQuerySet, MatchConfig, MatchOutcome, SmartsSet, SmartsSetError, SmartsSetStats,
     find_matches, find_matches_with_config, find_matches_with_rings,
     find_matches_with_rings_and_config, find_matches_with_rings_and_config_checked,
-    first_anchored_match_per_atom, for_each_embedding, has_match_bounded, has_match_with_config,
+    first_anchored_match_per_atom, for_each_embedding, for_each_embedding_until, has_match_bounded,
+    has_match_with_config,
 };
 pub use mcs::{
     AtomCompare, BondCompare, McsAtomComparison, McsBondComparison, McsConfig, McsObjective,
