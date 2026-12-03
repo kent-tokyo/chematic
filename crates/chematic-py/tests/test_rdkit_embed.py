@@ -327,8 +327,11 @@ def test_etkdg_best_gradient_quality_mode_exposes_bounded_energy():
     selected = mol.etkdg_embed_multiple_confs_mmff_best_gradient(20)
     assert len(selected) == len(compatibility) == 20
     assert all(status == 0 for status, _, _ in selected)
-    assert min(energy for _, energy, _ in selected) < (
-        min(energy for _, energy, _ in compatibility) - 0.5
+    # RDKit 2026.09.2 ships the sixth-order torsion gradient fix, so the
+    # compatibility ensemble reaches the same minimum; the quality mode must
+    # not lose it.
+    assert min(energy for _, energy, _ in selected) <= (
+        min(energy for _, energy, _ in compatibility) + 1e-9
     )
     assert mol.etkdg_embed_multiple_confs_mmff_best_gradient(0) == []
 

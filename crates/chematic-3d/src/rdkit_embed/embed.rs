@@ -117,13 +117,24 @@ fn same_side(
     p0: [f64; 3],
     tol: f64,
 ) -> bool {
-    let normal = cross(sub(v2, v1), sub(v3, v1));
-    let d1 = dot(normal, sub(v4, v1));
-    let d2 = dot(normal, sub(p0, v1));
-    if d1.abs() < tol || d2.abs() < tol {
+    // RDKit 2026.09.2: compare unit vectors, and treat a point within
+    // `tol / 2` of the plane as inside the volume.
+    let normal = normalize(cross(sub(v2, v1), sub(v3, v1)));
+    let d1 = dot(normal, normalize(sub(v4, v1)));
+    if d1.abs() < tol {
         return false;
     }
-    !((d1 < 0.0) ^ (d2 < 0.0))
+    let d2 = dot(normal, normalize(sub(p0, v1)));
+    if d2.abs() < tol / 2.0 {
+        return true;
+    }
+    d1 * d2 > 0.0
+}
+
+/// `Point3D::normalize` (component-wise division by the length).
+fn normalize(a: [f64; 3]) -> [f64; 3] {
+    let l = length(a);
+    [a[0] / l, a[1] / l, a[2] / l]
 }
 
 fn center_in_volume(c: &ChiralSet, pos: &[f64], dim: usize, tol: f64) -> bool {

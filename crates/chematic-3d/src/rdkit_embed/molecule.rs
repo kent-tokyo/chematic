@@ -368,9 +368,10 @@ pub fn rdkit_embed_molecule_with_constraints(
 /// Bounds, torsion preferences, seeded initial coordinates, and all other
 /// stages match [`rdkit_embed_molecule`]. The only difference is the fix for
 /// RDKit issue #8715: the sixth Fourier term uses coefficient/sign slot 6 and
-/// the exact derivative of `cos(6 phi)`. Coordinates are therefore not
-/// expected to be bit-identical to RDKit 2026.09.1 when a non-zero sixth-order
-/// term participates.
+/// the exact derivative of `cos(6 phi)`. RDKit 2026.09.2 ships the same fix
+/// with a different evaluation order, so [`rdkit_embed_molecule`] now carries
+/// it too; this entry point only differs from RDKit by rounding when a
+/// non-zero sixth-order term participates.
 pub fn etkdg_embed_molecule_corrected(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -379,7 +380,7 @@ pub fn etkdg_embed_molecule_corrected(
     embed_prepared_fragments_with(&prepare_fragments(mh, o)?, o, o.random_seed, false, true)
 }
 
-/// RDKit 2026.09.1's `onlyInitialEmbedding=True` coordinates: the seeded
+/// RDKit 2026.09.3's `onlyInitialEmbedding=True` coordinates: the seeded
 /// metric-matrix embedding before distance-geometry or ETKDG minimization.
 pub fn rdkit_embed_initial_molecule(
     mh: &Molecule,
