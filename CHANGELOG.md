@@ -19,7 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   formats routed through the existing chematic modules (cif, mmcif, gro, pqr,
   hin, mrv, ket, alc, bgf, c3d1/2, cssr, car, gpr, CONFIG, crk2d/3d, bs,
   caccrt, feat, unixyz, vmol, qcin, jin, pqs, nw), plus MOPAC, DALTON,
-  GAMESS-UK, Psi4, OpenMolcas and xtb output readers. Gaussian logs
+  GAMESS-UK, Psi4, OpenMolcas and xtb output readers, and writers for gro,
+  pqr, mmcif, hin, car, bgf (DREIDING types), c3d1/c3d2 (MM2 types) and
+  DL_POLY CONFIG. Gaussian logs
   without `Standard orientation` now read `Input orientation`.
 - `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
   Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D

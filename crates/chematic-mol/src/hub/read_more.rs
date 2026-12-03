@@ -32,7 +32,7 @@ pub(super) fn read(
         "mmcif" => mmcif(text, o),
         "pqr" => pqr(text).or_else(|e| super::read::pdb(text).map_err(|_| e)),
         "gro" => gro(text),
-        "hin" => hin(text),
+        "hin" => hin(text).or_else(|e| hin(&hin_records_only(text)).map_err(|_| e)),
         "alc" => alchemy(text),
         "c3d1" | "c3d2" => chem3d(text),
         "cssr" => cssr(text),
@@ -799,4 +799,24 @@ fn tolerant_block(
     s.charge = charge;
     s.multiplicity = multiplicity;
     Ok(vec![s])
+}
+
+/// HyperChem files carry force-field, view and system directives around the
+/// molecule records; the molecule reader takes only `mol`/`atom`/`endmol`.
+fn hin_records_only(text: &str) -> String {
+    let mut out = String::new();
+    let mut first = true;
+    for l in text.lines() {
+        let t = l.trim_start();
+        let keep = t.starts_with("mol ") || t.starts_with("atom ") || t.starts_with("endmol");
+        if keep && (first || !t.starts_with("mol ")) {
+            first &= !t.starts_with("endmol");
+            out.push_str(l);
+            out.push('\n');
+        }
+        if t.starts_with("endmol") {
+            break;
+        }
+    }
+    out
 }

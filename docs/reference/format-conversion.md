@@ -87,6 +87,14 @@ both tools and compared with the canonical SMILES of the source record:
 | nw | 36 | 0 |
 | qcin | 38 | 0 |
 
+Writers were checked the other way round: chematic and Open Babel each wrote
+the same 45 records, and Open Babel read both files. Files written by chematic
+match the source at least as often for every format except `alc` (35 vs 37),
+and more often for `hin`, `gpr`, `crk3d` (37 vs 17) and `gro` (33 vs 31).
+Chematic's SDF output also carries tetrahedral stereo from the 3D coordinates
+where the source records set no stereo flags (42 vs 45 against Open Babel's
+stereo-free reading).
+
 The records both tools miss are zwitterions and nitro/oxime anions written to
 formats that carry no formal charges.
 
