@@ -85,7 +85,7 @@ impl Mol {
             .map_err(|e| PyValueError::new_err(e.to_string()))
     }
 
-    /// RDKit 2026.09.1's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
+    /// RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
     /// (ETKDGv3 defaults), bit for bit: the 3D coordinates of every atom,
     /// one ``[x, y, z]`` per atom in this molecule's atom order.
     ///
@@ -168,7 +168,7 @@ impl Mol {
     }
 
     /// Seeded metric-matrix coordinates before DG/ETKDG minimization,
-    /// matching RDKit 2026.09.1's ``onlyInitialEmbedding=True`` boundary.
+    /// matching RDKit 2026.09.3's ``onlyInitialEmbedding=True`` boundary.
     #[pyo3(signature = (random_seed = 42, max_iterations = 0))]
     fn rdkit_embed_initial(
         &self,
@@ -194,7 +194,7 @@ impl Mol {
             .map_err(map_rdkit_embed_error)
     }
 
-    /// RDKit 2026.09.1's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
+    /// RDKit 2026.09.3's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
     /// defaults. Bounds and torsion preferences are shared across attempts.
     /// Failed attempts are omitted, as in RDKit's returned conformer-id list.
     /// Seed zero uses attempts 0, 2, 3, ... (RDKit #9738); the first matches
@@ -616,7 +616,7 @@ impl Mol {
             .map_err(|error| PyValueError::new_err(error.to_string()))
     }
 
-    /// RDKit 2026.09.1's ``rdDistGeom.GetMoleculeBoundsMatrix(mol, ...)``
+    /// RDKit 2026.09.3's ``rdDistGeom.GetMoleculeBoundsMatrix(mol, ...)``
     /// (``scaleVDW=False``), bit for bit: the distance-geometry bounds
     /// matrix as a list of rows, upper bounds above the diagonal and lower
     /// bounds below it. Call it on the explicit-hydrogen molecule, as RDKit

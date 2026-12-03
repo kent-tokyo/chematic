@@ -252,6 +252,9 @@ fn embedding_ring_info(molecule: &super::mol::Mol) -> Result<EmbeddingRingInfo, 
     for ring in &mut atom_rings {
         normalize_embedding_ring(ring);
     }
+    // RDKit 2026.09.2 `RingInfo::atomRelevantCycles` sorts the cycles by
+    // size, then lexicographically (`MolOps::details::ringComparer`).
+    atom_rings.sort_by(|left, right| left.len().cmp(&right.len()).then_with(|| left.cmp(right)));
     let bond_rings = atom_rings
         .iter()
         .map(|ring| {

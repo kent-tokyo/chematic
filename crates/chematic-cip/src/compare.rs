@@ -601,7 +601,15 @@ fn compare_by_level<K>(
         // per-position padding (not a global flatten) keeps "position i" well-defined on
         // both sides even when a tied pair's substituent counts differ.
         next_level.clear();
+        let rule2_pass = ctx.pass == Some(RuleMode::Rule1a2);
         for &(left_slot, right_slot) in pairs {
+            if rule2_pass
+                && let (LevelSlot::Node(l), LevelSlot::Node(r)) = (left_slot, right_slot)
+                && let Some(outcome) = rdkit_rule2_shallow(graph, l, r)?
+            {
+                let (lk, rk) = (key_fn(graph, left_slot), key_fn(graph, right_slot));
+                return Ok(LevelOutcome::Decided(outcome, lk, rk));
+            }
             let left_children = match left_slot {
                 LevelSlot::Node(node) => ranked_child_ids(graph, node, ctx)?,
                 LevelSlot::Phantom => ChildIds::new(),
@@ -622,6 +630,82 @@ fn compare_by_level<K>(
         std::mem::swap(&mut level, &mut next_level);
         first_level = false;
     }
+}
+
+/// RDKit's Rule 2 walk (`SequenceRule::recursiveCompare`) first compares each
+/// node pair's children in a *shallow* order: insertion-sorted in RDKit's edge
+/// order by the node keys alone (Rules 1a, 1b, 2). RDKit's Rule 2 is not
+/// transitive: a duplicate node equals a natural atom (both have mass number
+/// 0) but is lighter than any labelled isotope, so a light label such as `[3cH]`
+/// or `[11cH]` can end up next to a duplicate and win, although it is lighter
+/// than the natural atom. Replaying that walk keeps those labels RDKit-identical;
+/// with a transitive key the shallow pass agrees with the deep one.
+fn rdkit_rule2_shallow(
+    graph: &mut CipDigraph,
+    left: NodeId,
+    right: NodeId,
+) -> Result<Option<BranchComparison>, CipCompareError> {
+    let left_children = rdkit_shallow_order(graph, left)?;
+    let right_children = rdkit_shallow_order(graph, right)?;
+    for (&l, &r) in left_children.iter().zip(&right_children) {
+        match rdkit_shallow_cmp(graph, l, r) {
+            Ordering::Greater => return Ok(Some(BranchComparison::Higher)),
+            Ordering::Less => return Ok(Some(BranchComparison::Lower)),
+            Ordering::Equal => {}
+        }
+    }
+    Ok(None)
+}
+
+/// `node`'s children in RDKit's edge order (`Digraph::expand`: per bond of the
+/// atom, the neighbour or ring-closure duplicate, then its bond-order
+/// duplicates; implicit hydrogens last), insertion-sorted highest first by
+/// [`rdkit_shallow_cmp`] exactly as RDKit's `Sort::prioritize` does.
+fn rdkit_shallow_order(graph: &mut CipDigraph, node: NodeId) -> Result<ChildIds, CipCompareError> {
+    let mut children = graph
+        .expand_child_ids(node)
+        .map_err(CipCompareError::Digraph)?;
+    let CipNodeKind::Atom { atom_idx } = graph.node(node).kind else {
+        return Ok(children);
+    };
+    let mol = graph.molecule();
+    let bond_position = |other: chematic_core::AtomIdx| {
+        mol.neighbors(atom_idx)
+            .position(|(nb, _)| nb == other)
+            .unwrap_or(usize::MAX)
+    };
+    let edge_key = |child: &NodeId| match graph.node(*child).kind {
+        CipNodeKind::Atom { atom_idx } => (bond_position(atom_idx), 0),
+        CipNodeKind::RingDuplicate { closure_atom, .. } => (bond_position(closure_atom), 0),
+        CipNodeKind::MultipleBondDuplicate {
+            duplicated_atom, ..
+        } => (bond_position(duplicated_atom), 1),
+        CipNodeKind::ImplicitHydrogen => (usize::MAX, 0),
+    };
+    children.sort_by_key(edge_key);
+    for i in 1..children.len() {
+        let mut j = i;
+        while j > 0 && rdkit_shallow_cmp(graph, children[j - 1], children[j]) == Ordering::Less {
+            children.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+    Ok(children)
+}
+
+/// RDKit's node-level Rules 1a, 1b (a ring-closure duplicate outranks any other
+/// node) and 2, in that order.
+fn rdkit_shallow_cmp(graph: &CipDigraph, a: NodeId, b: NodeId) -> Ordering {
+    let (na, nb) = (graph.node(a), graph.node(b));
+    let ring = |n: &CipNode| matches!(n.kind, CipNodeKind::RingDuplicate { .. });
+    cmp_atomic_number_key(na.atomic_number, nb.atomic_number)
+        .then_with(|| ring(na).cmp(&ring(nb)))
+        .then_with(|| {
+            cmp_key(
+                &node_key(graph.molecule(), na),
+                &node_key(graph.molecule(), nb),
+            )
+        })
 }
 
 /// Compare two ligand branches under Rule 1a/2 (see module docs for why Rule 1b is not
