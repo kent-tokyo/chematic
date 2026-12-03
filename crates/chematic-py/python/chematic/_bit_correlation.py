@@ -114,15 +114,21 @@ class BitCorrMatGenerator:
         if pair_updates > _MAX_PAIR_UPDATES:
             raise ValueError("co-occurrence exceeds 50000000 pair updates")
         records = self._records + 1
-        indices = np.fromiter(
-            (
-                i * (i - 1) // 2 + j
-                for pos, i in enumerate(active)
-                for j in active[:pos]
-            ),
-            dtype=np.intp,
-            count=updates,
-        )
+        if len(active) >= 32:
+            positions = np.asarray(active, dtype=np.intp)
+            row, column = np.tril_indices(len(active), k=-1)
+            high = positions[row]
+            indices = high * (high - 1) // 2 + positions[column]
+        else:
+            indices = np.fromiter(
+                (
+                    i * (i - 1) // 2 + j
+                    for pos, i in enumerate(active)
+                    for j in active[:pos]
+                ),
+                dtype=np.intp,
+                count=updates,
+            )
         # Allocate new values before changing state. Pair indices are unique;
         # uint64 counts <= one million remain exact in the float64 output.
         changed = self._counts[indices] + np.uint64(1)
