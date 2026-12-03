@@ -496,18 +496,8 @@ pub fn mcs_smiles_json_with_config(
     let mols = parse_mcs_input(smiles_json, "mcs_smiles_json_with_config")?;
     let config: McsConfigJson =
         serde_json::from_str(config_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let rdkit_heavy = matches!(config.atom_compare, AtomCompareJson::RdkitAnyHeavyAtom);
-    let objective = config.objective();
-    let config = config.into_mcs_config();
-
     let mol_refs: Vec<&chematic_core::Molecule> = mols.iter().collect();
-    let outcome = if rdkit_heavy {
-        chematic_smarts::find_mcs_with_rdkit_any_heavy_objective_checked(
-            &mol_refs, &config, objective,
-        )
-    } else {
-        chematic_smarts::find_mcs_with_objective_checked(&mol_refs, &config, objective)
-    };
+    let outcome = config.search(&mol_refs);
     let was_timed_out = outcome.was_timed_out();
     let was_resource_limited = outcome.was_resource_limited();
     let qmol = outcome.into_query();
@@ -541,17 +531,8 @@ pub fn mcs_smarts_json_with_config(
     let mols = parse_mcs_input(smiles_json, "mcs_smarts_json_with_config")?;
     let config: McsConfigJson =
         serde_json::from_str(config_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let rdkit_heavy = matches!(config.atom_compare, AtomCompareJson::RdkitAnyHeavyAtom);
-    let objective = config.objective();
-    let config = config.into_mcs_config();
     let mol_refs: Vec<&chematic_core::Molecule> = mols.iter().collect();
-    let outcome = if rdkit_heavy {
-        chematic_smarts::find_mcs_with_rdkit_any_heavy_objective_checked(
-            &mol_refs, &config, objective,
-        )
-    } else {
-        chematic_smarts::find_mcs_with_objective_checked(&mol_refs, &config, objective)
-    };
+    let outcome = config.search(&mol_refs);
     let was_timed_out = outcome.was_timed_out();
     let was_resource_limited = outcome.was_resource_limited();
     let query = outcome.into_query();

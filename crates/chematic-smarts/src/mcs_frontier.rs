@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 
 use super::{
-    CartesianProduct, McsConfig, McsState, PartialMapping, RingSet, atoms_compatible,
+    CartesianProduct, McsState, PartialMapping, RingSet, SearchConfig, atoms_compatible,
     bonds_compatible, grow,
 };
 
@@ -146,7 +146,7 @@ fn build_candidates(
                     && atoms_compatible(
                         atom0,
                         mol.atom(ai),
-                        &config.atom_compare,
+                        &config.atom,
                         state.rdkit_heavy,
                         config.match_chiral_tag,
                         config.match_charge,
@@ -160,7 +160,7 @@ fn build_candidates(
                         || bonds_compatible(
                             parent_bond_order,
                             mol.bond(bond_idx).order,
-                            &config.bond_compare,
+                            &config.bond,
                         ))
             })
             .map(|(atom_idx, _)| atom_idx)
@@ -198,7 +198,7 @@ fn count_common_new_bonds(
                         || bond_in_ring(mols[0], &state.ring_sets[0], n0, neighbor)
                             == bond_in_ring(mols[mi], &state.ring_sets[mi], candidate, row[mi]))
                         && (!config.match_bonds
-                            || bonds_compatible(bond0.order, bond.order, &config.bond_compare))
+                            || bonds_compatible(bond0.order, bond.order, &config.bond))
                 })
         });
         if common {
@@ -217,7 +217,7 @@ pub(super) fn mapped_rows_share_common_bond(
     mapping: &PartialMapping,
     q1: usize,
     q2: usize,
-    config: &McsConfig,
+    config: &SearchConfig,
     ring_sets: &[RingSet],
 ) -> bool {
     let row1 = &mapping.query_to_mol[q1];
@@ -235,7 +235,7 @@ pub(super) fn mapped_rows_share_common_bond(
                     || bond_in_ring(mols[0], &ring_sets[0], row1[0], row2[0])
                         == bond_in_ring(mol, &ring_sets[mi], row1[mi], row2[mi]))
                     && (!config.match_bonds
-                        || bonds_compatible(bond0.order, bond.order, &config.bond_compare))
+                        || bonds_compatible(bond0.order, bond.order, &config.bond))
             })
     })
 }

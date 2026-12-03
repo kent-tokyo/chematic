@@ -698,16 +698,17 @@ fn bond_compare_order_matches_rdkit_compare_order() {
     for (a, b, exact, order) in cases {
         let (a, b) = (parse(a).unwrap(), parse(b).unwrap());
         for (compare, expected) in [
-            (BondCompare::OrderOrAromatic, exact),
-            (BondCompare::Order, order),
+            (McsBondComparison::OrderExact, exact),
+            (McsBondComparison::Order, order),
         ] {
-            let config = McsConfig {
-                bond_compare: compare.clone(),
-                ..McsConfig::default()
-            };
-            let query =
-                find_mcs_with_objective_checked(&[&a, &b], &config, McsObjective::BondCount)
-                    .into_query();
+            let query = find_mcs_with_comparison_checked(
+                &[&a, &b],
+                &McsConfig::default(),
+                McsObjective::BondCount,
+                McsAtomComparison::Elements,
+                compare,
+            )
+            .into_query();
             assert_eq!(
                 (query.atom_count(), query.bonds.len()),
                 expected,
@@ -743,14 +744,19 @@ fn complete_rings_only_matches_rdkit_ring_closure_rule() {
     for (a, b, ring_only, expected) in cases {
         let (a, b) = (parse(a).unwrap(), parse(b).unwrap());
         let config = McsConfig {
-            bond_compare: BondCompare::Order,
             complete_rings_only: true,
             ring_matches_ring_only: ring_only,
             ..McsConfig::default()
         };
         for mols in [[&a, &b], [&b, &a]] {
-            let query = find_mcs_with_objective_checked(&mols, &config, McsObjective::BondCount)
-                .into_query();
+            let query = find_mcs_with_comparison_checked(
+                &mols,
+                &config,
+                McsObjective::BondCount,
+                McsAtomComparison::Elements,
+                McsBondComparison::Order,
+            )
+            .into_query();
             assert_eq!((query.atom_count(), query.bonds.len()), expected);
         }
     }
@@ -760,11 +766,6 @@ fn complete_rings_only_matches_rdkit_ring_closure_rule() {
 /// counts and SMARTS atoms from RDKit 2026.09.3.
 #[test]
 fn atom_compare_isotopes_matches_rdkit_compare_isotopes() {
-    let config = McsConfig {
-        atom_compare: AtomCompare::Isotopes,
-        bond_compare: BondCompare::Order,
-        ..McsConfig::default()
-    };
     let cases = [
         ("[1*]c1ccccc1[2*]", "[1*]c1ccccc1[3*]", (7, 7), "[1*]"),
         // Labels act as atom types: 13C matches the 13N label too.
@@ -772,8 +773,14 @@ fn atom_compare_isotopes_matches_rdkit_compare_isotopes() {
     ];
     for (a, b, expected, labelled) in cases {
         let (a, b) = (parse(a).unwrap(), parse(b).unwrap());
-        let query = find_mcs_with_objective_checked(&[&a, &b], &config, McsObjective::BondCount)
-            .into_query();
+        let query = find_mcs_with_comparison_checked(
+            &[&a, &b],
+            &McsConfig::default(),
+            McsObjective::BondCount,
+            McsAtomComparison::Isotopes,
+            McsBondComparison::Order,
+        )
+        .into_query();
         assert_eq!((query.atom_count(), query.bonds.len()), expected);
         let smarts = crate::mcs_query_to_smarts(&query).unwrap();
         assert!(smarts.contains(labelled), "{smarts}");

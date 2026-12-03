@@ -55,14 +55,15 @@ enum AtomCompareJson {
     Isotopes,
 }
 
-impl From<AtomCompareJson> for chematic_smarts::AtomCompare {
+impl From<AtomCompareJson> for chematic_smarts::McsAtomComparison {
     fn from(v: AtomCompareJson) -> Self {
+        use chematic_smarts::McsAtomComparison as A;
         match v {
-            AtomCompareJson::Elements => chematic_smarts::AtomCompare::Elements,
-            AtomCompareJson::AnyHeavyAtom => chematic_smarts::AtomCompare::AnyHeavyAtom,
-            AtomCompareJson::RdkitAnyHeavyAtom => chematic_smarts::AtomCompare::AnyHeavyAtom,
-            AtomCompareJson::Any => chematic_smarts::AtomCompare::Any,
-            AtomCompareJson::Isotopes => chematic_smarts::AtomCompare::Isotopes,
+            AtomCompareJson::Elements => A::Elements,
+            AtomCompareJson::AnyHeavyAtom => A::AnyHeavyAtom,
+            AtomCompareJson::RdkitAnyHeavyAtom => A::RdkitAnyHeavyAtom,
+            AtomCompareJson::Any => A::Any,
+            AtomCompareJson::Isotopes => A::Isotopes,
         }
     }
 }
@@ -77,12 +78,13 @@ enum BondCompareJson {
     Any,
 }
 
-impl From<BondCompareJson> for chematic_smarts::BondCompare {
+impl From<BondCompareJson> for chematic_smarts::McsBondComparison {
     fn from(v: BondCompareJson) -> Self {
+        use chematic_smarts::McsBondComparison as B;
         match v {
-            BondCompareJson::OrderOrAromatic => chematic_smarts::BondCompare::OrderOrAromatic,
-            BondCompareJson::Order => chematic_smarts::BondCompare::Order,
-            BondCompareJson::Any => chematic_smarts::BondCompare::Any,
+            BondCompareJson::OrderOrAromatic => B::OrderExact,
+            BondCompareJson::Order => B::Order,
+            BondCompareJson::Any => B::Any,
         }
     }
 }
@@ -142,6 +144,15 @@ impl McsConfigJson {
         }
     }
 
+    /// Run the configured search; the comparison modes override the
+    /// `McsConfig` comparator fields.
+    fn search(self, mols: &[&chematic_core::Molecule]) -> chematic_smarts::McsOutcome {
+        let objective = self.objective();
+        let (atom, bond) = (self.atom_compare.into(), self.bond_compare.into());
+        let config = self.into_mcs_config();
+        chematic_smarts::find_mcs_with_comparison_checked(mols, &config, objective, atom, bond)
+    }
+
     fn into_mcs_config(self) -> chematic_smarts::McsConfig {
         let mut config = chematic_smarts::McsConfig {
             match_bonds: self.match_bonds,
@@ -149,8 +160,6 @@ impl McsConfigJson {
             timeout_ms: self.timeout_ms,
             ring_matches_ring_only: self.ring_matches_ring_only,
             complete_rings_only: self.complete_rings_only,
-            atom_compare: self.atom_compare.into(),
-            bond_compare: self.bond_compare.into(),
             match_chiral_tag: self.match_chiral_tag,
             match_charge: self.match_charge,
             match_isotope: self.match_isotope,

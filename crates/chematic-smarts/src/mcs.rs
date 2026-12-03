@@ -49,11 +49,6 @@ pub enum AtomCompare {
     AnyHeavyAtom,
     /// Any atom matches any other atom, including hydrogen.
     Any,
-    /// Atoms match when their isotope labels are equal (no label counts as
-    /// 0), whatever their element: RDKit's `rdFMCS.AtomCompare.CompareIsotopes`,
-    /// used to match custom atom types written as isotope labels. The query
-    /// atoms are `[N*]` (isotope `N`, any element).
-    Isotopes,
 }
 
 /// Bond-level comparison mode for MCS search.
@@ -65,13 +60,97 @@ pub enum BondCompare {
     /// Equivalent to RDKit's `rdFMCS.BondCompare.CompareOrderExact`.
     #[default]
     OrderOrAromatic,
-    /// RDKit's `rdFMCS.BondCompare.CompareOrder` (the RDKit default): single
-    /// and aromatic bonds may match each other; every other order must match
-    /// exactly (aromatic never matches double). E.g. benzene and cyclohexane
-    /// share their six-membered ring.
-    Order,
     /// Any bond order matches any other bond order.
     Any,
+}
+
+/// Atom comparison for [`find_mcs_with_comparison_checked`]: every
+/// [`AtomCompare`] mode plus the RDKit FMCS modes that `AtomCompare` lacks.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum McsAtomComparison {
+    /// [`AtomCompare::Elements`] (RDKit `CompareElements`).
+    #[default]
+    Elements,
+    /// [`AtomCompare::AnyHeavyAtom`]: heavy atoms only.
+    AnyHeavyAtom,
+    /// RDKit `CompareAnyHeavyAtom`, as [`find_mcs_with_rdkit_any_heavy_checked`]:
+    /// heavy atoms match each other, explicit H matches explicit H.
+    RdkitAnyHeavyAtom,
+    /// [`AtomCompare::Any`] (RDKit `CompareAny`).
+    Any,
+    /// RDKit `CompareIsotopes`: atoms match when their isotope labels are
+    /// equal (no label counts as 0), whatever their element, as used for
+    /// custom atom types written as isotope labels. Query atoms are `[N*]`.
+    Isotopes,
+}
+
+impl From<&AtomCompare> for McsAtomComparison {
+    fn from(compare: &AtomCompare) -> Self {
+        match compare {
+            AtomCompare::Elements => Self::Elements,
+            AtomCompare::AnyHeavyAtom => Self::AnyHeavyAtom,
+            AtomCompare::Any => Self::Any,
+        }
+    }
+}
+
+/// Bond comparison for [`find_mcs_with_comparison_checked`]: every
+/// [`BondCompare`] mode plus RDKit's default `CompareOrder`.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum McsBondComparison {
+    /// [`BondCompare::OrderOrAromatic`] (RDKit `CompareOrderExact`).
+    #[default]
+    OrderExact,
+    /// RDKit `CompareOrder` (RDKit's FMCS default): single and aromatic bonds
+    /// may match each other; other orders must match exactly (aromatic never
+    /// matches double). E.g. benzene and cyclohexane share their ring.
+    Order,
+    /// [`BondCompare::Any`] (RDKit `CompareAny`).
+    Any,
+}
+
+impl From<&BondCompare> for McsBondComparison {
+    fn from(compare: &BondCompare) -> Self {
+        match compare {
+            BondCompare::OrderOrAromatic => Self::OrderExact,
+            BondCompare::Any => Self::Any,
+        }
+    }
+}
+
+/// [`McsConfig`] with the comparison modes resolved for the search.
+pub(crate) struct SearchConfig {
+    base: McsConfig,
+    pub(crate) atom: McsAtomComparison,
+    pub(crate) bond: McsBondComparison,
+}
+
+impl std::ops::Deref for SearchConfig {
+    type Target = McsConfig;
+
+    fn deref(&self) -> &McsConfig {
+        &self.base
+    }
+}
+
+impl SearchConfig {
+    pub(crate) fn new(config: &McsConfig) -> Self {
+        Self::with(
+            config,
+            (&config.atom_compare).into(),
+            (&config.bond_compare).into(),
+        )
+    }
+
+    fn with(config: &McsConfig, atom: McsAtomComparison, bond: McsBondComparison) -> Self {
+        Self {
+            base: config.clone(),
+            atom,
+            bond,
+        }
+    }
 }
 
 /// Configuration options for MCS search.
@@ -257,7 +336,7 @@ pub fn find_mcs_with_objective_checked(
     config: &McsConfig,
     objective: McsObjective,
 ) -> McsOutcome {
-    find_mcs_impl(mols, config, false, objective)
+    find_mcs_impl(mols, &SearchConfig::new(config), false, objective)
 }
 
 /// Explicit objective under the RDKit any-heavy-atom matching policy.
@@ -266,12 +345,38 @@ pub fn find_mcs_with_rdkit_any_heavy_objective_checked(
     config: &McsConfig,
     objective: McsObjective,
 ) -> McsOutcome {
-    find_mcs_impl(mols, config, true, objective)
+    find_mcs_impl(mols, &SearchConfig::new(config), true, objective)
+}
+
+/// Maximum common substructure with explicit atom and bond comparison modes,
+/// which override `config.atom_compare` and `config.bond_compare`. Use this
+/// for the RDKit FMCS modes that [`AtomCompare`]/[`BondCompare`] lack:
+/// [`McsBondComparison::Order`] (RDKit's default `CompareOrder`) and
+/// [`McsAtomComparison::Isotopes`].
+pub fn find_mcs_with_comparison_checked(
+    mols: &[&Molecule],
+    config: &McsConfig,
+    objective: McsObjective,
+    atom: McsAtomComparison,
+    bond: McsBondComparison,
+) -> McsOutcome {
+    let rdkit_heavy = atom == McsAtomComparison::RdkitAnyHeavyAtom;
+    let atom = if rdkit_heavy {
+        McsAtomComparison::AnyHeavyAtom
+    } else {
+        atom
+    };
+    find_mcs_impl(
+        mols,
+        &SearchConfig::with(config, atom, bond),
+        rdkit_heavy,
+        objective,
+    )
 }
 
 fn find_mcs_impl(
     mols: &[&Molecule],
-    config: &McsConfig,
+    config: &SearchConfig,
     rdkit_heavy: bool,
     objective: McsObjective,
 ) -> McsOutcome {
@@ -466,7 +571,7 @@ impl PartialMapping {
 
 struct McsState<'a> {
     mols: &'a [&'a Molecule],
-    config: &'a McsConfig,
+    config: &'a SearchConfig,
     rdkit_heavy: bool,
     objective: McsObjective,
     best: PartialMapping,
@@ -502,7 +607,7 @@ struct McsState<'a> {
 impl<'a> McsState<'a> {
     fn new(
         mols: &'a [&'a Molecule],
-        config: &'a McsConfig,
+        config: &'a SearchConfig,
         rdkit_heavy: bool,
         objective: McsObjective,
     ) -> Self {
@@ -517,7 +622,7 @@ impl<'a> McsState<'a> {
             Vec::new()
         };
 
-        let atom_bound = AtomUpperBound::new(mols, &config.atom_compare, rdkit_heavy);
+        let atom_bound = AtomUpperBound::new(mols, &config.atom, rdkit_heavy);
         let reach_bound =
             (objective == McsObjective::AtomCount).then(|| ReachBound::new(mols[0], &atom_bound));
         let bond_bound = (objective == McsObjective::BondCount)
@@ -867,7 +972,7 @@ fn exclude_frontier_bonds(state: &mut McsState<'_>, mapping: &PartialMapping, fr
 fn collect_seed_candidates(
     mols: &[&Molecule],
     a0: AtomIdx,
-    config: &McsConfig,
+    config: &SearchConfig,
     ring_sets: &[RingSet],
     rdkit_heavy: bool,
 ) -> Vec<Vec<AtomIdx>> {
@@ -881,7 +986,7 @@ fn collect_seed_candidates(
                 if !atoms_compatible(
                     atom0,
                     a,
-                    &config.atom_compare,
+                    &config.atom,
                     rdkit_heavy,
                     config.match_chiral_tag,
                     config.match_charge,
@@ -920,7 +1025,7 @@ fn rdkit_heavy_atom_class(atom: &chematic_core::Atom) -> u8 {
 fn atoms_compatible(
     a: &chematic_core::Atom,
     b: &chematic_core::Atom,
-    compare: &AtomCompare,
+    compare: &McsAtomComparison,
     rdkit_heavy: bool,
     match_chiral: bool,
     match_charge: bool,
@@ -936,7 +1041,7 @@ fn atoms_compatible(
     {
         return false;
     }
-    if *compare == AtomCompare::Isotopes && a.isotope.unwrap_or(0) != b.isotope.unwrap_or(0) {
+    if *compare == McsAtomComparison::Isotopes && a.isotope.unwrap_or(0) != b.isotope.unwrap_or(0) {
         return false;
     }
     if match_charge && a.charge != b.charge {
@@ -949,19 +1054,19 @@ fn atoms_compatible(
 }
 
 /// Bond compatibility according to `compare` mode.
-fn bonds_compatible(a: BondOrder, b: BondOrder, compare: &BondCompare) -> bool {
+fn bonds_compatible(a: BondOrder, b: BondOrder, compare: &McsBondComparison) -> bool {
     match compare {
-        BondCompare::OrderOrAromatic | BondCompare::Order => {
+        McsBondComparison::OrderExact | McsBondComparison::Order => {
             bond_order_class(a, compare) == bond_order_class(b, compare)
         }
-        BondCompare::Any => true,
+        McsBondComparison::Any => true,
     }
 }
 
 /// Equivalence class of a bond order under an order-comparing `compare` mode.
-fn bond_order_class(o: BondOrder, compare: &BondCompare) -> BondOrder {
+fn bond_order_class(o: BondOrder, compare: &McsBondComparison) -> BondOrder {
     match (normalize_bond(o), compare) {
-        (BondOrder::Aromatic, BondCompare::Order) => BondOrder::Single,
+        (BondOrder::Aromatic, McsBondComparison::Order) => BondOrder::Single,
         (other, _) => other,
     }
 }
@@ -1032,7 +1137,7 @@ fn mapping_has_complete_rings(
     mapping: &PartialMapping,
     ring_sets: &[RingSet],
     query: &CompleteRingQuery,
-    config: &McsConfig,
+    config: &SearchConfig,
 ) -> bool {
     let qi = query.mol;
     if mapping.size == 1 {
@@ -1098,7 +1203,7 @@ fn mapping_has_complete_rings(
 fn constrain_atom(
     mut query: AtomQuery,
     atom: &chematic_core::Atom,
-    config: &McsConfig,
+    config: &SearchConfig,
 ) -> AtomQuery {
     if config.match_charge {
         query = AtomQuery::And(
@@ -1120,7 +1225,7 @@ fn constrain_atom(
 fn build_query(
     mols: &[&Molecule],
     mapping: &PartialMapping,
-    config: &McsConfig,
+    config: &SearchConfig,
     ring_sets: &[RingSet],
 ) -> QueryMolecule {
     let mut qmol = QueryMolecule::new();
@@ -1145,7 +1250,7 @@ fn build_query(
                 numbers.push(number);
             }
         }
-        let query = if config.atom_compare == AtomCompare::Isotopes {
+        let query = if config.atom == McsAtomComparison::Isotopes {
             isotope_query(mol0.atom(row[0]))
         } else {
             numbers
@@ -1249,13 +1354,13 @@ fn isotope_query(atom: &chematic_core::Atom) -> AtomQuery {
     AtomQuery::Primitive(AtomPrimitive::Isotope(atom.isotope.unwrap_or(0)))
 }
 
-fn molecule_to_query(mol: &Molecule, config: &McsConfig) -> QueryMolecule {
+fn molecule_to_query(mol: &Molecule, config: &SearchConfig) -> QueryMolecule {
     let mut qmol = QueryMolecule::new();
     let rings = config.ring_matches_ring_only.then(|| find_sssr(mol));
 
     for (idx, atom) in mol.atoms() {
         let an = crate::match_vf2::effective_atomic_number(atom);
-        let query = if config.atom_compare == AtomCompare::Isotopes {
+        let query = if config.atom == McsAtomComparison::Isotopes {
             isotope_query(atom)
         } else {
             AtomQuery::Primitive(AtomPrimitive::AtomicNum(an))
