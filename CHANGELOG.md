@@ -10,6 +10,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit extensions from the release after 2026.09, ahead of that release:
+  - Bond ring counts `@{n}`, `@{n-}`, `@{-n}`, `@{n-m}` and CXSMARTS joint
+    rings `jr:` through a new, additive API: `parse_cxsmarts_ring_query`
+    returns a `CxRingQuery` (`bond_ring_counts`, `joint_rings`) whose
+    `find_matches` applies RDKit's ring checks; Python
+    `Mol.find_cxsmarts_matches`. Existing types are unchanged:
+    `parse_smarts` and `parse_cxsmarts` still reject `@{` and ignore `jr:`.
+    A `@{...}` term must be an AND term of its bond (not under `!` or `,`)
+    and outside recursive SMARTS. Rings are RDKit 2026.09's ring list
+    (relevant cycles). Against an emulation over RDKit 2026.09.3's ring
+    information on the RDKit.js 10k corpus, stress-v1 and 10 cages, only one
+    ferrocene differs, where RDKit's ring finder handles the metal
+    differently (`scripts/validation/rdkit_ring_query_extensions.py`). Bare
+    atom indices after a `,` now continue a `^` radical list as well.
+  - Unified bridgehead definition: Rust `find_bridgeheads`,
+    `bridgehead_atoms`, `num_bridgehead_atoms_v3`; Python
+    `Mol.bridgehead_atoms()`, `Mol.find_bridgeheads()`
+    (`CalcNumBridgeheadAtoms` 3.0.0). Equal to a port over RDKit 2026.09.3's
+    rings on the same corpora (`scripts/validation/rdkit_bridgehead_v3.py`);
+    `num_bridgehead_atoms` keeps the 2026.09 definition.
 - `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
   Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D
   descriptor list (`Descriptors.CalcMolDescriptors`, 2026.09.3) in RDKit's

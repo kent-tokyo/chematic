@@ -1880,6 +1880,21 @@ class Mol:
         """
         ...
 
+    def find_cxsmarts_matches(
+        self, cxsmarts: str, use_chirality: bool = False
+    ) -> list[list[int]]:
+        """Return target atoms (in query-atom order) for each CXSMARTS match.
+
+        The pattern may carry a trailing ``|...|`` CX block. RDKit ring
+        queries from the release after 2026.09 are enforced: joint rings
+        ``"CCCC |jr:0,1,2,-3|"`` (atoms 0-2 in one ring, atom 3 a ring atom
+        outside every ring they share) and bond ring counts ``"*@{2}*"``
+        (``@{n}``, ``@{n-}``, ``@{-n}``, ``@{n-m}``; each an AND term of its
+        bond). Rings are the target's relevant cycles. Raises ``ValueError``
+        for invalid CXSMARTS.
+        """
+        ...
+
     def find_matches_rdkit_parity(
         self, smarts: str, profile: Literal["2026.03.6", "2026.09.1"] = "2026.03.6"
     ) -> SmartsParityResult:
@@ -3122,6 +3137,20 @@ class Mol:
     @property
     def num_bridgehead_atoms(self) -> int:
         """Number of bridgehead atoms. Equivalent to RDKit ``CalcNumBridgeheadAtoms``."""
+        ...
+
+    def bridgehead_atoms(self) -> list[int]:
+        """Sorted bridgehead atom indices under RDKit's unified definition
+        (``FindBridgeheadAtoms`` / ``CalcNumBridgeheadAtoms`` 3.0.0, the RDKit
+        release after 2026.09)."""
+        ...
+
+    def find_bridgeheads(
+        self, only_with_atoms: Optional[list[int]] = None
+    ) -> list[tuple[int, int, list[int], list[int]]]:
+        """``(atom1, atom2, ring1, ring2)`` per bridgehead (RDKit's
+        ``findBridgeheads``, release after 2026.09); ``only_with_atoms`` keeps
+        bridgeheads involving any of those atoms."""
         ...
 
     @property
