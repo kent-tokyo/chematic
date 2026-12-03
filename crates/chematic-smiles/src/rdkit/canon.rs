@@ -488,6 +488,22 @@ pub(crate) fn canonicalize_fragment_with(
                     ring_adjusted[nbr] = true;
                 }
             }
+        } else if let Some(sg) = mol.atoms[a].stereo_group_ref
+            && sg < mol.stereo_groups.len()
+        {
+            // The reference atom of an OR/AND group is written `@` (CCW);
+            // the group's other atoms follow it.
+            let swap_it = mol.atoms[a].chiral == ChiralTag::Cw;
+            if swap_it {
+                mol.atoms[a].invert_chirality();
+            }
+            if swap_it || num_swaps_odd[a] {
+                for other in mol.stereo_groups[sg].atoms.clone() {
+                    if other != a {
+                        mol.atoms[other].invert_chirality();
+                    }
+                }
+            }
         } else if mol.atoms[a].chiral.is_tetrahedral() {
             if num_swaps_odd[a] {
                 mol.atoms[a].invert_chirality();

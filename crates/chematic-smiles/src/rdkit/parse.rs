@@ -13,7 +13,8 @@ use chematic_core::{
 
 use super::RdkitSmilesError;
 use super::mol::{
-    Atom, Bond, BondDir, BondType, ChiralTag, Mol, count_swaps, insert_implicit_nbors,
+    Atom, Bond, BondDir, BondType, ChiralTag, Mol, StereoGroupType, count_swaps,
+    insert_implicit_nbors,
 };
 
 fn unsupported(what: impl Into<String>) -> RdkitSmilesError {
@@ -265,6 +266,33 @@ pub(crate) fn from_chematic_ordered(
         }
         out.atoms[a].chiral = tag;
     }
+    // Enhanced stereo groups (CXSMILES `a:`, `o<n>:`, `&<n>:`; V3000
+    // collections). Atom indices are shared with chematic's atom order.
+    // Bond members (atropisomers) are not modelled: refuse, never drop.
+    if (0..mol.stereo_groups().len()).any(|g| {
+        mol.stereo_group_bond_indices(g)
+            .is_some_and(|b| !b.is_empty())
+    }) {
+        return Err(unsupported("enhanced stereo groups with bond members"));
+    }
+    out.stereo_groups = mol
+        .stereo_groups()
+        .iter()
+        .filter_map(|g| {
+            let kind = match g.kind {
+                chematic_core::StereoGroupKind::Absolute => StereoGroupType::Absolute,
+                chematic_core::StereoGroupKind::Or(_) => StereoGroupType::Or,
+                chematic_core::StereoGroupKind::And(_) => StereoGroupType::And,
+            };
+            let atoms: Vec<usize> = g
+                .atom_indices
+                .iter()
+                .map(|a| a.0 as usize)
+                .filter(|&a| a < out.atoms.len())
+                .collect();
+            (!atoms.is_empty()).then_some(super::mol::StereoGroup { kind, atoms })
+        })
+        .collect();
     Ok(out)
 }
 

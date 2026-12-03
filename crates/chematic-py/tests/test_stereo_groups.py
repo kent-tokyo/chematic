@@ -94,9 +94,18 @@ def test_and_or_numbers_have_distinct_namespaces():
     assert chematic.from_mol_v3000(result.to_mol_v3000(source.rdkit_2d_coords(),strict=True)).stereo_groups==expected
 
 
-def test_old_cx_compatibility_api_still_refuses_enhanced_groups():
+def test_cx_compatibility_api_refuses_bond_stereo_groups():
     source=chematic.from_smiles('C/C=C/C=C/C').with_stereo_groups([('and',1,[],[1,3])])
     with pytest.raises(ValueError):source.rdkit_cx_smiles()
+
+
+def test_cx_compatibility_api_writes_atom_stereo_groups_like_rdkit():
+    # RDKit 2026.09.3: Chem.MolToCXSmiles(Chem.MolFromSmiles(s)).
+    mol,_=chematic.from_cxsmiles('C[C@@H](O)[C@H](C)CC[C@H](O)C |o1:1,3,&2:7|')
+    assert mol.stereo_groups==[('or',1,[1,3],[]),('and',2,[7],[])]
+    assert mol.rdkit_cx_smiles()=='C[C@H](O)[C@@H](C)CC[C@H](C)O |o1:1,3,&1:7|'
+    assert mol.rdkit_stereoisomer_count()==4
+    assert len(mol.rdkit_stereoisomer_smiles())==4
 
 
 def test_shipped_stub_parses_and_declares_the_new_surface():

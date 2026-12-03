@@ -1531,3 +1531,54 @@ fn mol_hash_matches_rdkit() {
         );
     }
 }
+
+/// Enhanced stereo groups read from CXSMILES (`a:`, `o<n>:`, `&<n>:`) are
+/// written, counted and expanded as RDKit 2026.09.3 does for
+/// `Chem.MolFromSmiles(cxsmiles)`: OR/AND groups are canonicalized so the
+/// lowest-ranked member is written `@`, ids are renumbered from 1 per type,
+/// atoms losing their tag leave their group, and each OR/AND group is one
+/// more stereo flip.
+#[test]
+fn enhanced_stereo_groups_follow_rdkit() {
+    let p = crate::RdkitSmilesParams::default();
+    for (cx, want_cx, want_count) in [
+        (
+            "C[C@@H](O)[C@H](C)CC |o1:1,3|",
+            "CC[C@H](C)[C@H](C)O |o1:2,4|",
+            2,
+        ),
+        (
+            "C[C@@H](O)[C@H](C)CC[C@H](O)C |o1:1,3,&2:7|",
+            "C[C@H](O)[C@@H](C)CC[C@H](C)O |o1:1,3,&1:7|",
+            4,
+        ),
+        ("CC(O)C[C@H](C)O |&3:1,4|", "CC(O)C[C@H](C)O |&1:4|", 4),
+        ("C[C@H](O)CC |a:1|", "CC[C@H](C)O |a:2|", 1),
+        ("C[C@H](C)O |o1:1|", "CC(C)O", 1),
+        (
+            "C[C@H](O)C[C@H](C)O |o1:1,&1:4|",
+            "C[C@H](O)C[C@H](C)O |o1:1,&1:4|",
+            4,
+        ),
+    ] {
+        let mol = crate::parse_cxsmiles(cx).expect("parses").mol;
+        assert_eq!(super::rdkit_cx_smiles(&mol, &p).unwrap(), want_cx, "{cx}");
+        assert_eq!(
+            super::rdkit_stereoisomer_count(&mol).unwrap(),
+            want_count,
+            "{cx}"
+        );
+    }
+    let mol = crate::parse_cxsmiles("C[C@@H](O)[C@H](C)CC[C@H](O)C |o1:1,3,&2:7|")
+        .unwrap()
+        .mol;
+    assert_eq!(
+        super::rdkit_stereoisomer_smiles(&mol, 1024).unwrap(),
+        [
+            "C[C@H](CC[C@@H](C)O)[C@@H](C)O",
+            "C[C@H](O)CC[C@@H](C)[C@@H](C)O",
+            "C[C@H](O)CC[C@H](C)[C@H](C)O",
+            "C[C@H](O)[C@@H](C)CC[C@@H](C)O",
+        ]
+    );
+}
