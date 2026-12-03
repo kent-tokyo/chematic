@@ -103,7 +103,7 @@ jobs:
           cargo llvm-cov clean --workspace
           python3 scripts/checks/coverage_shard.py --shards 4 --shard "${{ matrix.shard }}" -- \
             --locked --workspace --lib --bins --tests \
-            --features chematic-inchi/native-inchi \
+            --features chematic-inchi/native-inchi,chematic-chem/rdkit-sa-score-table \
             --exclude chematic-py --exclude chematic-wasm --exclude gen-sa-table
       - name: Export shard LCOV
         if: steps.measure.outcome == 'success'

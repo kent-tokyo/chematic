@@ -30,6 +30,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     (`CalcNumBridgeheadAtoms` 3.0.0). Equal to a port over RDKit 2026.09.3's
     rings on the same corpora (`scripts/validation/rdkit_bridgehead_v3.py`);
     `num_bridgehead_atoms` keeps the 2026.09 definition.
+  - RDKit's C++ SA score (`CalcSAScore`): Rust `rdkit_sa_score`,
+    `rdkit_sa_score_with_table`, `SaScoreTable` (reads RDKit's
+    `fpscores.bin`); Python `Mol.rdkit_sa_score()`. RDKit's fragment table
+    (BSD-3, Novartis) is built in with the `rdkit-sa-score-table` feature,
+    which the Python package enables (+2.9 MB); WASM does not include it.
+    Uses new-perception stereocentres and the smoothing fixed to be
+    continuous at 8, as RDKit's next release does. Equal to an emulation on
+    RDKit 2026.09.3 (`scripts/validation/rdkit_sa_score.py`) within 1e-9 on
+    9,999 of 10,000 RDKit.js molecules (1 ferrocene refused) and 4,049 of
+    4,058 stress-v1 molecules (the rest have triple bonds in rings).
+    `sa_score`, chematic's own approximation, is unchanged.
 - `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
   Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D
   descriptor list (`Descriptors.CalcMolDescriptors`, 2026.09.3) in RDKit's

@@ -33,3 +33,13 @@ def test_bridgeheads():
     assert adamantane.bridgehead_atoms() == [1, 3, 5, 7]
     assert len(adamantane.find_bridgeheads(only_with_atoms=[1, 5])) == 5
     assert chematic.from_smiles("C12C3C4C1C5C2C3C45").bridgehead_atoms() == []
+
+
+def test_rdkit_sa_score():
+    # RDKit's C++ CalcSAScore (release after 2026.09), emulated on 2026.09.3.
+    for smiles, expected in [
+        ("CCO", 1.9802570083081399),
+        ("C1CC2CCC1C2", 3.6530341457581637),
+        ("CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2", 4.120342499275498),
+    ]:
+        assert abs(chematic.from_smiles(smiles).rdkit_sa_score() - expected) < 1e-9
