@@ -135,13 +135,15 @@ pub fn shrake_rupley_sasa(
         &generated
     };
     let atoms = sasa_atoms(mol, coords, probe_radius);
+    let proximity = SasaProximity::new(&atoms);
     let mut total_sasa = 0.0;
 
     for i in 0..mol.atom_count() {
         let (pos_i, radius_i) = atoms[i];
 
         // Generate sphere points around atom i
-        let exposed_count = count_exposed_points(&atoms, pos_i, i, radius_i, directions);
+        let exposed_count =
+            count_exposed_points(&atoms, pos_i, i, radius_i, directions, proximity.as_ref());
 
         // Surface area proportional to exposed fraction of sphere
         let sphere_area = 4.0 * std::f64::consts::PI * radius_i * radius_i;
@@ -169,12 +171,14 @@ pub fn sasa_per_atom(
         &generated
     };
     let atoms = sasa_atoms(mol, coords, probe_radius);
+    let proximity = SasaProximity::new(&atoms);
     let mut sasa_values = vec![0.0; mol.atom_count()];
 
     for i in 0..mol.atom_count() {
         let (pos_i, radius_i) = atoms[i];
 
-        let exposed_count = count_exposed_points(&atoms, pos_i, i, radius_i, directions);
+        let exposed_count =
+            count_exposed_points(&atoms, pos_i, i, radius_i, directions, proximity.as_ref());
 
         let sphere_area = 4.0 * std::f64::consts::PI * radius_i * radius_i;
         sasa_values[i] = (exposed_count as f64 / sphere_points as f64) * sphere_area;
@@ -195,6 +199,55 @@ fn sasa_atoms(mol: &Molecule, coords: &Coords3D, probe_radius: f64) -> Vec<(Poin
         .collect()
 }
 
+// For ordinary-sized molecules, compute each center distance only once. The
+// fixed-size bitsets keep the extra working memory bounded; larger molecules
+// retain the original per-atom proximity scan.
+struct SasaProximity {
+    masks: [u64; 64],
+    max_coord: f64,
+    max_radius: f64,
+    finite: bool,
+}
+
+impl SasaProximity {
+    fn new(atoms: &[(Point3, f64)]) -> Option<Self> {
+        if atoms.len() < 8 || atoms.len() > 64 {
+            return None;
+        }
+        let mut result = Self {
+            masks: [0; 64],
+            max_coord: 0.0,
+            max_radius: 0.0,
+            finite: true,
+        };
+        for &(p, r) in atoms {
+            result.finite &= p.is_finite() && r.is_finite();
+            result.max_coord = result
+                .max_coord
+                .max(p.x.abs())
+                .max(p.y.abs())
+                .max(p.z.abs());
+            result.max_radius = result.max_radius.max(r.abs());
+        }
+        for i in 0..atoms.len() {
+            for j in i + 1..atoms.len() {
+                let (a, ar) = atoms[i];
+                let (b, br) = atoms[j];
+                let limit = ar.abs() + br.abs() + 1e-5 + result.max_coord * (8.0 * f64::EPSILON);
+                let dx = a.x - b.x;
+                let dy = a.y - b.y;
+                let dz = a.z - b.z;
+                let d2 = dx * dx + dy * dy + dz * dz;
+                if !result.finite || !limit.is_finite() || !d2.is_finite() || d2 <= limit * limit {
+                    result.masks[i] |= 1u64 << j;
+                    result.masks[j] |= 1u64 << i;
+                }
+            }
+        }
+        Some(result)
+    }
+}
+
 /// Count exposed sphere points for a given atom.
 fn count_exposed_points(
     atoms: &[(Point3, f64)],
@@ -202,16 +255,36 @@ fn count_exposed_points(
     atom_idx: usize,
     atom_radius: f64,
     directions: &[Point3],
+    proximity: Option<&SasaProximity>,
 ) -> usize {
+    // A shared bound is conservative for every retained neighbor: its center
+    // distance is at most the largest proximity limit. Non-finite bounds
+    // force the exact distance check below.
+    let shared = proximity.map(|p| {
+        let radius = atom_radius.abs();
+        let limit = radius + p.max_radius + 1e-5 + p.max_coord * (8.0 * f64::EPSILON);
+        let base = limit * limit + radius * radius;
+        let cutoff = (p.max_radius + 1e-6) * (p.max_radius + 1e-6) + base;
+        let coefficients = 6.0 * radius * limit;
+        let margin = (base + cutoff + coefficients + 1.0) * 1e-11
+            + p.max_coord * (1.0 + radius) * 64.0 * f64::EPSILON;
+        let extra = (coefficients + 2.0 * cutoff + 2.0 * margin + 1.0) * 1e-5;
+        (margin, extra, p.finite)
+    });
     // Precompute neighbor positions and radii to avoid redundant lookups in the inner loop
     type Occluder = (Point3, f64, f32, f32, f32, f32, f32, f64);
     let mut neighbors: Vec<Occluder> = atoms
         .iter()
         .copied()
         .enumerate()
-        .filter(|(j, _)| *j != atom_idx)
+        .filter(|(j, _)| {
+            *j != atom_idx && proximity.is_none_or(|p| p.masks[atom_idx] & (1u64 << *j) != 0)
+        })
         .map(|(_, atom)| atom)
         .filter(|(pos, radius)| {
+            if proximity.is_some() {
+                return true;
+            }
             // A sphere cannot occlude a point on the target sphere when the
             // centers are farther apart than the sum of their radii. Keep a
             // margin for floating point rounding and unusual inputs.
@@ -245,22 +318,33 @@ fn count_exposed_points(
             let cx = 2.0 * atom_radius * dx;
             let cy = 2.0 * atom_radius * dy;
             let cz = 2.0 * atom_radius * dz;
-            let coordinate_scale = atom_pos
-                .x
-                .abs()
-                .max(atom_pos.y.abs())
-                .max(atom_pos.z.abs())
-                .max(pos.x.abs())
-                .max(pos.y.abs())
-                .max(pos.z.abs());
-            let margin = (base.abs() + cutoff.abs() + cx.abs() + cy.abs() + cz.abs() + 1.0) * 1e-11
-                + coordinate_scale * (1.0 + atom_radius.abs()) * 64.0 * f64::EPSILON;
-            let fast =
-                directions.len() > 1 && threshold > 0.0 && cutoff.is_finite() && margin.is_finite();
+            let (margin, shared_extra, finite) = if let Some((margin, extra, finite)) = shared {
+                (margin, Some(extra), finite)
+            } else {
+                let coordinate_scale = atom_pos
+                    .x
+                    .abs()
+                    .max(atom_pos.y.abs())
+                    .max(atom_pos.z.abs())
+                    .max(pos.x.abs())
+                    .max(pos.y.abs())
+                    .max(pos.z.abs());
+                let margin = (base.abs() + cutoff.abs() + cx.abs() + cy.abs() + cz.abs() + 1.0)
+                    * 1e-11
+                    + coordinate_scale * (1.0 + atom_radius.abs()) * 64.0 * f64::EPSILON;
+                (margin, None, true)
+            };
+            let fast = finite
+                && directions.len() > 1
+                && threshold > 0.0
+                && cutoff.is_finite()
+                && margin.is_finite();
             let priority = if fast { cutoff } else { f64::NEG_INFINITY };
             let low = cutoff - margin;
             let high = cutoff + margin;
-            let extra = (cx.abs() + cy.abs() + cz.abs() + low.abs() + high.abs() + 1.0) * 1e-5;
+            let extra = shared_extra.unwrap_or_else(|| {
+                (cx.abs() + cy.abs() + cz.abs() + low.abs() + high.abs() + 1.0) * 1e-5
+            });
             if fast && extra.is_finite() && extra < 1e30 {
                 (
                     pos,
@@ -665,6 +749,40 @@ mod tests {
                 sasa_per_atom(&mol, &coords, probe, points),
                 expected,
                 "trial {trial}"
+            );
+        }
+    }
+
+    #[test]
+    fn optimized_sasa_matches_reference_across_bitset_size_limit() {
+        for n in [63, 64, 65] {
+            let mol = parse(&"C".repeat(n)).unwrap();
+            let coords = Coords3D {
+                points: (0..n)
+                    .map(|i| {
+                        Point3::new((i % 8) as f64 * 2.3, (i / 8) as f64 * 2.1, (i % 3) as f64)
+                    })
+                    .collect(),
+            };
+            let radius = bondi_vdw_radius(6) + 1.4;
+            let expected: Vec<_> = (0..n)
+                .map(|i| {
+                    let own = coords.get(AtomIdx(i as u32));
+                    let exposed = generate_sphere_points(own, radius, 100)
+                        .iter()
+                        .filter(|&&point| {
+                            (0..n).filter(|&j| i != j).all(|j| {
+                                point.distance(&coords.get(AtomIdx(j as u32))) >= radius - 1e-6
+                            })
+                        })
+                        .count();
+                    (exposed as f64 / 100.0) * (4.0 * std::f64::consts::PI * radius * radius)
+                })
+                .collect();
+            assert_eq!(
+                sasa_per_atom(&mol, &coords, 1.4, 100),
+                expected,
+                "atom count {n}"
             );
         }
     }

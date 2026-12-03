@@ -225,87 +225,132 @@ pub fn getaway_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
 
     // Build compact heavy-atom adjacency and stop each search at lag 8.
     const MAX_LAG: usize = 8;
-    let mut positions = vec![usize::MAX; mol.atom_count()];
-    for (i, &atom) in heavy.iter().enumerate() {
-        positions[atom] = i;
-    }
-    let mut offsets = vec![0usize; hn + 1];
-    for (_, bond) in mol.bonds() {
-        let u = positions[bond.atom1.0 as usize];
-        let v = positions[bond.atom2.0 as usize];
-        if u != usize::MAX && v != usize::MAX {
-            offsets[u + 1] += 1;
-            offsets[v + 1] += 1;
-        }
-    }
-    for i in 1..offsets.len() {
-        offsets[i] += offsets[i - 1];
-    }
-    let mut adjacency = vec![0usize; offsets[hn]];
-    let mut cursor = offsets[..hn].to_vec();
-    for (_, bond) in mol.bonds() {
-        let u = positions[bond.atom1.0 as usize];
-        let v = positions[bond.atom2.0 as usize];
-        if u != usize::MAX && v != usize::MAX {
-            adjacency[cursor[u]] = v;
-            cursor[u] += 1;
-            adjacency[cursor[v]] = u;
-            cursor[v] += 1;
-        }
-    }
     let mut h_lags = [0.0f64; MAX_LAG];
     let mut w_lags = [0usize; MAX_LAG];
-    // Explore up to 64 source atoms at once using a bit per source.
-    let mut seen = vec![0u64; hn];
-    let mut frontier = vec![0u64; hn];
-    let mut pending = vec![0u64; hn];
-    let mut distances = vec![u8::MAX; hn * hn.min(64)];
-    for first in (0..hn).step_by(64) {
-        let count = (hn - first).min(64);
-        seen.fill(0);
-        frontier.fill(0);
-        distances.fill(u8::MAX);
-        for bit in 0..count {
-            frontier[first + bit] = 1u64 << bit;
-            seen[first + bit] = 1u64 << bit;
+    // For up to 64 heavy atoms, represent each graph frontier as one word.
+    // Visit pairs in the original order so floating-point sums remain stable.
+    if hn <= 64 {
+        let mut positions = vec![usize::MAX; mol.atom_count()];
+        for (i, &atom) in heavy.iter().enumerate() {
+            positions[atom] = i;
         }
-        for d in 1..=MAX_LAG {
-            pending.fill(0);
-            for u in 0..hn {
-                if frontier[u] != 0 {
-                    for &v in &adjacency[offsets[u]..offsets[u + 1]] {
-                        pending[v] |= frontier[u];
+        let mut adj = [0u64; 64];
+        for (_, bond) in mol.bonds() {
+            let u = positions[bond.atom1.0 as usize];
+            let v = positions[bond.atom2.0 as usize];
+            if u != usize::MAX && v != usize::MAX {
+                adj[u] |= 1 << v;
+                adj[v] |= 1 << u;
+            }
+        }
+        for i in 0..hn {
+            let mut seen = 1u64 << i;
+            let mut frontier = seen;
+            let mut levels = [0u64; MAX_LAG];
+            for level in &mut levels {
+                let mut next = 0u64;
+                while frontier != 0 {
+                    let u = frontier.trailing_zeros() as usize;
+                    frontier &= frontier - 1;
+                    next |= adj[u];
+                }
+                frontier = next & !seen;
+                if frontier == 0 {
+                    break;
+                }
+                seen |= frontier;
+                *level = frontier & u64::MAX.checked_shl((i + 1) as u32).unwrap_or(0);
+            }
+            let mut remaining = levels.iter().fold(0, |a, &b| a | b);
+            while remaining != 0 {
+                let j = remaining.trailing_zeros() as usize;
+                remaining &= remaining - 1;
+                let bit = 1u64 << j;
+                let d = levels.iter().position(|x| *x & bit != 0).unwrap();
+                h_lags[d] += (leverage[i] * leverage[j]).sqrt();
+                w_lags[d] += 1;
+            }
+        }
+    } else {
+        let mut positions = vec![usize::MAX; mol.atom_count()];
+        for (i, &atom) in heavy.iter().enumerate() {
+            positions[atom] = i;
+        }
+        let mut offsets = vec![0usize; hn + 1];
+        for (_, bond) in mol.bonds() {
+            let u = positions[bond.atom1.0 as usize];
+            let v = positions[bond.atom2.0 as usize];
+            if u != usize::MAX && v != usize::MAX {
+                offsets[u + 1] += 1;
+                offsets[v + 1] += 1;
+            }
+        }
+        for i in 1..offsets.len() {
+            offsets[i] += offsets[i - 1];
+        }
+        let mut adjacency = vec![0usize; offsets[hn]];
+        let mut cursor = offsets[..hn].to_vec();
+        for (_, bond) in mol.bonds() {
+            let u = positions[bond.atom1.0 as usize];
+            let v = positions[bond.atom2.0 as usize];
+            if u != usize::MAX && v != usize::MAX {
+                adjacency[cursor[u]] = v;
+                cursor[u] += 1;
+                adjacency[cursor[v]] = u;
+                cursor[v] += 1;
+            }
+        }
+        // Explore up to 64 source atoms at once using a bit per source.
+        let mut seen = vec![0u64; hn];
+        let mut frontier = vec![0u64; hn];
+        let mut pending = vec![0u64; hn];
+        let mut distances = vec![u8::MAX; hn * hn.min(64)];
+        for first in (0..hn).step_by(64) {
+            let count = (hn - first).min(64);
+            seen.fill(0);
+            frontier.fill(0);
+            distances.fill(u8::MAX);
+            for bit in 0..count {
+                frontier[first + bit] = 1u64 << bit;
+                seen[first + bit] = 1u64 << bit;
+            }
+            for d in 1..=MAX_LAG {
+                pending.fill(0);
+                for u in 0..hn {
+                    if frontier[u] != 0 {
+                        for &v in &adjacency[offsets[u]..offsets[u + 1]] {
+                            pending[v] |= frontier[u];
+                        }
+                    }
+                }
+                let mut any = false;
+                for v in 0..hn {
+                    let mut fresh = pending[v] & !seen[v];
+                    frontier[v] = fresh;
+                    seen[v] |= fresh;
+                    any |= fresh != 0;
+                    while fresh != 0 {
+                        let bit = fresh.trailing_zeros() as usize;
+                        distances[bit * hn + v] = d as u8;
+                        fresh &= fresh - 1;
+                    }
+                }
+                if !any {
+                    break;
+                }
+            }
+            for bit in 0..count {
+                let i = first + bit;
+                for j in (i + 1)..hn {
+                    let d = distances[bit * hn + j] as usize;
+                    if d <= MAX_LAG {
+                        h_lags[d - 1] += (leverage[i] * leverage[j]).sqrt();
+                        w_lags[d - 1] += 1;
                     }
                 }
             }
-            let mut any = false;
-            for v in 0..hn {
-                let mut fresh = pending[v] & !seen[v];
-                frontier[v] = fresh;
-                seen[v] |= fresh;
-                any |= fresh != 0;
-                while fresh != 0 {
-                    let bit = fresh.trailing_zeros() as usize;
-                    distances[bit * hn + v] = d as u8;
-                    fresh &= fresh - 1;
-                }
-            }
-            if !any {
-                break;
-            }
-        }
-        for bit in 0..count {
-            let i = first + bit;
-            for j in (i + 1)..hn {
-                let d = distances[bit * hn + j] as usize;
-                if d <= MAX_LAG {
-                    h_lags[d - 1] += (leverage[i] * leverage[j]).sqrt();
-                    w_lags[d - 1] += 1;
-                }
-            }
         }
     }
-
     // ── Step 7: leverage statistics ─────────────────────────────────────────
     let hmax = leverage.iter().cloned().fold(0.0f64, f64::max);
     let hmean = leverage.iter().sum::<f64>() / hn_f;
@@ -449,7 +494,7 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
             let dz = f64x2::new([p.z - a.z, p.z - b.z]);
             let distances = (dx * dx + dy * dy + dz * dz).sqrt().to_array();
             for (offset, d) in distances.into_iter().enumerate() {
-                if (0.0..8.0).contains(&d) {
+                if d < 8.0 {
                     result[d as usize] += masses[i] * masses[j + offset];
                 }
             }
@@ -457,7 +502,7 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
         }
         if j < n {
             let d = p.distance(&point(j));
-            if (0.0..8.0).contains(&d) {
+            if d < 8.0 {
                 result[d as usize] += masses[i] * masses[j];
             }
         }
@@ -613,7 +658,9 @@ mod tests {
             "[2H]C([2H])NC=O".to_string(),
             "C1CCC2CCCCC2C1".to_string(),
         ];
-        inputs.push("C".repeat(65));
+        for n in [63, 64, 65] {
+            inputs.push("C".repeat(n));
+        }
         inputs.push(format!("C12{}C1CC2", "C".repeat(64)));
         for smiles in inputs {
             let mol = parse(&smiles).unwrap();
