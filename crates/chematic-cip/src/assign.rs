@@ -422,7 +422,10 @@ fn assign_one_with_rule5(
 ) -> Result<Option<CipCode>, SkipReason> {
     // Unsupported unsaturated phosphazene auxiliaries can depend on Kekulé spelling.
     let lone_pair_centre = stereo_order.len() == 3;
-    if mol.atom(idx).element == Element::P && !is_saturated_ring_lone_pair_centre(mol, idx) {
+    if mol.atom(idx).element == Element::P
+        && atom_in_ring(mol, idx)
+        && !is_saturated_ring_lone_pair_centre(mol, idx)
+    {
         return Err(SkipReason::Tied);
     }
 
@@ -573,13 +576,9 @@ pub(crate) fn lone_pair_centre_eligible(
     stereo_order: &[u32],
 ) -> bool {
     stereo_order.len() == 3
-        && !stereo_order.contains(&STEREO_H_SENTINEL)
-        && chematic_core::implicit_hcount(mol, idx) == 0
-        && stereo_order
-            .iter()
-            .all(|&a| mol.atom(AtomIdx(a)).element != Element::H)
         && (!atom_in_ring(mol, idx)
             || is_saturated_ring_lone_pair_centre(mol, idx)
+            || is_saturated_ring_lone_pair_centre_with_h(mol, idx, stereo_order)
             || mol
                 .neighbors(idx)
                 .any(|(_, b)| mol.bond(b).order == BondOrder::Double))
@@ -633,6 +632,28 @@ pub fn is_saturated_ring_lone_pair_centre(mol: &Molecule, atom: AtomIdx) -> bool
                 )
         })
         && atom_in_ring(mol, atom)
+}
+
+/// A ring centre with two single-bonded ring ligands, one hydrogen and a
+/// lone pair (`C1CC[P@H]C1`). RDKit's `CIPLabeler` ranks the hydrogen as a
+/// real ligand and the lone pair as the priority-zero phantom.
+fn is_saturated_ring_lone_pair_centre_with_h(
+    mol: &Molecule,
+    atom: AtomIdx,
+    stereo_order: &[u32],
+) -> bool {
+    let explicit_h = mol
+        .neighbors(atom)
+        .filter(|&(nb, _)| mol.atom(nb).element == Element::H)
+        .count();
+    let hydrogens = explicit_h + usize::from(stereo_order.contains(&STEREO_H_SENTINEL));
+    hydrogens == 1
+        && mol.neighbors(atom).all(|(_, b)| {
+            matches!(
+                mol.bond(b).order,
+                BondOrder::Single | BondOrder::Up | BondOrder::Down
+            )
+        })
 }
 
 /// Compatibility name retained for callers of the v1.2.1 module path.

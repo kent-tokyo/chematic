@@ -228,11 +228,11 @@ impl Mol {
     ///
     /// ``mode`` selects the CIP engine:
     ///
-    /// - ``"legacy"`` (default) — the original fast engine, ~96.3% agreement with
-    ///   RDKit's modern ``rdCIPLabeler`` oracle. Unchanged from every prior release.
-    /// - ``"accurate"`` — a hierarchical-digraph engine for tetrahedral R/S
-    ///   (~99.6% oracle-agreement on the representation-stable subset; see
-    ///   ``docs/rfcs/cip_accurate_rfc.md``); E/Z from the same engine's substituent
+    /// - ``"accurate"`` (default since 1.2.13) — a hierarchical-digraph engine
+    ///   for tetrahedral R/S that matches RDKit's ``rdCIPLabeler`` on every
+    ///   resolved centre of the pinned stereo differential
+    ///   (``validation/results/stereo-rdkit-differential-2026-12-03.json``);
+    ///   E/Z from the same engine's substituent
     ///   ranking, allenes from legacy. Atoms it explicitly can't
     ///   resolve (a genuine tie, or exceeding its computation budget) are omitted
     ///   here and reported instead via :meth:`cip_stereo_unresolved` — never a
@@ -242,7 +242,10 @@ impl Mol {
     ///   ``"kekule_dependent": True``. Saturated ring lone-pair centres use
     ///   the recorded ligand order. Use :meth:`rdkit_parsed` before calling
     ///   this method to apply RDKit's SMILES reader conventions.
-    #[pyo3(signature = (mode = "legacy"))]
+    /// - ``"legacy"`` — the original fast engine (the default through 1.2.12).
+    ///   It disagrees with ``rdCIPLabeler`` on about 15% of fully specified
+    ///   stereoisomers in that differential; kept for reproducing old output.
+    #[pyo3(signature = (mode = "accurate"))]
     fn cip_stereo<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Vec<Bound<'py, PyDict>>> {
         use chematic_core::CipCode;
         let (assignments, mut ez_bonds, relative_bonds) = match mode {
