@@ -108,17 +108,33 @@ fn bottcher_complexity_terms_impl(
             atoms: Vec::new(),
         });
     }
-    let kekule = chematic_core::kekulize(mol)?;
-    let order = |b: BondIdx| -> f64 {
-        let o = kekule.get(&b).copied().unwrap_or(mol.bond(b).order);
-        match o {
-            BondOrder::Double => 2.0,
-            BondOrder::Triple => 3.0,
-            BondOrder::Quadruple => 4.0,
-            BondOrder::Zero => 0.0,
-            _ => 1.0,
-        }
+    let kekule = if mol
+        .bonds()
+        .any(|(_, bond)| bond.order == BondOrder::Aromatic)
+    {
+        Some(chematic_core::kekulize(mol)?)
+    } else {
+        None
     };
+    // Each bond order is used repeatedly by the atom and mesomeric passes.
+    let orders: Vec<f64> = mol
+        .bonds()
+        .map(|(idx, bond)| {
+            let order = kekule
+                .as_ref()
+                .and_then(|map| map.get(&idx))
+                .copied()
+                .unwrap_or(bond.order);
+            match order {
+                BondOrder::Double => 2.0,
+                BondOrder::Triple => 3.0,
+                BondOrder::Quadruple => 4.0,
+                BondOrder::Zero => 0.0,
+                _ => 1.0,
+            }
+        })
+        .collect();
+    let order = |b: BondIdx| -> f64 { orders[b.0 as usize] };
     let is_h = |a: AtomIdx| mol.atom(a).element.atomic_number() == 1;
     let heavy: Vec<AtomIdx> = (0..n as u32).map(AtomIdx).filter(|&a| !is_h(a)).collect();
 
@@ -443,6 +459,9 @@ fn symmetry_classes(mol: &Molecule, is_h: &impl Fn(AtomIdx) -> bool) -> Vec<usiz
     let keys = symmetry_bond_keys(mol);
     let mut class = relabel(&labels);
     let mut count = class.iter().copied().max().map_or(0, |m| m + 1);
+    if count == n {
+        return class;
+    }
     loop {
         let mut sizes = vec![0usize; count];
         for &group in &class {
@@ -478,7 +497,7 @@ fn symmetry_classes(mol: &Molecule, is_h: &impl Fn(AtomIdx) -> bool) -> Vec<usiz
             next.push(id);
         }
         class = next;
-        if next_count == count {
+        if next_count == count || next_count == n {
             return class;
         }
         count = next_count;

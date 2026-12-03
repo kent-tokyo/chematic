@@ -576,12 +576,12 @@ impl<'a> SphereGen<'a> {
     }
 
     /// Next sphere layer (sorted descending), or `None` once exhausted.
-    fn next_layer(&mut self) -> Option<SphereLayer> {
+    fn next_layer(&mut self) -> Option<smallvec::SmallVec<[(u8, Option<u16>, f64); 8]>> {
         if let Some(first) = self.first.take() {
-            return Some(vec![first]);
+            return Some(smallvec::smallvec![first]);
         }
         let d = self.depth;
-        let mut layer: SphereLayer = Vec::new();
+        let mut layer = smallvec::SmallVec::new();
         let mol = self.mol;
         while self.queue.front().is_some_and(|s| s.2 == d) {
             let (node, parent, depth, visited) = self.queue.pop_front().unwrap();
@@ -833,11 +833,11 @@ pub(crate) fn is_potential_stereocenter_rule5(
     if !(3..=4).contains(&mol.degree(idx)) {
         return false;
     }
-    let mut neighbors: Vec<AtomIdx> = mol.neighbors(idx).map(|(nb, _)| nb).collect();
     let h = implicit_hcount(mol, idx);
-    if h > 1 {
+    if h > 1 || (atom.element.atomic_number() == 6 && mol.degree(idx) == 3 && h == 0) {
         return false;
     }
+    let mut neighbors: Vec<AtomIdx> = mol.neighbors(idx).map(|(nb, _)| nb).collect();
     for _ in 0..h {
         neighbors.push(AtomIdx(u32::MAX));
     }

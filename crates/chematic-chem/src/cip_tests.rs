@@ -17,7 +17,7 @@ fn lazy_sphere_generator_matches_eager_reference() {
                 let mut lazy = Vec::new();
                 let mut sphere_gen = SphereGen::new(&mol, center, nb);
                 while let Some(layer) = sphere_gen.next_layer() {
-                    lazy.push(layer);
+                    lazy.push(layer.into_vec());
                 }
                 assert_eq!(eager, lazy, "{smi} center {c} start {}", nb.0);
             }
