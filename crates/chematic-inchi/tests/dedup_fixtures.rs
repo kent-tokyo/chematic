@@ -540,15 +540,16 @@ fn synthetic_collision_control_fails_closed() {
 // --- VerificationUnavailable / InvalidMolecule -------------------------------
 
 #[test]
-fn zero_heavy_atom_molecule_is_invalid_not_unavailable() {
-    // [H][H] has no heavy atoms; standard_inchi() returns InvalidInput for
-    // it (see chematic_inchi::native's own guard). This is a property of
-    // the molecule, not the oracle, so it must be InvalidMolecule, not
-    // VerificationUnavailable.
-    let h2 = mol("[H][H]");
+fn atomless_molecule_is_invalid_not_unavailable() {
+    // A molecule with no atoms has no InChI; standard_inchi() returns
+    // InvalidInput for it (see chematic_inchi::native's own guard). This is
+    // a property of the molecule, not the oracle, so it must be
+    // InvalidMolecule, not VerificationUnavailable. (`[H][H]` has one:
+    // `InChI=1S/H2/h1H`, as RDKit writes it.)
+    let empty = chematic_core::MoleculeBuilder::new().build();
     let water = mol("O");
     assert_eq!(
-        compare_molecules(&h2, &water, IdentityPolicy::StandardInchiString),
+        compare_molecules(&empty, &water, IdentityPolicy::StandardInchiString),
         DedupRelation::InvalidMolecule
     );
 }
@@ -810,15 +811,15 @@ fn deduplicate_verified_on_synthetic_multi_molecule_corpus() {
     // invalid molecule -- not just the single required residual-row
     // fixture above.
     let mols: Vec<chematic_core::Molecule> = vec![
-        mol("CCO"),                   // 0: ethanol
-        mol("OCC"),                   // 1: ethanol, respelled -> dup of 0
-        mol("CCN"),                   // 2: ethylamine, distinct singleton
-        mol("CC(=O)O"),               // 3: acetic acid
-        mol("OC(=O)C"),               // 4: acetic acid, respelled -> dup of 3
-        mol("CC(=O)[O-]"),            // 5: acetate anion, distinct (protonation state)
-        mol("c1ccccc1"),              // 6: benzene, aromatic form
-        mol("C1=CC=CC=C1"),           // 7: benzene, Kekule form -> dup of 6
-        mol("[H][H]"),                // 8: invalid (zero heavy atoms)
+        mol("CCO"),                                    // 0: ethanol
+        mol("OCC"),                                    // 1: ethanol, respelled -> dup of 0
+        mol("CCN"),                                    // 2: ethylamine, distinct singleton
+        mol("CC(=O)O"),                                // 3: acetic acid
+        mol("OC(=O)C"),                                // 4: acetic acid, respelled -> dup of 3
+        mol("CC(=O)[O-]"),  // 5: acetate anion, distinct (protonation state)
+        mol("c1ccccc1"),    // 6: benzene, aromatic form
+        mol("C1=CC=CC=C1"), // 7: benzene, Kekule form -> dup of 6
+        chematic_core::MoleculeBuilder::new().build(), // 8: invalid (no atoms)
         mol("CC(=O)Oc1ccccc1C(=O)O"), // 9: aspirin, distinct singleton
     ];
 

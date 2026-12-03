@@ -190,8 +190,8 @@ pub fn mol_to_inchi_atoms(
     let mut heavy_order: Vec<AtomIdx> = Vec::new();
     let mut inchi_idx: HashMap<AtomIdx, i16> = HashMap::new();
 
-    for (aidx, atom) in mol.atoms() {
-        if atom.element.atomic_number() != 1 {
+    for (aidx, _) in mol.atoms() {
+        if !folded_hydrogen(mol, aidx) {
             let idx = heavy_order.len() as i16;
             inchi_idx.insert(aidx, idx);
             heavy_order.push(aidx);
@@ -291,7 +291,7 @@ pub fn mol_to_inchi_atoms(
         let self_ni = *inchi_idx.get(&aidx).unwrap();
         let mut nb = 0i16;
         for (neigh_idx, bond_idx) in mol.neighbors(aidx) {
-            if mol.atom(neigh_idx).element.atomic_number() == 1 {
+            if folded_hydrogen(mol, neigh_idx) {
                 continue;
             }
             let Some(&ni) = inchi_idx.get(&neigh_idx) else {
@@ -319,7 +319,7 @@ pub fn mol_to_inchi_atoms(
         // the source graph), so it always tallies into bucket 0.
         let mut iso_h = [0u8; 4];
         for (nb, _) in mol.neighbors(aidx) {
-            if mol.atom(nb).element.atomic_number() != 1 {
+            if !folded_hydrogen(mol, nb) {
                 continue;
             }
             let bucket = h_isotope_bucket(mol.atom(nb).isotope);
@@ -339,7 +339,7 @@ pub fn mol_to_inchi_atoms(
         ];
 
         if let Some(mass) = atom.isotope {
-            ca.isotopic_mass = mass as i16;
+            ca.isotopic_mass = rdkit_isotopic_mass(atom.element, mass);
         }
         ca.charge = atom.charge;
 
@@ -491,6 +491,29 @@ pub fn mol_to_inchi_atoms(
     }
 
     Ok((c_atoms, stereo))
+}
+
+/// Whether `aidx` is a hydrogen counted on a heavy neighbour rather than
+/// passed as an InChI atom. A hydrogen bonded to no heavy atom (`[Na].[H]`,
+/// `[H][H]`) is an atom of its own, as RDKit passes it (`InChI=1S/Na.H`,
+/// `InChI=1S/H2/h1H`).
+fn folded_hydrogen(mol: &Molecule, aidx: AtomIdx) -> bool {
+    let is_h = |idx: AtomIdx| mol.atom(idx).element.atomic_number() == 1;
+    is_h(aidx) && mol.neighbors(aidx).any(|(nb, _)| !is_h(nb))
+}
+
+/// The InChI library's `ISOTOPIC_SHIFT_FLAG` (`inchi_api.h`).
+const ISOTOPIC_SHIFT_FLAG: i32 = 10_000;
+
+/// `isotopic_mass` for a heavy atom with mass number `mass`, as RDKit's
+/// `MolToInchi` passes it: the shift from the rounded average atomic weight
+/// plus `ISOTOPIC_SHIFT_FLAG`. The library prints shifts within 100 as they
+/// are and wraps larger ones into a byte (`[200C]` is `-63`), so the written
+/// InChI matches RDKit's for every mass number.
+fn rdkit_isotopic_mass(element: chematic_core::Element, mass: u16) -> i16 {
+    let reference =
+        (chematic_core::atomic_weight::rdkit_average_atomic_weight(element) + 0.5).floor() as i32;
+    (ISOTOPIC_SHIFT_FLAG + i32::from(mass) - reference) as i16
 }
 
 #[cfg(test)]
