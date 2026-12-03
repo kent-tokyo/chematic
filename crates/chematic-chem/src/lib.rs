@@ -35,8 +35,12 @@ pub mod hydrogen;
 pub mod ifg;
 pub mod isotope_distribution;
 mod isotope_formula;
+pub mod rdkit_sa_score;
 pub use bridgeheads::{Bridgehead, bridgehead_atoms, find_bridgeheads, num_bridgehead_atoms_v3};
 pub use isotope_formula::calc_mol_formula_with_isotopes;
+pub use rdkit_sa_score::{
+    RdkitSaScoreError, SaScoreTable, rdkit_sa_score, rdkit_sa_score_with_table,
+};
 pub mod iupac_stereo;
 pub mod logd;
 pub mod meso_stereo_group;

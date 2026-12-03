@@ -3139,6 +3139,13 @@ class Mol:
         """Number of bridgehead atoms. Equivalent to RDKit ``CalcNumBridgeheadAtoms``."""
         ...
 
+    def rdkit_sa_score(self) -> float:
+        """RDKit's synthetic accessibility score (1 easy .. 10 hard), equal to
+        RDKit's C++ ``CalcSAScore`` (release after 2026.09): bundled fragment
+        table, new-perception stereocentres, smoothing continuous at 8.
+        Raises ``ValueError`` for an empty or unsupported molecule."""
+        ...
+
     def bridgehead_atoms(self) -> list[int]:
         """Sorted bridgehead atom indices under RDKit's unified definition
         (``FindBridgeheadAtoms`` / ``CalcNumBridgeheadAtoms`` 3.0.0, the RDKit

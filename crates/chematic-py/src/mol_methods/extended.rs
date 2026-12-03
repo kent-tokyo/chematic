@@ -681,6 +681,18 @@ impl Mol {
             .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
     }
 
+    /// RDKit's synthetic accessibility score (1 easy .. 10 hard), as RDKit's
+    /// C++ ``rdMolDescriptors.CalcSAScore`` in the release after 2026.09
+    /// computes it: Ertl & Schuffenhauer's score with RDKit's bundled
+    /// fragment table, new-perception stereocentres and the smoothing fixed
+    /// to be continuous at 8. Unlike the ``sa_score`` approximation, this
+    /// equals RDKit. Raises ``ValueError`` for an empty molecule or one
+    /// outside chematic's RDKit Morgan port (e.g. some organometallics).
+    fn rdkit_sa_score(&self) -> PyResult<f64> {
+        chematic_chem::rdkit_sa_score(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+    }
+
     /// Per-heavy-atom Böttcher terms: dicts with ``atom``, ``d``, ``e``,
     /// ``s``, ``v``, ``b``, ``complexity`` and ``symmetric`` (half weight).
     fn bottcher_complexity_terms<'py>(
