@@ -278,7 +278,7 @@ fn smiles_graph(s: &HubStructure, o: &HubOptions) -> Result<Molecule, String> {
 }
 
 /// Whether bonds to metals close more than a handful of rings.
-fn metal_network(m: &Molecule) -> bool {
+pub(super) fn metal_network(m: &Molecule) -> bool {
     let metal = |z: u8| {
         !matches!(
             z,

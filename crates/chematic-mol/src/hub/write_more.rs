@@ -38,7 +38,7 @@ pub(super) fn writer(id: &str) -> Option<Writer> {
         "c3d2" => c3d2,
         "config" => dlpoly,
         "xsf" => xsf,
-        _ => return None,
+        _ => return super::write_extra::writer(id),
     })
 }
 
@@ -50,11 +50,11 @@ fn z(s: &HubStructure) -> Result<Vec<u8>, String> {
     Ok(elements(s)?.iter().map(|e| e.atomic_number()).collect())
 }
 
-fn first_line(t: &str) -> String {
+pub(super) fn first_line(t: &str) -> String {
     t.lines().next().unwrap_or("").trim().to_string()
 }
 
-fn bond_list(m: &Molecule) -> Vec<(usize, usize, BondOrder)> {
+pub(super) fn bond_list(m: &Molecule) -> Vec<(usize, usize, BondOrder)> {
     m.bonds()
         .map(|(_, b)| (b.atom1.0 as usize, b.atom2.0 as usize, b.order))
         .collect()
@@ -216,7 +216,7 @@ fn viewmol(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
     .map_err(err)
 }
 
-fn charge_multiplicity(s: &HubStructure) -> (i32, u32) {
+pub(super) fn charge_multiplicity(s: &HubStructure) -> (i32, u32) {
     let charge = s.charge.unwrap_or(0);
     let multiplicity = s.multiplicity.unwrap_or_else(|| {
         let electrons: i32 = s.atomic_numbers.iter().map(|&z| z as i32).sum::<i32>() - charge;
@@ -499,7 +499,7 @@ fn residue_labels(s: &HubStructure) -> Result<Vec<super::HubResidueAtom>, String
         .collect())
 }
 
-fn neighbor_lists(m: &Molecule, n: usize) -> Vec<Vec<(usize, BondOrder)>> {
+pub(super) fn neighbor_lists(m: &Molecule, n: usize) -> Vec<Vec<(usize, BondOrder)>> {
     let mut out = vec![Vec::new(); n];
     for (a, b, o) in bond_list(m) {
         out[a].push((b, o));
@@ -691,11 +691,8 @@ fn car(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
         .map(|(i, ((e, &position), r))| crate::BiosymCarAtom {
             name: format!("{}{}", e.symbol(), i + 1),
             position,
-            residue_name: if r.residue_name.is_empty() {
-                "UNL".into()
-            } else {
-                truncate(&r.residue_name, 4).to_string()
-            },
+            // `residue_labels` names unnamed residues UNL.
+            residue_name: truncate(&r.residue_name, 4).to_string(),
             residue_number: r.residue_number.to_string(),
             potential_type: e.symbol().to_ascii_lowercase(),
             element: e.symbol().to_string(),
@@ -822,7 +819,7 @@ fn chem3d(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
 
 /// MM2 atom type (the numbering Chem3D and Open Babel's `c3d1` use) from
 /// element and bond orders; other elements keep their atomic number.
-fn mm2_type(z: u8, n: &[(usize, BondOrder)]) -> i64 {
+pub(super) fn mm2_type(z: u8, n: &[(usize, BondOrder)]) -> i64 {
     let multiple = |o: BondOrder| n.iter().filter(|&&(_, b)| b == o).count();
     let (double, triple, aromatic) = (
         multiple(BondOrder::Double),

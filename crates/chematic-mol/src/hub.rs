@@ -27,6 +27,8 @@ mod detect;
 mod graph;
 #[path = "hub/read.rs"]
 mod read;
+#[path = "hub/read_extra.rs"]
+mod read_extra;
 #[path = "hub/read_more.rs"]
 mod read_more;
 #[path = "hub/read_qc.rs"]
@@ -39,9 +41,13 @@ mod registry;
 #[path = "hub/tests.rs"]
 mod tests;
 #[cfg(test)]
+mod tests_extra;
+#[cfg(test)]
 mod tests_fixtures;
 #[path = "hub/write.rs"]
 mod write;
+#[path = "hub/write_extra.rs"]
+mod write_extra;
 #[path = "hub/write_more.rs"]
 mod write_more;
 

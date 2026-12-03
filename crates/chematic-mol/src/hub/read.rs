@@ -95,6 +95,7 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
             Ok(vec![s])
         }
         _ => super::read_more::read(id, text, o)
+            .or_else(|| super::read_extra::read(id, text, o))
             .or_else(|| super::read_qc_more::read(id, text, o))
             .unwrap_or_else(|| read_qc::read(id, text, o)),
     }

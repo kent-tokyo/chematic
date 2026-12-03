@@ -13,7 +13,7 @@ def norm(smi):
 def run(cmd, **kw):
     try: return subprocess.run(cmd, capture_output=True, text=True, timeout=60, **kw).stdout
     except subprocess.TimeoutExpired: return ""
-mols = sorted(glob.glob(f"{gen}/*.sdf"))
+mols = sorted(p for p in glob.glob(f"{gen}/*.sdf") if ".hub." not in p)
 ref = {p: norm(run([OB, "-isdf", p, "-ocan"])) for p in mols}
 for fmt in fmts:
     h = o = 0
@@ -22,5 +22,7 @@ for fmt in fmts:
         open(hp, "w").write(run([HUB, "sdf", fmt, p]))
         h += norm(run([OB, "-i" + fmt, hp, "-ocan"])) == ref[p]
         op = p[:-4] + "." + fmt
+        if not os.path.exists(op):
+            run([OB, "-isdf", p, "-o" + fmt, "-O", op])
         o += os.path.exists(op) and norm(run([OB, "-i" + fmt, op, "-ocan"])) == ref[p]
     print(f"{fmt}: written by chematic {h}/{len(mols)}, written by openbabel {o}/{len(mols)} (both read by openbabel)")

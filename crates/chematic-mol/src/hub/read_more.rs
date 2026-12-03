@@ -140,7 +140,7 @@ fn stereo_from_3d(mut m: Molecule, positions: &[[f64; 3]]) -> Molecule {
 /// Bonds from neighbor lists of 1-based (or id-mapped) atoms; orders unknown
 /// (single) only when `keep` is set, else the lists are dropped and bonds
 /// perceived from the geometry.
-fn with_graph(
+pub(super) fn with_graph(
     elements: &[Element],
     positions: Vec<[f64; 3]>,
     title: impl Into<String>,

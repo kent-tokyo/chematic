@@ -21,7 +21,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   caccrt, feat, unixyz, vmol, qcin, jin, pqs, nw), plus MOPAC, DALTON,
   GAMESS-UK, Psi4, OpenMolcas and xtb output readers, and writers for gro,
   pqr, mmcif, hin, car, bgf (DREIDING types), c3d1/c3d2 (MM2 types) and
-  DL_POLY CONFIG and XSF. Multi-molecule CML files read every molecule,
+  DL_POLY CONFIG and XSF. Gaussian cube, LAMMPS data, DL_POLY HISTORY,
+  MDFF, ORCA and DALTON inputs, Gaussian Z-matrix (`gzmat`), SHELX
+  `ins`/`res`, PubChem XML/JSON (`pc`, `pcjson`, including the `aids` key
+  Open Babel writes), PCModel (MMX types) and FASTA are read, and ORCA,
+  DALTON, Z-matrix, PCModel, LAMMPS data, MDFF and FASTA are written; FASTA
+  output takes residue names from PDB-like input. Multi-molecule CML files read every molecule,
   extended-XYZ `Lattice=` cells are kept, PDBQT input gets the hydrogens
   AutoDock leaves out, and PDBQT output refuses elements without an
   AutoDock type instead of writing `X`. Gaussian logs
