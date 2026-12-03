@@ -133,7 +133,7 @@ fn build_candidates(
     let n0_in_ring = !ring_sets.is_empty() && ring_sets[0].contains_atom(n0);
     let parent0 = mapping.query_to_mol[parent_q][0];
     let parent_bond_in_ring =
-        config.ring_matches_ring_only && bond_in_ring(mols[0], &ring_sets[0], n0, parent0);
+        config.bond_ring_matches_ring_only() && bond_in_ring(mols[0], &ring_sets[0], n0, parent0);
     let mut result = Vec::with_capacity(mols.len() - 1);
 
     for mi in 1..mols.len() {
@@ -154,7 +154,7 @@ fn build_candidates(
                     )
                     && (!config.ring_matches_ring_only
                         || n0_in_ring == ring_sets[mi].contains_atom(ai))
-                    && (!config.ring_matches_ring_only
+                    && (!config.bond_ring_matches_ring_only()
                         || parent_bond_in_ring == bond_in_ring(mol, &ring_sets[mi], parent_i, ai))
                     && (!config.match_bonds
                         || bonds_compatible(
@@ -194,7 +194,7 @@ fn count_common_new_bonds(
             mols[mi]
                 .bond_between(candidate, row[mi])
                 .is_some_and(|(_, bond)| {
-                    (!config.ring_matches_ring_only
+                    (!config.bond_ring_matches_ring_only()
                         || bond_in_ring(mols[0], &state.ring_sets[0], n0, neighbor)
                             == bond_in_ring(mols[mi], &state.ring_sets[mi], candidate, row[mi]))
                         && (!config.match_bonds
@@ -231,7 +231,7 @@ pub(super) fn mapped_rows_share_common_bond(
     mols.iter().enumerate().skip(1).all(|(mi, mol)| {
         mol.bond_between(row1[mi], row2[mi])
             .is_some_and(|(_, bond)| {
-                (!config.ring_matches_ring_only
+                (!config.bond_ring_matches_ring_only()
                     || bond_in_ring(mols[0], &ring_sets[0], row1[0], row2[0])
                         == bond_in_ring(mol, &ring_sets[mi], row1[mi], row2[mi]))
                     && (!config.match_bonds

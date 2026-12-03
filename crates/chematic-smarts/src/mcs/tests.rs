@@ -344,34 +344,22 @@ fn test_complete_rings_only_pruning_fires() {
 }
 
 #[test]
-fn test_complete_rings_only_prunes_partial_fused_ring() {
+fn test_complete_rings_only_keeps_complete_ring_of_fused_system() {
     // C1Cc2ccccc21 is benzocyclobutene (4-ring fused to 6-ring), not indane.
-    // Toluene: Cc1ccccc1.
-    // Raw MCS = 7 atoms: the 6 aromatic C's + aliphatic atom1 from benzocyclobutene
-    // matched to the methyl C of toluene (both non-aromatic, atoms_compatible passes).
-    // Atom1 of benzocyclobutene is in the 4-membered ring — partial ring in mol[0].
-    // complete_rings_only fires: remove atom1 + bridgehead atoms (shared with 4-ring) →
-    // the 6-ring becomes partially covered → cascading removal → result = 0.
     let benzocyclobutene = parse("C1Cc2ccccc21").unwrap();
     let toluene = parse("Cc1ccccc1").unwrap();
-
-    let default_result = find_mcs(&[&benzocyclobutene, &toluene]);
     let config = McsConfig {
         complete_rings_only: true,
         ..McsConfig::default()
     };
-    let pruned_result = find_mcs_with_config(&[&benzocyclobutene, &toluene], &config);
-
-    // Raw MCS includes a partial 4-ring; cascading pruning removes everything.
-    assert!(
-        default_result.atom_count() > 0,
-        "default MCS should be non-empty"
-    );
-    assert_eq!(
-        pruned_result.atom_count(),
-        0,
-        "complete_rings_only must prune to 0 when partial ring cascades"
-    );
+    // RDKit 2026.09.3 `FindMCS(..., completeRingsOnly=True)`: the benzene ring
+    // (6 atoms, 6 bonds) in both input orders. The fusion atoms also belong to
+    // the partial four-membered ring, but every MCS ring bond lies on the
+    // complete benzene ring.
+    for mols in [[&benzocyclobutene, &toluene], [&toluene, &benzocyclobutene]] {
+        let result = find_mcs_with_config(&mols, &config);
+        assert_eq!((result.atom_count(), result.bonds.len()), (6, 6));
+    }
 }
 
 #[test]
@@ -725,6 +713,45 @@ fn bond_compare_order_matches_rdkit_compare_order() {
                 expected,
                 "{compare:?}"
             );
+        }
+    }
+}
+
+/// `complete_rings_only` follows RDKit FMCS `checkIfRingsAreClosed`: ring
+/// bonds are checked per ring (fused neighbours may stay partial), fusion
+/// bonds shared by two selected rings may be left out, and ring bonds only
+/// match ring bonds. Expected counts from RDKit 2026.09.3
+/// `FindMCS(..., completeRingsOnly=True, bondCompare=CompareOrder)`.
+#[test]
+fn complete_rings_only_matches_rdkit_ring_closure_rule() {
+    let cases = [
+        // Methylnaphthalene vs toluene: the methylated benzene ring is
+        // complete although its fusion atoms touch the second ring.
+        ("Cc1ccc2ccccc2c1", "Cc1ccccc1", false, (7, 7)),
+        // Two fused rings selected together: their shared bond may be absent
+        // (nine-membered envelope of the isoindolinone), RDKit 10/10.
+        (
+            "COc1cc2c(cc1OC)[C@H]1C(=O)c3cc(OS(C)(=O)=O)c(OC)cc3[C@H]1N(C)C2=O",
+            "O=C1c2ccccc2C(=O)N1c1cnc(O)nc1O",
+            true,
+            (10, 10),
+        ),
+        // A ring bond never matches a chain bond under complete_rings_only.
+        ("C1CC1", "CCC", false, (0, 0)),
+        ("CCC", "C1CC1", false, (0, 0)),
+    ];
+    for (a, b, ring_only, expected) in cases {
+        let (a, b) = (parse(a).unwrap(), parse(b).unwrap());
+        let config = McsConfig {
+            bond_compare: BondCompare::Order,
+            complete_rings_only: true,
+            ring_matches_ring_only: ring_only,
+            ..McsConfig::default()
+        };
+        for mols in [[&a, &b], [&b, &a]] {
+            let query = find_mcs_with_objective_checked(&mols, &config, McsObjective::BondCount)
+                .into_query();
+            assert_eq!((query.atom_count(), query.bonds.len()), expected);
         }
     }
 }

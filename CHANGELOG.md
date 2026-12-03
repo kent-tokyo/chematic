@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`
+  (`checkIfRingsAreClosed`, 2026.09.3). Rings are checked bond by bond on the
+  input with the fewest bonds (RDKit's query), so a complete ring whose fusion
+  atoms touch a second, partial ring is accepted (methylnaphthalene vs toluene:
+  7 atoms, previously 1); two selected fused rings may omit their shared bond;
+  ring bonds only match ring bonds; and a lone ring atom is rejected. On 500
+  random RDKit.js-corpus pairs with ring-only matching, results differing from
+  RDKit dropped from 135 to 1, and from 34 to 0 on 150 triples. The remaining
+  differences are one-bond results where RDKit returns a lone atom because
+  only its first seed bond is tried.
+
 ### Added
 
 - MCS `bond_compare="order"` (`BondCompare::Order`, WASM `"order"`): RDKit's
