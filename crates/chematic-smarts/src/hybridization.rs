@@ -373,6 +373,32 @@ pub(crate) fn hybridization_from(mol: &Molecule, lazy: &LazyFacts, idx: AtomIdx)
     }
 }
 
+/// RDKit `numBondsPlusLonePairs` (with `getTotalDegree` from element 89 on).
+fn orbital_count(f: &Facts, idx: AtomIdx, total_degree: i32) -> i32 {
+    let mol = f.mol;
+    let atom = mol.atom(idx);
+    let z = atom.element.atomic_number();
+    let orbital_degree = total_degree - non_valence_bonds(mol, idx);
+    match outer_electrons(z) {
+        Some(nouter) if z < 89 => {
+            let total_valence = total_valence(f, idx);
+            // Not clamped: RDKit lets a negative lone-pair count lower the
+            // orbital count (`[Zn++]` with four bonds is SP).
+            let chg = i32::from(atom.charge);
+            let free = nouter - (total_valence + chg);
+            if total_valence + nouter - chg < 8 {
+                // Below an octet RDKit counts radical electrons as orbitals
+                // (`[Mg]` with four bonds to O+ has two: SP3).
+                let radicals = rdkit_radicals(mol, idx, nouter, total_valence);
+                orbital_degree + (free - radicals) / 2 + radicals
+            } else {
+                orbital_degree + free / 2
+            }
+        }
+        _ => total_degree,
+    }
+}
+
 fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     let mol = f.mol;
     let atom = mol.atom(idx);
@@ -421,25 +447,7 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     {
         return Some(3);
     }
-    let orbital_degree = total_degree - non_valence_bonds(mol, idx);
-    let norbs = match outer_electrons(z) {
-        Some(nouter) if z < 89 => {
-            let total_valence = total_valence(f, idx);
-            // Not clamped: RDKit lets a negative lone-pair count lower the
-            // orbital count (`[Zn++]` with four bonds is SP).
-            let chg = i32::from(atom.charge);
-            let free = nouter - (total_valence + chg);
-            if total_valence + nouter - chg < 8 {
-                // Below an octet RDKit counts radical electrons as orbitals
-                // (`[Mg]` with four bonds to O+ has two: SP3).
-                let radicals = rdkit_radicals(mol, idx, nouter, total_valence);
-                orbital_degree + (free - radicals) / 2 + radicals
-            } else {
-                orbital_degree + free / 2
-            }
-        }
-        _ => total_degree,
-    };
+    let norbs = orbital_count(f, idx, total_degree);
     match norbs {
         0 | 1 => Some(0),
         2 => Some(1),
