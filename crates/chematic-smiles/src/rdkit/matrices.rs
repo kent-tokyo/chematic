@@ -125,16 +125,23 @@ fn floyd_warshall(n: usize, d: &mut [f64]) -> Result<(), RdkitSmilesError> {
     let mut curr = filled(d.len(), 0.0)?;
     for k in 0..n {
         let via = &last[k * n..(k + 1) * n];
+        let reachable: Vec<usize> = via
+            .iter()
+            .enumerate()
+            .filter_map(|(j, &value)| (value < LOCAL_INF).then_some(j))
+            .collect();
         for (previous, output) in last.chunks_exact(n).zip(curr.chunks_exact_mut(n)) {
             let dik = previous[k];
-            // All bond lengths are positive and distances are capped at LOCAL_INF.
+            output.copy_from_slice(previous);
+            // Bond lengths are positive, so unreachable paths cannot improve a distance.
             if dik == LOCAL_INF {
-                output.copy_from_slice(previous);
                 continue;
             }
-            for ((old, &step), value) in previous.iter().zip(via).zip(output.iter_mut()) {
-                let candidate = dik + step;
-                *value = if *old <= candidate { *old } else { candidate };
+            for &j in &reachable {
+                let candidate = dik + via[j];
+                if previous[j] > candidate {
+                    output[j] = candidate;
+                }
             }
         }
         std::mem::swap(&mut curr, &mut last);
