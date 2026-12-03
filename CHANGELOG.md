@@ -8,8 +8,39 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Rust `find_mcs_with_comparison_checked` with the non-exhaustive
+  `McsAtomComparison` / `McsBondComparison` enums, which add the RDKit FMCS
+  modes below without changing `AtomCompare`/`BondCompare`.
+- MCS `bond_compare="order"` (`McsBondComparison::Order`, WASM `"order"`): RDKit's
+  `rdFMCS.BondCompare.CompareOrder`, the RDKit default, where single and
+  aromatic bonds may match each other (benzene and cyclohexane share their
+  ring). The existing default `"order_or_aromatic"` corresponds to RDKit
+  `CompareOrderExact`. Atom/bond counts equal RDKit 2026.09.3 on 800 random
+  RDKit.js-corpus pairs and 150 triples (bond-first objective), also with
+  `ring_matches_ring_only` and `any_heavy_atom`.
+- MCS `atom_compare="isotopes"` (`McsAtomComparison::Isotopes`, WASM `"isotopes"`):
+  RDKit's `CompareIsotopes`, matching atoms by isotope label only (custom atom
+  types); query atoms are `[N*]`. Atom/bond counts equal RDKit 2026.09.3 on 300
+  random labelled corpus pairs.
+
 ### Changed
 
+- **2D/3D pharmacophore fingerprints now encode all 21 feature-type pairs
+  (format version 2).** The previous bit layout put pair `(a, b)` at offset
+  `6 + (a * 6 + b) * 341`, so only the 6 pairs containing a donor fit in 2048
+  bits; o-, m- and p-xylene gave the same fingerprint. Version 2 uses an
+  upper-triangle pair index with 24 topological bins (2D) or 36 Euclidean
+  bins of 0.5/2.5 Å (3D); the 3D layout is also independent of feature order.
+  On the RDKit.js 10k corpus distinct 2D fingerprints rise from 4,232 to 6,025.
+  `Mol.pharmacophore_fp`, `pharmacophore_fp_numpy`, `pharmacophore_fp_3d` and
+  `pharmacophore_fp_3d_numpy` take `version=` (default 2, exposed as
+  `chematic.PHARMACOPHORE_FP_VERSION`); `version=1` reproduces 1.2.12
+  fingerprints bit for bit (checked on the 10k corpus). Rust:
+  `PharmacophoreFpVersion`, `pharmacophore_fp_2d_with_version`,
+  `pharmacophore_fp_3d_with_version`. Store the version with saved
+  fingerprints and compare only fingerprints of the same version.
 - Python `Mol.cip_stereo()` now uses the accurate CIP engine by default.
   On the pinned stereo differential it matches RDKit 2026.09.3
   `rdCIPLabeler` on every molecule of the rdkit-js 10k corpus (legacy: 112
@@ -22,6 +53,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`
+  (`checkIfRingsAreClosed`, 2026.09.3). Rings are checked bond by bond on the
+  input with the fewest bonds (RDKit's query), so a complete ring whose fusion
+  atoms touch a second, partial ring is accepted (methylnaphthalene vs toluene:
+  7 atoms, previously 1); two selected fused rings may omit their shared bond;
+  ring bonds only match ring bonds; and a lone ring atom is rejected. On 500
+  random RDKit.js-corpus pairs with ring-only matching, results differing from
+  RDKit dropped from 135 to 1, and from 34 to 0 on 150 triples. The remaining
+  differences are one-bond results where RDKit returns a lone atom because
+  only its first seed bond is tried.
 - Accurate CIP labels P/As centres with a hydrogen and a lone pair
   (`C[P@H]CC`, `C1CC[P@H]C1`) and acyclic pseudo-asymmetric P centres
   (`r`/`s`) as RDKit does; they were reported unresolved.
