@@ -696,3 +696,35 @@ fn test_element_different_tie_is_spelling_dependent_known_gap() {
         AtomQuery::Primitive(AtomPrimitive::AtomicNum(8))
     );
 }
+
+/// RDKit `CompareOrder` (its FMCS default): single and aromatic bonds match,
+/// aromatic and double do not. Counts checked against RDKit 2026.09.3
+/// `rdFMCS.FindMCS(..., bondCompare=CompareOrder)`.
+#[test]
+fn bond_compare_order_matches_rdkit_compare_order() {
+    let cases = [
+        // (a, b, exact atoms/bonds, order atoms/bonds)
+        ("c1ccccc1CC", "C1CCCCC1CC", (3, 2), (8, 8)),
+        ("c1ccccc1", "C1=CCC=CC1", (1, 0), (3, 2)),
+    ];
+    for (a, b, exact, order) in cases {
+        let (a, b) = (parse(a).unwrap(), parse(b).unwrap());
+        for (compare, expected) in [
+            (BondCompare::OrderOrAromatic, exact),
+            (BondCompare::Order, order),
+        ] {
+            let config = McsConfig {
+                bond_compare: compare.clone(),
+                ..McsConfig::default()
+            };
+            let query =
+                find_mcs_with_objective_checked(&[&a, &b], &config, McsObjective::BondCount)
+                    .into_query();
+            assert_eq!(
+                (query.atom_count(), query.bonds.len()),
+                expected,
+                "{compare:?}"
+            );
+        }
+    }
+}

@@ -68,6 +68,8 @@ impl From<AtomCompareJson> for chematic_smarts::AtomCompare {
 enum BondCompareJson {
     #[serde(rename = "order_or_aromatic")]
     OrderOrAromatic,
+    #[serde(rename = "order")]
+    Order,
     #[serde(rename = "any")]
     Any,
 }
@@ -76,6 +78,7 @@ impl From<BondCompareJson> for chematic_smarts::BondCompare {
     fn from(v: BondCompareJson) -> Self {
         match v {
             BondCompareJson::OrderOrAromatic => chematic_smarts::BondCompare::OrderOrAromatic,
+            BondCompareJson::Order => chematic_smarts::BondCompare::Order,
             BondCompareJson::Any => chematic_smarts::BondCompare::Any,
         }
     }

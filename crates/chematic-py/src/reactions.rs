@@ -1003,10 +1003,11 @@ fn build_mcs_config(
     };
     let bond_compare = match bond_compare {
         "order_or_aromatic" => BondCompare::OrderOrAromatic,
+        "order" => BondCompare::Order,
         "any" => BondCompare::Any,
         other => {
             return Err(PyValueError::new_err(format!(
-                "invalid bond_compare {other:?}: expected \"order_or_aromatic\" or \"any\""
+                "invalid bond_compare {other:?}: expected \"order_or_aromatic\", \"order\", or \"any\""
             )));
         }
     };

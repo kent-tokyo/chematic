@@ -478,7 +478,7 @@ pub fn mcs_smiles_json_with_ring_config(
 /// `matchBonds`, `minAtoms`, `timeoutMs`, `ringMatchesRingOnly`,
 /// `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
 /// `"rdkit_any_heavy_atom"` |
-/// `"any"`), `bondCompare` (`"order_or_aromatic"` | `"any"`),
+/// `"any"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
 /// `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`, and
 /// `maxSearchNodes`.
 ///

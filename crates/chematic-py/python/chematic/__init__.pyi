@@ -5362,7 +5362,9 @@ def find_mcs(
 
     ``atom_compare`` is one of ``"elements"`` (default), ``"any_heavy_atom"``,
     ``"rdkit_any_heavy_atom"``, or ``"any"``.
-    ``bond_compare`` is one of ``"order_or_aromatic"`` (default) or ``"any"``.
+    ``bond_compare`` is one of ``"order_or_aromatic"`` (default, RDKit
+    ``CompareOrderExact``), ``"order"`` (RDKit ``CompareOrder``: single and
+    aromatic bonds may match) or ``"any"``.
     Typed choices are :class:`McsAtomCompare` and :class:`McsBondCompare`.
     The result is a first-input-side concrete projection, not generalized SMARTS.
 

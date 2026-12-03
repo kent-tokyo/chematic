@@ -520,6 +520,10 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         tanimoto_pharmacophore_3d,
         o3a_align,
     )?;
+    m.add(
+        "PHARMACOPHORE_FP_VERSION",
+        chematic_fp::PharmacophoreFpVersion::LATEST.number(),
+    )?;
     crate::descriptor_distances::register(m)?;
     crate::sparse_similarity::register(m)
 }

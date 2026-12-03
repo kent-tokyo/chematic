@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- MCS `bond_compare="order"` (`BondCompare::Order`, WASM `"order"`): RDKit's
+  `rdFMCS.BondCompare.CompareOrder`, the RDKit default, where single and
+  aromatic bonds may match each other (benzene and cyclohexane share their
+  ring). The existing default `"order_or_aromatic"` corresponds to RDKit
+  `CompareOrderExact`. Atom/bond counts equal RDKit 2026.09.3 on 800 random
+  RDKit.js-corpus pairs and 150 triples (bond-first objective), also with
+  `ring_matches_ring_only` and `any_heavy_atom`.
+
 ### Changed
 
 - **2D/3D pharmacophore fingerprints now encode all 21 feature-type pairs

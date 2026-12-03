@@ -23,10 +23,13 @@ class McsBondCompare(str, Enum):
     """Native MCS bond comparison modes.
 
     ORDER_OR_AROMATIC requires equal normalized bond order (Up/Down become
-    Single). ANY ignores bond order while retaining required connectivity.
+    Single), like RDKit ``CompareOrderExact``. ORDER is RDKit ``CompareOrder``
+    (RDKit's default): single and aromatic bonds may match each other.
+    ANY ignores bond order while retaining required connectivity.
     """
 
     ORDER_OR_AROMATIC = "order_or_aromatic"
+    ORDER = "order"
     ANY = "any"
 
 
@@ -34,4 +37,4 @@ McsAtomComparison = Union[
     McsAtomCompare,
     Literal["elements", "any_heavy_atom", "rdkit_any_heavy_atom", "any"],
 ]
-McsBondComparison = Union[McsBondCompare, Literal["order_or_aromatic", "any"]]
+McsBondComparison = Union[McsBondCompare, Literal["order_or_aromatic", "order", "any"]]

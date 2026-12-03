@@ -254,10 +254,6 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?;
     m.add_class::<ensemble_v2::PyEnsembleV2Config>()?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
-    m.add(
-        "PHARMACOPHORE_FP_VERSION",
-        chematic_fp::PharmacophoreFpVersion::LATEST.number(),
-    )?;
 
     // bulk submodule
     let bulk_mod = PyModule::new(m.py(), "bulk")?;

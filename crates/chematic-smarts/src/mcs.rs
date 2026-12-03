@@ -56,8 +56,15 @@ pub enum AtomCompare {
 pub enum BondCompare {
     /// Bonds match only if they have the same normalized order (Up/Down → Single).
     /// This is the default.
+    ///
+    /// Equivalent to RDKit's `rdFMCS.BondCompare.CompareOrderExact`.
     #[default]
     OrderOrAromatic,
+    /// RDKit's `rdFMCS.BondCompare.CompareOrder` (the RDKit default): single
+    /// and aromatic bonds may match each other; every other order must match
+    /// exactly (aromatic never matches double). E.g. benzene and cyclohexane
+    /// share their six-membered ring.
+    Order,
     /// Any bond order matches any other bond order.
     Any,
 }
@@ -910,8 +917,18 @@ fn atoms_compatible(
 /// Bond compatibility according to `compare` mode.
 fn bonds_compatible(a: BondOrder, b: BondOrder, compare: &BondCompare) -> bool {
     match compare {
-        BondCompare::OrderOrAromatic => normalize_bond(a) == normalize_bond(b),
+        BondCompare::OrderOrAromatic | BondCompare::Order => {
+            bond_order_class(a, compare) == bond_order_class(b, compare)
+        }
         BondCompare::Any => true,
+    }
+}
+
+/// Equivalence class of a bond order under an order-comparing `compare` mode.
+fn bond_order_class(o: BondOrder, compare: &BondCompare) -> BondOrder {
+    match (normalize_bond(o), compare) {
+        (BondOrder::Aromatic, BondCompare::Order) => BondOrder::Single,
+        (other, _) => other,
     }
 }
 

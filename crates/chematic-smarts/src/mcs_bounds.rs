@@ -3,7 +3,8 @@ use chematic_core::{BondEntry, BondIdx, BondOrder};
 use rustc_hash::FxHashMap;
 
 use super::{
-    AtomCompare, AtomIdx, BondCompare, McsConfig, Molecule, normalize_bond, rdkit_heavy_atom_class,
+    AtomCompare, AtomIdx, BondCompare, McsConfig, Molecule, bond_order_class,
+    rdkit_heavy_atom_class,
 };
 use crate::match_vf2::effective_atomic_number;
 
@@ -46,9 +47,9 @@ fn bond_class(
 ) -> Option<BondClass> {
     let class = |idx| atom_class(mol.atom(idx), &config.atom_compare, rdkit_heavy);
     let (a, b) = (class(bond.atom1)?, class(bond.atom2)?);
-    let compare_order = config.match_bonds && config.bond_compare == BondCompare::OrderOrAromatic;
+    let compare_order = config.match_bonds && config.bond_compare != BondCompare::Any;
     let order = if compare_order {
-        normalize_bond(bond.order)
+        bond_order_class(bond.order, &config.bond_compare)
     } else {
         BondOrder::QueryAny
     };

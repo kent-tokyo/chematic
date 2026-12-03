@@ -178,3 +178,17 @@ def test_mcs_smarts_reports_unsupported_square_planar_stereo():
     molecule = ch.from_smiles("[Pt@SP1](F)(Cl)(Br)I")
     with pytest.raises(ValueError, match="representable absolute tetrahedral stereo"):
         ch.find_mcs_smarts_checked([molecule, molecule], match_chiral_tag=True)
+
+
+def test_bond_compare_order_matches_rdkit_compare_order():
+    # RDKit CompareOrder (FMCS default): single and aromatic bonds may match.
+    mols = [ch.from_smiles("c1ccccc1CC"), ch.from_smiles("C1CCCCC1CC")]
+    exact, _ = ch.find_mcs_smarts_checked(mols, bond_count_first=True)
+    order, _ = ch.find_mcs_smarts_checked(
+        mols, bond_compare="order", bond_count_first=True
+    )
+    assert exact == "[#6]-[#6]-[#6]"
+    assert order.count("[#6]") == 8
+    assert ch.find_mcs_smarts_checked(
+        mols, bond_compare=ch.McsBondCompare.ORDER, bond_count_first=True
+    ) == (order, False)
