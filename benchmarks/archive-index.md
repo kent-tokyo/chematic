@@ -6,6 +6,13 @@ measurements were removed on 2026-10-23 after confirming that protected release,
 validation, CI, and documentation references remained intact. Deleted records
 through 2026-10-09 remain recoverable from the immutable `v1.0.41` tag.
 
+- [2026-12-03-etkdg-parity.md](2026-12-03-etkdg-parity.md)
+- [2026-12-03-etkdg-parity/parity-druglike.json](2026-12-03-etkdg-parity/parity-druglike.json)
+- [2026-12-03-etkdg-parity/parity-macro.json](2026-12-03-etkdg-parity/parity-macro.json)
+- [2026-12-03-etkdg-parity/tail-macro-published.json](2026-12-03-etkdg-parity/tail-macro-published.json)
+- [2026-12-03-etkdg-parity/tail-macro-branch.json](2026-12-03-etkdg-parity/tail-macro-branch.json)
+- [2026-12-03-etkdg-parity/tail-categories-published.json](2026-12-03-etkdg-parity/tail-categories-published.json)
+- [2026-12-03-etkdg-parity/tail-categories-branch.json](2026-12-03-etkdg-parity/tail-categories-branch.json)
 - [2026-11-30-3d-unseen-v1210.md](2026-11-30-3d-unseen-v1210.md)
 - [2026-11-30-3d-unseen-v1210-ref.json](2026-11-30-3d-unseen-v1210-ref.json)
 - [2026-11-30-3d-unseen-v1210-macro.json](2026-11-30-3d-unseen-v1210-macro.json)

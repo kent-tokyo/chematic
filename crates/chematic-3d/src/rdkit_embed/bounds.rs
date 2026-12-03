@@ -211,24 +211,51 @@ fn check_and_set_bounds(
     Ok(())
 }
 
+/// `a * b + c` the way RDKit's own wheel computes it on this architecture.
+///
+/// RDKit's bounds-matrix geometry is plain C++ arithmetic, so whether a
+/// product and a sum are fused depends on the compiler and the target. On
+/// aarch64 (macOS and Linux arm64 wheels) the compilers contract them into
+/// one fused multiply-add; the x86-64 wheels are built for the baseline ISA,
+/// which has no FMA instruction, so every product is rounded before the sum.
+/// Matching that per target keeps the bounds matrix bit-identical to the
+/// RDKit wheel of the same platform; one fixed choice leaves last-bit
+/// differences that ETKDG's minimizations amplify into different conformers.
+#[inline]
+fn madd(a: f64, b: f64, c: f64) -> f64 {
+    if cfg!(target_arch = "aarch64") {
+        a.mul_add(b, c)
+    } else {
+        a * b + c
+    }
+}
+
+/// `RDGeom::Point3D::length` of `(x, y, z)`: `sqrt(x * x + y * y + z * z)`.
+#[inline]
+fn length3(x: f64, y: f64, z: f64) -> f64 {
+    if cfg!(target_arch = "aarch64") {
+        x.mul_add(x, y.mul_add(y, z * z)).sqrt()
+    } else {
+        (x * x + y * y + z * z).sqrt()
+    }
+}
+
 fn compute13_dist(d1: f64, d2: f64, angle: f64) -> f64 {
-    // Match the contraction produced for RDGeom::compute13Dist by the
-    // compilers used for the pinned RDKit wheels. Keeping the subtraction as
-    // one fused operation minimizes last-bit drift between the two kernels.
-    let res = (-2.0 * d1 * d2).mul_add(angle.cos(), d1 * d1 + d2 * d2);
+    // RDGeom::compute13Dist: d1 * d1 + d2 * d2 - 2 * d1 * d2 * cos(angle).
+    let res = madd(-2.0 * d1 * d2, angle.cos(), d1 * d1 + d2 * d2);
     res.sqrt()
 }
 
 fn compute14_dist_cis(d1: f64, d2: f64, d3: f64, ang12: f64, ang23: f64) -> f64 {
-    let dx = (-d1).mul_add(ang12.cos(), (-d3).mul_add(ang23.cos(), d2));
-    let dy = (-d1).mul_add(ang12.sin(), d3 * ang23.sin());
-    dx.mul_add(dx, dy * dy).sqrt()
+    let dx = madd(-d1, ang12.cos(), madd(-d3, ang23.cos(), d2));
+    let dy = madd(-d1, ang12.sin(), d3 * ang23.sin());
+    madd(dx, dx, dy * dy).sqrt()
 }
 
 fn compute14_dist_trans(d1: f64, d2: f64, d3: f64, ang12: f64, ang23: f64) -> f64 {
-    let dx = (-d1).mul_add(ang12.cos(), (-d3).mul_add(ang23.cos(), d2));
-    let dy = d1.mul_add(ang12.sin(), d3 * ang23.sin());
-    dx.mul_add(dx, dy * dy).sqrt()
+    let dx = madd(-d1, ang12.cos(), madd(-d3, ang23.cos(), d2));
+    let dy = madd(d1, ang12.sin(), d3 * ang23.sin());
+    madd(dx, dx, dy * dy).sqrt()
 }
 
 /// `RDGeom::compute14Dist3D` (rotation about the x axis by `tor`).
@@ -241,7 +268,7 @@ fn compute14_dist_3d(d1: f64, d2: f64, d3: f64, ang12: f64, ang23: f64, tor: f64
     let y = 0.0 * p4[0] + c * p4[1] + (-s) * p4[2] + 0.0;
     let z = 0.0 * p4[0] + s * p4[1] + c * p4[2] + 0.0;
     let d = [x - p1[0], y - p1[1], z - p1[2]];
-    d[0].mul_add(d[0], d[1].mul_add(d[1], d[2] * d[2])).sqrt()
+    length3(d[0], d[1], d[2])
 }
 
 fn pid(a: usize, b: usize, na: usize) -> usize {
@@ -300,7 +327,12 @@ fn set12_bounds(
                 let rcov2 =
                     chematic_smiles::rdkit::rdkit_covalent_radius(mol.atoms[end].atomic_num);
                 let radii_sum = rcov1 + rcov2;
-                let bl = (-0.1332 * radii_sum).mul_add(order.ln(), radii_sum);
+                // RDKit: bl -= paulingLambda * log(order) * bl.
+                let bl = if cfg!(target_arch = "aarch64") {
+                    (-0.1332 * radii_sum).mul_add(order.ln(), radii_sum)
+                } else {
+                    radii_sum - 0.1332 * order.ln() * radii_sum
+                };
                 (bl, 1.1, 0.9)
             };
             acc.bond_lengths[bi] = bl;
@@ -531,7 +563,8 @@ pub(super) fn atom_stereo(mol: &RdkitMolView, b: usize, aid1: usize, aid4: usize
     let mut st = bond.stereo;
     if st > STEREO_ANY
         && bond.stereo_atoms.len() >= 2
-        && ((bond.stereo_atoms[0] != aid1) ^ (bond.stereo_atoms[1] != aid4))
+        && (((bond.stereo_atoms[0] != aid1) ^ (bond.stereo_atoms[1] != aid4))
+            || ((bond.stereo_atoms[0] != aid4) ^ (bond.stereo_atoms[1] != aid1)))
     {
         // Z <-> E (CIS/TRANS do not occur in the view).
         st = match st {
@@ -591,37 +624,37 @@ fn path_angles(
 mod bounds_14;
 use bounds_14::set14_bounds;
 fn c15_cis_cis(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
-    let dx14 = (-d1).mul_add(a12.cos(), (-d3).mul_add(a23.cos(), d2));
-    let dy14 = (-d1).mul_add(a12.sin(), d3 * a23.sin());
-    let d14 = dx14.mul_add(dx14, dy14 * dy14).sqrt();
-    let numerator = d1.mul_add((a12 + a23).cos(), (-d2).mul_add(a23.cos(), d3));
+    let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
+    let dy14 = madd(-d1, a12.sin(), d3 * a23.sin());
+    let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
+    let numerator = madd(d1, (a12 + a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);
     compute13_dist(d14, d4, a34 - cval.acos())
 }
 
 fn c15_cis_trans(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
-    let dx14 = (-d1).mul_add(a12.cos(), (-d3).mul_add(a23.cos(), d2));
-    let dy14 = (-d1).mul_add(a12.sin(), d3 * a23.sin());
-    let d14 = dx14.mul_add(dx14, dy14 * dy14).sqrt();
-    let numerator = d1.mul_add((a12 + a23).cos(), (-d2).mul_add(a23.cos(), d3));
+    let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
+    let dy14 = madd(-d1, a12.sin(), d3 * a23.sin());
+    let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
+    let numerator = madd(d1, (a12 + a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);
     compute13_dist(d14, d4, a34 + cval.acos())
 }
 
 fn c15_trans_trans(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
-    let dx14 = (-d1).mul_add(a12.cos(), (-d3).mul_add(a23.cos(), d2));
-    let dy14 = d1.mul_add(a12.sin(), d3 * a23.sin());
-    let d14 = dx14.mul_add(dx14, dy14 * dy14).sqrt();
-    let numerator = d1.mul_add((a12 - a23).cos(), (-d2).mul_add(a23.cos(), d3));
+    let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
+    let dy14 = madd(d1, a12.sin(), d3 * a23.sin());
+    let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
+    let numerator = madd(d1, (a12 - a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);
     compute13_dist(d14, d4, a34 + cval.acos())
 }
 
 fn c15_trans_cis(d1: f64, d2: f64, d3: f64, d4: f64, a12: f64, a23: f64, a34: f64) -> f64 {
-    let dx14 = (-d1).mul_add(a12.cos(), (-d3).mul_add(a23.cos(), d2));
-    let dy14 = d1.mul_add(a12.sin(), d3 * a23.sin());
-    let d14 = dx14.mul_add(dx14, dy14 * dy14).sqrt();
-    let numerator = d1.mul_add((a12 - a23).cos(), (-d2).mul_add(a23.cos(), d3));
+    let dx14 = madd(-d1, a12.cos(), madd(-d3, a23.cos(), d2));
+    let dy14 = madd(d1, a12.sin(), d3 * a23.sin());
+    let d14 = madd(dx14, dx14, dy14 * dy14).sqrt();
+    let numerator = madd(d1, (a12 - a23).cos(), madd(-d2, a23.cos(), d3));
     let cval = (numerator / d14).clamp(-1.0, 1.0);
     compute13_dist(d14, d4, a34 - cval.acos())
 }
@@ -737,7 +770,9 @@ fn set_lower_bound_vdw(mol: &RdkitMolView, m: &mut BoundsMatrix, dmat: &[f64]) {
                 .neighbors(a)
                 .any(|n| matches!(mol.atoms[n].atomic_num, 7 | 8))
     };
-    for i in 1..npt {
+    // RDKit 2026.09.2 starts at atom 0, so atom 0 can be an H-bond donor H
+    // or acceptor too.
+    for i in 0..npt {
         let vw1 = mol.atoms[i].rvdw;
         if is_h_donor(i) {
             h_donor[i] = true;
@@ -999,7 +1034,7 @@ mod tests {
     }
 
     #[test]
-    fn macrolactam_exocyclic_oxygen_bounds_match_rdkit_2026_09_1() {
+    fn macrolactam_exocyclic_oxygen_bounds_match_rdkit_2026_09_3() {
         let molecule = chematic_chem::add_hydrogens(
             &chematic_smiles::parse("O=C1CCCCCCCCCCN1").expect("valid macrolactam"),
         );
@@ -1009,9 +1044,14 @@ mod tests {
         init_bounds_mat(&mut bounds);
         set_topol_bounds(&view, &labels, &mut bounds, true, true, true).expect("bounds build");
 
-        assert!((bounds.upper(0, 11) - 3.692_529_513_413).abs() < 1.0e-12);
-        assert!((bounds.lower(0, 10) - 2.275).abs() < 1.0e-12);
-        assert_eq!(bounds.upper(0, 10), MAX_UPPER);
+        // RDKit 2026.09.3 GetMoleculeBoundsMatrix(set15bounds=True,
+        // doTriangleSmoothing=False, useMacrocycle14config=True). The forced
+        // trans amide now also constrains the exocyclic O paths
+        // (`getConstrainedPaths`), so O0-C10 gets a 1-4 upper bound.
+        assert_eq!(bounds.upper(0, 11), 2.982_652_167_551_987_3);
+        assert_eq!(bounds.lower(0, 11), 2.779_301_132_535_607);
+        assert_eq!(bounds.lower(0, 10), 2.145_044_746_538_807_6);
+        assert_eq!(bounds.upper(0, 10), 4.346_261_722_241_414);
     }
 
     #[test]
