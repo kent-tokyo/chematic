@@ -65,6 +65,11 @@ struct Input {
     special_chirality: bool,
     /// `rankFragmentAtoms`' `atomsInPlay` / `bondsInPlay`.
     in_play: Option<(Vec<bool>, Vec<bool>)>,
+    /// `includeStereoGroups`: per atom, its stereo group (1-based; 0: none)
+    /// and, per group, its type (0 absolute, 1 or, 2 and) and atoms. Empty
+    /// when the molecule has no stereo groups.
+    stereo_group_of: Vec<u32>,
+    stereo_groups: Vec<(u8, Vec<u32>)>,
 }
 
 fn sign(v: i64) -> i32 {
@@ -378,14 +383,52 @@ impl Ranker<'_> {
                 return c;
             }
         }
-        let (ci, cj) = (inp.chiral[i] != 0, inp.chiral[j] != 0);
-        if ci != cj {
-            return if ci { 1 } else { -1 };
-        }
-        if ci && cj {
-            let c = cmp_u(self.chiral_rank(i), self.chiral_rank(j));
+        let (gi, gj) = (
+            inp.stereo_group_of.get(i).copied().unwrap_or(0),
+            inp.stereo_group_of.get(j).copied().unwrap_or(0),
+        );
+        if gi != 0 || gj != 0 {
+            if gj == 0 {
+                return 1;
+            }
+            if gi == 0 {
+                return -1;
+            }
+            let (ti, atoms_i) = &inp.stereo_groups[gi as usize - 1];
+            let (tj, atoms_j) = &inp.stereo_groups[gj as usize - 1];
+            let c = cmp_u(u32::from(*ti), u32::from(*tj));
             if c != 0 {
                 return c;
+            }
+            if gi != gj {
+                // The current classes of the groups' members, as sets.
+                let classes = |atoms: &[u32]| {
+                    atoms
+                        .iter()
+                        .map(|&a| self.atoms[a as usize].index)
+                        .collect::<std::collections::BTreeSet<u32>>()
+                };
+                match classes(atoms_i).cmp(&classes(atoms_j)) {
+                    std::cmp::Ordering::Less => return -1,
+                    std::cmp::Ordering::Greater => return 1,
+                    std::cmp::Ordering::Equal => {}
+                }
+            } else if *ti == 0 {
+                let c = cmp_u(self.chiral_rank(i), self.chiral_rank(j));
+                if c != 0 {
+                    return c;
+                }
+            }
+        } else {
+            let (ci, cj) = (inp.chiral[i] != 0, inp.chiral[j] != 0);
+            if ci != cj {
+                return if ci { 1 } else { -1 };
+            }
+            if ci && cj {
+                let c = cmp_u(self.chiral_rank(i), self.chiral_rank(j));
+                if c != 0 {
+                    return c;
+                }
             }
         }
         cmp_u(self.ring_nbr_code(i), self.ring_nbr_code(j))

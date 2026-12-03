@@ -21,6 +21,12 @@ Corpora: the rdkit-js 10k browser corpus, the COSMolKit stress corpus, and a
 derived set of fully specified stereoisomers (up to three per molecule,
 ``StereoEnumerationOptions(maxIsomers=3, rand=random.Random(line_index))``).
 
+Enhanced stereo (``enhanced-v1``): each stereoisomer with a legacy chiral
+centre gets random ``a:``/``o<n>:``/``&<n>:`` groups
+(``random.Random(line_index)``); ``chematic.from_cxsmiles`` is compared with
+``Chem.MolFromSmiles`` on ``rdkit_cx_smiles`` vs ``MolToCXSmiles``,
+``rdkit_stereoisomer_count`` and ``rdkit_stereoisomer_smiles``.
+
 Every mismatch is classified; ``--output`` gets counts plus examples.
 """
 import argparse
@@ -199,6 +205,76 @@ def run_corpus(rows):
     }
 
 
+def enhanced_corpus(isomers):
+    out = []
+    for i, smi in enumerate(isomers):
+        m = Chem.MolFromSmiles(smi)
+        if m is None:
+            continue
+        centres = [a for a, _ in Chem.FindMolChiralCenters(m)]
+        if not centres:
+            continue
+        rnd = random.Random(i)
+        rnd.shuffle(centres)
+        parts, k, ids = [], 0, {'o': 0, '&': 0}
+        while k < len(centres):
+            size = rnd.randint(1, max(1, len(centres) - k))
+            kind = rnd.choice(['a', 'o', 'o', '&', '&'])
+            atoms = ','.join(map(str, centres[k:k + size]))
+            k += size
+            if kind == 'a':
+                parts.append(f'a:{atoms}')
+            else:
+                ids[kind] += 1
+                parts.append(f'{kind}{ids[kind]}:{atoms}')
+            if rnd.random() < 0.3:
+                break  # leave some centres outside every group
+        out.append(f"{smi} |{','.join(parts)}|")
+    return out
+
+
+def run_enhanced(rows):
+    lanes = ('cx_smiles', 'isomer_count', 'isomers')
+    counts = {lane: Counter() for lane in lanes}
+    examples = {lane: {} for lane in lanes}
+    molecules = 0
+    for smi in rows:
+        rm = Chem.MolFromSmiles(smi)
+        if rm is None:
+            continue
+        cm = chematic.from_cxsmiles(smi)[0]
+        molecules += 1
+        for lane in lanes:
+            try:
+                if lane == 'cx_smiles':
+                    rd, ch = Chem.MolToCXSmiles(rm), cm.rdkit_cx_smiles()
+                elif lane == 'isomer_count':
+                    rd, ch = GetStereoisomerCount(rm), cm.rdkit_stereoisomer_count()
+                else:
+                    if GetStereoisomerCount(rm) > 64:
+                        continue
+                    rd = sorted(Chem.MolToSmiles(i) for i in EnumerateStereoisomers(rm))
+                    ch = sorted(cm.rdkit_stereoisomer_smiles())
+                kind = None if rd == ch else 'mismatch'
+                if kind and lane == 'isomers' and sorted(
+                        Chem.MolToSmiles(Chem.MolFromSmiles(s)) for s in rd) == ch:
+                    kind = 'rdkit_noncanonical_spelling'
+            except Exception as error:  # noqa: BLE001
+                rd, ch, kind = None, f'{type(error).__name__}: {error}'[:160], 'chematic_error'
+            counts[lane]['compared'] += 1
+            if kind:
+                counts[lane]['molecules_differing'] += 1
+                counts[lane][kind] += 1
+                bucket = examples[lane].setdefault(kind, [])
+                if len(bucket) < EXAMPLES:
+                    bucket.append({'smiles': smi, 'rdkit': rd, 'chematic': ch})
+    return {
+        'molecules': molecules,
+        'lanes': {lane: dict(sorted(c.items())) for lane, c in counts.items()},
+        'examples': examples,
+    }
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--output', type=Path, required=True)
@@ -220,6 +296,13 @@ def main():
         result['corpora'][name] = summary
         lanes = summary['lanes']
         print(name, {lane: (c.get('compared', 0), c.get('molecules_differing', 0)) for lane, c in lanes.items()})
+    rows = enhanced_corpus(corpora['stereoisomers-v1'])
+    summary = run_enhanced(rows)
+    summary['rows'] = len(rows)
+    summary['rows_sha256'] = hashlib.sha256('\n'.join(rows).encode()).hexdigest()
+    result['corpora']['enhanced-v1'] = summary
+    print('enhanced-v1', {lane: (c.get('compared', 0), c.get('molecules_differing', 0))
+                          for lane, c in summary['lanes'].items()})
     args.output.write_text(json.dumps(result, indent=1, sort_keys=True) + '\n')
 
 

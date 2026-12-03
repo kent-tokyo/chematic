@@ -69,6 +69,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `rdkit_stereoisomer_count` no longer counts cumulated double bonds
   (azides, allenes, cumulenes) as stereo flips, matching RDKit's
   `GetStereoisomerCount` (93 of 14,058 corpus molecules differed).
+- CXSMILES enhanced stereo groups (`a:`, `o<n>:`, `&<n>:`) are now read
+  instead of being dropped. `rdkit_cx_smiles`, `rdkit_stereoisomer_count`
+  and `rdkit_stereoisomer_smiles` handle atom groups like RDKit 2026.09.3
+  (8,670 corpus molecules: CXSMILES and counts all equal); groups with bond
+  members are refused.
+- `TautomerQuery` also enumerates the query's Kekulé form, as RDKit does, so
+  an aromatic amidine query (`Nc1ncccn1`) reaches its imino tautomer and
+  matches fused 2-iminopyrimidines (6 differences from RDKit on the
+  rdkit-js 10k corpus, now 0; ChEMBL and stress corpora unchanged).
+- The pure-Rust InChI reader restores hydrated metal salts (each water gives
+  one proton), N-anions next to a carboxylate, and cations whose charge
+  InChI keeps on a ring N or O (acriflavine, Nile blue), and no longer
+  builds cyclic allenes outside its radical pass. ChEMBL and NCI InChIs that
+  write back unchanged: 9,983 to 9,988 of 9,990; rdkit-js 10k and stress
+  InChIs: 13,022 to 13,051 of 13,371 (one new difference, on an InChI that
+  RDKit also reads as a carbocation).
 
 ## [1.2.12] - 2026-12-03
 

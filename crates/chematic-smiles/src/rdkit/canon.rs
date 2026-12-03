@@ -344,6 +344,32 @@ pub(crate) struct FragmentScope<'a> {
 /// `Canon::canonicalizeFragment` with the caller's `colors` (atoms the
 /// traversal visits end up black), `atomsInPlay`/`bondsInPlay` and, for
 /// `doRandom`, RDKit's random generator.
+/// Tetrahedral atom `a` keeps its parity through the output order. The
+/// reference atom of an OR/AND group is instead written `@` (CCW) and the
+/// group's other atoms follow it (RDKit `canonicalizeFragment`).
+fn orient_tetrahedral(mol: &mut Mol, a: usize, swaps_odd: bool) {
+    let Some(sg) = mol.atoms[a]
+        .stereo_group_ref
+        .filter(|&sg| sg < mol.stereo_groups.len())
+    else {
+        if swaps_odd {
+            mol.atoms[a].invert_chirality();
+        }
+        return;
+    };
+    let swap_it = mol.atoms[a].chiral == ChiralTag::Cw;
+    if swap_it {
+        mol.atoms[a].invert_chirality();
+    }
+    if swap_it || swaps_odd {
+        for other in mol.stereo_groups[sg].atoms.clone() {
+            if other != a {
+                mol.atoms[other].invert_chirality();
+            }
+        }
+    }
+}
+
 pub(crate) fn canonicalize_fragment_with(
     mol: &mut Mol,
     start: usize,
@@ -489,9 +515,7 @@ pub(crate) fn canonicalize_fragment_with(
                 }
             }
         } else if mol.atoms[a].chiral.is_tetrahedral() {
-            if num_swaps_odd[a] {
-                mol.atoms[a].invert_chirality();
-            }
+            orient_tetrahedral(mol, a, num_swaps_odd[a]);
         } else if permutation[a] != 0 {
             mol.atoms[a].chiral_perm = permutation[a];
         }

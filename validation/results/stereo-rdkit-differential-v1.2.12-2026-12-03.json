@@ -1,7 +1,250 @@
 {
  "chematic": "1.2.12",
- "chematic_build": "published PyPI wheel chematic 1.2.12 (Linux x86-64)",
  "corpora": {
+  "enhanced-v1": {
+   "examples": {
+    "cx_smiles": {
+     "mismatch": [
+      {
+       "chematic": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1",
+       "rdkit": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1 |&1:16|",
+       "smiles": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1 |&1:16|"
+      },
+      {
+       "chematic": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1",
+       "rdkit": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1 |&1:16|",
+       "smiles": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1 |&1:16|"
+      },
+      {
+       "chematic": "O=C1O/C(=C/Br)CC[C@@H]1c1cccc2ccccc12",
+       "rdkit": "O=C1O/C(=C/Br)CC[C@@H]1c1cccc2ccccc12 |a:8|",
+       "smiles": "O=C1O/C(=C/Br)CC[C@@H]1c1cccc2ccccc12 |a:8|"
+      },
+      {
+       "chematic": "O=C1O/C(=C/Br)CC[C@H]1c1cccc2ccccc12",
+       "rdkit": "O=C1O/C(=C/Br)CC[C@H]1c1cccc2ccccc12 |&1:8|",
+       "smiles": "O=C1O/C(=C/Br)CC[C@H]1c1cccc2ccccc12 |&1:8|"
+      },
+      {
+       "chematic": "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12",
+       "rdkit": "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12 |o1:8|",
+       "smiles": "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12 |o1:8|"
+      },
+      {
+       "chematic": "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12",
+       "rdkit": "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12 |o1:8|",
+       "smiles": "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12 |o1:8|"
+      },
+      {
+       "chematic": "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1",
+       "rdkit": "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1 |&1:6|",
+       "smiles": "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1 |&1:6|"
+      },
+      {
+       "chematic": "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1",
+       "rdkit": "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1 |o1:6|",
+       "smiles": "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1 |o1:6|"
+      }
+     ]
+    },
+    "isomer_count": {
+     "mismatch": [
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1 |&1:16|"
+      },
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1 |&1:16|"
+      },
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "O=C1O/C(=C/Br)CC[C@H]1c1cccc2ccccc12 |&1:8|"
+      },
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12 |o1:8|"
+      },
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12 |o1:8|"
+      },
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1 |&1:6|"
+      },
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1 |o1:6|"
+      },
+      {
+       "chematic": 1,
+       "rdkit": 2,
+       "smiles": "O=C1O/C(=C\\I)CC[C@@H]1c1cccc2ccccc12 |o1:8|"
+      }
+     ]
+    },
+    "isomers": {
+     "mismatch": [
+      {
+       "chematic": [
+        "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1"
+       ],
+       "rdkit": [
+        "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1",
+        "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1"
+       ],
+       "smiles": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1 |&1:16|"
+      },
+      {
+       "chematic": [
+        "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1"
+       ],
+       "rdkit": [
+        "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1",
+        "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@H](O)c1ccc(Cl)cc1"
+       ],
+       "smiles": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1 |&1:16|"
+      },
+      {
+       "chematic": [
+        "O=C1O/C(=C/Br)CC[C@H]1c1cccc2ccccc12"
+       ],
+       "rdkit": [
+        "O=C1O/C(=C/Br)CC[C@@H]1c1cccc2ccccc12",
+        "O=C1O/C(=C/Br)CC[C@H]1c1cccc2ccccc12"
+       ],
+       "smiles": "O=C1O/C(=C/Br)CC[C@H]1c1cccc2ccccc12 |&1:8|"
+      },
+      {
+       "chematic": [
+        "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12"
+       ],
+       "rdkit": [
+        "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12",
+        "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12"
+       ],
+       "smiles": "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12 |o1:8|"
+      },
+      {
+       "chematic": [
+        "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12"
+       ],
+       "rdkit": [
+        "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12",
+        "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12"
+       ],
+       "smiles": "O=C1O/C(=C/I)CC[C@H]1c1cccc2ccccc12 |o1:8|"
+      },
+      {
+       "chematic": [
+        "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1"
+       ],
+       "rdkit": [
+        "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1",
+        "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1"
+       ],
+       "smiles": "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1 |&1:6|"
+      },
+      {
+       "chematic": [
+        "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1"
+       ],
+       "rdkit": [
+        "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1",
+        "C#C/C=C1\\CC[C@H](c2cccc3ccccc23)C(=O)O1"
+       ],
+       "smiles": "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1 |o1:6|"
+      },
+      {
+       "chematic": [
+        "O=C1O/C(=C\\I)CC[C@@H]1c1cccc2ccccc12"
+       ],
+       "rdkit": [
+        "O=C1O/C(=C\\I)CC[C@@H]1c1cccc2ccccc12",
+        "O=C1O/C(=C\\I)CC[C@H]1c1cccc2ccccc12"
+       ],
+       "smiles": "O=C1O/C(=C\\I)CC[C@@H]1c1cccc2ccccc12 |o1:8|"
+      }
+     ],
+     "rdkit_noncanonical_spelling": [
+      {
+       "chematic": [
+        "Cn1cc(C2=NC[C@@]3(C[N@+]4([O-])CC[C@H]3CC4)O2)c2ccccc21"
+       ],
+       "rdkit": [
+        "Cn1cc(C2=NC[C@@]3(C[N@@+]4([O-])CC[C@@H]3CC4)O2)c2ccccc21"
+       ],
+       "smiles": "Cn1cc(C2=NC[C@@]3(C[N@+]4([O-])CC[C@H]3CC4)O2)c2ccccc21 |a:7|"
+      },
+      {
+       "chematic": [
+        "Cn1cc(C2=NC[C@@]3(C[N@+]4([O-])CC[C@@H]3CC4)O2)c2ccccc21"
+       ],
+       "rdkit": [
+        "Cn1cc(C2=NC[C@@]3(C[N@@+]4([O-])CC[C@H]3CC4)O2)c2ccccc21"
+       ],
+       "smiles": "Cn1cc(C2=NC[C@@]3(C[N@+]4([O-])CC[C@@H]3CC4)O2)c2ccccc21 |a:7|"
+      },
+      {
+       "chematic": [
+        "c1ccc2c(c1)C[C@H]1[C@H]3c4ccccc4[C@H](c4ccccc43)[C@@H]1C2"
+       ],
+       "rdkit": [
+        "c1ccc2c(c1)C[C@H]1[C@@H]3c4ccccc4[C@@H](c4ccccc43)[C@@H]1C2"
+       ],
+       "smiles": "c1ccc2c(c1)C[C@H]1[C@H]3c4ccccc4[C@H](c4ccccc43)[C@@H]1C2 |a:7,22|"
+      },
+      {
+       "chematic": [
+        "O=C(O[C@H]1[C@H]2CC[N@](CC2)[C@H]1[C@@H](c1ccccc1)c1cccc[3cH]1)c1ccccc1"
+       ],
+       "rdkit": [
+        "O=C(O[C@H]1[C@@H]2CC[N@@](CC2)[C@H]1[C@@H](c1ccccc1)c1cccc[3cH]1)c1ccccc1"
+       ],
+       "smiles": "O=C(O[C@H]1[C@H]2CC[N@](CC2)[C@H]1[C@@H](c1ccccc1)c1cccc[3cH]1)c1ccccc1 |a:11,3,10|"
+      },
+      {
+       "chematic": [
+        "C1O[CH2:19]O[C@]12C[N@]1CC[C@@H]2CC1"
+       ],
+       "rdkit": [
+        "C1C[N@]2CC[C@@H]1[C@]1(CO[CH2:19]O1)C2"
+       ],
+       "smiles": "C1O[CH2:19]O[C@]12C[N@]1CC[C@@H]2CC1 |a:4|"
+      }
+     ]
+    }
+   },
+   "lanes": {
+    "cx_smiles": {
+     "compared": 8670,
+     "mismatch": 8670,
+     "molecules_differing": 8670
+    },
+    "isomer_count": {
+     "compared": 8670,
+     "mismatch": 7284,
+     "molecules_differing": 7284
+    },
+    "isomers": {
+     "compared": 8670,
+     "mismatch": 7258,
+     "molecules_differing": 7263,
+     "rdkit_noncanonical_spelling": 5
+    }
+   },
+   "molecules": 8670,
+   "rows": 8670,
+   "rows_sha256": "15b3288b566f23e59c5e3b084d3648c890497b8c68782dd8fdcc9656800db283"
+  },
   "rdkit-js-10k": {
    "examples": {
     "chiral_centers": {},

@@ -111,6 +111,9 @@ struct Search<'a> {
     excess_now: u32,
     allow_radicals: bool,
     steps: usize,
+    /// Ring membership per atom and per bond.
+    in_ring: Vec<bool>,
+    ring_bond: Vec<bool>,
 }
 
 impl Search<'_> {
@@ -123,6 +126,22 @@ impl Search<'_> {
         let halogen = |z: u8| matches!(z, 9 | 17 | 35 | 53 | 85);
         let (za, zb) = (self.sk.atomic_numbers[a], self.sk.atomic_numbers[b]);
         !(halogen(za) && zb != 8 || halogen(zb) && za != 8)
+    }
+
+    /// Raising ring bond `bond` (a-b) to double would give a carbon two
+    /// double ring bonds: a cyclic allene. Refused before the radical pass;
+    /// that pass keeps them, as RDKit's reader does for an aryl InChI cut
+    /// from a metal (`C1=CC=C=C[CH]1`).
+    fn ring_cumulene(&self, a: usize, b: usize, bond: usize) -> bool {
+        !self.allow_radicals
+            && self.orders[bond] == 1
+            && self.ring_bond[bond]
+            && [a, b].into_iter().any(|x| {
+                self.sk.atomic_numbers[x] == 6
+                    && self.adj[x]
+                        .iter()
+                        .any(|&(_, o)| o != bond && self.ring_bond[o] && self.orders[o] >= 2)
+            })
     }
 
     /// A terminal oxygen or sulfur.
@@ -155,7 +174,11 @@ impl Search<'_> {
         if self.has_room(a) {
             let mut bonded: Vec<Move> = Vec::new();
             for &(b, bond) in &self.adj[a] {
-                if self.orders[bond] < 3 && self.has_room(b) && self.may_double(a, b) {
+                if self.orders[bond] < 3
+                    && self.has_room(b)
+                    && self.may_double(a, b)
+                    && !self.ring_cumulene(a, b, bond)
+                {
                     let m = Move::Bond(bond);
                     if self.satisfied(b) {
                         bonded.push(m);
@@ -290,28 +313,48 @@ impl Search<'_> {
     /// Where the next unit of the component's charge can go, most likely
     /// first: metals, atoms over their neutral valence (quaternary N, B with
     /// four bonds), then onium (N, P, S, O) or anion (O, S, N, halogen)
-    /// sites, then the rest; fewer hydrogens first within each.
+    /// sites, then the rest; fewer hydrogens first within each. A cation
+    /// goes first to an onium site already at its neutral valence in heavy
+    /// bonds alone, with no hydrogen and outside every mobile group (the
+    /// ring N of an N-alkylpyridinium, the ring O of a phenoxazinium; ring
+    /// atoms only, so a dialkylamino group stays neutral):
+    /// InChI keeps such a charge, so a charge it kept usually sits there.
     fn charge_sites(&self) -> Vec<Move> {
         let sign = self.free_charge.signum();
         let n = self.sk.atomic_numbers.len();
-        let rank = |a: usize| -> (u8, u32, usize) {
+        let rank = |a: usize| -> (u8, bool, u32, usize) {
             let z = self.sk.atomic_numbers[a];
             let h = self.sk.hydrogens[a];
             let Some(set) = self.set(a) else {
-                return (0, h, a);
+                return (0, true, h, a);
             };
             let v = self.valence[a];
             if set.first().is_none_or(|&min| v > min) && !set.contains(&v) {
-                return (1, h, a);
+                return (1, true, h, a);
             }
+            let fixed_onium = sign > 0
+                && self.in_ring[a]
+                && h == 0
+                && main_group(z).is_some_and(|(e, _)| self.adj[a].len() as i32 == 8 - e)
+                && !self.sk.mobile.iter().any(|g| g.atoms.contains(&a));
+            let in_charged_group = self
+                .sk
+                .mobile
+                .iter()
+                .any(|g| g.negative > 0 && g.atoms.contains(&a));
             let preferred: &[u8] = if sign > 0 {
                 &[7, 15, 16, 8, 34]
             } else {
                 &[8, 16, 7, 34, 9, 17, 35, 53]
             };
             match preferred.iter().position(|&p| p == z) {
-                Some(i) => (2 + i as u8, h, a),
-                None => (u8::MAX, h, a),
+                Some(_) if fixed_onium => (2, false, h, a),
+                // An anion goes elsewhere before doubling up on a group that
+                // already carries a mobile negative charge (anthranilate
+                // N-anion, not a carboxylate dianion).
+                Some(i) if sign < 0 && in_charged_group => (40 + i as u8, true, h, a),
+                Some(i) => (3 + i as u8, true, h, a),
+                None => (u8::MAX, true, h, a),
             }
         };
         let mut order: Vec<usize> = (0..n).collect();
@@ -409,6 +452,71 @@ fn separate_pentavalent_n(sk: &Skeleton, r: &mut Restored) {
     }
 }
 
+/// Which bonds lie on a ring (are not bridges), by an iterative
+/// Tarjan low-link walk.
+fn ring_bonds(adj: &[Vec<(usize, usize)>], bond_count: usize) -> Vec<bool> {
+    let n = adj.len();
+    let mut ring = vec![true; bond_count];
+    let mut disc = vec![usize::MAX; n];
+    let mut low = vec![0; n];
+    let mut time = 0;
+    for root in 0..n {
+        if disc[root] != usize::MAX {
+            continue;
+        }
+        disc[root] = time;
+        low[root] = time;
+        time += 1;
+        // (atom, bond used to enter it, next adjacency position)
+        let mut stack = vec![(root, usize::MAX, 0usize)];
+        while let Some(&mut (x, via, ref mut pos)) = stack.last_mut() {
+            if let Some(&(y, bond)) = adj[x].get(*pos) {
+                *pos += 1;
+                if bond == via {
+                    continue;
+                }
+                if disc[y] == usize::MAX {
+                    disc[y] = time;
+                    low[y] = time;
+                    time += 1;
+                    stack.push((y, bond, 0));
+                } else {
+                    low[x] = low[x].min(disc[y]);
+                }
+            } else {
+                stack.pop();
+                if let Some(&(parent, _, _)) = stack.last() {
+                    low[parent] = low[parent].min(low[x]);
+                    if low[x] > disc[parent] {
+                        ring[via] = false;
+                    }
+                }
+            }
+        }
+    }
+    ring
+}
+
+/// Whether `sk` has a hydrogen-free ring nitrogen with three heavy
+/// neighbours outside every mobile group: a site that can carry a positive
+/// charge without a hydrogen (N-alkylpyridinium).
+pub(crate) fn has_ring_onium_site(sk: &Skeleton) -> bool {
+    let n = sk.atomic_numbers.len();
+    let mut adj = vec![Vec::new(); n];
+    for (i, &(a, b)) in sk.bonds.iter().enumerate() {
+        adj[a].push((b, i));
+        adj[b].push((a, i));
+    }
+    let ring = ring_bonds(&adj, sk.bonds.len());
+    (0..n).any(|a| {
+        sk.atomic_numbers[a] == 7
+            && sk.hydrogens[a] == 0
+            && adj[a].len() == 3
+            && adj[a].iter().any(|&(_, bond)| ring[bond])
+            && !sk.mobile.iter().any(|g| g.atoms.contains(&a))
+    })
+}
+
 fn restore_pass(sk: &Skeleton, excess_budget: u32, allow_radicals: bool) -> Option<Restored> {
     let n = sk.atomic_numbers.len();
     let mut adj = vec![Vec::new(); n];
@@ -435,7 +543,17 @@ fn restore_pass(sk: &Skeleton, excess_budget: u32, allow_radicals: bool) -> Opti
         excess_now: 0,
         allow_radicals,
         steps: 0,
+        in_ring: Vec::new(),
+        ring_bond: Vec::new(),
     };
+    search.ring_bond = ring_bonds(&search.adj, sk.bonds.len());
+    search.in_ring = (0..n)
+        .map(|a| {
+            search.adj[a]
+                .iter()
+                .any(|&(_, bond)| search.ring_bond[bond])
+        })
+        .collect();
     if !search.solve() {
         return None;
     }

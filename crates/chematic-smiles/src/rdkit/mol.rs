@@ -175,6 +175,9 @@ pub(crate) struct Atom {
     /// (`Canon::details::hasSingleHQuery`): chirality writing treats it as
     /// having a fourth neighbour.
     pub single_h_query: bool,
+    /// `_stereoGroup`: set by `Canon::canonicalizeEnhancedStereo` on a
+    /// non-absolute group's reference (lowest-ranked) atom.
+    pub stereo_group_ref: Option<usize>,
 }
 
 impl Atom {
@@ -199,6 +202,7 @@ impl Atom {
             chirality_possible: false,
             broken_chirality: false,
             single_h_query: false,
+            stereo_group_ref: None,
         }
     }
 
@@ -362,6 +366,21 @@ impl RingInfo {
     }
 }
 
+/// `StereoGroupType` (RDKit's enum order: absolute, or, and).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum StereoGroupType {
+    Absolute = 0,
+    Or = 1,
+    And = 2,
+}
+
+/// An atom-only `StereoGroup` (atropisomer bonds are not modelled).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct StereoGroup {
+    pub kind: StereoGroupType,
+    pub atoms: Vec<usize>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Mol {
     pub atoms: Vec<Atom>,
@@ -369,6 +388,8 @@ pub(crate) struct Mol {
     /// Per atom: its bond indices in bond-index order.
     pub atom_bonds: Vec<Vec<usize>>,
     pub rings: Option<RingInfo>,
+    /// `getStereoGroups()`.
+    pub stereo_groups: Vec<StereoGroup>,
 }
 
 fn hydrogen_implicit_valence(
@@ -754,6 +775,7 @@ impl Mol {
         self.bonds = bonds;
         self.atoms.remove(idx);
         self.atom_bonds.remove(idx);
+        self.remap_stereo_groups(|x| (x != idx).then(|| fix_atom(x)));
         for list in &mut self.atom_bonds {
             *list = list
                 .iter()
@@ -762,6 +784,32 @@ impl Mol {
                 .collect();
         }
         self.rings = None;
+    }
+
+    /// Renumbers stereo-group atoms (`None`: the atom is gone); empty groups
+    /// are dropped, as `RWMol::removeAtom` does.
+    pub(crate) fn remap_stereo_groups(&mut self, f: impl Fn(usize) -> Option<usize>) {
+        if self.stereo_groups.is_empty() {
+            return;
+        }
+        for g in &mut self.stereo_groups {
+            g.atoms = g.atoms.iter().filter_map(|&a| f(a)).collect();
+        }
+        self.stereo_groups.retain(|g| !g.atoms.is_empty());
+    }
+
+    /// `Chirality::cleanupStereoGroups`: drops atoms without a chiral tag
+    /// from each group and groups left empty.
+    pub(crate) fn cleanup_stereo_groups(&mut self) {
+        if self.stereo_groups.is_empty() {
+            return;
+        }
+        let atoms = &self.atoms;
+        for g in &mut self.stereo_groups {
+            g.atoms
+                .retain(|&a| atoms[a].chiral != ChiralTag::Unspecified);
+        }
+        self.stereo_groups.retain(|g| !g.atoms.is_empty());
     }
 
     /// `RWMol::removeBond`: drops bond `b`, renumbering the later bonds.
@@ -812,6 +860,7 @@ impl Mol {
             bonds.push(bond);
         }
         self.bonds = bonds;
+        self.remap_stereo_groups(|x| (!gone[x]).then(|| fix_atom(x)));
         let mut i = 0;
         self.atoms.retain(|_| {
             i += 1;

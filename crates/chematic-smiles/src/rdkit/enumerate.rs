@@ -8,7 +8,7 @@
 //! canonical SMILES.
 
 use super::findstereo::{NOATOM, Specified, StereoType, find_potential_stereo};
-use super::mol::{BondStereo, ChiralTag, Mol};
+use super::mol::{BondStereo, ChiralTag, Mol, StereoGroupType};
 use super::pyrandom::{PyRandom, hash_pair_tuple};
 use super::stereo::legacy_stereo_perception;
 use super::write::mol_to_smiles;
@@ -19,9 +19,20 @@ fn assign(
     base: &Mol,
     atoms: &[usize],
     bonds: &[(usize, usize, usize)],
+    groups: &[Vec<usize>],
     bits: impl Fn(usize) -> bool,
 ) -> Mol {
     let mut m = base.clone();
+    // `_StereoGroupFlipper.flip`: a set bit keeps the group's parities,
+    // a clear bit inverts them. The isomers drop their stereo groups.
+    for (k, group) in groups.iter().enumerate() {
+        if !bits(atoms.len() + bonds.len() + k) {
+            for &a in group {
+                m.atoms[a].invert_chirality();
+            }
+        }
+    }
+    m.stereo_groups.clear();
     for (i, &a) in atoms.iter().enumerate() {
         m.atoms[a].chiral = if bits(i) {
             ChiralTag::Cw
@@ -92,6 +103,17 @@ pub(crate) fn flippers(base: &Mol) -> (Vec<usize>, Vec<(usize, usize, usize)>) {
     (atoms, bonds)
 }
 
+/// `_getFlippers`' stereo-group flippers (`onlyUnassigned=True`): the
+/// atoms of each OR/AND group, in group order, after the flippers of
+/// [`flippers`].
+pub(crate) fn group_flippers(base: &Mol) -> Vec<Vec<usize>> {
+    base.stereo_groups
+        .iter()
+        .filter(|g| g.kind != StereoGroupType::Absolute)
+        .map(|g| g.atoms.clone())
+        .collect()
+}
+
 /// The distinct canonical SMILES `EnumerateStereoisomers` yields for the
 /// sanitized, stereo-perceived `base` (sorted), including RDKit's
 /// deterministic default random sample when there are more than
@@ -99,7 +121,8 @@ pub(crate) fn flippers(base: &Mol) -> (Vec<usize>, Vec<(usize, usize, usize)>) {
 /// more than 16 flips.
 pub(crate) fn enumerate(base: &Mol, max_isomers: usize) -> Result<Vec<String>, RdkitSmilesError> {
     let (atoms, bonds) = flippers(base);
-    let n = atoms.len() + bonds.len();
+    let groups = group_flippers(base);
+    let n = atoms.len() + bonds.len() + groups.len();
     if n == 0 {
         return Ok(vec![mol_to_smiles(base, &RdkitSmilesParams::default())?]);
     }
@@ -118,7 +141,7 @@ pub(crate) fn enumerate(base: &Mol, max_isomers: usize) -> Result<Vec<String>, R
         }
         let mut seen = std::collections::BTreeSet::new();
         for bitflag in 0..(1usize << n) {
-            let m = assign(base, &atoms, &bonds, |i| bitflag & (1 << i) != 0);
+            let m = assign(base, &atoms, &bonds, &groups, |i| bitflag & (1 << i) != 0);
             seen.insert(mol_to_smiles(&m, &RdkitSmilesParams::default())?);
         }
         return Ok(seen.into_iter().collect());
@@ -144,7 +167,9 @@ pub(crate) fn enumerate(base: &Mol, max_isomers: usize) -> Result<Vec<String>, R
         if !tried.insert(bits.clone()) {
             continue;
         }
-        let m = assign(base, &atoms, &bonds, |i| bits[i / 32] >> (i % 32) & 1 != 0);
+        let m = assign(base, &atoms, &bonds, &groups, |i| {
+            bits[i / 32] >> (i % 32) & 1 != 0
+        });
         if seen.insert(mol_to_smiles(&m, &RdkitSmilesParams::default())?)
             && seen.len() >= max_isomers
         {
