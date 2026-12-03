@@ -38,6 +38,10 @@ pub(super) fn invalid(category: &str, description: &str) -> MmcifStructureError 
 }
 
 impl<'a> Table<'a> {
+    pub(super) fn headers(&self) -> &[String] {
+        &self.headers
+    }
+
     pub(super) fn rows<'b>(&'b self, category: &'b str) -> impl Iterator<Item = Row<'a, 'b>> {
         self.values
             .chunks_exact(self.headers.len())

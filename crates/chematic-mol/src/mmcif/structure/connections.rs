@@ -60,9 +60,39 @@ struct ConnectionColumns {
     partners: [[[Option<usize>; 2]; 9]; 3],
 }
 
+/// Find the first plain and pdbx-prefixed partner column for each name.
+pub(super) fn partner_columns<const N: usize>(
+    headers: &[String],
+    names: &[&str; N],
+) -> [[[Option<usize>; 2]; N]; 3] {
+    let mut columns = [[[None; 2]; N]; 3];
+    for (index, header) in headers.iter().enumerate() {
+        let (plain, variant) = if let Some(rest) = header.strip_prefix("pdbx_") {
+            (rest, 1)
+        } else {
+            (header.as_str(), 0)
+        };
+        let Some(rest) = plain.strip_prefix("ptnr") else {
+            continue;
+        };
+        let Some((number, name)) = rest.split_once('_') else {
+            continue;
+        };
+        let partner = match number {
+            "1" => 0,
+            "2" => 1,
+            "3" => 2,
+            _ => continue,
+        };
+        if let Some(field) = names.iter().position(|candidate| *candidate == name) {
+            columns[partner][field][variant].get_or_insert(index);
+        }
+    }
+    columns
+}
+
 impl ConnectionColumns {
     fn new(headers: &[String]) -> Self {
-        let find = |key: &str| headers.iter().position(|field| field == key);
         let names = [
             "label_asym_id",
             "auth_asym_id",
@@ -75,17 +105,9 @@ impl ConnectionColumns {
             "auth_alt_id",
         ];
         Self {
-            kind: find("conn_type_id"),
-            id: find("id"),
-            partners: std::array::from_fn(|index| {
-                let number = index + 1;
-                names.map(|name| {
-                    [
-                        find(&format!("ptnr{number}_{name}")),
-                        find(&format!("pdbx_ptnr{number}_{name}")),
-                    ]
-                })
-            }),
+            kind: headers.iter().position(|field| field == "conn_type_id"),
+            id: headers.iter().position(|field| field == "id"),
+            partners: partner_columns(headers, &names),
         }
     }
 }

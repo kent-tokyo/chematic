@@ -144,19 +144,7 @@ pub(super) fn read(tokens: &[Token<'_>]) -> Result<Vec<Connection>, MmcifStructu
         "auth_alt_id",
         "symmetry",
     ];
-    let Some(first) = table.rows(CATEGORY).next() else {
-        return Ok(Vec::new());
-    };
-    let columns: Vec<_> = (1..=3)
-        .map(|number| {
-            fields.map(|field| {
-                [
-                    first.index(&format!("ptnr{number}_{field}")),
-                    first.index(&format!("pdbx_ptnr{number}_{field}")),
-                ]
-            })
-        })
-        .collect();
+    let columns = crate::mmcif::structure::connections::partner_columns(table.headers(), &fields);
     table
         .rows(CATEGORY)
         .map(|row| {
