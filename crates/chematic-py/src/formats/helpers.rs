@@ -35,6 +35,32 @@ pub(crate) fn bitvec2048_to_bytes(fp: &chematic_fp::bitvec::BitVec2048) -> Vec<u
     fp.to_le_bytes().to_vec()
 }
 
+/// Fast extraction for ordinary Python lists of float triples. Other input
+/// shapes use PyO3's normal extractor and preserve its error behavior.
+pub(crate) fn extract_coordinate_rows(obj: &Bound<'_, PyAny>) -> PyResult<Vec<[f64; 3]>> {
+    use pyo3::types::{PyFloat, PyList};
+    let fast = || -> Option<Vec<[f64; 3]>> {
+        let outer = obj.cast_exact::<PyList>().ok()?;
+        let mut result = Vec::with_capacity(outer.len());
+        for row in outer.iter() {
+            let list = row.cast_exact::<PyList>().ok()?;
+            if list.len() != 3 {
+                return None;
+            }
+            let mut values = [0.0; 3];
+            for (i, item) in list.iter().enumerate() {
+                values[i] = item.cast_exact::<PyFloat>().ok()?.value();
+            }
+            result.push(values);
+        }
+        Some(result)
+    };
+    match fast() {
+        Some(values) => Ok(values),
+        None => obj.extract(),
+    }
+}
+
 pub(crate) fn flat_to_coords3d(coords: &[[f64; 3]]) -> chematic_3d::Coords3D {
     chematic_3d::Coords3D {
         points: coords

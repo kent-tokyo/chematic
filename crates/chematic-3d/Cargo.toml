@@ -17,6 +17,7 @@ documentation = "https://docs.rs/chematic-3d"
 rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
+wide = { version = "0.7.33", default-features = false }
 libm = "0.2"
 chematic-core       = { path = "../chematic-core",       version = "1.2.12" }
 chematic-perception = { path = "../chematic-perception", version = "1.2.12" }

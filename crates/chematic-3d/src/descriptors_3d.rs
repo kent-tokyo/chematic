@@ -229,16 +229,31 @@ pub fn getaway_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
     for (i, &atom) in heavy.iter().enumerate() {
         positions[atom] = i;
     }
-    let mut adjacency = vec![Vec::new(); hn];
+    let mut offsets = vec![0usize; hn + 1];
     for (_, bond) in mol.bonds() {
         let u = positions[bond.atom1.0 as usize];
         let v = positions[bond.atom2.0 as usize];
         if u != usize::MAX && v != usize::MAX {
-            adjacency[u].push(v);
-            adjacency[v].push(u);
+            offsets[u + 1] += 1;
+            offsets[v + 1] += 1;
         }
     }
-    let mut h_lags = vec![0.0f64; MAX_LAG];
+    for i in 1..offsets.len() {
+        offsets[i] += offsets[i - 1];
+    }
+    let mut adjacency = vec![0usize; offsets[hn]];
+    let mut cursor = offsets[..hn].to_vec();
+    for (_, bond) in mol.bonds() {
+        let u = positions[bond.atom1.0 as usize];
+        let v = positions[bond.atom2.0 as usize];
+        if u != usize::MAX && v != usize::MAX {
+            adjacency[cursor[u]] = v;
+            cursor[u] += 1;
+            adjacency[cursor[v]] = u;
+            cursor[v] += 1;
+        }
+    }
+    let mut h_lags = [0.0f64; MAX_LAG];
     let mut w_lags = [0usize; MAX_LAG];
     // Explore up to 64 source atoms at once using a bit per source.
     let mut seen = vec![0u64; hn];
@@ -258,7 +273,7 @@ pub fn getaway_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
             pending.fill(0);
             for u in 0..hn {
                 if frontier[u] != 0 {
-                    for &v in &adjacency[u] {
+                    for &v in &adjacency[offsets[u]..offsets[u + 1]] {
                         pending[v] |= frontier[u];
                     }
                 }
@@ -291,19 +306,19 @@ pub fn getaway_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
         }
     }
 
-    let r_lags: Vec<f64> = h_lags
-        .iter()
-        .zip(w_lags.iter())
-        .map(|(&h, &w)| if w == 0 { 0.0 } else { h / w as f64 })
-        .collect();
-
     // ── Step 7: leverage statistics ─────────────────────────────────────────
     let hmax = leverage.iter().cloned().fold(0.0f64, f64::max);
     let hmean = leverage.iter().sum::<f64>() / hn_f;
     let htot = leverage.iter().sum::<f64>();
 
-    let mut out = h_lags;
-    out.extend(r_lags);
+    let mut out = Vec::with_capacity(19);
+    out.extend(h_lags);
+    out.extend(
+        h_lags
+            .iter()
+            .zip(w_lags.iter())
+            .map(|(&h, &w)| if w == 0 { 0.0 } else { h / w as f64 }),
+    );
     out.extend([hmax, hmean, htot]);
     out // 8 + 8 + 3 = 19 elements
 }
@@ -422,44 +437,28 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
         .atoms()
         .map(|(_, atom)| atom.element.atomic_mass())
         .collect();
+    use wide::f64x2;
     for i in 0..n {
-        let p_i = point(i);
-        for j in (i + 1)..n {
-            let p_j = point(j);
-            let dx = p_i.x - p_j.x;
-            let dy = p_i.y - p_j.y;
-            let dz = p_i.z - p_j.z;
-            let d2 = dx * dx + dy * dy + dz * dz;
-            if d2 < 64.0 {
-                let lag = if d2 < 16.0 {
-                    if d2 < 4.0 {
-                        if d2 < 1.0 { 0 } else { 1 }
-                    } else if d2 < 9.0 {
-                        2
-                    } else {
-                        3
-                    }
-                } else if d2 < 36.0 {
-                    if d2 < 25.0 { 4 } else { 5 }
-                } else if d2 < 49.0 {
-                    6
-                } else {
-                    7
-                };
-                // Close to a bin boundary, retain the original sqrt-based
-                // decision to account for floating-point rounding.
-                let lower = (lag * lag) as f64;
-                let upper = ((lag + 1) * (lag + 1)) as f64;
-                let actual = if (d2 - lower).abs() < 1e-12 || (d2 - upper).abs() < 1e-12 {
-                    let distance = d2.sqrt();
-                    if distance >= 8.0 {
-                        continue;
-                    }
-                    distance as usize
-                } else {
-                    lag
-                };
-                result[actual] += masses[i] * masses[j];
+        let p = point(i);
+        let mut j = i + 1;
+        while j + 1 < n {
+            let a = point(j);
+            let b = point(j + 1);
+            let dx = f64x2::new([p.x - a.x, p.x - b.x]);
+            let dy = f64x2::new([p.y - a.y, p.y - b.y]);
+            let dz = f64x2::new([p.z - a.z, p.z - b.z]);
+            let distances = (dx * dx + dy * dy + dz * dz).sqrt().to_array();
+            for (offset, d) in distances.into_iter().enumerate() {
+                if (0.0..8.0).contains(&d) {
+                    result[d as usize] += masses[i] * masses[j + offset];
+                }
+            }
+            j += 2;
+        }
+        if j < n {
+            let d = p.distance(&point(j));
+            if (0.0..8.0).contains(&d) {
+                result[d as usize] += masses[i] * masses[j];
             }
         }
     }
@@ -472,6 +471,170 @@ mod tests {
     use super::*;
     use crate::dg::generate_coords;
     use chematic_smiles::parse;
+
+    fn reference_getaway(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
+        // Collect heavy-atom indices (exclude H).
+        let heavy: Vec<usize> = (0..mol.atom_count())
+            .filter(|&i| {
+                mol.atom(chematic_core::AtomIdx(i as u32))
+                    .element
+                    .atomic_number()
+                    != 1
+            })
+            .collect();
+        let hn = heavy.len();
+        if hn < 2 {
+            return vec![0.0; 19];
+        }
+
+        // ── Step 1: centred coordinate matrix X (hn×3) ──────────────────────────
+        let mut cx = 0.0f64;
+        let mut cy = 0.0f64;
+        let mut cz = 0.0f64;
+        for &h in &heavy {
+            let p = coords.get(chematic_core::AtomIdx(h as u32));
+            cx += p.x;
+            cy += p.y;
+            cz += p.z;
+        }
+        let hn_f = hn as f64;
+        cx /= hn_f;
+        cy /= hn_f;
+        cz /= hn_f;
+
+        let xs: Vec<[f64; 3]> = heavy
+            .iter()
+            .map(|&h| {
+                let p = coords.get(chematic_core::AtomIdx(h as u32));
+                [p.x - cx, p.y - cy, p.z - cz]
+            })
+            .collect();
+
+        // ── Step 2: X^T X (3×3) ──────────────────────────────────────────────────
+        let mut xtx = [[0.0f64; 3]; 3];
+        for row in &xs {
+            for a in 0..3 {
+                for b in 0..3 {
+                    xtx[a][b] += row[a] * row[b];
+                }
+            }
+        }
+
+        // ── Step 3: (X^T X)^{-1} — analytical 3×3 inverse ───────────────────────
+        let inv = mat3_inv(&xtx);
+
+        // ── Step 4: leverage h_i = X_i^T (X^T X)^{-1} X_i ───────────────────────
+        let leverage: Vec<f64> = xs
+            .iter()
+            .map(|xi| {
+                let mut h = 0.0f64;
+                for a in 0..3 {
+                    for b in 0..3 {
+                        h += xi[a] * inv[a][b] * xi[b];
+                    }
+                }
+                h.max(0.0) // numerical safety against tiny negatives
+            })
+            .collect();
+
+        // ── Step 5: topological distance matrix (BFS) ────────────────────────────
+        let topo = heavy_topo_dist_local(mol, &heavy);
+
+        // ── Step 6: GETAWAY H and R descriptors ─────────────────────────────────
+        const MAX_LAG: usize = 8;
+        let mut h_lags = vec![0.0f64; MAX_LAG];
+        let mut w_lags = [0usize; MAX_LAG];
+
+        for i in 0..hn {
+            for j in (i + 1)..hn {
+                let d = topo[i][j];
+                if d == 0 || d as usize > MAX_LAG {
+                    continue;
+                }
+                let k = (d - 1) as usize;
+                h_lags[k] += (leverage[i] * leverage[j]).sqrt();
+                w_lags[k] += 1;
+            }
+        }
+
+        let r_lags: Vec<f64> = h_lags
+            .iter()
+            .zip(w_lags.iter())
+            .map(|(&h, &w)| if w == 0 { 0.0 } else { h / w as f64 })
+            .collect();
+
+        // ── Step 7: leverage statistics ─────────────────────────────────────────
+        let hmax = leverage.iter().cloned().fold(0.0f64, f64::max);
+        let hmean = leverage.iter().sum::<f64>() / hn_f;
+        let htot = leverage.iter().sum::<f64>();
+
+        let mut out = h_lags;
+        out.extend(r_lags);
+        out.extend([hmax, hmean, htot]);
+        out // 8 + 8 + 3 = 19 elements
+    }
+    fn heavy_topo_dist_local(mol: &Molecule, heavy: &[usize]) -> Vec<Vec<u32>> {
+        use std::collections::{HashSet, VecDeque};
+        let heavy_set: HashSet<usize> = heavy.iter().copied().collect();
+        let hn = heavy.len();
+        let mut matrix = vec![vec![u32::MAX; hn]; hn];
+        for (p, &start) in heavy.iter().enumerate() {
+            matrix[p][p] = 0;
+            let n_atoms = mol.atom_count();
+            let mut dist = vec![usize::MAX; n_atoms];
+            dist[start] = 0;
+            let mut queue = VecDeque::new();
+            queue.push_back(start);
+            while let Some(cur) = queue.pop_front() {
+                let d = dist[cur];
+                for (nb, _) in mol.neighbors(chematic_core::AtomIdx(cur as u32)) {
+                    let ni = nb.0 as usize;
+                    if heavy_set.contains(&ni) && dist[ni] == usize::MAX {
+                        dist[ni] = d + 1;
+                        queue.push_back(ni);
+                    }
+                }
+            }
+            for (q, &h) in heavy.iter().enumerate() {
+                let d = dist[h];
+                if d != usize::MAX {
+                    matrix[p][q] = d as u32;
+                }
+            }
+        }
+        matrix
+    }
+
+    #[test]
+    fn optimized_getaway_matches_original_for_varied_graphs() {
+        let mut inputs = vec![
+            "CCO".to_string(),
+            "C1CC1.CC".to_string(),
+            "[2H]C([2H])NC=O".to_string(),
+            "C1CCC2CCCCC2C1".to_string(),
+        ];
+        inputs.push("C".repeat(65));
+        inputs.push(format!("C12{}C1CC2", "C".repeat(64)));
+        for smiles in inputs {
+            let mol = parse(&smiles).unwrap();
+            let coords = Coords3D {
+                points: (0..mol.atom_count())
+                    .map(|i| {
+                        crate::coords::Point3::new(
+                            i as f64 * 0.8,
+                            (i % 7) as f64 * 0.3,
+                            (i % 11) as f64 * 0.2,
+                        )
+                    })
+                    .collect(),
+            };
+            assert_eq!(
+                getaway_descriptors(&mol, &coords),
+                reference_getaway(&mol, &coords),
+                "{smiles}"
+            );
+        }
+    }
 
     #[test]
     fn test_whim_benzene() {
