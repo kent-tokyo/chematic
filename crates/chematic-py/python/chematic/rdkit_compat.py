@@ -70,6 +70,7 @@ from ._metric_matrix import MetricBitVector as MetricBitVector, rdMetricMatrixCa
 from ._scoring_enrichment import RankedScoreRow as RankedScoreRow, Scoring as Scoring
 
 import chematic as _ch
+from . import chematic as _native
 
 from typing import Optional, Sequence, SupportsIndex, cast
 from ._layered_counts import (
@@ -964,6 +965,8 @@ class SDMolSupplier:
         self._filename = filename
         self._sanitize = sanitize
         self._removeHs = removeHs
+        self._index = None
+        self._index_identity = None
 
     def __iter__(self):
         # Use chematic.SDMolSupplier which propagates SD props onto mol.props
@@ -981,16 +984,39 @@ class SDMolSupplier:
         return sum(1 for _ in _ch.iter_sdf(self._filename))
 
     def __getitem__(self, i: int):
-        """Random access by record index (RDKit-compatible).
+        """Return one record using a lazily constructed file index."""
+        from . import _supplier_index
 
-        .. note:: O(i) — iterates from the start. Avoid in tight loops.
-        """
         if i < 0:
             raise IndexError(i)
-        for j, mol in enumerate(self):
-            if j == i:
-                return mol
-        raise IndexError(i)
+        if not isinstance(i, int):
+            for j, mol in enumerate(self):
+                if j == i:
+                    return mol
+            raise IndexError(i)
+        identity = _supplier_index.identity(self._filename)
+        if self._index is None or identity != self._index_identity:
+            _ch.SDMolSupplier(self._filename, sanitize=self._sanitize,
+                              removeHs=self._removeHs, strictParsing=False)
+            try:
+                index = _ch.SdfDataset(self._filename)
+            except (ValueError, OSError):
+                # Preserve streaming behavior if a later record exceeds index limits.
+                for j, mol in enumerate(self):
+                    if j == i:
+                        return mol
+                raise IndexError(i)
+            if identity != _supplier_index.identity(self._filename):
+                for j, mol in enumerate(self):
+                    if j == i:
+                        return mol
+                raise IndexError(i)
+            self._index = index
+            self._index_identity = identity
+        if i >= len(self._index):
+            raise IndexError(i)
+        mol = self._index._supplier_record(i)
+        return Mol(mol) if mol is not None else None
 
     def __enter__(self) -> "SDMolSupplier":
         return self
@@ -1091,10 +1117,9 @@ class SmilesMolSupplier:
     Yields ``Mol | None`` (``None`` on a malformed row), like RDKit.
 
     .. note::
-       ``__len__``/``__getitem__`` perform an O(n) re-scan from the start
-       each time (the underlying reader is forward-only streaming, matching
-       ``chematic-mol``'s own documented divergence from RDKit's seek-based
-       ``SmilesMolSupplier``). Avoid in hot loops.
+       ``__len__`` scans the file. Random access builds a lazy byte-offset
+       index and refreshes it when the source file changes. Unsupported input
+       framing uses the streaming reader.
     """
 
     def __init__(
@@ -1129,16 +1154,35 @@ class SmilesMolSupplier:
         return sum(1 for _ in self)
 
     def __getitem__(self, i: int):
-        """Random access by record index (RDKit-compatible).
+        from . import _supplier_index
 
-        .. note:: O(i) -- iterates from the start. Avoid in tight loops.
-        """
         if i < 0:
             raise IndexError(i)
-        for j, mol in enumerate(self):
-            if j == i:
-                return mol
-        raise IndexError(i)
+        if not isinstance(i, int):
+            for j, mol in enumerate(self):
+                if j == i:
+                    return mol
+            raise IndexError(i)
+        stamp = _supplier_index.identity(self._filename)
+        if getattr(self, '_index_identity', None) != stamp:
+            _ch.SmilesMolSupplier(self._filename, delimiter=self._delimiter,
+                                   smilesColumn=self._smiles_col, nameColumn=self._name_col,
+                                   titleLine=self._title_line, sanitize=self._sanitize)
+            self._index = _supplier_index.offsets(self._filename, 'smi', self._title_line)
+            self._index_identity = stamp if _supplier_index.identity(self._filename) == stamp else None
+            if self._index_identity is None:
+                self._index = None
+        if self._index is None:
+            for j, mol in enumerate(self):
+                if j == i:
+                    return mol
+            raise IndexError(i)
+        positions, header = self._index
+        if i >= len(positions) // 2:
+            raise IndexError(i)
+        payload = _supplier_index.read(self._filename, positions[2 * i:2 * i + 2])
+        mol = _native._supplier_smiles_record(header + payload, self._delimiter, self._smiles_col, self._name_col, self._title_line)
+        return Mol(mol) if mol is not None else None
 
 
 # ---------------------------------------------------------------------------
@@ -1238,16 +1282,35 @@ class TDTMolSupplier:
         return sum(1 for _ in self)
 
     def __getitem__(self, i: int):
-        """Random access by record index (RDKit-compatible).
+        from . import _supplier_index
 
-        .. note:: O(i) -- iterates from the start. Avoid in tight loops.
-        """
         if i < 0:
             raise IndexError(i)
-        for j, mol in enumerate(self):
-            if j == i:
-                return mol
-        raise IndexError(i)
+        if not isinstance(i, int):
+            for j, mol in enumerate(self):
+                if j == i:
+                    return mol
+            raise IndexError(i)
+        stamp = _supplier_index.identity(self._filename)
+        if getattr(self, '_index_identity', None) != stamp:
+            _ch.TDTMolSupplier(self._filename, nameRecord=self._name_record,
+                               confId2D=self._conf_id_2d, confId3D=self._conf_id_3d,
+                               sanitize=self._sanitize)
+            self._index = _supplier_index.offsets(self._filename, 'tdt', False)
+            self._index_identity = stamp if _supplier_index.identity(self._filename) == stamp else None
+            if self._index_identity is None:
+                self._index = None
+        if self._index is None:
+            for j, mol in enumerate(self):
+                if j == i:
+                    return mol
+            raise IndexError(i)
+        positions, header = self._index
+        if i >= len(positions) // 2:
+            raise IndexError(i)
+        payload = _supplier_index.read(self._filename, positions[2 * i:2 * i + 2])
+        mol = _native._supplier_tdt_record(payload, self._name_record)
+        return Mol(mol) if mol is not None else None
 
 
 class TDTWriter:
