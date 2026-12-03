@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 
-use super::mol::{Atom, Bond, BondStereo, BondType, Mol};
+use super::mol::{Atom, Bond, BondStereo, BondType, ChiralTag, Hybridization, Mol};
 use super::{RdkitSmilesError, RdkitSmilesParams, sanitize, smarts_match, stereo, write};
 
 /// RDKit's `rdMolHash.HashFunction`.
@@ -413,28 +413,16 @@ fn unsaturated_bond(bond: &Bond) -> bool {
         )
 }
 
-/// `TautomerHashv2` up to the SMILES; returns `(hcount, charge)`.
+/// `TautomerHashv2` (RDKit 2026.09) up to the SMILES; returns
+/// `(hcount, charge)`.
 fn tautomer_v2(mol: &mut Mol) -> Result<(u32, i32), RdkitSmilesError> {
     let n_atoms = mol.atoms.len();
     let n_bonds = mol.bonds.len();
     let bond_flags = bond_flags(mol);
-    // `atomFlags` are all zero.
-    let candidate = |mol: &Mol, a: usize| mol.total_num_hs(a) != 0 || unsaturated(mol, a);
-    let mut start_bonds = vec![false; n_bonds];
-    for b in 0..n_bonds {
-        if bond_flags[b] {
-            continue;
-        }
-        let (beg, end) = (mol.bonds[b].begin, mol.bonds[b].end);
-        let hetero_beg = is_hetero(mol, beg) && candidate(mol, beg);
-        let hetero_end = is_hetero(mol, end) && candidate(mol, end);
-        if !hetero_beg && !hetero_end {
-            continue;
-        }
-        let unsat_beg = unsaturated(mol, beg);
-        let unsat_end = unsaturated(mol, end);
-        start_bonds[b] = (hetero_beg && unsat_end) || (hetero_end && unsat_beg);
-    }
+    // `queryIsAtomInRing` (the hash runs `fastFindRings` when the molecule
+    // has no ring information; membership is the same either way).
+    let (atom_in_ring, _) = fast_ring_membership(mol);
+    let start_bonds = v2_start_bonds(mol, &bond_flags);
     let has_start_bond = |mol: &Mol, a: usize| mol.atom_bonds[a].iter().any(|&b| start_bonds[b]);
     let num_conj_nbrs: Vec<u32> = (0..n_atoms)
         .map(|a| {
@@ -449,7 +437,8 @@ fn tautomer_v2(mol: &mut Mol) -> Result<(u32, i32), RdkitSmilesError> {
         .collect();
     let skip_neighbor_bond = |mol: &Mol, atom: usize, other: usize, nb: usize| {
         bond_flags[nb]
-            || (!candidate(mol, other) && !has_start_bond(mol, other))
+            || v2_aromatic_to_vinyl(mol, atom, other, nb)
+            || (!v2_candidate(mol, other) && !has_start_bond(mol, other))
             || (!unsaturated_bond(&mol.bonds[nb])
                 && !mol.bonds[nb].conjugated
                 && !has_start_bond(mol, atom))
@@ -490,8 +479,9 @@ fn tautomer_v2(mol: &mut Mol) -> Result<(u32, i32), RdkitSmilesError> {
                 if check_for_overreach(mol, atm, oatom, b, nb) {
                     continue;
                 }
-                if skip_neighbor_bond(mol, atm, oatom, nb)
-                    && skip_neighbor_bond(mol, oatom, atm, nb)
+                if v2_skip_chiral_neighbor(mol, atm, oatom, nb)
+                    || (skip_neighbor_bond(mol, atm, oatom, nb)
+                        && skip_neighbor_bond(mol, oatom, atm, nb))
                 {
                     continue;
                 }
@@ -533,8 +523,9 @@ fn tautomer_v2(mol: &mut Mol) -> Result<(u32, i32), RdkitSmilesError> {
                     if check_for_overreach(mol, atm, oatom, bnd, nb) {
                         continue;
                     }
-                    if skip_neighbor_bond(mol, atm, oatom, nb)
-                        && skip_neighbor_bond(mol, oatom, atm, nb)
+                    if v2_skip_chiral_neighbor(mol, atm, oatom, nb)
+                        || (skip_neighbor_bond(mol, atm, oatom, nb)
+                            && skip_neighbor_bond(mol, oatom, atm, nb))
                     {
                         continue;
                     }
@@ -563,18 +554,99 @@ fn tautomer_v2(mol: &mut Mol) -> Result<(u32, i32), RdkitSmilesError> {
         }
     }
 
-    for b in 0..n_bonds {
+    v2_extend_from_start_bonds(mol, &start_bonds, &mut to_modify, &atom_in_ring);
+    let (hcount, charge) = v2_modify(mol, &to_modify, &atom_in_ring);
+    // `!bondsToModify.empty() || !atomsToModify.empty()`: the bitsets'
+    // sizes, not their contents.
+    if n_bonds != 0 || n_atoms != 0 {
+        sanitize::assign_radicals(mol);
+        assign_stereochemistry(mol)?;
+    }
+    Ok((hcount, charge))
+}
+
+/// `isCandidateAtom` (`atomFlags` are all zero): has H or is unsaturated.
+fn v2_candidate(mol: &Mol, a: usize) -> bool {
+    mol.total_num_hs(a) != 0 || unsaturated(mol, a)
+}
+
+/// `isPossibleStartingBond` for every bond.
+fn v2_start_bonds(mol: &Mol, bond_flags: &[bool]) -> Vec<bool> {
+    (0..mol.bonds.len())
+        .map(|b| {
+            if bond_flags[b] {
+                return false;
+            }
+            let (beg, end) = (mol.bonds[b].begin, mol.bonds[b].end);
+            let hetero_beg = is_hetero(mol, beg) && v2_candidate(mol, beg);
+            let hetero_end = is_hetero(mol, end) && v2_candidate(mol, end);
+            (hetero_beg && unsaturated(mol, end)) || (hetero_end && unsaturated(mol, beg))
+        })
+        .collect()
+}
+
+/// `shouldSkipChiralNeighbor` (RDKit 2026.09): do not extend through a
+/// single, non-conjugated bond to a potential stereocentre (SP3 with one
+/// H) unless the source atom has a non-aromatic unsaturated bond.
+fn v2_skip_chiral_neighbor(mol: &Mol, source: usize, target: usize, nb: usize) -> bool {
+    if mol.atoms[target].hybrid != Hybridization::Sp3 || mol.total_num_hs(target) != 1 {
+        return false;
+    }
+    if unsaturated_bond(&mol.bonds[nb]) || mol.bonds[nb].conjugated {
+        return false;
+    }
+    !mol.atom_bonds[source]
+        .iter()
+        .any(|&sb| !mol.bonds[sb].aromatic && unsaturated_bond(&mol.bonds[sb]))
+}
+
+/// `skipNeighborBond`'s special case (RDKit 2026.09): an aromatic carbon
+/// without H does not extend to (or from) an exocyclic carbon C=C, which
+/// would destroy stilbene-like E/Z.
+fn v2_aromatic_to_vinyl(mol: &Mol, atom: usize, other: usize, nb: usize) -> bool {
+    if mol.bonds[nb].aromatic {
+        return false;
+    }
+    let (aro, non) = match (mol.atoms[atom].aromatic, mol.atoms[other].aromatic) {
+        (true, false) => (atom, other),
+        (false, true) => (other, atom),
+        _ => return false,
+    };
+    mol.total_num_hs(aro) == 0
+        && mol.atoms[aro].anum == 6
+        && mol.atoms[non].anum == 6
+        && mol.atom_bonds[non].iter().any(|&b| {
+            let bond = &mol.bonds[b];
+            bond.bt == BondType::Double && !bond.aromatic && mol.atoms[bond.other(non)].anum == 6
+        })
+}
+
+/// The pass after the conjugated systems: a neighbour bond of a start bond
+/// joins the system when its far atom has H and another neighbour on a
+/// modified or start bond. RDKit 2026.09 does not reach a potential
+/// stereocentre there (chain SP3 atoms with one H; ring ones only when
+/// chirality is annotated).
+fn v2_extend_from_start_bonds(
+    mol: &Mol,
+    start_bonds: &[bool],
+    to_modify: &mut [bool],
+    atom_in_ring: &[bool],
+) {
+    for b in 0..mol.bonds.len() {
         if !start_bonds[b] {
             continue;
         }
         for atm in [mol.bonds[b].begin, mol.bonds[b].end] {
-            for k in 0..mol.atom_bonds[atm].len() {
-                let nb = mol.atom_bonds[atm][k];
+            for &nb in &mol.atom_bonds[atm] {
                 if nb == b || to_modify[nb] {
                     continue;
                 }
                 let oatom = mol.bonds[nb].other(atm);
-                if mol.total_num_hs(oatom) == 0 {
+                let hs = mol.total_num_hs(oatom);
+                let potential_stereocentre = mol.atoms[oatom].hybrid == Hybridization::Sp3
+                    && hs == 1
+                    && (!atom_in_ring[oatom] || mol.atoms[oatom].chiral != ChiralTag::Unspecified);
+                if hs == 0 || potential_stereocentre {
                     continue;
                 }
                 let modified_nbr = mol.nbrs(oatom).filter(|&x| x != atm).any(|x| {
@@ -588,22 +660,34 @@ fn tautomer_v2(mol: &mut Mol) -> Result<(u32, i32), RdkitSmilesError> {
             }
         }
     }
+}
 
-    let mut atoms_to_modify = vec![false; n_atoms];
-    for b in 0..n_bonds {
+/// Rewrites the tautomeric bonds as aromatic-typed bonds (exocyclic double
+/// bonds with E/Z stereo stay double, keeping geometric isomers such as E/Z
+/// hydrazones apart) and strips their atoms' H and charge; returns the
+/// removed `(hcount, charge)`.
+fn v2_modify(mol: &mut Mol, to_modify: &[bool], atom_in_ring: &[bool]) -> (u32, i32) {
+    let mut atoms_to_modify = vec![false; mol.atoms.len()];
+    for b in 0..mol.bonds.len() {
         if !to_modify[b] {
             continue;
         }
         let bond = &mut mol.bonds[b];
-        bond.aromatic = false;
-        bond.bt = BondType::Aromatic;
-        bond.stereo = BondStereo::None;
+        let exocyclic_with_stereo =
+            bond.stereo != BondStereo::None && atom_in_ring[bond.begin] != atom_in_ring[bond.end];
+        if exocyclic_with_stereo {
+            bond.aromatic = false;
+        } else {
+            bond.bt = BondType::Aromatic;
+            bond.aromatic = true;
+            bond.stereo = BondStereo::None;
+        }
         atoms_to_modify[bond.begin] = true;
         atoms_to_modify[bond.end] = true;
     }
     let mut hcount = 0u32;
     let mut charge = 0i32;
-    for a in 0..n_atoms {
+    for a in 0..mol.atoms.len() {
         if !atoms_to_modify[a] {
             continue;
         }
@@ -615,13 +699,7 @@ fn tautomer_v2(mol: &mut Mol) -> Result<(u32, i32), RdkitSmilesError> {
         atom.no_implicit = true;
         atom.num_explicit_hs = 0;
     }
-    // `!bondsToModify.empty() || !atomsToModify.empty()`: the bitsets'
-    // sizes, not their contents.
-    if n_bonds != 0 || n_atoms != 0 {
-        sanitize::assign_radicals(mol);
-        assign_stereochemistry(mol)?;
-    }
-    Ok((hcount, charge))
+    (hcount, charge)
 }
 
 /// `IsInScaffold`: a ring atom, or one with two or more neighbours that

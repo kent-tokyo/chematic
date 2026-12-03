@@ -142,22 +142,40 @@ fn smiles_order_parity(mol: &Molecule, aidx: AtomIdx) -> Option<(i8, [AtomIdx; 4
         Chirality::Clockwise => 2i8,
         _ => return None,
     };
-    let order = mol.stereo_neighbor_order(aidx)?;
-    if order.len() != 4 {
+    let mut order = mol.stereo_neighbor_order(aidx)?.to_vec();
+    if order.len() == 3 && !order.contains(&chematic_core::STEREO_H_SENTINEL) {
+        // A lone pair (`C[S@](=O)c1ccccc1`) counts as the second neighbour,
+        // also when the centre is written first (`[S@](=O)(C)c1ccccc1`), as
+        // RDKit reads it. InChI takes the centre itself in its place.
+        order.insert(1, aidx.0);
+    } else if order.len() != 4 {
         return None;
+    }
+    // With a second, isotopic hydrogen (`C[C@H]([2H])O`) the implicit one
+    // also becomes the centre, leaving one hydrogen atom to pass.
+    let explicit_h = order.iter().any(|&n| {
+        n < chematic_core::STEREO_VACANT_SENTINEL
+            && mol.atom(AtomIdx(n)).element == chematic_core::Element::H
+    });
+    if explicit_h {
+        for n in &mut order {
+            if *n == chematic_core::STEREO_H_SENTINEL {
+                *n = aidx.0;
+            }
+        }
     }
     // The recorded order must still be this atom's neighbour set.
     let neighbours: Vec<u32> = mol.neighbors(aidx).map(|(n, _)| n.0).collect();
     let real: Vec<u32> = order
         .iter()
         .copied()
-        .filter(|&n| n != chematic_core::STEREO_H_SENTINEL)
+        .filter(|&n| n != chematic_core::STEREO_H_SENTINEL && n != aidx.0)
         .collect();
     if real.len() != neighbours.len() || real.iter().any(|n| !neighbours.contains(n)) {
         return None;
     }
     let mut arr = [AtomIdx(0); 4];
-    for (slot, &n) in arr.iter_mut().zip(order) {
+    for (slot, &n) in arr.iter_mut().zip(&order) {
         *slot = AtomIdx(n);
     }
     Some((parity, arr))
@@ -190,8 +208,8 @@ pub fn mol_to_inchi_atoms(
     let mut heavy_order: Vec<AtomIdx> = Vec::new();
     let mut inchi_idx: HashMap<AtomIdx, i16> = HashMap::new();
 
-    for (aidx, atom) in mol.atoms() {
-        if atom.element.atomic_number() != 1 {
+    for (aidx, _) in mol.atoms() {
+        if !folded_hydrogen(mol, aidx) {
             let idx = heavy_order.len() as i16;
             inchi_idx.insert(aidx, idx);
             heavy_order.push(aidx);
@@ -291,7 +309,7 @@ pub fn mol_to_inchi_atoms(
         let self_ni = *inchi_idx.get(&aidx).unwrap();
         let mut nb = 0i16;
         for (neigh_idx, bond_idx) in mol.neighbors(aidx) {
-            if mol.atom(neigh_idx).element.atomic_number() == 1 {
+            if folded_hydrogen(mol, neigh_idx) {
                 continue;
             }
             let Some(&ni) = inchi_idx.get(&neigh_idx) else {
@@ -319,7 +337,7 @@ pub fn mol_to_inchi_atoms(
         // the source graph), so it always tallies into bucket 0.
         let mut iso_h = [0u8; 4];
         for (nb, _) in mol.neighbors(aidx) {
-            if mol.atom(nb).element.atomic_number() != 1 {
+            if !folded_hydrogen(mol, nb) {
                 continue;
             }
             let bucket = h_isotope_bucket(mol.atom(nb).isotope);
@@ -339,7 +357,7 @@ pub fn mol_to_inchi_atoms(
         ];
 
         if let Some(mass) = atom.isotope {
-            ca.isotopic_mass = mass as i16;
+            ca.isotopic_mass = rdkit_isotopic_mass(atom.element, mass);
         }
         ca.charge = atom.charge;
 
@@ -491,6 +509,29 @@ pub fn mol_to_inchi_atoms(
     }
 
     Ok((c_atoms, stereo))
+}
+
+/// Whether `aidx` is a hydrogen counted on a heavy neighbour rather than
+/// passed as an InChI atom. A hydrogen bonded to no heavy atom (`[Na].[H]`,
+/// `[H][H]`) is an atom of its own, as RDKit passes it (`InChI=1S/Na.H`,
+/// `InChI=1S/H2/h1H`).
+fn folded_hydrogen(mol: &Molecule, aidx: AtomIdx) -> bool {
+    let is_h = |idx: AtomIdx| mol.atom(idx).element.atomic_number() == 1;
+    is_h(aidx) && mol.neighbors(aidx).any(|(nb, _)| !is_h(nb))
+}
+
+/// The InChI library's `ISOTOPIC_SHIFT_FLAG` (`inchi_api.h`).
+const ISOTOPIC_SHIFT_FLAG: i32 = 10_000;
+
+/// `isotopic_mass` for a heavy atom with mass number `mass`, as RDKit's
+/// `MolToInchi` passes it: the shift from the rounded average atomic weight
+/// plus `ISOTOPIC_SHIFT_FLAG`. The library prints shifts within 100 as they
+/// are and wraps larger ones into a byte (`[200C]` is `-63`), so the written
+/// InChI matches RDKit's for every mass number.
+fn rdkit_isotopic_mass(element: chematic_core::Element, mass: u16) -> i16 {
+    let reference =
+        (chematic_core::atomic_weight::rdkit_average_atomic_weight(element) + 0.5).floor() as i32;
+    (ISOTOPIC_SHIFT_FLAG + i32::from(mass) - reference) as i16
 }
 
 #[cfg(test)]
@@ -652,23 +693,22 @@ mod tests {
         );
     }
 
-    /// Same guard, but for bracket-H (sentinel) + an explicit isotopic H on
-    /// the same centre -- also two H-like substituents, also must drop
-    /// cleanly rather than duplicate an index.
+    /// Bracket-H (sentinel) + an explicit isotopic H on the same centre: the
+    /// implicit H is passed as the centre itself (InChI's convention, as
+    /// RDKit passes three-coordinate centres), so only the D needs a
+    /// manufactured atom and the configuration is kept
+    /// (RDKit 2026.09.3: `InChI=1S/CH2BrF/c2-1-3/h1H2/i1D/t1-/m1/s1`).
     #[test]
-    fn bracket_h_plus_explicit_isotope_h_drops_stereo_not_corrupts_it() {
+    fn bracket_h_plus_explicit_isotope_h_keeps_stereo() {
         let mol = parse("[C@H](Br)([2H])F").unwrap();
         let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
-        assert_eq!(
-            atoms.len(),
-            3,
-            "no manufactured atom: 3 heavy atoms (C, Br, F)"
-        );
-        assert!(stereo.is_empty(), "must be dropped, not corrupted");
+        assert_eq!(atoms.len(), 4, "C, Br, F and the manufactured D");
+        assert_eq!(stereo.len(), 1);
+        assert!(stereo[0].neighbor.contains(&stereo[0].central_atom));
         assert_eq!(
             atoms[0].num_iso_h,
-            [1, 0, 1, 0],
-            "bracket-H implicit count (bucket 0 = 1) + explicit D (bucket 2 = 1)"
+            [1, 0, 0, 0],
+            "bracket-H stays in bucket 0; the D is its own atom"
         );
     }
 }

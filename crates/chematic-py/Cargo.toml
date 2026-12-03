@@ -34,7 +34,7 @@ ndarray = { version = "0.17", default-features = false }
 chematic-core       = { path = "../chematic-core",       version = "1.2.12" }
 chematic-smiles     = { path = "../chematic-smiles",     version = "1.2.12" }
 chematic-perception = { path = "../chematic-perception", version = "1.2.12" }
-chematic-chem       = { path = "../chematic-chem",       version = "1.2.12" }
+chematic-chem       = { path = "../chematic-chem",       version = "1.2.12", features = ["rdkit-sa-score-table"] }
 chematic-fp         = { path = "../chematic-fp",         version = "1.2.12" }
 chematic-depict     = { path = "../chematic-depict",     version = "1.2.12", features = ["pdf"] }
 chematic-mol        = { path = "../chematic-mol",        version = "1.2.12", features = ["crystal"] }

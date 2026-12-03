@@ -18,8 +18,12 @@ fn quadruple_and_zero_order_bonds_have_finite_graph_descriptors() {
     for order in [BondOrder::Quadruple, BondOrder::Zero] {
         let mol = chain(order);
         assert!(balaban_j(&mol).is_finite(), "{order:?}");
-        assert!(bertz_ct(&mol).is_finite(), "{order:?}");
     }
+    assert!(bertz_ct(&chain(BondOrder::Quadruple)).is_finite());
+    // RDKit 2026.09.3 `calcBertzCT` weighs a zero-order bond 0
+    // (`getBondTypeAsDouble`), and its connection entropy is NaN for this
+    // chain (`BertzCT` of C-C~C-C with a ZERO bond is nan in RDKit).
+    assert!(bertz_ct(&chain(BondOrder::Zero)).is_nan());
 }
 
 #[test]

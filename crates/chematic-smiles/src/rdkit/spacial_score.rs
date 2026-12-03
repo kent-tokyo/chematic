@@ -111,6 +111,23 @@ pub fn rdkit_spacial_score(mol: &Molecule) -> Result<f64, RdkitSmilesError> {
     Ok(spacial_score(m, cip))
 }
 
+/// The number of potential tetrahedral stereocentres of
+/// `m = Chem.MolFromSmiles(s)` under RDKit's new stereo perception:
+/// `Chirality::findPotentialStereo(m, cleanIt=false, flagPossible=true)`
+/// entries of type `Atom_Tetrahedral`, as RDKit's C++ SA score counts them
+/// (`Chem.FindMolChiralCenters(m, includeUnassigned=True,
+/// useLegacyImplementation=False)`).
+pub fn rdkit_potential_tetrahedral_count(mol: &Molecule) -> Result<usize, RdkitSmilesError> {
+    if mol.atom_count() == 0 {
+        return Ok(0);
+    }
+    let (m, _) = crate::rdkit::rdkit_mol_from_smiles(mol)?;
+    Ok(find_potential_stereo(&m)
+        .iter()
+        .filter(|info| info.kind == StereoType::AtomTetrahedral)
+        .count())
+}
+
 /// RDKit's `(Descriptors.NumValenceElectrons(m), Descriptors.NumRadicalElectrons(m))`
 /// for `m = Chem.MolFromSmiles(s)`: outer-shell electrons plus hydrogens
 /// minus formal charge, and unpaired electrons, summed over the atoms.

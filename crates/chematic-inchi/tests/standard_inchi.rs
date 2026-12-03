@@ -32,8 +32,6 @@ const REFERENCE: &[(&str, &str)] = &[
     // --- Issue #11 reporter's specific failing examples ---
     // The pure-Rust implementation produced wrong output for all of these;
     // the native InChI C library (1.07.5) fixes all six.
-    // Note: [H][H] (all-explicit-H molecule) is excluded — the C library
-    // requires at least one non-H atom and returns null for H2-only input.
     ("N#N", "InChI=1S/N2/c1-2"),
     ("O=C=O", "InChI=1S/CO2/c2-1-3"),
     ("S=C=S", "InChI=1S/CS2/c2-1-3"),
@@ -210,7 +208,7 @@ fn corpus_smoke_issue_11() {
                     eprintln!("NULL-OUTPUT {smiles:?}");
                 }
                 Err(chematic_inchi::InchiError::InvalidInput(_)) => {
-                    // Known: pure-H molecules ([H][H]) have no heavy atoms.
+                    // Molecules with no atoms have no InChI.
                     kekule_fail += 1;
                 }
                 Err(e) => {
