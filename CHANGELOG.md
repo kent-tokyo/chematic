@@ -96,6 +96,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Standard InChI writing passes hydrogen atoms of the molecule graph
+  (`[2H]`, `[3H]`, `[1H]`, `[H]`) to the InChI library as atoms, as RDKit
+  2026.09.3 `MolToInchi` does, instead of folding them into the hydrogen
+  count. Double bonds and stereocentres that only deuterium or tritium make
+  stereogenic now keep their configuration (`[2H]/C=C/[2H]` gets
+  `/b2-1+`, `[2H][C@]([3H])(F)Cl` gets `/t1-/m1/s1`; both were dropped).
+  chematic's InChI now equals RDKit's on all 13,858 rdkit-js 10k and
+  stress molecules.
 - Standard InChI writing passes hydrogens as RDKit 2026.09.3 `MolToInchi`
   does: the InChI library counts hydrogens on C, N, O and the halogens
   unless the atom is a radical (RDKit's `assignRadicals`, including
