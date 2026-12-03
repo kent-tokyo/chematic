@@ -82,7 +82,7 @@ impl CxSmarts {
                 ..config.clone()
             },
         );
-        let rings = target_ring_members(mol);
+        let rings = target_ring_members(mol, MAX_RELEVANT_CYCLES);
         let mut seen = FxHashSet::default();
         let mut out = Vec::new();
         for m in raw {
@@ -105,10 +105,12 @@ impl CxSmarts {
     }
 }
 
+/// Above this many relevant cycles `jr:` uses the symmetrized SSSR.
+const MAX_RELEVANT_CYCLES: usize = 100_000;
+
 /// Per target atom, the sorted indices of the rings containing it.
-fn target_ring_members(mol: &Molecule) -> Vec<Vec<u32>> {
-    const MAX_CYCLES: usize = 100_000;
-    let rings: Vec<Vec<AtomIdx>> = chematic_perception::relevant_cycles(mol, MAX_CYCLES)
+fn target_ring_members(mol: &Molecule, max_cycles: usize) -> Vec<Vec<u32>> {
+    let rings: Vec<Vec<AtomIdx>> = chematic_perception::relevant_cycles(mol, max_cycles)
         .unwrap_or_else(|_| {
             chematic_perception::find_symmetrized_sssr(mol)
                 .rings()
@@ -286,11 +288,10 @@ fn parse_labels(labels: &str, out: &mut CxSmarts) {
 fn parse_atom_props(props: &str, out: &mut CxSmarts) {
     for prop in props.split(':') {
         let mut parts = prop.splitn(3, '.');
-        let Some(atom_raw) = parts.next() else {
+        let (Some(atom_raw), Some(key), Some(value)) = (parts.next(), parts.next(), parts.next())
+        else {
             continue;
         };
-        let Some(key) = parts.next() else { continue };
-        let Some(value) = parts.next() else { continue };
         let Ok(atom) = atom_raw.parse::<usize>() else {
             continue;
         };
@@ -307,15 +308,13 @@ fn parse_atom_props(props: &str, out: &mut CxSmarts) {
 
 /// `^class:atoms`; returns the class so later bare atom indices continue it.
 fn parse_radicals(rest: &str, out: &mut CxSmarts) -> Option<u8> {
-    let (class_raw, atoms_raw) = rest.split_once(':')?;
+    let (class_raw, atom_raw) = rest.split_once(':')?;
     let class = class_raw.parse::<u8>().ok()?;
-    for atom_raw in atoms_raw.split(',') {
-        let Ok(atom) = atom_raw.trim().parse::<usize>() else {
-            continue;
-        };
-        if atom < out.atom_radicals.len() {
-            out.atom_radicals[atom] = Some(class);
-        }
+    // Fields are split at `,`: only the first atom is in this field.
+    if let Ok(atom) = atom_raw.trim().parse::<usize>()
+        && atom < out.atom_radicals.len()
+    {
+        out.atom_radicals[atom] = Some(class);
     }
     Some(class)
 }
@@ -491,9 +490,30 @@ mod tests {
     }
 
     #[test]
+    fn joint_ring_groups_combine_and_fall_back_to_symmetrized_sssr() {
+        // A group with joint atoms plus an excluded-only group.
+        let cx = parse_cxsmarts("c~c |jr:0,1,jr:-1,jr:x|").unwrap();
+        assert_eq!(cx.joint_rings.len(), 3);
+        let mol = chematic_smiles::parse("c1ccccc1-c1ccccc1").unwrap();
+        assert_eq!(cx.find_matches(&mol, &MatchConfig::default()).len(), 12);
+        // Past the relevant-cycle cap: the symmetrized SSSR, which equals the
+        // relevant cycles of cubane.
+        let cubane = chematic_smiles::parse("C12C3C4C1C5C2C3C45").unwrap();
+        assert_eq!(
+            target_ring_members(&cubane, 0),
+            target_ring_members(&cubane, MAX_RELEVANT_CYCLES)
+        );
+    }
+
+    #[test]
     fn radical_atom_list_continues_after_comma() {
         let cx = parse_cxsmarts("CCC |^1:0,2|").unwrap();
         assert_eq!(cx.atom_radicals, vec![Some(1), None, Some(1)]);
+        // Malformed radical and atom-property entries are skipped.
+        let cx = parse_cxsmarts("CC |^x:0,^1:9,atomProp:0:0.k:x.k.v:9.k.v:1.k.v|").unwrap();
+        assert_eq!(cx.atom_radicals, vec![None, None]);
+        assert_eq!(cx.atom_props.len(), 1);
+        assert_eq!(cx.atom_props[0].atom, 1);
     }
 
     #[test]

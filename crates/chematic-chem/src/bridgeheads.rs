@@ -36,8 +36,8 @@ pub struct Bridgehead {
     pub ring2: Vec<AtomIdx>,
 }
 
-fn ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
-    chematic_perception::relevant_cycles(mol, MAX_RELEVANT_CYCLES).unwrap_or_else(|_| {
+fn ring_list(mol: &Molecule, max_cycles: usize) -> Vec<Vec<AtomIdx>> {
+    chematic_perception::relevant_cycles(mol, max_cycles).unwrap_or_else(|_| {
         chematic_perception::find_symmetrized_sssr(mol)
             .rings()
             .to_vec()
@@ -48,7 +48,14 @@ fn ring_list(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
 /// `only_with_atoms`, when not empty, keeps the bridgeheads with at least one
 /// of those atoms (RDKit's `onlyWithAtoms`).
 pub fn find_bridgeheads(mol: &Molecule, only_with_atoms: &[AtomIdx]) -> Vec<Bridgehead> {
-    let rings = ring_list(mol);
+    bridgeheads_in(mol, &ring_list(mol, MAX_RELEVANT_CYCLES), only_with_atoms)
+}
+
+fn bridgeheads_in(
+    mol: &Molecule,
+    rings: &[Vec<AtomIdx>],
+    only_with_atoms: &[AtomIdx],
+) -> Vec<Bridgehead> {
     let bond_rings: Vec<Vec<BondIdx>> = rings
         .iter()
         .map(|ring| {
@@ -203,6 +210,13 @@ mod tests {
         assert!(atoms("C1CCC2(CC1)CCCC2").is_empty());
         let mol = chematic_smiles::parse("C1CC2CCC1C2").unwrap();
         assert_eq!(num_bridgehead_atoms_v3(&mol), 2);
+    }
+
+    #[test]
+    fn symmetrized_sssr_fallback_finds_the_same_bridgeheads() {
+        let adamantane = chematic_smiles::parse("C1C3CC2CC(CC1C2)C3").unwrap();
+        let capped = bridgeheads_in(&adamantane, &ring_list(&adamantane, 0), &[]);
+        assert_eq!(capped.len(), find_bridgeheads(&adamantane, &[]).len());
     }
 
     #[test]

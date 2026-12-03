@@ -423,7 +423,7 @@ impl<'a> Parser<'a> {
     }
 
     /// The `{n}`, `{n-}`, `{-n}` or `{n-m}` suffix of a bond ring-count query
-    /// `@{...}` (RDKit extension), with `@` already consumed. On malformed
+    /// `@{...}` (RDKit extension), with `@` already consumed and `{` next. On malformed
     /// input nothing is consumed and `None` is returned, so the caller falls
     /// back to a plain `@` and the stray `{` is reported by the atom parser.
     fn try_parse_bond_ring_count(&mut self) -> Option<BondQuery> {
@@ -432,10 +432,7 @@ impl<'a> Parser<'a> {
             p.pos = start;
             None
         };
-        if self.peek() != Some(b'{') {
-            return None;
-        }
-        self.advance(); // consume '{'
+        self.advance(); // consume '{' (the caller checked it)
         let lo = self.parse_count_number();
         let (lo, hi) = match self.peek() {
             Some(b'}') => match lo {
