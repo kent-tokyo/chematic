@@ -52,3 +52,7 @@ required-features = ["native-inchi"]
 [[example]]
 name = "dedup_stereo_guard_diagnosis"
 required-features = ["native-inchi"]
+
+[[example]]
+name = "inchi_roundtrip_scan"
+required-features = ["native-inchi"]

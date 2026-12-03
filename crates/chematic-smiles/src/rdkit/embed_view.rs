@@ -11,6 +11,11 @@ use chematic_core::{AtomIdx, Element, Molecule};
 use super::RdkitSmilesError;
 use super::mol::{BondStereo, ChiralTag, Hybridization};
 
+// Other ports that read RDKit's molecule model, exported with this view.
+#[path = "spacial_score.rs"]
+mod spacial_score;
+pub use spacial_score::{rdkit_spacial_score, rdkit_valence_and_radical_electrons};
+
 type RingList = Vec<Vec<usize>>;
 type EmbeddingRingInfo = (RingList, RingList);
 

@@ -126,7 +126,9 @@ pub use mhfp::{MhfpConfig, MhfpFingerprint, mhfp, mhfp_128, mhfp_with_config, ta
 pub use path::{RdkitPathConfig, rdkit_path_fp, rdkit_path_fp_with_config, tanimoto_rdkit_path};
 pub use pattern::{pattern_fp, tanimoto_pattern};
 pub use pharmacophore_fp::{
-    pharmacophore_feature_counts, pharmacophore_fp_2d, tanimoto_pharmacophore_2d,
+    PHARMACOPHORE_2D_V2_BINS, PHARMACOPHORE_FEATURE_PAIRS, PHARMACOPHORE_FEATURE_TYPES,
+    PharmacophoreFpVersion, pharmacophore_feature_counts, pharmacophore_fp_2d,
+    pharmacophore_fp_2d_with_version, pharmacophore_pair_index, tanimoto_pharmacophore_2d,
 };
 pub use rdkit_morgan_config::{
     RdkitMorganConfig, RdkitMorganFingerprint, RdkitMorganFpSize, RdkitMorganRadius,

@@ -3034,6 +3034,15 @@ fn get_rdkit_descriptors_json_keeps_compatibility_profile_separate() {
 }
 
 #[test]
+fn rdkit_descriptor_list_json_keeps_rdkit_order() {
+    let json = rdkit_descriptor_list_json(&parse("CC(=O)Oc1ccccc1C(=O)O"));
+    let value: serde_json::Value = serde_json::from_str(&json).expect("valid JSON");
+    assert_eq!(value.as_object().expect("object").len(), 217);
+    assert!(json.starts_with("{\"MaxAbsEStateIndex\":"));
+    assert_eq!(value["fr_ester"], 1.0);
+}
+
+#[test]
 fn slogp_vsa_json_length_12() {
     let h = parse("c1ccccc1");
     let json = slogp_vsa_json(&h);

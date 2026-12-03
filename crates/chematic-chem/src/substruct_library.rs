@@ -18,7 +18,7 @@
 //! matches are reported in query-atom order; the tautomer set can differ from
 //! RDKit's enumerator.
 
-use chematic_core::{AtomIdx, Molecule};
+use chematic_core::{AtomIdx, BondOrder, Molecule};
 use chematic_fp::BitVec2048;
 use chematic_smarts::{MolMatchOptions, MolStereo, QueryMolecule};
 
@@ -213,6 +213,28 @@ impl TautomerQuery {
             .into_iter()
             .filter(|t| t.atom_count() == query.atom_count())
             .collect();
+        // RDKit enumerates from the Kekulé form, where an aromatic amidine
+        // (`Nc1ncccn1`) also reaches its imino tautomer (`N=c1nccc[nH]1`);
+        // the aromatic rule set misses those. Add the Kekulé tautomers,
+        // re-aromatized; the aromatic run keeps the vinylogous lactam
+        // shifts the Kekulé run does not reach.
+        if query.bonds().any(|(_, b)| b.order == BondOrder::Aromatic) {
+            let mut kekule = query.clone();
+            if chematic_perception::kekulize_inplace(&mut kekule).is_ok() {
+                tautomers.extend(
+                    crate::enumerate_tautomers(&kekule)
+                        .into_iter()
+                        .skip(1)
+                        .filter(|t| t.atom_count() == query.atom_count())
+                        .map(|t| {
+                            chematic_perception::apply_aromaticity_ex(
+                                &t,
+                                chematic_perception::AromaticityAlgorithm::RdkitLike,
+                            )
+                        }),
+                );
+            }
+        }
         if tautomers.is_empty() {
             tautomers.push(query.clone());
         }

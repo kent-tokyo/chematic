@@ -32,6 +32,10 @@ fn atom_alternatives(query: &AtomQuery, out: &mut String) -> Result<(), McsSmart
             out.push('#');
             out.push_str(&number.to_string());
         }
+        AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) => {
+            out.push_str(&mass.to_string());
+            out.push('*');
+        }
         AtomQuery::Or(left, right) => {
             atom_alternatives(left, out)?;
             out.push(',');

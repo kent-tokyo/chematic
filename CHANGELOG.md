@@ -8,6 +8,96 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
+  Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D
+  descriptor list (`Descriptors.CalcMolDescriptors`, 2026.09.3) in RDKit's
+  order, names in `chematic.RDKIT_DESCRIPTOR_NAMES` / `RDKIT_DESCRIPTOR_NAMES`.
+  Adds descriptors chematic lacked or defined differently (EState indices,
+  `EState_VSA`/`VSA_EState`, `BCUT2D_*`, `Chi0n`..`Chi4n`, `Phi`, `SPS`,
+  `Ipc`/`AvgIpc` from the eigenvalue expansion RDKit 2026.09 uses,
+  `FpDensityMorgan*`, carbocycle and heterocycle counts, all 85 `fr_*`).
+  On the RDKit.js 10k corpus, 210 of 217 descriptors equal RDKit 2026.09.3
+  (1e-6) on every row; the other values differ on 7 molecules (a ferrocene
+  and six bis-quinolinium macrocycles whose rings RDKit finds with its
+  fallback ring finder). [Record](benchmarks/2026-12-03-rdkit-descriptor-list.md).
+- Rust `find_mcs_with_comparison_checked` with the non-exhaustive
+  `McsAtomComparison` / `McsBondComparison` enums, which add the RDKit FMCS
+  modes below without changing `AtomCompare`/`BondCompare`.
+- MCS `bond_compare="order"` (`McsBondComparison::Order`, WASM `"order"`): RDKit's
+  `rdFMCS.BondCompare.CompareOrder`, the RDKit default, where single and
+  aromatic bonds may match each other (benzene and cyclohexane share their
+  ring). The existing default `"order_or_aromatic"` corresponds to RDKit
+  `CompareOrderExact`. Atom/bond counts equal RDKit 2026.09.3 on 800 random
+  RDKit.js-corpus pairs and 150 triples (bond-first objective), also with
+  `ring_matches_ring_only` and `any_heavy_atom`.
+- MCS `atom_compare="isotopes"` (`McsAtomComparison::Isotopes`, WASM `"isotopes"`):
+  RDKit's `CompareIsotopes`, matching atoms by isotope label only (custom atom
+  types); query atoms are `[N*]`. Atom/bond counts equal RDKit 2026.09.3 on 300
+  random labelled corpus pairs.
+
+### Changed
+
+- **2D/3D pharmacophore fingerprints now encode all 21 feature-type pairs
+  (format version 2).** The previous bit layout put pair `(a, b)` at offset
+  `6 + (a * 6 + b) * 341`, so only the 6 pairs containing a donor fit in 2048
+  bits; o-, m- and p-xylene gave the same fingerprint. Version 2 uses an
+  upper-triangle pair index with 24 topological bins (2D) or 36 Euclidean
+  bins of 0.5/2.5 Å (3D); the 3D layout is also independent of feature order.
+  On the RDKit.js 10k corpus distinct 2D fingerprints rise from 4,232 to 6,025.
+  `Mol.pharmacophore_fp`, `pharmacophore_fp_numpy`, `pharmacophore_fp_3d` and
+  `pharmacophore_fp_3d_numpy` take `version=` (default 2, exposed as
+  `chematic.PHARMACOPHORE_FP_VERSION`); `version=1` reproduces 1.2.12
+  fingerprints bit for bit (checked on the 10k corpus). Rust:
+  `PharmacophoreFpVersion`, `pharmacophore_fp_2d_with_version`,
+  `pharmacophore_fp_3d_with_version`. Store the version with saved
+  fingerprints and compare only fingerprints of the same version.
+- Python `Mol.cip_stereo()` now uses the accurate CIP engine by default.
+  On the pinned stereo differential it matches RDKit 2026.09.3
+  `rdCIPLabeler` on every molecule of the rdkit-js 10k corpus (legacy: 112
+  differ) and differs on 95 of 10,275 fully specified stereoisomers
+  (legacy: 1,543), mostly dative-bond and wildcard molecules. Pass
+  `mode="legacy"` for the previous labels.
+  [Record](benchmarks/2026-12-03-stereo-rdkit-differential.md).
+- `iupac_name_stereo` takes R/S from the accurate engine and returns
+  `NotSupported` when a centre is unresolved.
+
+### Fixed
+
+- MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`
+  (`checkIfRingsAreClosed`, 2026.09.3). Rings are checked bond by bond on the
+  input with the fewest bonds (RDKit's query), so a complete ring whose fusion
+  atoms touch a second, partial ring is accepted (methylnaphthalene vs toluene:
+  7 atoms, previously 1); two selected fused rings may omit their shared bond;
+  ring bonds only match ring bonds; and a lone ring atom is rejected. On 500
+  random RDKit.js-corpus pairs with ring-only matching, results differing from
+  RDKit dropped from 135 to 1, and from 34 to 0 on 150 triples. The remaining
+  differences are one-bond results where RDKit returns a lone atom because
+  only its first seed bond is tried.
+- Accurate CIP labels P/As centres with a hydrogen and a lone pair
+  (`C[P@H]CC`, `C1CC[P@H]C1`) and acyclic pseudo-asymmetric P centres
+  (`r`/`s`) as RDKit does; they were reported unresolved.
+- `rdkit_stereoisomer_count` no longer counts cumulated double bonds
+  (azides, allenes, cumulenes) as stereo flips, matching RDKit's
+  `GetStereoisomerCount` (93 of 14,058 corpus molecules differed).
+- CXSMILES enhanced stereo groups (`a:`, `o<n>:`, `&<n>:`) are now read
+  instead of being dropped. `rdkit_cx_smiles`, `rdkit_stereoisomer_count`
+  and `rdkit_stereoisomer_smiles` handle atom groups like RDKit 2026.09.3
+  (8,670 corpus molecules: CXSMILES and counts all equal); groups with bond
+  members are refused.
+- `TautomerQuery` also enumerates the query's Kekulé form, as RDKit does, so
+  an aromatic amidine query (`Nc1ncccn1`) reaches its imino tautomer and
+  matches fused 2-iminopyrimidines (6 differences from RDKit on the
+  rdkit-js 10k corpus, now 0; ChEMBL and stress corpora unchanged).
+- The pure-Rust InChI reader restores hydrated metal salts (each water gives
+  one proton), N-anions next to a carboxylate, and cations whose charge
+  InChI keeps on a ring N or O (acriflavine, Nile blue), and no longer
+  builds cyclic allenes outside its radical pass. ChEMBL and NCI InChIs that
+  write back unchanged: 9,983 to 9,988 of 9,990; rdkit-js 10k and stress
+  InChIs: 13,022 to 13,051 of 13,371 (one new difference, on an InChI that
+  RDKit also reads as a carbocation).
+
 ## [1.2.12] - 2026-12-03
 
 ### Added

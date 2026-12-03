@@ -144,11 +144,10 @@ M  END
 `;
 const enhanced = wasm.mol_from_v3000_block(enhancedStereoBlock);
 assert.throws(() => enhanced.rdkit_cx_smarts(), /rdkit_compatibility_error/);
-assert.throws(() => enhanced.rdkit_stereoisomer_count(), /rdkit_compatibility_error/);
-assert.throws(
-  () => enhanced.rdkit_stereoisomer_smiles_json(16),
-  /rdkit_compatibility_error/,
-);
+// Atom stereo groups are supported by the count and enumeration (RDKit
+// 2026.09.3: the group on a non-stereo atom is dropped, one isomer "CC").
+assert.equal(enhanced.rdkit_stereoisomer_count(), "1");
+assert.deepEqual(JSON.parse(enhanced.rdkit_stereoisomer_smiles_json(16)), ["CC"]);
 
 // Bounds output is O(n^2), so the WASM contract refuses more than 512 atoms.
 const oversized = wasm.parse_smiles("C".repeat(513));

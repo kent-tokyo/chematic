@@ -79,6 +79,9 @@ from numpy import ndarray
 _FileSystemPath = str | bytes | PathLike[str] | PathLike[bytes]
 
 __version__: str
+PHARMACOPHORE_FP_VERSION: int
+RDKIT_DESCRIPTOR_NAMES: tuple[str, ...]
+"""Default bit-layout version of :meth:`Mol.pharmacophore_fp` / :meth:`Mol.pharmacophore_fp_3d` (currently 2)."""
 
 def rdkit_pick_tautomer(candidates: Iterable[Mol], *, max_candidates: int = 1000) -> Mol:
     """Copy the highest-scoring supplied Mol; do not enumerate or clean stereo.
@@ -1581,6 +1584,13 @@ class Mol:
         """
         ...
 
+    def rdkit_descriptors(self) -> dict[str, float]:
+        """RDKit's full 2D descriptor list (``Descriptors.CalcMolDescriptors``,
+        RDKit 2026.09.3): the 217 names of ``RDKIT_DESCRIPTOR_NAMES`` in RDKit's
+        order, computed with RDKit's definitions. NaN where RDKit raises.
+        """
+        ...
+
     def ogb_graph_features(self, remove_hs: bool = True) -> dict[str, ndarray | int]:
         """Return an OGB-compatible categorical graph for this molecule.
 
@@ -1778,12 +1788,12 @@ class Mol:
         """Native pattern fingerprint as a numpy bit vector."""
         ...
 
-    def pharmacophore_fp_numpy(self) -> ndarray:
+    def pharmacophore_fp_numpy(self, version: int = 2) -> ndarray:
         """Two-dimensional pharmacophore fingerprint as a numpy bit vector."""
         ...
 
     def pharmacophore_fp_3d_numpy(
-        self, coords: Sequence[Sequence[float]]
+        self, coords: Sequence[Sequence[float]], version: int = 2
     ) -> ndarray:
         """Three-dimensional pharmacophore fingerprint as a numpy bit vector."""
         ...
@@ -2633,8 +2643,20 @@ class Mol:
         """Write molecule as 3D SDF with ``> <PARTIAL_CHARGES>`` property."""
         ...
 
-    def pharmacophore_fp(self) -> bytes:
-        """Pharmacophore 2D fingerprint (256 bytes = 2048 bits). Compatible with :func:`tanimoto`."""
+    def pharmacophore_fp(self, version: int = 2) -> bytes:
+        """Pharmacophore 2D fingerprint (256 bytes = 2048 bits). Compatible with :func:`tanimoto`.
+
+        ``version=2`` (default, :data:`PHARMACOPHORE_FP_VERSION`) encodes all 21
+        feature-type pairs. ``version=1`` reproduces chematic 1.2.12 and older,
+        which only encode the 6 donor pairs. Compare only fingerprints of the
+        same version.
+        """
+        ...
+
+    def pharmacophore_fp_3d(
+        self, coords: Sequence[Sequence[float]], version: int = 2
+    ) -> bytes:
+        """3D pharmacophore fingerprint (256 bytes = 2048 bits); same versions as :meth:`pharmacophore_fp`."""
         ...
 
     def mhfp(self) -> list[int]:
@@ -2677,13 +2699,15 @@ class Mol:
         """
         ...
 
-    def cip_stereo(self, mode: str = "legacy") -> list[dict]:
+    def cip_stereo(self, mode: str = "accurate") -> list[dict]:
         """CIP stereochemistry assignments — list of ``{"atom_idx": int, "descriptor": str}`` dicts.
 
         Double-bond descriptors are ``"E"``, ``"Z"``, ``"seqCis"`` or ``"seqTrans"``.
         Entries for individual bonds carry ``"bond_idx"`` and ``"bond_atoms"``.
         Odd cumulenes in accurate mode carry the full path as ``"cumulene_atoms"``.
-        ``mode="accurate"`` uses the hierarchical-digraph engine; its labels
+        ``mode="accurate"`` (the default since 1.2.13) uses the
+        hierarchical-digraph engine that matches RDKit's ``rdCIPLabeler``;
+        ``mode="legacy"`` keeps the pre-1.2.13 fast engine. Accurate labels
         that flip with the ring's Kekulé spelling carry ``"kekule_dependent":
         True``. Saturated ring lone-pair centres use the recorded ligand order.
         Call :meth:`rdkit_parsed` first to apply RDKit's reader conventions.
@@ -5347,8 +5371,11 @@ def find_mcs(
     :func:`find_mcs_checked` when that distinction matters.
 
     ``atom_compare`` is one of ``"elements"`` (default), ``"any_heavy_atom"``,
-    ``"rdkit_any_heavy_atom"``, or ``"any"``.
-    ``bond_compare`` is one of ``"order_or_aromatic"`` (default) or ``"any"``.
+    ``"rdkit_any_heavy_atom"``, ``"any"``, or ``"isotopes"`` (RDKit
+    ``CompareIsotopes``: atoms match by isotope label only, giving ``[N*]``).
+    ``bond_compare`` is one of ``"order_or_aromatic"`` (default, RDKit
+    ``CompareOrderExact``), ``"order"`` (RDKit ``CompareOrder``: single and
+    aromatic bonds may match) or ``"any"``.
     Typed choices are :class:`McsAtomCompare` and :class:`McsBondCompare`.
     The result is a first-input-side concrete projection, not generalized SMARTS.
 

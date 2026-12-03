@@ -779,7 +779,11 @@ pub(crate) fn legacy_stereo_perception(
     clean_it: bool,
     flag_possible: bool,
 ) -> Vec<u32> {
-    legacy_stereo_perception_impl(mol, clean_it, flag_possible, false)
+    let ranks = legacy_stereo_perception_impl(mol, clean_it, flag_possible, false);
+    if clean_it {
+        mol.cleanup_stereo_groups();
+    }
+    ranks
 }
 
 /// `legacy_stereo_perception(mol, true, true)` for callers that read neither
@@ -789,6 +793,7 @@ pub(crate) fn legacy_stereo_perception(
 /// skipped there, and with it the CIP ranking.
 pub(crate) fn legacy_stereo_perception_unflagged(mol: &mut Mol) {
     legacy_stereo_perception_impl(mol, true, true, true);
+    mol.cleanup_stereo_groups();
 }
 
 fn legacy_stereo_perception_impl(
