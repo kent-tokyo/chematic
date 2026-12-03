@@ -65,6 +65,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- RDKit 2026.09 parity: `MolHash` `HetAtomTautomerv2` / `HetAtomProtomerv2`
+  now follow 2026.09.3 (chiral-neighbour and aromatic-to-exocyclic skips,
+  stereo exocyclic double bonds kept); fragment SMILES moves or drops
+  double-bond stereo atoms outside the fragment instead of failing
+  ("neither end atom traversed"); RDKit ring-class counts and MQN use
+  relevant cycles for large macrocycles like `symmetrizeSSSR` in 2026.09.
+  Stress-v1 corpus vs RDKit 2026.09.3: hash 3,490 -> 4,056 / 4,058,
+  fragment SMILES 4,010 -> 4,058, ring counts and MQN 4,054 -> 4,058.
+- COSMolKit comparison harness supports COSMolKit 0.6.x and no longer lets
+  RDKit MMFF typing mutate the molecule used for the UFF reference.
 - MCS `complete_rings_only` now follows RDKit FMCS `CompleteRingsOnly`
   (`checkIfRingsAreClosed`, 2026.09.3). Rings are checked bond by bond on the
   input with the fewest bonds (RDKit's query), so a complete ring whose fusion
