@@ -266,15 +266,20 @@ pub(crate) fn from_chematic_ordered(
         }
         out.atoms[a].chiral = tag;
     }
-    // Enhanced stereo groups (CXSMILES `a:`, `o<n>:`, `&<n>:`; V3000
-    // collections). Atom indices are shared with chematic's atom order.
-    // Bond members (atropisomers) are not modelled: refuse, never drop.
+    with_stereo_groups(mol, out)
+}
+
+/// Enhanced stereo groups (CXSMILES `a:`, `o<n>:`, `&<n>:`; V3000
+/// collections). Atom indices are shared with chematic's atom order. Bond
+/// members (atropisomers) are not modelled: refuse, never drop.
+fn with_stereo_groups(mol: &Molecule, mut out: Mol) -> Result<Mol, RdkitSmilesError> {
     if (0..mol.stereo_groups().len()).any(|g| {
         mol.stereo_group_bond_indices(g)
             .is_some_and(|b| !b.is_empty())
     }) {
         return Err(unsupported("enhanced stereo groups with bond members"));
     }
+    let atom_count = out.atoms.len();
     out.stereo_groups = mol
         .stereo_groups()
         .iter()
@@ -288,7 +293,7 @@ pub(crate) fn from_chematic_ordered(
                 .atom_indices
                 .iter()
                 .map(|a| a.0 as usize)
-                .filter(|&a| a < out.atoms.len())
+                .filter(|&a| a < atom_count)
                 .collect();
             (!atoms.is_empty()).then_some(super::mol::StereoGroup { kind, atoms })
         })

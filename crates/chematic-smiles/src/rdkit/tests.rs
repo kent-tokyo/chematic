@@ -1539,6 +1539,20 @@ fn mol_hash_matches_rdkit() {
 /// atoms losing their tag leave their group, and each OR/AND group is one
 /// more stereo flip.
 #[test]
+fn enhanced_stereo_groups_with_bond_members_are_refused() {
+    let mut mol = crate::parse("C[C@H](O)F").unwrap();
+    mol.add_stereo_group_with_bonds(
+        chematic_core::StereoGroup {
+            kind: chematic_core::StereoGroupKind::Or(1),
+            atom_indices: vec![chematic_core::AtomIdx(1)],
+        },
+        vec![chematic_core::BondIdx(0)],
+    );
+    let err = super::rdkit_cx_smiles(&mol, &crate::RdkitSmilesParams::default()).unwrap_err();
+    assert!(err.to_string().contains("bond members"), "{err}");
+}
+
+#[test]
 fn enhanced_stereo_groups_follow_rdkit() {
     let p = crate::RdkitSmilesParams::default();
     for (cx, want_cx, want_count) in [
@@ -1558,6 +1572,41 @@ fn enhanced_stereo_groups_follow_rdkit() {
         (
             "C[C@H](O)C[C@H](C)O |o1:1,&1:4|",
             "C[C@H](O)C[C@H](C)O |o1:1,&1:4|",
+            4,
+        ),
+        // Symmetric centres in different groups (rank tie-break by group
+        // members' classes) and in one ABS group (by chiral rank).
+        (
+            "C[C@H](O)[C@@H](C)O |o1:1,o2:3|",
+            "C[C@H](O)[C@H](C)O |o1:1,o2:3|",
+            4,
+        ),
+        (
+            "C[C@H](O)[C@@H](C)O |&1:1,o1:3|",
+            "C[C@H](O)[C@H](C)O |o1:1,&1:3|",
+            4,
+        ),
+        (
+            "C[C@H](O)[C@@H](C)O |a:1,3|",
+            "C[C@H](O)[C@@H](C)O |a:1,3|",
+            1,
+        ),
+        (
+            "OC[C@H](O)[C@@H](O)CO |a:2,4|",
+            "OC[C@H](O)[C@@H](O)CO |a:2,4|",
+            1,
+        ),
+        // Explicit H removed (group indices shift); fragments reordered,
+        // and a group on a non-stereo atom dropped.
+        ("[H][C@](C)(O)F |o1:1|", "C[C@H](O)F |o1:1|", 2),
+        (
+            "C[C@H](O)F.C[C@@H](O)Cl |o1:1,&1:5|",
+            "C[C@H](O)Cl.C[C@H](O)F |o1:5,&1:1|",
+            4,
+        ),
+        (
+            "Cl[C@H](F)[C@H](Cl)F.C[C@H](O)F |o1:1,o2:3,&1:8|",
+            "C[C@H](O)F.F[C@H](Cl)[C@H](F)Cl |o1:5,o2:7|",
             4,
         ),
     ] {
