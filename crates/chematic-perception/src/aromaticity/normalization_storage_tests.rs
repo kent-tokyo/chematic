@@ -150,11 +150,10 @@ fn compare_graph(expected: &Molecule, actual: &Molecule) {
 
 fn compare_normalization(input: &Molecule, model: &AromaticityModel) -> usize {
     let orders = compute_bond_orders(input, model);
-    let flags = input
-        .atoms()
-        .filter_map(|(idx, atom)| (model.is_atom_aromatic(idx) || atom.aromatic).then_some(idx))
-        .collect();
-    let expected = reference_finish(input, &flags, &orders);
+    let flags: Vec<bool> = input.atoms().map(|(idx, atom)| model.is_atom_aromatic(idx) || atom.aromatic).collect();
+    let reference_flags = input.atoms().filter_map(|(idx, atom)| (model.is_atom_aromatic(idx) || atom.aromatic).then_some(idx)).collect();
+    let reference_orders = input.bonds().map(|(idx, bond)| (idx, if model.is_bond_aromatic(idx) { BondOrder::Aromatic } else { bond.order })).collect();
+    let expected = reference_finish(input, &reference_flags, &reference_orders);
     let actual = finish_molecule_with_flags(input, &flags, &orders);
     compare_graph(&expected, &actual);
     input

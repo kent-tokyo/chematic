@@ -537,9 +537,9 @@ pub(crate) fn build_molecule_from_model(mol: &Molecule, model: &AromaticityModel
     // doesn't confirm, which is exactly the authoritative variant's job,
     // not this one's) -- the `|| atom.aromatic` term is what makes this
     // function promote-only rather than fully authoritative.
-    let atom_aromatic: FxHashSet<AtomIdx> = mol
+    let atom_aromatic: Vec<bool> = mol
         .atoms()
-        .filter_map(|(idx, atom)| (model.is_atom_aromatic(idx) || atom.aromatic).then_some(idx))
+        .map(|(idx, atom)| model.is_atom_aromatic(idx) || atom.aromatic)
         .collect();
     finish_molecule_with_flags(mol, &atom_aromatic, &bond_orders)
 }
@@ -574,14 +574,14 @@ pub(crate) fn build_molecule_from_model_authoritative(
     model: &AromaticityModel,
 ) -> Molecule {
     let bond_orders = compute_bond_orders(mol, model);
-    let mut atom_aromatic: FxHashSet<AtomIdx> = mol
+    let mut atom_aromatic: Vec<bool> = mol
         .atoms()
-        .filter_map(|(idx, _)| model.is_atom_aromatic(idx).then_some(idx))
+        .map(|(idx, _)| model.is_atom_aromatic(idx))
         .collect();
     for (bidx, bond) in mol.bonds() {
-        if bond_orders[&bidx] == BondOrder::Aromatic {
-            atom_aromatic.insert(bond.atom1);
-            atom_aromatic.insert(bond.atom2);
+        if bond_orders[bidx.0 as usize] == BondOrder::Aromatic {
+            atom_aromatic[bond.atom1.0 as usize] = true;
+            atom_aromatic[bond.atom2.0 as usize] = true;
         }
     }
     finish_molecule_with_flags(mol, &atom_aromatic, &bond_orders)
@@ -594,7 +594,7 @@ pub(crate) fn build_molecule_from_model_authoritative(
 /// [`build_molecule_from_model_authoritative`] -- this part of the
 /// computation never differed between the two; only the ATOM flag's
 /// promote-only-vs-authoritative decision does.
-fn compute_bond_orders(mol: &Molecule, model: &AromaticityModel) -> FxHashMap<BondIdx, BondOrder> {
+fn compute_bond_orders(mol: &Molecule, model: &AromaticityModel) -> Vec<BondOrder> {
     mol.bonds()
         .map(|(bidx, bond)| {
             let order = if model.is_bond_aromatic(bidx) {
@@ -602,7 +602,7 @@ fn compute_bond_orders(mol: &Molecule, model: &AromaticityModel) -> FxHashMap<Bo
             } else {
                 bond.order
             };
-            (bidx, order)
+            order
         })
         .collect()
 }
@@ -615,8 +615,8 @@ fn compute_bond_orders(mol: &Molecule, model: &AromaticityModel) -> FxHashMap<Bo
 /// identical either way.
 fn finish_molecule_with_flags(
     mol: &Molecule,
-    atom_aromatic: &FxHashSet<AtomIdx>,
-    bond_orders: &FxHashMap<BondIdx, BondOrder>,
+    atom_aromatic: &[bool],
+    bond_orders: &[BondOrder],
 ) -> Molecule {
     use chematic_core::{MoleculeBuilder, implicit_hcount};
 
@@ -648,12 +648,12 @@ fn finish_molecule_with_flags(
     let mut builder = MoleculeBuilder::with_capacity(mol.atom_count(), mol.bond_count());
     for (idx, atom) in mol.atoms() {
         let mut a = atom.clone();
-        a.aromatic = atom_aromatic.contains(&idx);
+        a.aromatic = atom_aromatic[idx.0 as usize];
         builder.add_atom(a);
     }
     let mut stash = Vec::new();
     for (bidx, bond) in mol.bonds() {
-        let order = bond_orders[&bidx];
+        let order = bond_orders[bidx.0 as usize];
         if let Ok(new_bidx) = builder.add_bond(bond.atom1, bond.atom2, order)
             && order == BondOrder::Aromatic
             && matches!(bond.order, BondOrder::Up | BondOrder::Down)
