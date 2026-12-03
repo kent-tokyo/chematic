@@ -48,7 +48,12 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
                 .clone()
                 .unwrap_or_else(|| vec![0.0; s.atom_count()]);
             let name = if s.title.is_empty() { "LIG" } else { &s.title };
-            Ok(crate::write_pdbqt(&m, &tuples3(p), &charges, name))
+            // The checked writer refuses elements without an AutoDock type
+            // instead of writing `X`, which no reader accepts.
+            let coords = tuples3(p);
+            crate::write_pdbqt_checked(&m, &coords, &charges, name)
+                .or_else(|_| crate::write_pdbqt_checked(&m, &coords, &charges, "LIG"))
+                .map_err(|e| e.to_string())
         }),
         other => write_coordinates(other, all, o),
     }

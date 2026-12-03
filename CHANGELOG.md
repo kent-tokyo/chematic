@@ -22,8 +22,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   GAMESS-UK, Psi4, OpenMolcas and xtb output readers, and writers for gro,
   pqr, mmcif, hin, car, bgf (DREIDING types), c3d1/c3d2 (MM2 types) and
   DL_POLY CONFIG and XSF. Multi-molecule CML files read every molecule,
-  extended-XYZ `Lattice=` cells are kept, and PDBQT input gets the hydrogens
-  AutoDock leaves out. Gaussian logs
+  extended-XYZ `Lattice=` cells are kept, PDBQT input gets the hydrogens
+  AutoDock leaves out, and PDBQT output refuses elements without an
+  AutoDock type instead of writing `X`. Gaussian logs
   without `Standard orientation` now read `Input orientation`.
 - `Mol.rdkit_descriptors()` (Python), `rdkit_descriptor_list_json` (WASM) and
   Rust `rdkit_descriptors` / `rdkit_descriptor_map`: RDKit's full 2D
@@ -80,8 +81,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- `write_pdbqt` writes the element symbol as the AutoDock type of elements
-  outside its table (Ti, Si, ...) instead of `X`, which no reader accepts.
 - Accurate CIP on dative-bond molecules matches RDKit 2026.09.3
   `rdCIPLabeler`: a dative bond no longer closes a ring for the small-ring
   E/Z rule, and a tagged carbon with four heavy neighbours (one dative, or a

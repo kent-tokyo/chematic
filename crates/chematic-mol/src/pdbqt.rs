@@ -153,7 +153,7 @@ pub fn autodock_atom_type(mol: &Molecule, idx: AtomIdx) -> &'static str {
         30 => "Zn",
         20 => "Ca",
         26 => "Fe",
-        _ => atom.element.symbol(),
+        _ => "X", // unknown
     }
 }
 
