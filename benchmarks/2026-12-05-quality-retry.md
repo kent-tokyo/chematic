@@ -44,3 +44,26 @@ The measurement uses the same local candidate wheel identified above, not a publ
 RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_retry_platinum_development.py \
     --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json --limit 20
 ```
+
+### Measured-time comparison
+
+A separate [probe](../scripts/benchmarks/quality_retry_equal_time_development.py) runs the retry profile first, then gives RDKit the elapsed time of that call as its per-molecule budget. RDKit repeatedly runs one ETKDGv3 embedding and up to 200 MMFF iterations with seeds `42 * attempt`, retaining only candidates whose complete embedding, optimization and coordinate extraction finish within that budget. It includes molecule copies and parameter setup in RDKit's timed work. Scoring is outside both arms. A running RDKit attempt is not preempted; if it finishes late, the candidate is discarded. The late work is not included among accepted results, and the measured wall time can exceed the budget. This is a usable-results deadline rather than a hard CPU-time limit. Each arm runs serially with one thread; fixed ordering and the quality profile's fixed four-output limit can affect the comparison.
+
+Each of the same 20 exposed development records was measured three times with the pinned local wheel and mirror; these are **60 paired runs on 20 inputs**, not 60 independent molecules. All runs returned at least one candidate per arm. For each molecule, the table uses the median of its three best RMSDs, including unfinished candidates:
+
+| Measurement | Quality + retry | RDKit within measured budget |
+| --- | ---: | ---: |
+| Molecules with median best RMSD ≤1.0 / 1.5 / 2.0 Å | 7 / 12 / 14 | 8 / 13 / 16 |
+| Median of the 20 per-molecule median best RMSDs (Å) | 1.286 | 1.201 |
+| Returned conformers across 60 runs | 240 | 333 |
+| Status 0 / status 1 across 60 runs | 228 / 12 | 98 / 235 |
+| Checked stereo mismatches / coarse geometry violations | 0 / 0 | 0 / 0 |
+
+Across the 60 pairs, RDKit attempted a median of 6 embeddings and returned a median of 5 before the deadline. All 60 runs had one late attempt excluded; the maximum observed overrun was 0.087 s, and no run hit the 128-attempt cap. The median measured chematic budget was 0.233 s. Restricting each pair to status-0 conformers, at least one was returned in 57 / 30 pairs for quality / RDKit, with RMSD ≤1.0 / 1.5 / 2.0 Å in 21 / 36 / 42 and 12 / 27 / 27 pairs respectively. Status 0 is the optimizer's reported convergence status; the reference and stereochemistry limits from the preceding section still apply. Fixed seeds, a single host, small exposed data and fixed execution order limit generalization; this result does not prove either engine's overall superiority.
+
+[Per-pair results](2026-12-05-quality-retry/platinum-development-equal-time.json) record every deadline, accepted and late count, conformer status, RMSD, stereo and coarse geometry check. The helper, archive, split and extension hashes identify the tested inputs. Reproduce with the same archive and candidate wheel:
+
+```sh
+RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_retry_equal_time_development.py \
+    --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json --limit 20 --repeat 3
+```
