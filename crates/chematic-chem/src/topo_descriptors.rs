@@ -1620,7 +1620,8 @@ mod descriptor_bond_order_fast_tests {
                 let Ok(mol) = chematic_smiles::parse(smiles) else {
                     continue;
                 };
-                let expected = labute_asa_reference(&mol, true).0;
+                let reference = mol.clone();
+                let expected = labute_asa_reference(&reference, true).0;
                 let actual = labute_asa_per_atom(&mol);
                 let old: Vec<_> = expected.iter().map(|v| v.to_bits()).collect();
                 let new: Vec<_> = actual.iter().map(|v| v.to_bits()).collect();
@@ -1642,12 +1643,18 @@ mod descriptor_bond_order_fast_tests {
                 let Ok(mol) = chematic_smiles::parse(smiles) else {
                     continue;
                 };
+                let reference = mol.clone();
                 let Some(orders) = chematic_perception::rdkit_descriptor_bond_orders_fast(&mol)
                 else {
                     continue;
                 };
                 fast_count += 1;
-                let view = crate::descriptors::descriptor_aromaticity(&mol);
+                assert!(
+                    !chematic_perception::rdkit_parity_view_is_identity(&reference),
+                    "{file} line {}",
+                    line + 1
+                );
+                let view = crate::descriptors::descriptor_aromaticity(&reference);
                 for (idx, _) in mol.bonds() {
                     assert_eq!(
                         orders[idx.0 as usize],
