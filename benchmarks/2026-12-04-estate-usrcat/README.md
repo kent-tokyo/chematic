@@ -63,3 +63,9 @@ candidate wheel from the sixth run. All results matched; median paired
 speedups for E-State indices, E-State VSA and USRCAT were 3.021x, 2.522x and
 3.382x. This single synthetic workload does not establish performance for
 all small molecules.
+
+The seventh full-fixture run in `paired-seventh.json` compares the same base
+against candidate commit 577f1db543edaeb6dccc16372bc26d17b8bfc38a, wheel
+SHA-256 0b72b2dc161898240cea3db7a6c65e69db2691796bafe32ef9dbc8aba2442996.
+The host, Python version and 20-pair methodology are unchanged. All outputs
+matched; all six cases remained below the 7x target.
