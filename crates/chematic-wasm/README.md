@@ -103,6 +103,8 @@ const bitInfo = JSON.parse(mol.rdkit_morgan_bit_info_json(2, 2048, false));
 
 const withH = add_hydrogens(parse_smiles('CCO'));
 const coords = JSON.parse(withH.rdkit_embed_json(42, 0));
+// Experimental torsions without basic structural knowledge (plain ETDG):
+const etdg = JSON.parse(withH.rdkit_embed_with_torsion_options_json(42, 0, true, false));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));
 ```
 
