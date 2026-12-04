@@ -387,3 +387,9 @@ against `eaccd205` gave 0.997x and 0.978x (lower bounds 0.994x and 0.967x).
 The experiment was reverted. Python measurements are in
 `rejected-linear-ring.json`; the experimental wheel was built from `58518171`
 and its SHA-256 is `164b83864dd08c05644c36592e8f664c40b40589438c9e6a071d3a8a115ece9c`.
+
+A native sampling run with parsing excluded identified bit-counting in the
+small USRCAT graph traversal as a hot operation. Moving bit counting into a
+separate slice reduction gave preliminary 12-pair native ratios of 1.005x
+for ChEMBL and 0.988x for NCI (`rejected-popcount-pass-native.json`). This
+experiment was reverted without a Python wheel.
