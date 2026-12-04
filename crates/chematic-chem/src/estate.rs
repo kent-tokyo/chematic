@@ -149,10 +149,17 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         .filter(|(_, a)| a.element.atomic_number() != 1)
         .map(|(idx, _)| idx.0 as usize)
         .collect();
+    let heavy_mask = if n <= 64 {
+        heavy.iter().fold(0u64, |mask, &i| mask | (1u64 << i))
+    } else {
+        0
+    };
     let mut is_heavy = smallvec::SmallVec::<[bool; 64]>::new();
-    is_heavy.resize(n, false);
-    for &i in &heavy {
-        is_heavy[i] = true;
+    if n > 64 {
+        is_heavy.resize(n, false);
+        for &i in &heavy {
+            is_heavy[i] = true;
+        }
     }
     let mut masks = [0u64; 64];
     let mut degrees = [0usize; 64];
@@ -161,7 +168,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         for &i in &heavy {
             for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
                 let j = neighbor.0 as usize;
-                if is_heavy[j] {
+                if heavy_mask & (1u64 << j) != 0 {
                     masks[i] |= 1u64 << j;
                     degrees[i] += 1;
                 }
@@ -212,7 +219,6 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         return estate;
     }
     if n <= 64 {
-        let heavy_mask = heavy.iter().fold(0u64, |mask, &j| mask | (1u64 << j));
         for (position, &i) in heavy.iter().enumerate() {
             if position + 1 == heavy.len() {
                 break;
@@ -640,8 +646,19 @@ mod comparison_with_original {
     #[test]
     fn preserves_values_across_bitset_boundary() {
         for n in [63, 64, 65, 96, 127, 128, 129] {
-            let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
-            assert_eq!(reference_estate_indices(&mol), estate_indices(&mol), "{n}");
+            for input in [
+                "C".repeat(n),
+                format!("[H]{}", "C".repeat(n - 1)),
+                format!("{}[H]", "C".repeat(n - 1)),
+            ] {
+                let mol = chematic_smiles::parse(&input).unwrap();
+                let old: Vec<_> = reference_estate_indices(&mol)
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .collect();
+                let new: Vec<_> = estate_indices(&mol).iter().map(|v| v.to_bits()).collect();
+                assert_eq!(old, new, "{input}");
+            }
         }
     }
 
