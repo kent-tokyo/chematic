@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 
 use super::{
-    CartesianProduct, McsConfig, McsState, PartialMapping, RingSet, atoms_compatible,
+    CartesianProduct, McsState, PartialMapping, RingSet, SearchConfig, atoms_compatible,
     bonds_compatible, grow,
 };
 
@@ -133,7 +133,7 @@ fn build_candidates(
     let n0_in_ring = !ring_sets.is_empty() && ring_sets[0].contains_atom(n0);
     let parent0 = mapping.query_to_mol[parent_q][0];
     let parent_bond_in_ring =
-        config.ring_matches_ring_only && bond_in_ring(mols[0], &ring_sets[0], n0, parent0);
+        config.bond_ring_matches_ring_only() && bond_in_ring(mols[0], &ring_sets[0], n0, parent0);
     let mut result = Vec::with_capacity(mols.len() - 1);
 
     for mi in 1..mols.len() {
@@ -146,7 +146,7 @@ fn build_candidates(
                     && atoms_compatible(
                         atom0,
                         mol.atom(ai),
-                        &config.atom_compare,
+                        &config.atom,
                         state.rdkit_heavy,
                         config.match_chiral_tag,
                         config.match_charge,
@@ -154,13 +154,13 @@ fn build_candidates(
                     )
                     && (!config.ring_matches_ring_only
                         || n0_in_ring == ring_sets[mi].contains_atom(ai))
-                    && (!config.ring_matches_ring_only
+                    && (!config.bond_ring_matches_ring_only()
                         || parent_bond_in_ring == bond_in_ring(mol, &ring_sets[mi], parent_i, ai))
                     && (!config.match_bonds
                         || bonds_compatible(
                             parent_bond_order,
                             mol.bond(bond_idx).order,
-                            &config.bond_compare,
+                            &config.bond,
                         ))
             })
             .map(|(atom_idx, _)| atom_idx)
@@ -194,11 +194,11 @@ fn count_common_new_bonds(
             mols[mi]
                 .bond_between(candidate, row[mi])
                 .is_some_and(|(_, bond)| {
-                    (!config.ring_matches_ring_only
+                    (!config.bond_ring_matches_ring_only()
                         || bond_in_ring(mols[0], &state.ring_sets[0], n0, neighbor)
                             == bond_in_ring(mols[mi], &state.ring_sets[mi], candidate, row[mi]))
                         && (!config.match_bonds
-                            || bonds_compatible(bond0.order, bond.order, &config.bond_compare))
+                            || bonds_compatible(bond0.order, bond.order, &config.bond))
                 })
         });
         if common {
@@ -217,7 +217,7 @@ pub(super) fn mapped_rows_share_common_bond(
     mapping: &PartialMapping,
     q1: usize,
     q2: usize,
-    config: &McsConfig,
+    config: &SearchConfig,
     ring_sets: &[RingSet],
 ) -> bool {
     let row1 = &mapping.query_to_mol[q1];
@@ -231,11 +231,11 @@ pub(super) fn mapped_rows_share_common_bond(
     mols.iter().enumerate().skip(1).all(|(mi, mol)| {
         mol.bond_between(row1[mi], row2[mi])
             .is_some_and(|(_, bond)| {
-                (!config.ring_matches_ring_only
+                (!config.bond_ring_matches_ring_only()
                     || bond_in_ring(mols[0], &ring_sets[0], row1[0], row2[0])
                         == bond_in_ring(mol, &ring_sets[mi], row1[mi], row2[mi]))
                     && (!config.match_bonds
-                        || bonds_compatible(bond0.order, bond.order, &config.bond_compare))
+                        || bonds_compatible(bond0.order, bond.order, &config.bond))
             })
     })
 }

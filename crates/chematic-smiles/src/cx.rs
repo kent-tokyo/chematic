@@ -5,7 +5,7 @@
 //! zero-order bonds (`Z:`). The molecular graph remains a normal [`Molecule`];
 //! CX-only atom metadata is carried by [`CxSmiles`].
 
-use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule};
+use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, StereoGroup, StereoGroupKind};
 
 use crate::{SmilesError, parse, write};
 
@@ -184,8 +184,34 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
     // when split_cx_fields splits `w:0,2` → `["w:0", "2"]` are attributed to the
     // correct handler (wavy bonds or zero bonds).
     let mut last_mv: Option<char> = None;
+    // Enhanced stereo groups in order of first appearance; fields with the
+    // same type and number are one group (RDKit merges them too).
+    let mut groups: Vec<(StereoGroupKind, Vec<AtomIdx>)> = Vec::new();
+    let mut current_group: Option<usize> = None;
 
     for field in split_cx_fields(cx) {
+        if let Some((kind, rest)) = stereo_group_field(&field) {
+            let pos = groups
+                .iter()
+                .position(|(k, _)| *k == kind)
+                .unwrap_or_else(|| {
+                    groups.push((kind, Vec::new()));
+                    groups.len() - 1
+                });
+            push_group_atom(rest, &mut groups[pos].1, out.mol.atom_count());
+            current_group = Some(pos);
+            last_mv = Some('g');
+            continue;
+        }
+        if last_mv == Some('g')
+            && !field.is_empty()
+            && field.trim().chars().all(|c| c.is_ascii_digit())
+        {
+            if let Some(pos) = current_group {
+                push_group_atom(field.trim(), &mut groups[pos].1, out.mol.atom_count());
+            }
+            continue;
+        }
         if field.starts_with('$') && field.ends_with('$') {
             parse_labels(&field[1..field.len() - 1], out);
             last_mv = None;
@@ -212,6 +238,36 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
         } else {
             last_mv = None;
         }
+    }
+    let groups: Vec<StereoGroup> = groups
+        .into_iter()
+        .filter(|(_, atoms)| !atoms.is_empty())
+        .map(|(kind, atoms)| StereoGroup::new(kind, atoms))
+        .collect();
+    if !groups.is_empty() {
+        out.mol.set_stereo_groups(groups);
+    }
+}
+
+/// An enhanced-stereo field (`a:1`, `o1:2`, `&2:3`): its group kind and
+/// the first atom index text.
+fn stereo_group_field(field: &str) -> Option<(StereoGroupKind, &str)> {
+    let (head, rest) = field.split_once(':')?;
+    let kind = if head == "a" {
+        StereoGroupKind::Absolute
+    } else if let Some(n) = head.strip_prefix('o') {
+        StereoGroupKind::Or(n.parse().ok()?)
+    } else {
+        StereoGroupKind::And(head.strip_prefix('&')?.parse().ok()?)
+    };
+    Some((kind, rest))
+}
+
+fn push_group_atom(text: &str, atoms: &mut Vec<AtomIdx>, atom_count: usize) {
+    if let Ok(i) = text.trim().parse::<usize>()
+        && i < atom_count
+    {
+        atoms.push(AtomIdx(i as u32));
     }
 }
 
@@ -518,6 +574,22 @@ mod tests {
         assert_eq!(cx.mol.bond(BondIdx(0)).order, BondOrder::Zero);
         let out = write_cxsmiles(&cx);
         assert!(out.contains("Z:0"), "{out}");
+    }
+
+    #[test]
+    fn parse_cxsmiles_enhanced_stereo_groups() {
+        use chematic_core::StereoGroupKind;
+        let cx = parse_cxsmiles("C[C@@H](O)[C@H](C)CC[C@H](O)C |o1:1,3,&2:7,a:12,o1:42|").unwrap();
+        let groups = cx.mol.stereo_groups();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].kind, StereoGroupKind::Or(1));
+        assert_eq!(groups[0].atom_indices, [AtomIdx(1), AtomIdx(3)]);
+        assert_eq!(groups[1].kind, StereoGroupKind::And(2));
+        assert_eq!(groups[1].atom_indices, [AtomIdx(7)]);
+        // Other fields still parse next to the groups.
+        let cx = parse_cxsmiles("C[C@H](O)CC |$R1;;;;$,&1:1|").unwrap();
+        assert_eq!(cx.atom_labels[0].as_deref(), Some("R1"));
+        assert_eq!(cx.mol.stereo_groups()[0].kind, StereoGroupKind::And(1));
     }
 
     #[test]

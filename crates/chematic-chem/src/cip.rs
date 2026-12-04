@@ -1258,7 +1258,8 @@ fn double_bond_in_small_ring(mol: &Molecule, bond: BondIdx) -> bool {
         let mut next = Vec::new();
         for &a in &frontier {
             for (nb, bi) in mol.neighbors(a) {
-                if bi == bond {
+                // RDKit leaves dative bonds out of ring perception.
+                if bi == bond || mol.bond(bi).order == BondOrder::Dative {
                     continue;
                 }
                 if nb == goal {

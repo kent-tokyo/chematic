@@ -94,6 +94,23 @@ fn tautomer_query_matches_any_query_tautomer() {
 }
 
 #[test]
+fn aromatic_amidine_query_reaches_its_imino_tautomer() {
+    // RDKit 2026.09.3 TautomerQuery("Nc1ncccn1") has the tautomers
+    // Nc1ncccn1 and N=c1nccc[nH]1, so it matches a fused 2-iminopyrimidine
+    // whose ring N carries a substituent instead of H (rdkit-js 10k corpus).
+    let tq = TautomerQuery::new(&parse("Nc1ncccn1").unwrap());
+    let target = chematic_perception::apply_aromaticity_ex(
+        &parse("CCOC(=O)c1cc2ccccn2/c(=N/c2ccccc2)n1").unwrap(),
+        chematic_perception::AromaticityAlgorithm::RdkitLike,
+    );
+    assert_eq!(
+        tq.substruct_matches(&target, 10),
+        vec![vec![14, 13, 12, 7, 6, 5, 21]]
+    );
+    assert!(tq.is_substruct_of(&parse("Nc1ncccn1").unwrap()));
+}
+
+#[test]
 fn tautomer_query_reaches_nitroso_from_oxime() {
     // RDKit 2026.09.2: TautomerQuery("CC=NO") tautomers are CC=NO and CCN=O.
     let tq = TautomerQuery::new(&parse("CC=NO").unwrap());

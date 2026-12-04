@@ -205,6 +205,17 @@ fn heavy_degree(f: &Facts, idx: AtomIdx) -> i32 {
     f.mol.neighbors(idx).count() as i32
 }
 
+/// Bonds of `idx` RDKit drops from its degree: zero-order bonds and the
+/// donor end of a dative bond (`numBondsPlusLonePairs`, `countAtomElec`).
+fn non_valence_bonds(mol: &Molecule, idx: AtomIdx) -> i32 {
+    mol.neighbors(idx)
+        .filter(|&(_, b)| {
+            let bond = mol.bond(b);
+            bond.order == BondOrder::Zero || (bond.order == BondOrder::Dative && bond.atom1 == idx)
+        })
+        .count() as i32
+}
+
 /// RDKit `countAtomElec`: electrons available to a pi system (`-1`: none).
 fn count_atom_elec(f: &Facts, idx: AtomIdx) -> i32 {
     let mol = f.mol;
@@ -213,7 +224,9 @@ fn count_atom_elec(f: &Facts, idx: AtomIdx) -> i32 {
     if dv <= 1 {
         return -1;
     }
-    let degree = heavy_degree(f, idx) + total_hs(f, idx);
+    // Bonds that add nothing to this atom's valence (zero-order, or the
+    // donor end of a dative bond) do not count toward the degree.
+    let degree = heavy_degree(f, idx) + total_hs(f, idx) - non_valence_bonds(mol, idx);
     if degree > 3 {
         return -1;
     }
@@ -221,7 +234,9 @@ fn count_atom_elec(f: &Facts, idx: AtomIdx) -> i32 {
         return -1;
     };
     let nlp = (nouter - dv - i32::from(atom.charge)).max(0);
-    let mut res = (dv - degree) + nlp;
+    // A radical electron is not available to the pi system (`[CH2]C=C`
+    // is not conjugated in RDKit).
+    let mut res = (dv - degree) + nlp - rdkit_radical_electrons(mol, idx);
     if res > 1 {
         let explicit_valence = total_valence(f, idx) - total_hs(f, idx);
         if explicit_valence - heavy_degree(f, idx) > 1 {
@@ -239,7 +254,17 @@ fn conjugation_candidate(f: &Facts, idx: AtomIdx) -> bool {
 }
 
 fn conjugation_candidate_uncached(f: &Facts, idx: AtomIdx) -> bool {
-    let z = f.mol.atom(idx).element.atomic_number();
+    let atom = f.mol.atom(idx);
+    let z = atom.element.atomic_number();
+    // A neutral atom above its lowest allowed valence is hypervalent and
+    // never conjugated.
+    if atom.charge == 0
+        && let Some(&lowest) = rdkit_valence_list(z).and_then(|v| v.first())
+        && lowest >= 0
+        && total_valence(f, idx) > lowest
+    {
+        return false;
+    }
     let nouter = outer_electrons(z).unwrap_or(0);
     // A group-16 atom beyond the first row only with one substituent
     // counting H (`C=C[S-]` conjugates, the thiol in `C=CS` does not).
@@ -348,6 +373,32 @@ pub(crate) fn hybridization_from(mol: &Molecule, lazy: &LazyFacts, idx: AtomIdx)
     }
 }
 
+/// RDKit `numBondsPlusLonePairs` (with `getTotalDegree` from element 89 on).
+fn orbital_count(f: &Facts, idx: AtomIdx, total_degree: i32) -> i32 {
+    let mol = f.mol;
+    let atom = mol.atom(idx);
+    let z = atom.element.atomic_number();
+    let orbital_degree = total_degree - non_valence_bonds(mol, idx);
+    match outer_electrons(z) {
+        Some(nouter) if z < 89 => {
+            let total_valence = total_valence(f, idx);
+            // Not clamped: RDKit lets a negative lone-pair count lower the
+            // orbital count (`[Zn++]` with four bonds is SP).
+            let chg = i32::from(atom.charge);
+            let free = nouter - (total_valence + chg);
+            if total_valence + nouter - chg < 8 {
+                // Below an octet RDKit counts radical electrons as orbitals
+                // (`[Mg]` with four bonds to O+ has two: SP3).
+                let radicals = rdkit_radicals(mol, idx, nouter, total_valence);
+                orbital_degree + (free - radicals) / 2 + radicals
+            } else {
+                orbital_degree + free / 2
+            }
+        }
+        _ => total_degree,
+    }
+}
+
 fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     let mol = f.mol;
     let atom = mol.atom(idx);
@@ -372,7 +423,12 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     // An aromatic atom with two or three connections has three orbitals or
     // a conjugated lone pair: SP2 in RDKit's model. Answering here skips the
     // Kekulé valence lookup the general rule needs for aromatic atoms.
-    if atom.aromatic && (2..=3).contains(&total_degree) {
+    // Boron and the other group-13 atoms have no lone pair: an aromatic
+    // `b` with two neighbours is SP.
+    if atom.aromatic
+        && (2..=3).contains(&total_degree)
+        && outer_electrons(z).is_some_and(|n| n >= 4)
+    {
         return Some(2);
     }
     // RDKit's clean-up reads a neutral Cl/Br/I of valence 3, 5 or 7 bonded
@@ -391,24 +447,7 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     {
         return Some(3);
     }
-    let norbs = match outer_electrons(z) {
-        Some(nouter) if z < 89 => {
-            let total_valence = total_valence(f, idx);
-            // Not clamped: RDKit lets a negative lone-pair count lower the
-            // orbital count (`[Zn++]` with four bonds is SP).
-            let chg = i32::from(atom.charge);
-            let free = nouter - (total_valence + chg);
-            if total_valence + nouter - chg < 8 {
-                // Below an octet RDKit counts radical electrons as orbitals
-                // (`[Mg]` with four bonds to O+ has two: SP3).
-                let radicals = rdkit_radicals(mol, idx, nouter, total_valence);
-                total_degree + (free - radicals) / 2 + radicals
-            } else {
-                total_degree + free / 2
-            }
-        }
-        _ => total_degree,
-    };
+    let norbs = orbital_count(f, idx, total_degree);
     match norbs {
         0 | 1 => Some(0),
         2 => Some(1),

@@ -73,6 +73,8 @@ fn build_input(mol: &Molecule, rings: &[Vec<usize>], ez: &[(BondIdx, bool)]) -> 
         break_ties: true,
         special_chirality: true,
         in_play: None,
+        stereo_group_of: Vec::new(),
+        stereo_groups: Vec::new(),
     };
     for (idx, atom) in mol.atoms() {
         inp.anum.push(if atom.wildcard {
@@ -179,7 +181,29 @@ pub struct RdkitRankBond {
 /// stereo groups, described directly in RDKit's terms. Bonds are listed in
 /// bond-index order; every atom's neighbour order follows it.
 pub fn rdkit_rank_mol_atoms(atoms: &[RdkitRankAtom], bonds: &[RdkitRankBond]) -> Vec<u32> {
+    rdkit_rank_mol_atoms_with_stereo_groups(atoms, bonds, &[])
+}
+
+/// [`rdkit_rank_mol_atoms`] for a molecule with enhanced stereo groups
+/// (`includeStereoGroups=true`): `stereo_groups` lists each
+/// `getStereoGroups()` entry as (type: 0 absolute, 1 or, 2 and; atom
+/// indices). Atoms of one non-absolute group do not compare their chiral
+/// tags, so inverting a whole OR/AND group leaves the ranks unchanged.
+pub fn rdkit_rank_mol_atoms_with_stereo_groups(
+    atoms: &[RdkitRankAtom],
+    bonds: &[RdkitRankBond],
+    stereo_groups: &[(u8, Vec<u32>)],
+) -> Vec<u32> {
     let n = atoms.len();
+    let mut stereo_group_of = Vec::new();
+    if !stereo_groups.is_empty() {
+        stereo_group_of = vec![0u32; n];
+        for (k, (_, members)) in stereo_groups.iter().enumerate() {
+            for &a in members {
+                stereo_group_of[a as usize] = k as u32 + 1;
+            }
+        }
+    }
     let mut nbrs: Vec<SmallVec<[u32; 4]>> = vec![SmallVec::new(); n];
     for b in bonds {
         nbrs[b.begin as usize].push(b.end);
@@ -203,6 +227,8 @@ pub fn rdkit_rank_mol_atoms(atoms: &[RdkitRankAtom], bonds: &[RdkitRankBond]) ->
         break_ties: true,
         special_chirality: true,
         in_play: None,
+        stereo_group_of,
+        stereo_groups: stereo_groups.to_vec(),
     };
     let mut ranker = Ranker::new(&inp);
     for (i, a) in atoms.iter().enumerate() {
@@ -251,6 +277,8 @@ pub fn rdkit_rank_fragment_atoms(
         break_ties: true,
         special_chirality: include_chirality,
         in_play: Some((atoms_in_play.to_vec(), bonds_in_play.to_vec())),
+        stereo_group_of: Vec::new(),
+        stereo_groups: Vec::new(),
     };
     let mut ranker = Ranker::new(&inp);
     for (i, a) in atoms.iter().enumerate() {
@@ -300,6 +328,8 @@ pub fn rdkit_rank_fragment_atoms_with_symbols(
         break_ties: false,
         special_chirality: false,
         in_play: None,
+        stereo_group_of: Vec::new(),
+        stereo_groups: Vec::new(),
     };
     let mut ranker = Ranker::new(&inp);
     for (i, a) in atoms.iter().enumerate() {

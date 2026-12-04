@@ -46,7 +46,7 @@ MOL_HASH_FUNCTIONS = [
 API_NOTES = {
     "chematic": {
         "canonical_smiles": "Mol.rdkit_smiles (RDKit-compatible writer); canonical_smiles_rt reads back the native Mol.smiles",
-        "smarts": "Mol.find_matches_rdkit_parity (opt-in RDKit 2026.03.6 profile; typed refusals)",
+        "smarts": "Mol.find_matches_rdkit_parity (RDKit 2026.09.1 profile with RDKit >= 2026.09, else 2026.03.6; typed refusals)",
         "cip": "Mol.rdkit_parsed().cip_stereo(mode='accurate'); abstentions from cip_stereo_unresolved()",
         "morgan2_2048": "Mol.rdkit_ecfp_config(2, 2048)",
         "mol_wt": "Mol.rdkit_mw", "tpsa": "Mol.rdkit_tpsa",
@@ -305,9 +305,21 @@ def chematic_engine():
                        else ["a", d["atom_idx"], d["descriptor"]])
         return sorted(out)
 
+    # The ring model of the installed RDKit: 2026.09 lists relevant cycles.
+    profile = "2026.03.6"
+    try:
+        from rdkit import rdBase
+        if tuple(int(x) for x in rdBase.rdkitVersion.split(".")[:2]) >= (2026, 9):
+            profile = "2026.09.1"
+    except ImportError:
+        pass
+
     def smarts(q):
         def run(m):
-            r = m.find_matches_rdkit_parity(q)
+            try:
+                r = m.find_matches_rdkit_parity(q, profile)
+            except TypeError:  # wheels without the profile argument
+                r = m.find_matches_rdkit_parity(q)
             if r["status"] != "ok":
                 raise RefusedError(r.get("reason") or r["status"])
             return _smarts_sets(r["matches"])
@@ -562,6 +574,8 @@ def cosmolkit_engine():
     import cosmolkit as ck
 
     version = getattr(ck, "__version__", "unknown")
+    if cosmolkit_version_tuple(version) >= (0, 6):
+        return _cosmolkit_06_engine()
     if cosmolkit_version_tuple(version) >= (0, 5):
         return _cosmolkit_05_engine()
     return _cosmolkit_03_engine()
@@ -700,6 +714,153 @@ def _cosmolkit_05_engine():
             "ops": ops, "raw": raw, "unsupported": dict(COSMOLKIT_05_REMOVED)}
 
 
+
+def _v(x):
+    """COSMolKit 0.6 turned many zero-argument methods into properties."""
+    return x() if callable(x) else x
+
+
+def _cosmolkit_06_engine():
+    """COSMolKit 0.6 adapters: ``fingerprint_*`` keyword methods, property
+    accessors, InChI and scaffolds restored."""
+    import cosmolkit as ck
+
+    on = lambda fp: sorted(_v(fp.on_bits))  # noqa: E731
+    nz = lambda fp: sorted([int(k), v] for k, v in _v(fp.nonzero_elements).items())  # noqa: E731
+
+    def morgan(radius, **kw):
+        return lambda m: on(m.fingerprint_morgan(radius=radius, fp_size=2048, **kw))
+
+    def morgan_bitinfo(m):
+        out = ck.FingerprintAdditionalOutput()
+        out.allocate_bit_info_map()
+        m.fingerprint_morgan(radius=2, fp_size=2048, additional_output=out)
+        return _bit_info(_v(out.bit_info_map))
+
+    def smiles_with(**kw):
+        p = ck.SmilesWriteParams(**kw)
+        return lambda m: m.to_smiles_with_params(p)
+
+    def _label(d):
+        d = _v(d)
+        if d is None:
+            return None
+        val = getattr(d, "value", d)
+        return str(_v(val))
+
+    def cip(m):
+        lab = m.with_cip_labels()
+        out = [["a", _v(a.id), _label(a.cip_descriptor)] for a in _v(lab.atoms) if _label(a.cip_descriptor)]
+        for b in _v(lab.bonds):
+            if _label(b.cip_descriptor):
+                ends = [_v(getattr(b, n)) for n in ("begin", "end")] if hasattr(b, "begin") else \
+                    [_v(b.begin_atom), _v(b.end_atom)]
+                out.append(["b", *sorted(ends), _label(b.cip_descriptor)])
+        return sorted(out)
+
+    def smarts(q):
+        qm = ck.parse_smarts(q)
+        return lambda m: _smarts_sets(_ck05_mapping(r) for r in m.substruct_matches(qm))
+
+    def inchi(m):
+        try:
+            return m.to_inchi() or None
+        except Exception:  # noqa: BLE001 - writer refusal
+            return None
+
+    def inchi_rt(m):
+        rd = rdkit_inchi_of(rdkit_readback(m.to_smiles(), "smiles"))
+        return rdkit_readback(ck.Molecule.from_inchi(rd).to_smiles(), "smiles") if rd else None
+
+    ops = {
+        "canonical_smiles": lambda m: m.to_smiles(),
+        "canonical_smiles_rt": lambda m: rdkit_readback(m.to_smiles(), "smiles"),
+        "formula": lambda m: m.molecular_formula(),
+        "mol_wt": lambda m: m.molecular_weight(),
+        "exact_mw": lambda m: m.exact_molecular_weight(),
+        "tpsa": lambda m: m.tpsa(),
+        "logp": lambda m: _v(m.crippen_descriptors().logp),
+        "mr": lambda m: _v(m.crippen_descriptors().molar_refractivity),
+        "hba": lambda m: m.num_hba(),
+        "hbd": lambda m: m.num_hbd(),
+        "rotatable_bonds": lambda m: m.num_rotatable_bonds(),
+        "aromatic_rings": lambda m: m.num_aromatic_rings(),
+        "fsp3": lambda m: m.fraction_csp3(),
+        "qed": lambda m: m.qed(),
+        "stereocenters": lambda m: m.num_atom_stereo_centers(),
+        "morgan2_2048": morgan(2),
+        "maccs": lambda m: on(m.fingerprint_maccs()),
+        "cip": cip,
+        "molblock_rt": lambda m: rdkit_readback(m.to_sdf_2d(), "mol"),
+        "inchi": inchi,
+        "inchikey": lambda m: m.to_inchi_key() if inchi(m) else None,
+        "inchi_read": inchi_rt,
+        "murcko_scaffold": lambda m: m.murcko_scaffold().to_smiles(),
+    }
+    for q in SMARTS_QUERIES:
+        ops["smarts:" + q] = smarts(q)
+    ops.update({
+        "fp_atom_pair": lambda m: on(m.fingerprint_atom_pair()),
+        "fp_torsion": lambda m: on(m.fingerprint_topological_torsion_legacy()),
+        "fp_pattern": lambda m: on(m.fingerprint_pattern()),
+        "fp_layered": lambda m: on(m.fingerprint_layered()),
+        "fp_rdkit": lambda m: on(m.fingerprint_topological()),
+        "fp_avalon": lambda m: on(m.fingerprint_avalon()),
+        "chi0v": lambda m: m.chi_0_v(), "chi1v": lambda m: m.chi_1_v(), "chi2v": lambda m: m.chi_2_v(),
+        "chi3v": lambda m: m.chi_3_v(), "chi4v": lambda m: m.chi_4_v(),
+        "chi0": lambda m: m.chi_0(), "chi1": lambda m: m.chi_1(),
+        "kappa1": lambda m: m.kappa_1(), "kappa2": lambda m: m.kappa_2(), "kappa3": lambda m: m.kappa_3(),
+        "hall_kier_alpha": lambda m: m.hall_kier_alpha(),
+        "labute_asa": lambda m: m.labute_asa(),
+        "slogp_vsa": lambda m: list(m.slogp_vsa()),
+        "smr_vsa": lambda m: list(m.smr_vsa()),
+        "peoe_vsa": lambda m: list(m.peoe_vsa()),
+        "mqn": lambda m: list(m.mqns()),
+        "num_rings": lambda m: m.num_rings(),
+        "num_aliphatic_rings": lambda m: m.num_aliphatic_rings(),
+        "num_saturated_rings": lambda m: m.num_saturated_rings(),
+        "num_aromatic_heterocycles": lambda m: m.num_aromatic_heterocycles(),
+        "num_aliphatic_heterocycles": lambda m: m.num_aliphatic_heterocycles(),
+        "num_saturated_heterocycles": lambda m: m.num_saturated_heterocycles(),
+        "num_heteroatoms": lambda m: m.num_heteroatoms(),
+        "num_amide_bonds": lambda m: m.num_amide_bonds(),
+        "num_bridgehead_atoms": lambda m: m.num_bridgehead_atoms(),
+        "num_spiro_atoms": lambda m: m.num_spiro_atoms(),
+        "heavy_atoms": lambda m: m.num_heavy_atoms(),
+        "unspecified_stereocenters": lambda m: m.num_unspecified_atom_stereo_centers(),
+        "bertz_ct": lambda m: m.bertz_ct(),
+        "balaban_j": lambda m: m.balaban_j(),
+        "ipc": lambda m: m.ipc(),
+        "smiles_kekule": smiles_with(kekule=True),
+        "smiles_noniso": smiles_with(isomeric_smiles=False),
+        "smiles_explicit": smiles_with(all_bonds_explicit=True, all_hydrogens_explicit=True),
+        "smiles_addhs": lambda m: m.with_hydrogens().to_smiles(),
+        "smarts_write": lambda m: m.to_smarts(),
+        "cx_smarts": lambda m: m.to_cx_smarts(),
+        "stereoisomer_count": lambda m: m.stereoisomer_count(),
+        "morgan3_2048": morgan(3),
+        "morgan2_chiral": morgan(2, include_chirality=True),
+        "morgan2_countsim": morgan(2, count_simulation=True),
+        "atom_pair_counts": lambda m: nz(m.fingerprint_atom_pair_count()),
+        "stereoisomers": lambda m: sorted(x.to_smiles() for x in m.enumerate_stereoisomers()),
+        "morgan2_bitinfo": morgan_bitinfo,
+        "extended_murcko": lambda m: m.net_scaffold().to_smiles(),
+        "tautomer_canonical": lambda m: m.canonical_tautomer().to_smiles(),
+        "tautomer_set": lambda m: sorted(set(_v(m.enumerate_tautomers().canonical_smiles))),
+        "cx_smiles": lambda m: m.to_cx_smiles(),
+        "morgan2_sparse_counts": lambda m: nz(m.fingerprint_morgan_sparse_count(radius=2)),
+        "torsion_legacy_counts": lambda m: nz(m.fingerprint_topological_torsion_sparse_count_legacy()),
+    })
+    for name, smirks, partners in REACTIONS:
+        ops["rxn:" + name] = (lambda s, ps: lambda m: _product_sets(
+            [[p.to_smiles() for p in prods] for prods in
+             ck.parse_smirks(s).run([m, *[ck.Molecule.from_smiles(x) for x in ps]], ck.ReactionRunParams())]))(
+            smirks, partners)
+    raw = {"canonical_smiles": lambda m: m.to_smiles(), "molblock": lambda m: m.to_sdf_2d()}
+    return {"version": getattr(ck, "__version__", "unknown"),
+            "parse": _with_input_smiles(ck.Molecule.from_smiles),
+            "ops": ops, "raw": raw, "unsupported": {}}
+
 def _ck05_mapping(match):
     for name in ("atom_mapping", "atoms", "mapping"):
         v = getattr(match, name, None)
@@ -831,7 +992,9 @@ def _rdkit_new_ops(Chem):
         e = _rd_embed_from_mol(m)
         if e is None:
             return None
-        mh, _ = e
+        # MMFF typing re-perceives aromaticity on the molecule it is given;
+        # work on a copy so the UFF and 3D ops see the sanitized molecule.
+        mh = Chem.Mol(e[0])
         props = AllChem.MMFFGetMoleculeProperties(mh)
         if props is None:
             return None

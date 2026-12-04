@@ -14,6 +14,7 @@ pub mod atropisomer;
 pub mod bond_fragment;
 pub mod bottcher;
 pub mod brics;
+pub mod bridgeheads;
 pub mod cache;
 pub mod canonical;
 pub mod checked_distance_matrix;
@@ -34,7 +35,12 @@ pub mod hydrogen;
 pub mod ifg;
 pub mod isotope_distribution;
 mod isotope_formula;
+pub mod rdkit_sa_score;
+pub use bridgeheads::{Bridgehead, bridgehead_atoms, find_bridgeheads, num_bridgehead_atoms_v3};
 pub use isotope_formula::calc_mol_formula_with_isotopes;
+pub use rdkit_sa_score::{
+    RdkitSaScoreError, SaScoreTable, rdkit_sa_score, rdkit_sa_score_with_table,
+};
 pub mod iupac_stereo;
 pub mod logd;
 pub mod meso_stereo_group;
@@ -47,6 +53,7 @@ pub mod nmr;
 pub mod parent;
 pub mod pka;
 pub mod qed;
+pub mod rdkit_descriptor_list;
 mod rdkit_graph;
 pub mod recap;
 pub mod resonance;
@@ -154,6 +161,7 @@ pub use parent::{
 };
 pub use pka::{PkaSite, PkaSiteType, pka_acid, pka_base, pka_both, predict_pka};
 pub use qed::{qed, qed_with_bundle};
+pub use rdkit_descriptor_list::{RDKIT_DESCRIPTOR_NAMES, rdkit_descriptor_map, rdkit_descriptors};
 pub use rdkit_graph::GraphDescriptorError;
 pub use recap::{recap_breakable_bond_count, recap_fragment};
 pub use resonance::{

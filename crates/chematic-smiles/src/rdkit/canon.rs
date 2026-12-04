@@ -344,6 +344,32 @@ pub(crate) struct FragmentScope<'a> {
 /// `Canon::canonicalizeFragment` with the caller's `colors` (atoms the
 /// traversal visits end up black), `atomsInPlay`/`bondsInPlay` and, for
 /// `doRandom`, RDKit's random generator.
+/// Tetrahedral atom `a` keeps its parity through the output order. The
+/// reference atom of an OR/AND group is instead written `@` (CCW) and the
+/// group's other atoms follow it (RDKit `canonicalizeFragment`).
+fn orient_tetrahedral(mol: &mut Mol, a: usize, swaps_odd: bool) {
+    let Some(sg) = mol.atoms[a]
+        .stereo_group_ref
+        .filter(|&sg| sg < mol.stereo_groups.len())
+    else {
+        if swaps_odd {
+            mol.atoms[a].invert_chirality();
+        }
+        return;
+    };
+    let swap_it = mol.atoms[a].chiral == ChiralTag::Cw;
+    if swap_it {
+        mol.atoms[a].invert_chirality();
+    }
+    if swap_it || swaps_odd {
+        for other in mol.stereo_groups[sg].atoms.clone() {
+            if other != a {
+                mol.atoms[other].invert_chirality();
+            }
+        }
+    }
+}
+
 pub(crate) fn canonicalize_fragment_with(
     mol: &mut Mol,
     start: usize,
@@ -436,7 +462,9 @@ pub(crate) fn canonicalize_fragment_with(
 
     let mut atom_visit = vec![0usize; n];
     let mut bond_visit = vec![0usize; nb];
-    for (pos, e) in stack.iter().enumerate() {
+    // Positions start at 1: RDKit 2026.09 uses 0 for atoms and bonds
+    // outside the traversal.
+    for (pos, e) in stack.iter().enumerate().map(|(i, e)| (i + 1, e)) {
         match *e {
             StackElem::Atom(a) => atom_visit[a] = pos,
             StackElem::Bond(b, _) => {
@@ -489,9 +517,7 @@ pub(crate) fn canonicalize_fragment_with(
                 }
             }
         } else if mol.atoms[a].chiral.is_tetrahedral() {
-            if num_swaps_odd[a] {
-                mol.atoms[a].invert_chirality();
-            }
+            orient_tetrahedral(mol, a, num_swaps_odd[a]);
         } else if permutation[a] != 0 {
             mol.atoms[a].chiral_perm = permutation[a];
         }
@@ -860,6 +886,18 @@ fn is_stereo_double(mol: &Mol, b: usize) -> bool {
     mol.bonds[b].bt == BondType::Double && mol.bonds[b].stereo > BondStereo::Any
 }
 
+/// `isCanonicalizableStereoDoubleBond` (RDKit 2026.09): a double bond with
+/// cis/trans stereo and exactly two stereo atoms.
+fn canonicalizable_stereo_double(mol: &Mol, b: usize) -> bool {
+    is_stereo_double(mol, b) && mol.bonds[b].stereo_atoms.len() == 2
+}
+
+/// Drops a double bond's stereo and its stereo atoms.
+fn clear_bond_stereo(mol: &mut Mol, b: usize) {
+    mol.bonds[b].stereo = BondStereo::None;
+    mol.bonds[b].stereo_atoms.clear();
+}
+
 /// `Canon::canonicalizeDoubleBonds`.
 fn canonicalize_double_bonds(
     mol: &mut Mol,
@@ -871,18 +909,22 @@ fn canonicalize_double_bonds(
         mol.atom_bonds[other]
             .iter()
             .copied()
-            .find(|&b| b != nbr_bond && is_stereo_double(mol, b))
+            .find(|&b| b != nbr_bond && canonicalizable_stereo_double(mol, b))
     };
     let mut stereo_nbrs: Vec<Vec<usize>> = vec![Vec::new(); mol.bonds.len()];
     let mut queue: Vec<usize> = Vec::new();
     for e in stack {
         let StackElem::Bond(b, _) = *e else { continue };
         mol.bonds[b].dir = BondDir::None;
-        if mol.bonds[b].bt != BondType::Double
-            || mol.bonds[b].stereo <= BondStereo::Any
-            || mol.bonds[b].stereo_atoms.len() < 2
+        // RDKit 2026.09 also drops the stereo when a stereo atom is not
+        // traversed (a fragment that leaves it out).
+        if !canonicalizable_stereo_double(mol, b)
+            || mol.bonds[b]
+                .stereo_atoms
+                .iter()
+                .any(|&a| st.atom_visit[a] == 0)
         {
-            mol.bonds[b].stereo = BondStereo::None;
+            clear_bond_stereo(mol, b);
             continue;
         }
         let mut current = Vec::new();
@@ -915,7 +957,12 @@ fn canonicalize_double_bonds(
         }
         let mut connected = std::collections::VecDeque::from([b]);
         while let Some(cur) = connected.pop_front() {
-            if seen[cur] {
+            if seen[cur] || st.bond_visit[cur] == 0 {
+                continue;
+            }
+            if !canonicalizable_stereo_double(mol, cur) {
+                clear_bond_stereo(mol, cur);
+                seen[cur] = true;
                 continue;
             }
             canonicalize_double_bond(mol, st, cur)?;

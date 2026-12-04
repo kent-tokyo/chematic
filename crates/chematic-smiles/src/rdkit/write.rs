@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use super::canon::{Color, FragmentScope, StackElem, canonicalize_fragment_with};
 use super::kekulize::kekulize_ranked;
-use super::mol::{BondDir, BondStereo, BondType, ChiralTag, Mol};
+use super::mol::{BondDir, BondStereo, BondType, ChiralTag, Mol, StereoGroup, StereoGroupType};
 use super::periodic;
 use super::rank::{rank_fragment_atoms, rank_mol_atoms_with};
 use super::stereo::legacy_stereo_perception;
@@ -353,6 +353,22 @@ pub(crate) fn fragment(mol: &Mol, atoms: &[usize]) -> Mol {
             out.add_bond(b);
         }
     }
+    out.stereo_groups = mol
+        .stereo_groups
+        .iter()
+        .filter_map(|g| {
+            let atoms: Vec<usize> = g
+                .atoms
+                .iter()
+                .filter(|&&a| new_idx[a] != usize::MAX)
+                .map(|&a| new_idx[a])
+                .collect();
+            (!atoms.is_empty()).then_some(StereoGroup {
+                kind: g.kind,
+                atoms,
+            })
+        })
+        .collect();
     if let Some(ri) = &mol.rings {
         let rings: Vec<Vec<usize>> = ri
             .atom_rings
@@ -508,6 +524,8 @@ fn fragment_piece(
             }
         }
     } else {
+        // Stereo groups would otherwise take part in the canonicalization.
+        tmol.stereo_groups.clear();
         for b in &mut tmol.bonds {
             if b.stereo == BondStereo::Any {
                 b.stereo = BondStereo::None;
@@ -524,6 +542,9 @@ fn fragment_piece(
     } else {
         (0..tmol.atoms.len() as u32).collect()
     };
+    if p.canonical && p.isomeric {
+        canonicalize_enhanced_stereo(&mut tmol, &ranks);
+    }
     let start = match rooted {
         Some(r) if r < tmol.atoms.len() => r,
         Some(_) => {
@@ -536,6 +557,31 @@ fn fragment_piece(
             .expect("non-empty fragment"),
     };
     fragment_smiles_construct(&mut tmol, start, &ranks, p, rng)
+}
+
+/// `Canon::canonicalizeEnhancedStereo(mol, ranks)`: each OR/AND group's
+/// atoms are sorted by rank and the whole group is inverted unless its
+/// lowest-ranked (reference) atom is `CCW`; the reference atom is marked
+/// (`_stereoGroup`) for `canonicalizeFragment`. Absolute groups are kept.
+fn canonicalize_enhanced_stereo(mol: &mut Mol, ranks: &[u32]) {
+    if mol.stereo_groups.is_empty() {
+        return;
+    }
+    let mut groups = std::mem::take(&mut mol.stereo_groups);
+    for (k, g) in groups.iter_mut().enumerate() {
+        if g.kind == StereoGroupType::Absolute {
+            continue;
+        }
+        g.atoms.sort_by_key(|&a| ranks[a]);
+        let reference = g.atoms[0];
+        if mol.atoms[reference].chiral != ChiralTag::Ccw {
+            for &a in &g.atoms {
+                mol.atoms[a].invert_chirality();
+            }
+        }
+        mol.atoms[reference].stereo_group_ref = Some(k);
+    }
+    mol.stereo_groups = groups;
 }
 
 /// `SmilesWrite::detail::MolToSmiles(mol, p, doingCXSmiles=true)` followed
@@ -650,12 +696,62 @@ fn hash_cx_extensions(mol: &Mol, atoms: &[usize], bonds: &[usize], skip_radicals
         coord.push_str(&format!("{beg}.{i}"));
     }
     append(&mut res, &coord);
+    append(&mut res, &enhanced_stereo_block(mol, atoms));
     if res.len() > 1 {
         res.push('|');
         res
     } else {
         String::new()
     }
+}
+
+/// `get_enhanced_stereo_block`: the groups sorted by type, then by their
+/// atoms' output indices, written `a:`, `o<n>:`, `&<n>:` with ids
+/// renumbered from 1 per type (`assignStereoGroupIds`; ids read from the
+/// input are not forwarded).
+fn enhanced_stereo_block(mol: &Mol, atoms: &[usize]) -> String {
+    if mol.stereo_groups.is_empty() {
+        return String::new();
+    }
+    let mut rev = vec![usize::MAX; mol.atoms.len()];
+    for (i, &a) in atoms.iter().enumerate() {
+        rev[a] = i;
+    }
+    let mut groups: Vec<(StereoGroupType, Vec<usize>)> = mol
+        .stereo_groups
+        .iter()
+        .filter_map(|g| {
+            let mut idx: Vec<usize> = g
+                .atoms
+                .iter()
+                .filter(|&&a| rev[a] != usize::MAX)
+                .map(|&a| rev[a])
+                .collect();
+            idx.sort_unstable();
+            (!idx.is_empty()).then_some((g.kind, idx))
+        })
+        .collect();
+    groups.sort();
+    let (mut or_id, mut and_id) = (0u32, 0u32);
+    let mut res = String::new();
+    for (kind, idx) in &groups {
+        match kind {
+            StereoGroupType::Absolute => res.push_str("a:"),
+            StereoGroupType::Or => {
+                or_id += 1;
+                res.push_str(&format!("o{or_id}:"));
+            }
+            StereoGroupType::And => {
+                and_id += 1;
+                res.push_str(&format!("&{and_id}:"));
+            }
+        }
+        for i in idx {
+            res.push_str(&format!("{i},"));
+        }
+    }
+    res.pop();
+    res
 }
 
 /// `n` calls of `MolToSmiles(mol, doRandom=true, **p)` on a molecule as `MolFromSmiles`
@@ -676,8 +772,63 @@ pub(crate) fn mol_to_random_smiles(
     Ok(out)
 }
 
+/// RDKit 2026.09 `MolFragmentToSmiles`: a double bond in play whose stereo
+/// atom at one end is outside the fragment keeps its stereo through
+/// another in-play neighbour of that end (the configuration flips), and
+/// loses it when there is none.
+/// Only isomeric SMILES check this.
+fn fragment_double_bond_stereo(
+    tmol: &mut Mol,
+    atoms_in_play: &[bool],
+    bonds_in_play: &[bool],
+    isomeric: bool,
+) {
+    if !isomeric {
+        return;
+    }
+    for b in 0..tmol.bonds.len() {
+        let bond = &tmol.bonds[b];
+        if !bonds_in_play[b]
+            || bond.bt != BondType::Double
+            || bond.stereo == BondStereo::None
+            || bond.stereo_atoms.len() != 2
+        {
+            continue;
+        }
+        for side in 0..2 {
+            let bond = &tmol.bonds[b];
+            let stereo_atom = bond.stereo_atoms[side];
+            if atoms_in_play[stereo_atom] {
+                continue;
+            }
+            let bond_atom = if side == 0 { bond.begin } else { bond.end };
+            let replacement = if tmol.degree(bond_atom) > 2 {
+                tmol.nbrs(bond_atom)
+                    .find(|&nbr| nbr != stereo_atom && atoms_in_play[nbr])
+            } else {
+                None
+            };
+            let bond = &mut tmol.bonds[b];
+            match replacement {
+                Some(nbr) => {
+                    bond.stereo_atoms[side] = nbr;
+                    bond.stereo = match bond.stereo {
+                        BondStereo::Z => BondStereo::E,
+                        BondStereo::E => BondStereo::Z,
+                        other => other,
+                    };
+                }
+                None => {
+                    bond.stereo = BondStereo::None;
+                    break;
+                }
+            }
+        }
+    }
+}
+
 /// `MolFragmentToSmiles(mol, params, atomsToUse, bondsToUse)` (RDKit
-/// 2026.03.1, no atom or bond symbols) on a molecule as `MolFromSmiles`
+/// 2026.09.3, no atom or bond symbols) on a molecule as `MolFromSmiles`
 /// leaves it.
 pub(crate) fn mol_fragment_to_smiles(
     mut tmol: Mol,
@@ -734,6 +885,7 @@ pub(crate) fn mol_fragment_to_smiles(
         }
     }
     tmol.update_property_cache(false)?;
+    fragment_double_bond_stereo(&mut tmol, &atoms_in_play, &bonds_in_play, p.isomeric);
     let ranks: Vec<u32> = if p.canonical {
         rank_fragment_atoms(&tmol, &atoms_in_play, &bonds_in_play, p.isomeric)
     } else {

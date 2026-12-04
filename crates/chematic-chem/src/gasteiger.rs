@@ -34,11 +34,11 @@ enum Mode {
     Unknown,
 }
 
-/// `GasteigerParams::getParams(elem, mode)`; unknown pairs fall back to
-/// `X *` = (0, 0, 0).
-fn params(z: u8, mode: Mode) -> AbC {
+/// `GasteigerParams::getParams(elem, mode)`; `None` for a pair the table
+/// lacks (RDKit then uses `X *` = (0, 0, 0), or throws when asked to).
+fn params(z: u8, mode: Mode) -> Option<AbC> {
     use Mode::*;
-    match (z, mode) {
+    Some(match (z, mode) {
         (1, Star) => (7.17, 6.24, -0.56),
         (6, Sp3) => (7.98, 9.18, 1.88),
         (6, Sp2) => (8.79, 9.32, 1.51),
@@ -69,8 +69,8 @@ fn params(z: u8, mode: Mode) -> AbC {
         (12, Sp) => (4.040, 5.472, 1.823),
         (13, Sp3) => (5.375, 4.953, 0.867),
         (13, Sp2) => (5.795, 5.020, 0.695),
-        _ => (0.0, 0.0, 0.0),
-    }
+        _ => return None,
+    })
 }
 
 fn atomic_number(mol: &Molecule, idx: AtomIdx) -> u8 {
@@ -89,9 +89,19 @@ fn atomic_number(mol: &Molecule, idx: AtomIdx) -> u8 {
 /// Atoms without parameters use RDKit's all-zero fallback, which can make
 /// charges non-finite exactly as in RDKit.
 pub fn gasteiger_charges(mol: &Molecule) -> Vec<f64> {
+    gasteiger_charges_impl(mol, false).unwrap_or_default()
+}
+
+/// [`gasteiger_charges`] with RDKit's `throwOnParamFailure=true`: `None`
+/// when an atom has no parameters for its element and hybridization.
+pub(crate) fn gasteiger_charges_strict(mol: &Molecule) -> Option<Vec<f64>> {
+    gasteiger_charges_impl(mol, true)
+}
+
+fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
     let n = mol.atom_count();
     if n == 0 {
-        return Vec::new();
+        return Some(Vec::new());
     }
     let view = crate::descriptors::descriptor_aromaticity(mol);
     let view: &Molecule = &view;
@@ -115,7 +125,7 @@ pub fn gasteiger_charges(mol: &Molecule) -> Vec<f64> {
     let mut ion_x = vec![0.0f64; n];
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let mode = match chematic_smarts::rdkit_hybridization(view, idx) {
+        let mode = match rdkit_gasteiger_hybridization(view, idx) {
             Some(3) => Mode::Sp3,
             Some(2) => Mode::Sp2,
             Some(1) => Mode::Sp,
@@ -130,11 +140,15 @@ pub fn gasteiger_charges(mol: &Molecule) -> Vec<f64> {
             }
             _ => Mode::Unknown,
         };
-        let p = params(z[i], mode);
+        let p = match params(z[i], mode) {
+            Some(p) => p,
+            None if strict => return None,
+            None => (0.0, 0.0, 0.0),
+        };
         atm_ps.push(p);
         ion_x[i] = if z[i] == 1 { IONXH } else { p.0 + p.1 + p.2 };
     }
-    let h_params = params(1, Mode::Star);
+    let h_params = params(1, Mode::Star).expect("hydrogen has parameters");
     let n_hs: Vec<u32> = (0..n)
         .map(|i| u32::from(implicit_hcount(view, AtomIdx(i as u32))))
         .collect();
@@ -169,7 +183,27 @@ pub fn gasteiger_charges(mol: &Molecule) -> Vec<f64> {
         }
         damp *= DAMP_SCALE;
     }
-    charges
+    Some(charges)
+}
+
+/// RDKit `setHybridization` as Gasteiger reads it: a square-planar,
+/// trigonal-bipyramidal or octahedral stereo tag that fits the coordination
+/// sets SP2D/SP3D/SP3D2 (`None` here: no Gasteiger mode), a tetrahedral tag
+/// on a four-coordinate atom sets SP3; otherwise the orbital model.
+fn rdkit_gasteiger_hybridization(view: &Molecule, idx: AtomIdx) -> Option<u8> {
+    use chematic_core::Chirality;
+    let degree = view.degree(idx) + usize::from(implicit_hcount(view, idx));
+    match view.atom(idx).chirality {
+        Chirality::CounterClockwise | Chirality::Clockwise if degree == 4 => Some(3),
+        Chirality::SquarePlanar(_) | Chirality::SquarePlanarUnnumbered
+            if (2..=4).contains(&degree) =>
+        {
+            None
+        }
+        Chirality::TrigonalBipyramidal(_) if (2..=5).contains(&degree) => None,
+        Chirality::Octahedral(_) if (2..=6).contains(&degree) => None,
+        _ => chematic_smarts::rdkit_hybridization(view, idx),
+    }
 }
 
 /// RDKit `Gasteiger::splitChargeConjugated`: a formal charge on an atom is

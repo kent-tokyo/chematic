@@ -3,7 +3,7 @@
 use chematic_core::{AtomIdx, BondIdx, Chirality, Molecule, STEREO_H_SENTINEL, StereoGroupKind};
 
 use super::{
-    Instant, McsConfig, McsState, PartialMapping, RingSet, better_mapping,
+    Instant, McsState, PartialMapping, RingSet, SearchConfig, better_mapping,
     mapped_rows_share_common_bond, record_mapping, reserve_search_node,
 };
 use crate::match_chirality::{permutation_parity, tetrahedral_frame_parity};
@@ -17,7 +17,7 @@ pub(super) enum StereoConflict {
 pub(super) fn mapped_stereo_conflict(
     mols: &[&Molecule],
     mapping: &PartialMapping,
-    config: &McsConfig,
+    config: &SearchConfig,
     ring_sets: &[RingSet],
 ) -> Option<StereoConflict> {
     mapping

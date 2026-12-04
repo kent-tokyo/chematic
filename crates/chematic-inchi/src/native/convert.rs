@@ -142,25 +142,89 @@ fn smiles_order_parity(mol: &Molecule, aidx: AtomIdx) -> Option<(i8, [AtomIdx; 4
         Chirality::Clockwise => 2i8,
         _ => return None,
     };
-    let order = mol.stereo_neighbor_order(aidx)?;
-    if order.len() != 4 {
+    let mut order = mol.stereo_neighbor_order(aidx)?.to_vec();
+    if order.len() == 3 && !order.contains(&chematic_core::STEREO_H_SENTINEL) {
+        // A lone pair (`C[S@](=O)c1ccccc1`) counts as the second neighbour,
+        // also when the centre is written first (`[S@](=O)(C)c1ccccc1`), as
+        // RDKit reads it. InChI takes the centre itself in its place.
+        order.insert(1, aidx.0);
+    } else if order.len() != 4 {
         return None;
+    }
+    // With a second, isotopic hydrogen (`C[C@H]([2H])O`) the implicit one
+    // also becomes the centre, leaving one hydrogen atom to pass.
+    let explicit_h = order.iter().any(|&n| {
+        n < chematic_core::STEREO_VACANT_SENTINEL
+            && mol.atom(AtomIdx(n)).element == chematic_core::Element::H
+    });
+    if explicit_h {
+        for n in &mut order {
+            if *n == chematic_core::STEREO_H_SENTINEL {
+                *n = aidx.0;
+            }
+        }
     }
     // The recorded order must still be this atom's neighbour set.
     let neighbours: Vec<u32> = mol.neighbors(aidx).map(|(n, _)| n.0).collect();
     let real: Vec<u32> = order
         .iter()
         .copied()
-        .filter(|&n| n != chematic_core::STEREO_H_SENTINEL)
+        .filter(|&n| n != chematic_core::STEREO_H_SENTINEL && n != aidx.0)
         .collect();
     if real.len() != neighbours.len() || real.iter().any(|n| !neighbours.contains(n)) {
         return None;
     }
     let mut arr = [AtomIdx(0); 4];
-    for (slot, &n) in arr.iter_mut().zip(order) {
+    for (slot, &n) in arr.iter_mut().zip(&order) {
         *slot = AtomIdx(n);
     }
     Some((parity, arr))
+}
+
+/// RDKit's `rCleanUp` before `MolToInchi`: a perchlorate RDKit's sanitizer
+/// wrote charge-separated (`[O-][Cl+3]([O-])([O-])O`) goes back to
+/// `O=Cl(=O)(=O)O` (or `O=Cl(=O)(=O)[O-]`), which the InChI library treats
+/// as one mobile-H group. `None` when there is nothing to change.
+pub(super) fn rdkit_reverse_cleanup(mol: &Molecule) -> Option<Molecule> {
+    let mut out: Option<Molecule> = None;
+    for (cl, atom) in mol.atoms() {
+        if atom.element.atomic_number() != 17 || atom.charge != 3 {
+            continue;
+        }
+        let oxygens: Vec<(AtomIdx, chematic_core::BondIdx)> = mol
+            .neighbors(cl)
+            .filter(|&(o, b)| {
+                mol.atom(o).element.atomic_number() == 8 && mol.bond(b).order == BondOrder::Single
+            })
+            .collect();
+        let charged = oxygens
+            .iter()
+            .filter(|&&(o, _)| mol.atom(o).charge == -1)
+            .count();
+        let neutral = oxygens
+            .iter()
+            .filter(|&&(o, _)| mol.atom(o).charge == 0)
+            .count();
+        if oxygens.len() != 4 || charged < 3 || charged + neutral != 4 {
+            continue;
+        }
+        let m = out.get_or_insert_with(|| mol.clone());
+        // With four O-, RDKit leaves the first one single and charged.
+        let mut keep_one = neutral == 0;
+        for &(o, b) in &oxygens {
+            if mol.atom(o).charge != -1 {
+                continue;
+            }
+            if keep_one {
+                keep_one = false;
+                continue;
+            }
+            m.set_bond_order(b, BondOrder::Double);
+            m.set_charge(o, 0);
+        }
+        m.set_charge(cl, 0);
+    }
+    out
 }
 
 /// Convert a `Molecule` into the atom + stereo lists required by the IUPAC InChI C API.
@@ -190,8 +254,8 @@ pub fn mol_to_inchi_atoms(
     let mut heavy_order: Vec<AtomIdx> = Vec::new();
     let mut inchi_idx: HashMap<AtomIdx, i16> = HashMap::new();
 
-    for (aidx, atom) in mol.atoms() {
-        if atom.element.atomic_number() != 1 {
+    for (aidx, _) in mol.atoms() {
+        if !folded_hydrogen(mol, aidx) {
             let idx = heavy_order.len() as i16;
             inchi_idx.insert(aidx, idx);
             heavy_order.push(aidx);
@@ -291,7 +355,7 @@ pub fn mol_to_inchi_atoms(
         let self_ni = *inchi_idx.get(&aidx).unwrap();
         let mut nb = 0i16;
         for (neigh_idx, bond_idx) in mol.neighbors(aidx) {
-            if mol.atom(neigh_idx).element.atomic_number() == 1 {
+            if folded_hydrogen(mol, neigh_idx) {
                 continue;
             }
             let Some(&ni) = inchi_idx.get(&neigh_idx) else {
@@ -319,27 +383,17 @@ pub fn mol_to_inchi_atoms(
         // the source graph), so it always tallies into bucket 0.
         let mut iso_h = [0u8; 4];
         for (nb, _) in mol.neighbors(aidx) {
-            if mol.atom(nb).element.atomic_number() != 1 {
+            if !folded_hydrogen(mol, nb) {
                 continue;
             }
             let bucket = h_isotope_bucket(mol.atom(nb).isotope);
             iso_h[bucket] = iso_h[bucket].saturating_add(1);
         }
         iso_h[0] = iso_h[0].saturating_add(mol.implicit_hydrogen_count(aidx));
-        // If this centre's stereo H-substituent is represented by a manufactured
-        // InChI atom instead (Phase 4), don't ALSO count it here.
-        if let Some(&bucket) = h_bucket_for.get(&aidx) {
-            iso_h[bucket] = iso_h[bucket].saturating_sub(1);
-        }
-        ca.num_iso_h = [
-            iso_h[0] as i8,
-            iso_h[1] as i8,
-            iso_h[2] as i8,
-            iso_h[3] as i8,
-        ];
+        ca.num_iso_h = rdkit_num_iso_h(mol, aidx, iso_h, h_bucket_for.get(&aidx).copied());
 
         if let Some(mass) = atom.isotope {
-            ca.isotopic_mass = mass as i16;
+            ca.isotopic_mass = rdkit_isotopic_mass(atom.element, mass);
         }
         ca.charge = atom.charge;
 
@@ -491,6 +545,101 @@ pub fn mol_to_inchi_atoms(
     }
 
     Ok((c_atoms, stereo))
+}
+
+/// Whether `aidx` is a hydrogen counted on a heavy neighbour rather than
+/// passed as an InChI atom. A hydrogen bonded to no heavy atom (`[Na].[H]`,
+/// `[H][H]`) is an atom of its own, as RDKit passes it (`InChI=1S/Na.H`,
+/// `InChI=1S/H2/h1H`).
+fn folded_hydrogen(mol: &Molecule, aidx: AtomIdx) -> bool {
+    let is_h = |idx: AtomIdx| mol.atom(idx).element.atomic_number() == 1;
+    is_h(aidx) && mol.neighbors(aidx).any(|(nb, _)| !is_h(nb))
+}
+
+/// `num_iso_H` for a heavy atom with hydrogen counts `iso_h` (plain, 1H,
+/// D, T). If this centre's stereo hydrogen is a manufactured InChI atom
+/// (`stolen` names its bucket), it is not counted here as well.
+fn rdkit_num_iso_h(
+    mol: &Molecule,
+    aidx: AtomIdx,
+    mut iso_h: [u8; 4],
+    stolen: Option<usize>,
+) -> [i8; 4] {
+    let library_adds_h = rdkit_library_adds_hydrogens(mol, aidx, iso_h);
+    if let Some(bucket) = stolen {
+        iso_h[bucket] = iso_h[bucket].saturating_sub(1);
+    }
+    let plain = if library_adds_h { -1 } else { iso_h[0] as i8 };
+    [plain, iso_h[1] as i8, iso_h[2] as i8, iso_h[3] as i8]
+}
+
+/// Whether RDKit's `MolToInchi` lets the InChI library add this atom's
+/// hydrogens (`num_iso_H[0] = -1`): C, N, O and the halogens without
+/// unpaired electrons. Other atoms, and radicals, get their hydrogen count.
+/// chematic also passes counts when isotopic hydrogens are folded onto the
+/// atom, since RDKit passes those as atoms.
+fn rdkit_library_adds_hydrogens(mol: &Molecule, aidx: AtomIdx, iso_h: [u8; 4]) -> bool {
+    let atom = mol.atom(aidx);
+    let n_outer = match atom.element.atomic_number() {
+        6 => 4,
+        7 => 5,
+        8 => 6,
+        9 | 17 | 35 | 53 => 7,
+        _ => return false,
+    };
+    if iso_h[1..] != [0, 0, 0] {
+        return false;
+    }
+    // RDKit's `assignRadicals`, after Kekulization (the bond orders here
+    // are already Kekulé).
+    let bonds: i32 = mol
+        .neighbors(aidx)
+        .map(|(_, b)| match mol.bond(b).order {
+            BondOrder::Double => 2,
+            BondOrder::Triple => 3,
+            BondOrder::Dative | BondOrder::Zero => 0,
+            _ => 1,
+        })
+        .sum();
+    let total_valence = bonds + i32::from(iso_h[0]);
+    let charge = i32::from(atom.charge);
+    let mut radicals = 8 - n_outer - total_valence + charge;
+    if radicals < 0 {
+        // RDKit's higher valences: Cl and Br 7, I 3, 5 and 7. An atom past
+        // every valence is one RDKit refuses; keep its count as given.
+        let valences: &[i32] = match atom.element.atomic_number() {
+            17 | 35 => &[1, 7],
+            53 => &[1, 3, 5, 7],
+            _ => &[],
+        };
+        match valences
+            .iter()
+            .map(|v| v - total_valence + charge)
+            .find(|&r| r >= 0)
+        {
+            Some(r) => radicals = r,
+            None => return false,
+        }
+    }
+    let radicals = match n_outer - total_valence - charge {
+        r if r >= 0 => radicals.min(r),
+        _ => radicals,
+    };
+    radicals == 0
+}
+
+/// The InChI library's `ISOTOPIC_SHIFT_FLAG` (`inchi_api.h`).
+const ISOTOPIC_SHIFT_FLAG: i32 = 10_000;
+
+/// `isotopic_mass` for a heavy atom with mass number `mass`, as RDKit's
+/// `MolToInchi` passes it: the shift from the rounded average atomic weight
+/// plus `ISOTOPIC_SHIFT_FLAG`. The library prints shifts within 100 as they
+/// are and wraps larger ones into a byte (`[200C]` is `-63`), so the written
+/// InChI matches RDKit's for every mass number.
+fn rdkit_isotopic_mass(element: chematic_core::Element, mass: u16) -> i16 {
+    let reference =
+        (chematic_core::atomic_weight::rdkit_average_atomic_weight(element) + 0.5).floor() as i32;
+    (ISOTOPIC_SHIFT_FLAG + i32::from(mass) - reference) as i16
 }
 
 #[cfg(test)]
@@ -652,23 +801,22 @@ mod tests {
         );
     }
 
-    /// Same guard, but for bracket-H (sentinel) + an explicit isotopic H on
-    /// the same centre -- also two H-like substituents, also must drop
-    /// cleanly rather than duplicate an index.
+    /// Bracket-H (sentinel) + an explicit isotopic H on the same centre: the
+    /// implicit H is passed as the centre itself (InChI's convention, as
+    /// RDKit passes three-coordinate centres), so only the D needs a
+    /// manufactured atom and the configuration is kept
+    /// (RDKit 2026.09.3: `InChI=1S/CH2BrF/c2-1-3/h1H2/i1D/t1-/m1/s1`).
     #[test]
-    fn bracket_h_plus_explicit_isotope_h_drops_stereo_not_corrupts_it() {
+    fn bracket_h_plus_explicit_isotope_h_keeps_stereo() {
         let mol = parse("[C@H](Br)([2H])F").unwrap();
         let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
-        assert_eq!(
-            atoms.len(),
-            3,
-            "no manufactured atom: 3 heavy atoms (C, Br, F)"
-        );
-        assert!(stereo.is_empty(), "must be dropped, not corrupted");
+        assert_eq!(atoms.len(), 4, "C, Br, F and the manufactured D");
+        assert_eq!(stereo.len(), 1);
+        assert!(stereo[0].neighbor.contains(&stereo[0].central_atom));
         assert_eq!(
             atoms[0].num_iso_h,
-            [1, 0, 1, 0],
-            "bracket-H implicit count (bucket 0 = 1) + explicit D (bucket 2 = 1)"
+            [1, 0, 0, 0],
+            "bracket-H stays in bucket 0; the D is its own atom"
         );
     }
 }

@@ -106,7 +106,10 @@ pub use pdb::{
     PdbAtom, PdbParseError, PdbParseLimits, PdbResourceLimitError, PdbStrictError, parse_pdb_atoms,
     parse_pdb_atoms_strict, parse_pdb_atoms_with_limits, pdb_to_molecule, write_pdb,
 };
-pub use pharmacophore_fp_3d::{pharmacophore_fp_3d, tanimoto_pharmacophore_3d};
+pub use pharmacophore_fp_3d::{
+    PHARMACOPHORE_3D_V2_BINS, pharmacophore_fp_3d, pharmacophore_fp_3d_with_version,
+    tanimoto_pharmacophore_3d,
+};
 pub use pipeline_v2::{
     PipelineV2Config, PipelineV2Failure, PipelineV2FailureCause, PipelineV2Result,
     RingTorsionApplicationPolicy, StereoPolicy, embed_pipeline_v2,

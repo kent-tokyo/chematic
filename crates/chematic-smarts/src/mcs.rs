@@ -56,10 +56,101 @@ pub enum AtomCompare {
 pub enum BondCompare {
     /// Bonds match only if they have the same normalized order (Up/Down → Single).
     /// This is the default.
+    ///
+    /// Equivalent to RDKit's `rdFMCS.BondCompare.CompareOrderExact`.
     #[default]
     OrderOrAromatic,
     /// Any bond order matches any other bond order.
     Any,
+}
+
+/// Atom comparison for [`find_mcs_with_comparison_checked`]: every
+/// [`AtomCompare`] mode plus the RDKit FMCS modes that `AtomCompare` lacks.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum McsAtomComparison {
+    /// [`AtomCompare::Elements`] (RDKit `CompareElements`).
+    #[default]
+    Elements,
+    /// [`AtomCompare::AnyHeavyAtom`]: heavy atoms only.
+    AnyHeavyAtom,
+    /// RDKit `CompareAnyHeavyAtom`, as [`find_mcs_with_rdkit_any_heavy_checked`]:
+    /// heavy atoms match each other, explicit H matches explicit H.
+    RdkitAnyHeavyAtom,
+    /// [`AtomCompare::Any`] (RDKit `CompareAny`).
+    Any,
+    /// RDKit `CompareIsotopes`: atoms match when their isotope labels are
+    /// equal (no label counts as 0), whatever their element, as used for
+    /// custom atom types written as isotope labels. Query atoms are `[N*]`.
+    Isotopes,
+}
+
+impl From<&AtomCompare> for McsAtomComparison {
+    fn from(compare: &AtomCompare) -> Self {
+        match compare {
+            AtomCompare::Elements => Self::Elements,
+            AtomCompare::AnyHeavyAtom => Self::AnyHeavyAtom,
+            AtomCompare::Any => Self::Any,
+        }
+    }
+}
+
+/// Bond comparison for [`find_mcs_with_comparison_checked`]: every
+/// [`BondCompare`] mode plus RDKit's default `CompareOrder`.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum McsBondComparison {
+    /// [`BondCompare::OrderOrAromatic`] (RDKit `CompareOrderExact`).
+    #[default]
+    OrderExact,
+    /// RDKit `CompareOrder` (RDKit's FMCS default): single and aromatic bonds
+    /// may match each other; other orders must match exactly (aromatic never
+    /// matches double). E.g. benzene and cyclohexane share their ring.
+    Order,
+    /// [`BondCompare::Any`] (RDKit `CompareAny`).
+    Any,
+}
+
+impl From<&BondCompare> for McsBondComparison {
+    fn from(compare: &BondCompare) -> Self {
+        match compare {
+            BondCompare::OrderOrAromatic => Self::OrderExact,
+            BondCompare::Any => Self::Any,
+        }
+    }
+}
+
+/// [`McsConfig`] with the comparison modes resolved for the search.
+pub(crate) struct SearchConfig {
+    base: McsConfig,
+    pub(crate) atom: McsAtomComparison,
+    pub(crate) bond: McsBondComparison,
+}
+
+impl std::ops::Deref for SearchConfig {
+    type Target = McsConfig;
+
+    fn deref(&self) -> &McsConfig {
+        &self.base
+    }
+}
+
+impl SearchConfig {
+    pub(crate) fn new(config: &McsConfig) -> Self {
+        Self::with(
+            config,
+            (&config.atom_compare).into(),
+            (&config.bond_compare).into(),
+        )
+    }
+
+    fn with(config: &McsConfig, atom: McsAtomComparison, bond: McsBondComparison) -> Self {
+        Self {
+            base: config.clone(),
+            atom,
+            bond,
+        }
+    }
 }
 
 /// Configuration options for MCS search.
@@ -83,8 +174,12 @@ pub struct McsConfig {
     /// If `true`, ring atoms can only be matched to ring atoms, and non-ring atoms only
     /// to non-ring atoms.  Prevents chemically meaningless matches across ring boundaries.
     pub ring_matches_ring_only: bool,
-    /// If `true`, a candidate is accepted only when every ring it touches in the
-    /// first molecule is complete in the common subgraph.
+    /// If `true`, partial rings are rejected as in RDKit FMCS
+    /// `CompleteRingsOnly`: on the input with the fewest bonds, every ring
+    /// that a common-subgraph bond selects must be fully present (fusion bonds
+    /// shared by two selected rings excepted), ring bonds match only ring
+    /// bonds, and a lone ring atom is not a result. Atoms may still match
+    /// across ring/chain unless `ring_matches_ring_only` is also set.
     pub complete_rings_only: bool,
     /// Atom-level comparison strategy.  Defaults to [`AtomCompare::Elements`].
     pub atom_compare: AtomCompare,
@@ -125,6 +220,14 @@ impl Default for McsConfig {
             match_isotope: false,
             maximize_bonds: true,
         }
+    }
+}
+
+impl McsConfig {
+    /// Ring bonds match only ring bonds. Implied by `complete_rings_only`,
+    /// as in RDKit FMCS (`BondCompareParameters.CompleteRingsOnly`).
+    pub(crate) fn bond_ring_matches_ring_only(&self) -> bool {
+        self.ring_matches_ring_only || self.complete_rings_only
     }
 }
 
@@ -233,7 +336,7 @@ pub fn find_mcs_with_objective_checked(
     config: &McsConfig,
     objective: McsObjective,
 ) -> McsOutcome {
-    find_mcs_impl(mols, config, false, objective)
+    find_mcs_impl(mols, &SearchConfig::new(config), false, objective)
 }
 
 /// Explicit objective under the RDKit any-heavy-atom matching policy.
@@ -242,12 +345,38 @@ pub fn find_mcs_with_rdkit_any_heavy_objective_checked(
     config: &McsConfig,
     objective: McsObjective,
 ) -> McsOutcome {
-    find_mcs_impl(mols, config, true, objective)
+    find_mcs_impl(mols, &SearchConfig::new(config), true, objective)
+}
+
+/// Maximum common substructure with explicit atom and bond comparison modes,
+/// which override `config.atom_compare` and `config.bond_compare`. Use this
+/// for the RDKit FMCS modes that [`AtomCompare`]/[`BondCompare`] lack:
+/// [`McsBondComparison::Order`] (RDKit's default `CompareOrder`) and
+/// [`McsAtomComparison::Isotopes`].
+pub fn find_mcs_with_comparison_checked(
+    mols: &[&Molecule],
+    config: &McsConfig,
+    objective: McsObjective,
+    atom: McsAtomComparison,
+    bond: McsBondComparison,
+) -> McsOutcome {
+    let rdkit_heavy = atom == McsAtomComparison::RdkitAnyHeavyAtom;
+    let atom = if rdkit_heavy {
+        McsAtomComparison::AnyHeavyAtom
+    } else {
+        atom
+    };
+    find_mcs_impl(
+        mols,
+        &SearchConfig::with(config, atom, bond),
+        rdkit_heavy,
+        objective,
+    )
 }
 
 fn find_mcs_impl(
     mols: &[&Molecule],
-    config: &McsConfig,
+    config: &SearchConfig,
     rdkit_heavy: bool,
     objective: McsObjective,
 ) -> McsOutcome {
@@ -442,7 +571,7 @@ impl PartialMapping {
 
 struct McsState<'a> {
     mols: &'a [&'a Molecule],
-    config: &'a McsConfig,
+    config: &'a SearchConfig,
     rdkit_heavy: bool,
     objective: McsObjective,
     best: PartialMapping,
@@ -471,12 +600,14 @@ struct McsState<'a> {
     /// Frontier atoms whose edges to the mapping were excluded while the
     /// atom itself stays reachable through unmapped neighbours.
     undo_kept: Vec<AtomIdx>,
+    /// Query-input rings for `complete_rings_only` (`None` when unused).
+    complete_ring_query: Option<CompleteRingQuery>,
 }
 
 impl<'a> McsState<'a> {
     fn new(
         mols: &'a [&'a Molecule],
-        config: &'a McsConfig,
+        config: &'a SearchConfig,
         rdkit_heavy: bool,
         objective: McsObjective,
     ) -> Self {
@@ -491,7 +622,7 @@ impl<'a> McsState<'a> {
             Vec::new()
         };
 
-        let atom_bound = AtomUpperBound::new(mols, &config.atom_compare, rdkit_heavy);
+        let atom_bound = AtomUpperBound::new(mols, &config.atom, rdkit_heavy);
         let reach_bound =
             (objective == McsObjective::AtomCount).then(|| ReachBound::new(mols[0], &atom_bound));
         let bond_bound = (objective == McsObjective::BondCount)
@@ -525,6 +656,10 @@ impl<'a> McsState<'a> {
             undo_atoms: Vec::new(),
             undo_bonds: Vec::new(),
             undo_kept: Vec::new(),
+            complete_ring_query: config
+                .complete_rings_only
+                .then(|| CompleteRingQuery::new(mols))
+                .flatten(),
         }
     }
 
@@ -633,7 +768,15 @@ fn record_mapping(state: &mut McsState<'_>, mapping: &PartialMapping) {
     // only the unconstrained winner afterward.
     if better_mapping(state, mapping)
         && (!state.config.complete_rings_only
-            || mapping_has_complete_rings(state.mols, mapping, &state.ring_sets, state.config))
+            || state.complete_ring_query.as_ref().is_some_and(|query| {
+                mapping_has_complete_rings(
+                    state.mols,
+                    mapping,
+                    &state.ring_sets,
+                    query,
+                    state.config,
+                )
+            }))
     {
         state.best = mapping.clone();
         state.proven_optimal = state.best.size == state.absolute_atom_upper_bound
@@ -829,7 +972,7 @@ fn exclude_frontier_bonds(state: &mut McsState<'_>, mapping: &PartialMapping, fr
 fn collect_seed_candidates(
     mols: &[&Molecule],
     a0: AtomIdx,
-    config: &McsConfig,
+    config: &SearchConfig,
     ring_sets: &[RingSet],
     rdkit_heavy: bool,
 ) -> Vec<Vec<AtomIdx>> {
@@ -843,7 +986,7 @@ fn collect_seed_candidates(
                 if !atoms_compatible(
                     atom0,
                     a,
-                    &config.atom_compare,
+                    &config.atom,
                     rdkit_heavy,
                     config.match_chiral_tag,
                     config.match_charge,
@@ -882,7 +1025,7 @@ fn rdkit_heavy_atom_class(atom: &chematic_core::Atom) -> u8 {
 fn atoms_compatible(
     a: &chematic_core::Atom,
     b: &chematic_core::Atom,
-    compare: &AtomCompare,
+    compare: &McsAtomComparison,
     rdkit_heavy: bool,
     match_chiral: bool,
     match_charge: bool,
@@ -898,6 +1041,9 @@ fn atoms_compatible(
     {
         return false;
     }
+    if *compare == McsAtomComparison::Isotopes && a.isotope.unwrap_or(0) != b.isotope.unwrap_or(0) {
+        return false;
+    }
     if match_charge && a.charge != b.charge {
         return false;
     }
@@ -908,10 +1054,20 @@ fn atoms_compatible(
 }
 
 /// Bond compatibility according to `compare` mode.
-fn bonds_compatible(a: BondOrder, b: BondOrder, compare: &BondCompare) -> bool {
+fn bonds_compatible(a: BondOrder, b: BondOrder, compare: &McsBondComparison) -> bool {
     match compare {
-        BondCompare::OrderOrAromatic => normalize_bond(a) == normalize_bond(b),
-        BondCompare::Any => true,
+        McsBondComparison::OrderExact | McsBondComparison::Order => {
+            bond_order_class(a, compare) == bond_order_class(b, compare)
+        }
+        McsBondComparison::Any => true,
+    }
+}
+
+/// Equivalence class of a bond order under an order-comparing `compare` mode.
+fn bond_order_class(o: BondOrder, compare: &McsBondComparison) -> BondOrder {
+    match (normalize_bond(o), compare) {
+        (BondOrder::Aromatic, McsBondComparison::Order) => BondOrder::Single,
+        (other, _) => other,
     }
 }
 
@@ -927,29 +1083,117 @@ fn normalize_bond(o: BondOrder) -> BondOrder {
 // complete_rings_only candidate validation
 // ---------------------------------------------------------------------------
 
-/// A candidate touching a ring must contain all its atoms and common bonds.
-/// Rings are checked on mol[0], which defines the query subgraph.
+/// Rings used by the `complete_rings_only` check, on the input RDKit's FMCS
+/// treats as its query (the first input with the fewest bonds), using
+/// RDKit's default ring set (symmetrized SSSR).
+struct CompleteRingQuery {
+    mol: usize,
+    /// Bond indices of each ring.
+    ring_bonds: Vec<Vec<usize>>,
+    /// Rings containing each bond of the query input.
+    bond_rings: Vec<Vec<usize>>,
+}
+
+impl CompleteRingQuery {
+    fn new(mols: &[&Molecule]) -> Option<Self> {
+        let mol = (0..mols.len()).min_by_key(|&index| mols[index].bond_count())?;
+        let molecule = mols[mol];
+        let rings = chematic_perception::find_symmetrized_sssr(molecule);
+        let mut bond_rings = vec![Vec::new(); molecule.bond_count()];
+        let ring_bonds = rings
+            .rings()
+            .iter()
+            .enumerate()
+            .map(|(ring_index, ring)| {
+                (0..ring.len())
+                    .filter_map(|index| {
+                        let (bond, _) =
+                            molecule.bond_between(ring[index], ring[(index + 1) % ring.len()])?;
+                        bond_rings[bond.0 as usize].push(ring_index);
+                        Some(bond.0 as usize)
+                    })
+                    .collect()
+            })
+            .collect();
+        Some(Self {
+            mol,
+            ring_bonds,
+            bond_rings,
+        })
+    }
+}
+
+/// RDKit FMCS `CompleteRingsOnly` (`checkIfRingsAreClosed`, 2026.09.3, as
+/// set by Python `FindMCS(completeRingsOnly=True)`), on the query input:
+///
+/// - a common-subgraph bond that lies on exactly one ring selects that ring,
+///   and every bond of a selected ring must be in the common subgraph, except
+///   fusion bonds shared with another selected ring;
+/// - if no ring was selected but the subgraph has fusion bonds, one of the
+///   rings through them must be complete;
+/// - a single atom that is a ring atom in any input is not a valid result.
 fn mapping_has_complete_rings(
     mols: &[&Molecule],
     mapping: &PartialMapping,
     ring_sets: &[RingSet],
-    config: &McsConfig,
+    query: &CompleteRingQuery,
+    config: &SearchConfig,
 ) -> bool {
-    ring_sets[0].rings().iter().all(|ring| {
-        let mapped = ring.iter().filter(|&&ai| mapping.is_mapped(0, ai)).count();
-        mapped == 0
-            || (mapped == ring.len()
-                && ring.iter().enumerate().all(|(index, &left)| {
-                    let right = ring[(index + 1) % ring.len()];
-                    let Some(q1) = mapping.query_idx_of(0, left) else {
-                        return false;
-                    };
-                    let Some(q2) = mapping.query_idx_of(0, right) else {
-                        return false;
-                    };
-                    mapped_rows_share_common_bond(mols, mapping, q1, q2, config, ring_sets)
-                }))
-    })
+    let qi = query.mol;
+    if mapping.size == 1 {
+        return !ring_sets
+            .iter()
+            .zip(&mapping.query_to_mol[0])
+            .any(|(rings, &atom)| rings.contains_atom(atom));
+    }
+    if query.ring_bonds.is_empty() {
+        return true;
+    }
+    let mut in_subgraph = vec![false; query.bond_rings.len()];
+    let mut selected = vec![false; query.ring_bonds.len()];
+    for q1 in 0..mapping.size {
+        for q2 in (q1 + 1)..mapping.size {
+            if !mapped_rows_share_common_bond(mols, mapping, q1, q2, config, ring_sets) {
+                continue;
+            }
+            let (a, b) = (mapping.query_to_mol[q1][qi], mapping.query_to_mol[q2][qi]);
+            let Some((bond, _)) = mols[qi].bond_between(a, b) else {
+                continue;
+            };
+            let bond = bond.0 as usize;
+            in_subgraph[bond] = true;
+            if let [ring] = query.bond_rings[bond][..] {
+                selected[ring] = true;
+            }
+        }
+    }
+    for (ring, bonds) in query.ring_bonds.iter().enumerate() {
+        if !selected[ring] {
+            continue;
+        }
+        for &bond in bonds {
+            let shared_with_selected = query.bond_rings[bond]
+                .iter()
+                .any(|&other| other != ring && selected[other]);
+            if !shared_with_selected && !in_subgraph[bond] {
+                return false;
+            }
+        }
+    }
+    if selected.iter().any(|&ring| ring) {
+        return true;
+    }
+    let mut fused = query
+        .bond_rings
+        .iter()
+        .zip(&in_subgraph)
+        .filter(|&(rings, &inside)| inside && rings.len() > 1)
+        .flat_map(|(rings, _)| rings.iter().copied())
+        .peekable();
+    if fused.peek().is_none() {
+        return true;
+    }
+    fused.any(|ring| query.ring_bonds[ring].iter().all(|&bond| in_subgraph[bond]))
 }
 
 // ---------------------------------------------------------------------------
@@ -959,7 +1203,7 @@ fn mapping_has_complete_rings(
 fn constrain_atom(
     mut query: AtomQuery,
     atom: &chematic_core::Atom,
-    config: &McsConfig,
+    config: &SearchConfig,
 ) -> AtomQuery {
     if config.match_charge {
         query = AtomQuery::And(
@@ -981,7 +1225,7 @@ fn constrain_atom(
 fn build_query(
     mols: &[&Molecule],
     mapping: &PartialMapping,
-    config: &McsConfig,
+    config: &SearchConfig,
     ring_sets: &[RingSet],
 ) -> QueryMolecule {
     let mut qmol = QueryMolecule::new();
@@ -1006,11 +1250,15 @@ fn build_query(
                 numbers.push(number);
             }
         }
-        let query = numbers
-            .into_iter()
-            .map(|number| AtomQuery::Primitive(AtomPrimitive::AtomicNum(number)))
-            .reduce(|left, right| AtomQuery::Or(Box::new(left), Box::new(right)))
-            .expect("an MCS mapping includes its first input");
+        let query = if config.atom == McsAtomComparison::Isotopes {
+            isotope_query(mol0.atom(row[0]))
+        } else {
+            numbers
+                .into_iter()
+                .map(|number| AtomQuery::Primitive(AtomPrimitive::AtomicNum(number)))
+                .reduce(|left, right| AtomQuery::Or(Box::new(left), Box::new(right)))
+                .expect("an MCS mapping includes its first input")
+        };
         let mut query = constrain_atom(query, mol0.atom(row[0]), config);
         if config.ring_matches_ring_only {
             query = AtomQuery::And(
@@ -1052,7 +1300,7 @@ fn build_query(
                     .into_iter()
                     .reduce(|left, right| BondQuery::Or(Box::new(left), Box::new(right)))
                     .expect("an MCS query bond includes its first input");
-                if config.ring_matches_ring_only {
+                if config.bond_ring_matches_ring_only() {
                     bq = constrain_ring_bond(bq, bond_in_ring(mol0, &ring_sets[0], a1, a2));
                 }
                 qmol.add_bond(q1, q2, bq);
@@ -1101,13 +1349,22 @@ fn bond_order_to_query(order: BondOrder) -> BondQuery {
 // Convert a single molecule to a QueryMolecule (for the single-mol case)
 // ---------------------------------------------------------------------------
 
-fn molecule_to_query(mol: &Molecule, config: &McsConfig) -> QueryMolecule {
+/// `[N*]`: isotope label `N` (0 when unlabeled), any element.
+fn isotope_query(atom: &chematic_core::Atom) -> AtomQuery {
+    AtomQuery::Primitive(AtomPrimitive::Isotope(atom.isotope.unwrap_or(0)))
+}
+
+fn molecule_to_query(mol: &Molecule, config: &SearchConfig) -> QueryMolecule {
     let mut qmol = QueryMolecule::new();
     let rings = config.ring_matches_ring_only.then(|| find_sssr(mol));
 
     for (idx, atom) in mol.atoms() {
         let an = crate::match_vf2::effective_atomic_number(atom);
-        let query = AtomQuery::Primitive(AtomPrimitive::AtomicNum(an));
+        let query = if config.atom == McsAtomComparison::Isotopes {
+            isotope_query(atom)
+        } else {
+            AtomQuery::Primitive(AtomPrimitive::AtomicNum(an))
+        };
         let mut query = constrain_atom(query, atom, config);
         if let Some(rings) = &rings {
             query = AtomQuery::And(

@@ -663,6 +663,29 @@ fn stereoisomer_count_uses_find_potential_stereo() {
     }
 }
 
+/// `getStereoInfo` drops a double bond with a cumulated end (an allene,
+/// cumulene or azide centre: degree 2, another double bond, valence 4), so
+/// `GetStereoisomerCount` does not count it (RDKit 2026.09.3).
+#[test]
+fn stereoisomer_count_skips_cumulated_double_bonds() {
+    for (smiles, want) in [
+        ("[N-]=[N+]=Nc1ccccc1", 1),
+        ("CC=C=CC", 1),
+        ("C=C=CCN", 1),
+        ("CC=C=C=CC", 1),
+        ("CC(Cl)=C=C(C)Br", 1),
+        ("S=C=Nc1ccc(C=CC)cc1", 2),
+        ("CC=C=CC(O)CC", 2),
+    ] {
+        let mol = crate::parse(smiles).expect("parses");
+        assert_eq!(
+            super::rdkit_stereoisomer_count(&mol).unwrap(),
+            want,
+            "{smiles}"
+        );
+    }
+}
+
 /// RDKit 2026.03.1 `MolToMolBlock` switches to V3000 for a dative bond.
 #[test]
 fn mol_block_2d_writes_v3000_for_dative_bonds() {
@@ -1507,4 +1530,104 @@ fn mol_hash_matches_rdkit() {
             "{f} {s} (CX)"
         );
     }
+}
+
+/// Enhanced stereo groups read from CXSMILES (`a:`, `o<n>:`, `&<n>:`) are
+/// written, counted and expanded as RDKit 2026.09.3 does for
+/// `Chem.MolFromSmiles(cxsmiles)`: OR/AND groups are canonicalized so the
+/// lowest-ranked member is written `@`, ids are renumbered from 1 per type,
+/// atoms losing their tag leave their group, and each OR/AND group is one
+/// more stereo flip.
+#[test]
+fn enhanced_stereo_groups_with_bond_members_are_refused() {
+    let mut mol = crate::parse("C[C@H](O)F").unwrap();
+    mol.add_stereo_group_with_bonds(
+        chematic_core::StereoGroup {
+            kind: chematic_core::StereoGroupKind::Or(1),
+            atom_indices: vec![chematic_core::AtomIdx(1)],
+        },
+        vec![chematic_core::BondIdx(0)],
+    );
+    let err = super::rdkit_cx_smiles(&mol, &crate::RdkitSmilesParams::default()).unwrap_err();
+    assert!(err.to_string().contains("bond members"), "{err}");
+}
+
+#[test]
+fn enhanced_stereo_groups_follow_rdkit() {
+    let p = crate::RdkitSmilesParams::default();
+    for (cx, want_cx, want_count) in [
+        (
+            "C[C@@H](O)[C@H](C)CC |o1:1,3|",
+            "CC[C@H](C)[C@H](C)O |o1:2,4|",
+            2,
+        ),
+        (
+            "C[C@@H](O)[C@H](C)CC[C@H](O)C |o1:1,3,&2:7|",
+            "C[C@H](O)[C@@H](C)CC[C@H](C)O |o1:1,3,&1:7|",
+            4,
+        ),
+        ("CC(O)C[C@H](C)O |&3:1,4|", "CC(O)C[C@H](C)O |&1:4|", 4),
+        ("C[C@H](O)CC |a:1|", "CC[C@H](C)O |a:2|", 1),
+        ("C[C@H](C)O |o1:1|", "CC(C)O", 1),
+        (
+            "C[C@H](O)C[C@H](C)O |o1:1,&1:4|",
+            "C[C@H](O)C[C@H](C)O |o1:1,&1:4|",
+            4,
+        ),
+        // Symmetric centres in different groups (rank tie-break by group
+        // members' classes) and in one ABS group (by chiral rank).
+        (
+            "C[C@H](O)[C@@H](C)O |o1:1,o2:3|",
+            "C[C@H](O)[C@H](C)O |o1:1,o2:3|",
+            4,
+        ),
+        (
+            "C[C@H](O)[C@@H](C)O |&1:1,o1:3|",
+            "C[C@H](O)[C@H](C)O |o1:1,&1:3|",
+            4,
+        ),
+        (
+            "C[C@H](O)[C@@H](C)O |a:1,3|",
+            "C[C@H](O)[C@@H](C)O |a:1,3|",
+            1,
+        ),
+        (
+            "OC[C@H](O)[C@@H](O)CO |a:2,4|",
+            "OC[C@H](O)[C@@H](O)CO |a:2,4|",
+            1,
+        ),
+        // Explicit H removed (group indices shift); fragments reordered,
+        // and a group on a non-stereo atom dropped.
+        ("[H][C@](C)(O)F |o1:1|", "C[C@H](O)F |o1:1|", 2),
+        (
+            "C[C@H](O)F.C[C@@H](O)Cl |o1:1,&1:5|",
+            "C[C@H](O)Cl.C[C@H](O)F |o1:5,&1:1|",
+            4,
+        ),
+        (
+            "Cl[C@H](F)[C@H](Cl)F.C[C@H](O)F |o1:1,o2:3,&1:8|",
+            "C[C@H](O)F.F[C@H](Cl)[C@H](F)Cl |o1:5,o2:7|",
+            4,
+        ),
+    ] {
+        let mol = crate::parse_cxsmiles(cx).expect("parses").mol;
+        assert_eq!(super::rdkit_cx_smiles(&mol, &p).unwrap(), want_cx, "{cx}");
+        assert_eq!(
+            super::rdkit_stereoisomer_count(&mol).unwrap(),
+            want_count,
+            "{cx}"
+        );
+    }
+    let mol = crate::parse_cxsmiles("C[C@@H](O)[C@H](C)CC[C@H](O)C |o1:1,3,&2:7|")
+        .unwrap()
+        .mol;
+    assert_eq!(
+        super::rdkit_stereoisomer_smiles(&mol, 1024).unwrap(),
+        [
+            "C[C@H](CC[C@@H](C)O)[C@@H](C)O",
+            "C[C@H](O)CC[C@@H](C)[C@@H](C)O",
+            "C[C@H](O)CC[C@H](C)[C@H](C)O",
+            "C[C@H](O)[C@@H](C)CC[C@@H](C)O",
+        ]
+    );
 }

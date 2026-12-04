@@ -974,6 +974,42 @@ fn run_smirks_strict(smirks: &str, reactants: Vec<Mol>) -> PyResult<Vec<Vec<Mol>
 /// [`find_mcs`] and [`find_mcs_checked`] -- kept as one function so the two
 /// entry points can never silently drift apart on how a given argument set
 /// maps to `McsConfig`.
+/// Comparison modes for `find_mcs_with_comparison_checked`; the strings were
+/// validated by `build_mcs_config`.
+fn mcs_comparisons(
+    atom_compare: &str,
+    bond_compare: &str,
+) -> (
+    chematic_smarts::McsAtomComparison,
+    chematic_smarts::McsBondComparison,
+) {
+    use chematic_smarts::{McsAtomComparison as A, McsBondComparison as B};
+    let atom = match atom_compare {
+        "any_heavy_atom" => A::AnyHeavyAtom,
+        "rdkit_any_heavy_atom" => A::RdkitAnyHeavyAtom,
+        "any" => A::Any,
+        "isotopes" => A::Isotopes,
+        _ => A::Elements,
+    };
+    let bond = match bond_compare {
+        "order" => B::Order,
+        "any" => B::Any,
+        _ => B::OrderExact,
+    };
+    (atom, bond)
+}
+
+fn find_mcs_resolved(
+    refs: &[&chematic_core::Molecule],
+    config: &chematic_smarts::McsConfig,
+    objective: chematic_smarts::McsObjective,
+    atom_compare: &str,
+    bond_compare: &str,
+) -> chematic_smarts::McsOutcome {
+    let (atom, bond) = mcs_comparisons(atom_compare, bond_compare);
+    chematic_smarts::find_mcs_with_comparison_checked(refs, config, objective, atom, bond)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_mcs_config(
     match_bonds: bool,
@@ -995,18 +1031,21 @@ fn build_mcs_config(
         "any_heavy_atom" => AtomCompare::AnyHeavyAtom,
         "rdkit_any_heavy_atom" => AtomCompare::AnyHeavyAtom,
         "any" => AtomCompare::Any,
+        // Resolved by `mcs_comparisons`; the McsConfig field is overridden.
+        "isotopes" => AtomCompare::Elements,
         other => {
             return Err(PyValueError::new_err(format!(
-                "invalid atom_compare {other:?}: expected \"elements\", \"any_heavy_atom\", \"rdkit_any_heavy_atom\", or \"any\""
+                "invalid atom_compare {other:?}: expected \"elements\", \"any_heavy_atom\", \"rdkit_any_heavy_atom\", \"any\", or \"isotopes\""
             )));
         }
     };
     let bond_compare = match bond_compare {
         "order_or_aromatic" => BondCompare::OrderOrAromatic,
+        "order" => BondCompare::OrderOrAromatic,
         "any" => BondCompare::Any,
         other => {
             return Err(PyValueError::new_err(format!(
-                "invalid bond_compare {other:?}: expected \"order_or_aromatic\" or \"any\""
+                "invalid bond_compare {other:?}: expected \"order_or_aromatic\", \"order\", or \"any\""
             )));
         }
     };
@@ -1074,7 +1113,12 @@ fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> {
     let mut builder = MoleculeBuilder::new();
     for (idx, qa) in qmol.atoms.iter().enumerate() {
         let number = extract_atomic_num(&qa.query);
-        let mut atom = if number == Some(0) {
+        let mut atom = if let AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) = &qa.query {
+            // atom_compare="isotopes": `[N*]`, any element with label N.
+            let mut atom = Atom::wildcard();
+            atom.isotope = (*mass != 0).then_some(*mass);
+            atom
+        } else if number == Some(0) {
             Atom::wildcard()
         } else {
             Atom::new(
@@ -1164,11 +1208,14 @@ fn find_mcs(
         maximize_bonds,
     )?;
     let refs: Vec<&chematic_core::Molecule> = mols.iter().map(|m| m.inner.as_ref()).collect();
-    let qmol = if atom_compare == "rdkit_any_heavy_atom" {
-        chematic_smarts::find_mcs_with_rdkit_any_heavy_checked(&refs, &config).into_query()
-    } else {
-        chematic_smarts::find_mcs_with_config(&refs, &config)
-    };
+    let qmol = find_mcs_resolved(
+        &refs,
+        &config,
+        chematic_smarts::McsObjective::AtomCount,
+        atom_compare,
+        bond_compare,
+    )
+    .into_query();
     Ok(qmol_to_mol(&qmol))
 }
 
@@ -1234,11 +1281,13 @@ fn find_mcs_checked(
         config.max_search_nodes = Some(limit);
     }
     let refs: Vec<&chematic_core::Molecule> = mols.iter().map(|m| m.inner.as_ref()).collect();
-    let outcome = if atom_compare == "rdkit_any_heavy_atom" {
-        chematic_smarts::find_mcs_with_rdkit_any_heavy_checked(&refs, &config)
-    } else {
-        chematic_smarts::find_mcs_with_config_checked(&refs, &config)
-    };
+    let outcome = find_mcs_resolved(
+        &refs,
+        &config,
+        chematic_smarts::McsObjective::AtomCount,
+        atom_compare,
+        bond_compare,
+    );
     match outcome {
         chematic_smarts::McsOutcome::Exhaustive(qmol) => Ok((qmol_to_mol(&qmol), false)),
         chematic_smarts::McsOutcome::TimedOut(qmol) => Ok((qmol_to_mol(&qmol), true)),
@@ -1317,11 +1366,7 @@ fn find_mcs_smarts_checked(
     } else {
         chematic_smarts::McsObjective::AtomCount
     };
-    let outcome = if atom_compare == "rdkit_any_heavy_atom" {
-        chematic_smarts::find_mcs_with_rdkit_any_heavy_objective_checked(&refs, &config, objective)
-    } else {
-        chematic_smarts::find_mcs_with_objective_checked(&refs, &config, objective)
-    };
+    let outcome = find_mcs_resolved(&refs, &config, objective, atom_compare, bond_compare);
     let timed_out = outcome.was_timed_out();
     if outcome.was_resource_limited() {
         return Err(crate::errors::input_error(

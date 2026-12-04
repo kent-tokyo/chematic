@@ -138,6 +138,22 @@ pub fn sa_score(mol: &MolHandle) -> f64 {
     chematic_chem::sa_score(&mol.inner)
 }
 
+/// RDKit's full 2D descriptor list (`Descriptors.CalcMolDescriptors`,
+/// RDKit 2026.09.3) as a JSON object whose keys keep RDKit's order;
+/// `null` where RDKit raises.
+#[wasm_bindgen]
+pub fn rdkit_descriptor_list_json(mol: &MolHandle) -> String {
+    let parts: Vec<String> = chematic_chem::rdkit_descriptor_map(&mol.inner)
+        .into_iter()
+        .map(|(name, value)| {
+            let value = serde_json::Number::from_f64(value)
+                .map_or_else(|| "null".to_string(), |n| n.to_string());
+            format!("\"{name}\":{value}")
+        })
+        .collect();
+    format!("{{{}}}", parts.join(","))
+}
+
 /// SlogP_VSA descriptors (12 bins) as a JSON array.
 #[wasm_bindgen]
 pub fn slogp_vsa_json(mol: &MolHandle) -> String {
@@ -474,6 +490,17 @@ pub fn cip_assignments_accurate_json(mol: &MolHandle) -> String {
     let mut parts = cip_code_parts(&result.assignments, |idx| {
         chematic_chem::cip_label_depends_on_kekule_spelling(&mol.inner, idx)
     });
+    // An E/Z bond whose first atom is itself an R/S centre has no atom
+    // entry to carry it.
+    parts.extend(bonds.iter().filter_map(|&(idx, code)| {
+        let absolute = code.absolute()?;
+        let bond = mol.inner.bond(idx);
+        (!result.assignments.contains(&(bond.atom1, absolute))).then(|| {
+            serde_json::json!({"atomIdx": bond.atom1.0, "bondIdx": idx.0,
+            "bondAtoms": [bond.atom1.0, bond.atom2.0], "cipCode": code.as_str()})
+            .to_string()
+        })
+    }));
     parts.extend(
         bonds
             .into_iter()

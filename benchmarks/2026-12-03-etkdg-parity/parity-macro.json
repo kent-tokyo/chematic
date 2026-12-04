@@ -1,0 +1,20 @@
+{
+ "set": "macro",
+ "rdkit": "2026.09.3",
+ "molecules": 53,
+ "tol_A": 0.01,
+ "arms": {
+  "chematic-dev": {
+   "matched": 53,
+   "errors": 0
+  },
+  "chematic-1.2.12": {
+   "matched": 0,
+   "errors": 0
+  },
+  "cosmolkit-0.6.5": {
+   "matched": 32,
+   "errors": 0
+  }
+ }
+}

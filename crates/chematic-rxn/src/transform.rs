@@ -532,6 +532,13 @@ mod stereo;
 use stereo::*;
 mod product;
 use product::*;
+mod template_set;
+#[cfg(test)]
+use template_set::variants_of;
+pub use template_set::{
+    MoleculeHits, ReactionTemplateSet, TemplateApplicability, TemplateProfile, TemplateSetError,
+    TemplateSlot,
+};
 /// Standard Cartesian product: given `sets[0], sets[1], …`, return all
 /// ordered selections of one element from each set.
 fn cartesian_product<T: Clone>(sets: &[Vec<T>]) -> Vec<Vec<T>> {
@@ -558,3 +565,7 @@ mod tests;
 #[cfg(test)]
 #[path = "transform/input_boundary_contract_tests.rs"]
 mod input_boundary_contract_tests;
+
+#[cfg(test)]
+#[path = "transform/template_set_tests.rs"]
+mod template_set_tests;

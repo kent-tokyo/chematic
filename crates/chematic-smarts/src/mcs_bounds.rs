@@ -3,7 +3,8 @@ use chematic_core::{BondEntry, BondIdx, BondOrder};
 use rustc_hash::FxHashMap;
 
 use super::{
-    AtomCompare, AtomIdx, BondCompare, McsConfig, Molecule, normalize_bond, rdkit_heavy_atom_class,
+    AtomIdx, McsAtomComparison, McsBondComparison, Molecule, SearchConfig, bond_order_class,
+    rdkit_heavy_atom_class,
 };
 use crate::match_vf2::effective_atomic_number;
 
@@ -11,16 +12,21 @@ const CLASS_COUNT: usize = u8::MAX as usize + 1;
 
 pub(super) fn atom_class(
     atom: &chematic_core::Atom,
-    compare: &AtomCompare,
+    compare: &McsAtomComparison,
     rdkit_heavy: bool,
 ) -> Option<u8> {
     if rdkit_heavy {
         return Some(rdkit_heavy_atom_class(atom));
     }
     match compare {
-        AtomCompare::Elements => Some(effective_atomic_number(atom)),
-        AtomCompare::Any => Some(0),
-        AtomCompare::AnyHeavyAtom => (effective_atomic_number(atom) > 1).then_some(0),
+        McsAtomComparison::Elements => Some(effective_atomic_number(atom)),
+        McsAtomComparison::Any => Some(0),
+        McsAtomComparison::AnyHeavyAtom | McsAtomComparison::RdkitAnyHeavyAtom => {
+            (effective_atomic_number(atom) > 1).then_some(0)
+        }
+        // Folding labels into 256 classes only merges classes, which keeps
+        // the counts an upper bound; `atoms_compatible` compares labels exactly.
+        McsAtomComparison::Isotopes => Some((atom.isotope.unwrap_or(0) & 0xff) as u8),
     }
 }
 
@@ -41,14 +47,14 @@ pub(super) struct BondUpperBound {
 fn bond_class(
     mol: &Molecule,
     bond: &BondEntry,
-    config: &McsConfig,
+    config: &SearchConfig,
     rdkit_heavy: bool,
 ) -> Option<BondClass> {
-    let class = |idx| atom_class(mol.atom(idx), &config.atom_compare, rdkit_heavy);
+    let class = |idx| atom_class(mol.atom(idx), &config.atom, rdkit_heavy);
     let (a, b) = (class(bond.atom1)?, class(bond.atom2)?);
-    let compare_order = config.match_bonds && config.bond_compare == BondCompare::OrderOrAromatic;
+    let compare_order = config.match_bonds && config.bond != McsBondComparison::Any;
     let order = if compare_order {
-        normalize_bond(bond.order)
+        bond_order_class(bond.order, &config.bond)
     } else {
         BondOrder::QueryAny
     };
@@ -56,7 +62,7 @@ fn bond_class(
 }
 
 impl BondUpperBound {
-    pub(super) fn new(mols: &[&Molecule], config: &McsConfig, rdkit_heavy: bool) -> Self {
+    pub(super) fn new(mols: &[&Molecule], config: &SearchConfig, rdkit_heavy: bool) -> Self {
         let source = mols[0];
         let mut classes = FxHashMap::default();
         let mut source_counts = Vec::new();
@@ -141,7 +147,7 @@ pub(super) struct AtomUpperBound {
 }
 
 impl AtomUpperBound {
-    pub(super) fn new(mols: &[&Molecule], compare: &AtomCompare, rdkit_heavy: bool) -> Self {
+    pub(super) fn new(mols: &[&Molecule], compare: &McsAtomComparison, rdkit_heavy: bool) -> Self {
         let source = mols[0];
         let source_classes: Vec<_> = source
             .atoms()
@@ -412,10 +418,10 @@ mod tests {
         let right = chematic_smiles::parse("[*]OC").unwrap();
         let mols = [&source, &left, &right];
         for (compare, rdkit_heavy, expected) in [
-            (AtomCompare::Elements, false, [2, 2, 1, 1]),
-            (AtomCompare::Any, false, [3, 3, 2, 1]),
-            (AtomCompare::AnyHeavyAtom, false, [2, 2, 1, 1]),
-            (AtomCompare::Any, true, [2, 2, 1, 1]),
+            (McsAtomComparison::Elements, false, [2, 2, 1, 1]),
+            (McsAtomComparison::Any, false, [3, 3, 2, 1]),
+            (McsAtomComparison::AnyHeavyAtom, false, [2, 2, 1, 1]),
+            (McsAtomComparison::Any, true, [2, 2, 1, 1]),
         ] {
             let mut bound = AtomUpperBound::new(&mols, &compare, rdkit_heavy);
             assert_eq!(bound.total(), expected[0]);

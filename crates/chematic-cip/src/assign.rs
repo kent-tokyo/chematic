@@ -380,32 +380,23 @@ fn apply_rule5_pass(
     }
 }
 
-/// Physical substituent positions used by RDKit's CIP labeler after
-/// organometallic cleanup.  Cleanup can turn one bond at a nominally
-/// five-coordinate tagged carbon into a dative bond.  RDKit excludes that
-/// coordinate bond from the tetrahedral positions while retaining the
-/// original stereo tag and its other four positions.
-fn rdkit_cip_position_order<'a>(mol: &Molecule, center: AtomIdx, raw: &'a [u32]) -> Cow<'a, [u32]> {
-    if raw.len() <= 4 {
-        return Cow::Borrowed(raw);
-    }
-    let mut filtered: Vec<u32> = raw
-        .iter()
-        .copied()
-        .filter(|&position| {
-            position == STEREO_H_SENTINEL
-                || mol
-                    .bond_between(center, AtomIdx(position))
-                    .is_none_or(|(_, bond)| bond.order != BondOrder::Dative)
-        })
-        .collect();
-    if filtered.len() == 4 {
-        // The SMILES tag was normalized while the original single bond was
-        // still one of five encountered entries. RDKit's cleanup removes the
-        // new dative ligand and applies the corresponding odd permutation.
-        // Keep that parity correction explicit in the position order.
-        filtered.swap(0, 1);
-        Cow::Owned(filtered)
+/// Substituent positions RDKit's CIP labeler uses at a tagged centre with
+/// five positions: four heavy neighbours (one of them dative, or a metal
+/// RDKit's organometallic cleanup makes dative) and a hydrogen. RDKit's
+/// carriers are the heavy neighbours only, in their written order, with the
+/// tag unchanged: `F[C@H](Cl)(Br)->C` is labelled as `F[C@](Cl)(Br)C`.
+fn rdkit_cip_position_order<'a>(
+    _mol: &Molecule,
+    _center: AtomIdx,
+    raw: &'a [u32],
+) -> Cow<'a, [u32]> {
+    if raw.len() == 5 && raw.iter().filter(|&&p| p == STEREO_H_SENTINEL).count() == 1 {
+        Cow::Owned(
+            raw.iter()
+                .copied()
+                .filter(|&p| p != STEREO_H_SENTINEL)
+                .collect(),
+        )
     } else {
         Cow::Borrowed(raw)
     }
@@ -422,7 +413,10 @@ fn assign_one_with_rule5(
 ) -> Result<Option<CipCode>, SkipReason> {
     // Unsupported unsaturated phosphazene auxiliaries can depend on Kekulé spelling.
     let lone_pair_centre = stereo_order.len() == 3;
-    if mol.atom(idx).element == Element::P && !is_saturated_ring_lone_pair_centre(mol, idx) {
+    if mol.atom(idx).element == Element::P
+        && atom_in_ring(mol, idx)
+        && !is_saturated_ring_lone_pair_centre(mol, idx)
+    {
         return Err(SkipReason::Tied);
     }
 
@@ -573,13 +567,9 @@ pub(crate) fn lone_pair_centre_eligible(
     stereo_order: &[u32],
 ) -> bool {
     stereo_order.len() == 3
-        && !stereo_order.contains(&STEREO_H_SENTINEL)
-        && chematic_core::implicit_hcount(mol, idx) == 0
-        && stereo_order
-            .iter()
-            .all(|&a| mol.atom(AtomIdx(a)).element != Element::H)
         && (!atom_in_ring(mol, idx)
             || is_saturated_ring_lone_pair_centre(mol, idx)
+            || is_saturated_ring_lone_pair_centre_with_h(mol, idx, stereo_order)
             || mol
                 .neighbors(idx)
                 .any(|(_, b)| mol.bond(b).order == BondOrder::Double))
@@ -633,6 +623,28 @@ pub fn is_saturated_ring_lone_pair_centre(mol: &Molecule, atom: AtomIdx) -> bool
                 )
         })
         && atom_in_ring(mol, atom)
+}
+
+/// A ring centre with two single-bonded ring ligands, one hydrogen and a
+/// lone pair (`C1CC[P@H]C1`). RDKit's `CIPLabeler` ranks the hydrogen as a
+/// real ligand and the lone pair as the priority-zero phantom.
+fn is_saturated_ring_lone_pair_centre_with_h(
+    mol: &Molecule,
+    atom: AtomIdx,
+    stereo_order: &[u32],
+) -> bool {
+    let explicit_h = mol
+        .neighbors(atom)
+        .filter(|&(nb, _)| mol.atom(nb).element == Element::H)
+        .count();
+    let hydrogens = explicit_h + usize::from(stereo_order.contains(&STEREO_H_SENTINEL));
+    hydrogens == 1
+        && mol.neighbors(atom).all(|(_, b)| {
+            matches!(
+                mol.bond(b).order,
+                BondOrder::Single | BondOrder::Up | BondOrder::Down
+            )
+        })
 }
 
 /// Compatibility name retained for callers of the v1.2.1 module path.

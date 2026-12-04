@@ -218,6 +218,20 @@ fn crippen_anchor_types(
     })
 }
 
+/// RDKit's `getCrippenAtomContribs` on a hydrogen-suppressed molecule
+/// (`rdMolDescriptors._CalcCrippenContribs`): each heavy atom's own logP and
+/// MR type contributions, without its implicit hydrogens.
+pub(crate) fn crippen_heavy_atom_contribs(mol: &Molecule) -> (Vec<f64>, Vec<f64>) {
+    let queries = get_crippen_queries();
+    let mol_arom = descriptor_aromaticity(mol);
+    let anchor_types = crippen_anchor_types(&mol_arom, queries);
+    mol.atoms()
+        .map(|(idx, _)| {
+            anchor_types[idx.0 as usize].map_or((0.0, 0.0), |t| (queries[t].1, queries[t].2))
+        })
+        .unzip()
+}
+
 /// Wildman-Crippen LogP per-atom contributions (RDKit-compatible SMARTS dispatch).
 ///
 /// Uses the same 117-entry atom-type table as RDKit `Crippen.MolLogP()`. Each atom

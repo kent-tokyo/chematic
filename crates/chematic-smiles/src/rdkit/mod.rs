@@ -356,11 +356,6 @@ pub fn rdkit_stereoisomer_smiles(
     mol: &Molecule,
     max_isomers: usize,
 ) -> Result<Vec<String>, RdkitSmilesError> {
-    if !mol.stereo_groups().is_empty() {
-        return Err(RdkitSmilesError::Unsupported(
-            "enhanced stereo groups".into(),
-        ));
-    }
     let mut m = parse::from_chematic(mol)?;
     sanitize::remove_hs_and_sanitize(&mut m)?;
     stereo::legacy_stereo_perception(&mut m, true, true);
@@ -417,11 +412,6 @@ pub fn rdkit_cx_smiles(
     mol: &Molecule,
     params: &RdkitSmilesParams,
 ) -> Result<String, RdkitSmilesError> {
-    if !mol.stereo_groups().is_empty() {
-        return Err(RdkitSmilesError::Unsupported(
-            "enhanced stereo groups".into(),
-        ));
-    }
     let mut m = rdkit_mol_for_writing(mol)?;
     let mut p = *params;
     if p.kekule {
@@ -728,11 +718,6 @@ pub fn rdkit_mol_hash(
 /// `m = Chem.MolFromSmiles(s)`: `2 ** len(flippers)`. `Err` where the port
 /// cannot model the molecule (including enhanced stereo groups).
 pub fn rdkit_stereoisomer_count(mol: &Molecule) -> Result<u128, RdkitSmilesError> {
-    if !mol.stereo_groups().is_empty() {
-        return Err(RdkitSmilesError::Unsupported(
-            "enhanced stereo groups".into(),
-        ));
-    }
     let mut m = parse::from_chematic(mol)?;
     sanitize::remove_hs_and_sanitize(&mut m)?;
     stereo::legacy_stereo_perception(&mut m, true, true);
@@ -740,7 +725,7 @@ pub fn rdkit_stereoisomer_count(mol: &Molecule) -> Result<u128, RdkitSmilesError
         a.cip_code = None;
     }
     let (atoms, bonds) = enumerate::flippers(&m);
-    let n = atoms.len() + bonds.len();
+    let n = atoms.len() + bonds.len() + enumerate::group_flippers(&m).len();
     if n >= 128 {
         return Err(RdkitSmilesError::Unsupported(format!(
             "2^{n} stereoisomers"
