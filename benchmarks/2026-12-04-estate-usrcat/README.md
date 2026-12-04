@@ -355,3 +355,10 @@ The 12 outputs matched, with minimum median speedup 1.274x and minimum lower
 bound 1.251x; other small molecules remain untested. The independent
 10,000-input E-State VSA output check and the 2,000-input post-VSA descriptor
 check both matched the base digests recorded above.
+
+A polycyclic USRCAT experiment pruned pendant trees and computed weighted
+shortest paths on the remaining core, falling back for unsupported graphs.
+The existing USRCAT corpus and boundary differential tests passed, but 15
+alternating full-corpus pairs against `eaccd205` gave median ratios of 0.823x
+on ChEMBL and 0.932x on NCI (lower bounds 0.812x and 0.918x). The change
+was reverted; raw measurements are in `rejected-polycyclic-pruning.json`.
