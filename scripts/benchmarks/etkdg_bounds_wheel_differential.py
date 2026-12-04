@@ -47,6 +47,23 @@ def main():
             if coords.shape != ref.shape or not np.isfinite(coords).all():
                 raise ValueError('invalid coordinate shape or nonfinite value')
             row['max_coordinate_delta_A'] = float(np.max(np.abs(coords - ref)))
+            for stage in ('initial', 'plain_dg'):
+                stage_mol = Chem.AddHs(Chem.MolFromSmiles(smi))
+                stage_params = AllChem.ETKDGv3()
+                stage_params.randomSeed = 42
+                if stage == 'initial':
+                    stage_params.onlyInitialEmbedding = True
+                    stage_coords = np.asarray(cmol.rdkit_embed_initial(random_seed=42))
+                else:
+                    stage_params.useExpTorsionAnglePrefs = False
+                    stage_params.useBasicKnowledge = False
+                    stage_coords = np.asarray(cmol.rdkit_embed(random_seed=42, use_exp_torsion_angle_prefs=False, use_basic_knowledge=False))
+                if AllChem.EmbedMolecule(stage_mol, stage_params) < 0:
+                    raise ValueError(f'RDKit embedding failed: {stage}')
+                stage_ref = stage_mol.GetConformer().GetPositions()
+                if stage_coords.shape != stage_ref.shape or not np.isfinite(stage_coords).all():
+                    raise ValueError(f'invalid coordinates: {stage}')
+                row[f'{stage}_max_coordinate_delta_A'] = float(np.max(np.abs(stage_coords - stage_ref)))
             row['bounds'] = {}
             for macro in (False, True):
                 for smooth in (False, True):

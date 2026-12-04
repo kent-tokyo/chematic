@@ -21,3 +21,11 @@ To reproduce the published-wheel comparison, install the specified wheels and Nu
 ```sh
 python scripts/benchmarks/etkdg_bounds_wheel_differential.py --output bounds.json
 ```
+
+## Initial coordinates and plain distance geometry
+
+The same wheel run also compared RDKit's `onlyInitialEmbedding=True` against `rdkit_embed_initial`. For all 492 molecules the largest unaligned coordinate difference was below 1e-12 Å. The maximum over the set was 3.10e-14 Å. For `CCC(CC)(CC)C(O)=O` it was 2.66e-15 Å. These are independently generated initial embeddings. They can represent different attempts if an implementation rejects an earlier attempt, so the measurement alone does not isolate individual arithmetic operations.
+
+With experimental torsion preferences and basic knowledge both disabled, the complete distance-geometry embedding was within 0.01 Å for 438/492 molecules, and within 1e-8 Å for 307/492. Both implementations generated all 492 conformers in this mode. The maximum coordinate difference was 0.4093 Å. For the bounds-identical molecule above the difference was 1.95e-10 Å. Thus, discrepancies can occur during plain distance geometry, while this particular molecule's larger ETKDG difference arises later in the full workflow or from the sensitivity of its subsequent optimization.
+
+A further source-build probe used `rdkit_dg_gen.py` and `rdkit_dg_check.rs` with RDKit's own smoothed bounds supplied to both implementations. Of the 286 molecules whose full ETKDG coordinates differed, 117 matched within 1e-8 Å in this plain-DG probe and 169 did not. This probe uses the separate plain `EmbedParameters` defaults and Rust source build, so its counts are not directly comparable with the published-wheel ETKDGv3 experiment above. Supplying identical bounds reduces one input difference but leaves the independently generated initial positions and optimization arithmetic to investigate.
