@@ -37,3 +37,11 @@ against candidate commit 1df2c23561ec3245a0024213960dea1208c76138, wheel
 SHA-256 c51a21bc09f6eed407b7ef2bda99bd755b51f3ab0015e0ed12c5e1660248007e.
 It used the same host, Python version and 20-pair methodology. All outputs
 matched, and all six cases remained below the 7x target.
+
+The fourth full-fixture run in `paired-fourth.json` compares the same base
+against candidate commit 8c4bcc5bfe891131ffa0c578eec419a71ba6bbd7, wheel
+SHA-256 d0df1d40c5a8e0228fd086eb5369d110a48ca814cb826e2d6c53fd3a9f2e2445.
+The host, Python version and 20-pair methodology are unchanged. All outputs
+matched; all six cases remained below the 7x target. Median whole-process
+peak RSS was 16 KiB higher for ChEMBL E-State VSA and lower in the other five
+cases. This small difference does not establish whether the increase is noise.
