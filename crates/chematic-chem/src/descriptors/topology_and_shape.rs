@@ -529,9 +529,15 @@ fn usrcat_atom_features(mol: &Molecule, i: usize, has_neighbor: bool, result: &m
 }
 
 /// Sum the original distance matrix, including its unreachable sentinel.
-fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> f64 {
+/// Return `None` and clear partial features when an explicit H needs the
+/// original heavy-atom-matrix path.
+fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> Option<f64> {
     let mut adjacent = [0u64; 64];
     for (i, mask) in adjacent.iter_mut().enumerate().take(n) {
+        if mol.atom(AtomIdx(i as u32)).element == Element::H {
+            result[36..].fill(0.0);
+            return None;
+        }
         for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
             *mask |= 1u64 << neighbor.0;
         }
@@ -541,7 +547,7 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
     if n > 0 && (bonds == n - 1 || bonds == n)
         && let Some(sum) = connected_tree_cycle_sum(adjacent, n, bonds)
     {
-        return sum as f64;
+        return Some(sum as f64);
     }
     let mut seen = [0u64; 64];
     let mut frontier = [0u64; 64];
@@ -582,7 +588,7 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
         }
     }
     total += unreachable_pairs * u32::MAX as u64;
-    total as f64
+    Some(total as f64)
 }
 
 /// USRCAT descriptor: USR-like shape features (36) + pharmacophore counts (6).
@@ -602,7 +608,8 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
 
     // Matrix rows correspond to heavy atoms. Preserve the original path
     // for explicit hydrogens and graphs too large for exact f64 integer sums.
-    let mut fast = n <= 2048 && mol.atoms().all(|(_, atom)| atom.element != Element::H);
+    let mut fast =
+        n <= 2048 && (n <= 64 || mol.atoms().all(|(_, atom)| atom.element != Element::H));
     if fast && n > 64 {
         // The Wiener shortcut assumes a simple graph.
         for i in 0..n {
@@ -620,8 +627,15 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
             }
         }
     }
-    let mut centroid_dist = if fast && n <= 64 {
-        usrcat_small_distance_sum(mol, n, &mut result)
+    let small = if fast && n <= 64 {
+        let sum = usrcat_small_distance_sum(mol, n, &mut result);
+        fast = sum.is_some();
+        sum
+    } else {
+        None
+    };
+    let mut centroid_dist = if let Some(sum) = small {
+        sum
     } else if fast {
         let mut seen = vec![false; n];
         let mut stack = Vec::new();
@@ -806,7 +820,7 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
                             sum += d as f64;
                         }
                     }
-                    assert_eq!(sum.to_bits(), usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]).to_bits(),
+                    assert_eq!(sum.to_bits(), usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]).unwrap().to_bits(),
                         "{file} line {}", line + 1);
                 }
             }
@@ -814,10 +828,28 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
         for n in [1, 63, 64] {
             let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
             let expected = (n * (n - 1) * (n + 1) / 6) as f64;
-            assert_eq!(usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]), expected);
+            assert_eq!(usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]), Some(expected));
             let disconnected = chematic_smiles::parse(&vec!["C"; n].join(".")).unwrap();
             let expected = (n * (n - 1) / 2) as f64 * u32::MAX as f64;
-            assert_eq!(usrcat_small_distance_sum(&disconnected, n, &mut [0.0; 42]), expected);
+            assert_eq!(usrcat_small_distance_sum(&disconnected, n, &mut [0.0; 42]), Some(expected));
+        }
+    }
+
+    #[test]
+    fn explicit_hydrogen_fallback_clears_partial_features() {
+        for input in ["[H]C", "C[H]", "[H]O[H]", "N[H]", "[H]"] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            let mut features = [0.0; 42];
+            assert_eq!(
+                usrcat_small_distance_sum(&mol, mol.atom_count(), &mut features),
+                None
+            );
+            assert_eq!(features, [0.0; 42]);
+            assert_eq!(
+                usrcat(&mol).map(f64::to_bits),
+                original_usrcat(&mol).map(f64::to_bits),
+                "{input}"
+            );
         }
     }
 
