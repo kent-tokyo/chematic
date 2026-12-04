@@ -17,10 +17,11 @@ chematic formats --json
 ## PDB bond orders
 
 When writing PDB, the hub Kekulizes aromatic bonds into single and double
-bonds and uses repeated CONECT partners for double and triple bonds. If an
-aromatic graph cannot be Kekulized, writing fails instead of converting all
-of its aromatic bonds to single bonds. PDB CONECT records cannot preserve every
-bond type or stereochemical annotation; use a richer format when those matter.
+bonds and uses repeated CONECT partners for double, triple and quadruple bonds.
+If an aromatic graph cannot be Kekulized, writing fails. PDB CONECT cannot
+represent directed dative, zero-order or query bonds, so the writer rejects
+those bonds instead of converting them to single bonds. PDB does not retain
+every stereochemical annotation; use a richer format when those matter.
 
 ## What the conversion does
 

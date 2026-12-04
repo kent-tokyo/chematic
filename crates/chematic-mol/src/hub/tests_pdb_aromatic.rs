@@ -68,3 +68,55 @@ fn non_kekulizable_aromatic_graph_is_rejected() {
     let err = hub_write("pdb", &[s], &HubOptions::default()).unwrap_err();
     assert!(err.to_string().contains("kekulization failed"), "{err}");
 }
+
+#[test]
+fn quadruple_bond_writes_four_conect_partners() {
+    let pdb = pdb_from_smiles("[Cr]$[Cr]").unwrap();
+    let records: Vec<_> = pdb
+        .lines()
+        .filter(|line| line.starts_with("CONECT"))
+        .collect();
+    assert_eq!(
+        records,
+        [
+            "CONECT    1    2    2    2    2",
+            "CONECT    2    1    1    1    1"
+        ]
+    );
+}
+
+#[test]
+fn pdb_rejects_unrepresentable_bond_types() {
+    for order in [
+        BondOrder::Dative,
+        BondOrder::Zero,
+        BondOrder::QueryAny,
+        BondOrder::QuerySingleOrDouble,
+        BondOrder::QuerySingleOrAromatic,
+        BondOrder::QueryDoubleOrAromatic,
+    ] {
+        let mut builder = MoleculeBuilder::new();
+        let a = builder.add_atom(Atom::new(Element::N));
+        let b = builder.add_atom(Atom::new(Element::C));
+        builder.add_bond(a, b, order).unwrap();
+        let structure = HubStructure::from_molecule(builder.build(), Some(vec![[0.; 3]; 2]), "");
+        let err = hub_write("pdb", &[structure], &HubOptions::default()).unwrap_err();
+        let message = err.to_string();
+        assert!(message.contains("PDB CONECT cannot represent"), "{message}");
+        assert!(message.contains(&format!("{order:?}")), "{message}");
+        assert!(message.contains("atoms 1 and 2"), "{message}");
+    }
+}
+
+#[test]
+fn quadruple_bond_multiplicity_survives_split_conect_records() {
+    let pdb = pdb_from_smiles("C[Cr]$[Cr]").unwrap();
+    let central: Vec<_> = pdb
+        .lines()
+        .filter(|line| line.starts_with("CONECT    2"))
+        .collect();
+    assert_eq!(
+        central,
+        ["CONECT    2    1    3    3    3", "CONECT    2    3"]
+    );
+}
