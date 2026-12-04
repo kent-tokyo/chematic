@@ -1,6 +1,13 @@
 use super::*;
 
 #[test]
+fn fast_v2000_parser_keeps_explicit_unknown_double_bond() {
+    let input = include_str!("../../tests/fixtures/rdkit_unknown_alkene_3d_v2000.mol");
+    let (mol, _) = parse_mol_fast(input).unwrap();
+    assert!(mol.bond_stereo_is_unspecified(BondIdx(1)));
+}
+
+#[test]
 fn unmarked_3d_ring_ch_and_quaternary_partner_keep_relative_stereo() {
     // RDKit 2025.09.3 generated these unmarked coordinates from
     // OC1CCC(F)(Cl)CC1 (EmbedMolecule seed 4). The two ring arms at either
