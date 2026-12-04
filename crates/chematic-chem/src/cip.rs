@@ -545,6 +545,9 @@ fn cip_branch_spheres(mol: &Molecule, center: AtomIdx, start: AtomIdx) -> Vec<Sp
 /// identical to the corresponding entry of `cip_branch_spheres`, and the
 /// generator is exhausted exactly where that vector ends. The visited set is
 /// the path itself (at most 17 atoms), kept as a small vector.
+/// One sphere layer kept inline for the common small-branch case.
+type InlineSphereLayer = smallvec::SmallVec<[(u8, Option<u16>, f64); 8]>;
+
 struct SphereGen<'a> {
     mol: &'a Molecule,
     center: AtomIdx,
@@ -576,7 +579,7 @@ impl<'a> SphereGen<'a> {
     }
 
     /// Next sphere layer (sorted descending), or `None` once exhausted.
-    fn next_layer(&mut self) -> Option<smallvec::SmallVec<[(u8, Option<u16>, f64); 8]>> {
+    fn next_layer(&mut self) -> Option<InlineSphereLayer> {
         if let Some(first) = self.first.take() {
             return Some(smallvec::smallvec![first]);
         }
@@ -814,29 +817,9 @@ pub(crate) fn is_potential_stereocenter_rule5(
     provisional: &HashMap<AtomIdx, CipCode>,
 ) -> bool {
     let atom = mol.atom(idx);
-    // Aromatic atoms are normally planar and cannot be tetrahedral centers.
-    // RDKit's potential-center model is an exception for aromatic sulfur with
-    // an exocyclic substituent (for example `[s+]([O-])`): its aromatic ring
-    // neighbors plus the exocyclic branch form the four-site center counted by
-    // CalcNumAtomStereoCenters. Keep the exception narrow; aromatic C/N/P and
-    // other heteroatoms remain excluded.
-    if atom.aromatic && atom.element.atomic_number() != 16 {
+    let Some(h) = rule5_candidate_hcount(mol, idx) else {
         return false;
-    }
-    match atom.element.atomic_number() {
-        6 | 7 | 15 | 16 | 34 => {}
-        _ => return false,
-    }
-    // A candidate has at most one implicit hydrogen and needs at least
-    // three explicit neighbors for either a four-site center or the
-    // three-neighbor nitrogen/phosphorus/chalcogen special cases.
-    if !(3..=4).contains(&mol.degree(idx)) {
-        return false;
-    }
-    let h = implicit_hcount(mol, idx);
-    if h > 1 || (atom.element.atomic_number() == 6 && mol.degree(idx) == 3 && h == 0) {
-        return false;
-    }
+    };
     let mut neighbors: Vec<AtomIdx> = mol.neighbors(idx).map(|(nb, _)| nb).collect();
     for _ in 0..h {
         neighbors.push(AtomIdx(u32::MAX));
@@ -873,23 +856,8 @@ pub(crate) fn is_potential_stereocenter_rule5(
         return false;
     }
 
-    // Identical terminal substituents cannot be distinguished by graph
-    // ranking or by Rule 5 when neither has a tetrahedral descriptor.
-    for i in 0..neighbors.len() {
-        let a = neighbors[i];
-        if a.0 == u32::MAX || mol.degree(a) != 1 || mol.atom(a).chirality.is_tetrahedral() {
-            continue;
-        }
-        for &b in &neighbors[i + 1..] {
-            if b.0 == u32::MAX || mol.degree(b) != 1 || mol.atom(a) != mol.atom(b) {
-                continue;
-            }
-            let bond_a = mol.bond_between(idx, a).map(|(_, bond)| bond.order);
-            let bond_b = mol.bond_between(idx, b).map(|(_, bond)| bond.order);
-            if bond_a.is_some() && bond_a == bond_b {
-                return false;
-            }
-        }
+    if has_identical_terminal_pair(mol, idx, &neighbors) {
+        return false;
     }
 
     // Step 1: pure-graph ranking.
@@ -959,6 +927,56 @@ pub(crate) fn is_potential_stereocenter_rule5(
         }
     }
     true
+}
+
+/// Element, aromaticity, degree and hydrogen screens shared by every
+/// potential-center path. Returns the implicit hydrogen count of a candidate.
+fn rule5_candidate_hcount(mol: &Molecule, idx: AtomIdx) -> Option<usize> {
+    let atom = mol.atom(idx);
+    // Aromatic atoms are normally planar and cannot be tetrahedral centers.
+    // RDKit's potential-center model is an exception for aromatic sulfur with
+    // an exocyclic substituent (for example `[s+]([O-])`): its aromatic ring
+    // neighbors plus the exocyclic branch form the four-site center counted by
+    // CalcNumAtomStereoCenters. Keep the exception narrow; aromatic C/N/P and
+    // other heteroatoms remain excluded.
+    if atom.aromatic && atom.element.atomic_number() != 16 {
+        return None;
+    }
+    if !matches!(atom.element.atomic_number(), 6 | 7 | 15 | 16 | 34) {
+        return None;
+    }
+    // A candidate has at most one implicit hydrogen and needs at least
+    // three explicit neighbors for either a four-site center or the
+    // three-neighbor nitrogen/phosphorus/chalcogen special cases.
+    if !(3..=4).contains(&mol.degree(idx)) {
+        return None;
+    }
+    let h = implicit_hcount(mol, idx);
+    if h > 1 || (atom.element.atomic_number() == 6 && mol.degree(idx) == 3 && h == 0) {
+        return None;
+    }
+    Some(h as usize)
+}
+
+/// Identical terminal substituents cannot be distinguished by graph
+/// ranking or by Rule 5 when neither has a tetrahedral descriptor.
+fn has_identical_terminal_pair(mol: &Molecule, idx: AtomIdx, neighbors: &[AtomIdx]) -> bool {
+    for (i, &a) in neighbors.iter().enumerate() {
+        if a.0 == u32::MAX || mol.degree(a) != 1 || mol.atom(a).chirality.is_tetrahedral() {
+            continue;
+        }
+        for &b in &neighbors[i + 1..] {
+            if b.0 == u32::MAX || mol.degree(b) != 1 || mol.atom(a) != mol.atom(b) {
+                continue;
+            }
+            let bond_a = mol.bond_between(idx, a).map(|(_, bond)| bond.order);
+            let bond_b = mol.bond_between(idx, b).map(|(_, bond)| bond.order);
+            if bond_a.is_some() && bond_a == bond_b {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 fn accurate_graph_branches_are_distinct(

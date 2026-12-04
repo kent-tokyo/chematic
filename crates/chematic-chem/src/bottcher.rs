@@ -84,22 +84,7 @@ fn bottcher_complexity_terms_impl(
 ) -> Result<BottcherComplexity, KekuleError> {
     // Work on the aromatic form so Kekulé input and aromatic input see the
     // same symmetry; atom order is unchanged.
-    let aromatic = if shortcuts && (already_nonaromatic_forest(mol) || already_aromatic(mol)) {
-        None
-    } else {
-        let normalized = chematic_perception::apply_aromaticity(mol);
-        // Aromaticity normalization can change bond orders, but the cyclic
-        // bonds are unchanged when the eligible graph is the same. Reuse the
-        // flags already computed during perception for the subsequent symmetry
-        // calculation, without rerunning bridge detection.
-        if same_ring_graph(mol, &normalized)
-            && let Some(flags) =
-                mol.derived_if_computed::<Vec<bool>>(chematic_core::DerivedSlot::RingBondFlags)
-        {
-            normalized.seed_derived(chematic_core::DerivedSlot::RingBondFlags, flags);
-        }
-        Some(normalized)
-    };
+    let aromatic = aromatic_form(mol, shortcuts);
     let mol = aromatic.as_ref().unwrap_or(mol);
     let n = mol.atom_count();
     if n < 2 {
@@ -108,32 +93,8 @@ fn bottcher_complexity_terms_impl(
             atoms: Vec::new(),
         });
     }
-    let kekule = if mol
-        .bonds()
-        .any(|(_, bond)| bond.order == BondOrder::Aromatic)
-    {
-        Some(chematic_core::kekulize(mol)?)
-    } else {
-        None
-    };
     // Each bond order is used repeatedly by the atom and mesomeric passes.
-    let orders: Vec<f64> = mol
-        .bonds()
-        .map(|(idx, bond)| {
-            let order = kekule
-                .as_ref()
-                .and_then(|map| map.get(&idx))
-                .copied()
-                .unwrap_or(bond.order);
-            match order {
-                BondOrder::Double => 2.0,
-                BondOrder::Triple => 3.0,
-                BondOrder::Quadruple => 4.0,
-                BondOrder::Zero => 0.0,
-                _ => 1.0,
-            }
-        })
-        .collect();
+    let orders = kekule_order_values(mol)?;
     let order = |b: BondIdx| -> f64 { orders[b.0 as usize] };
     let is_h = |a: AtomIdx| mol.atom(a).element.atomic_number() == 1;
     let heavy: Vec<AtomIdx> = (0..n as u32).map(AtomIdx).filter(|&a| !is_h(a)).collect();
@@ -228,6 +189,54 @@ fn bottcher_complexity_terms_impl(
         total,
         atoms: terms.into_iter().flatten().collect(),
     })
+}
+
+/// The aromatic form of `mol`, or `None` when `mol` can be used as is.
+fn aromatic_form(mol: &Molecule, shortcuts: bool) -> Option<Molecule> {
+    if shortcuts && (already_nonaromatic_forest(mol) || already_aromatic(mol)) {
+        return None;
+    }
+    let normalized = chematic_perception::apply_aromaticity(mol);
+    // Aromaticity normalization can change bond orders, but the cyclic
+    // bonds are unchanged when the eligible graph is the same. Reuse the
+    // flags already computed during perception for the subsequent symmetry
+    // calculation, without rerunning bridge detection.
+    if same_ring_graph(mol, &normalized)
+        && let Some(flags) =
+            mol.derived_if_computed::<Vec<bool>>(chematic_core::DerivedSlot::RingBondFlags)
+    {
+        normalized.seed_derived(chematic_core::DerivedSlot::RingBondFlags, flags);
+    }
+    Some(normalized)
+}
+
+/// Numeric bond orders of the Kekulé form, by bond index.
+fn kekule_order_values(mol: &Molecule) -> Result<Vec<f64>, KekuleError> {
+    let kekule = if mol
+        .bonds()
+        .any(|(_, bond)| bond.order == BondOrder::Aromatic)
+    {
+        Some(chematic_core::kekulize(mol)?)
+    } else {
+        None
+    };
+    Ok(mol
+        .bonds()
+        .map(|(idx, bond)| {
+            let order = kekule
+                .as_ref()
+                .and_then(|map| map.get(&idx))
+                .copied()
+                .unwrap_or(bond.order);
+            match order {
+                BondOrder::Double => 2.0,
+                BondOrder::Triple => 3.0,
+                BondOrder::Quadruple => 4.0,
+                BondOrder::Zero => 0.0,
+                _ => 1.0,
+            }
+        })
+        .collect())
 }
 
 fn same_ring_graph(a: &Molecule, b: &Molecule) -> bool {

@@ -597,12 +597,11 @@ pub(crate) fn build_molecule_from_model_authoritative(
 fn compute_bond_orders(mol: &Molecule, model: &AromaticityModel) -> Vec<BondOrder> {
     mol.bonds()
         .map(|(bidx, bond)| {
-            let order = if model.is_bond_aromatic(bidx) {
+            if model.is_bond_aromatic(bidx) {
                 BondOrder::Aromatic
             } else {
                 bond.order
-            };
-            order
+            }
         })
         .collect()
 }
