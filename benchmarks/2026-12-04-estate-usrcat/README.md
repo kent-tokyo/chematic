@@ -519,3 +519,8 @@ bit for bit on the separate 10,000-input RDKit.js corpus with the previously
 recorded digests and no parse errors. Rust reference, boundary and self-bond
 tests, clippy, and the wasm32 compile check passed. Five of six 7x lower-bound
 requirements remain unmet.
+
+Extending the vectorized distance matrix through 64 atoms showed no clear
+benefit in 12 preliminary native pairs: 1.002x / 1.003x on ChEMBL / NCI
+against `e428c484`. The additional matrix increases stack use, so this
+variant was reverted; see `rejected-floyd64-native.json`.
