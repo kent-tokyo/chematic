@@ -1,0 +1,37 @@
+# ARM64 fused multiply-add probes for ETKDG
+
+These are exploratory changes, not production fixes. The source baseline is chematic commit `7883331873aa416ce846ac5cca875ed9530ab8d4` from PR #1500, including its negative-energy BFGS convergence fix. The two patches in this directory were applied independently to that baseline. They are not cumulative.
+
+The tests ran on macOS 27.0.1 arm64, CPython 3.12.13 and the published RDKit 2026.9.3 wheel. The published wheel's `ForceField::minimize` machine code includes fused multiply-add instructions, observed with `otool -tvV` on `libRDKitForceField.1.dylib`. That observation does not prove which source expressions use them, nor that the two probes reproduce its arithmetic.
+
+## BFGS matrix-vector accumulation
+
+[`matvec.patch`](matvec.patch) changes only the matrix-vector accumulation in BFGS to use `mul_add` on aarch64. A local release wheel with the patch was tested against a local release baseline wheel. The [ETKDG results](etkdg.json) use the pinned 10k corpus, 500 SMILES selected with seed 7 and ETKDGv3 embedding seed 42. RDKit embedded 492 inputs, and both chematic wheels embedded all 492. Coordinate matching requires every unaligned coordinate to differ by less than 0.01 Å.
+
+| Outcome | Baseline | Matrix-vector FMA |
+|---|---:|---:|
+| Matches | 206/492 | 205/492 |
+| Matched by both | 197 | 197 |
+| Changed from mismatch to match | — | 8 |
+| Changed from match to mismatch | — | 9 |
+
+The [MMFF results](mmff.json) use 479 molecules with RDKit-generated shared initial coordinates, MMFF94 and a 200-iteration limit, as in PR #1500. Both variants match RDKit convergence status for 479/479, and have no exceptions. Baseline and FMA respectively match final energies within 1e-4 kcal/mol for 472 and 471 cases, and unaligned coordinates within 0.01 Å for 474 and 475 cases. Using 1e-8 as an exploratory threshold for change in absolute deviation from RDKit, 26 energy deviations improved and 21 worsened. This is not evidence of improved molecular quality.
+
+The existing Rust `upper_triangle_update_is_bit_identical_to_dense_update` test fails on arm64 with this probe because its dense comparison uses non-fused arithmetic. The probe was not adopted. The source wheel hashes, corpus hash, platform, exclusions and per-molecule results are in the JSON files. Both source wheels report 1.2.13 but are local builds, not the published wheel.
+
+## Distance accumulation
+
+[`distance.patch`](distance.patch) instead fuses the sum of squared distances in the plain distance-geometry force field on aarch64. It was tested in the existing Rust `rdkit_dg_check` example on the 286 inputs that failed the 0.01 Å full-ETKDG check in the baseline. RDKit's smoothed bounds were supplied to both paths. All 286 RDKit plain-DG embeddings succeeded. At the example's 1e-8 Å coordinate threshold, 117/286 matched without the patch and 114/286 with it. The two plain-DG paths generate their initial coordinates independently and use the example's plain `EmbedParameters`, so this does not isolate only the force field or establish full ETKDG parity. The generated reference JSONL SHA-256 was `6bccfda54d41b97e51b7314693b4506ee841495f626b0c0f626358a8463140cb`.
+
+## Reproduction
+
+Use a disposable checkout of baseline commit `7883331873aa416ce846ac5cca875ed9530ab8d4` and apply one patch at a time. Build and install each candidate into its own site directory. The MMFF comparison is:
+
+```sh
+python scripts/benchmarks/mmff_bfgs_wheel_differential.py --rdkit /path/to/rdkit-site \
+  --arm baseline=/path/to/baseline-site --arm matvec_fma=/path/to/fma-site --output mmff.json
+```
+
+For ETKDG aggregate counts, `scripts/benchmarks/bench_etkdg_seed_parity.py` on that baseline compares the two site directories using `--sample 500 --rdkit ... --arm ...`. The per-case ETKDG output above used the enhanced script at commit `e489fbe4245d4c7bdcf794c207291ea13669a252` from PR #1494. Keep that script under `scripts/benchmarks/` so it resolves the same corpus.
+
+For the distance probe, extract the `bfgs_abs` mismatch SMILES in order from `etkdg.json`, then run `crates/chematic-3d/examples/rdkit_dg_gen.py` with the pinned RDKit wheel and pass the resulting JSONL to the release `rdkit_dg_check` example before and after applying `distance.patch`. Do not combine it with `matvec.patch` for this comparison.
