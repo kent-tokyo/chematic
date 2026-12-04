@@ -276,6 +276,9 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
             }
         }
         for (position, &i) in heavy.iter().enumerate() {
+            // Every target is later than i, so keep i in a register without
+            // changing the order of additions to either endpoint.
+            let mut current = estate[i];
             let mut dists = distances[i];
             for d in &mut dists {
                 if *d == 127 {
@@ -292,9 +295,9 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                     let numerator = wide::f64x2::splat(intrinsic[i])
                         - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
                     let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
-                    estate[i] += values[0];
+                    current += values[0];
                     estate[j] -= values[0];
-                    estate[i] += values[1];
+                    current += values[1];
                     estate[k] -= values[1];
                 } else {
                     for &v in pair {
@@ -302,7 +305,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                         if r != 0 {
                             let rij = (r as usize + 1) as f64;
                             let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
-                            estate[i] += contribution;
+                            current += contribution;
                             estate[v] -= contribution;
                         }
                     }
@@ -313,10 +316,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 if r != 0 {
                     let rij = (r as usize + 1) as f64;
                     let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
-                    estate[i] += contribution;
+                    current += contribution;
                     estate[*j] -= contribution;
                 }
             }
+            estate[i] = current;
         }
         return estate;
     }
@@ -354,6 +358,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
             }
         }
         for (position, &i) in heavy.iter().enumerate() {
+            let mut current = estate[i];
             let mut dists = distances[i];
             for d in &mut dists {
                 if *d == 127 {
@@ -370,9 +375,9 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                     let numerator = wide::f64x2::splat(intrinsic[i])
                         - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
                     let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
-                    estate[i] += values[0];
+                    current += values[0];
                     estate[j] -= values[0];
-                    estate[i] += values[1];
+                    current += values[1];
                     estate[k] -= values[1];
                 } else {
                     for &v in pair {
@@ -380,7 +385,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                         if r != 0 {
                             let rij = (r as usize + 1) as f64;
                             let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
-                            estate[i] += contribution;
+                            current += contribution;
                             estate[v] -= contribution;
                         }
                     }
@@ -391,10 +396,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 if r != 0 {
                     let rij = (r as usize + 1) as f64;
                     let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
-                    estate[i] += contribution;
+                    current += contribution;
                     estate[*j] -= contribution;
                 }
             }
+            estate[i] = current;
         }
         return estate;
     }
@@ -435,6 +441,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
             }
         }
         for (position, &i) in heavy.iter().enumerate() {
+            let mut current = estate[i];
             let mut dists = distances[i];
             for d in &mut dists {
                 if *d == 127 {
@@ -451,9 +458,9 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                     let numerator = wide::f64x2::splat(intrinsic[i])
                         - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
                     let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
-                    estate[i] += values[0];
+                    current += values[0];
                     estate[j] -= values[0];
-                    estate[i] += values[1];
+                    current += values[1];
                     estate[k] -= values[1];
                 } else {
                     for &v in pair {
@@ -461,7 +468,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                         if r != 0 {
                             let rij = (r as usize + 1) as f64;
                             let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
-                            estate[i] += contribution;
+                            current += contribution;
                             estate[v] -= contribution;
                         }
                     }
@@ -472,10 +479,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 if r != 0 {
                     let rij = (r as usize + 1) as f64;
                     let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
-                    estate[i] += contribution;
+                    current += contribution;
                     estate[*j] -= contribution;
                 }
             }
+            estate[i] = current;
         }
         return estate;
     }
