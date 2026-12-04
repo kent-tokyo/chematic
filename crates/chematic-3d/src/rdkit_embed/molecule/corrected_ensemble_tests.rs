@@ -1036,3 +1036,37 @@ fn enlarged_pool_keeps_the_baseline_minimum_and_omits_exact_duplicates() {
     assert_eq!(selected.len(), 2);
     assert_eq!(selected[0].energy, -10.0);
 }
+
+#[test]
+fn quality_retry_continues_unfinished_without_increasing_energy() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)CC").unwrap());
+    let opts = RdkitEmbedOptions::default();
+    let before = etkdg_embed_multiple_confs_mmff_best_gradient(&mol, 4, &opts, 1).unwrap();
+    let disabled =
+        etkdg_embed_multiple_confs_mmff_best_gradient_with_retry(&mol, 4, &opts, 1, 400, 0)
+            .unwrap();
+    assert_eq!(
+        before
+            .iter()
+            .map(|c| (&c.coords, c.status, c.energy.to_bits()))
+            .collect::<Vec<_>>(),
+        disabled
+            .iter()
+            .map(|c| (&c.coords, c.status, c.energy.to_bits()))
+            .collect::<Vec<_>>()
+    );
+    let after = etkdg_embed_multiple_confs_mmff_best_gradient_with_retry(&mol, 4, &opts, 1, 400, 4)
+        .unwrap();
+    assert_eq!(before.len(), after.len());
+    assert!(before.iter().any(|c| c.status != 0));
+    assert!(
+        after.iter().filter(|c| c.status == 0).count()
+            > before.iter().filter(|c| c.status == 0).count()
+    );
+    for (old, new) in before.iter().zip(&after) {
+        assert!(new.energy <= old.energy);
+        if new.coords != old.coords {
+            assert!(super::quality_retry::stereo_safe_retry(&mol, &new.coords));
+        }
+    }
+}

@@ -336,6 +336,28 @@ def test_etkdg_best_gradient_quality_mode_exposes_bounded_energy():
     assert mol.etkdg_embed_multiple_confs_mmff_best_gradient(0) == []
 
 
+
+def test_etkdg_quality_retry_exposes_budget_and_preserves_default():
+    mol = chematic.from_smiles("C[C@H](O)CC").add_hydrogens()
+    before = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4, max_mmff_iters=1)
+    disabled = mol.etkdg_embed_multiple_confs_mmff_best_gradient(
+        4, max_mmff_iters=1, retry_max_iters=400, retry_candidates=0
+    )
+    after = mol.etkdg_embed_multiple_confs_mmff_best_gradient(
+        4, max_mmff_iters=1, retry_max_iters=400, retry_candidates=4
+    )
+    assert before == disabled
+    assert len(before) == len(after) == 4
+    assert sum(c[0] == 0 for c in after) > sum(c[0] == 0 for c in before)
+    assert all(new[1] <= old[1] for old, new in zip(before, after))
+    one = mol.etkdg_embed_multiple_confs_mmff_best_gradient(
+        4, max_mmff_iters=1, retry_max_iters=400, retry_candidates=1
+    )
+    assert sum(old != new for old, new in zip(before, one)) <= 1
+    assert mol.etkdg_embed_multiple_confs_mmff_best_gradient(
+        4, max_mmff_iters=1, retry_max_iters=0, retry_candidates=4
+    ) == before
+
 def test_etkdg_torsion_search_exposes_bounded_quality_mode():
     mol = chematic.from_smiles("CCCO").add_hydrogens()
     baseline = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4)

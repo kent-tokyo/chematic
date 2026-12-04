@@ -24,7 +24,10 @@ mod checked_optimization;
 use checked_optimization::optimize_checked_ensemble_with_field;
 
 mod quality_retry;
-use quality_retry::{refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry};
+use quality_retry::{
+    refine_unfinished_quality_candidates, refine_unfinished_quality_minimum,
+    repair_linear_nitrogen, stereo_safe_retry,
+};
 mod torsion_search;
 use torsion_search::{omit_identical_pool_candidates, refine_best_with_torsion_moves};
 mod coord_map;
@@ -741,6 +744,31 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
         }
         Err(_) => Ok(selected),
     }
+}
+
+/// Run the quality profile and continue up to `retry_candidates` unfinished
+/// conformers, chosen by increasing finite energy. Each gets at most
+/// `retry_iters` more MMFF94 iterations. Keep a retry only when its actual
+/// energy does not increase, it has a non-error status, and its declared
+/// stereo is evaluable and satisfied. Output order is unchanged, so the lowest
+/// energy may no longer be first. An improved but still unfinished result
+/// retains status 1. Unchanged initial conformers are not stereo-checked here.
+/// Zero retry budget or count returns exactly the original quality profile.
+pub fn etkdg_embed_multiple_confs_mmff_best_gradient_with_retry(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    retry_iters: u32,
+    retry_candidates: usize,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    let candidates = etkdg_embed_multiple_confs_mmff_best_gradient(mh, num_confs, o, max_iters)?;
+    Ok(refine_unfinished_quality_candidates(
+        mh,
+        candidates,
+        retry_iters,
+        retry_candidates,
+    ))
 }
 
 /// Accuracy-oriented follow-up to the quality profile. For the lowest

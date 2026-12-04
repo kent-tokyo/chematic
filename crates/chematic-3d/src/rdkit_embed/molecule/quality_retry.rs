@@ -145,6 +145,57 @@ pub(super) fn refine_unfinished_quality_minimum(
     candidates
 }
 
+/// Continue up to `retry_candidates` unfinished conformers, in ascending
+/// energy order. Preserve output order and only accept a finite, non-increasing
+/// energy geometry with evaluable declared stereo. An unfinished but improved
+/// retry retains its unfinished status.
+pub(super) fn refine_unfinished_quality_candidates(
+    mh: &Molecule,
+    mut candidates: Vec<RdkitMmffConformer>,
+    retry_iters: u32,
+    retry_candidates: usize,
+) -> Vec<RdkitMmffConformer> {
+    if retry_iters == 0 || retry_candidates == 0 {
+        return candidates;
+    }
+    let mut indices: Vec<_> = candidates
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| {
+            c.status != 0
+                && c.energy.is_finite()
+                && c.coords.len() == mh.atom_count()
+                && c.coords.iter().flatten().all(|x| x.is_finite())
+        })
+        .map(|(index, _)| index)
+        .collect();
+    indices.sort_by(|&a, &b| candidates[a].energy.total_cmp(&candidates[b].energy));
+    indices.truncate(retry_candidates);
+    for index in indices {
+        let original = &candidates[index];
+        let Ok(field) =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &original.coords, 100.0, true)
+        else {
+            continue;
+        };
+        let original_energy = field.energy(original.coords.as_flattened());
+        if !original_energy.is_finite() {
+            continue;
+        }
+        let retry =
+            optimize_mmff_conformer_at_position(&field, original.coords.clone(), retry_iters);
+        if retry.status >= 0
+            && retry.energy.is_finite()
+            && retry.energy <= original.energy
+            && retry.energy <= original_energy
+            && stereo_safe_retry(mh, &retry.coords)
+        {
+            candidates[index] = retry;
+        }
+    }
+    candidates
+}
+
 fn lowest_unfinished_index(candidates: &[RdkitMmffConformer]) -> Option<usize> {
     candidates
         .iter()

@@ -390,8 +390,13 @@ impl Mol {
     /// new seeds. A fourth seed batch runs only when the third lowers the
     /// best energy by more than 0.01 kcal/mol. This spends roughly twice to
     /// four times the candidate work, with up to three optional MMFF retries.
+    /// Set both retry parameters to continue up to `retry_candidates`
+    /// unfinished conformers for `retry_max_iters` additional MMFF steps.
+    /// Retried coordinates must preserve declared stereo; untouched initial
+    /// candidates are not checked by this method. Output order is unchanged,
+    /// so the lowest energy may no longer be first.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
-                        max_mmff_iters = 200))]
+                        max_mmff_iters = 200, retry_max_iters = 0, retry_candidates = 0))]
     fn etkdg_embed_multiple_confs_mmff_best_gradient(
         &self,
         py: Python<'_>,
@@ -399,9 +404,11 @@ impl Mol {
         random_seed: i32,
         max_iterations: u32,
         max_mmff_iters: u32,
+        retry_max_iters: u32,
+        retry_candidates: usize,
     ) -> PyResult<Vec<PyRdkitMmffConformer>> {
         use chematic_3d::rdkit_embed::{
-            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_best_gradient,
+            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_best_gradient_with_retry,
         };
         let options = RdkitEmbedOptions {
             random_seed,
@@ -410,7 +417,14 @@ impl Mol {
         };
         let mol = self.inner.clone();
         py.detach(move || {
-            etkdg_embed_multiple_confs_mmff_best_gradient(&mol, num_confs, &options, max_mmff_iters)
+            etkdg_embed_multiple_confs_mmff_best_gradient_with_retry(
+                &mol,
+                num_confs,
+                &options,
+                max_mmff_iters,
+                retry_max_iters,
+                retry_candidates,
+            )
         })
         .map(|conformers| {
             conformers

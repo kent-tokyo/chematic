@@ -46,6 +46,7 @@ pub use molecule::{
     etkdg_embed_multiple_confs_mixed_checked_report,
     etkdg_embed_multiple_confs_mixed_checked_with_fallback,
     etkdg_embed_multiple_confs_mmff_best_gradient,
+    etkdg_embed_multiple_confs_mmff_best_gradient_with_retry,
     etkdg_embed_multiple_confs_mmff_compatible_checked, etkdg_embed_multiple_confs_mmff_corrected,
     etkdg_embed_multiple_confs_mmff_corrected_checked,
     etkdg_embed_multiple_confs_mmff_corrected_fallback,

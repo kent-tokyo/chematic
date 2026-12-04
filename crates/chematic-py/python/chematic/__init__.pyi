@@ -719,6 +719,8 @@ class Mol:
         random_seed: int = 42,
         max_iterations: int = 0,
         max_mmff_iters: int = 200,
+        retry_max_iters: int = 0,
+        retry_candidates: int = 0,
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Keep the lowest-energy candidate, then converged conformers from
         ETKDG/MMFF94 runs. The second uses the corrected gradient when
@@ -727,7 +729,11 @@ class Mol:
         more than 0.01 kcal/mol. Candidate energies are evaluated at their
         returned coordinates, requiring an extra energy evaluation. Uses up
         to four times the candidate work
-        and up to three optional MMFF retries.
+        and up to three optional MMFF retries. An explicit retry budget
+        additionally continues up to retry_candidates unfinished conformers;
+        improved but unfinished results keep their status. Output order stays
+        unchanged, so the lowest energy may no longer be first. New retries
+        pass the declared-stereo check; unchanged initial results are not checked.
         """
         ...
 
