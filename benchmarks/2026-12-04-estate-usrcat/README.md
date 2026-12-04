@@ -797,3 +797,30 @@ were 1.004x / 0.973x (lower bounds 0.998x / 0.965x); a 60-pair repeat gave
 of these differences was not established. The trial was reverted. See
 `rejected-unroll-rows-direct.json`, `rejected-unroll-rows-indices-repeat.json`
 and `rejected-unroll-rows-usrcat-repeat.json`.
+
+A preliminary Labute trial replaced bond overlap divisions for nine common
+elements with a precomputed table. Thirty native pairs gave VSA ratios 0.984x /
+0.996x on ChEMBL / NCI; this checksum-only experiment was reverted. Raw ratios
+are in `rejected-labute-overlap-table-native.json`.
+
+The thirty-second run compares the base wheel with `755f223b`, whose wheel
+SHA-256 is `baf225609b35f11028842971002ecfc14d9e0d02fca0d6287fef139495c6ad9f`.
+It uses a small table for common intrinsic values; an exhaustive test checks
+all 648 entries bit for bit against the original calculation. Twenty paired
+fresh processes gave ChEMBL speedups of 7.691x, 4.149x and 7.558x and NCI
+speedups of 6.192x, 3.563x and 5.788x for indices, VSA and USRCAT. Lower
+95% bounds were 7.640x, 4.124x, 7.548x and 6.176x, 3.551x, 5.770x. Fixture
+outputs and parse outcomes matched. Median peak RSS changes were -120, +40
+and -1,456 KiB for ChEMBL and -176, -8,512 and -776 KiB for NCI. A 60-pair
+VSA repeat showed -16 / -8,496 KiB. These conflicting ChEMBL RSS results
+leave the no-increase condition unproven; see `paired-thirty-second.json`
+and `paired-intrinsic-table-memory-repeat.json`.
+
+Thirty direct pairs versus `bb9c2074` gave index ratios 1.018x / 1.017x,
+VSA ratios 1.006x / 1.003x and USRCAT ratios 1.006x / 1.012x on ChEMBL /
+NCI; lower bounds were 1.014x / 1.010x, 0.997x / 1.000x and 1.000x / 1.003x.
+Ten pairs for each of 16 small inputs gave minimum median ratios 1.715x,
+1.261x and 1.370x with lower bounds 1.673x, 1.244x and 1.349x. All three
+APIs matched the base bit for bit on the 10,000-input RDKit.js corpus.
+Original-reference, boundary, clippy and wasm32 checks passed. The sample does
+not prove non-regression for all small inputs; four 7x bounds remain unmet.
