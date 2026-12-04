@@ -521,7 +521,7 @@ fn connected_tree_cycle_sum(mut adjacency: [u64; 64], n: usize, bonds: usize) ->
         weighted_distance = weighted_distance - window_weight + half as u64 * entering_weight;
         window_weight = window_weight - weights[ring[leaving] as usize] + entering_weight;
     }
-    if count % 2 == 0 {
+    if count.is_multiple_of(2) {
         for i in 0..count / 2 {
             total += weights[ring[i] as usize] * weights[ring[i + count / 2] as usize] * (count / 2) as u64;
         }
