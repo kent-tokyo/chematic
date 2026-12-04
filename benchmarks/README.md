@@ -113,3 +113,5 @@ A retained historical record is not evidence about current source.
 - [Preview geometry diagnostics development comparison](2026-11-27-preview-geometry-development.md)
 
 - [Prepared embedding development comparison](2026-11-27-prepared-embedding-development.md)
+
+- [SDF source retention](2026-12-04-hub-sdf-source.md): seven CTfile fixtures and macOS wheel comparisons.
