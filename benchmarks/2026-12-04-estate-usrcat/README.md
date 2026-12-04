@@ -787,3 +787,13 @@ gave preliminary native ratios 1.022x / 1.028x on ChEMBL / NCI, but Python
 1.000x). Corpus, disconnected-graph and boundary tests passed, but the trial
 was reverted due to the ChEMBL regression and uncertain NCI gain. See
 `rejected-usrcat-simd-direct.json` and `rejected-usrcat-simd-repeat.json`.
+
+Unrolling the 32-atom E-State distance-matrix row updates in pairs gave
+preliminary native index ratios 1.013x / 1.012x on ChEMBL / NCI, with a
+repeat of 1.008x / 1.006x. Python 30-pair index ratios against `bb9c2074`
+were 1.004x / 0.973x (lower bounds 0.998x / 0.965x); a 60-pair repeat gave
+0.994x / 0.945x (lower bounds 0.985x / 0.925x). USRCAT also varied: 0.993x /
+0.975x in the first run and 1.001x / 0.988x in the repeat. The exact cause
+of these differences was not established. The trial was reverted. See
+`rejected-unroll-rows-direct.json`, `rejected-unroll-rows-indices-repeat.json`
+and `rejected-unroll-rows-usrcat-repeat.json`.
