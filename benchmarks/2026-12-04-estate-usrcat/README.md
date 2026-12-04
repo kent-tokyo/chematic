@@ -1071,3 +1071,29 @@ in `paired-other-frontiers-special-native.json`.
 All three APIs matched base bit for bit on the independent 10,000-input
 RDKit.js corpus. USRCAT reference, boundary, clippy and wasm32 checks passed;
 four 7x bounds remain unmet.
+
+The thirty-seventh run compares base with `68d85d6c`, wheel SHA-256
+`0f03cee42ac5b006c0ccc124fff287da76e81a3d31a8ea51bb593ec7027fce92`.
+USRCAT builds small-graph adjacency masks in one bond pass. Twenty alternating
+pairs gave ChEMBL speedups 10.098x, 4.226x and 7.684x, and NCI speedups
+6.511x, 3.651x and 5.960x for indices, VSA and USRCAT. Lower 95% bounds were
+8.315x, 4.170x, 7.497x and 6.489x, 3.635x, 5.906x. ChEMBL index timings
+varied substantially: a 30-pair repeat gave 8.043x (lower bound 8.028x);
+the corresponding NCI repeat gave 6.548x (lower bound 6.511x). All fixture
+outputs and parse outcomes matched. Median process peak RSS changes were -136,
+-96 and -1,472 KiB on ChEMBL and -192, -8,504 and -736 KiB on NCI. Prior
+fluctuations leave the no-increase condition unproven. See
+`paired-thirty-seventh.json` and `paired-bond-adjacency-base-indices-repeat.json`.
+
+Direct 30-pair USRCAT ratios versus `0fdf36bf` were 1.012x / 1.028x on
+ChEMBL / NCI (lower bounds 1.007x / 1.020x); a 60-pair repeat gave 1.003x /
+1.015x (lower bounds 0.981x / 1.006x). NCI index ratio was 0.992x in the
+first run and 1.003x in a repeat, so its small difference remains uncertain.
+Raw data are in `paired-bond-adjacency-*.json`.
+
+Ten pairs for each of 16 small inputs gave minimum median ratios 1.716x,
+1.265x and 1.377x with lower bounds 1.639x, 1.221x and 1.361x versus base.
+All three APIs matched base bit for bit on the independent 10,000-input
+RDKit.js corpus. Reference tests include self-bond and graph edits; clippy and
+the wasm32 check passed. The small sample does not prove non-regression for
+all inputs; four 7x bounds remain unmet.
