@@ -21,7 +21,7 @@ pub(super) fn writer(id: &str) -> Option<Writer> {
         "lmpdat" => lammps,
         "mdff" => mdff,
         "fasta" => fasta,
-        _ => return None,
+        _ => return super::misc::writer(id),
     })
 }
 

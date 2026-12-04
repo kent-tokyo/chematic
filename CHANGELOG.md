@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: MacroModel (`mmd`/`mmod`), ChemDoodle JSON (`cdjson`),
+  Free Form Fractional (`fract`) and LPMD (`lpmd`) read and write, POS
+  reads. Open Babel 3.1's own ChemDoodle JSON (numeric `l` labels, `s`
+  wedges) and LPMD headers without `SYM` are read; tetrahedral stereo of
+  3D ChemDoodle records comes from the coordinates. Of 26 records Open Babel
+  wrote as ChemDoodle JSON, chematic reads 24 back and Open Babel 1; of 45
+  written by each tool and read by Open Babel, 42 vs 2. MacroModel: 19 vs 19
+  and 37 vs 37.
 - Any-to-any format conversion hub (`chematic convert -i auto`, `chematic formats`,
   Python `convert` / `read_structures` / `formats` / `detect_format`, WASM
   `convert_formats`, Rust `hub_convert`): Open Babel format IDs and aliases,
