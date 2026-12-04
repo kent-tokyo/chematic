@@ -1,0 +1,20 @@
+# Initial E-State and USRCAT measurements
+
+This is an intermediate result. None of the six corpus/API combinations met
+the requested 7x target.
+
+Base commit: 0b168248c0cedaa630399f72eb3e2c0eef37a495.
+Candidate commit: 5e02f7751d247fe96243b3f12d6b758234c87789.
+The 20 paired fresh-process measurements and fixture hashes are in
+`paired-initial.json`. Each process parsed the full input before timing one
+call per molecule. The output digest covers every result and parse error.
+Peak RSS includes parsing, Python and retained results, and is reported in
+the native `getrusage` units (bytes on the macOS host).
+
+The run used macOS arm64 and Python 3.13.6. Wheel SHA-256:
+
+- Base: d79209f456ed5255dc3723221c08d70e26b9b2a2da2a4f363523b3eae910e59a
+- Candidate: 816a0b042b073e84659953c7b698638470ce03550b1824241b1cd5be179d8ea8
+
+Run `scripts/benchmarks/bench_estate_usrcat_full_paired.py` with separately
+extracted baseline and candidate wheels to reproduce the comparison.
