@@ -991,6 +991,175 @@ fn short_theta_parity_rings(mol: &Molecule, keep: &[bool]) -> Option<Vec<Vec<Ato
     Some(rings)
 }
 
+// Enumerate the cycle space only for small, low-rank cyclic graphs. A vector
+// is a simple ring exactly when its edges form one connected 2-regular graph.
+// Relevant rings are those not spanned by strictly shorter rings. Restrict
+// all returned rings to length <= 8: this preserves the macrocycle donor rule,
+// and ring ordering cannot change the union of Huckel-accepted perimeter bonds.
+fn small_cycle_space_parity_rings(mol: &Molecule, keep: &[bool]) -> Option<Vec<Vec<AtomIdx>>> {
+    let n = mol.atom_count();
+    if n > 64
+        || mol.bond_count() > n + 4
+        || mol.bonds().any(|(_, b)| {
+            !matches!(
+                b.order,
+                BondOrder::Single
+                    | BondOrder::Double
+                    | BondOrder::Triple
+                    | BondOrder::Quadruple
+                    | BondOrder::Aromatic
+                    | BondOrder::Up
+                    | BondOrder::Down
+                    | BondOrder::Zero
+                    | BondOrder::Dative
+            )
+        })
+    {
+        return None;
+    }
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    let mut adj: [smallvec::SmallVec<[(usize, u64); 4]>; 64] =
+        std::array::from_fn(|_| smallvec::SmallVec::new());
+    let mut edges = smallvec::SmallVec::<[(usize, usize); 64]>::new();
+    for (idx, bond) in mol.bonds() {
+        if !cyclic[idx.0 as usize] {
+            continue;
+        }
+        let a = bond.atom1.0 as usize;
+        let b = bond.atom2.0 as usize;
+        if a == b || edges.len() == 64 || adj[a].iter().any(|&(v, _)| v == b) {
+            return None;
+        }
+        let bit = 1u64 << edges.len();
+        edges.push((a, b));
+        adj[a].push((b, bit));
+        adj[b].push((a, bit));
+    }
+    let mut seen = 0u64;
+    let mut tree_edges = 0u64;
+    let mut tree_path = [0u64; 64];
+    let mut stack = smallvec::SmallVec::<[usize; 64]>::new();
+    for root in 0..n {
+        if adj[root].is_empty() || seen & (1u64 << root) != 0 {
+            continue;
+        }
+        seen |= 1u64 << root;
+        stack.push(root);
+        while let Some(u) = stack.pop() {
+            for &(v, bit) in &adj[u] {
+                if seen & (1u64 << v) == 0 {
+                    seen |= 1u64 << v;
+                    tree_edges |= bit;
+                    tree_path[v] = tree_path[u] ^ bit;
+                    stack.push(v);
+                }
+            }
+        }
+    }
+    let mut basis = smallvec::SmallVec::<[u64; 4]>::new();
+    for (i, &(a, b)) in edges.iter().enumerate() {
+        let bit = 1u64 << i;
+        if tree_edges & bit == 0 {
+            if basis.len() == 4 {
+                return None;
+            }
+            basis.push(tree_path[a] ^ tree_path[b] ^ bit);
+        }
+    }
+    if basis.is_empty() {
+        return None;
+    }
+    let mut candidates: Vec<(u64, Vec<AtomIdx>)> = Vec::new();
+    for subset in 1usize..(1usize << basis.len()) {
+        let mut mask = 0u64;
+        for (i, &vector) in basis.iter().enumerate() {
+            if subset & (1usize << i) != 0 {
+                mask ^= vector;
+            }
+        }
+        let mut degree = [0u8; 64];
+        let mut bits = mask;
+        while bits != 0 {
+            let e = bits.trailing_zeros() as usize;
+            bits &= bits - 1;
+            let (a, b) = edges[e];
+            degree[a] += 1;
+            degree[b] += 1;
+        }
+        if degree.iter().take(n).any(|&d| d != 0 && d != 2) {
+            continue;
+        }
+        let start = degree.iter().position(|&d| d != 0)?;
+        let mut ring = Vec::new();
+        let mut remaining = mask;
+        let mut u = start;
+        loop {
+            if keep[u] != keep[start] {
+                return None;
+            }
+            ring.push(AtomIdx(u as u32));
+            let &(v, bit) = adj[u].iter().find(|&&(_, bit)| remaining & bit != 0)?;
+            remaining &= !bit;
+            u = v;
+            if u == start {
+                break;
+            }
+            if ring.len() > n {
+                return None;
+            }
+        }
+        if remaining != 0 {
+            continue;
+        }
+        if ring.len() < 3 {
+            return None;
+        }
+        candidates.push((mask, ring));
+    }
+    candidates.sort_by_key(|(_, ring)| ring.len());
+    let mut pivots = [0u64; 64];
+    let mut result = Vec::new();
+    let mut start = 0;
+    while start < candidates.len() {
+        let len = candidates[start].1.len();
+        let mut end = start;
+        while end < candidates.len() && candidates[end].1.len() == len {
+            end += 1;
+        }
+        for (mask, ring) in &candidates[start..end] {
+            let mut vector = *mask;
+            while vector != 0 {
+                let p = vector.trailing_zeros() as usize;
+                if pivots[p] == 0 {
+                    break;
+                }
+                vector ^= pivots[p];
+            }
+            if vector != 0 {
+                if len > 8 {
+                    return None;
+                }
+                if keep[ring[0].0 as usize] {
+                    result.push(ring.clone());
+                }
+            }
+        }
+        for (mask, _) in &candidates[start..end] {
+            let mut vector = *mask;
+            while vector != 0 {
+                let p = vector.trailing_zeros() as usize;
+                if pivots[p] == 0 {
+                    pivots[p] = vector;
+                    break;
+                }
+                vector ^= pivots[p];
+            }
+        }
+        start = end;
+    }
+    Some(result)
+}
+
 fn parity_ring_set(
     mol: &Molecule,
     keep: &[bool],
@@ -1005,6 +1174,9 @@ fn parity_ring_set(
         return Some(rings);
     }
     if allow_ranks && let Some(rings) = short_theta_parity_rings(mol, keep) {
+        return Some(rings);
+    }
+    if allow_ranks && let Some(rings) = small_cycle_space_parity_rings(mol, keep) {
         return Some(rings);
     }
     if allow_ranks && let Ok(rings) = crate::relevant_cycles(mol, 10_000) {
@@ -1070,6 +1242,126 @@ mod disjoint_parity_rings_tests {
         }).collect();
         rings.sort_unstable();
         rings
+    }
+
+    #[test]
+    fn small_cycle_spaces_match_relevant_cycles() {
+        let mut checked = 0usize;
+        for n in [5usize, 6] {
+            let pairs: Vec<_> = (0..n)
+                .flat_map(|a| (a + 1..n).map(move |b| (a, b)))
+                .collect();
+            let samples = 1usize << pairs.len();
+            for sample in 0..samples {
+                let mask = sample;
+                let mut builder = MoleculeBuilder::new();
+                for _ in 0..n {
+                    builder.add_atom(Atom::new(Element::C));
+                }
+                for (i, &(a, b)) in pairs.iter().enumerate() {
+                    if mask & (1 << i) != 0 {
+                        builder
+                            .add_bond(AtomIdx(a as u32), AtomIdx(b as u32), BondOrder::Single)
+                            .unwrap();
+                    }
+                }
+                let mol = builder.build();
+                if let Some(actual) = small_cycle_space_parity_rings(&mol, &vec![true; n]) {
+                    let expected = crate::relevant_cycles(&mol, 10_000).unwrap();
+                    assert_eq!(
+                        normalized(actual),
+                        normalized(expected),
+                        "n={n} mask={mask}"
+                    );
+                    assert!(
+                        small_cycle_space_parity_rings(&mol, &vec![false; n])
+                            .unwrap()
+                            .is_empty()
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 10000, "{checked} graphs");
+    }
+
+    #[test]
+    fn small_cycle_space_order_preserves_huckel_verdict() {
+        fn verdict(
+            mol: &Molecule,
+            rings: &[Vec<AtomIdx>],
+            donor: &[ElectronDonorType],
+            candidates: &[bool],
+        ) -> (FxHashSet<AtomIdx>, FxHashSet<BondIdx>) {
+            let atoms: Vec<&[AtomIdx]> = rings
+                .iter()
+                .filter(|ring| ring.iter().all(|a| candidates[a.0 as usize]))
+                .map(Vec::as_slice)
+                .collect();
+            let bonds = candidate_ring_bonds(mol, &atoms);
+            let groups = fused_ring_groups(&bonds);
+            let rings = CandidateRings {
+                atoms: &atoms,
+                bonds: &bonds,
+            };
+            let mut aromatic_atoms = FxHashSet::default();
+            let mut aromatic_bonds = FxHashSet::default();
+            for group in groups {
+                apply_huckel_to_fused(
+                    mol,
+                    &rings,
+                    &group,
+                    donor,
+                    6,
+                    &mut aromatic_atoms,
+                    &mut aromatic_bonds,
+                );
+            }
+            (aromatic_atoms, aromatic_bonds)
+        }
+        let n = 6usize;
+        let pairs: Vec<_> = (0..n)
+            .flat_map(|a| (a + 1..n).map(move |b| (a, b)))
+            .collect();
+        for mask in (0usize..1 << pairs.len()).step_by(97) {
+            let mut builder = MoleculeBuilder::new();
+            for _ in 0..n {
+                builder.add_atom(Atom::new(Element::C));
+            }
+            for (i, &(a, b)) in pairs.iter().enumerate() {
+                if mask & (1 << i) != 0 {
+                    builder
+                        .add_bond(AtomIdx(a as u32), AtomIdx(b as u32), BondOrder::Single)
+                        .unwrap();
+                }
+            }
+            let mol = builder.build();
+            let Some(optimized) = small_cycle_space_parity_rings(&mol, &[true; 6]) else {
+                continue;
+            };
+            let original = crate::relevant_cycles(&mol, 10_000).unwrap();
+            for seed in 0..128u32 {
+                let mut state = seed.wrapping_mul(747796405).wrapping_add(2891336453);
+                let mut donor = Vec::new();
+                let mut candidates = Vec::new();
+                for _ in 0..n {
+                    state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                    donor.push(match (state >> 29) % 5 {
+                        0 => ElectronDonorType::None,
+                        1 => ElectronDonorType::OneElectron,
+                        2 => ElectronDonorType::TwoElectron,
+                        3 => ElectronDonorType::Vacant,
+                        _ => ElectronDonorType::Any,
+                    });
+                    candidates.push(state & (1 << 28) != 0);
+                }
+                assert_eq!(
+                    verdict(&mol, &optimized, &donor, &candidates),
+                    verdict(&mol, &original, &donor, &candidates),
+                    "mask {mask} seed {seed}"
+                );
+            }
+        }
     }
 
     #[test]
