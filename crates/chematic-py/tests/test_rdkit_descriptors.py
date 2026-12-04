@@ -48,3 +48,15 @@ def test_against_installed_rdkit():
                 smiles,
                 name,
             )
+
+
+@pytest.mark.parametrize("smiles", [
+    "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+    "CN(C)C[C-]12->[Fe+2]3456789([C]%10=[C]3[C-]4[C]5=[C]%106)[C](=[C]17)[C]8=[C]29",
+])
+def test_ferrocene_morgan_density(smiles):
+    # Sparse environment counts from RDKit 2026.09.3, divided by 15 heavy atoms.
+    mol = chematic.from_smiles(smiles)
+    values = mol.rdkit_descriptors()
+    for radius, count in [(1, 16), (2, 25), (3, 28)]:
+        assert math.isclose(values[f"FpDensityMorgan{radius}"], count / 15, rel_tol=1e-12)

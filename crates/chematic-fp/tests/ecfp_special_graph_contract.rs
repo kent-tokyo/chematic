@@ -101,6 +101,29 @@ fn metal_first_ferrocene_bonds_are_refused_before_morgan_hashing() {
             }
         )
     ));
+    // A single pre-existing dative bond must not mask a second unresolved
+    // metal-first bond that still needs RDKit sanitization.
+    let mut partial = ferrocene.clone();
+    let iron = partial
+        .atoms()
+        .find(|(_, atom)| atom.element.atomic_number() == 26)
+        .unwrap()
+        .0;
+    let (donor, bond) = partial
+        .neighbors(iron)
+        .find(|(atom, _)| partial.atom(*atom).charge < 0)
+        .unwrap();
+    let mut reversed = ferrocene.clone();
+    reversed.set_dative_bond(bond, iron);
+    assert!(matches!(
+        chematic_fp::prepare_rdkit_morgan_ecfp4(&reversed),
+        Err(chematic_fp::RdkitMorganError::UnsupportedCoordinationSanitization { .. })
+    ));
+    partial.set_dative_bond(bond, donor);
+    assert!(matches!(
+        chematic_fp::prepare_rdkit_morgan_ecfp4(&partial),
+        Err(chematic_fp::RdkitMorganError::UnsupportedCoordinationSanitization { .. })
+    ));
     // Carbanion-first bonds are rewritten as dative and stay in profile.
     let rewritten = chematic_smiles::parse(
         "[CH-]16C2=C3C4=C51.[CH-]7%11C8=C9C%10=C%12%11.[Fe+2]23456789%10%12",

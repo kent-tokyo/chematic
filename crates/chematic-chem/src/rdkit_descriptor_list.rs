@@ -312,9 +312,11 @@ fn compute(input: &Molecule, mol: &Molecule) -> Values {
     let masses = mass_values(&mut v, input, mol, &anum);
     charge_values(&mut v, mol);
     use chematic_fp::RdkitMorganRadius as R;
-    v.insert("FpDensityMorgan1", fp_density_morgan(mol, R::R1, heavy));
-    v.insert("FpDensityMorgan2", fp_density_morgan(mol, R::R2, heavy));
-    v.insert("FpDensityMorgan3", fp_density_morgan(mol, R::R3, heavy));
+    // Morgan prepares its own RDKit view. Starting from the input avoids
+    // reapplying the coordination guard to an already-normalized model.
+    v.insert("FpDensityMorgan1", fp_density_morgan(input, R::R1, heavy));
+    v.insert("FpDensityMorgan2", fp_density_morgan(input, R::R2, heavy));
+    v.insert("FpDensityMorgan3", fp_density_morgan(input, R::R3, heavy));
     if let Some(bcut) = spectral::bcut2d(mol, &masses) {
         v.extend(BCUT_NAMES.into_iter().zip(bcut));
     }

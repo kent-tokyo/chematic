@@ -21,7 +21,7 @@ pub(super) fn read(
         "prep" => prep(text).map(|v| select(v, o)),
         "msi" => msi(text),
         "abinit" => abinit(text).map(|v| select(v, o)),
-        _ => return None,
+        _ => return super::dft::read(id, text, o),
     })
 }
 
