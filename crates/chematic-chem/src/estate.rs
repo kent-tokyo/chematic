@@ -44,8 +44,63 @@ fn valence_electrons(z: u8) -> u8 {
     }
 }
 
+// For elements 3..=10 the quantum factor is exactly one. Precompute the
+// original division for small hydrogen counts and heavy-atom degrees; all
+// other inputs retain the general calculation below.
+const fn common_intrinsic_table() -> [[[f64; 9]; 9]; 8] {
+    let mut table = [[[0.0; 9]; 9]; 8];
+    let mut z = 0usize;
+    while z < 8 {
+        let mut h = 0usize;
+        while h < 9 {
+            let base = if h < z + 1 {
+                (z + 1 - h) as f64 + 1.0
+            } else {
+                1.0
+            };
+            let mut degree = 0usize;
+            while degree < 9 {
+                table[z][h][degree] = if degree == 0 {
+                    base
+                } else {
+                    base / degree as f64
+                };
+                degree += 1;
+            }
+            h += 1;
+        }
+        z += 1;
+    }
+    table
+}
+const COMMON_INTRINSIC: [[[f64; 9]; 9]; 8] = common_intrinsic_table();
+
+#[cfg(test)]
+#[test]
+fn common_intrinsic_table_preserves_original_rounding() {
+    for z in 3..=10 {
+        for (h, row) in COMMON_INTRINSIC[(z - 3) as usize].iter().enumerate() {
+            for (degree, &actual) in row.iter().enumerate() {
+                let pqn = principal_quantum_number(z);
+                let delta_v = (valence_electrons(z) as f64 - h as f64).max(0.0);
+                let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
+                let expected = if degree == 0 {
+                    base
+                } else {
+                    base / degree as f64
+                };
+                assert_eq!(actual.to_bits(), expected.to_bits());
+            }
+        }
+    }
+}
+
 fn intrinsic_value(atom: &chematic_core::Atom, degree: usize, hcount: u8) -> f64 {
     let z = atom.element.atomic_number();
+    let h_sum = hcount as usize + atom.hydrogen_count.unwrap_or(0) as usize;
+    if (3..=10).contains(&z) && h_sum < 9 && degree < 9 {
+        return COMMON_INTRINSIC[(z - 3) as usize][h_sum][degree];
+    }
     let pqn = principal_quantum_number(z);
     let zv = valence_electrons(z) as f64;
     let h_total = hcount as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
