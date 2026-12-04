@@ -44,6 +44,17 @@ fn valence_electrons(z: u8) -> u8 {
     }
 }
 
+fn intrinsic_value(atom: &chematic_core::Atom, degree: usize, hcount: u8) -> f64 {
+    let z = atom.element.atomic_number();
+    let pqn = principal_quantum_number(z);
+    let zv = valence_electrons(z) as f64;
+    let h_total = hcount as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
+    let delta_v = (zv - h_total).max(0.0);
+    let delta = degree as f64;
+    let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
+    if delta > 0.0 { base / delta } else { base }
+}
+
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 // A tree path uses the deepest common ancestor. A component with one
@@ -162,17 +173,34 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         }
     }
     let mut masks = [0u64; 64];
-    let mut degrees = [0usize; 64];
+    let mut intrinsic = vec![0.0f64; n];
     let mut adjacency = Vec::<smallvec::SmallVec<[usize; 4]>>::new();
     if n <= 64 {
         for &i in &heavy {
-            for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+            let idx = AtomIdx(i as u32);
+            let atom = mol.atom(idx);
+            let mut degree = 0usize;
+            let mut aromatic_count = 0usize;
+            let mut non_aromatic_sum = 0i32;
+            for (neighbor, bond_idx) in mol.neighbors(idx) {
                 let j = neighbor.0 as usize;
                 if heavy_mask & (1u64 << j) != 0 {
                     masks[i] |= 1u64 << j;
-                    degrees[i] += 1;
+                    degree += 1;
+                }
+                let bond = mol.bond(bond_idx);
+                if bond.order == chematic_core::BondOrder::Aromatic {
+                    aromatic_count += 1;
+                } else if bond.order != chematic_core::BondOrder::Dative || bond.atom1 != idx {
+                    non_aromatic_sum += bond.order.order_int() as i32;
                 }
             }
+            let hcount = chematic_core::valence::implicit_hcount_from_sums(
+                atom,
+                aromatic_count,
+                non_aromatic_sum,
+            );
+            intrinsic[i] = intrinsic_value(atom, degree, hcount);
         }
     } else {
         adjacency.resize_with(n, smallvec::SmallVec::new);
@@ -188,23 +216,12 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // ── Intrinsic state I_i ──────────────────────────────────────────────────
     // I_i = ((2/N)² · δᵥ + 1) / δ   when δ > 0
     //      = (2/N)² · δᵥ + 1         when δ = 0  (isolated heavy atom)
-    let mut intrinsic = vec![0.0f64; n];
-    for &i in &heavy {
-        let idx = AtomIdx(i as u32);
-        let atom = mol.atom(idx);
-        let z = atom.element.atomic_number();
-        let pqn = principal_quantum_number(z);
-        let zv = valence_electrons(z) as f64;
-        let h_total = implicit_hcount(mol, idx) as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
-        let delta_v = (zv - h_total).max(0.0);
-        let delta = if n <= 64 {
-            degrees[i]
-        } else {
-            adjacency[i].len()
-        } as f64;
-
-        let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
-        intrinsic[i] = if delta > 0.0 { base / delta } else { base };
+    if n > 64 {
+        for &i in &heavy {
+            let idx = AtomIdx(i as u32);
+            let atom = mol.atom(idx);
+            intrinsic[i] = intrinsic_value(atom, adjacency[i].len(), implicit_hcount(mol, idx));
+        }
     }
 
     // ── EState perturbation ──────────────────────────────────────────────────
@@ -417,6 +434,56 @@ pub fn estate_all(mol: &Molecule) -> (f64, f64, f64) {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn fused_hydrogen_count_matches_existing_calculation() {
+        fn check(mol: &Molecule) {
+            for (idx, atom) in mol.atoms() {
+                let mut aromatic_count = 0;
+                let mut non_aromatic_sum = 0;
+                for (_, bond_idx) in mol.neighbors(idx) {
+                    let bond = mol.bond(bond_idx);
+                    if bond.order == chematic_core::BondOrder::Aromatic {
+                        aromatic_count += 1;
+                    } else if bond.order != chematic_core::BondOrder::Dative || bond.atom1 != idx {
+                        non_aromatic_sum += bond.order.order_int() as i32;
+                    }
+                }
+                assert_eq!(
+                    chematic_core::valence::implicit_hcount_from_sums(
+                        atom,
+                        aromatic_count,
+                        non_aromatic_sum
+                    ),
+                    implicit_hcount(mol, idx),
+                );
+            }
+        }
+        for input in [
+            "[H]C",
+            "C[H]",
+            "*C",
+            "[NH4+]",
+            "N->[Pt]",
+            "c1cc[nH]c1",
+            "C1=CC=CC=C1",
+            "[B-](F)(F)(F)F",
+            "[N+2]C",
+        ] {
+            check(&parse(input).unwrap());
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        for file in [
+            "chembl_accuracy_corpus_4999.smi",
+            "nci_first_5k_smiles_only.smi",
+        ] {
+            for line in std::fs::read_to_string(root.join(file)).unwrap().lines() {
+                if let Ok(mol) = parse(line) {
+                    check(&mol);
+                }
+            }
+        }
+    }
 
     #[test]
     fn ethane_symmetric_estate() {

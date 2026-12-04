@@ -97,22 +97,6 @@ pub fn valence_inferred_hcount_with(
         return 0;
     }
 
-    let normal_valences = atom.element.normal_valences();
-    if normal_valences.is_empty() {
-        return 0;
-    }
-
-    let charge = atom.charge as i32;
-    // Charge-adjusted valence `v + charge` (N+ 4, O- 1, S+ 3...) is the
-    // isoelectronic valence while the atom keeps at least four valence
-    // electrons. Below four (C+, N+2, B, B-) the isoelectronic atom is
-    // electron-poor and its valence is its electron count instead, as in
-    // RDKit: C+ like B (3), N+2 like B (3), B- like C (4) — issue #734:
-    // `[N:1]>>[N+2:1]` on CN gives C[NH2+2], not a five-valent C[NH4+2].
-    let electron_poor_valence = valence_electrons(atom.element.atomic_number())
-        .map(|e| e - charge)
-        .filter(|&e| (0..4).contains(&e) || (e == 4 && atom.element.atomic_number() == 5));
-
     // Separate aromatic bonds from non-aromatic bonds.
     let mut aromatic_count: usize = 0;
     let mut non_aromatic_sum: i32 = 0;
@@ -137,6 +121,50 @@ pub fn valence_inferred_hcount_with(
             non_aromatic_sum += order.order_int() as i32;
         }
     }
+
+    inferred_hcount_from_sums(atom, aromatic, aromatic_count, non_aromatic_sum)
+}
+
+/// Compute implicit hydrogen count from bond sums collected by a caller.
+#[doc(hidden)]
+pub fn implicit_hcount_from_sums(
+    atom: &crate::Atom,
+    aromatic_count: usize,
+    non_aromatic_sum: i32,
+) -> u8 {
+    if atom.wildcard {
+        return 0;
+    }
+    if let Some(h) = atom.hydrogen_count {
+        return h;
+    }
+    if !atom.element.is_organic_subset() {
+        return 0;
+    }
+    inferred_hcount_from_sums(atom, atom.aromatic, aromatic_count, non_aromatic_sum)
+}
+
+fn inferred_hcount_from_sums(
+    atom: &crate::Atom,
+    aromatic: bool,
+    aromatic_count: usize,
+    non_aromatic_sum: i32,
+) -> u8 {
+    let normal_valences = atom.element.normal_valences();
+    if normal_valences.is_empty() {
+        return 0;
+    }
+
+    let charge = atom.charge as i32;
+    // Charge-adjusted valence `v + charge` (N+ 4, O- 1, S+ 3...) is the
+    // isoelectronic valence while the atom keeps at least four valence
+    // electrons. Below four (C+, N+2, B, B-) the isoelectronic atom is
+    // electron-poor and its valence is its electron count instead, as in
+    // RDKit: C+ like B (3), N+2 like B (3), B- like C (4) — issue #734:
+    // `[N:1]>>[N+2:1]` on CN gives C[NH2+2], not a five-valent C[NH4+2].
+    let electron_poor_valence = valence_electrons(atom.element.atomic_number())
+        .map(|e| e - charge)
+        .filter(|&e| (0..4).contains(&e) || (e == 4 && atom.element.atomic_number() == 5));
 
     if aromatic_count > 0 {
         // Aromatic molecule (pre-Kekulization): each aromatic bond contributes 1.5
