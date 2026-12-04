@@ -1269,3 +1269,12 @@ Sharing the implicit-hydrogen calculation across aromatic donor and candidate
 checks passed 41 parity tests. Native VSA ratios were 0.997x / 1.006x on
 ChEMBL / NCI, and 1.004x / 1.007x on repeat. The checksum-only trial was
 reverted; see `rejected-shared-hcount-native*.txt`.
+
+A diagnostic-only wheel added `usrcat_allocation_probe`, which returns
+`[0.0; 42]` without calculating a descriptor. In 20 alternating fresh-process
+pairs on the same pre-parsed fixtures, the median actual USRCAT / zero-return
+times were 7.052 / 2.369 ms for ChEMBL and 4.324 / 2.342 ms for NCI. The
+probe performs Python method dispatch, float/list creation and result
+retention, but does not return correct descriptors and is not a mathematical
+lower bound. It was removed after measurement. Raw pairs are in
+`profile-python-usrcat-allocation.txt`.
