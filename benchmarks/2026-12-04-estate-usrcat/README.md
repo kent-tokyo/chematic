@@ -1148,3 +1148,7 @@ see `rejected-usrcat-initial-layer-native.txt`.
 Skipping paired E-State contributions when both intrinsic values equal the
 source value gave native ratios of 0.869x / 0.833x on ChEMBL / NCI. This
 checksum-only trial was reverted; see `rejected-estate-equal-pairs-native.txt`.
+
+Trying the two-ring theta shortcut before the disjoint-ring shortcuts gave
+native VSA ratios 0.995x / 0.972x on ChEMBL / NCI. The checksum-only trial
+was reverted; see `rejected-theta-first-native.txt`.
