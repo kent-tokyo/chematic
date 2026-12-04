@@ -738,3 +738,13 @@ was limited or uncertain after guarding, and custom hooks and exceptional
 parity failures must retain their existing behavior. Raw ratios are in
 `rejected-direct-model-native.json`, `rejected-direct-model-noparity-native.json`
 and `rejected-guarded-model-native.json`.
+
+A further guarded model trial cached its bond orders in the existing parity
+memo. Thirty paired Python measurements against `b9822f52` gave first-call
+VSA ratios of 1.004x / 1.031x on ChEMBL / NCI (lower bounds 0.996x /
+1.027x). With one untimed call before measurement, the ratios were 1.014x /
+0.978x (lower bounds 1.009x / 0.972x). All fixture hashes matched, and
+additional corpus, generated-metal, custom-hook and concurrent-call tests
+passed. The NCI warmed regression and the limited first-call gain did not
+justify the extra cache API and complexity, so this trial was reverted. See
+`rejected-cached-model-direct.json` and `rejected-cached-model-warm.json`.
