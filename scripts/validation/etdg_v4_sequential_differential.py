@@ -70,6 +70,7 @@ def main():
     p.add_argument('--no-macro', action='store_true', help='disable macrocycle torsion patterns')
     p.add_argument('--basic', action='store_true', help='enable basic structural knowledge')
     p.add_argument('--no-experimental', action='store_true', help='disable experimental torsions')
+    p.add_argument('--corrected-probe', action='store_true', help='request the corrected probe path')
     p.add_argument('--exclude-seed', type=int)
     p.add_argument('--max-atoms', type=int, default=256)
     args = p.parse_args()
@@ -107,6 +108,7 @@ def main():
               'embed_seed': args.embed_seed, 'sample': args.sample, 'max_atoms': args.max_atoms,
               'small': args.small, 'macro': not args.no_macro,
               'basic': args.basic, 'experimental': not args.no_experimental,
+              'corrected_probe': args.corrected_probe,
               'rows': [], 'excluded': []}
     command = ([str(args.probe_python), str(args.probe)] if args.probe_python else [str(args.probe)])
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -122,7 +124,8 @@ def main():
                 continue
             process.stdin.write(json.dumps({'smiles': smiles, 'seed': args.embed_seed,
                                             'small': args.small, 'macro': not args.no_macro,
-                                            'basic': args.basic, 'exp': not args.no_experimental}) + '\n')
+                                            'basic': args.basic, 'exp': not args.no_experimental,
+                                            'corrected': args.corrected_probe}) + '\n')
             process.stdin.flush()
             response = process.stdout.readline()
             if not response:

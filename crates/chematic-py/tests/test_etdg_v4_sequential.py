@@ -23,6 +23,9 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
     def test_sequential_v4_supports_basic_knowledge(self):
         mol = chematic.from_smiles('CCCCO').add_hydrogens()
         self.assertEqual(len(mol.rdkit_embed(et_version=4)), len(mol.atom_table))
+        corrected = mol.etkdg_embed_corrected(et_version=4, random_seed=42)
+        self.assertEqual(len(corrected), len(mol.atom_table))
+        self.assertEqual(corrected, mol.etkdg_embed_corrected(et_version=4, random_seed=42))
 
 
 if __name__ == '__main__':

@@ -368,16 +368,10 @@ pub fn rdkit_embed_molecule_with_constraints(
     embed_prepared_fragments(&prepared, o, o.random_seed)
 }
 
-/// ETKDGv3 embedding with the mathematically exact sixth-order experimental
-/// torsion gradient.
-///
-/// Bounds, torsion preferences, seeded initial coordinates, and all other
-/// stages match [`rdkit_embed_molecule`]. The only difference is the fix for
-/// RDKit issue #8715: the sixth Fourier term uses coefficient/sign slot 6 and
-/// the exact derivative of `cos(6 phi)`. RDKit 2026.09.2 ships the same fix
-/// with a different evaluation order, so [`rdkit_embed_molecule`] now carries
-/// it too; this entry point only differs from RDKit by rounding when a
-/// non-zero sixth-order term participates.
+/// Seeded embedding with the corrected sixth-order cosine torsion gradient and
+/// a stable near-collinear inversion gradient. Bounds, preferences and initial
+/// coordinates are shared with [`rdkit_embed_molecule`]; minimization can
+/// intentionally produce different results. Version 4 remains sequential.
 pub fn etkdg_embed_molecule_corrected(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -1411,6 +1405,7 @@ fn embed_prepared_fragment(
                 gaussian,
                 force_tol,
                 o.use_basic_knowledge,
+                corrected_torsion_gradient,
             )
         } else {
             minimize(

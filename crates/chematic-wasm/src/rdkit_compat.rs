@@ -688,12 +688,23 @@ impl MolHandle {
 
     /// Seeded ETKDGv3 coordinates using the exact sixth-order torsion
     /// gradient tracked by RDKit issue #8715. At most 512 atoms are accepted.
-    /// The result may intentionally differ from `rdkit_embed_json` for
-    /// molecules with a non-zero sixth-order experimental torsion term.
+    /// The result may differ from `rdkit_embed_json` when sixth-order torsions
+    /// or near-collinear inversion terms are involved.
     pub fn etkdg_embed_corrected_json(
         &self,
         random_seed: i32,
         max_iterations: u32,
+    ) -> Result<String, JsValue> {
+        self.etkdg_embed_corrected_version_json(random_seed, max_iterations, 2)
+    }
+
+    /// Corrected cosine and near-collinear inversion gradients. Version 4
+    /// uses sequential Gaussian torsions, not the all-in-one preset.
+    pub fn etkdg_embed_corrected_version_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
     ) -> Result<String, JsValue> {
         validate_3d_size(self)?;
         if max_iterations > MAX_ALIGNMENT_ITERATIONS {
@@ -705,6 +716,7 @@ impl MolHandle {
         let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let coords =
