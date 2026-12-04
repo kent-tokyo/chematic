@@ -38,7 +38,7 @@ mod rdkit_isotope_mass_table;
 pub use atom::{
     Atom, Chirality, CipCode, GenericLabel, RGroupLabel, SquarePlanarPermutation, WildcardLabel,
 };
-pub use bond::{BondEntry, BondOrder};
+pub use bond::{Atropisomer, BondEntry, BondOrder};
 pub use coords3d::{Coords3D, Point3};
 pub use derived_cache::DerivedSlot;
 pub use element::Element;
