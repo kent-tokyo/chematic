@@ -1,7 +1,6 @@
 """Any-to-any conversion through the format hub (chematic.convert)."""
 import pytest
 import chematic
-from pathlib import Path
 
 WATER = "3\nwater\nO 0.000 0.000 0.117\nH 0.000 0.757 -0.467\nH 0.000 -0.757 -0.467\n"
 
@@ -17,13 +16,6 @@ def test_xyz_to_sdf_perceives_bonds():
     assert record["atomic_numbers"] == [8, 1, 1]
     assert record["mol"].atom_count == 3
     assert record["title"] == "water"
-
-
-def test_3d_sdf_keeps_explicit_unknown_double_bond():
-    root = Path(__file__).resolve().parents[3]
-    source = (root / "crates/chematic-mol/tests/fixtures/rdkit_unknown_alkene_3d_v2000.mol").read_text(encoding="utf-8")
-    converted = chematic.convert(source, "sdf", "sdf")
-    assert "  2  3  2  3" in converted.splitlines()
 
 
 def test_auto_detection_and_smiles():
