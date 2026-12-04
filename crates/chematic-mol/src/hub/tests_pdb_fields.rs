@@ -37,8 +37,7 @@ fn pdb_refuses_unrepresentable_atom_and_model_serials() {
     let output = write_pdb(s).unwrap();
     let last_atom = output
         .lines()
-        .filter(|line| line.starts_with("HETATM"))
-        .last()
+        .rfind(|line| line.starts_with("HETATM"))
         .unwrap();
     assert_eq!(&last_atom[6..11], "99999");
     let s = HubStructure::from_atoms(&vec![Element::C; 100_000], vec![[0.0; 3]; 100_000], "");
