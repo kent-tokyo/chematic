@@ -2,6 +2,11 @@ use super::super::*;
 
 // Complete baseline function; compare local stereo and the molecule graph.
 fn frozen_perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coords3D) {
+    let file_tagged: std::collections::HashSet<AtomIdx> = mol
+        .atoms()
+        .filter(|(_, atom)| atom.chirality != Chirality::None)
+        .map(|(idx, _)| idx)
+        .collect();
     let mut ordinary_centers: std::collections::HashSet<_> =
         chematic_perception::stereo_centers(mol)
             .into_iter()
@@ -14,8 +19,8 @@ fn frozen_perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coords3D)
         .atoms()
         .filter(|(_, atom)| atom.chirality == Chirality::None && !atom.aromatic)
         .filter_map(|(idx, atom)| {
+            // Bond order, as RDKit walks a CTAB atom's neighbours.
             let mut order: Vec<u32> = mol.neighbors(idx).map(|(neighbor, _)| neighbor.0).collect();
-            order.sort_unstable();
             let neighbors: Vec<AtomIdx> = order.iter().map(|&neighbor| AtomIdx(neighbor)).collect();
             let sulfur_lone_pair = matches!(atom.element, Element::S | Element::SE)
                 && order.len() == 3
@@ -64,6 +69,8 @@ fn frozen_perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coords3D)
             mol.set_chirality(idx, chirality);
         }
     }
+    // RDKit's ring and cage centres, added after the pinned passes.
+    perceive_rdkit_ring_centers_from_3d(mol, conformer, &file_tagged);
 }
 
 fn snapshot(mol: &Molecule) -> serde_json::Value {

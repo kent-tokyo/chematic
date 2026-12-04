@@ -118,15 +118,9 @@ const COPLANAR_EPS: f64 = 1e-2;
 /// Minimum cross-product norm (Angstrom^2) accepted as "not collinear" when
 /// searching for a plane-defining pair of vectors.
 const COLLINEAR_EPS: f64 = 1e-6;
-/// Minimum |signed volume| (Angstrom^3) treated as a reliable, non-degenerate
-/// tetrahedral sign in [`wedge_vs_3d_conflicts`].
-const VOLUME_EPS: f64 = 1e-6;
-/// For a three-neighbor center with an inferred fourth slot, reject nearly
-/// planar geometry.
-/// In two pinned 200-molecule browser SDF holdouts, all five unspecified
-/// candidate carbons were below 0.026 and all 339 assigned ones above 0.43.
-/// The normalized triple product makes this guard independent of bond scale.
-const THREE_BOND_TETRAHEDRAL_MIN_NORMALIZED_VOLUME: f64 = 0.1;
+/// RDKit's `ZERO_VOLUME_TOL` (Angstrom^3): a centre whose first three
+/// neighbours span less volume about it is left unspecified.
+const RDKIT_ZERO_VOLUME_TOL: f64 = 0.1;
 /// Minimum bond-vector norm (Angstrom) accepted as non-degenerate by
 /// [`classify_square_planar_geometry`] -- below this, a neighbor's position
 /// coincides with (or is implausibly close to) the center's own position,
@@ -273,52 +267,39 @@ fn signed_volume3(p1: Point3, p2: Point3, p3: Point3, p4: Point3) -> f64 {
     a.x * (b.y * c.z - b.z * c.y) - a.y * (b.x * c.z - b.z * c.x) + a.z * (b.x * c.y - b.y * c.x)
 }
 
-/// Infer the local tetrahedral tag from a real conformer's coordinates in
-/// the same neighbor order used by the MOL wedge reader and SMILES writer.
+/// Infer the local tetrahedral tag from a real conformer's coordinates, as
+/// RDKit's `assignChiralTypesFrom3D` does: the triple product of the first
+/// three neighbours of `order` about the centre, unspecified within
+/// [`RDKIT_ZERO_VOLUME_TOL`]. A fourth neighbour (or the implicit hydrogen
+/// sentinel) is the last slot of `order` and does not enter the volume, so a
+/// distorted centre gets the same tag RDKit gives it.
 fn tetrahedral_chirality_from_3d(
     order: &[u32],
     center: AtomIdx,
     conformer: &Coords3D,
 ) -> Option<Chirality> {
     let get = |a: u32| conformer.points.get(a as usize).copied();
-    if order.len() == 4 && order[3] == STEREO_H_SENTINEL {
-        let (Some(p0), Some(p1), Some(p2), Some(pivot)) =
-            (get(order[0]), get(order[1]), get(order[2]), get(center.0))
-        else {
-            return None;
-        };
-        let v0 = p0.sub(&pivot);
-        let v1 = p1.sub(&pivot);
-        let v2 = p2.sub(&pivot);
-        let scale = v0.norm() * v1.norm() * v2.norm();
-        let volume = signed_volume3(p0, p1, p2, pivot);
-        (volume.abs() >= VOLUME_EPS
-            && scale.is_finite()
-            && volume.abs() >= THREE_BOND_TETRAHEDRAL_MIN_NORMALIZED_VOLUME * scale)
-            .then_some(if volume < 0.0 {
-                Chirality::Clockwise
-            } else {
-                Chirality::CounterClockwise
-            })
-    } else if order.len() == 4 {
-        let (Some(p0), Some(p1), Some(p2), Some(p3)) =
-            (get(order[0]), get(order[1]), get(order[2]), get(order[3]))
-        else {
-            return None;
-        };
-        let volume = signed_volume3(p1, p2, p3, p0);
-        (volume.abs() >= VOLUME_EPS).then_some(if volume < 0.0 {
-            Chirality::CounterClockwise
-        } else {
-            Chirality::Clockwise
-        })
-    } else {
-        None
+    if order.len() != 4 {
+        return None;
     }
+    let (Some(p0), Some(p1), Some(p2), Some(pivot)) =
+        (get(order[0]), get(order[1]), get(order[2]), get(center.0))
+    else {
+        return None;
+    };
+    let volume = signed_volume3(p0, p1, p2, pivot);
+    (volume.abs() > RDKIT_ZERO_VOLUME_TOL).then_some(if volume < 0.0 {
+        Chirality::Clockwise
+    } else {
+        Chirality::CounterClockwise
+    })
 }
 
+#[path = "mol2000/stereo3d_rdkit.rs"]
+mod stereo3d_rdkit;
 #[path = "mol2000/stereo3d_ring.rs"]
 mod stereo3d_ring;
+use stereo3d_rdkit::perceive_rdkit_ring_centers_from_3d;
 use stereo3d_ring::additional_3d_ring_centers;
 
 fn sulfur_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[AtomIdx]) -> bool {
@@ -383,6 +364,11 @@ fn perceive_tetrahedral_from_3d_with_mode(
     }) {
         return;
     }
+    let file_tagged: std::collections::HashSet<AtomIdx> = mol
+        .atoms()
+        .filter(|(_, atom)| atom.chirality != Chirality::None)
+        .map(|(idx, _)| idx)
+        .collect();
     let mut previous_pass_centers = std::collections::HashSet::new();
     for pass in 0..2 {
         // CTAB keeps its original one-pass interpretation except for a ring
@@ -420,9 +406,9 @@ fn perceive_tetrahedral_from_3d_with_mode(
                         return None;
                     }
                 }
+                // Bond order, as RDKit walks the neighbours of a CTAB atom.
                 let mut order: Vec<u32> =
                     mol.neighbors(idx).map(|(neighbor, _)| neighbor.0).collect();
-                order.sort_unstable();
                 let neighbors: Vec<AtomIdx> =
                     order.iter().map(|&neighbor| AtomIdx(neighbor)).collect();
                 let sulfur_lone_pair = sulfur_lone_pair_3d_candidate(mol, idx, &neighbors);
@@ -456,6 +442,9 @@ fn perceive_tetrahedral_from_3d_with_mode(
         if newly_assigned == 0 {
             break;
         }
+    }
+    if !mol2_extensions {
+        perceive_rdkit_ring_centers_from_3d(mol, conformer, &file_tagged);
     }
 }
 
