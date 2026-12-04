@@ -680,3 +680,50 @@ All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
 inputs, with previously recorded digests and no parse errors. Rust reference,
 boundary, disconnected and self-bond tests, clippy and wasm32 compile checks
 passed. Four of six 7x lower bounds remain unmet.
+
+Preventing inlining of the Rust USRCAT function (`3898b11f`, wheel SHA-256
+`2e93137e8ecf7e87314b2b594b3fb3744798c2a8e8181e40930ff82f3b65468d`)
+restored the NCI USRCAT direct ratio by 1.036x (lower bound 1.033x) against
+`fc92f5d1`, while the other APIs had small or uncertain differences. However,
+ChEMBL VSA whole-process peak RSS was 64 KiB higher than the base in both
+20- and 60-pair median measurements, and the explicit-H small USRCAT case's
+60-pair lower bound was 0.997x. Given the memory and small-input criteria,
+the attribute was reverted. Raw data are in
+`rejected-usrcat-noinline-{direct,full,memory-repeat,small-repeat}.json`.
+
+The thirtieth run compares the base wheel with `b9822f52`, whose wheel
+SHA-256 is `ede4a68f7fe75637f4bba0bb87184f263639812ec76339958cfda32f40731cca`.
+Twenty alternating fresh-process pairs gave ChEMBL speedups of 7.511x, 4.096x,
+and 7.414x, and NCI speedups of 5.983x, 3.589x, and 5.677x for E-State
+indices, E-State VSA and USRCAT. Lower 95% bounds were 7.277x, 4.046x,
+7.277x and 5.919x, 3.473x, 5.517x. All fixture output hashes and parse
+outcomes matched. Median peak RSS changes were -136, 0 and -1,408 KiB for
+ChEMBL and -216, -8,560 and -736 KiB for NCI. A separate 60-pair VSA repeat
+showed -16 / -8,536 KiB. Whole-process memory measurements fluctuate, so the
+no-increase condition remains unproven; see `paired-thirtieth.json` and
+`paired-explicit-h-memory-repeat.json`.
+
+With the USRCAT function inlined in Rust but the Python method kept separate,
+30 direct pairs (`2aff3d75` versus `fc92f5d1`) gave USRCAT ratios 1.010x /
+1.033x (lower bounds 1.004x / 1.024x) on ChEMBL / NCI, restoring the NCI
+performance lost after the E-State accumulation change. That intermediate
+wheel's 60-pair ChEMBL VSA RSS median was still 32 KiB above base; see
+`paired-py-noinline-direct.json` and `paired-py-noinline-memory-repeat.json`.
+A later 30-pair direct USRCAT comparison of `b9822f52` with `a328fcff`
+(the version before the E-State accumulation change) gave 0.997x / 1.002x
+(lower bounds 0.995x / 0.998x; both confidence intervals include 1). The
+subsequent explicit-H change's comparisons with `2aff3d75` are in
+`paired-explicit-h-direct.json` and `paired-explicit-h-vs-pre-accum.json`.
+
+Ten pairs for each of 16 small inputs found minimum median ratios 1.641x,
+1.313x and 1.341x for indices, VSA and USRCAT, with minimum lower bounds
+1.600x, 1.235x and 1.303x. The previously uncertain explicit-H fused ring's
+USRCAT ratio was 3.660x. These cases do not cover all small molecules. See
+`small-*-individual-thirtieth.json`. The full explicit-H graph semantics,
+including disconnected heavy atoms, H as an intermediate, isotopes and
+64/65-atom boundary inputs, match the original USRCAT implementation.
+
+All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
+inputs, with previously recorded digests and no parse errors. Focused Rust
+reference tests, clippy and the wasm32 compile check passed. Four of six 7x
+lower bounds remain unmet.

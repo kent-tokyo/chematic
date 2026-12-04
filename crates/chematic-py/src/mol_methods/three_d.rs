@@ -110,6 +110,7 @@ impl Mol {
     }
 
     /// USRCAT — 42-element topological shape/pharmacophore descriptor.
+    // The paired Python benchmark is faster when this call stays separate.
     #[inline(never)]
     fn usrcat(&self) -> [f64; 42] {
         chematic_chem::usrcat(&self.inner)
