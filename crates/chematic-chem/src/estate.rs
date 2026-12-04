@@ -145,6 +145,58 @@ fn simple_graph_estate(
     true
 }
 
+#[inline(always)]
+fn apply_distance_matrix<const N: usize>(
+    heavy: &[usize],
+    intrinsic: &[f64],
+    estate: &mut [f64],
+    distances: &[[u8; N]; N],
+) {
+    for (position, &i) in heavy.iter().enumerate() {
+        let mut dists = distances[i];
+        for d in &mut dists {
+            if *d == 127 {
+                *d = 0;
+            }
+        }
+        let remaining = &heavy[position + 1..];
+        let (pairs, remainder) = remaining.as_chunks::<2>();
+        for pair in pairs {
+            let (j, k) = (pair[0], pair[1]);
+            let (rj, rk) = (dists[j], dists[k]);
+            if rj != 0 && rk != 0 {
+                let (dj, dk) = ((rj as usize + 1) as f64, (rk as usize + 1) as f64);
+                let numerator = wide::f64x2::splat(intrinsic[i])
+                    - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
+                let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
+                estate[i] += values[0];
+                estate[j] -= values[0];
+                estate[i] += values[1];
+                estate[k] -= values[1];
+            } else {
+                for &v in pair {
+                    let r = dists[v];
+                    if r != 0 {
+                        let rij = (r as usize + 1) as f64;
+                        let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
+                        estate[i] += contribution;
+                        estate[v] -= contribution;
+                    }
+                }
+            }
+        }
+        if let [j] = remainder {
+            let r = dists[*j];
+            if r != 0 {
+                let rij = (r as usize + 1) as f64;
+                let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
+                estate[i] += contribution;
+                estate[*j] -= contribution;
+            }
+        }
+    }
+}
+
 /// Per-atom EState values indexed by atom position in `mol.atoms()`.
 ///
 /// Hydrogen atoms and atoms with no heavy-atom neighbours (δ = 0) that
@@ -273,49 +325,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 distances[i][16..].copy_from_slice(&(b.min(upper + offset)).to_array());
             }
         }
-        for (position, &i) in heavy.iter().enumerate() {
-            let mut dists = distances[i];
-            for d in &mut dists {
-                if *d == 127 {
-                    *d = 0;
-                }
-            }
-            let remaining = &heavy[position + 1..];
-            let (pairs, remainder) = remaining.as_chunks::<2>();
-            for pair in pairs {
-                let (j, k) = (pair[0], pair[1]);
-                let (rj, rk) = (dists[j], dists[k]);
-                if rj != 0 && rk != 0 {
-                    let (dj, dk) = ((rj as usize + 1) as f64, (rk as usize + 1) as f64);
-                    let numerator = wide::f64x2::splat(intrinsic[i])
-                        - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
-                    let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
-                    estate[i] += values[0];
-                    estate[j] -= values[0];
-                    estate[i] += values[1];
-                    estate[k] -= values[1];
-                } else {
-                    for &v in pair {
-                        let r = dists[v];
-                        if r != 0 {
-                            let rij = (r as usize + 1) as f64;
-                            let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
-                            estate[i] += contribution;
-                            estate[v] -= contribution;
-                        }
-                    }
-                }
-            }
-            if let [j] = remainder {
-                let r = dists[*j];
-                if r != 0 {
-                    let rij = (r as usize + 1) as f64;
-                    let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
-                    estate[i] += contribution;
-                    estate[*j] -= contribution;
-                }
-            }
-        }
+        apply_distance_matrix(&heavy, &intrinsic, &mut estate, &distances);
         return estate;
     }
     if n <= 48 {
@@ -352,49 +362,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 distances[i][32..].copy_from_slice(&(c.min(high + offset)).to_array());
             }
         }
-        for (position, &i) in heavy.iter().enumerate() {
-            let mut dists = distances[i];
-            for d in &mut dists {
-                if *d == 127 {
-                    *d = 0;
-                }
-            }
-            let remaining = &heavy[position + 1..];
-            let (pairs, remainder) = remaining.as_chunks::<2>();
-            for pair in pairs {
-                let (j, k) = (pair[0], pair[1]);
-                let (rj, rk) = (dists[j], dists[k]);
-                if rj != 0 && rk != 0 {
-                    let (dj, dk) = ((rj as usize + 1) as f64, (rk as usize + 1) as f64);
-                    let numerator = wide::f64x2::splat(intrinsic[i])
-                        - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
-                    let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
-                    estate[i] += values[0];
-                    estate[j] -= values[0];
-                    estate[i] += values[1];
-                    estate[k] -= values[1];
-                } else {
-                    for &v in pair {
-                        let r = dists[v];
-                        if r != 0 {
-                            let rij = (r as usize + 1) as f64;
-                            let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
-                            estate[i] += contribution;
-                            estate[v] -= contribution;
-                        }
-                    }
-                }
-            }
-            if let [j] = remainder {
-                let r = dists[*j];
-                if r != 0 {
-                    let rij = (r as usize + 1) as f64;
-                    let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
-                    estate[i] += contribution;
-                    estate[*j] -= contribution;
-                }
-            }
-        }
+        apply_distance_matrix(&heavy, &intrinsic, &mut estate, &distances);
         return estate;
     }
     if n <= 64 {
