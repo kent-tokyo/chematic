@@ -1,0 +1,5 @@
+# ETKDG seed parity on the macOS arm64 published wheel
+
+The per-case [result](2026-12-04-etkdg-macos-wheel-cases.json) records a local run of the published chematic 1.2.13 and RDKit 2026.9.3 CPython 3.12 wheels. The wheel SHA-256 values, platform, Python version, corpus hash and excluded cases are in the result. The input is the 500-row seeded sample of the pinned RDKit.js corpus. RDKit generated a reference for 492 rows. Chematic generated all 492 conformers and 206 matched every unaligned coordinate within 0.01 Å. The other 286 were coordinate mismatches. This measures seeded coordinate parity, not conformer quality or stereochemical correctness.
+
+Run `scripts/benchmarks/bench_etkdg_seed_parity.py` with `--output` to record individual statuses and maximum absolute coordinate differences. Input indices refer to the sampled sequence, so duplicate SMILES remain distinct. Exceptions, invalid coordinate shapes and nonfinite coordinates are recorded separately. Reference parse failures, multi-fragment inputs and embedding failures are recorded as exclusions. The diagnostic does not yet identify the first divergent algorithmic stage.
