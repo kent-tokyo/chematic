@@ -399,3 +399,21 @@ Twelve native pairs gave 0.967x / 0.985x when counting inside the traversal
 and 0.934x / 0.957x for a separate packed-count pass (ChEMBL / NCI). Both
 were reverted; see `rejected-packed-pop-native.json` and
 `rejected-packed-pop-pass-native.json`.
+
+The twenty-third run compares the base wheel with `c539bb34`, whose wheel
+SHA-256 is `3fd5a7d1ec0c84a32b5d74a41c681181c2fbd2b8f7b189669bcd40e5ddcc2893`.
+Twenty alternating fresh-process pairs gave ChEMBL speedups of 5.166x, 3.342x,
+and 7.509x, and NCI speedups of 4.670x, 3.282x, and 5.777x, respectively,
+for E-State indices, E-State VSA and USRCAT. The lower 95% bounds were 5.142x,
+3.330x, 7.454x and 4.640x, 3.272x, 5.754x. Output hashes and parse outcomes
+matched. Median peak RSS changes were -64, 0, -1,344 KiB for ChEMBL and -128,
+-8,496, -704 KiB for NCI. These whole-process measurements fluctuate, so they
+do not prove memory is never increased. See `paired-twenty-third.json`.
+
+The 32-bit rows in the USRCAT traversal were compared directly with
+`eaccd205` in 30 fresh-process pairs: ChEMBL 1.023x (lower bound 1.018x), NCI
+1.016x (lower bound 1.012x); see `paired-compact-usrcat-direct.json`.
+For the 12 individual small inputs, ten paired measurements against the base
+had a minimum median speedup of 1.378x and a minimum lower bound of 1.361x;
+results and hashes are in `small-usrcat-individual-twenty-third.json`.
+These inputs do not establish the result for every small molecule.
