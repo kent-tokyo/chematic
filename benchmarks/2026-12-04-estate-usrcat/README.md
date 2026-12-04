@@ -393,3 +393,9 @@ small USRCAT graph traversal as a hot operation. Moving bit counting into a
 separate slice reduction gave preliminary 12-pair native ratios of 1.005x
 for ChEMBL and 0.988x for NCI (`rejected-popcount-pass-native.json`). This
 experiment was reverted without a Python wheel.
+
+Two safe packed-popcount variants stored two <=32-bit rows in one word.
+Twelve native pairs gave 0.967x / 0.985x when counting inside the traversal
+and 0.934x / 0.957x for a separate packed-count pass (ChEMBL / NCI). Both
+were reverted; see `rejected-packed-pop-native.json` and
+`rejected-packed-pop-pass-native.json`.
