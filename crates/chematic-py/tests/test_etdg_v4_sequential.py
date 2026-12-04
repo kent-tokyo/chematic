@@ -1,5 +1,6 @@
 """Restricted Gaussian ETDG Python binding and pinned reference examples."""
 import json
+import math
 import platform
 import unittest
 from pathlib import Path
@@ -83,6 +84,11 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
                 mol.optimize_embedded_mmff_checked_report([coords, bad])
         with self.assertRaises(ValueError):
             mol.optimize_embedded_mmff_checked_report([[[0.0, 0.0, 0.0]]])
+        ethane = chematic.from_smiles('CC').add_hydrogens()
+        collapsed = [[0.0, 0.0, 0.0] for _ in range(ethane.atom_count)]
+        self.assertTrue(math.isnan(ethane.rdkit_mmff_energy(collapsed)))
+        with self.assertRaisesRegex(ValueError, 'non-finite MMFF energy'):
+            ethane.optimize_embedded_mmff_checked_report([collapsed])
         for smiles in ('CC=[C@AL1]=C(C)F', 'Cl[Pt@SP1](Cl)(N)N'):
             unsupported = chematic.from_smiles(smiles)
             with self.assertRaisesRegex(ValueError, 'cannot verify atom stereo'):

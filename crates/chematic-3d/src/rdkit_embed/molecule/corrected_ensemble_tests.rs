@@ -1050,6 +1050,19 @@ fn preembedded_report_rejects_unverified_stereo_classes() {
 }
 
 #[test]
+fn preembedded_checked_rejects_nonfinite_actual_energy() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC").unwrap());
+    let coords = vec![[0.0; 3]; mol.atom_count()];
+    let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(&mol, &coords, 100.0, true).unwrap();
+    assert!(!field.energy(coords.as_flattened()).is_finite());
+    let error = optimize_embedded_checked_report(&mol, vec![coords], 200, 0).unwrap_err();
+    assert!(
+        error.to_string().contains("non-finite MMFF energy"),
+        "{error}"
+    );
+}
+
+#[test]
 fn preembedded_checked_rejects_out_of_range_finite_coordinates() {
     let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC").unwrap());
     let coords = etkdg_embed_multiple_confs_corrected(&mol, 1, &RdkitEmbedOptions::default())

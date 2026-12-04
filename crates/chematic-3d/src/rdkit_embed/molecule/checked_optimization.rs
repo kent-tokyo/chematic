@@ -38,16 +38,34 @@ pub(super) fn optimize_checked_ensemble_tracked(
     max_iters: u32,
     field: &chematic_ff::rdkit_mmff::RdkitMmffField,
 ) -> Result<(Vec<RdkitMmffConformer>, RejectionCounts, Vec<bool>), RdkitEmbedMmffError> {
+    // The optimizer can return a finite cached energy even when evaluating the
+    // actual input geometry is non-finite. Check the real geometry before
+    // minimization rather than using the optimizer's cached status as proof.
+    for (index, coords) in embedded.iter().enumerate() {
+        if coords.len() == mh.atom_count()
+            && coords.iter().flatten().all(|value| value.is_finite())
+            && !field.energy(coords.as_flattened()).is_finite()
+        {
+            return Err(RdkitEmbedMmffError::ForceField(format!(
+                "non-finite MMFF energy for input conformer {index}"
+            )));
+        }
+    }
     let optimized = optimize_mmff_conformers(field, embedded.clone(), max_iters);
     let mut conformers = Vec::with_capacity(optimized.len());
     let mut rejected = RejectionCounts::default();
     let mut retained = Vec::with_capacity(conformers.capacity());
-    for (candidate, original) in optimized.into_iter().zip(embedded) {
+    for (index, (candidate, original)) in optimized.into_iter().zip(embedded).enumerate() {
         if let Some((candidate, kept_original)) =
             select_checked_candidate(mh, candidate, original, &mut rejected, |coords| {
                 field.energy(coords.as_flattened())
             })?
         {
+            if !field.energy(candidate.coords.as_flattened()).is_finite() {
+                return Err(RdkitEmbedMmffError::ForceField(format!(
+                    "non-finite MMFF energy for returned conformer {index}"
+                )));
+            }
             conformers.push(candidate);
             retained.push(kept_original);
         }
