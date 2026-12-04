@@ -940,3 +940,33 @@ see `rejected-noinline-tree-native.json`.
 A 24-row distance matrix specialization gave preliminary native index ratios
 0.991x / 0.997x on ChEMBL / NCI. The checksum-only trial was reverted; see
 `rejected-matrix24-native.json`.
+
+Using a constant table of squared distances in SIMD E-State accumulation gave
+native ratios 0.997x / 1.003x, repeated at 0.999x / 1.005x on ChEMBL / NCI.
+The checksum-only trial was reverted; see `rejected-denominator-table-native.json`.
+
+The thirty-fourth run compares base with `42f4973b`, wheel SHA-256
+`0e617c583e616418e7f0f55fcc11bc1edcd210920d2efa7cf9fdd6038079082e`.
+E-State distance rows now expand eight adjacency bits at a time from a constant
+table; a test checks every table entry and the diagonal is reset after copying.
+Twenty alternating process pairs gave ChEMBL speedups 7.693x, 4.132x and
+7.636x, and NCI speedups 6.459x, 3.634x and 5.841x for indices, VSA and
+USRCAT. Lower 95% bounds were 7.615x, 4.116x, 7.588x and 6.339x, 3.607x,
+5.787x. All fixture outputs and parse outcomes matched. Median process peak RSS
+changes were -152, -72 and -1,464 KiB on ChEMBL, and -168, -8,464 and -800
+KiB on NCI. Previous measurements fluctuated, so the no-increase requirement
+remains unproven; see `paired-thirty-fourth.json`.
+
+Thirty direct pairs versus `131cb994` gave index ratios 1.028x / 1.040x,
+VSA 1.004x / 1.014x and USRCAT 1.004x / 1.003x on ChEMBL / NCI; lower bounds
+were 0.979x / 1.033x, 0.996x / 1.011x and 0.991x / 1.001x. A 60-pair index
+repeat gave 1.014x / 1.036x with lower bounds 0.988x / 1.033x. The ChEMBL
+intervals include 1. A preceding `chunks_exact_mut` form and its repeats are
+recorded separately as `paired-adjacency-chunks-*.json`; the final version uses
+`as_chunks_mut` and passed clippy.
+
+Ten pairs for each of 16 small inputs gave minimum median ratios 1.781x, 1.285x
+and 1.380x, with lower bounds 1.699x, 1.257x and 1.364x. All three APIs matched
+base bit for bit on the independent 10,000-input RDKit.js corpus. Original
+reference and boundary tests, clippy and the wasm32 check passed. The sample
+does not prove non-regression for all small inputs; four 7x bounds remain unmet.
