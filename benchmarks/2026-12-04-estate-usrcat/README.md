@@ -1290,3 +1290,7 @@ Native index ratios were 1.027x / 1.023x on ChEMBL / NCI, repeated at
 0.986x and a 60-pair repeat gave 0.992x / 0.983x. NCI USRCAT was 0.966x
 and 0.983x in the respective runs despite unchanged source; the cause is
 unproven. The trial was reverted; see `rejected-static-heavy-*.json`.
+
+Preventing inlining of the Rust E-State index function gave native index
+ratios 0.999x / 0.991x on ChEMBL / NCI. This checksum-only trial was
+reverted; see `rejected-estate-core-noinline-native.txt`.
