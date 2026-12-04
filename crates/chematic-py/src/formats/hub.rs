@@ -1,7 +1,11 @@
 use super::*;
 use pyo3::types::PyList;
 
-fn hub_options(all_frames: bool, perceive_bonds: bool) -> chematic_mol::HubOptions {
+fn hub_options(
+    all_frames: bool,
+    perceive_bonds: bool,
+    pdb_explicit_connectivity: bool,
+) -> chematic_mol::HubOptions {
     chematic_mol::HubOptions {
         frames: if all_frames {
             chematic_mol::HubFrames::All
@@ -9,6 +13,7 @@ fn hub_options(all_frames: bool, perceive_bonds: bool) -> chematic_mol::HubOptio
             chematic_mol::HubFrames::Last
         },
         perceive_bonds,
+        pdb_explicit_connectivity,
         ..chematic_mol::HubOptions::default()
     }
 }
@@ -16,8 +21,10 @@ fn hub_options(all_frames: bool, perceive_bonds: bool) -> chematic_mol::HubOptio
 /// Convert text between any two registered formats (Open Babel IDs such as
 /// `xyz`, `sdf`, `pdb`, `g09`, `orca`, `nwo`, `tmol`; see `formats()`).
 /// `input_format="auto"` detects it from `file_name` and the content.
+/// With `pdb_explicit_connectivity=True`, use only PDB CONECT bonds under
+/// the strict single-model profile; unlisted pairs remain unbonded.
 #[pyfunction]
-#[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true))]
+#[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true, pdb_explicit_connectivity=false))]
 pub(super) fn convert(
     #[pyo3(from_py_with = serialized_text)] text: &str,
     input_format: &str,
@@ -25,6 +32,7 @@ pub(super) fn convert(
     file_name: Option<&str>,
     all_frames: bool,
     perceive_bonds: bool,
+    pdb_explicit_connectivity: bool,
 ) -> PyResult<String> {
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
@@ -36,7 +44,7 @@ pub(super) fn convert(
         text,
         input,
         output_format,
-        &hub_options(all_frames, perceive_bonds),
+        &hub_options(all_frames, perceive_bonds, pdb_explicit_connectivity),
     )
     .map_err(|e| PyValueError::new_err(e.to_string()))
 }
@@ -44,8 +52,9 @@ pub(super) fn convert(
 /// Read every structure of a file as dictionaries (title, atomic_numbers,
 /// positions, cell, charges, energy, properties, residues, and `mol`: the
 /// molecular graph, with bonds perceived for coordinate-only formats).
+/// `pdb_explicit_connectivity=True` selects the strict CONECT-only PDB graph.
 #[pyfunction]
-#[pyo3(signature = (text, input_format, *, file_name=None, all_frames=false, perceive_bonds=true))]
+#[pyo3(signature = (text, input_format, *, file_name=None, all_frames=false, perceive_bonds=true, pdb_explicit_connectivity=false))]
 pub(super) fn read_structures<'py>(
     py: Python<'py>,
     #[pyo3(from_py_with = serialized_text)] text: &str,
@@ -53,6 +62,7 @@ pub(super) fn read_structures<'py>(
     file_name: Option<&str>,
     all_frames: bool,
     perceive_bonds: bool,
+    pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyList>> {
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
@@ -60,7 +70,7 @@ pub(super) fn read_structures<'py>(
     } else {
         input_format
     };
-    let options = hub_options(all_frames, perceive_bonds);
+    let options = hub_options(all_frames, perceive_bonds, pdb_explicit_connectivity);
     let structures = chematic_mol::hub_read(input, text, &options)
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
     let list = PyList::empty(py);
