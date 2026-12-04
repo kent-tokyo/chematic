@@ -15,8 +15,8 @@ use chematic_core::{
     StereoGeometry, WildcardLabel,
 };
 use chematic_perception::{
-    EzDirectionDiagnostic, StereoDiagnostic, apply_ctab_local_parity_from_wedges_with_diagnostics,
-    apply_ez_directions_from_2d_ex, apply_ez_directions_from_3d,
+    EzDirectionDiagnostic, StereoDiagnostic, apply_ez_directions_from_2d_ex,
+    apply_ez_directions_from_3d,
 };
 
 use crate::error::MolParseError;

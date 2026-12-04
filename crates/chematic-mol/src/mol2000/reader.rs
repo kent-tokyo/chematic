@@ -841,7 +841,7 @@ fn diagnostic_report(
     parities: &[(AtomIdx, u8)],
 ) -> MolReadReport {
     let stereo_diagnostics =
-        apply_ctab_local_parity_from_wedges_with_diagnostics(&mut mol, &coords);
+        crate::ctab_atropisomer::apply_ctab_wedge_stereo(&mut mol, &coords, &raw_z);
     let ez_diagnostics = super::apply_ctab_ez_directions(
         &mut mol,
         &coords,

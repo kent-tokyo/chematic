@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Atropisomers (axial chirality) are read as RDKit 2026.09.3 reads them:
+  from wedges next to a single bond between two sp2 ends in V2000/V3000
+  MolBlocks (2D drawings and 3D conformers) and from CXSMILES `wU`/`wD`
+  fields, with or without a coordinate block. The configuration survives
+  edits, hydrogen removal and renumbering, and Python's
+  `Mol.rdkit_atropisomers()` lists it as RDKit's `STEREOATROPCW`/`CCW`.
+  On biaryls from the rdkit-js 10k corpus, 3,347 MolBlocks (2D, shuffled
+  atom order, V3000, 3D) and 302 CXSMILES all match RDKit, and 1,311
+  wedged stereocentre blocks gain no atropisomer. Writing them back and
+  CIP P/M labels are not done yet.
 - Conversion hub: Amber PREP residue templates (`prep`, `prepi`, `prepc`;
   internal or Cartesian rows, GAFF and Amber atom types, partial charges,
   residue net charge), Cerius II MSI models (`msi`: bond types, formal and
