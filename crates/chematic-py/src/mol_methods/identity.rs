@@ -399,7 +399,8 @@ impl Mol {
     /// It does not account for atom symmetry, and retries can merge basins.
     /// Set `gradient_tolerance` to check status-0 results using a fresh MMFF
     /// gradient before and after retries, demoting failures to status 1.
-    /// Initial candidate ranking itself is not gradient-checked.
+    /// Each candidate batch is also checked before ranking; the lowest
+    /// finite-energy candidate is retained even if unfinished.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, retry_max_iters = 0, retry_candidates = 0, diversity_rmsd = 0.0, gradient_tolerance = None))]
     #[allow(clippy::too_many_arguments)] // PyO3 exposes independent keyword-only controls.

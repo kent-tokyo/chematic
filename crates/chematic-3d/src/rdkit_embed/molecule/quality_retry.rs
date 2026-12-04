@@ -317,6 +317,31 @@ mod tests {
     }
 
     #[test]
+    fn gradient_demotions_change_selection_before_truncation() {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+        let options = super::super::RdkitEmbedOptions::default();
+        let good = super::super::rdkit_embed_multiple_confs_mmff(&mol, 1, &options, 500)
+            .unwrap()
+            .remove(0);
+        assert_eq!(good.status, 0);
+        let mut bad = good.clone();
+        bad.coords[0][0] += 20.0;
+        bad.energy = good.energy + 1.0;
+        let mut other = good.clone();
+        other.energy = good.energy + 2.0;
+        let mut batch = vec![good, bad, other];
+        check_quality_gradients(&mol, &mut batch, 0.01);
+        assert_eq!(
+            batch.iter().map(|c| c.status).collect::<Vec<_>>(),
+            [0, 1, 0]
+        );
+        let selected = super::super::select_quality_candidates(batch, Vec::new(), 2);
+        assert_eq!(selected.len(), 2);
+        assert!(selected.iter().all(|c| c.status == 0));
+        assert!(selected[1].energy > selected[0].energy + 1.0);
+    }
+
+    #[test]
     fn retry_selection_skips_converged_minimum() {
         let candidate = |energy, status| RdkitMmffConformer {
             coords: vec![],

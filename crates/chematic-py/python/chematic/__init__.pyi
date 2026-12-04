@@ -741,7 +741,8 @@ class Mol:
         account for atom symmetry, and retries can converge to the same basin.
         An explicit gradient_tolerance demotes status-0 conformers whose
         fresh MMFF gradient exceeds it (in kcal/mol/Å), before and after retries.
-        Candidate ranking itself is not gradient-checked.
+        Candidate batches are also checked before ranking; the lowest-energy
+        finite candidate is retained even when unfinished.
         """
         ...
 

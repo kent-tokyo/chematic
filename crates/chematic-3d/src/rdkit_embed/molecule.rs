@@ -650,7 +650,7 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    etkdg_embed_multiple_confs_mmff_best_gradient_impl(mh, num_confs, o, max_iters, 0.0)
+    etkdg_embed_multiple_confs_mmff_best_gradient_impl(mh, num_confs, o, max_iters, 0.0, None)
 }
 
 fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
@@ -659,6 +659,7 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
     o: &RdkitEmbedOptions,
     max_iters: u32,
     diversity_rmsd: f64,
+    gradient_limit: Option<f64>,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
     validate_options(mh, o)?;
     if num_confs == 0 {
@@ -669,8 +670,14 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
         Err(RdkitEmbedError::Failed) => return Ok(Vec::new()),
         Err(error) => return Err(error.into()),
     };
+    let check = |mut candidates: Vec<RdkitMmffConformer>| {
+        if let Some(limit) = gradient_limit {
+            check_quality_gradients(mh, &mut candidates, limit);
+        }
+        candidates
+    };
     let compatibility = embed_prepared_multiple_confs(&prepared, num_confs, 0, o, false)?;
-    let compatibility = optimize_mmff_molecule(mh, compatibility, max_iters)?;
+    let compatibility = check(optimize_mmff_molecule(mh, compatibility, max_iters)?);
     let gradient_differs = corrected_torsion_gradient_can_differ(&prepared);
     if !gradient_differs
         && num_confs
@@ -678,11 +685,11 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
             .is_none()
     {
-        return Ok(refine_unfinished_quality_minimum(
+        return Ok(check(refine_unfinished_quality_minimum(
             mh,
             compatibility,
             max_iters,
-        ));
+        )));
     }
     let alternative = embed_prepared_multiple_confs(
         &prepared,
@@ -694,17 +701,17 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
     .map_err(RdkitEmbedMmffError::from)
     .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     let alternative = match alternative {
-        Ok(conformers) => conformers,
+        Ok(conformers) => check(conformers),
         Err(_) if !gradient_differs => {
-            return Ok(refine_unfinished_quality_minimum(
+            return Ok(check(refine_unfinished_quality_minimum(
                 mh,
                 compatibility,
                 max_iters,
-            ));
+            )));
         }
         Err(error) => return Err(error),
     };
-    let selected = refine_unfinished_quality_minimum(
+    let selected = check(refine_unfinished_quality_minimum(
         mh,
         select_quality_candidates_with_diversity(
             mh,
@@ -714,7 +721,7 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
             diversity_rmsd,
         ),
         max_iters,
-    );
+    ));
     if gradient_differs
         || num_confs
             .checked_mul(3)
@@ -729,7 +736,8 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
         .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     match third {
         Ok(third) => {
-            let selected = refine_unfinished_quality_minimum(
+            let third = check(third);
+            let selected = check(refine_unfinished_quality_minimum(
                 mh,
                 select_quality_candidates_with_diversity(
                     mh,
@@ -739,7 +747,7 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
                     diversity_rmsd,
                 ),
                 max_iters,
-            );
+            ));
             let improved = before_third
                 .zip(lowest_finite_energy(&selected))
                 .is_some_and(|(before, after)| after < before - 0.01);
@@ -756,17 +764,17 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
                     .map_err(RdkitEmbedMmffError::from)
                     .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
             match fourth {
-                Ok(fourth) => Ok(refine_unfinished_quality_minimum(
+                Ok(fourth) => Ok(check(refine_unfinished_quality_minimum(
                     mh,
                     select_quality_candidates_with_diversity(
                         mh,
                         selected,
-                        fourth,
+                        check(fourth),
                         num_confs,
                         diversity_rmsd,
                     ),
                     max_iters,
-                )),
+                ))),
                 Err(_) => Ok(selected),
             }
         }
@@ -830,6 +838,7 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
         o,
         max_iters,
         diversity_rmsd,
+        None,
     )?;
     Ok(refine_unfinished_quality_candidates(
         mh,
@@ -845,9 +854,10 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
 /// when coordinates or energy are invalid, or when a fresh field cannot be
 /// constructed. This check uses the actual returned coordinates and is not a
 /// guarantee of valid geometry, preserved stereo or a global minimum.
-/// Demoted candidates can use the normal retry budget. The search ranks its
-/// initial candidates before this final check; candidate selection itself is
-/// not gradient-checked. A nonfinite or negative threshold is rejected.
+/// Demoted candidates can use the normal retry budget. Each optimized batch
+/// and intermediate retry is checked before subsequent selection. The selector
+/// still retains the lowest finite-energy candidate even when unfinished.
+/// A nonfinite or negative threshold is rejected.
 #[allow(clippy::too_many_arguments)]
 pub fn etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
     mh: &Molecule,
@@ -875,6 +885,7 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
         o,
         max_iters,
         diversity_rmsd,
+        Some(max_gradient),
     )?;
     check_quality_gradients(mh, &mut candidates, max_gradient);
     let mut candidates =
