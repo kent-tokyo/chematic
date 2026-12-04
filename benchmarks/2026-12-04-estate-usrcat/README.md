@@ -648,3 +648,35 @@ native ratios of 0.993x / 1.026x on ChEMBL / NCI. Restricting that change
 to at most 24 atoms gave 0.998x / 1.006x against the accepted 16-atom routing.
 Both variants were reverted; see `rejected-estate-no-tree-native.json` and
 `rejected-tree24-native.json`.
+
+The twenty-ninth run compares the base wheel with `fc92f5d1`, whose wheel
+SHA-256 is `1c19cbf23715d5ff20dbbf5eb10c97b2755aa8f458db88b989a0f2cb097230f5`.
+Twenty alternating fresh-process pairs gave ChEMBL speedups of 7.462x, 4.122x,
+and 7.377x, and NCI speedups of 5.791x, 3.605x, and 5.570x for E-State
+indices, E-State VSA and USRCAT. Lower 95% bounds were 7.393x, 4.099x,
+7.324x and 5.734x, 3.581x, 5.547x. All fixture output hashes and parse
+outcomes matched. Median peak RSS changes were -32, -24 and -1,296 KiB for
+ChEMBL and -120, -8,488 and -664 KiB for NCI. Whole-process memory
+measurements fluctuate; the no-increase condition remains unproven. See
+`paired-twenty-ninth.json`.
+
+Thirty direct pairs against `a328fcff` gave index ratios 1.108x / 1.020x
+(lower bounds 1.101x / 1.016x), VSA ratios 1.054x / 1.021x (lower bounds
+1.050x / 1.018x), and USRCAT ratios 0.989x / 0.970x (lower bounds 0.984x /
+0.967x) on ChEMBL / NCI. The USRCAT source was unchanged; a 60-pair repeat
+found ratios 0.993x / 0.965x. This is a material measured tradeoff, not
+attributed to a proven cause. See `paired-local-accum-direct.json` and
+`paired-local-accum-usrcat-repeat.json`.
+
+Ten pairs for 16 small inputs found minimum median ratios 1.636x, 1.298x and
+0.991x for indices, VSA and USRCAT, with minimum lower bounds 1.601x, 1.283x
+and 0.985x. For the uncertain explicit-H USRCAT input, a 60-pair repeat gave
+1.006x with a 1.0008x lower bound. The conflicting runs and limited sample
+leave the no-small-input-regression condition unproven. See
+`small-*-individual-twenty-ninth.json` and
+`small-usrcat-explicit-h-repeat-accum.json`.
+
+All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
+inputs, with previously recorded digests and no parse errors. Rust reference,
+boundary, disconnected and self-bond tests, clippy and wasm32 compile checks
+passed. Four of six 7x lower bounds remain unmet.
