@@ -821,6 +821,26 @@ impl Mol {
             .map_err(|e| PyValueError::new_err(e.to_string()))
     }
 
+    /// Atropisomer (axial) bonds, as RDKit 2026.09.3 stores them:
+    /// ``[(begin_atom, end_atom, "CW" | "CCW")]`` in bond order, the sense
+    /// taken from the lower-numbered other neighbour of each end
+    /// (``Bond.GetStereo()`` ``STEREOATROPCW`` / ``STEREOATROPCCW``).
+    fn rdkit_atropisomers(&self) -> Vec<(usize, usize, String)> {
+        self.inner
+            .atropisomers()
+            .into_iter()
+            .filter_map(|(bond, _)| {
+                let entry = self.inner.bond(bond);
+                let clockwise = self.inner.atropisomer_rdkit_clockwise(bond)?;
+                Some((
+                    entry.atom1.0 as usize,
+                    entry.atom2.0 as usize,
+                    if clockwise { "CW" } else { "CCW" }.to_string(),
+                ))
+            })
+            .collect()
+    }
+
     /// Return a copy with all implicit hydrogens made explicit.
     fn add_hydrogens(&self) -> Mol {
         Mol {
