@@ -25,3 +25,9 @@ the same base wheel against candidate code d501d7c0, wheel SHA-256
 1c3333bc88824d2c18a1110c35075aa3734307ca31166f82a5f4b3574677ee11.
 This is one synthetic small-molecule workload, not evidence for every small
 molecule. The worker is `scripts/benchmarks/bench_estate_usrcat.py`.
+
+The second full-fixture run in `paired-second.json` compares the same base
+against candidate commit 9daaae6187610ee26f8daa2f44e9648937146a81, wheel
+SHA-256 0599b3c549b03d2a1ae5133922fc5ce090b8bf79ce34c6b80179ce3963727bc7.
+It used the same host, Python version and 20-pair methodology. All outputs
+matched and the 7x criterion remained unmet.
