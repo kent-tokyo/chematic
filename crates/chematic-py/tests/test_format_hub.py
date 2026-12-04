@@ -50,7 +50,7 @@ def test_pdb_formal_charges_survive_hub_conversion():
 
 def test_pdb_explicit_connectivity_hub():
     from pathlib import Path
-    source = (Path(__file__).resolve().parents[3] / "validation/rdkit_issues/pdb-conect/sulfur.pdb").read_text()
+    source = (Path(__file__).resolve().parents[3] / "validation/rdkit_issues/pdb-conect/sulfur.pdb").read_text(encoding="utf-8")
     [frame] = chematic.read_structures(source, "pdb", pdb_explicit_connectivity=True)
     assert len(frame["mol"].bond_table) == 4
     assert frame["formal_charges"][3:5] == [-1, -1]
