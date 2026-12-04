@@ -1566,6 +1566,21 @@ fn two_aromatic_six_rings_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
 /// Returns None when the complete descriptor view is required.
 #[doc(hidden)]
 pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Arc<Vec<BondOrder>>> {
+    if let Some(cached) = mol
+        .derived_if_computed::<ParityShortcutState>(chematic_core::DerivedSlot::RdkitParityShortcut)
+    {
+        let state = cached.as_ref().as_deref()?;
+        if state
+            .kind
+            .or_else(|| state.deferred_kind.get().copied())
+            .is_some_and(|kind| kind != ParityShortcut::Full)
+        {
+            return None;
+        }
+        if let Some(orders) = state.descriptor_orders.get() {
+            return orders.clone();
+        }
+    }
     if !already_kekulized_in_bond_order(mol)
         || crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
     {
