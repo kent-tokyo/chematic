@@ -1152,3 +1152,8 @@ checksum-only trial was reverted; see `rejected-estate-equal-pairs-native.txt`.
 Trying the two-ring theta shortcut before the disjoint-ring shortcuts gave
 native VSA ratios 0.995x / 0.972x on ChEMBL / NCI. The checksum-only trial
 was reverted; see `rejected-theta-first-native.txt`.
+
+A two-ring theta shortcut that also evaluated partially aromatic ring pairs
+passed its focused full-verdict corpus test, but native VSA ratios were
+0.991x / 0.994x on ChEMBL / NCI. This checksum-only trial was reverted; see
+`rejected-theta-partial-native.txt`.
