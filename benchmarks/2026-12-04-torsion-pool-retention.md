@@ -17,3 +17,16 @@ RAYON_NUM_THREADS=1 python scripts/benchmarks/torsion_pool_retention.py --output
 On this host, the historical two-pass implementation at `56f979c97` and the parent of #1472 (`e677c1d88`) returned -52.7297597427 → -54.5353532229 kcal/mol for the test's 20-output search. The #1472 merge `bedc7b4a4` and current base `b9dddb4d6` returned -52.5488816858 → -53.6184876558; consequently the existing macOS assertion of at least 1.2 kcal/mol improvement fails. Each revision was run in an isolated checkout on the same host. The historical revision used a locally resolved later dependency lock because its original `cc` version was unavailable offline, so this is a source-revision experiment, not an exact historical build reproduction. #1472 changed multiple ETKDG components; the responsible individual change is not isolated.
 
 [Historical coordinates](2026-12-04-torsion-pool-retention/historical.json) independently score with the current chematic and RDKit 2026.9.3 MMFF fields at -54.5353532229 kcal/mol, with RDKit maximum gradient component approximately 1.13e-4 kcal/mol/Å. In the current wheel, explicitly requesting a 40-candidate pool improves the test case to -54.0057792763, but the default 20-candidate search and its existing test failure remain unchanged. This change does not claim to recover the historical minimum or establish general 3D superiority.
+
+## Component isolation on macOS arm64
+
+To isolate the existing default-pool threshold failure, three separate source experiments replaced one component of commit `1bf135fd7` with its contents from `e677c1d88`, leaving the other components at the current revision. Each ran the existing `torsion_search_recovers_lower_converged_minimum` Rust test with the same seed and 20 requested candidates. These are development experiments on one molecule; every experiment still failed its existing 1.2 kcal/mol assertion.
+
+| Component temporarily replaced | Baseline energy | Energy after torsion search |
+| --- | ---: | ---: |
+| None | -52.5488816858 | -53.6184876558 |
+| `bounds.rs` and `bounds/bounds_14.rs` | -52.5488816858 | -53.6184876558 |
+| `embed.rs` | -52.5488816858 | -53.6184876558 |
+| `etk.rs` | -53.1440257690 | -54.1149491301 |
+
+The older `etk.rs` changes this molecule's result in the current source context, whereas the other two substitutions did not. The older file includes the known incorrect sixth-order torsion-gradient term fixed in RDKit 2026.09.2; restoring it is not a valid compatibility or physical-quality fix. This experiment does not establish which individual line caused the change, nor whether combinations of changes interact. All substitutions were reverted after measurement. Reproduce a substitution in an isolated worktree with `git show e677c1d88:<path> > <path>`, then run `CARGO_INCREMENTAL=0 cargo test -p chematic-3d --lib torsion_search_recovers_lower_converged_minimum -- --nocapture` and restore the files afterwards.
