@@ -140,3 +140,16 @@ The comparison is reproducible with `scripts/validation/hub_multi_vs_ob.py`
 both tools read back), with `HUB_CONVERT` pointing at
 `cargo build --release -p chematic-mol --example hub_convert` and `OBABEL` at
 Open Babel 3.1.0 (`pip install openbabel-wheel`) next to RDKit.
+
+## PDB field limits
+
+The hub's PDB writer checks the fixed-width fields before writing. It rejects
+more than 99,999 atoms in a structure, more than 9,999 models, non-finite or
+out-of-range 8.3 coordinates (including overflow after rounding), formal
+charges outside -9 through +9, and residue identifiers or names that do not
+fit their PDB columns. Residue labels must be printable ASCII. It also rejects
+inconsistent graph, element, coordinate or residue counts rather than
+silently truncating or indexing the wrong atom. Use a format with wider fields
+when the input cannot be represented in PDB. These checks do not guarantee
+that all molecular properties survive PDB conversion.
+
