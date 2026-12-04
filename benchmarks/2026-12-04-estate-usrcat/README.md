@@ -1298,3 +1298,9 @@ reverted; see `rejected-estate-core-noinline-native.txt`.
 A guarded neutral N/O donor-hydrogen shortcut passed the USRCAT reference
 suite, but native ratios were 1.000x / 1.006x on ChEMBL / NCI. This
 checksum-only trial was reverted; see `rejected-usrcat-donor-fast-native.txt`.
+
+Checking the last E-State VSA bin first matched the 10,000-input digest. Native
+VSA ratios were 1.007x / 1.008x on ChEMBL / NCI, repeated at 1.010x / 0.998x.
+Python 30-pair VSA ratios against `55af94b4` were 0.999x / 1.000x, while
+USRCAT ratios were 0.985x / 0.985x. The trial was reverted; see
+`rejected-vsa-last-bin-direct.json`.
