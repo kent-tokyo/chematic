@@ -538,7 +538,8 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
         usrcat_atom_features(mol, i, *mask != 0, result);
     }
     let bonds = mol.bond_count();
-    if n > 0 && (bonds == n - 1 || bonds == n)
+    if n > 0
+        && (bonds == n - 1 || bonds == n)
         && let Some(sum) = connected_tree_cycle_sum(adjacent, n, bonds)
     {
         return sum as f64;
@@ -557,28 +558,40 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
         let mut count = 0u64;
         // Gather the previous frontier from each neighbor. Keeping the old
         // frontier separate lets every vertex advance in the same layer.
-        for v in 0..n {
-            let mut next = 0u64;
-            let mut neighbors = adjacent[v];
-            // Unroll the first two neighbors while retaining arbitrary degree.
-            if neighbors != 0 {
-                let u = neighbors.trailing_zeros() as usize;
-                neighbors &= neighbors - 1;
-                next |= frontier[u];
+        macro_rules! expand_vertex {
+            ($index:expr) => {{
+                let v = $index;
+                let mut next = 0u64;
+                let mut neighbors = adjacent[v];
+                // Unroll the first two neighbors while retaining arbitrary degree.
                 if neighbors != 0 {
                     let u = neighbors.trailing_zeros() as usize;
                     neighbors &= neighbors - 1;
                     next |= frontier[u];
+                    if neighbors != 0 {
+                        let u = neighbors.trailing_zeros() as usize;
+                        neighbors &= neighbors - 1;
+                        next |= frontier[u];
+                    }
                 }
-            }
-            while neighbors != 0 {
-                let u = neighbors.trailing_zeros() as usize;
-                neighbors &= neighbors - 1;
-                next |= frontier[u];
-            }
-            pending[v] = next & !seen[v];
-            seen[v] |= pending[v];
-            count += pending[v].count_ones() as u64;
+                while neighbors != 0 {
+                    let u = neighbors.trailing_zeros() as usize;
+                    neighbors &= neighbors - 1;
+                    next |= frontier[u];
+                }
+                pending[v] = next & !seen[v];
+                seen[v] |= pending[v];
+                count += pending[v].count_ones() as u64;
+            }};
+        }
+        let mut v = 0;
+        while v + 1 < n {
+            expand_vertex!(v);
+            expand_vertex!(v + 1);
+            v += 2;
+        }
+        if v < n {
+            expand_vertex!(v);
         }
         std::mem::swap(&mut frontier, &mut pending);
         if count == 0 {
