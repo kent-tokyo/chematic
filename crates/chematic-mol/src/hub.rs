@@ -84,6 +84,9 @@ pub struct HubStructure {
     pub implicit_hydrogens: bool,
     /// Lattice vectors in Å (rows a, b, c) for periodic structures.
     pub cell: Option<[[f64; 3]; 3]>,
+    /// Explicit per-atom formal charges from a coordinate-only source.
+    /// `None` for an atom means the source did not specify a charge.
+    pub formal_charges: Option<Vec<Option<i8>>>,
     /// Per-atom partial charges.
     pub partial_charges: Option<Vec<f64>>,
     /// Total charge, when the source states it.
@@ -129,6 +132,7 @@ impl std::fmt::Debug for HubStructure {
             .field("two_dimensional", &self.two_dimensional)
             .field("implicit_hydrogens", &self.implicit_hydrogens)
             .field("cell", &self.cell)
+            .field("formal_charges", &self.formal_charges)
             .field("charge", &self.charge)
             .field("multiplicity", &self.multiplicity)
             .field("energy_hartree", &self.energy_hartree)
@@ -196,7 +200,7 @@ impl HubStructure {
 
     /// JSON used by the Python and WASM bindings: `title`,
     /// `atomic_numbers`, `positions` (Å or null), `two_dimensional`, `cell`,
-    /// `partial_charges`, `charge`, `multiplicity`, `energy_hartree`,
+    /// `formal_charges`, `partial_charges`, `charge`, `multiplicity`, `energy_hartree`,
     /// `properties` ([[name, value]]) and `residues` ([{atom_name,
     /// residue_name, residue_number, chain, hetero}] or null).
     pub fn to_json(&self) -> serde_json::Value {
@@ -206,6 +210,7 @@ impl HubStructure {
             "positions": self.positions,
             "two_dimensional": self.two_dimensional,
             "cell": self.cell,
+            "formal_charges": self.formal_charges,
             "partial_charges": self.partial_charges,
             "charge": self.charge,
             "multiplicity": self.multiplicity,

@@ -21,17 +21,22 @@ graph, coordinates (3D, or 2D for drawings), optional cell, partial charges,
 total charge, multiplicity, energy, residue labels and properties.
 
 - **Bonds from coordinates.** Formats without bonds (XYZ, quantum-chemistry
-  outputs, PDB without CONECT) get bonds from covalent radii
+  outputs and PDB) get bonds from covalent radii
   (`r_i + r_j + 0.40` Å) and bond orders from repeated maximum matching
   (Edmonds blossom) over atoms with free valence, short bonds first. Nitro,
   sulfonyl, phosphoryl and quaternary-N patterns get formal charges; a stated
   negative total charge goes to atoms left one bond short. `--no-bond-perception`
   turns this off.
-- **PDB.** Standard amino-acid and nucleotide residues take their double bonds
+- **PDB.** The hub currently infers bonds from coordinates and does not use
+  PDB `CONECT` records. Standard amino-acid and nucleotide residues take their double bonds
   from residue templates (the RDKit `StandardPDBDoubleBond` rules). PDB files
   without hydrogens are read with implicit hydrogens from bond angles and
   lengths; other formats are not (an XYZ `C O` pair stays a radical, as in
-  Open Babel).
+  Open Babel). Explicit atom formal charges in columns 79–80 are retained
+  and applied after inference. Blank charge fields remain unspecified, and
+  inferred charges on those atoms can differ from the source intent. The
+  hub JSON exposes the explicit values as `formal_charges`. This does not
+  validate inferred connectivity, bond orders or stereochemistry.
 - **Stereo.** Tetrahedral and double-bond stereo is read from 3D coordinates.
 - **Frames.** Trajectories and optimization outputs give the last frame
   (Open Babel's behavior); `--all-frames` gives every frame.
