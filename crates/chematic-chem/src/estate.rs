@@ -110,6 +110,35 @@ fn intrinsic_value(atom: &chematic_core::Atom, degree: usize, hcount: u8) -> f64
     if delta > 0.0 { base / delta } else { base }
 }
 
+// Expand eight adjacency bits into distance bytes in one copy. The matrix
+// diagonal is reset after expansion, including for a self-bond.
+const fn adjacency_rows() -> [[u8; 8]; 256] {
+    let mut table = [[127; 8]; 256];
+    let mut bits = 0;
+    while bits < 256 {
+        let mut i = 0;
+        while i < 8 {
+            if bits & (1 << i) != 0 {
+                table[bits][i] = 1;
+            }
+            i += 1;
+        }
+        bits += 1;
+    }
+    table
+}
+const ADJACENCY_ROWS: [[u8; 8]; 256] = adjacency_rows();
+
+#[cfg(test)]
+#[test]
+fn adjacency_rows_match_individual_bits() {
+    for (bits, row) in ADJACENCY_ROWS.iter().enumerate() {
+        for (i, &value) in row.iter().enumerate() {
+            assert_eq!(value, if bits & (1 << i) != 0 { 1 } else { 127 });
+        }
+    }
+}
+
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 // A tree path uses the deepest common ancestor. A component with one
@@ -306,15 +335,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         // at most 15 edges; 127 denotes unreachable and additions stay <256.
         let mut distances = [[127u8; 16]; 16];
         for &i in &heavy {
-            distances[i][i] = 0;
-            let mut neighbors = masks[i];
-            while neighbors != 0 {
-                let j = neighbors.trailing_zeros() as usize;
-                neighbors &= neighbors - 1;
-                if i != j {
-                    distances[i][j] = 1;
-                }
+            for (offset, chunk) in distances[i].as_chunks_mut::<8>().0.iter_mut().enumerate() {
+                let bits = ((masks[i] >> (offset * 8)) & 255) as usize;
+                chunk.copy_from_slice(&ADJACENCY_ROWS[bits]);
             }
+            distances[i][i] = 0;
         }
         // An unreachable offset is 127; adding any row entry remains in
         // 127..=254, so min leaves the old row unchanged without a branch.
@@ -382,15 +407,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         // at most 31 edges; 127 denotes unreachable and additions stay <256.
         let mut distances = [[127u8; 32]; 32];
         for &i in &heavy {
-            distances[i][i] = 0;
-            let mut neighbors = masks[i];
-            while neighbors != 0 {
-                let j = neighbors.trailing_zeros() as usize;
-                neighbors &= neighbors - 1;
-                if i != j {
-                    distances[i][j] = 1;
-                }
+            for (offset, chunk) in distances[i].as_chunks_mut::<8>().0.iter_mut().enumerate() {
+                let bits = ((masks[i] >> (offset * 8)) & 255) as usize;
+                chunk.copy_from_slice(&ADJACENCY_ROWS[bits]);
             }
+            distances[i][i] = 0;
         }
         // An unreachable offset is 127; adding any row entry remains in
         // 127..=254, so min leaves the old row unchanged without a branch.
@@ -461,15 +482,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         // at most 47 edges; 127 denotes unreachable and additions stay <256.
         let mut distances = [[127u8; 48]; 48];
         for &i in &heavy {
-            distances[i][i] = 0;
-            let mut neighbors = masks[i];
-            while neighbors != 0 {
-                let j = neighbors.trailing_zeros() as usize;
-                neighbors &= neighbors - 1;
-                if i != j {
-                    distances[i][j] = 1;
-                }
+            for (offset, chunk) in distances[i].as_chunks_mut::<8>().0.iter_mut().enumerate() {
+                let bits = ((masks[i] >> (offset * 8)) & 255) as usize;
+                chunk.copy_from_slice(&ADJACENCY_ROWS[bits]);
             }
+            distances[i][i] = 0;
         }
         // An unreachable offset is 127; adding any row entry remains in
         // 127..=254, so min leaves the old row unchanged without a branch.
@@ -541,15 +558,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         // at most 63 edges; 127 denotes unreachable and additions stay <256.
         let mut distances = [[127u8; 64]; 64];
         for &i in &heavy {
-            distances[i][i] = 0;
-            let mut neighbors = masks[i];
-            while neighbors != 0 {
-                let j = neighbors.trailing_zeros() as usize;
-                neighbors &= neighbors - 1;
-                if i != j {
-                    distances[i][j] = 1;
-                }
+            for (offset, chunk) in distances[i].as_chunks_mut::<8>().0.iter_mut().enumerate() {
+                let bits = ((masks[i] >> (offset * 8)) & 255) as usize;
+                chunk.copy_from_slice(&ADJACENCY_ROWS[bits]);
             }
+            distances[i][i] = 0;
         }
         // An unreachable offset is 127; adding any row entry remains in
         // 127..=254, so min leaves the old row unchanged without a branch.
