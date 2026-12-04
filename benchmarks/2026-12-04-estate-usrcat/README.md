@@ -833,3 +833,9 @@ were 0.989x / 0.997x (lower bounds 0.984x / 0.993x); a 60-pair repeat gave
 passed, but the trial was reverted because Python showed a ChEMBL regression
 and an uncertain NCI difference. See `rejected-fused-usrcat-hcount-direct.json`
 and `rejected-fused-usrcat-hcount-repeat.json`.
+
+Expanding the intrinsic table to elements 3..=18 gave native index ratios
+1.004x / 1.007x, repeated at 1.005x / 1.007x on ChEMBL / NCI. Replacing it
+with eight common elements gave 0.993x / 0.995x. These checksum-only trials
+were reverted because the first variant doubled table size for a small gain
+and the second was slower. See `rejected-extended-intrinsic-table-native.json`.
