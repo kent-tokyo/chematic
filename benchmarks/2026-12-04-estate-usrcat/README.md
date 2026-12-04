@@ -274,3 +274,9 @@ bootstrap lower bound 1.202x; it does not cover all small molecules. The
 independent 10,000-input E-State VSA output check matched the base digest. The
 new six-ring test compares the previous algorithm on the fixed corpora and
 4,096 deterministically generated small graphs.
+
+`rejected-python-zero-sharing.json` compares 30 pairs of `b59af3e2` and
+`e639337a` (wheel SHA-256
+14d71160071a04ba9e9a3068ce5013a08f833f6dc99d298740b88c3291bd0b8f).
+Reusing the Python zero float within each USRCAT result produced ratios of
+0.990x and 0.997x on ChEMBL and NCI, so it was reverted.
