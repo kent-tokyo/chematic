@@ -417,3 +417,8 @@ For the 12 individual small inputs, ten paired measurements against the base
 had a minimum median speedup of 1.378x and a minimum lower bound of 1.361x;
 results and hashes are in `small-usrcat-individual-twenty-third.json`.
 These inputs do not establish the result for every small molecule.
+
+A further 16-bit specialization for graphs of at most 16 atoms did not
+improve on `c539bb34`: twelve preliminary native pairs gave 0.993x on
+ChEMBL and 0.987x on NCI. The code was reverted; the raw ratios are in
+`rejected-u16-native.json`.
