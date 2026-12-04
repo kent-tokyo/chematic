@@ -38,6 +38,8 @@ from ._pdb_atom_records import (
     read_pdb_atom_records as read_pdb_atom_records,
 )
 
+from ._pharmacophore_records import PharmacophoreFingerprintRecord as PharmacophoreFingerprintRecord
+
 from ._pdb_models import (
     PdbModelFile as PdbModelFile,
     PdbModelSplit as PdbModelSplit,
