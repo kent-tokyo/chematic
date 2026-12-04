@@ -351,7 +351,9 @@ fn pdb(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
             let _ = writeln!(out, "COMPND    {}", one_line(&s.title));
         }
         pdb_atoms(&mut out, s, &m, p);
-        conect(&mut out, &m);
+        let kekule = chematic_core::kekulize(&m)
+            .map_err(|e| prefix(all.len(), k, format!("PDB aromatic bonds: {e}")))?;
+        conect(&mut out, &m, &kekule);
         if models {
             out.push_str("ENDMDL\n");
         }
@@ -415,12 +417,12 @@ fn pdb_atoms(out: &mut String, s: &HubStructure, m: &Molecule, p: &[[f64; 3]]) {
 
 /// CONECT records (up to four partners per line; a double bond is listed
 /// twice, as Open Babel does).
-fn conect(out: &mut String, m: &Molecule) {
+fn conect(out: &mut String, m: &Molecule, kekule: &chematic_core::KekuleResult) {
     let n = m.atom_count();
     let mut partners: Vec<Vec<usize>> = vec![Vec::new(); n];
-    for (_, b) in m.bonds() {
+    for (idx, b) in m.bonds() {
         let (a, c) = (b.atom1.0 as usize, b.atom2.0 as usize);
-        let times = match b.order {
+        let times = match kekule.get(&idx).copied().unwrap_or(b.order) {
             chematic_core::BondOrder::Double => 2,
             chematic_core::BondOrder::Triple => 3,
             _ => 1,
