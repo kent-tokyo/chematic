@@ -1157,3 +1157,7 @@ A two-ring theta shortcut that also evaluated partially aromatic ring pairs
 passed its focused full-verdict corpus test, but native VSA ratios were
 0.991x / 0.994x on ChEMBL / NCI. This checksum-only trial was reverted; see
 `rejected-theta-partial-native.txt`.
+
+Skipping the diagonal row updates in the small Floyd matrices gave native
+E-State ratios 0.954x / 0.982x on ChEMBL / NCI. This checksum-only trial was
+reverted; see `rejected-estate-skip-diagonal-native.txt`.
