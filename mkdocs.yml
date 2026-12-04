@@ -83,6 +83,7 @@ nav:
     - "RDKit Migration: Translate Code": reference/rdkit_cheatsheet.md
   - Formats & Bindings:
     - Format Capability Matrix: reference/format-capabilities.md
+    - Any-to-any Conversion: reference/format-conversion.md
     - DL-POLY HISTORY: reference/dlpoly-history.md
     - NWChem Geometry: reference/nwchem-geometry.md
     - Tinker XYZ: reference/tinker-xyz.md
@@ -101,6 +102,7 @@ nav:
     - Substructure Queries & Edits: reference/substructure-edits.md
     - SMARTS Sets: reference/smarts-set.md
     - Reaction Template Sets: reference/reaction-template-set.md
+    - BigSMILES Polymers: reference/bigsmiles.md
     - Salt Remover: reference/salt-remover.md
     - Böttcher Complexity: reference/bottcher-complexity.md
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md

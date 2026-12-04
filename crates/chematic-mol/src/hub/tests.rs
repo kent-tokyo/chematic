@@ -1,0 +1,170 @@
+use super::*;
+
+const WATER_XYZ: &str =
+    "3\nwater\nO 0.000 0.000 0.117\nH 0.000 0.757 -0.467\nH 0.000 -0.757 -0.467\n";
+
+#[test]
+fn registry_is_sorted_and_unique() {
+    let ids: Vec<&str> = HUB_FORMATS.iter().map(|f| f.id).collect();
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(ids, sorted);
+    let mut names: Vec<String> = HUB_FORMATS
+        .iter()
+        .flat_map(|f| std::iter::once(f.id).chain(f.aliases.iter().copied()))
+        .map(str::to_ascii_lowercase)
+        .collect();
+    let total = names.len();
+    names.sort();
+    names.dedup();
+    assert_eq!(total, names.len(), "an alias is registered twice");
+}
+
+#[test]
+fn xyz_to_sdf_perceives_bonds() {
+    let sdf = hub_convert(WATER_XYZ, "xyz", "sdf", &HubOptions::default()).unwrap();
+    let back = hub_read("sdf", &sdf, &HubOptions::default()).unwrap();
+    let m = back[0].molecule.as_ref().unwrap();
+    assert_eq!(m.atom_count(), 3);
+    assert_eq!(m.bond_count(), 2);
+    assert_eq!(back[0].title, "water");
+}
+
+#[test]
+fn xyz_to_smiles() {
+    let smi = hub_convert(WATER_XYZ, "xyz", "can", &HubOptions::default()).unwrap();
+    assert_eq!(smi, "O\twater\n");
+}
+
+#[test]
+fn benzene_kekule_from_coordinates() {
+    let mut xyz = String::from("12\nbenzene\n");
+    for k in 0..6 {
+        let a = std::f64::consts::PI / 3.0 * k as f64;
+        xyz.push_str(&format!(
+            "C {:.4} {:.4} 0.0\n",
+            1.39 * a.cos(),
+            1.39 * a.sin()
+        ));
+        xyz.push_str(&format!(
+            "H {:.4} {:.4} 0.0\n",
+            2.47 * a.cos(),
+            2.47 * a.sin()
+        ));
+    }
+    let smi = hub_convert(&xyz, "xyz", "can", &HubOptions::default()).unwrap();
+    assert_eq!(smi.split('\t').next().unwrap(), "c1ccccc1");
+}
+
+#[test]
+fn heavy_atom_pdb_gets_implicit_hydrogens_but_xyz_does_not() {
+    // Acetonitrile without hydrogens: C-C 1.46, C#N 1.16, linear.
+    let xyz = "3\n\nC 0 0 0\nC 1.46 0 0\nN 2.62 0 0\n";
+    let o = HubOptions::default();
+    assert_eq!(
+        hub_convert(xyz, "xyz", "can", &o).unwrap().trim(),
+        "C([C])#N"
+    );
+    let mut heavy = hub_read("xyz", xyz, &o).unwrap();
+    heavy[0].implicit_hydrogens = true;
+    assert_eq!(hub_write("can", &heavy, &o).unwrap().trim(), "CC#N");
+}
+
+#[test]
+fn smiles_to_sdf_gets_2d_layout() {
+    let sdf = hub_convert("CCO ethanol\n", "smi", "sdf", &HubOptions::default()).unwrap();
+    assert!(sdf.starts_with("ethanol\n"));
+    let back = hub_read("mol", &sdf, &HubOptions::default()).unwrap();
+    assert_eq!(back[0].molecule.as_ref().unwrap().atom_count(), 3);
+    assert!(back[0].two_dimensional);
+}
+
+#[test]
+fn three_d_only_writer_refuses_smiles() {
+    let err = hub_convert("CCO\n", "smi", "xyz", &HubOptions::default()).unwrap_err();
+    assert!(err.to_string().contains("no coordinates"), "{err}");
+}
+
+#[test]
+fn unknown_and_direction_errors() {
+    let o = HubOptions::default();
+    assert!(matches!(
+        hub_convert("", "nope", "xyz", &o),
+        Err(HubError::UnknownFormat(_))
+    ));
+    assert!(matches!(
+        hub_convert("", "xyz", "orca", &o),
+        Err(HubError::NotWritable(_))
+    ));
+    assert!(matches!(
+        hub_read("xyz", "", &o),
+        Err(HubError::Read { .. }) | Err(HubError::Empty { .. })
+    ));
+}
+
+#[test]
+fn detection_by_name_and_content() {
+    assert_eq!(hub_detect_format(Some("a/b/water.XYZ"), ""), Some("xyz"));
+    assert_eq!(hub_detect_format(Some("coord"), ""), Some("tmol"));
+    assert_eq!(hub_detect_format(Some("x.mol"), ""), Some("sdf"));
+    assert_eq!(
+        hub_detect_format(Some("job.log"), " Entering Gaussian System, Link 0=g16\n"),
+        Some("g09")
+    );
+    assert_eq!(hub_detect_format(None, WATER_XYZ), Some("xyz"));
+    assert_eq!(hub_detect_format(None, "@<TRIPOS>MOLECULE\n"), Some("mol2"));
+}
+
+#[test]
+fn round_trips_between_coordinate_formats() {
+    let o = HubOptions::default();
+    for fmt in [
+        "xyz", "tmol", "mop", "dmol", "fhiaims", "gjf", "exyz", "pdb", "mol2", "sdf", "cml",
+        "cjson",
+    ] {
+        let text = hub_convert(WATER_XYZ, "xyz", fmt, &o).unwrap_or_else(|e| panic!("{fmt}: {e}"));
+        let back = hub_read(fmt, &text, &o).unwrap_or_else(|e| panic!("{fmt}: {e}\n{text}"));
+        assert_eq!(back.len(), 1, "{fmt}");
+        assert_eq!(back[0].atomic_numbers, vec![8, 1, 1], "{fmt}");
+        let p = back[0].positions.as_ref().unwrap();
+        assert!((p[1][1] - 0.757).abs() < 1e-3, "{fmt}: {p:?}");
+    }
+}
+
+#[test]
+fn every_writable_format_round_trips_water() {
+    let o = HubOptions::default();
+    let skip_read_back = ["smi", "can"];
+    // FASTA holds only peptide and nucleic-acid chains; MDFF needs a cell.
+    for f in HUB_FORMATS
+        .iter()
+        .filter(|f| f.write && !["fasta", "mdff"].contains(&f.id))
+    {
+        let text =
+            hub_convert(WATER_XYZ, "xyz", f.id, &o).unwrap_or_else(|e| panic!("{}: {e}", f.id));
+        if !f.read || skip_read_back.contains(&f.id) {
+            continue;
+        }
+        let back = hub_read(f.id, &text, &o).unwrap_or_else(|e| panic!("{}: {e}\n{text}", f.id));
+        assert_eq!(back.len(), 1, "{}", f.id);
+        let mut z = back[0].atomic_numbers.clone();
+        z.sort_unstable();
+        assert_eq!(z, vec![1, 1, 8], "{}", f.id);
+        let can = hub_write("can", &back, &o).unwrap_or_else(|e| panic!("{}: {e}", f.id));
+        assert!(can.starts_with("O"), "{}: {can}", f.id);
+    }
+}
+
+#[test]
+fn reads_mopac_and_psi4_outputs() {
+    let o = HubOptions::default();
+    let mopac = " ** MOPAC2012, James J. P. Stewart **\n          CHARGE ON SYSTEM =     0\n\n          CARTESIAN COORDINATES\n\n    NO.       ATOM         X         Y         Z\n\n     1         O        0.0000    0.0000    0.1170\n     2         H        0.0000    0.7570   -0.4670\n     3         H        0.0000   -0.7570   -0.4670\n\n";
+    assert_eq!(hub_detect_format(Some("w.out"), mopac), Some("mopout"));
+    assert_eq!(hub_convert(mopac, "mopout", "can", &o).unwrap(), "O\n");
+    let psi4 = "    Geometry (in Bohr), charge = -1, multiplicity = 1:\n\n       Center              X                  Y                   Z               Mass\n    ------------   -----------------  -----------------  -----------------  -----------------\n         O            0.000000000000     0.000000000000     0.000000000000    15.994914619570\n         H            0.000000000000     0.000000000000     1.832000000000     1.007825032230\n\n";
+    let s = hub_read("psi4", psi4, &o).unwrap();
+    assert_eq!(s[0].atomic_numbers, vec![8, 1]);
+    assert_eq!(s[0].charge, Some(-1));
+    assert!((s[0].positions.as_ref().unwrap()[1][2] - 0.9694).abs() < 1e-3);
+}

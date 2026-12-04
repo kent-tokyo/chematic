@@ -1,0 +1,154 @@
+//! `chematic convert` through the conversion hub and `chematic formats`.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+const MA_SDF: &str = include_str!("../../chematic-mol/tests/data/hub/ma.sdf");
+
+fn tmp(name: &str, text: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("chematic-hub-cli-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.join(name);
+    std::fs::write(&p, text).unwrap();
+    p
+}
+
+fn chematic(args: &[&str]) -> (bool, String, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_chematic"))
+        .args(args)
+        .output()
+        .unwrap();
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+#[test]
+fn auto_detects_input_and_output_formats() {
+    let input = tmp("ma.sdf", MA_SDF);
+    let output = input.with_extension("xyz");
+    let (ok, _, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "auto",
+        "--output-format",
+        "auto",
+        "-i",
+        input.to_str().unwrap(),
+        "-o",
+        output.to_str().unwrap(),
+    ]);
+    assert!(ok, "{err}");
+    let xyz = std::fs::read_to_string(&output).unwrap();
+    assert!(xyz.starts_with("12\n"), "{xyz}");
+    let (ok, out, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "auto",
+        "--output-format",
+        "can",
+        "-i",
+        output.to_str().unwrap(),
+    ]);
+    assert!(ok, "{err}");
+    assert!(out.starts_with("C(=C)C(OC)=O"), "{out}");
+}
+
+#[test]
+fn hub_options_reach_the_converter() {
+    let input = tmp("frames.xyz", "1\n\nO 0 0 0\n1\n\nO 0 0 1\n");
+    let path = input.to_str().unwrap();
+    let (ok, out, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "xyz",
+        "--output-format",
+        "xyz",
+        "--all-frames",
+        "-i",
+        path,
+    ]);
+    assert!(ok, "{err}");
+    assert_eq!(out.matches("\nO ").count(), 2, "{out}");
+    let (ok, out, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "sdf",
+        "--output-format",
+        "smiles",
+        "--no-bond-perception",
+        "-i",
+        tmp("ma2.sdf", MA_SDF).to_str().unwrap(),
+    ]);
+    assert!(ok, "{err}");
+    assert!(!out.is_empty());
+}
+
+#[test]
+fn undetectable_formats_are_refused() {
+    let input = tmp("noise.unknown", "nothing\n");
+    let path = input.to_str().unwrap();
+    for args in [
+        vec![
+            "convert",
+            "--input-format",
+            "auto",
+            "--output-format",
+            "xyz",
+            "-i",
+            path,
+        ],
+        vec![
+            "convert",
+            "--input-format",
+            "xyz",
+            "--output-format",
+            "auto",
+            "-i",
+            path,
+        ],
+        vec![
+            "convert",
+            "--input-format",
+            "xyz",
+            "--output-format",
+            "auto",
+            "-i",
+            path,
+            "-o",
+            "out.unknown",
+        ],
+        vec![
+            "convert",
+            "--input-format",
+            "nosuch",
+            "--output-format",
+            "xyz",
+            "-i",
+            path,
+        ],
+    ] {
+        let (ok, _, err) = chematic(&args);
+        assert!(!ok, "{args:?}");
+        assert!(!err.is_empty(), "{args:?}");
+    }
+}
+
+#[test]
+fn formats_lists_the_registry() {
+    let (ok, table, err) = chematic(&["formats"]);
+    assert!(ok, "{err}");
+    assert!(
+        table
+            .lines()
+            .any(|l| l.starts_with("xyz") && l.contains("R/W"))
+    );
+    assert!(table.contains(" R "));
+    assert!(table.contains('('));
+    let (ok, json, err) = chematic(&["formats", "--json"]);
+    assert!(ok, "{err}");
+    let rows: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert!(rows.as_array().unwrap().len() > 50);
+}

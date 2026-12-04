@@ -1,0 +1,1382 @@
+{
+  "512": {
+    "summary": {
+      "chembl/sdf/sequential": {
+        "median_speedup": 1.0084531479230203,
+        "bootstrap_95": [
+          0.9958068440339699,
+          1.015062113795635
+        ]
+      },
+      "chembl/sdf": {
+        "median_speedup": 16.278886601938716,
+        "bootstrap_95": [
+          16.159001664206578,
+          16.390385227540236
+        ]
+      },
+      "chembl/smi/sequential": {
+        "median_speedup": 1.0145625600516088,
+        "bootstrap_95": [
+          1.012648421025389,
+          1.0189854952835353
+        ]
+      },
+      "chembl/smi": {
+        "median_speedup": 12.495376482948995,
+        "bootstrap_95": [
+          12.394782673637227,
+          12.637866634485523
+        ]
+      },
+      "chembl/tdt/sequential": {
+        "median_speedup": 0.9846842972963097,
+        "bootstrap_95": [
+          0.9819521840042928,
+          0.9918450013111708
+        ]
+      },
+      "chembl/tdt": {
+        "median_speedup": 7.98699040925516,
+        "bootstrap_95": [
+          7.946649266771817,
+          8.028160379777269
+        ]
+      },
+      "nci/sdf/sequential": {
+        "median_speedup": 1.0301130132227418,
+        "bootstrap_95": [
+          1.0213238145271866,
+          1.0406744796730645
+        ]
+      },
+      "nci/sdf": {
+        "median_speedup": 16.652152955130244,
+        "bootstrap_95": [
+          16.56877207796269,
+          16.875190769926608
+        ]
+      },
+      "nci/smi/sequential": {
+        "median_speedup": 1.042467283125252,
+        "bootstrap_95": [
+          1.038255415005088,
+          1.0446117099799759
+        ]
+      },
+      "nci/smi": {
+        "median_speedup": 8.221763163578348,
+        "bootstrap_95": [
+          8.159776194784278,
+          8.298049880391135
+        ]
+      },
+      "nci/tdt/sequential": {
+        "median_speedup": 0.9870073179204262,
+        "bootstrap_95": [
+          0.9779788741717714,
+          0.9950607428632634
+        ]
+      },
+      "nci/tdt": {
+        "median_speedup": 5.121407480817194,
+        "bootstrap_95": [
+          5.10593439344987,
+          5.183688565166496
+        ]
+      }
+    },
+    "observations_ns": [
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2390708,
+          "chembl/sdf": 11074584,
+          "chembl/smi/sequential": 1695041,
+          "chembl/smi": 7638166,
+          "chembl/tdt/sequential": 1666375,
+          "chembl/tdt": 7532833,
+          "nci/sdf/sequential": 1332833,
+          "nci/sdf": 6697417,
+          "nci/smi/sequential": 949042,
+          "nci/smi": 4686584,
+          "nci/tdt/sequential": 940375,
+          "nci/tdt": 4628458
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2423500,
+          "chembl/sdf": 683250,
+          "chembl/smi/sequential": 1663917,
+          "chembl/smi": 616916,
+          "chembl/tdt/sequential": 1696417,
+          "chembl/tdt": 950166,
+          "nci/sdf/sequential": 1288625,
+          "nci/sdf": 390000,
+          "nci/smi/sequential": 908083,
+          "nci/smi": 560625,
+          "nci/tdt/sequential": 952875,
+          "nci/tdt": 892792
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2440208,
+          "chembl/sdf": 668541,
+          "chembl/smi/sequential": 1674333,
+          "chembl/smi": 661292,
+          "chembl/tdt/sequential": 1715750,
+          "chembl/tdt": 941791,
+          "nci/sdf/sequential": 1325792,
+          "nci/sdf": 392750,
+          "nci/smi/sequential": 921917,
+          "nci/smi": 568334,
+          "nci/tdt/sequential": 938792,
+          "nci/tdt": 901459
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2407583,
+          "chembl/sdf": 11307291,
+          "chembl/smi/sequential": 1689125,
+          "chembl/smi": 7631125,
+          "chembl/tdt/sequential": 1663041,
+          "chembl/tdt": 7580875,
+          "nci/sdf/sequential": 1367000,
+          "nci/sdf": 6853292,
+          "nci/smi/sequential": 982083,
+          "nci/smi": 4728083,
+          "nci/tdt/sequential": 949291,
+          "nci/tdt": 4610000
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2378000,
+          "chembl/sdf": 11227416,
+          "chembl/smi/sequential": 1694750,
+          "chembl/smi": 7696791,
+          "chembl/tdt/sequential": 1673458,
+          "chembl/tdt": 7636000,
+          "nci/sdf/sequential": 1350709,
+          "nci/sdf": 6807959,
+          "nci/smi/sequential": 990209,
+          "nci/smi": 4747333,
+          "nci/tdt/sequential": 971292,
+          "nci/tdt": 4669000
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2445375,
+          "chembl/sdf": 685166,
+          "chembl/smi/sequential": 1663666,
+          "chembl/smi": 612209,
+          "chembl/tdt/sequential": 1679791,
+          "chembl/tdt": 952083,
+          "nci/sdf/sequential": 1336792,
+          "nci/sdf": 414833,
+          "nci/smi/sequential": 935750,
+          "nci/smi": 575167,
+          "nci/tdt/sequential": 975959,
+          "nci/tdt": 913583
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2428209,
+          "chembl/sdf": 699459,
+          "chembl/smi/sequential": 1658125,
+          "chembl/smi": 605125,
+          "chembl/tdt/sequential": 1689541,
+          "chembl/tdt": 953875,
+          "nci/sdf/sequential": 1350542,
+          "nci/sdf": 404417,
+          "nci/smi/sequential": 926666,
+          "nci/smi": 574750,
+          "nci/tdt/sequential": 978084,
+          "nci/tdt": 907583
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2465333,
+          "chembl/sdf": 11277042,
+          "chembl/smi/sequential": 1692916,
+          "chembl/smi": 7683042,
+          "chembl/tdt/sequential": 1688708,
+          "chembl/tdt": 7510417,
+          "nci/sdf/sequential": 1358833,
+          "nci/sdf": 6731167,
+          "nci/smi/sequential": 963917,
+          "nci/smi": 4624875,
+          "nci/tdt/sequential": 944959,
+          "nci/tdt": 4597333
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2442541,
+          "chembl/sdf": 11233167,
+          "chembl/smi/sequential": 1728833,
+          "chembl/smi": 7709541,
+          "chembl/tdt/sequential": 1681750,
+          "chembl/tdt": 7641000,
+          "nci/sdf/sequential": 1412167,
+          "nci/sdf": 6847708,
+          "nci/smi/sequential": 987000,
+          "nci/smi": 4730250,
+          "nci/tdt/sequential": 961584,
+          "nci/tdt": 4749417
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2499625,
+          "chembl/sdf": 696542,
+          "chembl/smi/sequential": 1704958,
+          "chembl/smi": 610750,
+          "chembl/tdt/sequential": 1722709,
+          "chembl/tdt": 959083,
+          "nci/sdf/sequential": 1327250,
+          "nci/sdf": 397791,
+          "nci/smi/sequential": 946583,
+          "nci/smi": 572542,
+          "nci/tdt/sequential": 983917,
+          "nci/tdt": 908042
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2455500,
+          "chembl/sdf": 700750,
+          "chembl/smi/sequential": 1728750,
+          "chembl/smi": 599709,
+          "chembl/tdt/sequential": 1712792,
+          "chembl/tdt": 954250,
+          "nci/sdf/sequential": 1327458,
+          "nci/sdf": 412458,
+          "nci/smi/sequential": 931583,
+          "nci/smi": 566250,
+          "nci/tdt/sequential": 972375,
+          "nci/tdt": 899208
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2446541,
+          "chembl/sdf": 11388625,
+          "chembl/smi/sequential": 1754833,
+          "chembl/smi": 7713416,
+          "chembl/tdt/sequential": 1692042,
+          "chembl/tdt": 7733792,
+          "nci/sdf/sequential": 1393542,
+          "nci/sdf": 6871625,
+          "nci/smi/sequential": 982959,
+          "nci/smi": 4784042,
+          "nci/tdt/sequential": 945792,
+          "nci/tdt": 4726875
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2437417,
+          "chembl/sdf": 11311459,
+          "chembl/smi/sequential": 1712667,
+          "chembl/smi": 7739291,
+          "chembl/tdt/sequential": 1670583,
+          "chembl/tdt": 7613667,
+          "nci/sdf/sequential": 1357750,
+          "nci/sdf": 6716292,
+          "nci/smi/sequential": 980583,
+          "nci/smi": 4721458,
+          "nci/tdt/sequential": 951459,
+          "nci/tdt": 4726000
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2457708,
+          "chembl/sdf": 692125,
+          "chembl/smi/sequential": 1689750,
+          "chembl/smi": 620625,
+          "chembl/tdt/sequential": 1730750,
+          "chembl/tdt": 957209,
+          "nci/sdf/sequential": 1321917,
+          "nci/sdf": 404000,
+          "nci/smi/sequential": 942125,
+          "nci/smi": 569708,
+          "nci/tdt/sequential": 956333,
+          "nci/tdt": 911125
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2423833,
+          "chembl/sdf": 698541,
+          "chembl/smi/sequential": 1684584,
+          "chembl/smi": 616916,
+          "chembl/tdt/sequential": 1710334,
+          "chembl/tdt": 961166,
+          "nci/sdf/sequential": 1325041,
+          "nci/sdf": 409500,
+          "nci/smi/sequential": 942750,
+          "nci/smi": 575208,
+          "nci/tdt/sequential": 961750,
+          "nci/tdt": 911000
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2459792,
+          "chembl/sdf": 11103583,
+          "chembl/smi/sequential": 1686958,
+          "chembl/smi": 7575583,
+          "chembl/tdt/sequential": 1680250,
+          "chembl/tdt": 7623959,
+          "nci/sdf/sequential": 1360458,
+          "nci/sdf": 6762959,
+          "nci/smi/sequential": 956708,
+          "nci/smi": 4646125,
+          "nci/tdt/sequential": 949375,
+          "nci/tdt": 4655708
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2501708,
+          "chembl/sdf": 11252541,
+          "chembl/smi/sequential": 1721666,
+          "chembl/smi": 7697834,
+          "chembl/tdt/sequential": 1723000,
+          "chembl/tdt": 7753375,
+          "nci/sdf/sequential": 1389750,
+          "nci/sdf": 6801500,
+          "nci/smi/sequential": 975083,
+          "nci/smi": 4732333,
+          "nci/tdt/sequential": 964041,
+          "nci/tdt": 4766083
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2459125,
+          "chembl/sdf": 687917,
+          "chembl/smi/sequential": 1713666,
+          "chembl/smi": 620375,
+          "chembl/tdt/sequential": 1723250,
+          "chembl/tdt": 978208,
+          "nci/sdf/sequential": 1335916,
+          "nci/sdf": 404416,
+          "nci/smi/sequential": 938791,
+          "nci/smi": 578584,
+          "nci/tdt/sequential": 996375,
+          "nci/tdt": 919834
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2449500,
+          "chembl/sdf": 714666,
+          "chembl/smi/sequential": 1666792,
+          "chembl/smi": 612875,
+          "chembl/tdt/sequential": 1709458,
+          "chembl/tdt": 939459,
+          "nci/sdf/sequential": 1346334,
+          "nci/sdf": 414542,
+          "nci/smi/sequential": 952875,
+          "nci/smi": 567625,
+          "nci/tdt/sequential": 982958,
+          "nci/tdt": 909083
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2476583,
+          "chembl/sdf": 11212375,
+          "chembl/smi/sequential": 1722167,
+          "chembl/smi": 7754500,
+          "chembl/tdt/sequential": 1683375,
+          "chembl/tdt": 7671292,
+          "nci/sdf/sequential": 1386209,
+          "nci/sdf": 6871000,
+          "nci/smi/sequential": 976250,
+          "nci/smi": 4716166,
+          "nci/tdt/sequential": 952583,
+          "nci/tdt": 4693958
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2451166,
+          "chembl/sdf": 11230209,
+          "chembl/smi/sequential": 1696125,
+          "chembl/smi": 7675500,
+          "chembl/tdt/sequential": 1696792,
+          "chembl/tdt": 7712792,
+          "nci/sdf/sequential": 1378083,
+          "nci/sdf": 6779458,
+          "nci/smi/sequential": 978250,
+          "nci/smi": 4679000,
+          "nci/tdt/sequential": 953750,
+          "nci/tdt": 4705583
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2423459,
+          "chembl/sdf": 693500,
+          "chembl/smi/sequential": 1692500,
+          "chembl/smi": 597833,
+          "chembl/tdt/sequential": 1700625,
+          "chembl/tdt": 944584,
+          "nci/sdf/sequential": 1364292,
+          "nci/sdf": 409458,
+          "nci/smi/sequential": 936959,
+          "nci/smi": 571833,
+          "nci/tdt/sequential": 962917,
+          "nci/tdt": 902542
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2436000,
+          "chembl/sdf": 688458,
+          "chembl/smi/sequential": 1690917,
+          "chembl/smi": 609084,
+          "chembl/tdt/sequential": 1708750,
+          "chembl/tdt": 952167,
+          "nci/sdf/sequential": 1352500,
+          "nci/sdf": 410417,
+          "nci/smi/sequential": 931250,
+          "nci/smi": 574375,
+          "nci/tdt/sequential": 969125,
+          "nci/tdt": 906333
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2450250,
+          "chembl/sdf": 11146792,
+          "chembl/smi/sequential": 1700666,
+          "chembl/smi": 7600458,
+          "chembl/tdt/sequential": 1686417,
+          "chembl/tdt": 7586458,
+          "nci/sdf/sequential": 1378709,
+          "nci/sdf": 6797583,
+          "nci/smi/sequential": 970583,
+          "nci/smi": 4679792,
+          "nci/tdt/sequential": 948250,
+          "nci/tdt": 4581584
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2453708,
+          "chembl/sdf": 11199375,
+          "chembl/smi/sequential": 1714500,
+          "chembl/smi": 7712042,
+          "chembl/tdt/sequential": 1675875,
+          "chembl/tdt": 7549375,
+          "nci/sdf/sequential": 1392250,
+          "nci/sdf": 6799416,
+          "nci/smi/sequential": 978666,
+          "nci/smi": 4683375,
+          "nci/tdt/sequential": 983959,
+          "nci/tdt": 4622375
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2451208,
+          "chembl/sdf": 674583,
+          "chembl/smi/sequential": 1687125,
+          "chembl/smi": 602667,
+          "chembl/tdt/sequential": 1694875,
+          "chembl/tdt": 945500,
+          "nci/sdf/sequential": 1323166,
+          "nci/sdf": 402625,
+          "nci/smi/sequential": 937917,
+          "nci/smi": 573833,
+          "nci/tdt/sequential": 958625,
+          "nci/tdt": 903417
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2441416,
+          "chembl/sdf": 697625,
+          "chembl/smi/sequential": 1691916,
+          "chembl/smi": 619875,
+          "chembl/tdt/sequential": 1703458,
+          "chembl/tdt": 955750,
+          "nci/sdf/sequential": 1325792,
+          "nci/sdf": 403792,
+          "nci/smi/sequential": 935875,
+          "nci/smi": 589250,
+          "nci/tdt/sequential": 981583,
+          "nci/tdt": 925334
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2455041,
+          "chembl/sdf": 11249125,
+          "chembl/smi/sequential": 1715666,
+          "chembl/smi": 7662250,
+          "chembl/tdt/sequential": 1676166,
+          "chembl/tdt": 7587958,
+          "nci/sdf/sequential": 1395417,
+          "nci/sdf": 6923208,
+          "nci/smi/sequential": 980292,
+          "nci/smi": 4734417,
+          "nci/tdt/sequential": 967875,
+          "nci/tdt": 4715500
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2499833,
+          "chembl/sdf": 11290250,
+          "chembl/smi/sequential": 1718667,
+          "chembl/smi": 7708583,
+          "chembl/tdt/sequential": 1681250,
+          "chembl/tdt": 7624833,
+          "nci/sdf/sequential": 1381875,
+          "nci/sdf": 6798417,
+          "nci/smi/sequential": 976208,
+          "nci/smi": 4712459,
+          "nci/tdt/sequential": 943041,
+          "nci/tdt": 4694834
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2435875,
+          "chembl/sdf": 688667,
+          "chembl/smi/sequential": 1695708,
+          "chembl/smi": 616083,
+          "chembl/tdt/sequential": 1707500,
+          "chembl/tdt": 948833,
+          "nci/sdf/sequential": 1340834,
+          "nci/sdf": 409916,
+          "nci/smi/sequential": 934959,
+          "nci/smi": 571500,
+          "nci/tdt/sequential": 964750,
+          "nci/tdt": 905792
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2443875,
+          "chembl/sdf": 691125,
+          "chembl/smi/sequential": 1650833,
+          "chembl/smi": 624291,
+          "chembl/tdt/sequential": 1689667,
+          "chembl/tdt": 947791,
+          "nci/sdf/sequential": 1352375,
+          "nci/sdf": 402500,
+          "nci/smi/sequential": 924959,
+          "nci/smi": 579584,
+          "nci/tdt/sequential": 959500,
+          "nci/tdt": 906791
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2477500,
+          "chembl/sdf": 11269292,
+          "chembl/smi/sequential": 1692042,
+          "chembl/smi": 7626959,
+          "chembl/tdt/sequential": 1651958,
+          "chembl/tdt": 7658333,
+          "nci/sdf/sequential": 1380792,
+          "nci/sdf": 7047667,
+          "nci/smi/sequential": 992625,
+          "nci/smi": 4702833,
+          "nci/tdt/sequential": 947625,
+          "nci/tdt": 4625833
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2586000,
+          "chembl/sdf": 11429042,
+          "chembl/smi/sequential": 1713833,
+          "chembl/smi": 7670583,
+          "chembl/tdt/sequential": 1668416,
+          "chembl/tdt": 7601625,
+          "nci/sdf/sequential": 1387375,
+          "nci/sdf": 6851875,
+          "nci/smi/sequential": 970125,
+          "nci/smi": 4653250,
+          "nci/tdt/sequential": 962750,
+          "nci/tdt": 4663833
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2438750,
+          "chembl/sdf": 692541,
+          "chembl/smi/sequential": 1693917,
+          "chembl/smi": 615583,
+          "chembl/tdt/sequential": 1699667,
+          "chembl/tdt": 951458,
+          "nci/sdf/sequential": 1332667,
+          "nci/sdf": 406334,
+          "nci/smi/sequential": 957833,
+          "nci/smi": 567625,
+          "nci/tdt/sequential": 955208,
+          "nci/tdt": 909791
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2471417,
+          "chembl/sdf": 685125,
+          "chembl/smi/sequential": 1687583,
+          "chembl/smi": 608750,
+          "chembl/tdt/sequential": 1707541,
+          "chembl/tdt": 954625,
+          "nci/sdf/sequential": 1350083,
+          "nci/sdf": 410292,
+          "nci/smi/sequential": 961083,
+          "nci/smi": 568417,
+          "nci/tdt/sequential": 960500,
+          "nci/tdt": 906792
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2459708,
+          "chembl/sdf": 11280584,
+          "chembl/smi/sequential": 1744750,
+          "chembl/smi": 7773750,
+          "chembl/tdt/sequential": 1698833,
+          "chembl/tdt": 7649458,
+          "nci/sdf/sequential": 1379292,
+          "nci/sdf": 6780916,
+          "nci/smi/sequential": 971917,
+          "nci/smi": 4765000,
+          "nci/tdt/sequential": 972666,
+          "nci/tdt": 4729125
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 2517750,
+          "chembl/sdf": 11594542,
+          "chembl/smi/sequential": 1764917,
+          "chembl/smi": 7645708,
+          "chembl/tdt/sequential": 1657541,
+          "chembl/tdt": 7487750,
+          "nci/sdf/sequential": 1353083,
+          "nci/sdf": 6684292,
+          "nci/smi/sequential": 971791,
+          "nci/smi": 4651750,
+          "nci/tdt/sequential": 951834,
+          "nci/tdt": 4631750
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 2422875,
+          "chembl/sdf": 692875,
+          "chembl/smi/sequential": 1706709,
+          "chembl/smi": 622167,
+          "chembl/tdt/sequential": 1706875,
+          "chembl/tdt": 951792,
+          "nci/sdf/sequential": 1331167,
+          "nci/sdf": 412166,
+          "nci/smi/sequential": 955209,
+          "nci/smi": 570208,
+          "nci/tdt/sequential": 966542,
+          "nci/tdt": 914625
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 2398542,
+          "chembl/sdf": 709875,
+          "chembl/smi/sequential": 1682625,
+          "chembl/smi": 618083,
+          "chembl/tdt/sequential": 1687709,
+          "chembl/tdt": 954833,
+          "nci/sdf/sequential": 1332208,
+          "nci/sdf": 408584,
+          "nci/smi/sequential": 938958,
+          "nci/smi": 579041,
+          "nci/tdt/sequential": 962292,
+          "nci/tdt": 915541
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 2479750,
+          "chembl/sdf": 11209167,
+          "chembl/smi/sequential": 1715042,
+          "chembl/smi": 7767750,
+          "chembl/tdt/sequential": 1680167,
+          "chembl/tdt": 7645750,
+          "nci/sdf/sequential": 1393458,
+          "nci/sdf": 6846791,
+          "nci/smi/sequential": 974500,
+          "nci/smi": 4816500,
+          "nci/tdt/sequential": 973959,
+          "nci/tdt": 4627042
+        }
+      }
+    ]
+  },
+  "4096": {
+    "summary": {
+      "chembl/sdf/sequential": {
+        "median_speedup": 1.0052073592575366,
+        "bootstrap_95": [
+          1.0012963474236625,
+          1.0113154129026427
+        ]
+      },
+      "chembl/sdf": {
+        "median_speedup": 21.731672894213958,
+        "bootstrap_95": [
+          21.674731342146444,
+          21.845484371427144
+        ]
+      },
+      "chembl/smi/sequential": {
+        "median_speedup": 1.0184931725159583,
+        "bootstrap_95": [
+          1.0091522667637007,
+          1.0279646074843554
+        ]
+      },
+      "chembl/smi": {
+        "median_speedup": 26.411912926958166,
+        "bootstrap_95": [
+          26.118586594429985,
+          26.55140867399605
+        ]
+      },
+      "chembl/tdt/sequential": {
+        "median_speedup": 0.9946360028429475,
+        "bootstrap_95": [
+          0.9879937832743915,
+          0.9982430569750407
+        ]
+      },
+      "chembl/tdt": {
+        "median_speedup": 12.014677923345523,
+        "bootstrap_95": [
+          11.952385180939523,
+          12.103472741503804
+        ]
+      },
+      "nci/sdf/sequential": {
+        "median_speedup": 1.002741872710256,
+        "bootstrap_95": [
+          0.9948215131137406,
+          1.0104675473509697
+        ]
+      },
+      "nci/sdf": {
+        "median_speedup": 21.842584427231643,
+        "bootstrap_95": [
+          21.743710163467043,
+          22.012101145267174
+        ]
+      },
+      "nci/smi/sequential": {
+        "median_speedup": 1.0338156492038995,
+        "bootstrap_95": [
+          1.0283749573746002,
+          1.0381151830274558
+        ]
+      },
+      "nci/smi": {
+        "median_speedup": 16.471544370430493,
+        "bootstrap_95": [
+          16.388327896916056,
+          16.661389079576665
+        ]
+      },
+      "nci/tdt/sequential": {
+        "median_speedup": 0.9906333458728918,
+        "bootstrap_95": [
+          0.9876987044175687,
+          0.9967971262000495
+        ]
+      },
+      "nci/tdt": {
+        "median_speedup": 7.4527182788448645,
+        "bootstrap_95": [
+          7.381631320944132,
+          7.475939426134681
+        ]
+      }
+    },
+    "observations_ns": [
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17903167,
+          "chembl/sdf": 87065834,
+          "chembl/smi/sequential": 13169125,
+          "chembl/smi": 61850625,
+          "chembl/tdt/sequential": 12680917,
+          "chembl/tdt": 60598125,
+          "nci/sdf/sequential": 11139792,
+          "nci/sdf": 52704084,
+          "nci/smi/sequential": 7933792,
+          "nci/smi": 37386458,
+          "nci/tdt/sequential": 7909708,
+          "nci/tdt": 37183167
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17705292,
+          "chembl/sdf": 4015042,
+          "chembl/smi/sequential": 12877542,
+          "chembl/smi": 2340458,
+          "chembl/tdt/sequential": 12801875,
+          "chembl/tdt": 5095875,
+          "nci/sdf/sequential": 10982167,
+          "nci/sdf": 2425542,
+          "nci/smi/sequential": 7558625,
+          "nci/smi": 2209791,
+          "nci/tdt/sequential": 7856875,
+          "nci/tdt": 4931542
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17729791,
+          "chembl/sdf": 3983417,
+          "chembl/smi/sequential": 12787750,
+          "chembl/smi": 2339125,
+          "chembl/tdt/sequential": 12956792,
+          "chembl/tdt": 5081209,
+          "nci/sdf/sequential": 11042666,
+          "nci/sdf": 2447208,
+          "nci/smi/sequential": 7679458,
+          "nci/smi": 2229083,
+          "nci/tdt/sequential": 8222875,
+          "nci/tdt": 4937625
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17687000,
+          "chembl/sdf": 88215459,
+          "chembl/smi/sequential": 13252834,
+          "chembl/smi": 60695792,
+          "chembl/tdt/sequential": 12952583,
+          "chembl/tdt": 61889792,
+          "nci/sdf/sequential": 11161500,
+          "nci/sdf": 53002375,
+          "nci/smi/sequential": 8166209,
+          "nci/smi": 37535417,
+          "nci/tdt/sequential": 8072334,
+          "nci/tdt": 36840000
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17885708,
+          "chembl/sdf": 87471750,
+          "chembl/smi/sequential": 13322125,
+          "chembl/smi": 62498792,
+          "chembl/tdt/sequential": 12686916,
+          "chembl/tdt": 61160875,
+          "nci/sdf/sequential": 11055500,
+          "nci/sdf": 53177708,
+          "nci/smi/sequential": 7875916,
+          "nci/smi": 36949083,
+          "nci/tdt/sequential": 7873042,
+          "nci/tdt": 37862708
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17678334,
+          "chembl/sdf": 4027791,
+          "chembl/smi/sequential": 12973834,
+          "chembl/smi": 2339917,
+          "chembl/tdt/sequential": 12763625,
+          "chembl/tdt": 5060417,
+          "nci/sdf/sequential": 11230833,
+          "nci/sdf": 2419125,
+          "nci/smi/sequential": 7812209,
+          "nci/smi": 2279167,
+          "nci/tdt/sequential": 7964542,
+          "nci/tdt": 4967708
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17543500,
+          "chembl/sdf": 3997333,
+          "chembl/smi/sequential": 13175625,
+          "chembl/smi": 2304958,
+          "chembl/tdt/sequential": 12752125,
+          "chembl/tdt": 5096542,
+          "nci/sdf/sequential": 11218292,
+          "nci/sdf": 2421250,
+          "nci/smi/sequential": 7755750,
+          "nci/smi": 2262000,
+          "nci/tdt/sequential": 8010125,
+          "nci/tdt": 5031042
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17616916,
+          "chembl/sdf": 87778792,
+          "chembl/smi/sequential": 13293291,
+          "chembl/smi": 60952916,
+          "chembl/tdt/sequential": 12711458,
+          "chembl/tdt": 60430292,
+          "nci/sdf/sequential": 11156708,
+          "nci/sdf": 53342250,
+          "nci/smi/sequential": 7981542,
+          "nci/smi": 36608000,
+          "nci/tdt/sequential": 7911625,
+          "nci/tdt": 36241625
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17833916,
+          "chembl/sdf": 87812208,
+          "chembl/smi/sequential": 12985625,
+          "chembl/smi": 61298875,
+          "chembl/tdt/sequential": 12618083,
+          "chembl/tdt": 60389000,
+          "nci/sdf/sequential": 11050958,
+          "nci/sdf": 53078541,
+          "nci/smi/sequential": 7818417,
+          "nci/smi": 36989792,
+          "nci/tdt/sequential": 7847667,
+          "nci/tdt": 36674708
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17723500,
+          "chembl/sdf": 4103542,
+          "chembl/smi/sequential": 12983792,
+          "chembl/smi": 2385208,
+          "chembl/tdt/sequential": 12774959,
+          "chembl/tdt": 5058333,
+          "nci/sdf/sequential": 10938583,
+          "nci/sdf": 2427458,
+          "nci/smi/sequential": 7695291,
+          "nci/smi": 2245916,
+          "nci/tdt/sequential": 7917334,
+          "nci/tdt": 4946459
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17703292,
+          "chembl/sdf": 4014625,
+          "chembl/smi/sequential": 12687292,
+          "chembl/smi": 2337833,
+          "chembl/tdt/sequential": 12579666,
+          "chembl/tdt": 5015500,
+          "nci/sdf/sequential": 10991792,
+          "nci/sdf": 2440625,
+          "nci/smi/sequential": 7554708,
+          "nci/smi": 2234041,
+          "nci/tdt/sequential": 7833750,
+          "nci/tdt": 4997666
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17937458,
+          "chembl/sdf": 87636458,
+          "chembl/smi/sequential": 13236542,
+          "chembl/smi": 61164917,
+          "chembl/tdt/sequential": 12814458,
+          "chembl/tdt": 61431209,
+          "nci/sdf/sequential": 11160208,
+          "nci/sdf": 53252666,
+          "nci/smi/sequential": 8026542,
+          "nci/smi": 36872708,
+          "nci/tdt/sequential": 8051125,
+          "nci/tdt": 36840750
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17872167,
+          "chembl/sdf": 87462500,
+          "chembl/smi/sequential": 13072250,
+          "chembl/smi": 60448458,
+          "chembl/tdt/sequential": 12418042,
+          "chembl/tdt": 60734708,
+          "nci/sdf/sequential": 11205334,
+          "nci/sdf": 53061875,
+          "nci/smi/sequential": 7881334,
+          "nci/smi": 36745667,
+          "nci/tdt/sequential": 7891375,
+          "nci/tdt": 36532542
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17495500,
+          "chembl/sdf": 4020625,
+          "chembl/smi/sequential": 12992708,
+          "chembl/smi": 2336583,
+          "chembl/tdt/sequential": 12750333,
+          "chembl/tdt": 5072166,
+          "nci/sdf/sequential": 11087125,
+          "nci/sdf": 2400375,
+          "nci/smi/sequential": 7669375,
+          "nci/smi": 2272666,
+          "nci/tdt/sequential": 7888333,
+          "nci/tdt": 4999125
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17748208,
+          "chembl/sdf": 4075750,
+          "chembl/smi/sequential": 12743250,
+          "chembl/smi": 2323375,
+          "chembl/tdt/sequential": 12848208,
+          "chembl/tdt": 5048792,
+          "nci/sdf/sequential": 11208417,
+          "nci/sdf": 2403250,
+          "nci/smi/sequential": 7625708,
+          "nci/smi": 2288834,
+          "nci/tdt/sequential": 7956708,
+          "nci/tdt": 5021833
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17807208,
+          "chembl/sdf": 89407000,
+          "chembl/smi/sequential": 13358584,
+          "chembl/smi": 64041125,
+          "chembl/tdt/sequential": 12677250,
+          "chembl/tdt": 61195459,
+          "nci/sdf/sequential": 11125333,
+          "nci/sdf": 52787084,
+          "nci/smi/sequential": 7935375,
+          "nci/smi": 37446625,
+          "nci/tdt/sequential": 7877666,
+          "nci/tdt": 37074625
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17784459,
+          "chembl/sdf": 88505125,
+          "chembl/smi/sequential": 13531250,
+          "chembl/smi": 61356041,
+          "chembl/tdt/sequential": 12687958,
+          "chembl/tdt": 61324958,
+          "nci/sdf/sequential": 11088042,
+          "nci/sdf": 52665166,
+          "nci/smi/sequential": 7832500,
+          "nci/smi": 36762416,
+          "nci/tdt/sequential": 7849167,
+          "nci/tdt": 36800125
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17818333,
+          "chembl/sdf": 4048416,
+          "chembl/smi/sequential": 12714541,
+          "chembl/smi": 2321500,
+          "chembl/tdt/sequential": 12775167,
+          "chembl/tdt": 5052459,
+          "nci/sdf/sequential": 11112250,
+          "nci/sdf": 2421209,
+          "nci/smi/sequential": 7563541,
+          "nci/smi": 2245375,
+          "nci/tdt/sequential": 7911917,
+          "nci/tdt": 4920000
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17686584,
+          "chembl/sdf": 4102791,
+          "chembl/smi/sequential": 12834792,
+          "chembl/smi": 2321834,
+          "chembl/tdt/sequential": 12617250,
+          "chembl/tdt": 5058500,
+          "nci/sdf/sequential": 11143917,
+          "nci/sdf": 2466083,
+          "nci/smi/sequential": 7681708,
+          "nci/smi": 2234584,
+          "nci/tdt/sequential": 7941958,
+          "nci/tdt": 4941083
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17701375,
+          "chembl/sdf": 87096916,
+          "chembl/smi/sequential": 13254458,
+          "chembl/smi": 61819917,
+          "chembl/tdt/sequential": 12644500,
+          "chembl/tdt": 60894917,
+          "nci/sdf/sequential": 11050250,
+          "nci/sdf": 53023458,
+          "nci/smi/sequential": 7907042,
+          "nci/smi": 37239916,
+          "nci/tdt/sequential": 7889667,
+          "nci/tdt": 36861792
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17631917,
+          "chembl/sdf": 86862625,
+          "chembl/smi/sequential": 13135000,
+          "chembl/smi": 61491250,
+          "chembl/tdt/sequential": 12637750,
+          "chembl/tdt": 61231541,
+          "nci/sdf/sequential": 11185042,
+          "nci/sdf": 52928875,
+          "nci/smi/sequential": 7921416,
+          "nci/smi": 36728333,
+          "nci/tdt/sequential": 7879833,
+          "nci/tdt": 36550667
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17492833,
+          "chembl/sdf": 4053791,
+          "chembl/smi/sequential": 13075750,
+          "chembl/smi": 2321042,
+          "chembl/tdt/sequential": 12899750,
+          "chembl/tdt": 5027292,
+          "nci/sdf/sequential": 11239750,
+          "nci/sdf": 2391000,
+          "nci/smi/sequential": 7671625,
+          "nci/smi": 2230959,
+          "nci/tdt/sequential": 7942542,
+          "nci/tdt": 5023833
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17616333,
+          "chembl/sdf": 4029709,
+          "chembl/smi/sequential": 12938375,
+          "chembl/smi": 2347375,
+          "chembl/tdt/sequential": 12701667,
+          "chembl/tdt": 5063208,
+          "nci/sdf/sequential": 11005875,
+          "nci/sdf": 2428792,
+          "nci/smi/sequential": 7578333,
+          "nci/smi": 2210417,
+          "nci/tdt/sequential": 7864250,
+          "nci/tdt": 4942208
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17647708,
+          "chembl/sdf": 86930083,
+          "chembl/smi/sequential": 13218709,
+          "chembl/smi": 61445292,
+          "chembl/tdt/sequential": 12700084,
+          "chembl/tdt": 60247083,
+          "nci/sdf/sequential": 11127917,
+          "nci/sdf": 52756083,
+          "nci/smi/sequential": 7920750,
+          "nci/smi": 37227208,
+          "nci/tdt/sequential": 7909417,
+          "nci/tdt": 36795583
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17607792,
+          "chembl/sdf": 87741209,
+          "chembl/smi/sequential": 13101250,
+          "chembl/smi": 61139000,
+          "chembl/tdt/sequential": 12692416,
+          "chembl/tdt": 61369334,
+          "nci/sdf/sequential": 11151333,
+          "nci/sdf": 53003500,
+          "nci/smi/sequential": 7939459,
+          "nci/smi": 37658625,
+          "nci/tdt/sequential": 7863959,
+          "nci/tdt": 37120084
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17626875,
+          "chembl/sdf": 4011250,
+          "chembl/smi/sequential": 12812042,
+          "chembl/smi": 2316125,
+          "chembl/tdt/sequential": 12752583,
+          "chembl/tdt": 5053000,
+          "nci/sdf/sequential": 11053958,
+          "nci/sdf": 2432291,
+          "nci/smi/sequential": 7643250,
+          "nci/smi": 2217208,
+          "nci/tdt/sequential": 7992875,
+          "nci/tdt": 4930042
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17678875,
+          "chembl/sdf": 4036000,
+          "chembl/smi/sequential": 12787875,
+          "chembl/smi": 2354333,
+          "chembl/tdt/sequential": 12603084,
+          "chembl/tdt": 5041542,
+          "nci/sdf/sequential": 11113125,
+          "nci/sdf": 2445000,
+          "nci/smi/sequential": 7572625,
+          "nci/smi": 2273500,
+          "nci/tdt/sequential": 7915583,
+          "nci/tdt": 4993834
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17852375,
+          "chembl/sdf": 87438125,
+          "chembl/smi/sequential": 13159792,
+          "chembl/smi": 61449292,
+          "chembl/tdt/sequential": 12624875,
+          "chembl/tdt": 60750417,
+          "nci/sdf/sequential": 11042166,
+          "nci/sdf": 53201416,
+          "nci/smi/sequential": 7856417,
+          "nci/smi": 37103000,
+          "nci/tdt/sequential": 7833833,
+          "nci/tdt": 37005333
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17810708,
+          "chembl/sdf": 87958000,
+          "chembl/smi/sequential": 12985917,
+          "chembl/smi": 61650834,
+          "chembl/tdt/sequential": 12687083,
+          "chembl/tdt": 61107792,
+          "nci/sdf/sequential": 11188625,
+          "nci/sdf": 52791084,
+          "nci/smi/sequential": 7824334,
+          "nci/smi": 36945000,
+          "nci/tdt/sequential": 7967042,
+          "nci/tdt": 37107208
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17551125,
+          "chembl/sdf": 4048666,
+          "chembl/smi/sequential": 12809834,
+          "chembl/smi": 2369708,
+          "chembl/tdt/sequential": 12891083,
+          "chembl/tdt": 5158292,
+          "nci/sdf/sequential": 11113875,
+          "nci/sdf": 2392209,
+          "nci/smi/sequential": 7621792,
+          "nci/smi": 2217917,
+          "nci/tdt/sequential": 8083667,
+          "nci/tdt": 4950458
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17733875,
+          "chembl/sdf": 4047875,
+          "chembl/smi/sequential": 13047292,
+          "chembl/smi": 2319000,
+          "chembl/tdt/sequential": 12810125,
+          "chembl/tdt": 5037750,
+          "nci/sdf/sequential": 11049625,
+          "nci/sdf": 2427666,
+          "nci/smi/sequential": 7633583,
+          "nci/smi": 2212916,
+          "nci/tdt/sequential": 7869292,
+          "nci/tdt": 4941292
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17737417,
+          "chembl/sdf": 87510958,
+          "chembl/smi/sequential": 13132375,
+          "chembl/smi": 61903792,
+          "chembl/tdt/sequential": 12749709,
+          "chembl/tdt": 60355542,
+          "nci/sdf/sequential": 11247583,
+          "nci/sdf": 53392459,
+          "nci/smi/sequential": 7917166,
+          "nci/smi": 37158125,
+          "nci/tdt/sequential": 7913750,
+          "nci/tdt": 37080750
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17843875,
+          "chembl/sdf": 87220500,
+          "chembl/smi/sequential": 13135166,
+          "chembl/smi": 61373250,
+          "chembl/tdt/sequential": 12576166,
+          "chembl/tdt": 60705791,
+          "nci/sdf/sequential": 11096209,
+          "nci/sdf": 52883667,
+          "nci/smi/sequential": 7870250,
+          "nci/smi": 37127459,
+          "nci/tdt/sequential": 7799750,
+          "nci/tdt": 36827167
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17641792,
+          "chembl/sdf": 4016625,
+          "chembl/smi/sequential": 12965541,
+          "chembl/smi": 2348167,
+          "chembl/tdt/sequential": 12815292,
+          "chembl/tdt": 5073083,
+          "nci/sdf/sequential": 11139542,
+          "nci/sdf": 2399791,
+          "nci/smi/sequential": 7690583,
+          "nci/smi": 2241209,
+          "nci/tdt/sequential": 7902416,
+          "nci/tdt": 4934708
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17475250,
+          "chembl/sdf": 4015750,
+          "chembl/smi/sequential": 13017292,
+          "chembl/smi": 2328125,
+          "chembl/tdt/sequential": 12705334,
+          "chembl/tdt": 5066500,
+          "nci/sdf/sequential": 11122625,
+          "nci/sdf": 2448833,
+          "nci/smi/sequential": 7711500,
+          "nci/smi": 2238458,
+          "nci/tdt/sequential": 8036334,
+          "nci/tdt": 4948250
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 18025208,
+          "chembl/sdf": 88551542,
+          "chembl/smi/sequential": 13050500,
+          "chembl/smi": 62001416,
+          "chembl/tdt/sequential": 12716167,
+          "chembl/tdt": 60964625,
+          "nci/sdf/sequential": 11117084,
+          "nci/sdf": 52987667,
+          "nci/smi/sequential": 7877333,
+          "nci/smi": 36720000,
+          "nci/tdt/sequential": 7840083,
+          "nci/tdt": 36974208
+        }
+      },
+      {
+        "baseline": {
+          "chembl/sdf/sequential": 17680625,
+          "chembl/sdf": 88459833,
+          "chembl/smi/sequential": 13002083,
+          "chembl/smi": 61665041,
+          "chembl/tdt/sequential": 12519208,
+          "chembl/tdt": 60073375,
+          "nci/sdf/sequential": 11225208,
+          "nci/sdf": 53558542,
+          "nci/smi/sequential": 7896208,
+          "nci/smi": 36785541,
+          "nci/tdt/sequential": 7845833,
+          "nci/tdt": 36524000
+        },
+        "candidate": {
+          "chembl/sdf/sequential": 17649625,
+          "chembl/sdf": 4069333,
+          "chembl/smi/sequential": 12881334,
+          "chembl/smi": 2317375,
+          "chembl/tdt/sequential": 12667833,
+          "chembl/tdt": 5100042,
+          "nci/sdf/sequential": 11158459,
+          "nci/sdf": 2410666,
+          "nci/smi/sequential": 7651500,
+          "nci/smi": 2233042,
+          "nci/tdt/sequential": 7943584,
+          "nci/tdt": 4948666
+        }
+      },
+      {
+        "candidate": {
+          "chembl/sdf/sequential": 17657958,
+          "chembl/sdf": 4002667,
+          "chembl/smi/sequential": 12971000,
+          "chembl/smi": 2363041,
+          "chembl/tdt/sequential": 12762791,
+          "chembl/tdt": 5048208,
+          "nci/sdf/sequential": 11187500,
+          "nci/sdf": 2414666,
+          "nci/smi/sequential": 7679667,
+          "nci/smi": 2235541,
+          "nci/tdt/sequential": 7942958,
+          "nci/tdt": 4966041
+        },
+        "baseline": {
+          "chembl/sdf/sequential": 17665667,
+          "chembl/sdf": 87212458,
+          "chembl/smi/sequential": 13169709,
+          "chembl/smi": 61528000,
+          "chembl/tdt/sequential": 12708083,
+          "chembl/tdt": 60560667,
+          "nci/sdf/sequential": 11024958,
+          "nci/sdf": 52484750,
+          "nci/smi/sequential": 7949000,
+          "nci/smi": 36764125,
+          "nci/tdt/sequential": 7944375,
+          "nci/tdt": 36492750
+        }
+      }
+    ]
+  }
+}

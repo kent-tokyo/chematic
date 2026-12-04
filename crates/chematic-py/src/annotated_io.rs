@@ -45,6 +45,24 @@ impl AnnotatedMol {
             .map_err(io_err)
     }
 
+    /// Read a BigSMILES homopolymer (one repeat unit with two bonding
+    /// descriptors, end groups outside the braces) as a molecule with one
+    /// `SRU` S-group; missing end groups become `*` atoms. Raises
+    /// `ValueError` for syntax errors and for BigSMILES outside that subset
+    /// (copolymers, several stochastic objects, junction stereo).
+    #[staticmethod]
+    fn from_bigsmiles(text: &str) -> PyResult<AnnotatedMol> {
+        chematic_mol::read_bigsmiles(text)
+            .map(|doc| AnnotatedMol { doc })
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// Write a molecule with exactly one `SRU` S-group as BigSMILES
+    /// (`[$]` descriptors for `CONNECT=EU`, otherwise `[<]`/`[>]`).
+    fn to_bigsmiles(&self) -> PyResult<String> {
+        chematic_mol::write_bigsmiles(&self.doc).map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
     /// Write a MOL block. Returns `(text, omitted)`, where `omitted` names
     /// everything the file could not hold (empty when nothing was lost).
     #[pyo3(signature = (v3000 = false))]

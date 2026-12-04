@@ -523,7 +523,10 @@ impl Mol {
     ///
     /// ``coords``: ``[[x,y,z], ...]`` list (Å), one per heavy atom.
     /// Returns a flat list of floats.
-    fn getaway(&self, coords: Vec<[f64; 3]>) -> PyResult<Vec<f64>> {
+    fn getaway(
+        &self,
+        #[pyo3(from_py_with = extract_coordinate_rows)] coords: Vec<[f64; 3]>,
+    ) -> PyResult<Vec<f64>> {
         let c3d = checked_coords3d(&self.inner, &coords)?;
         Ok(chematic_3d::getaway_descriptors(&self.inner, &c3d))
     }
@@ -545,9 +548,15 @@ impl Mol {
     /// 3D autocorrelation descriptors.
     ///
     /// ``coords``: ``[[x,y,z], ...]`` list (Å), one per heavy atom.
-    fn autocorr_3d(&self, coords: Vec<[f64; 3]>) -> PyResult<Vec<f64>> {
-        let c3d = checked_coords3d(&self.inner, &coords)?;
-        Ok(chematic_3d::autocorr_3d(&self.inner, &c3d))
+    fn autocorr_3d(
+        &self,
+        #[pyo3(from_py_with = extract_coordinate_rows)] coords: Vec<[f64; 3]>,
+    ) -> PyResult<Vec<f64>> {
+        validate_coordinate_rows(&self.inner, &coords)?;
+        Ok(chematic_3d::descriptors_3d::autocorr_3d_finite_arrays(
+            &self.inner,
+            &coords,
+        ))
     }
 
     // -----------------------------------------------------------------------

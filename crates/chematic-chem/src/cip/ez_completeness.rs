@@ -140,7 +140,9 @@ pub fn ez_completeness(mol: &Molecule) -> EzCompleteness {
 pub(crate) fn is_potential_ez_bond(mol: &Molecule, bidx: BondIdx) -> bool {
     let bond = mol.bond(bidx);
     bond.order == BondOrder::Double
-        && !bond_min_ring_size(mol, bidx).is_some_and(|size| size < MIN_STEREOGENIC_RING_SIZE)
+        && mol.degree(bond.atom1) > 1
+        && mol.degree(bond.atom2) > 1
         && stereogenic_end(mol, bond.atom2, bond.atom1)
         && stereogenic_end(mol, bond.atom1, bond.atom2)
+        && !bond_min_ring_size(mol, bidx).is_some_and(|size| size < MIN_STEREOGENIC_RING_SIZE)
 }

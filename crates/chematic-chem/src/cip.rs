@@ -99,6 +99,16 @@ pub fn assign_cip(mol: &Molecule) -> CipAssignment {
     CipAssignment { assignments }
 }
 
+// The potential-center Rule 5 pass uses only the R/S assignments.
+pub(crate) fn tetrahedral_assignments(
+    mol: &Molecule,
+) -> impl Iterator<Item = (AtomIdx, CipCode)> + '_ {
+    (0..mol.atom_count()).filter_map(|i| {
+        let idx = AtomIdx(i as u32);
+        assign_tetrahedral(mol, idx).map(|code| (idx, code))
+    })
+}
+
 // Only two explicitly present substituents require digraph ranking. Most
 // molecules have no marked E/Z bond, and a single heavy substituent can be
 // read directly from its direction without preparing Kekule/MANCUDE data.
@@ -535,10 +545,13 @@ fn cip_branch_spheres(mol: &Molecule, center: AtomIdx, start: AtomIdx) -> Vec<Sp
 /// identical to the corresponding entry of `cip_branch_spheres`, and the
 /// generator is exhausted exactly where that vector ends. The visited set is
 /// the path itself (at most 17 atoms), kept as a small vector.
+/// One sphere layer kept inline for the common small-branch case.
+type InlineSphereLayer = smallvec::SmallVec<[(u8, Option<u16>, f64); 8]>;
+
 struct SphereGen<'a> {
     mol: &'a Molecule,
     center: AtomIdx,
-    queue: VecDeque<(AtomIdx, AtomIdx, usize, Vec<AtomIdx>)>,
+    queue: VecDeque<(AtomIdx, AtomIdx, usize, smallvec::SmallVec<[AtomIdx; 16]>)>,
     first: Option<(u8, Option<u16>, f64)>,
     depth: usize,
 }
@@ -554,7 +567,7 @@ impl<'a> SphereGen<'a> {
         // so both representations compare identically after their first
         // sphere.
         if start.0 != u32::MAX {
-            queue.push_back((start, center, 1usize, vec![center, start]));
+            queue.push_back((start, center, 1usize, smallvec::smallvec![center, start]));
         }
         Self {
             mol,
@@ -566,12 +579,12 @@ impl<'a> SphereGen<'a> {
     }
 
     /// Next sphere layer (sorted descending), or `None` once exhausted.
-    fn next_layer(&mut self) -> Option<SphereLayer> {
+    fn next_layer(&mut self) -> Option<InlineSphereLayer> {
         if let Some(first) = self.first.take() {
-            return Some(vec![first]);
+            return Some(smallvec::smallvec![first]);
         }
         let d = self.depth;
-        let mut layer: SphereLayer = Vec::new();
+        let mut layer = smallvec::SmallVec::new();
         let mol = self.mol;
         while self.queue.front().is_some_and(|s| s.2 == d) {
             let (node, parent, depth, visited) = self.queue.pop_front().unwrap();
@@ -804,24 +817,10 @@ pub(crate) fn is_potential_stereocenter_rule5(
     provisional: &HashMap<AtomIdx, CipCode>,
 ) -> bool {
     let atom = mol.atom(idx);
-    // Aromatic atoms are normally planar and cannot be tetrahedral centers.
-    // RDKit's potential-center model is an exception for aromatic sulfur with
-    // an exocyclic substituent (for example `[s+]([O-])`): its aromatic ring
-    // neighbors plus the exocyclic branch form the four-site center counted by
-    // CalcNumAtomStereoCenters. Keep the exception narrow; aromatic C/N/P and
-    // other heteroatoms remain excluded.
-    if atom.aromatic && atom.element.atomic_number() != 16 {
+    let Some(h) = rule5_candidate_hcount(mol, idx) else {
         return false;
-    }
-    match atom.element.atomic_number() {
-        6 | 7 | 15 | 16 | 34 => {}
-        _ => return false,
-    }
+    };
     let mut neighbors: Vec<AtomIdx> = mol.neighbors(idx).map(|(nb, _)| nb).collect();
-    let h = implicit_hcount(mol, idx);
-    if h > 1 {
-        return false;
-    }
     for _ in 0..h {
         neighbors.push(AtomIdx(u32::MAX));
     }
@@ -854,6 +853,10 @@ pub(crate) fn is_potential_stereocenter_rule5(
         neighbors.push(AtomIdx(u32::MAX));
     }
     if neighbors.len() != 4 {
+        return false;
+    }
+
+    if has_identical_terminal_pair(mol, idx, &neighbors) {
         return false;
     }
 
@@ -926,6 +929,56 @@ pub(crate) fn is_potential_stereocenter_rule5(
     true
 }
 
+/// Element, aromaticity, degree and hydrogen screens shared by every
+/// potential-center path. Returns the implicit hydrogen count of a candidate.
+fn rule5_candidate_hcount(mol: &Molecule, idx: AtomIdx) -> Option<usize> {
+    let atom = mol.atom(idx);
+    // Aromatic atoms are normally planar and cannot be tetrahedral centers.
+    // RDKit's potential-center model is an exception for aromatic sulfur with
+    // an exocyclic substituent (for example `[s+]([O-])`): its aromatic ring
+    // neighbors plus the exocyclic branch form the four-site center counted by
+    // CalcNumAtomStereoCenters. Keep the exception narrow; aromatic C/N/P and
+    // other heteroatoms remain excluded.
+    if atom.aromatic && atom.element.atomic_number() != 16 {
+        return None;
+    }
+    if !matches!(atom.element.atomic_number(), 6 | 7 | 15 | 16 | 34) {
+        return None;
+    }
+    // A candidate has at most one implicit hydrogen and needs at least
+    // three explicit neighbors for either a four-site center or the
+    // three-neighbor nitrogen/phosphorus/chalcogen special cases.
+    if !(3..=4).contains(&mol.degree(idx)) {
+        return None;
+    }
+    let h = implicit_hcount(mol, idx);
+    if h > 1 || (atom.element.atomic_number() == 6 && mol.degree(idx) == 3 && h == 0) {
+        return None;
+    }
+    Some(h as usize)
+}
+
+/// Identical terminal substituents cannot be distinguished by graph
+/// ranking or by Rule 5 when neither has a tetrahedral descriptor.
+fn has_identical_terminal_pair(mol: &Molecule, idx: AtomIdx, neighbors: &[AtomIdx]) -> bool {
+    for (i, &a) in neighbors.iter().enumerate() {
+        if a.0 == u32::MAX || mol.degree(a) != 1 || mol.atom(a).chirality.is_tetrahedral() {
+            continue;
+        }
+        for &b in &neighbors[i + 1..] {
+            if b.0 == u32::MAX || mol.degree(b) != 1 || mol.atom(a) != mol.atom(b) {
+                continue;
+            }
+            let bond_a = mol.bond_between(idx, a).map(|(_, bond)| bond.order);
+            let bond_b = mol.bond_between(idx, b).map(|(_, bond)| bond.order);
+            if bond_a.is_some() && bond_a == bond_b {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn accurate_graph_branches_are_distinct(
     mol: &Molecule,
     center: AtomIdx,
@@ -966,15 +1019,32 @@ pub(crate) fn rank_substituents(
         return Some(vec![]);
     }
 
-    // Sort indices by CIP priority descending.
+    // Sorting and checking adjacent ties often compare the same branches.
+    // Reuse the comparison in the common four-substituent case.
+    let keys: smallvec::SmallVec<[_; 4]> = subs.iter().map(|&idx| atom_key(mol, idx)).collect();
+    let mut cache = [[None; 4]; 4];
+    let mut compare = |i: usize, j: usize| {
+        let key_order = cmp_key(keys[i], keys[j]);
+        if key_order != std::cmp::Ordering::Equal {
+            return key_order;
+        }
+        if i < 4 && j < 4 {
+            if let Some(value) = cache[i][j] {
+                return value;
+            }
+            let value = compare_branches(mol, center, subs[i], subs[j]);
+            cache[i][j] = Some(value);
+            cache[j][i] = Some(value.reverse());
+            value
+        } else {
+            compare_branches(mol, center, subs[i], subs[j])
+        }
+    };
     let mut indices: Vec<usize> = (0..n).collect();
-    indices.sort_by(|&i, &j| compare_branches(mol, center, subs[i], subs[j]).reverse());
+    indices.sort_by(|&i, &j| compare(i, j).reverse());
 
-    // Check for ties among adjacent elements after sorting.
     for k in 0..n - 1 {
-        let i = indices[k];
-        let j = indices[k + 1];
-        if compare_branches(mol, center, subs[i], subs[j]) == std::cmp::Ordering::Equal {
+        if compare(indices[k], indices[k + 1]) == std::cmp::Ordering::Equal {
             return None;
         }
     }

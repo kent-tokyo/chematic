@@ -76,6 +76,14 @@ pub fn maxmin_picks<F>(mols: &[Molecule], n: usize, sim_fn: F) -> Vec<usize>
 where
     F: Fn(&Molecule, &Molecule) -> f64,
 {
+    maxmin_picks_by(mols, n, sim_fn)
+}
+
+/// Select diverse entries using the supplied similarity function.
+pub fn maxmin_picks_by<T, F>(mols: &[T], n: usize, sim_fn: F) -> Vec<usize>
+where
+    F: Fn(&T, &T) -> f64,
+{
     if mols.is_empty() || n == 0 {
         return Vec::new();
     }
@@ -137,6 +145,14 @@ where
 pub fn butina_cluster<F>(mols: &[Molecule], cutoff: f64, sim_fn: F) -> Vec<Vec<usize>>
 where
     F: Fn(&Molecule, &Molecule) -> f64,
+{
+    butina_cluster_by(mols, cutoff, sim_fn)
+}
+
+/// Cluster entries using the supplied similarity function.
+pub fn butina_cluster_by<T, F>(mols: &[T], cutoff: f64, sim_fn: F) -> Vec<Vec<usize>>
+where
+    F: Fn(&T, &T) -> f64,
 {
     if mols.is_empty() {
         return Vec::new();
