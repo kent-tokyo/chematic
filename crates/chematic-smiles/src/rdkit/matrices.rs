@@ -348,7 +348,7 @@ mod tests {
                 for atom_weights in [false, true] {
                     assert_eq!(
                         distance_mat(&original, weighted, atom_weights).unwrap(),
-                        distance_mat(&graph, weighted, atom_weights).unwrap(),
+                        distance_mat(graph, weighted, atom_weights).unwrap(),
                         "{smiles}"
                     );
                 }
