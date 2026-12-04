@@ -708,21 +708,41 @@ impl DisjointPathPairs {
 /// Every shortest path from `v` back to the search root (root last), or
 /// `None` past `cap` paths.
 fn all_shortest_paths(s: &RootSearch, v: usize, cap: usize) -> Option<Vec<Vec<usize>>> {
+    let mut unique: SmallVec<[usize; 32]> = smallvec![v];
+    loop {
+        let last = *unique.last().expect("non-empty");
+        if s.dist[last] == 0 {
+            return (cap > 0).then(|| vec![unique.to_vec()]);
+        }
+        if let [parent] = s.preds[last].as_slice() {
+            unique.push(*parent);
+        } else {
+            break;
+        }
+    }
     let mut done: Vec<Vec<usize>> = Vec::new();
-    let mut stack: Vec<Vec<usize>> = vec![vec![v]];
-    while let Some(path) = stack.pop() {
+    let mut path: SmallVec<[usize; 32]> = smallvec![v];
+    let mut positions: SmallVec<[usize; 32]> = smallvec![0];
+    while !path.is_empty() {
         let last = *path.last().expect("non-empty");
         if s.dist[last] == 0 {
-            done.push(path);
+            done.push(path.to_vec());
             if done.len() > cap {
                 return None;
             }
+            path.pop();
+            positions.pop();
             continue;
         }
-        for &p in &s.preds[last] {
-            let mut next = path.clone();
-            next.push(p);
-            stack.push(next);
+        let index = positions.last_mut().expect("non-empty");
+        if *index == s.preds[last].len() {
+            path.pop();
+            positions.pop();
+        } else {
+            let next = s.preds[last][*index];
+            *index += 1;
+            path.push(next);
+            positions.push(0);
         }
     }
     done.sort();
@@ -747,6 +767,56 @@ pub fn relevant_cycle_counts(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shortest_path_enumeration_preserves_order_and_cap() {
+        fn original(s: &RootSearch, v: usize, cap: usize) -> Option<Vec<Vec<usize>>> {
+            let mut done = Vec::new();
+            let mut stack = vec![vec![v]];
+            while let Some(path) = stack.pop() {
+                let last = *path.last().unwrap();
+                if s.dist[last] == 0 {
+                    done.push(path);
+                    if done.len() > cap {
+                        return None;
+                    }
+                } else {
+                    for &parent in &s.preds[last] {
+                        let mut next = path.clone();
+                        next.push(parent);
+                        stack.push(next);
+                    }
+                }
+            }
+            done.sort();
+            Some(done)
+        }
+        for layers in 1..=8 {
+            // Two vertices per layer and two parents per vertex exercise
+            // both unique and exponentially branching shortest paths.
+            let mut dist = vec![0];
+            let mut preds = vec![SmallVec::new()];
+            for layer in 1..=layers {
+                for _ in 0..2 {
+                    dist.push(layer);
+                    preds.push(if layer == 1 {
+                        smallvec![0]
+                    } else {
+                        smallvec![2 * layer - 3, 2 * layer - 2]
+                    });
+                }
+            }
+            let search = RootSearch { dist, preds };
+            for vertex in 0..search.dist.len() {
+                for cap in [0, 1, 2, 7, 64, 256] {
+                    assert_eq!(
+                        all_shortest_paths(&search, vertex, cap),
+                        original(&search, vertex, cap)
+                    );
+                }
+            }
+        }
+    }
 
     fn counts(smiles: &str) -> Vec<usize> {
         let mol = chematic_smiles_free_parse(smiles);
