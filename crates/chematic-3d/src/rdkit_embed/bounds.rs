@@ -976,6 +976,25 @@ mod tests {
     }
 
     #[test]
+    fn fused_beta_lactam_compatibility_bounds_exclude_experimental_angle() {
+        // FPM_3BFF_C, Platinum development record 1566. This is a known
+        // limitation of the RDKit-compatible ring-angle construction, not a
+        // claim that these bounds are appropriate for the experimental pose.
+        let molecule = chematic_chem::add_hydrogens(
+            &chematic_smiles::parse("C[C@@H](O)[C@H]1C(=O)N2C(C(=O)[O-])=C([C@H]3CCCO3)S[C@H]12")
+                .unwrap(),
+        );
+        let bounds =
+            crate::rdkit_embed::rdkit_bounds_matrix(&molecule, true, true, true).expect("bounds");
+        let lower = bounds[7][4];
+        let upper = bounds[4][7];
+        assert!((lower - 2.781_460_504_543_465_7).abs() < 1e-10);
+        assert!((upper - 2.836_534_828_304_711_4).abs() < 1e-10);
+        let experimental_outer_distance = 2.382_546_956_515_233_3;
+        assert!(experimental_outer_distance < lower - 0.39);
+    }
+
+    #[test]
     fn propane_one_three_bounds_match_rdkit_2026_09_1() {
         let molecule =
             chematic_chem::add_hydrogens(&chematic_smiles::parse("CCC").expect("valid propane"));
