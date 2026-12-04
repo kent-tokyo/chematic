@@ -513,13 +513,29 @@ fn connected_tree_cycle_sum(mut adjacency: [u64; 64], n: usize, bonds: usize) ->
     Some(total)
 }
 
+#[inline]
+fn usrcat_atom_features(mol: &Molecule, i: usize, has_neighbor: bool, result: &mut [f64; 42]) {
+    let idx = AtomIdx(i as u32);
+    let atom = mol.atom(idx);
+    let an = atom.element.atomic_number();
+    if (is_nitrogen(an) || is_oxygen(an)) && implicit_hcount(mol, idx) > 0 {
+        result[36] += 1.0;
+    }
+    if is_nitrogen(an) || is_oxygen(an) { result[37] += 1.0; }
+    if atom.aromatic { result[38] += 1.0; }
+    if is_carbon(an) && has_neighbor && !atom.aromatic { result[39] += 1.0; }
+    if atom.charge < 0 { result[40] += 1.0; }
+    if atom.charge > 0 { result[41] += 1.0; }
+}
+
 /// Sum the original distance matrix, including its unreachable sentinel.
-fn usrcat_small_distance_sum(mol: &Molecule, n: usize) -> f64 {
+fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> f64 {
     let mut adjacent = [0u64; 64];
     for (i, mask) in adjacent.iter_mut().enumerate().take(n) {
         for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
             *mask |= 1u64 << neighbor.0;
         }
+        usrcat_atom_features(mol, i, *mask != 0, result);
     }
     let bonds = mol.bond_count();
     if n > 0 && (bonds == n - 1 || bonds == n)
@@ -603,7 +619,7 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
         }
     }
     let mut centroid_dist = if fast && n <= 64 {
-        usrcat_small_distance_sum(mol, n)
+        usrcat_small_distance_sum(mol, n, &mut result)
     } else if fast {
         let mut seen = vec![false; n];
         let mut stack = Vec::new();
@@ -643,6 +659,65 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
         }
         sum
     };
+    if n > 1 {
+        centroid_dist /= (n * (n - 1) / 2) as f64;
+    }
+
+    // Fill 36 slots with distance distribution metrics
+    for (slot, value) in result.iter_mut().enumerate().take(36) {
+        let scale = 1.0 + (slot as f64 / 12.0);
+        *value = centroid_dist * scale;
+    }
+
+    // Small graphs have already accumulated these while reading adjacency.
+    if !fast || n > 64 {
+        for i in 0..n {
+            usrcat_atom_features(mol, i, mol.degree(AtomIdx(i as u32)) > 0, &mut result);
+        }
+    }
+
+    result
+}
+
+// ---------------------------------------------------------------------------
+// MMFF94 Partial Charges
+// ---------------------------------------------------------------------------
+
+/// MMFF94 partial charges: electronegativity-weighted + formal charge.
+///
+/// Returns array of partial charges (one per atom) computed via:
+/// Compute MMFF94-style partial charges using a Bond Charge Increment (BCI)
+/// table (Halgren 1996 J. Comput. Chem. 17:490-519).
+///
+/// Formula: q_i = q_i^FC + Σ_{bonded j} φ_{ij}
+///
+/// Accuracy ≈ ±0.1e for typical drug-like molecules (prior approximation
+/// was ±0.5e). Total charge is conserved.
+pub fn mmff94_charges(mol: &Molecule) -> Vec<f64> {
+    crate::mmff94_bci::mmff94_charges_bci(mol)
+}
+
+#[cfg(test)]
+mod usrcat_distance_regression {
+    use super::*;
+fn original_usrcat(mol: &Molecule) -> [f64; 42] {
+    let mut result = [0.0; 42];
+
+    if mol.atom_count() == 0 {
+        return result;
+    }
+
+    // Part 1: USR-like distance features (36 values)
+    let dist_matrix = topo_dist_usize(mol);
+    let n = mol.atom_count();
+
+    // Compute centroid (average atomic position in connectivity space)
+    let mut centroid_dist = 0.0;
+    for (i, row) in dist_matrix.iter().enumerate().take(n) {
+        for &distance in row.iter().take(n).skip(i + 1) {
+            centroid_dist += distance as f64;
+        }
+    }
     if n > 1 {
         centroid_dist /= (n * (n - 1) / 2) as f64;
     }
@@ -695,27 +770,21 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
     result
 }
 
-// ---------------------------------------------------------------------------
-// MMFF94 Partial Charges
-// ---------------------------------------------------------------------------
 
-/// MMFF94 partial charges: electronegativity-weighted + formal charge.
-///
-/// Returns array of partial charges (one per atom) computed via:
-/// Compute MMFF94-style partial charges using a Bond Charge Increment (BCI)
-/// table (Halgren 1996 J. Comput. Chem. 17:490-519).
-///
-/// Formula: q_i = q_i^FC + Σ_{bonded j} φ_{ij}
-///
-/// Accuracy ≈ ±0.1e for typical drug-like molecules (prior approximation
-/// was ±0.5e). Total charge is conserved.
-pub fn mmff94_charges(mol: &Molecule) -> Vec<f64> {
-    crate::mmff94_bci::mmff94_charges_bci(mol)
-}
-
-#[cfg(test)]
-mod usrcat_distance_regression {
-    use super::*;
+    #[test]
+    fn all_features_match_original_corpora() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        for file in ["chembl_accuracy_corpus_4999.smi", "nci_first_5k_smiles_only.smi"] {
+            let data = std::fs::read_to_string(root.join(file)).unwrap();
+            for (line, smiles) in data.lines().enumerate() {
+                let Ok(mol) = chematic_smiles::parse(smiles) else { continue };
+                if mol.atoms().any(|(_, atom)| atom.element == Element::H) { continue; }
+                let expected = original_usrcat(&mol).map(f64::to_bits);
+                let actual = usrcat(&mol).map(f64::to_bits);
+                assert_eq!(expected, actual, "{file} line {}", line + 1);
+            }
+        }
+    }
 
     #[test]
     fn small_distance_sum_matches_corpora_and_boundaries() {
@@ -735,7 +804,7 @@ mod usrcat_distance_regression {
                             sum += d as f64;
                         }
                     }
-                    assert_eq!(sum.to_bits(), usrcat_small_distance_sum(&mol, n).to_bits(),
+                    assert_eq!(sum.to_bits(), usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]).to_bits(),
                         "{file} line {}", line + 1);
                 }
             }
@@ -743,10 +812,10 @@ mod usrcat_distance_regression {
         for n in [1, 63, 64] {
             let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
             let expected = (n * (n - 1) * (n + 1) / 6) as f64;
-            assert_eq!(usrcat_small_distance_sum(&mol, n), expected);
+            assert_eq!(usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]), expected);
             let disconnected = chematic_smiles::parse(&vec!["C"; n].join(".")).unwrap();
             let expected = (n * (n - 1) / 2) as f64 * u32::MAX as f64;
-            assert_eq!(usrcat_small_distance_sum(&disconnected, n), expected);
+            assert_eq!(usrcat_small_distance_sum(&disconnected, n, &mut [0.0; 42]), expected);
         }
     }
 
