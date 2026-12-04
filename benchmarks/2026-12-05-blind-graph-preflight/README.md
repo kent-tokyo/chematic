@@ -8,6 +8,8 @@ With the pinned local macOS arm64 CPython 3.12 RDKit 2026.09.3 wheel, the synthe
 
 A separately installed RDKit 2026.03.3 macOS arm64 wheel is a candidate screening backend: [12 synthetic controls](control-2026.03.3.json), including exocyclic double bonds, fused and spiro rings, and reversed atom ordering, passed. The control script checks 474 Python and native package files against the wheel; its wheel SHA-256 `179d528fa88dd9fbbab31c4c0536546010db970fd784fbdf5e2379c36254dfb5` matched PyPI metadata on 2026-12-05. This is limited control evidence, not an exhaustive validation. If adopted, both prior and candidate graphs must be processed with the same pinned backend in a separate process; its version must not be confused with the 2026.09.3 conformer comparator. No actual source or exposure data were screened in this control.
 
+The separate [known exposure index](exposure-index.md) processes the 12 draft inventory sources with this screening backend. It records 1,106 refusals among 28,306 input rows; incomplete coverage and these refusals prevent it from establishing candidate-source independence.
+
 Run `python scripts/validation/blind_graph_control_backend.py --wheel RDKIT_2026_03_3.whl --output /tmp/blind-control.json` with the extracted 2026.03.3 wheel and NumPy on `PYTHONPATH`.
 
 The eight unit tests use only generated synthetic data and verify coordinate/header/property removal before parsing, charge and tautomer normalization, malformed/unsupported inputs, unavailable-scaffold handling, incomplete coverage, and manifest/hash refusal. The self-check hashes and results are in [selfcheck.json](selfcheck.json). Reproduce with the pinned extracted candidate and RDKit wheels, setting `PYTHONPATH` for both and NumPy, then run:
