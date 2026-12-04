@@ -1,0 +1,749 @@
+{
+  "inputs": {
+    "chembl": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e",
+    "nci": "1d9fa413f33c4d2e2f2da9742cdbd7ce8f39d33b0b9fd78ce012a0b7f24e031d"
+  },
+  "warm": false,
+  "measurements": {
+    "chembl/estate_vsa": {
+      "pairs": [
+        {
+          "baseline": 86158792,
+          "baseline_peak_rss": 73498624,
+          "candidate": 20636792,
+          "candidate_peak_rss": 73629696
+        },
+        {
+          "candidate": 21242041,
+          "candidate_peak_rss": 73531392,
+          "baseline": 86030833,
+          "baseline_peak_rss": 73547776
+        },
+        {
+          "baseline": 85732333,
+          "baseline_peak_rss": 73433088,
+          "candidate": 20758917,
+          "candidate_peak_rss": 73564160
+        },
+        {
+          "candidate": 20839375,
+          "candidate_peak_rss": 73596928,
+          "baseline": 86755375,
+          "baseline_peak_rss": 73465856
+        },
+        {
+          "baseline": 86146834,
+          "baseline_peak_rss": 73531392,
+          "candidate": 20840709,
+          "candidate_peak_rss": 73596928
+        },
+        {
+          "candidate": 20793625,
+          "candidate_peak_rss": 73515008,
+          "baseline": 86397125,
+          "baseline_peak_rss": 73531392
+        },
+        {
+          "baseline": 85969416,
+          "baseline_peak_rss": 73449472,
+          "candidate": 20943750,
+          "candidate_peak_rss": 73547776
+        },
+        {
+          "candidate": 20529625,
+          "candidate_peak_rss": 73580544,
+          "baseline": 86041625,
+          "baseline_peak_rss": 73646080
+        },
+        {
+          "baseline": 86030583,
+          "baseline_peak_rss": 73482240,
+          "candidate": 20839208,
+          "candidate_peak_rss": 73613312
+        },
+        {
+          "candidate": 21052083,
+          "candidate_peak_rss": 73613312,
+          "baseline": 85983334,
+          "baseline_peak_rss": 73498624
+        },
+        {
+          "baseline": 85768292,
+          "baseline_peak_rss": 73547776,
+          "candidate": 20749292,
+          "candidate_peak_rss": 73515008
+        },
+        {
+          "candidate": 20926958,
+          "candidate_peak_rss": 73596928,
+          "baseline": 87518166,
+          "baseline_peak_rss": 73449472
+        },
+        {
+          "baseline": 85714834,
+          "baseline_peak_rss": 73515008,
+          "candidate": 20793042,
+          "candidate_peak_rss": 73613312
+        },
+        {
+          "candidate": 21026333,
+          "candidate_peak_rss": 73547776,
+          "baseline": 85871541,
+          "baseline_peak_rss": 73416704
+        },
+        {
+          "baseline": 86043500,
+          "baseline_peak_rss": 73482240,
+          "candidate": 20834708,
+          "candidate_peak_rss": 73531392
+        },
+        {
+          "candidate": 20990625,
+          "candidate_peak_rss": 73547776,
+          "baseline": 86155375,
+          "baseline_peak_rss": 73613312
+        },
+        {
+          "baseline": 88687833,
+          "baseline_peak_rss": 73711616,
+          "candidate": 20833000,
+          "candidate_peak_rss": 73531392
+        },
+        {
+          "candidate": 21030167,
+          "candidate_peak_rss": 73465856,
+          "baseline": 87154208,
+          "baseline_peak_rss": 73596928
+        },
+        {
+          "baseline": 86950334,
+          "baseline_peak_rss": 73416704,
+          "candidate": 20584708,
+          "candidate_peak_rss": 73531392
+        },
+        {
+          "candidate": 20667250,
+          "candidate_peak_rss": 73580544,
+          "baseline": 88382500,
+          "baseline_peak_rss": 73564160
+        },
+        {
+          "baseline": 85974958,
+          "baseline_peak_rss": 73433088,
+          "candidate": 20890750,
+          "candidate_peak_rss": 73580544
+        },
+        {
+          "candidate": 20738583,
+          "candidate_peak_rss": 73580544,
+          "baseline": 86541791,
+          "baseline_peak_rss": 73629696
+        },
+        {
+          "baseline": 85985708,
+          "baseline_peak_rss": 73547776,
+          "candidate": 20933875,
+          "candidate_peak_rss": 73498624
+        },
+        {
+          "candidate": 20723250,
+          "candidate_peak_rss": 73678848,
+          "baseline": 86082917,
+          "baseline_peak_rss": 73580544
+        },
+        {
+          "baseline": 85895792,
+          "baseline_peak_rss": 73465856,
+          "candidate": 20877166,
+          "candidate_peak_rss": 73449472
+        },
+        {
+          "candidate": 20547875,
+          "candidate_peak_rss": 73547776,
+          "baseline": 86449250,
+          "baseline_peak_rss": 73547776
+        },
+        {
+          "baseline": 88472500,
+          "baseline_peak_rss": 73531392,
+          "candidate": 20956833,
+          "candidate_peak_rss": 73547776
+        },
+        {
+          "candidate": 21002500,
+          "candidate_peak_rss": 73515008,
+          "baseline": 85709292,
+          "baseline_peak_rss": 73367552
+        },
+        {
+          "baseline": 85879208,
+          "baseline_peak_rss": 73596928,
+          "candidate": 20912541,
+          "candidate_peak_rss": 73646080
+        },
+        {
+          "candidate": 20774667,
+          "candidate_peak_rss": 73613312,
+          "baseline": 86855125,
+          "baseline_peak_rss": 73596928
+        },
+        {
+          "baseline": 85987458,
+          "baseline_peak_rss": 73596928,
+          "candidate": 20608584,
+          "candidate_peak_rss": 73547776
+        },
+        {
+          "candidate": 20869500,
+          "candidate_peak_rss": 73564160,
+          "baseline": 86451667,
+          "baseline_peak_rss": 73613312
+        },
+        {
+          "baseline": 86520625,
+          "baseline_peak_rss": 73531392,
+          "candidate": 21013917,
+          "candidate_peak_rss": 73482240
+        },
+        {
+          "candidate": 20913375,
+          "candidate_peak_rss": 73465856,
+          "baseline": 86149500,
+          "baseline_peak_rss": 73531392
+        },
+        {
+          "baseline": 85683291,
+          "baseline_peak_rss": 73433088,
+          "candidate": 20644167,
+          "candidate_peak_rss": 73613312
+        },
+        {
+          "candidate": 20697875,
+          "candidate_peak_rss": 73629696,
+          "baseline": 85759250,
+          "baseline_peak_rss": 73596928
+        },
+        {
+          "baseline": 85521291,
+          "baseline_peak_rss": 73564160,
+          "candidate": 20739500,
+          "candidate_peak_rss": 73613312
+        },
+        {
+          "candidate": 20843000,
+          "candidate_peak_rss": 73564160,
+          "baseline": 88455459,
+          "baseline_peak_rss": 73531392
+        },
+        {
+          "baseline": 85849750,
+          "baseline_peak_rss": 73613312,
+          "candidate": 20814792,
+          "candidate_peak_rss": 73531392
+        },
+        {
+          "candidate": 21002792,
+          "candidate_peak_rss": 73613312,
+          "baseline": 85953625,
+          "baseline_peak_rss": 73416704
+        },
+        {
+          "baseline": 86426250,
+          "baseline_peak_rss": 73580544,
+          "candidate": 21040542,
+          "candidate_peak_rss": 73629696
+        },
+        {
+          "candidate": 20565500,
+          "candidate_peak_rss": 73531392,
+          "baseline": 86298042,
+          "baseline_peak_rss": 73662464
+        },
+        {
+          "baseline": 85856917,
+          "baseline_peak_rss": 73449472,
+          "candidate": 20604333,
+          "candidate_peak_rss": 73498624
+        },
+        {
+          "candidate": 20914917,
+          "candidate_peak_rss": 73531392,
+          "baseline": 86037416,
+          "baseline_peak_rss": 73629696
+        },
+        {
+          "baseline": 86250208,
+          "baseline_peak_rss": 73400320,
+          "candidate": 20774125,
+          "candidate_peak_rss": 73547776
+        },
+        {
+          "candidate": 21193959,
+          "candidate_peak_rss": 73547776,
+          "baseline": 85818875,
+          "baseline_peak_rss": 73482240
+        },
+        {
+          "baseline": 87681750,
+          "baseline_peak_rss": 73564160,
+          "candidate": 20631125,
+          "candidate_peak_rss": 73646080
+        },
+        {
+          "candidate": 20706500,
+          "candidate_peak_rss": 73678848,
+          "baseline": 88360083,
+          "baseline_peak_rss": 73465856
+        },
+        {
+          "baseline": 86250208,
+          "baseline_peak_rss": 73596928,
+          "candidate": 21127917,
+          "candidate_peak_rss": 73564160
+        },
+        {
+          "candidate": 20869958,
+          "candidate_peak_rss": 73482240,
+          "baseline": 85976625,
+          "baseline_peak_rss": 73482240
+        },
+        {
+          "baseline": 85698459,
+          "baseline_peak_rss": 73498624,
+          "candidate": 20815292,
+          "candidate_peak_rss": 73515008
+        },
+        {
+          "candidate": 20509250,
+          "candidate_peak_rss": 73531392,
+          "baseline": 85708292,
+          "baseline_peak_rss": 73482240
+        },
+        {
+          "baseline": 85857875,
+          "baseline_peak_rss": 73531392,
+          "candidate": 20866250,
+          "candidate_peak_rss": 73498624
+        },
+        {
+          "candidate": 20785125,
+          "candidate_peak_rss": 73629696,
+          "baseline": 86203834,
+          "baseline_peak_rss": 73449472
+        },
+        {
+          "baseline": 88369750,
+          "baseline_peak_rss": 73433088,
+          "candidate": 20683375,
+          "candidate_peak_rss": 73596928
+        },
+        {
+          "candidate": 20613083,
+          "candidate_peak_rss": 73580544,
+          "baseline": 86130500,
+          "baseline_peak_rss": 73498624
+        },
+        {
+          "baseline": 87862166,
+          "baseline_peak_rss": 73465856,
+          "candidate": 20867292,
+          "candidate_peak_rss": 73547776
+        },
+        {
+          "candidate": 20753000,
+          "candidate_peak_rss": 73531392,
+          "baseline": 85857250,
+          "baseline_peak_rss": 73580544
+        },
+        {
+          "baseline": 86071375,
+          "baseline_peak_rss": 73515008,
+          "candidate": 21091417,
+          "candidate_peak_rss": 73515008
+        },
+        {
+          "candidate": 20701750,
+          "candidate_peak_rss": 73482240,
+          "baseline": 86086083,
+          "baseline_peak_rss": 73482240
+        }
+      ],
+      "output_sha256": "f3920d9717babc78241b5122e1723614d9deca8da883b09f10bc0d05187ec352",
+      "parsed": 5000,
+      "parse_errors": 0,
+      "median_ratio": 4.139794657919618,
+      "bootstrap_95_low": 4.123594638250681,
+      "bootstrap_95_high": 4.155102921075876
+    },
+    "nci/estate_vsa": {
+      "pairs": [
+        {
+          "baseline": 58957500,
+          "baseline_peak_rss": 75644928,
+          "candidate": 15891792,
+          "candidate_peak_rss": 66961408
+        },
+        {
+          "candidate": 15761625,
+          "candidate_peak_rss": 66928640,
+          "baseline": 57718250,
+          "baseline_peak_rss": 75595776
+        },
+        {
+          "baseline": 57894833,
+          "baseline_peak_rss": 75546624,
+          "candidate": 15796583,
+          "candidate_peak_rss": 66912256
+        },
+        {
+          "candidate": 15894958,
+          "candidate_peak_rss": 66945024,
+          "baseline": 58822041,
+          "baseline_peak_rss": 75595776
+        },
+        {
+          "baseline": 58373666,
+          "baseline_peak_rss": 75563008,
+          "candidate": 15853292,
+          "candidate_peak_rss": 66945024
+        },
+        {
+          "candidate": 15714958,
+          "candidate_peak_rss": 66977792,
+          "baseline": 58251375,
+          "baseline_peak_rss": 75595776
+        },
+        {
+          "baseline": 57695125,
+          "baseline_peak_rss": 75776000,
+          "candidate": 15700375,
+          "candidate_peak_rss": 66945024
+        },
+        {
+          "candidate": 15757334,
+          "candidate_peak_rss": 67076096,
+          "baseline": 57694542,
+          "baseline_peak_rss": 75644928
+        },
+        {
+          "baseline": 57503208,
+          "baseline_peak_rss": 75595776,
+          "candidate": 15892125,
+          "candidate_peak_rss": 66928640
+        },
+        {
+          "candidate": 15520958,
+          "candidate_peak_rss": 66863104,
+          "baseline": 57556625,
+          "baseline_peak_rss": 75612160
+        },
+        {
+          "baseline": 57342042,
+          "baseline_peak_rss": 75563008,
+          "candidate": 15667541,
+          "candidate_peak_rss": 66895872
+        },
+        {
+          "candidate": 15884375,
+          "candidate_peak_rss": 66912256,
+          "baseline": 57937625,
+          "baseline_peak_rss": 75612160
+        },
+        {
+          "baseline": 58553833,
+          "baseline_peak_rss": 75579392,
+          "candidate": 15870000,
+          "candidate_peak_rss": 66961408
+        },
+        {
+          "candidate": 15750250,
+          "candidate_peak_rss": 66846720,
+          "baseline": 57785834,
+          "baseline_peak_rss": 75661312
+        },
+        {
+          "baseline": 57835416,
+          "baseline_peak_rss": 75612160,
+          "candidate": 15618833,
+          "candidate_peak_rss": 66961408
+        },
+        {
+          "candidate": 15775958,
+          "candidate_peak_rss": 66830336,
+          "baseline": 58668625,
+          "baseline_peak_rss": 75530240
+        },
+        {
+          "baseline": 57649458,
+          "baseline_peak_rss": 75694080,
+          "candidate": 16596166,
+          "candidate_peak_rss": 66994176
+        },
+        {
+          "candidate": 15766250,
+          "candidate_peak_rss": 66912256,
+          "baseline": 58719750,
+          "baseline_peak_rss": 75612160
+        },
+        {
+          "baseline": 57759625,
+          "baseline_peak_rss": 75612160,
+          "candidate": 15576250,
+          "candidate_peak_rss": 66830336
+        },
+        {
+          "candidate": 15762458,
+          "candidate_peak_rss": 67076096,
+          "baseline": 57684750,
+          "baseline_peak_rss": 75644928
+        },
+        {
+          "baseline": 57548625,
+          "baseline_peak_rss": 75628544,
+          "candidate": 15555458,
+          "candidate_peak_rss": 66994176
+        },
+        {
+          "candidate": 15656500,
+          "candidate_peak_rss": 66863104,
+          "baseline": 58046125,
+          "baseline_peak_rss": 75726848
+        },
+        {
+          "baseline": 57494042,
+          "baseline_peak_rss": 75579392,
+          "candidate": 15791917,
+          "candidate_peak_rss": 66945024
+        },
+        {
+          "candidate": 15827875,
+          "candidate_peak_rss": 66945024,
+          "baseline": 57479167,
+          "baseline_peak_rss": 75628544
+        },
+        {
+          "baseline": 59342083,
+          "baseline_peak_rss": 75612160,
+          "candidate": 15655417,
+          "candidate_peak_rss": 66928640
+        },
+        {
+          "candidate": 15705834,
+          "candidate_peak_rss": 66895872,
+          "baseline": 57780000,
+          "baseline_peak_rss": 75612160
+        },
+        {
+          "baseline": 58807125,
+          "baseline_peak_rss": 75644928,
+          "candidate": 15820291,
+          "candidate_peak_rss": 66830336
+        },
+        {
+          "candidate": 15745334,
+          "candidate_peak_rss": 66764800,
+          "baseline": 57822375,
+          "baseline_peak_rss": 75513856
+        },
+        {
+          "baseline": 57702916,
+          "baseline_peak_rss": 75644928,
+          "candidate": 15708708,
+          "candidate_peak_rss": 66977792
+        },
+        {
+          "candidate": 15933000,
+          "candidate_peak_rss": 66977792,
+          "baseline": 57608584,
+          "baseline_peak_rss": 75644928
+        },
+        {
+          "baseline": 58748042,
+          "baseline_peak_rss": 75595776,
+          "candidate": 15604042,
+          "candidate_peak_rss": 66863104
+        },
+        {
+          "candidate": 15729542,
+          "candidate_peak_rss": 66961408,
+          "baseline": 57743583,
+          "baseline_peak_rss": 75776000
+        },
+        {
+          "baseline": 57726667,
+          "baseline_peak_rss": 75644928,
+          "candidate": 16068792,
+          "candidate_peak_rss": 67010560
+        },
+        {
+          "candidate": 16057250,
+          "candidate_peak_rss": 67010560,
+          "baseline": 57603292,
+          "baseline_peak_rss": 75644928
+        },
+        {
+          "baseline": 57665667,
+          "baseline_peak_rss": 75563008,
+          "candidate": 15725834,
+          "candidate_peak_rss": 66961408
+        },
+        {
+          "candidate": 15795583,
+          "candidate_peak_rss": 66863104,
+          "baseline": 57704042,
+          "baseline_peak_rss": 75595776
+        },
+        {
+          "baseline": 57420083,
+          "baseline_peak_rss": 75595776,
+          "candidate": 15763458,
+          "candidate_peak_rss": 66912256
+        },
+        {
+          "candidate": 15750125,
+          "candidate_peak_rss": 66863104,
+          "baseline": 58055500,
+          "baseline_peak_rss": 75710464
+        },
+        {
+          "baseline": 57602916,
+          "baseline_peak_rss": 75612160,
+          "candidate": 15851459,
+          "candidate_peak_rss": 66945024
+        },
+        {
+          "candidate": 15751833,
+          "candidate_peak_rss": 66895872,
+          "baseline": 57814333,
+          "baseline_peak_rss": 75628544
+        },
+        {
+          "baseline": 58157750,
+          "baseline_peak_rss": 75694080,
+          "candidate": 15569792,
+          "candidate_peak_rss": 66830336
+        },
+        {
+          "candidate": 15663750,
+          "candidate_peak_rss": 66912256,
+          "baseline": 57885333,
+          "baseline_peak_rss": 75644928
+        },
+        {
+          "baseline": 57634875,
+          "baseline_peak_rss": 75612160,
+          "candidate": 15752958,
+          "candidate_peak_rss": 66945024
+        },
+        {
+          "candidate": 15899167,
+          "candidate_peak_rss": 66994176,
+          "baseline": 57576209,
+          "baseline_peak_rss": 75628544
+        },
+        {
+          "baseline": 57713625,
+          "baseline_peak_rss": 75530240,
+          "candidate": 15753583,
+          "candidate_peak_rss": 67010560
+        },
+        {
+          "candidate": 15775417,
+          "candidate_peak_rss": 66977792,
+          "baseline": 57827917,
+          "baseline_peak_rss": 75595776
+        },
+        {
+          "baseline": 57416042,
+          "baseline_peak_rss": 75661312,
+          "candidate": 15694333,
+          "candidate_peak_rss": 66977792
+        },
+        {
+          "candidate": 15554042,
+          "candidate_peak_rss": 66895872,
+          "baseline": 57776875,
+          "baseline_peak_rss": 75694080
+        },
+        {
+          "baseline": 58291167,
+          "baseline_peak_rss": 75563008,
+          "candidate": 15628125,
+          "candidate_peak_rss": 66879488
+        },
+        {
+          "candidate": 15635042,
+          "candidate_peak_rss": 66895872,
+          "baseline": 57760542,
+          "baseline_peak_rss": 75726848
+        },
+        {
+          "baseline": 57515625,
+          "baseline_peak_rss": 75628544,
+          "candidate": 15926083,
+          "candidate_peak_rss": 67010560
+        },
+        {
+          "candidate": 15695041,
+          "candidate_peak_rss": 66945024,
+          "baseline": 57918042,
+          "baseline_peak_rss": 75628544
+        },
+        {
+          "baseline": 57763083,
+          "baseline_peak_rss": 75644928,
+          "candidate": 15861750,
+          "candidate_peak_rss": 67010560
+        },
+        {
+          "candidate": 15638458,
+          "candidate_peak_rss": 66912256,
+          "baseline": 57803292,
+          "baseline_peak_rss": 75563008
+        },
+        {
+          "baseline": 57881625,
+          "baseline_peak_rss": 75628544,
+          "candidate": 15713916,
+          "candidate_peak_rss": 66912256
+        },
+        {
+          "candidate": 15863500,
+          "candidate_peak_rss": 66961408,
+          "baseline": 57687250,
+          "baseline_peak_rss": 75644928
+        },
+        {
+          "baseline": 57454916,
+          "baseline_peak_rss": 75595776,
+          "candidate": 15825958,
+          "candidate_peak_rss": 66912256
+        },
+        {
+          "candidate": 15778459,
+          "candidate_peak_rss": 66879488,
+          "baseline": 57724042,
+          "baseline_peak_rss": 75644928
+        },
+        {
+          "baseline": 58644375,
+          "baseline_peak_rss": 75530240,
+          "candidate": 15844750,
+          "candidate_peak_rss": 66879488
+        },
+        {
+          "candidate": 15827292,
+          "candidate_peak_rss": 66879488,
+          "baseline": 57986958,
+          "baseline_peak_rss": 75612160
+        }
+      ],
+      "output_sha256": "4076e8ea12677c6255e0ed87b10565ba75ad4402aadc8f8ee6107596fd200624",
+      "parsed": 4998,
+      "parse_errors": 1,
+      "median_ratio": 3.670675878689497,
+      "bootstrap_95_low": 3.6624821456940237,
+      "bootstrap_95_high": 3.686034237823509
+    }
+  }
+}

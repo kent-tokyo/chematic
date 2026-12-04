@@ -905,3 +905,18 @@ ChEMBL / NCI across three 30-pair trials. This was a checksum-only experiment;
 the extra verdict path was reverted before bitwise or Python validation because
 the ChEMBL results varied and the NCI gain was limited. See
 `rejected-packed-verdict-native.json`.
+
+Moving fused-ring Hückel scratch buffers into small vectors gave native VSA
+ratios 1.001x / 0.998x, repeated at 0.995x / 0.998x on ChEMBL / NCI. This
+checksum-only trial was reverted; see `rejected-huckel-smallvec-native.json`.
+
+Short-circuiting fused-ring groups when every simple ring independently passes
+the existing Hückel rule gave Python 30-pair first-call VSA ratios 0.999x /
+1.025x against `131cb994` on ChEMBL / NCI (lower bounds 0.994x / 1.013x).
+Warmed ratios were 1.002x / 1.002x, with confidence intervals including 1.
+Against base, however, ChEMBL VSA median peak RSS was +80 KiB in 20 pairs
+and +40 KiB in a 60-pair repeat. Although fixture outputs and 41 aromaticity
+tests matched, the change was reverted: the memory condition is unproven and
+both observed ChEMBL medians increased. See `rejected-singleton-huckel-direct.json`,
+`rejected-singleton-huckel-warm.json`, `rejected-singleton-huckel-full.json`
+and `rejected-singleton-huckel-memory-repeat.json`.
