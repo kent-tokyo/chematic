@@ -23,8 +23,7 @@ fn resolve(input_format: &str, file_name: Option<String>, text: &str) -> Result<
     }
 }
 
-/// Convert text between any two registered formats (Open Babel IDs; see
-/// `conversion_formats_json`). `input_format` may be `auto`.
+/// Convert text between registered formats with the default bond tolerance.
 #[wasm_bindgen]
 pub fn convert_formats(
     text: &str,
@@ -34,23 +33,58 @@ pub fn convert_formats(
     all_frames: bool,
     perceive_bonds: bool,
 ) -> Result<String, JsValue> {
-    let input = resolve(input_format, file_name, text)?;
-    let out = chematic_mol::hub_convert(
+    convert_with_options(
         text,
-        &input,
+        input_format,
         output_format,
-        &hub_options(all_frames, perceive_bonds),
+        file_name,
+        hub_options(all_frames, perceive_bonds),
     )
-    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+}
+
+/// Convert formats with a caller-specified finite bond tolerance in Å.
+#[wasm_bindgen]
+pub fn convert_formats_with_tolerance(
+    text: &str,
+    input_format: &str,
+    output_format: &str,
+    file_name: Option<String>,
+    all_frames: bool,
+    perceive_bonds: bool,
+    bond_tolerance: f64,
+) -> Result<String, JsValue> {
+    let options = with_tolerance(hub_options(all_frames, perceive_bonds), bond_tolerance)?;
+    convert_with_options(text, input_format, output_format, file_name, options)
+}
+
+fn with_tolerance(
+    mut options: chematic_mol::HubOptions,
+    tolerance: f64,
+) -> Result<chematic_mol::HubOptions, JsValue> {
+    if !tolerance.is_finite() {
+        return Err(JsValue::from_str("bond_tolerance must be finite"));
+    }
+    options.bond_tolerance = tolerance;
+    Ok(options)
+}
+
+fn convert_with_options(
+    text: &str,
+    input_format: &str,
+    output_format: &str,
+    file_name: Option<String>,
+    options: chematic_mol::HubOptions,
+) -> Result<String, JsValue> {
+    let input = resolve(input_format, file_name, text)?;
+    let out = chematic_mol::hub_convert(text, &input, output_format, &options)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
     if out.len() > WASM_MAX_OUTPUT_BYTES {
         return Err(JsValue::from_str("output exceeds the WASM output limit"));
     }
     Ok(out)
 }
 
-/// Every structure of a file as JSON (title, atomic_numbers, positions,
-/// cell, charges, energy, properties, residues, and `smiles` of the graph,
-/// with bonds perceived for coordinate-only formats).
+/// Every structure as JSON, with the default bond tolerance.
 #[wasm_bindgen]
 pub fn read_structures_json(
     text: &str,
@@ -58,8 +92,29 @@ pub fn read_structures_json(
     file_name: Option<String>,
     all_frames: bool,
 ) -> Result<String, JsValue> {
+    read_with_options(text, input_format, file_name, hub_options(all_frames, true))
+}
+
+/// Every structure as JSON, using a finite bond tolerance in Å.
+#[wasm_bindgen]
+pub fn read_structures_json_with_tolerance(
+    text: &str,
+    input_format: &str,
+    file_name: Option<String>,
+    all_frames: bool,
+    bond_tolerance: f64,
+) -> Result<String, JsValue> {
+    let options = with_tolerance(hub_options(all_frames, true), bond_tolerance)?;
+    read_with_options(text, input_format, file_name, options)
+}
+
+fn read_with_options(
+    text: &str,
+    input_format: &str,
+    file_name: Option<String>,
+    options: chematic_mol::HubOptions,
+) -> Result<String, JsValue> {
     let input = resolve(input_format, file_name, text)?;
-    let options = hub_options(all_frames, true);
     let structures = chematic_mol::hub_read(&input, text, &options)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     let mut rows = Vec::with_capacity(structures.len());

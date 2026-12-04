@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: Python and WASM callers can set a finite bond-distance
+  tolerance for coordinate-based inference; the existing default remains
+  0.40 Å.
 - Conversion hub: SIESTA output (`siesta`: every `outcoor` block in Å,
   Bohr or fractional with the nearest `outcell` cell, else the initial Bohr
   echo or the echoed fdf coordinate block; floating-orbital and ghost sites
