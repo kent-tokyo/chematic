@@ -1304,3 +1304,8 @@ VSA ratios were 1.007x / 1.008x on ChEMBL / NCI, repeated at 1.010x / 0.998x.
 Python 30-pair VSA ratios against `55af94b4` were 0.999x / 1.000x, while
 USRCAT ratios were 0.985x / 0.985x. The trial was reverted; see
 `rejected-vsa-last-bin-direct.json`.
+
+A contiguous-index E-State pair-accumulation path for small graphs without
+hydrogen passed the original reference tests. Native ratios were 1.007x /
+0.998x on ChEMBL / NCI, repeated at 1.014x / 1.007x. The checksum-only
+trial was reverted; see `rejected-estate-contiguous-pairs-native*.txt`.
