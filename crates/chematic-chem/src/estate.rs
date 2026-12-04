@@ -188,13 +188,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // ── Intrinsic state I_i ──────────────────────────────────────────────────
     // I_i = ((2/N)² · δᵥ + 1) / δ   when δ > 0
     //      = (2/N)² · δᵥ + 1         when δ = 0  (isolated heavy atom)
-    let mut intrinsic_stack = [0.0f64; 64];
-    let mut intrinsic_large = if n > 64 { vec![0.0f64; n] } else { Vec::new() };
-    let intrinsic = if n <= 64 {
-        &mut intrinsic_stack[..n]
-    } else {
-        intrinsic_large.as_mut_slice()
-    };
+    let mut intrinsic = vec![0.0f64; n];
     for &i in &heavy {
         let idx = AtomIdx(i as u32);
         let atom = mol.atom(idx);
@@ -217,10 +211,10 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // S_i = I_i + Σ_{j≠i} (I_i − I_j) / r_ij²
     // r_ij = topological distance + 1 (Kier & Hall, 1991) — the "+1" is not
     // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
-    let mut estate = intrinsic.to_vec();
+    let mut estate = intrinsic.clone();
     if n <= 64
         && mol.bond_count() <= n
-        && simple_graph_estate(&heavy, &masks, intrinsic, &mut estate)
+        && simple_graph_estate(&heavy, &masks, &intrinsic, &mut estate)
     {
         return estate;
     }
