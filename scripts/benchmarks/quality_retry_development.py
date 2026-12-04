@@ -13,6 +13,7 @@ from pathlib import Path
 import chematic
 import chematic.chematic as extension
 from rdkit import Chem, RDLogger, rdBase
+from rdkit.Chem import AllChem
 from platinum_development_probe import graph_matches, stereo_violations
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +22,24 @@ CORPUS = ROOT / 'validation/results/prime-linux-development-100-2026-11-22.json.
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+
+def independent_score(mol, coords):
+    probe = Chem.Mol(mol)
+    probe.RemoveAllConformers()
+    conformer = Chem.Conformer(probe.GetNumAtoms())
+    for i, xyz in enumerate(coords):
+        conformer.SetAtomPosition(i, xyz)
+    probe.AddConformer(conformer)
+    properties = AllChem.MMFFGetMoleculeProperties(probe, mmffVariant='MMFF94')
+    if properties is None:
+        raise ValueError('RDKit MMFF parameterization failed')
+    field = AllChem.MMFFGetMoleculeForceField(probe, properties, nonBondedThresh=100.0,
+                                              ignoreInterfragInteractions=True)
+    if field is None:
+        raise ValueError('RDKit MMFF field creation failed')
+    return {'energy': field.CalcEnergy(), 'max_abs_gradient': max(map(abs, field.CalcGrad()), default=0.0)}
 
 
 def main():
@@ -68,6 +87,8 @@ def main():
                                 'before_energy': old[1], 'after_energy': new[1],
                                 'before_rescored': mol.rdkit_mmff_energy(old[2]),
                                 'after_rescored': mol.rdkit_mmff_energy(new[2]),
+                                'before_rdkit': independent_score(reference, old[2]),
+                                'after_rdkit': independent_score(reference, new[2]),
                                 'changed': old[2] != new[2],
                                 'before_stereo': old_st, 'after_stereo': new_st,
                             })

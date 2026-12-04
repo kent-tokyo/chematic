@@ -1,7 +1,7 @@
 {
   "scope": "Prime development cases with RDKit-assigned tetrahedral CIP or E/Z only",
   "corpus_sha256": "356dce3caf7e99a39bcf20e8db6c7c2bad0b34695aadb266e3af6cfe6140f1f6",
-  "script_sha256": "05744f9bf1c43e1ea203d88c7a431e009106a415b8e4047d81ebd5ee64742b43",
+  "script_sha256": "6a42e70c2572e9d55186920a6b200bd290e261e426c6bee4ff56eaac6b87b6fe",
   "stereo_script_sha256": "dcf0c195bf350b767351a622e7268fd9ea413f6f402a88f0ffab7e19a8bfea1c",
   "extension_sha256": "f4fbff2f6cefa7f4dbdcee6deab9c6de6a0dae8f0475cb4b6ce1a416e2930fe7",
   "rdkit": "2026.09.3",
@@ -18,8 +18,8 @@
       "name": "ADEZIU",
       "smiles": "O=C(Nc1ccc(Br)cc1)N(C(=O)OCC/C1=C/C/C=C/CC/C=C\\C1)c1ccc(Br)cc1",
       "status": "ok",
-      "before_seconds": 0.28960879100486636,
-      "after_seconds": 0.29755437513813376,
+      "before_seconds": 0.2646318331826478,
+      "after_seconds": 0.28254054207354784,
       "specified_atoms": 0,
       "specified_bonds": 3,
       "conformers": [
@@ -30,6 +30,14 @@
           "after_energy": 30.280425917761686,
           "before_rescored": 30.280425917761686,
           "after_rescored": 30.280425917761686,
+          "before_rdkit": {
+            "energy": 30.280425917761608,
+            "max_abs_gradient": 0.0005139063026117791
+          },
+          "after_rdkit": {
+            "energy": 30.280425917761608,
+            "max_abs_gradient": 0.0005139063026117791
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -47,6 +55,14 @@
           "after_energy": 30.581782184715244,
           "before_rescored": 30.581782184715244,
           "after_rescored": 30.581782184715244,
+          "before_rdkit": {
+            "energy": 30.581782184715223,
+            "max_abs_gradient": 0.0003605494601476439
+          },
+          "after_rdkit": {
+            "energy": 30.581782184715223,
+            "max_abs_gradient": 0.0003605494601476439
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -64,6 +80,14 @@
           "after_energy": 32.7173446975213,
           "before_rescored": 32.75783423284622,
           "after_rescored": 32.7173446975213,
+          "before_rdkit": {
+            "energy": 32.75783423284625,
+            "max_abs_gradient": 0.08107371659675372
+          },
+          "after_rdkit": {
+            "energy": 32.71734469752128,
+            "max_abs_gradient": 0.0008136612920359998
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -81,6 +105,14 @@
           "after_energy": 32.933987763336866,
           "before_rescored": 32.994524942741,
           "after_rescored": 32.933987763336866,
+          "before_rdkit": {
+            "energy": 32.99452494274101,
+            "max_abs_gradient": 0.8638756094134273
+          },
+          "after_rdkit": {
+            "energy": 32.933987763336894,
+            "max_abs_gradient": 0.0009098285170188458
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -102,8 +134,8 @@
       "name": "DOVXUI",
       "smiles": "CC(C)[C@@H]1NC(=O)[C@@H]2CCCN2C(=O)N[C@H](C(C)C)NC(=O)[C@@H]2CCCN2C(=O)N1",
       "status": "ok",
-      "before_seconds": 0.33846524986438453,
-      "after_seconds": 0.3606122499331832,
+      "before_seconds": 0.3109213327988982,
+      "after_seconds": 0.3207438748795539,
       "specified_atoms": 4,
       "specified_bonds": 0,
       "conformers": [
@@ -114,6 +146,14 @@
           "after_energy": -218.6397115684898,
           "before_rescored": -218.6397115684898,
           "after_rescored": -218.6397115684898,
+          "before_rdkit": {
+            "energy": -218.63971156848967,
+            "max_abs_gradient": 0.00038353725066108687
+          },
+          "after_rdkit": {
+            "energy": -218.63971156848967,
+            "max_abs_gradient": 0.00038353725066108687
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -131,6 +171,14 @@
           "after_energy": -217.56347300940374,
           "before_rescored": -217.56347300940374,
           "after_rescored": -217.56347300940374,
+          "before_rdkit": {
+            "energy": -217.5634730094037,
+            "max_abs_gradient": 0.00043857272916092427
+          },
+          "after_rdkit": {
+            "energy": -217.5634730094037,
+            "max_abs_gradient": 0.00043857272916092427
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -148,6 +196,14 @@
           "after_energy": -214.5021279437805,
           "before_rescored": -214.50212263295734,
           "after_rescored": -214.5021279437805,
+          "before_rdkit": {
+            "energy": -214.5021226329574,
+            "max_abs_gradient": 0.016196706206528466
+          },
+          "after_rdkit": {
+            "energy": -214.50212794378058,
+            "max_abs_gradient": 0.00044103972484732523
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -165,6 +221,14 @@
           "after_energy": -213.28070468397254,
           "before_rescored": -213.28070135333812,
           "after_rescored": -213.28070468397254,
+          "before_rdkit": {
+            "energy": -213.2807013533381,
+            "max_abs_gradient": 0.009965983250927568
+          },
+          "after_rdkit": {
+            "energy": -213.28070468397254,
+            "max_abs_gradient": 0.000443275789091202
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -181,8 +245,8 @@
       "name": "DUBQUN",
       "smiles": "O=C1CCCn2nncc2COC[C@@H]2CCCN12",
       "status": "ok",
-      "before_seconds": 0.11647912510670722,
-      "after_seconds": 0.10952687496319413,
+      "before_seconds": 0.10511695803143084,
+      "after_seconds": 0.1049121250398457,
       "specified_atoms": 1,
       "specified_bonds": 0,
       "conformers": [
@@ -193,6 +257,14 @@
           "after_energy": -0.29954681335713573,
           "before_rescored": -0.29954681335713573,
           "after_rescored": -0.29954681335713573,
+          "before_rdkit": {
+            "energy": -0.29954681335710376,
+            "max_abs_gradient": 0.0003787213820027743
+          },
+          "after_rdkit": {
+            "energy": -0.29954681335710376,
+            "max_abs_gradient": 0.0003787213820027743
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -210,6 +282,14 @@
           "after_energy": 7.215496796661995,
           "before_rescored": 7.215496796661995,
           "after_rescored": 7.215496796661995,
+          "before_rdkit": {
+            "energy": 7.215496796661984,
+            "max_abs_gradient": 0.00026536184692998316
+          },
+          "after_rdkit": {
+            "energy": 7.215496796661984,
+            "max_abs_gradient": 0.00026536184692998316
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -227,6 +307,14 @@
           "after_energy": 8.58714096536439,
           "before_rescored": 8.58714096536439,
           "after_rescored": 8.58714096536439,
+          "before_rdkit": {
+            "energy": 8.587140965364398,
+            "max_abs_gradient": 0.0004267389854540702
+          },
+          "after_rdkit": {
+            "energy": 8.587140965364398,
+            "max_abs_gradient": 0.0004267389854540702
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -244,6 +332,14 @@
           "after_energy": 8.658256457118535,
           "before_rescored": 8.658256457118535,
           "after_rescored": 8.658256457118535,
+          "before_rdkit": {
+            "energy": 8.658256457118538,
+            "max_abs_gradient": 0.0002396478713235238
+          },
+          "after_rdkit": {
+            "energy": 8.658256457118538,
+            "max_abs_gradient": 0.0002396478713235238
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -260,8 +356,8 @@
       "name": "IHOYEJ",
       "smiles": "C[C@H]1/C=C/CC(=O)OC[C@@H](C)/C=C/CC(=O)OC1",
       "status": "ok",
-      "before_seconds": 0.053115957882255316,
-      "after_seconds": 0.05386554100550711,
+      "before_seconds": 0.04938383400440216,
+      "after_seconds": 0.049157417146489024,
       "specified_atoms": 2,
       "specified_bonds": 2,
       "conformers": [
@@ -272,6 +368,14 @@
           "after_energy": 65.76772202688758,
           "before_rescored": 65.76772202688758,
           "after_rescored": 65.76772202688758,
+          "before_rdkit": {
+            "energy": 65.7677220268876,
+            "max_abs_gradient": 0.0015487943782121864
+          },
+          "after_rdkit": {
+            "energy": 65.7677220268876,
+            "max_abs_gradient": 0.0015487943782121864
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -289,6 +393,14 @@
           "after_energy": 65.76772202688983,
           "before_rescored": 65.76772202688983,
           "after_rescored": 65.76772202688983,
+          "before_rdkit": {
+            "energy": 65.76772202688983,
+            "max_abs_gradient": 0.001548857442987925
+          },
+          "after_rdkit": {
+            "energy": 65.76772202688983,
+            "max_abs_gradient": 0.001548857442987925
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -306,6 +418,14 @@
           "after_energy": 65.76772204486709,
           "before_rescored": 65.76772204486709,
           "after_rescored": 65.76772204486709,
+          "before_rdkit": {
+            "energy": 65.76772204486711,
+            "max_abs_gradient": 0.0027226738564315386
+          },
+          "after_rdkit": {
+            "energy": 65.76772204486711,
+            "max_abs_gradient": 0.0027226738564315386
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -323,6 +443,14 @@
           "after_energy": 65.76772205303453,
           "before_rescored": 65.76772205303453,
           "after_rescored": 65.76772205303453,
+          "before_rdkit": {
+            "energy": 65.76772205303453,
+            "max_abs_gradient": 0.0031005198039698624
+          },
+          "after_rdkit": {
+            "energy": 65.76772205303453,
+            "max_abs_gradient": 0.0031005198039698624
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -339,8 +467,8 @@
       "name": "JECWIY",
       "smiles": "CC1(C)NC(=O)[C@@](C)(c2ccccc2)COC(=O)C(C)(C)NC(=O)[C@](C)(c2ccccc2)COC1=O",
       "status": "ok",
-      "before_seconds": 0.40390100004151464,
-      "after_seconds": 0.45932245813310146,
+      "before_seconds": 0.3843135831411928,
+      "after_seconds": 0.40911770798265934,
       "specified_atoms": 2,
       "specified_bonds": 0,
       "conformers": [
@@ -351,6 +479,14 @@
           "after_energy": 129.07523759487876,
           "before_rescored": 129.07523759487876,
           "after_rescored": 129.07523759487876,
+          "before_rdkit": {
+            "energy": 129.0752375948788,
+            "max_abs_gradient": 0.003596211043336727
+          },
+          "after_rdkit": {
+            "energy": 129.0752375948788,
+            "max_abs_gradient": 0.003596211043336727
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -368,6 +504,14 @@
           "after_energy": 129.77104765908345,
           "before_rescored": 129.77104765908345,
           "after_rescored": 129.77104765908345,
+          "before_rdkit": {
+            "energy": 129.77104765908342,
+            "max_abs_gradient": 0.0021925235683504856
+          },
+          "after_rdkit": {
+            "energy": 129.77104765908342,
+            "max_abs_gradient": 0.0021925235683504856
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -385,6 +529,14 @@
           "after_energy": 132.91996484782624,
           "before_rescored": 132.98822944766005,
           "after_rescored": 132.91996484782624,
+          "before_rdkit": {
+            "energy": 132.98822944766005,
+            "max_abs_gradient": 1.329262501089542
+          },
+          "after_rdkit": {
+            "energy": 132.9199648478263,
+            "max_abs_gradient": 0.002335376015750512
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -402,6 +554,14 @@
           "after_energy": 132.4880046237435,
           "before_rescored": 133.3762887581908,
           "after_rescored": 132.4880046237435,
+          "before_rdkit": {
+            "energy": 133.37628875819087,
+            "max_abs_gradient": 8.775187143195986
+          },
+          "after_rdkit": {
+            "energy": 132.4880046237436,
+            "max_abs_gradient": 0.003499895460826767
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -428,8 +588,8 @@
       "name": "NIYNIS",
       "smiles": "O=S(=O)(c1ccc(F)cc1)N1C/C=C/CN(S(=O)(=O)c2ccc(F)cc2)C/C=C/CN(S(=O)(=O)c2ccc(F)cc2)C/C=C/CN(S(=O)(=O)c2ccc(F)cc2)C/C=C/C1",
       "status": "ok",
-      "before_seconds": 0.8316867919638753,
-      "after_seconds": 0.940519958967343,
+      "before_seconds": 0.765823750058189,
+      "after_seconds": 0.8635272087994963,
       "specified_atoms": 0,
       "specified_bonds": 4,
       "conformers": [
@@ -440,6 +600,14 @@
           "after_energy": -201.43733950840166,
           "before_rescored": -201.43733950840166,
           "after_rescored": -201.43733950840166,
+          "before_rdkit": {
+            "energy": -201.4373395084017,
+            "max_abs_gradient": 0.000418928946962549
+          },
+          "after_rdkit": {
+            "energy": -201.4373395084017,
+            "max_abs_gradient": 0.000418928946962549
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -457,6 +625,14 @@
           "after_energy": -200.10695689322358,
           "before_rescored": -200.10695689322358,
           "after_rescored": -200.10695689322358,
+          "before_rdkit": {
+            "energy": -200.1069568932236,
+            "max_abs_gradient": 0.00010995385312075295
+          },
+          "after_rdkit": {
+            "energy": -200.1069568932236,
+            "max_abs_gradient": 0.00010995385312075295
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -474,6 +650,14 @@
           "after_energy": -202.98669685360022,
           "before_rescored": -196.9356343792669,
           "after_rescored": -202.98669685360022,
+          "before_rdkit": {
+            "energy": -196.93563437926713,
+            "max_abs_gradient": 8.329627379076703
+          },
+          "after_rdkit": {
+            "energy": -202.98669685360025,
+            "max_abs_gradient": 0.00013979205847417572
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -491,6 +675,14 @@
           "after_energy": -200.1405907935341,
           "before_rescored": -195.76320520696663,
           "after_rescored": -200.1405907935341,
+          "before_rdkit": {
+            "energy": -195.76320520696694,
+            "max_abs_gradient": 3.8823157739163685
+          },
+          "after_rdkit": {
+            "energy": -200.14059079353422,
+            "max_abs_gradient": 0.00039799146356483354
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -512,8 +704,8 @@
       "name": "PIKZEO",
       "smiles": "C/C1=C\\CC[C@]2(C)O[C@H]2CC[C@@]2(C)O[C@@H]2COC(=O)/C(C)=C/CC[C@@]2(C)O[C@@H]2CC[C@]2(C)O[C@H]2COC1=O",
       "status": "ok",
-      "before_seconds": 0.8101147080305964,
-      "after_seconds": 0.8293444160372019,
+      "before_seconds": 0.7284209169447422,
+      "after_seconds": 0.756090542068705,
       "specified_atoms": 8,
       "specified_bonds": 2,
       "conformers": [
@@ -524,6 +716,14 @@
           "after_energy": 66.04396196559563,
           "before_rescored": 66.04396196559563,
           "after_rescored": 66.04396196559563,
+          "before_rdkit": {
+            "energy": 66.04396196559563,
+            "max_abs_gradient": 0.001996332855839056
+          },
+          "after_rdkit": {
+            "energy": 66.04396196559563,
+            "max_abs_gradient": 0.001996332855839056
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -541,6 +741,14 @@
           "after_energy": 68.50102203709191,
           "before_rescored": 68.50102203709191,
           "after_rescored": 68.50102203709191,
+          "before_rdkit": {
+            "energy": 68.50102203709193,
+            "max_abs_gradient": 0.0018603106768135536
+          },
+          "after_rdkit": {
+            "energy": 68.50102203709193,
+            "max_abs_gradient": 0.0018603106768135536
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -558,6 +766,14 @@
           "after_energy": 64.17427298621823,
           "before_rescored": 64.17427298621823,
           "after_rescored": 64.17427298621823,
+          "before_rdkit": {
+            "energy": 64.17427298621827,
+            "max_abs_gradient": 0.0010222967202786627
+          },
+          "after_rdkit": {
+            "energy": 64.17427298621827,
+            "max_abs_gradient": 0.0010222967202786627
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -575,6 +791,14 @@
           "after_energy": 62.543227693167225,
           "before_rescored": 69.77291816552282,
           "after_rescored": 62.543227693167225,
+          "before_rdkit": {
+            "energy": 69.77291816552278,
+            "max_abs_gradient": 3.9149991617239075
+          },
+          "after_rdkit": {
+            "energy": 62.54322769316724,
+            "max_abs_gradient": 0.0016302937458015244
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -591,8 +815,8 @@
       "name": "POTTEY",
       "smiles": "CC(C)[C@@H]1NS(=O)(=O)c2cccc(c2)S(=O)(=O)N[C@@H](C(C)C)C(=O)NCCCCCNC1=O",
       "status": "ok",
-      "before_seconds": 0.5296326661482453,
-      "after_seconds": 0.5523825420532376,
+      "before_seconds": 0.48785033309832215,
+      "after_seconds": 0.5029158750548959,
       "specified_atoms": 2,
       "specified_bonds": 0,
       "conformers": [
@@ -603,6 +827,14 @@
           "after_energy": -84.13869676680935,
           "before_rescored": -84.13869676680935,
           "after_rescored": -84.13869676680935,
+          "before_rdkit": {
+            "energy": -84.13869676680929,
+            "max_abs_gradient": 0.0001643101734036534
+          },
+          "after_rdkit": {
+            "energy": -84.13869676680929,
+            "max_abs_gradient": 0.0001643101734036534
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -620,6 +852,14 @@
           "after_energy": -83.80022395569097,
           "before_rescored": -83.80022395569097,
           "after_rescored": -83.80022395569097,
+          "before_rdkit": {
+            "energy": -83.80022395569098,
+            "max_abs_gradient": 0.00024961982979765374
+          },
+          "after_rdkit": {
+            "energy": -83.80022395569098,
+            "max_abs_gradient": 0.00024961982979765374
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -637,6 +877,14 @@
           "after_energy": -89.15695428593884,
           "before_rescored": -89.15695428593884,
           "after_rescored": -89.15695428593884,
+          "before_rdkit": {
+            "energy": -89.15695428593875,
+            "max_abs_gradient": 0.0003984637388323442
+          },
+          "after_rdkit": {
+            "energy": -89.15695428593875,
+            "max_abs_gradient": 0.0003984637388323442
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -654,6 +902,14 @@
           "after_energy": -83.01665966609383,
           "before_rescored": -82.51384054529035,
           "after_rescored": -83.01665966609383,
+          "before_rdkit": {
+            "energy": -82.51384054529025,
+            "max_abs_gradient": 1.4762577078737513
+          },
+          "after_rdkit": {
+            "energy": -83.0166596660938,
+            "max_abs_gradient": 0.00030725862256819614
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -685,8 +941,8 @@
       "name": "VORZEH",
       "smiles": "CC(C)(C)OC[C@@H]1NC(=O)[C@@H]2CCCN2C(=O)CNC(=O)CCCCNC(=O)CNC1=O",
       "status": "ok",
-      "before_seconds": 0.5390457499306649,
-      "after_seconds": 0.5526287499815226,
+      "before_seconds": 0.4922592081129551,
+      "after_seconds": 0.5068948329426348,
       "specified_atoms": 2,
       "specified_bonds": 0,
       "conformers": [
@@ -697,6 +953,14 @@
           "after_energy": 46.34259513781908,
           "before_rescored": 46.34259513781908,
           "after_rescored": 46.34259513781908,
+          "before_rdkit": {
+            "energy": 46.34259513781911,
+            "max_abs_gradient": 0.0008904192623127663
+          },
+          "after_rdkit": {
+            "energy": 46.34259513781911,
+            "max_abs_gradient": 0.0008904192623127663
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -714,6 +978,14 @@
           "after_energy": 48.95519050831135,
           "before_rescored": 48.95519050831135,
           "after_rescored": 48.95519050831135,
+          "before_rdkit": {
+            "energy": 48.95519050831133,
+            "max_abs_gradient": 0.0014397031956062678
+          },
+          "after_rdkit": {
+            "energy": 48.95519050831133,
+            "max_abs_gradient": 0.0014397031956062678
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -731,6 +1003,14 @@
           "after_energy": 50.95936856996892,
           "before_rescored": 50.95936856996892,
           "after_rescored": 50.95936856996892,
+          "before_rdkit": {
+            "energy": 50.959368569969016,
+            "max_abs_gradient": 0.001504611665532881
+          },
+          "after_rdkit": {
+            "energy": 50.959368569969016,
+            "max_abs_gradient": 0.001504611665532881
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -748,6 +1028,14 @@
           "after_energy": 43.54857414385935,
           "before_rescored": 48.977114506253386,
           "after_rescored": 43.54857414385935,
+          "before_rdkit": {
+            "energy": 48.977114506253365,
+            "max_abs_gradient": 1.3787034343177085
+          },
+          "after_rdkit": {
+            "energy": 43.54857414385934,
+            "max_abs_gradient": 0.0014815872025147753
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -774,8 +1062,8 @@
       "name": "PRD_001184",
       "smiles": "C/C=C1\\NC(=O)[C@@H](CSC)NC(=O)[C@@H](C(C)C)NC(=O)C[C@@H](/C=C/CCSC)OC(=O)[C@H](C(C)C)NC1=O",
       "status": "ok",
-      "before_seconds": 0.35159249999560416,
-      "after_seconds": 0.42546729114837945,
+      "before_seconds": 0.32159208389930427,
+      "after_seconds": 0.3767656250856817,
       "specified_atoms": 4,
       "specified_bonds": 2,
       "conformers": [
@@ -786,6 +1074,14 @@
           "after_energy": 56.72555443841087,
           "before_rescored": 56.72555443841087,
           "after_rescored": 56.72555443841087,
+          "before_rdkit": {
+            "energy": 56.72555443841088,
+            "max_abs_gradient": 0.0007795364348035787
+          },
+          "after_rdkit": {
+            "energy": 56.72555443841088,
+            "max_abs_gradient": 0.0007795364348035787
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -803,6 +1099,14 @@
           "after_energy": 56.72555465437831,
           "before_rescored": 56.81077134149388,
           "after_rescored": 56.72555465437831,
+          "before_rdkit": {
+            "energy": 56.8107713414939,
+            "max_abs_gradient": 0.764619224271808
+          },
+          "after_rdkit": {
+            "energy": 56.725554654378286,
+            "max_abs_gradient": 0.0012316162878438508
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -820,6 +1124,14 @@
           "after_energy": 65.13875134478938,
           "before_rescored": 65.35494615388026,
           "after_rescored": 65.13875134478938,
+          "before_rdkit": {
+            "energy": 65.35494615388029,
+            "max_abs_gradient": 1.3026623366257344
+          },
+          "after_rdkit": {
+            "energy": 65.13875134478937,
+            "max_abs_gradient": 0.0016459821802685681
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -837,6 +1149,14 @@
           "after_energy": 65.13875238975072,
           "before_rescored": 65.3563206367436,
           "after_rescored": 65.13875238975072,
+          "before_rdkit": {
+            "energy": 65.35632063674362,
+            "max_abs_gradient": 1.3224071639118002
+          },
+          "after_rdkit": {
+            "energy": 65.13875238975072,
+            "max_abs_gradient": 0.002808226101340683
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -853,8 +1173,8 @@
       "name": "3DV5_BAV",
       "smiles": "CC(C)c1cccc(CNC[C@@H](O)[C@@H]2C[C@H](C)CCCCCCCCC(=O)N(C)[C@@H](C)C(=O)N2)c1",
       "status": "ok",
-      "before_seconds": 0.43933237507008016,
-      "after_seconds": 0.5456033749505877,
+      "before_seconds": 0.4035347909666598,
+      "after_seconds": 0.49421987496316433,
       "specified_atoms": 4,
       "specified_bonds": 0,
       "conformers": [
@@ -865,6 +1185,14 @@
           "after_energy": 78.82959374792028,
           "before_rescored": 78.82959374792028,
           "after_rescored": 78.82959374792028,
+          "before_rdkit": {
+            "energy": 78.82959374792028,
+            "max_abs_gradient": 0.0007300138718112636
+          },
+          "after_rdkit": {
+            "energy": 78.82959374792028,
+            "max_abs_gradient": 0.0007300138718112636
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -882,6 +1210,14 @@
           "after_energy": 78.82959388896836,
           "before_rescored": 80.51673781151446,
           "after_rescored": 78.82959388896836,
+          "before_rdkit": {
+            "energy": 80.51673781151443,
+            "max_abs_gradient": 1.877051864789469
+          },
+          "after_rdkit": {
+            "energy": 78.82959388896839,
+            "max_abs_gradient": 0.0018025435457965854
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -899,6 +1235,14 @@
           "after_energy": 79.16444161855277,
           "before_rescored": 81.9333392039157,
           "after_rescored": 79.16444161855277,
+          "before_rdkit": {
+            "energy": 81.93333920391571,
+            "max_abs_gradient": 1.0586873081727308
+          },
+          "after_rdkit": {
+            "energy": 79.16444161855279,
+            "max_abs_gradient": 0.0018054562417075658
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -916,6 +1260,14 @@
           "after_energy": 79.16444106499034,
           "before_rescored": 81.96557050775843,
           "after_rescored": 79.16444106499034,
+          "before_rdkit": {
+            "energy": 81.96557050775837,
+            "max_abs_gradient": 1.3010192128926998
+          },
+          "after_rdkit": {
+            "energy": 79.16444106499033,
+            "max_abs_gradient": 0.0027082965988586075
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -932,8 +1284,8 @@
       "name": "3DV5_BAV",
       "smiles": "CC(C)c1cccc(CNC[C@@H](O)[C@@H]2C[C@H](C)CCCCCCCCC(=O)N(C)[C@@H](C)C(=O)N2)c1",
       "status": "ok",
-      "before_seconds": 0.44137854198925197,
-      "after_seconds": 0.5437412918545306,
+      "before_seconds": 0.4092480840627104,
+      "after_seconds": 0.4890809580683708,
       "specified_atoms": 4,
       "specified_bonds": 0,
       "conformers": [
@@ -944,6 +1296,14 @@
           "after_energy": 78.82959374792028,
           "before_rescored": 78.82959374792028,
           "after_rescored": 78.82959374792028,
+          "before_rdkit": {
+            "energy": 78.82959374792028,
+            "max_abs_gradient": 0.0007300138718112636
+          },
+          "after_rdkit": {
+            "energy": 78.82959374792028,
+            "max_abs_gradient": 0.0007300138718112636
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -961,6 +1321,14 @@
           "after_energy": 78.82959388896836,
           "before_rescored": 80.51673781151446,
           "after_rescored": 78.82959388896836,
+          "before_rdkit": {
+            "energy": 80.51673781151443,
+            "max_abs_gradient": 1.877051864789469
+          },
+          "after_rdkit": {
+            "energy": 78.82959388896839,
+            "max_abs_gradient": 0.0018025435457965854
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -978,6 +1346,14 @@
           "after_energy": 79.16444161855277,
           "before_rescored": 81.9333392039157,
           "after_rescored": 79.16444161855277,
+          "before_rdkit": {
+            "energy": 81.93333920391571,
+            "max_abs_gradient": 1.0586873081727308
+          },
+          "after_rdkit": {
+            "energy": 79.16444161855279,
+            "max_abs_gradient": 0.0018054562417075658
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -995,6 +1371,14 @@
           "after_energy": 79.16444106499034,
           "before_rescored": 81.96557050775843,
           "after_rescored": 79.16444106499034,
+          "before_rdkit": {
+            "energy": 81.96557050775837,
+            "max_abs_gradient": 1.3010192128926998
+          },
+          "after_rdkit": {
+            "energy": 79.16444106499033,
+            "max_abs_gradient": 0.0027082965988586075
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1011,8 +1395,8 @@
       "name": "3DV5_BAV",
       "smiles": "CC(C)c1cccc(CNC[C@@H](O)[C@@H]2C[C@H](C)CCCCCCCCC(=O)N(C)[C@@H](C)C(=O)N2)c1",
       "status": "ok",
-      "before_seconds": 0.4426225828938186,
-      "after_seconds": 0.5368832920212299,
+      "before_seconds": 0.40573574998416007,
+      "after_seconds": 0.5005492919590324,
       "specified_atoms": 4,
       "specified_bonds": 0,
       "conformers": [
@@ -1023,6 +1407,14 @@
           "after_energy": 78.82959374792028,
           "before_rescored": 78.82959374792028,
           "after_rescored": 78.82959374792028,
+          "before_rdkit": {
+            "energy": 78.82959374792028,
+            "max_abs_gradient": 0.0007300138718112636
+          },
+          "after_rdkit": {
+            "energy": 78.82959374792028,
+            "max_abs_gradient": 0.0007300138718112636
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1040,6 +1432,14 @@
           "after_energy": 78.82959388896836,
           "before_rescored": 80.51673781151446,
           "after_rescored": 78.82959388896836,
+          "before_rdkit": {
+            "energy": 80.51673781151443,
+            "max_abs_gradient": 1.877051864789469
+          },
+          "after_rdkit": {
+            "energy": 78.82959388896839,
+            "max_abs_gradient": 0.0018025435457965854
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1057,6 +1457,14 @@
           "after_energy": 79.16444161855277,
           "before_rescored": 81.9333392039157,
           "after_rescored": 79.16444161855277,
+          "before_rdkit": {
+            "energy": 81.93333920391571,
+            "max_abs_gradient": 1.0586873081727308
+          },
+          "after_rdkit": {
+            "energy": 79.16444161855279,
+            "max_abs_gradient": 0.0018054562417075658
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1074,6 +1482,14 @@
           "after_energy": 79.16444106499034,
           "before_rescored": 81.96557050775843,
           "after_rescored": 79.16444106499034,
+          "before_rdkit": {
+            "energy": 81.96557050775837,
+            "max_abs_gradient": 1.3010192128926998
+          },
+          "after_rdkit": {
+            "energy": 79.16444106499033,
+            "max_abs_gradient": 0.0027082965988586075
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1090,8 +1506,8 @@
       "name": "1NMK_SFM",
       "smiles": "CC(=O)CC[C@H]1C(=O)N[C@@H](C(C)C)C(=O)N[C@@H](Cc2cccc(O)c2)C(=O)N2CCC[C@H](N2)C(=O)O[C@H](/C(C)=C/CO)C/C=C/C=C/[C@H](O)[C@H](C)[C@H]1O",
       "status": "ok",
-      "before_seconds": 0.8369437500368804,
-      "after_seconds": 1.0804828749969602,
+      "before_seconds": 0.7737824581563473,
+      "after_seconds": 1.012892457889393,
       "specified_atoms": 8,
       "specified_bonds": 3,
       "conformers": [
@@ -1102,6 +1518,14 @@
           "after_energy": 142.593309074498,
           "before_rescored": 150.21046974805023,
           "after_rescored": 142.593309074498,
+          "before_rdkit": {
+            "energy": 150.21046974805034,
+            "max_abs_gradient": 4.882374459878088
+          },
+          "after_rdkit": {
+            "energy": 142.593309074498,
+            "max_abs_gradient": 0.01142352914343673
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1119,6 +1543,14 @@
           "after_energy": 150.22592767429762,
           "before_rescored": 153.40088912511493,
           "after_rescored": 150.22592767429762,
+          "before_rdkit": {
+            "energy": 153.40088912511501,
+            "max_abs_gradient": 6.62327238915725
+          },
+          "after_rdkit": {
+            "energy": 150.2259276742976,
+            "max_abs_gradient": 0.002849858592430976
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1136,6 +1568,14 @@
           "after_energy": 141.5383967610544,
           "before_rescored": 154.4144210323354,
           "after_rescored": 141.5383967610544,
+          "before_rdkit": {
+            "energy": 154.41442103233544,
+            "max_abs_gradient": 8.387401765660508
+          },
+          "after_rdkit": {
+            "energy": 141.5383967610544,
+            "max_abs_gradient": 2.390611317725063
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1153,6 +1593,14 @@
           "after_energy": 138.84792034950198,
           "before_rescored": 155.66740786189024,
           "after_rescored": 138.84792034950198,
+          "before_rdkit": {
+            "energy": 155.66740786189013,
+            "max_abs_gradient": 4.187617714342886
+          },
+          "after_rdkit": {
+            "energy": 138.84792034950186,
+            "max_abs_gradient": 0.04129034955716948
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1169,8 +1617,8 @@
       "name": "1NMK_SFM",
       "smiles": "CC(=O)CC[C@H]1C(=O)N[C@@H](C(C)C)C(=O)N[C@@H](Cc2cccc(O)c2)C(=O)N2CCC[C@H](N2)C(=O)O[C@H](/C(C)=C/CO)C/C=C/C=C/[C@H](O)[C@H](C)[C@H]1O",
       "status": "ok",
-      "before_seconds": 0.8324122088961303,
-      "after_seconds": 1.0660685000475496,
+      "before_seconds": 0.7764946250244975,
+      "after_seconds": 1.0107226658146828,
       "specified_atoms": 8,
       "specified_bonds": 3,
       "conformers": [
@@ -1181,6 +1629,14 @@
           "after_energy": 142.593309074498,
           "before_rescored": 150.21046974805023,
           "after_rescored": 142.593309074498,
+          "before_rdkit": {
+            "energy": 150.21046974805034,
+            "max_abs_gradient": 4.882374459878088
+          },
+          "after_rdkit": {
+            "energy": 142.593309074498,
+            "max_abs_gradient": 0.01142352914343673
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1198,6 +1654,14 @@
           "after_energy": 150.22592767429762,
           "before_rescored": 153.40088912511493,
           "after_rescored": 150.22592767429762,
+          "before_rdkit": {
+            "energy": 153.40088912511501,
+            "max_abs_gradient": 6.62327238915725
+          },
+          "after_rdkit": {
+            "energy": 150.2259276742976,
+            "max_abs_gradient": 0.002849858592430976
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1215,6 +1679,14 @@
           "after_energy": 141.5383967610544,
           "before_rescored": 154.4144210323354,
           "after_rescored": 141.5383967610544,
+          "before_rdkit": {
+            "energy": 154.41442103233544,
+            "max_abs_gradient": 8.387401765660508
+          },
+          "after_rdkit": {
+            "energy": 141.5383967610544,
+            "max_abs_gradient": 2.390611317725063
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1232,6 +1704,14 @@
           "after_energy": 138.84792034950198,
           "before_rescored": 155.66740786189024,
           "after_rescored": 138.84792034950198,
+          "before_rdkit": {
+            "energy": 155.66740786189013,
+            "max_abs_gradient": 4.187617714342886
+          },
+          "after_rdkit": {
+            "energy": 138.84792034950186,
+            "max_abs_gradient": 0.04129034955716948
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1248,8 +1728,8 @@
       "name": "1YXQ_SWI",
       "smiles": "CO[C@H]1C[C@H](CC[C@@H](C)[C@H](O)[C@H](C)[C@H]2OC(=O)/C=C/C(C)=C/C[C@H](O)C[C@@H]3C=CC[C@@H](C[C@H](OC)[C@@H](C)[C@@H](O)C[C@@H](O)[C@H](C)[C@@H]([C@@H](C)[C@@H](O)[C@@H](C)CC[C@H]4C[C@H](OC)C[C@H](C)O4)OC(=O)/C=C/C(C)=C\\C[C@@H](O)C[C@@H]4C=CC[C@@H](C[C@H](OC)[C@@H](C)[C@@H](O)C[C@@H](O)[C@@H]2C)O4)O3)O[C@@H](C)C1",
       "status": "ok",
-      "before_seconds": 8.423555916873738,
-      "after_seconds": 10.702077833935618,
+      "before_seconds": 7.525579332839698,
+      "after_seconds": 8.074395958101377,
       "specified_atoms": 30,
       "specified_bonds": 4,
       "conformers": [
@@ -1260,6 +1740,14 @@
           "after_energy": 259.3087486011245,
           "before_rescored": 264.4244644517533,
           "after_rescored": 259.3087486011245,
+          "before_rdkit": {
+            "energy": 264.42446445175335,
+            "max_abs_gradient": 2.4591850727797886
+          },
+          "after_rdkit": {
+            "energy": 259.3087486011243,
+            "max_abs_gradient": 0.49996737393901713
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1277,6 +1765,14 @@
           "after_energy": 263.80722736958137,
           "before_rescored": 275.00647290824804,
           "after_rescored": 263.80722736958137,
+          "before_rdkit": {
+            "energy": 275.0064729082478,
+            "max_abs_gradient": 3.3988239802030655
+          },
+          "after_rdkit": {
+            "energy": 263.8072273695813,
+            "max_abs_gradient": 2.0836701127281785
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1294,6 +1790,14 @@
           "after_energy": 256.1326460157083,
           "before_rescored": 275.6081166576999,
           "after_rescored": 256.1326460157083,
+          "before_rdkit": {
+            "energy": 275.60811665769984,
+            "max_abs_gradient": 3.791796753005774
+          },
+          "after_rdkit": {
+            "energy": 256.13264601570836,
+            "max_abs_gradient": 1.9702495312054176
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1311,6 +1815,14 @@
           "after_energy": 256.9140587912425,
           "before_rescored": 275.9046477848142,
           "after_rescored": 256.9140587912425,
+          "before_rdkit": {
+            "energy": 275.9046477848141,
+            "max_abs_gradient": 5.052329589940313
+          },
+          "after_rdkit": {
+            "energy": 256.91405879124244,
+            "max_abs_gradient": 0.7828233662527284
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1327,8 +1839,8 @@
       "name": "2OTJ_13T",
       "smiles": "C/C=C\\[C@H](C)[C@H]1O[C@]1(C)[C@@H](O)[C@H]1COC(=O)[C@H](O)[C@@H](OC)[C@H](C)C(=O)[C@H](C)[C@@H](O)/C(C)=C/[C@H](C)C(=O)CC[C@@H](C)C1=O",
       "status": "ok",
-      "before_seconds": 0.7942936660256237,
-      "after_seconds": 0.881346250185743,
+      "before_seconds": 0.48054075008258224,
+      "after_seconds": 0.5845119580626488,
       "specified_atoms": 12,
       "specified_bonds": 2,
       "conformers": [
@@ -1339,6 +1851,14 @@
           "after_energy": 111.43135199207325,
           "before_rescored": 111.43135199207325,
           "after_rescored": 111.43135199207325,
+          "before_rdkit": {
+            "energy": 111.4313519920733,
+            "max_abs_gradient": 0.002792825514055788
+          },
+          "after_rdkit": {
+            "energy": 111.4313519920733,
+            "max_abs_gradient": 0.002792825514055788
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1356,6 +1876,14 @@
           "after_energy": 111.43135197335843,
           "before_rescored": 114.45214982145147,
           "after_rescored": 111.43135197335843,
+          "before_rdkit": {
+            "energy": 114.45214982145143,
+            "max_abs_gradient": 2.300636147400294
+          },
+          "after_rdkit": {
+            "energy": 111.4313519733584,
+            "max_abs_gradient": 0.0022088456877397177
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1373,6 +1901,14 @@
           "after_energy": 105.1300417375394,
           "before_rescored": 116.3182122037116,
           "after_rescored": 105.1300417375394,
+          "before_rdkit": {
+            "energy": 116.3182122037116,
+            "max_abs_gradient": 2.5586715311622092
+          },
+          "after_rdkit": {
+            "energy": 105.13004173753939,
+            "max_abs_gradient": 0.0030417160304556483
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1390,6 +1926,14 @@
           "after_energy": 104.4613502307199,
           "before_rescored": 116.77534367587832,
           "after_rescored": 104.4613502307199,
+          "before_rdkit": {
+            "energy": 116.7753436758783,
+            "max_abs_gradient": 3.7185133484622375
+          },
+          "after_rdkit": {
+            "energy": 104.46135023071993,
+            "max_abs_gradient": 0.26579420514684204
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1406,8 +1950,8 @@
       "name": "2VYP_RH9",
       "smiles": "CO[C@H]1C/C=C/C=C/[C@H](OC)C[C@H](O)CC(=O)O[C@@H](C[C@H](OC)[C@@H](C)CCC(=O)[C@H](C)[C@@H](C/C=C/N(C)C=O)OC)C(C)(C)[C@@H](O)Cc2nc(co2)[C@@H](OC)C/C=C/C=C/[C@H](OC)C[C@H](O)CC(=O)O[C@@H](C[C@H](OC)[C@@H](C)CCC(=O)[C@H](C)[C@@H](C/C=C/N(C)C=O)OC)C(C)(C)[C@@H](O)Cc2nc1co2",
       "status": "ok",
-      "before_seconds": 11.524638707982376,
-      "after_seconds": 15.328672792064026,
+      "before_seconds": 11.57218287489377,
+      "after_seconds": 12.40622566593811,
       "specified_atoms": 18,
       "specified_bonds": 6,
       "conformers": [
@@ -1418,6 +1962,14 @@
           "after_energy": 226.84732320268589,
           "before_rescored": 238.82242505803498,
           "after_rescored": 226.84732320268589,
+          "before_rdkit": {
+            "energy": 238.82242505803498,
+            "max_abs_gradient": 2.8406287449509553
+          },
+          "after_rdkit": {
+            "energy": 226.8473232026859,
+            "max_abs_gradient": 1.2746537592948304
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1435,6 +1987,14 @@
           "after_energy": 226.7619647624167,
           "before_rescored": 239.05160110379438,
           "after_rescored": 226.7619647624167,
+          "before_rdkit": {
+            "energy": 239.0516011037945,
+            "max_abs_gradient": 1.8630778593030835
+          },
+          "after_rdkit": {
+            "energy": 226.76196476241688,
+            "max_abs_gradient": 1.8479992422191662
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1452,6 +2012,14 @@
           "after_energy": 251.98619326525713,
           "before_rescored": 262.98973958768255,
           "after_rescored": 251.98619326525713,
+          "before_rdkit": {
+            "energy": 262.9897395876826,
+            "max_abs_gradient": 3.9211334114046195
+          },
+          "after_rdkit": {
+            "energy": 251.98619326525716,
+            "max_abs_gradient": 1.024490115883877
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1469,6 +2037,14 @@
           "after_energy": 253.7293338087224,
           "before_rescored": 263.3314630470235,
           "after_rescored": 253.7293338087224,
+          "before_rdkit": {
+            "energy": 263.3314630470236,
+            "max_abs_gradient": 4.066434771156433
+          },
+          "after_rdkit": {
+            "energy": 253.72933380872232,
+            "max_abs_gradient": 1.0673072617783421
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1485,8 +2061,8 @@
       "name": "2C7X_NRB",
       "smiles": "CC[C@H]1OC(=O)[C@H](C)C(=O)[C@@H](C)[C@@H](O[C@H]2O[C@@H](C)C[C@@H](N(C)C)[C@H]2O)[C@@H](C)C[C@@H](C)C(=O)/C=C/[C@H]1C",
       "status": "ok",
-      "before_seconds": 0.8755944999866188,
-      "after_seconds": 0.9249122920446098,
+      "before_seconds": 0.6916768332011998,
+      "after_seconds": 0.7126653750892729,
       "specified_atoms": 11,
       "specified_bonds": 1,
       "conformers": [
@@ -1497,6 +2073,14 @@
           "after_energy": 96.07114120049256,
           "before_rescored": 96.07114120049256,
           "after_rescored": 96.07114120049256,
+          "before_rdkit": {
+            "energy": 96.07114120049259,
+            "max_abs_gradient": 0.0022055652179056224
+          },
+          "after_rdkit": {
+            "energy": 96.07114120049259,
+            "max_abs_gradient": 0.0022055652179056224
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1514,6 +2098,14 @@
           "after_energy": 105.15901519760678,
           "before_rescored": 105.15901519760678,
           "after_rescored": 105.15901519760678,
+          "before_rdkit": {
+            "energy": 105.1590151976068,
+            "max_abs_gradient": 0.002599800297932089
+          },
+          "after_rdkit": {
+            "energy": 105.1590151976068,
+            "max_abs_gradient": 0.002599800297932089
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1531,6 +2123,14 @@
           "after_energy": 108.40229283740578,
           "before_rescored": 109.1652779400352,
           "after_rescored": 108.40229283740578,
+          "before_rdkit": {
+            "energy": 109.16527794003522,
+            "max_abs_gradient": 1.37218979187535
+          },
+          "after_rdkit": {
+            "energy": 108.4022928374058,
+            "max_abs_gradient": 0.0020486348394289015
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1548,6 +2148,14 @@
           "after_energy": 108.32746925599824,
           "before_rescored": 109.81298744583388,
           "after_rescored": 108.32746925599824,
+          "before_rdkit": {
+            "energy": 109.81298744583388,
+            "max_abs_gradient": 1.3887107962286906
+          },
+          "after_rdkit": {
+            "energy": 108.32746925599825,
+            "max_abs_gradient": 0.002453642308188811
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1564,8 +2172,8 @@
       "name": "2VZM_NRB",
       "smiles": "CC[C@H]1OC(=O)[C@H](C)C(=O)[C@@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@@H](C)C[C@@H](C)C(=O)/C=C/[C@H]1C",
       "status": "ok",
-      "before_seconds": 0.811589292017743,
-      "after_seconds": 0.8295167919714004,
+      "before_seconds": 0.6383255838882178,
+      "after_seconds": 0.6726961659733206,
       "specified_atoms": 11,
       "specified_bonds": 1,
       "conformers": [
@@ -1576,6 +2184,14 @@
           "after_energy": 95.41722026399268,
           "before_rescored": 95.41722026399268,
           "after_rescored": 95.41722026399268,
+          "before_rdkit": {
+            "energy": 95.41722026399268,
+            "max_abs_gradient": 0.002543627553166231
+          },
+          "after_rdkit": {
+            "energy": 95.41722026399268,
+            "max_abs_gradient": 0.002543627553166231
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1593,6 +2209,14 @@
           "after_energy": 105.60642725196186,
           "before_rescored": 105.60642725196186,
           "after_rescored": 105.60642725196186,
+          "before_rdkit": {
+            "energy": 105.6064272519618,
+            "max_abs_gradient": 0.0031421385727694573
+          },
+          "after_rdkit": {
+            "energy": 105.6064272519618,
+            "max_abs_gradient": 0.0031421385727694573
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1610,6 +2234,14 @@
           "after_energy": 104.81094698904545,
           "before_rescored": 109.53305756901327,
           "after_rescored": 104.81094698904545,
+          "before_rdkit": {
+            "energy": 109.5330575690133,
+            "max_abs_gradient": 7.306043436739319
+          },
+          "after_rdkit": {
+            "energy": 104.81094698904539,
+            "max_abs_gradient": 0.0016141361743330117
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1627,6 +2259,14 @@
           "after_energy": 109.29072177287333,
           "before_rescored": 109.53617650938338,
           "after_rescored": 109.29072177287333,
+          "before_rdkit": {
+            "energy": 109.53617650938344,
+            "max_abs_gradient": 1.5122906384067416
+          },
+          "after_rdkit": {
+            "energy": 109.29072177287327,
+            "max_abs_gradient": 0.0020359528564899325
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1643,8 +2283,8 @@
       "name": "1BZL_GCG",
       "smiles": "N[C@@H](CCC(=O)N[C@H]1CSSC[C@H](NC(=O)CC[C@H](N)C(=O)O)C(=O)NCC(=O)NCCCNCCCCNC(=O)CNC1=O)C(=O)O",
       "status": "ok",
-      "before_seconds": 0.5137328749988228,
-      "after_seconds": 0.6569387919735163,
+      "before_seconds": 0.4662506249733269,
+      "after_seconds": 0.6297660002019256,
       "specified_atoms": 4,
       "specified_bonds": 0,
       "conformers": [
@@ -1655,6 +2295,14 @@
           "after_energy": 25.912110782147444,
           "before_rescored": 31.54214003047794,
           "after_rescored": 25.912110782147444,
+          "before_rdkit": {
+            "energy": 31.54214003047769,
+            "max_abs_gradient": 3.7679202258930937
+          },
+          "after_rdkit": {
+            "energy": 25.912110782147433,
+            "max_abs_gradient": 0.017840224604527992
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1672,6 +2320,14 @@
           "after_energy": 25.911051764958284,
           "before_rescored": 31.649168108929192,
           "after_rescored": 25.911051764958284,
+          "before_rdkit": {
+            "energy": 31.64916810892907,
+            "max_abs_gradient": 4.756589499563912
+          },
+          "after_rdkit": {
+            "energy": 25.91105176495842,
+            "max_abs_gradient": 0.5113450253401712
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1689,6 +2345,14 @@
           "after_energy": 20.77601684427154,
           "before_rescored": 35.45171883692049,
           "after_rescored": 20.77601684427154,
+          "before_rdkit": {
+            "energy": 35.45171883692046,
+            "max_abs_gradient": 2.7314656026230946
+          },
+          "after_rdkit": {
+            "energy": 20.776016844271417,
+            "max_abs_gradient": 0.11157106063410538
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1706,6 +2370,14 @@
           "after_energy": 20.77746527382914,
           "before_rescored": 35.49967167245502,
           "after_rescored": 20.77746527382914,
+          "before_rdkit": {
+            "energy": 35.49967167245531,
+            "max_abs_gradient": 3.212270243166219
+          },
+          "after_rdkit": {
+            "energy": 20.77746527382913,
+            "max_abs_gradient": 0.18167653835709052
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1722,8 +2394,8 @@
       "name": "3I6O_GR6",
       "smiles": "COc1ccc2c(c1)OCC/C=C/CCCCN(C[C@@H](O)[C@H](Cc1ccccc1)NC(=O)O[C@H]1CO[C@H]3OCC[C@H]31)S2(=O)=O",
       "status": "ok",
-      "before_seconds": 0.6415786661673337,
-      "after_seconds": 0.689192624995485,
+      "before_seconds": 0.6309223750140518,
+      "after_seconds": 0.6898636659607291,
       "specified_atoms": 5,
       "specified_bonds": 1,
       "conformers": [
@@ -1734,6 +2406,14 @@
           "after_energy": 7.682006900625062,
           "before_rescored": 7.682006900625062,
           "after_rescored": 7.682006900625062,
+          "before_rdkit": {
+            "energy": 7.682006900625012,
+            "max_abs_gradient": 0.00011918825879057762
+          },
+          "after_rdkit": {
+            "energy": 7.682006900625012,
+            "max_abs_gradient": 0.00011918825879057762
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1751,6 +2431,14 @@
           "after_energy": 12.37372421218437,
           "before_rescored": 12.37372421218437,
           "after_rescored": 12.37372421218437,
+          "before_rdkit": {
+            "energy": 12.373724212184442,
+            "max_abs_gradient": 0.0007773888470074129
+          },
+          "after_rdkit": {
+            "energy": 12.373724212184442,
+            "max_abs_gradient": 0.0007773888470074129
+          },
           "changed": false,
           "before_stereo": {
             "atoms": [],
@@ -1768,6 +2456,14 @@
           "after_energy": 9.225392964695892,
           "before_rescored": 13.587188415039577,
           "after_rescored": 9.225392964695892,
+          "before_rdkit": {
+            "energy": 13.587188415039705,
+            "max_abs_gradient": 3.121961132338988
+          },
+          "after_rdkit": {
+            "energy": 9.2253929646959,
+            "max_abs_gradient": 0.0003084861409414303
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
@@ -1785,6 +2481,14 @@
           "after_energy": 14.50548283072979,
           "before_rescored": 14.958302287157963,
           "after_rescored": 14.50548283072979,
+          "before_rdkit": {
+            "energy": 14.95830228715797,
+            "max_abs_gradient": 2.3249600084771496
+          },
+          "after_rdkit": {
+            "energy": 14.505482830729825,
+            "max_abs_gradient": 0.0003115530397585914
+          },
           "changed": true,
           "before_stereo": {
             "atoms": [],
