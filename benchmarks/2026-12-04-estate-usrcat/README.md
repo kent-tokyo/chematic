@@ -1264,3 +1264,8 @@ Reusing a Python zero only within the six USRCAT feature slots matched the
 A connected-tree traversal and reverse subtree aggregation passed USRCAT
 reference tests, but native ratios were 0.986x / 0.993x on ChEMBL / NCI.
 The checksum-only trial was reverted; see `rejected-usrcat-tree-dfs-native.txt`.
+
+Sharing the implicit-hydrogen calculation across aromatic donor and candidate
+checks passed 41 parity tests. Native VSA ratios were 0.997x / 1.006x on
+ChEMBL / NCI, and 1.004x / 1.007x on repeat. The checksum-only trial was
+reverted; see `rejected-shared-hcount-native*.txt`.
