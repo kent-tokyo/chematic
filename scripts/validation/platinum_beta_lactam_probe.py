@@ -34,6 +34,7 @@ def main():
     p.add_argument('--rdkit-wheel', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--relaxed', action='store_true', help='use experimental ring-nitrogen API')
+    p.add_argument('--checked-mmff', action='store_true', help='also run checked preembedded MMFF minimization')
     args = p.parse_args()
     if sha(args.archive) != ARCHIVE_HASH:
         p.error('archive differs from pinned development input')
@@ -98,6 +99,17 @@ def main():
                         coords = native.etkdg_embed_corrected(random_seed=seed, et_version=4)
                     row['seeds'][seed] = {'status': 'ok', 'angle': angle(coords, *triple),
                                            **score(mol, graph, ref_graph, coords, checks, labels(mol))}
+                    if args.checked_mmff:
+                        try:
+                            report = native.optimize_embedded_mmff_checked_report([coords], max_mmff_iters=1000)
+                            for output in report['conformers']:
+                                optimized = output.pop('coordinates')
+                                output['angle'] = angle(optimized, *triple)
+                                output.update(score(mol, graph, ref_graph, optimized, checks, labels(mol)))
+                            row['seeds'][seed]['mmff'] = report
+                        except Exception as error:
+                            row['seeds'][seed]['mmff_error'] = f'{type(error).__name__}: {error}'
+
                 except Exception as error:
                     row['seeds'][seed] = {'status': 'error', 'error': f'{type(error).__name__}: {error}'}
             rows.append(row)
@@ -105,7 +117,7 @@ def main():
         raise ValueError('missing input records')
     output = {'archive_sha256': sha(args.archive), 'exposure_sha256': sha(EXPOSURE),
               'script_sha256': sha(__file__), 'candidate_wheel_sha256': sha(args.candidate_wheel),
-              'rdkit_wheel_sha256': sha(args.rdkit_wheel), 'checked_rdkit_files': libraries, 'relaxed': args.relaxed, 'rows': rows}
+              'rdkit_wheel_sha256': sha(args.rdkit_wheel), 'checked_rdkit_files': libraries, 'relaxed': args.relaxed, 'checked_mmff': args.checked_mmff, 'rows': rows}
     args.output.write_text(json.dumps(output, indent=1, allow_nan=False) + '\n')
     print('records:', len(rows), 'seed failures:', sum(v['status'] != 'ok' for r in rows for v in r['seeds'].values()))
 

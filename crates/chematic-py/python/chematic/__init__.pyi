@@ -658,6 +658,21 @@ class Mol:
         """
         ...
 
+    def optimize_embedded_mmff_checked_report(
+        self,
+        conformers: list[list[list[float]]],
+        *,
+        max_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+    ) -> CheckedEnsembleReport:
+        """Minimize existing atom-ordered conformers with named outcomes.
+
+        Input shape and finiteness are checked. Enhanced, allene and other
+        non-tetrahedral stereo raise ValueError. A returned conformer is not
+        necessarily a converged MMFF minimum; inspect each row's outcome.
+        """
+        ...
+
     def etkdg_embed_multiple_confs_mmff_corrected_report(
         self,
         num_confs: int,

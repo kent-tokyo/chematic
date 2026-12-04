@@ -977,3 +977,65 @@ fn outcome_classifier_keeps_overloaded_statuses_apart() {
     .into();
     assert_eq!(names.len(), 5);
 }
+
+#[test]
+fn preembedded_report_names_outcomes_and_rejects_invalid_ensembles() {
+    let options = RdkitEmbedOptions {
+        et_version: 4,
+        ..Default::default()
+    };
+    for smiles in ["C[C@H](O)F", "CB(C)C"] {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let coordinates = etkdg_embed_multiple_confs_corrected(&mol, 1, &options).unwrap();
+        let actual = optimize_embedded_checked_report(&mol, coordinates.clone(), 500, 0).unwrap();
+        let expected =
+            etkdg_embed_multiple_confs_mmff_corrected_report(&mol, 1, &options, 500, 0).unwrap();
+        assert_eq!(actual.outcomes, expected.outcomes, "{smiles}");
+        assert_eq!(
+            actual.diagnostics.conformers.len(),
+            expected.diagnostics.conformers.len()
+        );
+        for (a, b) in actual
+            .diagnostics
+            .conformers
+            .iter()
+            .zip(&expected.diagnostics.conformers)
+        {
+            assert_eq!(
+                (a.status, a.energy, &a.coords),
+                (b.status, b.energy, &b.coords)
+            );
+        }
+        let mut bad = coordinates[0].clone();
+        bad[0][0] = f64::NAN;
+        assert!(
+            optimize_embedded_checked_report(&mol, vec![coordinates[0].clone(), bad], 500, 0)
+                .is_err()
+        );
+        assert!(optimize_embedded_checked_report(&mol, vec![vec![[0.0; 3]]], 500, 0).is_err());
+        let empty = optimize_embedded_checked_report(&mol, Vec::new(), 500, 0).unwrap();
+        assert_eq!(empty.diagnostics.embedded, 0);
+        assert!(empty.outcomes.is_empty());
+    }
+}
+
+#[test]
+fn preembedded_report_rejects_unverified_stereo_classes() {
+    for smiles in ["CC=[C@AL1]=C(C)F", "Cl[Pt@SP1](Cl)(N)N"] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let coords = vec![[0.0; 3]; mol.atom_count()];
+        let err = optimize_embedded_checked_report(&mol, vec![coords], 1, 0).unwrap_err();
+        assert!(
+            err.to_string().contains("cannot verify atom stereo"),
+            "{smiles}: {err}"
+        );
+    }
+    let mut mol = chematic_smiles::parse("C[C@H](O)F").unwrap();
+    mol.set_stereo_groups(vec![chematic_core::StereoGroup::new(
+        chematic_core::StereoGroupKind::Or(1),
+        vec![chematic_core::AtomIdx(1)],
+    )]);
+    let coords = vec![[0.0; 3]; mol.atom_count()];
+    let err = optimize_embedded_checked_report(&mol, vec![coords], 1, 0).unwrap_err();
+    assert!(err.to_string().contains("enhanced stereo groups"), "{err}");
+}

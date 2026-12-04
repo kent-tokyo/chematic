@@ -14,6 +14,7 @@ pub use checked_fallback::{
     etkdg_embed_multiple_confs_mixed_checked_with_fallback,
     etkdg_embed_multiple_confs_mmff_corrected_report,
     etkdg_embed_multiple_confs_mmff_corrected_with_fallback, optimize_embedded_checked_diagnostics,
+    optimize_embedded_checked_report,
 };
 
 #[path = "molecule/prepared_corrected.rs"]

@@ -453,6 +453,35 @@ fn report_to_dict<'py>(
 
 #[pymethods]
 impl Mol {
+    /// Minimize atom-ordered conformers with tetrahedral/E-Z stereo checks.
+    /// Enhanced, allene and other non-tetrahedral stereo raise ValueError.
+    /// A converged MMFF minimum is not an experimental-pose guarantee.
+    #[pyo3(signature = (conformers, *, max_mmff_iters = 200, repair_mmff_iters = 0))]
+    fn optimize_embedded_mmff_checked_report<'py>(
+        &self,
+        py: Python<'py>,
+        conformers: Vec<Vec<[f64; 3]>>,
+        max_mmff_iters: u32,
+        repair_mmff_iters: u32,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::optimize_embedded_checked_report;
+        let mol = self.inner.clone();
+        let report = py
+            .detach(move || {
+                optimize_embedded_checked_report(
+                    &mol,
+                    conformers,
+                    max_mmff_iters,
+                    repair_mmff_iters,
+                )
+            })
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        report_to_dict(py, report)
+    }
+}
+
+#[pymethods]
+impl Mol {
     /// Corrected-gradient ensemble as a report that names each conformer's
     /// outcome. Same embedding, checks and options as
     /// `etkdg_embed_multiple_confs_mmff_corrected`, but MMFF94 setup failure

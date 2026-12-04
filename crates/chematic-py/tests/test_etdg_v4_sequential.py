@@ -61,6 +61,35 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mol.etkdg_embed_multiple_confs_mmff_corrected(1, et_version=3)
 
+    def test_preembedded_checked_mmff_report(self):
+        mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
+        coords = mol.etkdg_embed_corrected(et_version=4)
+        actual = mol.optimize_embedded_mmff_checked_report([coords], max_mmff_iters=500)
+        expected = mol.etkdg_embed_multiple_confs_mmff_corrected_report(
+            1, et_version=4, max_mmff_iters=500)
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual['conformers'][0]['outcome'], 'converged')
+        limited = mol.optimize_embedded_mmff_checked_report([coords], max_mmff_iters=1)
+        self.assertNotEqual(limited['conformers'][0]['outcome'], 'converged')
+        self.assertEqual(mol.optimize_embedded_mmff_checked_report([])['embedded'], 0)
+        bad = [p[:] for p in coords]
+        bad[0][0] = float('nan')
+        with self.assertRaises(ValueError):
+            mol.optimize_embedded_mmff_checked_report([coords, bad])
+        with self.assertRaises(ValueError):
+            mol.optimize_embedded_mmff_checked_report([[[0.0, 0.0, 0.0]]])
+        for smiles in ('CC=[C@AL1]=C(C)F', 'Cl[Pt@SP1](Cl)(N)N'):
+            unsupported = chematic.from_smiles(smiles)
+            with self.assertRaisesRegex(ValueError, 'cannot verify atom stereo'):
+                unsupported.optimize_embedded_mmff_checked_report(
+                    [[[0.0, 0.0, 0.0] for _ in range(unsupported.atom_count)]])
+        boron = chematic.from_smiles('CB(C)C').add_hydrogens()
+        initial = boron.etkdg_embed_corrected(et_version=4)
+        unavailable = boron.optimize_embedded_mmff_checked_report([initial])
+        self.assertEqual(unavailable['conformers'][0]['outcome'], 'mmff_unavailable')
+        self.assertIsNone(unavailable['conformers'][0]['energy'])
+        self.assertEqual(unavailable['conformers'][0]['coordinates'], initial)
+
     def test_relaxed_ring_nitrogen_binding(self):
         mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
         self.assertEqual(mol.etkdg_embed_corrected(et_version=4),
