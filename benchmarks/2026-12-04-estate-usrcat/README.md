@@ -888,3 +888,8 @@ for each of 16 small inputs gave minimum median ratios 1.704x, 1.310x and
 small input. All three APIs matched the base bit for bit on the 10,000-input
 RDKit.js corpus. Reference and boundary tests, clippy and the wasm32 check
 passed. Four of six 7x bounds remain unmet.
+
+Changing the single-ring matrix cutoff from 24 atoms to 20 or 32 gave
+preliminary native index ratios of 0.991x / 0.996x and 0.980x / 0.999x on
+ChEMBL / NCI, respectively. Both checksum-only variants were reverted; see
+`rejected-single-ring-boundaries-native.json`.
