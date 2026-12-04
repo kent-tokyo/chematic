@@ -63,6 +63,7 @@ class TestCompare(unittest.TestCase):
         baseline = sample()
         for mutate in (
             lambda x: x.update(platform="different"),
+            lambda x: x.update(exclude_sample_seed=7),
             lambda x: x["cases"][0].update(smiles="N"),
             lambda x: x["cases"][0].update(max_unaligned_delta_A=float("nan")),
             lambda x: x["excluded"][0].update(index=0),

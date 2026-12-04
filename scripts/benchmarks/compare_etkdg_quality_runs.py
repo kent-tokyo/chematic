@@ -7,6 +7,8 @@ from pathlib import Path
 
 
 def compare(baseline, candidate):
+    if baseline.get("exclude_sample_seed") != candidate.get("exclude_sample_seed"):
+        raise ValueError("reference mismatch: exclude_sample_seed")
     for key in (
         "rdkit",
         "python",

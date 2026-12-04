@@ -24,6 +24,13 @@ ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / 'validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi'
 
 
+def sample_corpus(lines, size, seed, exclude_seed=None):
+    if exclude_seed is not None:
+        excluded = set(random.Random(exclude_seed).sample(lines, min(size, len(lines))))
+        lines = [line for line in lines if line not in excluded]
+    return random.Random(seed).sample(lines, min(size, len(lines)))
+
+
 def rmsd(reference, trial):
     """Fixed-index RMSD after optimal translation and proper rotation."""
     a = np.asarray(trial, dtype=float)
@@ -133,15 +140,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--sample', type=int, default=500)
+    parser.add_argument('--sample-seed', type=int, default=7)
+    parser.add_argument('--exclude-sample-seed', type=int)
     args = parser.parse_args()
     RDLogger.DisableLog('rdApp.*')
     lines = [line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()]
-    sample = random.Random(7).sample(lines, min(args.sample, len(lines)))
+    sample = sample_corpus(lines, args.sample, args.sample_seed, args.exclude_sample_seed)
     result = {'python': sys.version, 'platform': platform.platform(),
               'rdkit': rdBase.rdkitVersion, 'chematic': chematic.__version__,
               'rdkit_module': rdkit.__file__, 'chematic_module': chematic.__file__,
               'corpus_sha256': hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
-              'sample_seed': 7, 'embed_seed': 42, 'sample_size': len(sample),
+              'sample_seed': args.sample_seed, 'exclude_sample_seed': args.exclude_sample_seed,
+              'embed_seed': 42, 'sample_size': len(sample),
               'symmetry_max_matches': 10000,
               'cases': [], 'excluded': []}
     for index, smiles in enumerate(sample):

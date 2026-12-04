@@ -18,6 +18,13 @@ else:
 
 @unittest.skipIf(probe is None, 'requires numpy, RDKit and chematic')
 class QualityProbeTests(unittest.TestCase):
+    def test_disjoint_sample_excludes_duplicate_smiles(self):
+        lines = [str(i) for i in range(50)] + ['0', '1']
+        original = probe.sample_corpus(lines, 20, 7)
+        followup = probe.sample_corpus(lines, 20, 19, 7)
+        self.assertFalse(set(original) & set(followup))
+        self.assertEqual(followup, probe.sample_corpus(lines, 20, 19, 7))
+
     def test_alignment_removes_rigid_motion_but_not_reflection(self):
         a = np.array([[0., 0., 0.], [1., 0., 0.], [0., 2., 0.], [0., 0., 3.]])
         rotation = np.array([[0., 1., 0.], [-1., 0., 0.], [0., 0., 1.]])
