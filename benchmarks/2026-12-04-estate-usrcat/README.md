@@ -996,3 +996,9 @@ ChEMBL / NCI; a 60-pair repeat gave 1.019x / 0.961x. USRCAT ratios were
 Reference tests passed but the trial was reverted. See
 `rejected-connected-fast-direct.json`, `rejected-connected-fast-indices-repeat.json`
 and `rejected-connected-fast-usrcat-repeat.json`.
+
+Testing the unreachable distance sentinel directly, instead of normalizing
+each copied row, gave Python 30-pair index ratios 1.001x / 0.997x against
+`42f4973b` on ChEMBL / NCI. Both confidence intervals included 1. Reference
+and boundary tests passed, but the trial was reverted because Python showed no
+established gain. See `rejected-no-distance-normalization-direct.json`.
