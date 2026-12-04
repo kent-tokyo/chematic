@@ -893,3 +893,15 @@ Changing the single-ring matrix cutoff from 24 atoms to 20 or 32 gave
 preliminary native index ratios of 0.991x / 0.996x and 0.980x / 0.999x on
 ChEMBL / NCI, respectively. Both checksum-only variants were reverted; see
 `rejected-single-ring-boundaries-native.json`.
+
+Sharing the cyclic-bond flags across the three descriptor-order shortcuts
+gave preliminary native VSA ratios 0.996x / 1.004x, repeated at 0.993x /
+1.001x on ChEMBL / NCI. The checksum-only trial was reverted; see
+`rejected-shared-cyclic-native.json`.
+
+Using packed atom and bond sets for small aromaticity verdicts gave native
+VSA ratios 0.999x / 1.025x, 0.974x / 1.026x and 0.997x / 1.029x on
+ChEMBL / NCI across three 30-pair trials. This was a checksum-only experiment;
+the extra verdict path was reverted before bitwise or Python validation because
+the ChEMBL results varied and the NCI gain was limited. See
+`rejected-packed-verdict-native.json`.
