@@ -6,7 +6,7 @@
 
 This is a **candidate source, not a sealed or unused holdout**. A repository text search for `posebusters`, the Zenodo record number and the archive name found no references in `validation`, `benchmarks`, `docs` or `scripts` at this checkout. That search does not establish that the molecules, scaffolds, PDB entries or coordinates have never appeared elsewhere. The archive has not been downloaded or parsed for this preflight. Do not report independent results until the conditions below are met.
 
-The [coordinate-blind graph preflight](../../benchmarks/2026-12-05-blind-graph-preflight/README.md) is a synthetic-only building block, not a completed overlap audit. On the pinned macOS RDKit wheel, its synthetic ring scaffold backend is currently unavailable; the draft manifest explicitly records that unused-source and coverage attestations are missing.
+The [coordinate-blind graph preflight](../../benchmarks/2026-12-05-blind-graph-preflight/README.md) is a synthetic-only building block, not a completed overlap audit. On the pinned macOS RDKit 2026.09.3 wheel, its synthetic ring scaffold backend is unavailable. A separate 2026.03.3 wheel passed limited synthetic scaffold controls as a candidate screening backend; it is not the conformer comparator. The draft manifest explicitly records that unused-source and coverage attestations are missing.
 
 ## Conditions before evaluation
 
