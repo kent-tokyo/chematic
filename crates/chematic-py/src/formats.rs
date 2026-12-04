@@ -98,6 +98,8 @@ mod gamess;
 use gamess::*;
 mod jaguar;
 use jaguar::*;
+mod hub;
+use hub::*;
 mod molpro;
 use molpro::*;
 mod adf;

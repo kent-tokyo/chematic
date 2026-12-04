@@ -13,6 +13,12 @@ See [language bindings](language-bindings.md) for API names,
 [errors and limits](error-and-limits.md) for refusal behavior, and
 [Open Babel file-I/O scope](openbabel-file-io.md) for comparison rules.
 
+## Any-to-any conversion hub
+
+[Any-to-any format conversion](format-conversion.md) converts between every
+registered Open Babel format ID (`chematic convert`, `chematic.convert`,
+`convert_formats`), perceiving bonds from coordinates where the source has none.
+
 ## Common format conversion bridge
 
 Python `convert_format` accepts SMILES, MOL/SDF V2000, MOL V3000, MOL2, CML,

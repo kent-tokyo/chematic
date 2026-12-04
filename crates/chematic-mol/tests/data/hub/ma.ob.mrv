@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<molecule id="methyl acrylate" xmlns="http://www.xml-cml.org/schema">
+ <atomArray>
+  <atom id="a1" elementType="C" hydrogenCount="2" x3="1.029200" y3="0.056300" z3="0.043800"/>
+  <atom id="a2" elementType="C" hydrogenCount="1" x3="2.365900" y3="0.075700" z3="-0.038100"/>
+  <atom id="a3" elementType="C" hydrogenCount="0" x3="3.029300" y3="0.380000" z3="-1.322400"/>
+  <atom id="a4" elementType="O" hydrogenCount="0" x3="2.450600" y3="0.627600" z3="-2.367400"/>
+  <atom id="a5" elementType="O" hydrogenCount="0" x3="4.370700" y3="0.335600" z3="-1.134800"/>
+  <atom id="a6" elementType="C" hydrogenCount="3" x3="5.113700" y3="0.616900" z3="-2.322100"/>
+  <atom id="a7" elementType="H" hydrogenCount="0" x3="0.528400" y3="-0.165500" z3="0.979700"/>
+  <atom id="a8" elementType="H" hydrogenCount="0" x3="0.406400" y3="0.261800" z3="-0.823400"/>
+  <atom id="a9" elementType="H" hydrogenCount="0" x3="2.993700" y3="-0.127800" z3="0.820800"/>
+  <atom id="a10" elementType="H" hydrogenCount="0" x3="6.178400" y3="0.559700" z3="-2.080900"/>
+  <atom id="a11" elementType="H" hydrogenCount="0" x3="4.893700" y3="1.627400" z3="-2.681500"/>
+  <atom id="a12" elementType="H" hydrogenCount="0" x3="4.893700" y3="-0.125000" z3="-3.096700"/>
+ </atomArray>
+ <bondArray>
+  <bond atomRefs2="a1 a2" order="2"/>
+  <bond atomRefs2="a1 a7" order="1"/>
+  <bond atomRefs2="a1 a8" order="1"/>
+  <bond atomRefs2="a2 a3" order="1"/>
+  <bond atomRefs2="a2 a9" order="1"/>
+  <bond atomRefs2="a3 a4" order="2"/>
+  <bond atomRefs2="a3 a5" order="1"/>
+  <bond atomRefs2="a5 a6" order="1"/>
+  <bond atomRefs2="a6 a10" order="1"/>
+  <bond atomRefs2="a6 a11" order="1"/>
+  <bond atomRefs2="a6 a12" order="1"/>
+ </bondArray>
+</molecule>

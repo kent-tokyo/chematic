@@ -1,0 +1,59 @@
+ +-------------------------------------------------+
+ | Welcome to Academic Release CASTEP version 23.1 |
+ +-------------------------------------------------+
+                                      Unit Cell
+        Real Lattice(A)                      Reciprocal Lattice(1/A)
+   5.0000000   0.0000000   0.0000000        1.2566371   0.0000000   0.0000000
+   0.0000000   5.0000000   0.0000000        0.0000000   1.2566371   0.0000000
+   0.0000000   0.0000000   5.0000000        0.0000000   0.0000000   1.2566371
+
+                         Total number of ions in cell =    2
+
+            xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+            x  Element    Atom        Fractional coordinates of atoms  x
+            x            Number           u          v          w      x
+            x----------------------------------------------------------x
+            x  H            1         0.000000   0.000000   0.000000   x
+            x  H:D          2         0.300000   0.000000   0.000000   x
+            xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+Final energy, E             =  -31.10000000     eV
+Final energy, E             =  -31.20000000     eV
+Final free energy (E-TS)    =  -31.30000000     eV
+
+ ******************************** Constrained Forces ********************************
+ *                                                                                  *
+ *                           Cartesian components (eV/A)                            *
+ * -------------------------------------------------------------------------------- *
+ *                         x                    y                    z              *
+ *                                                                                  *
+ * H               1     -1.00000(cons'd)      0.00000              0.00000         *
+ * H:D             2      1.00000              0.00000              0.00000         *
+ *                                                                                  *
+ ************************************************************************************
+
+ ***************** Stress Tensor *****************
+ *                                               *
+ *          Cartesian components (GPa)           *
+ * --------------------------------------------- *
+ *             x             y             z     *
+ *                                               *
+ *  x     -1.000000      0.000000      0.000000  *
+ *  y      0.000000     -2.000000      0.000000  *
+ *  z      0.000000      0.000000     -3.000000  *
+ *                                               *
+ *  Pressure:    2.0000                          *
+ *                                               *
+ *************************************************
+
+ BFGS: starting iteration         1 with trial guess (lambda=  1.000000)
+
+            x  Element    Atom        Fractional coordinates of atoms  x
+            x            Number           u          v          w      x
+            x----------------------------------------------------------x
+            x  H            1         0.010000   0.000000   0.000000   x
+            x  H:D          2         0.290000   0.000000   0.000000   x
+
+Final energy, E             =  -31.40000000     eV
+
+ Finalisation time   =      0.01 s
