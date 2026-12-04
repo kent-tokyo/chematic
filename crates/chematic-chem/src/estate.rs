@@ -281,6 +281,56 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 }
             }
         }
+    } else if n <= 128 {
+        let mut masks = [0u128; 128];
+        for &i in &heavy {
+            for &j in &adjacency[i] {
+                masks[i] |= 1u128 << j;
+            }
+        }
+        let all = heavy.iter().fold(0u128, |mask, &j| mask | (1u128 << j));
+        for (position, &i) in heavy.iter().enumerate() {
+            if position + 1 == heavy.len() {
+                break;
+            }
+            let mut dists = [0u8; 128];
+            let mut seen = 1u128 << i;
+            let targets = all & (u128::MAX << (i + 1));
+            let mut frontier = seen;
+            let mut distance = 0u8;
+            loop {
+                let mut next = 0u128;
+                while frontier != 0 {
+                    let v = frontier.trailing_zeros() as usize;
+                    frontier &= frontier - 1;
+                    next |= masks[v];
+                }
+                frontier = next & !seen;
+                if frontier == 0 {
+                    break;
+                }
+                seen |= frontier;
+                distance += 1;
+                let mut layer = frontier;
+                while layer != 0 {
+                    let v = layer.trailing_zeros() as usize;
+                    layer &= layer - 1;
+                    dists[v] = distance;
+                }
+                if seen & targets == targets {
+                    break;
+                }
+            }
+            for &j in &heavy[position + 1..] {
+                let r = dists[j];
+                if r != 0 {
+                    let d = (r as usize + 1) as f64;
+                    let value = (intrinsic[i] - intrinsic[j]) / (d * d);
+                    estate[i] += value;
+                    estate[j] -= value;
+                }
+            }
+        }
     } else {
         let mut dists = vec![usize::MAX; n];
         let mut queue = Vec::with_capacity(heavy.len());
@@ -570,8 +620,25 @@ mod comparison_with_original {
     }
 
     #[test]
+    fn preserves_large_ring_and_disconnected_values() {
+        for input in [
+            format!("C1{}C1", "C".repeat(94)),
+            format!("{}.{}", "C".repeat(65), "C".repeat(20)),
+            format!("C1{}C1", "C".repeat(126)),
+        ] {
+            let mol = chematic_smiles::parse(&input).unwrap();
+            let expected: Vec<_> = reference_estate_indices(&mol)
+                .iter()
+                .map(|v| v.to_bits())
+                .collect();
+            let actual: Vec<_> = estate_indices(&mol).iter().map(|v| v.to_bits()).collect();
+            assert_eq!(expected, actual, "{input}");
+        }
+    }
+
+    #[test]
     fn preserves_values_across_bitset_boundary() {
-        for n in [63, 64, 65, 96] {
+        for n in [63, 64, 65, 96, 127, 128, 129] {
             let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
             assert_eq!(reference_estate_indices(&mol), estate_indices(&mol), "{n}");
         }
