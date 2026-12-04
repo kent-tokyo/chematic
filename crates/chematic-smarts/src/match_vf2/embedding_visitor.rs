@@ -43,8 +43,9 @@ impl PreparedQuery {
     }
 }
 
-/// [`for_each_embedding`] that stops as soon as `visit` returns `false`.
-pub(crate) fn for_each_embedding_until(
+/// [`for_each_embedding`] that stops as soon as `visit` returns `false`
+/// (for example at the first embedding that passes a post-check).
+pub fn for_each_embedding_until(
     query: &QueryMolecule,
     mol: &Molecule,
     config: &MatchConfig,

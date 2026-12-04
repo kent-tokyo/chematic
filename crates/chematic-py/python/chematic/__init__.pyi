@@ -450,7 +450,7 @@ class Mol:
         enforce_chirality: bool = True,
         ignore_smoothing_failures: bool = False,
     ) -> list[list[float]]:
-        """RDKit 2026.09.1's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
+        """RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
         (ETKDGv3 defaults), bit for bit, on this explicit-hydrogen molecule
         (``m.add_hydrogens().rdkit_embed()`` ==
         ``EmbedMolecule(Chem.AddHs(m), randomSeed=42)``): one ``[x, y, z]``
@@ -475,7 +475,7 @@ class Mol:
         prune_rms_thresh: float = -1.0,
         use_symmetry_for_pruning: bool = True,
     ) -> list[list[list[float]]]:
-        """RDKit 2026.09.1's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
+        """RDKit 2026.09.3's ``AllChem.EmbedMultipleConfs`` with ETKDGv3
         defaults on this explicit-hydrogen molecule. Failed attempts are
         omitted; reusable setup is shared across conformers. Seed zero uses
         attempts 0, 2, 3, ... to fix RDKit #9738 while preserving the first
@@ -781,7 +781,7 @@ class Mol:
         do_triangle_smoothing: bool = True,
         use_macrocycle_14_config: bool = False,
     ) -> list[list[float]]:
-        """``rdDistGeom.GetMoleculeBoundsMatrix`` (RDKit 2026.09.1,
+        """``rdDistGeom.GetMoleculeBoundsMatrix`` (RDKit 2026.09.3,
         ``scaleVDW=False``) for the explicit-hydrogen molecule: upper bounds
         above the diagonal, lower bounds below. Raises ``ValueError`` for
         unsupported inputs."""
@@ -1877,6 +1877,21 @@ class Mol:
             mol = chematic.from_smiles("OCC(=O)O")
             mol.find_matches("[OH]")          # [[0], [4]]
             mol.find_matches("[CX3](=O)[OH]") # [[1, 2, 4]]
+        """
+        ...
+
+    def find_cxsmarts_matches(
+        self, cxsmarts: str, use_chirality: bool = False
+    ) -> list[list[int]]:
+        """Return target atoms (in query-atom order) for each CXSMARTS match.
+
+        The pattern may carry a trailing ``|...|`` CX block. RDKit ring
+        queries from the release after 2026.09 are enforced: joint rings
+        ``"CCCC |jr:0,1,2,-3|"`` (atoms 0-2 in one ring, atom 3 a ring atom
+        outside every ring they share) and bond ring counts ``"*@{2}*"``
+        (``@{n}``, ``@{n-}``, ``@{-n}``, ``@{n-m}``; each an AND term of its
+        bond). Rings are the target's relevant cycles. Raises ``ValueError``
+        for invalid CXSMARTS.
         """
         ...
 
@@ -3122,6 +3137,27 @@ class Mol:
     @property
     def num_bridgehead_atoms(self) -> int:
         """Number of bridgehead atoms. Equivalent to RDKit ``CalcNumBridgeheadAtoms``."""
+        ...
+
+    def rdkit_sa_score(self) -> float:
+        """RDKit's synthetic accessibility score (1 easy .. 10 hard), equal to
+        RDKit's C++ ``CalcSAScore`` (release after 2026.09): bundled fragment
+        table, new-perception stereocentres, smoothing continuous at 8.
+        Raises ``ValueError`` for an empty or unsupported molecule."""
+        ...
+
+    def bridgehead_atoms(self) -> list[int]:
+        """Sorted bridgehead atom indices under RDKit's unified definition
+        (``FindBridgeheadAtoms`` / ``CalcNumBridgeheadAtoms`` 3.0.0, the RDKit
+        release after 2026.09)."""
+        ...
+
+    def find_bridgeheads(
+        self, only_with_atoms: Optional[list[int]] = None
+    ) -> list[tuple[int, int, list[int], list[int]]]:
+        """``(atom1, atom2, ring1, ring2)`` per bridgehead (RDKit's
+        ``findBridgeheads``, release after 2026.09); ``only_with_atoms`` keeps
+        bridgeheads involving any of those atoms."""
         ...
 
     @property
@@ -5321,6 +5357,30 @@ class SmartsSet:
     def get_matches_smiles(
         self, smiles: Iterable[str], n_threads: Optional[int] = None
     ) -> list[Optional[list[int]]]: ...
+
+class ReactionTemplateSet:
+    """Reaction templates (SMIRKS) compiled once and judged against many
+    molecules: which templates a molecule is a reactant of
+    (``get_reactant_slots`` / ``get_reactant_of``, RDKit
+    ``IsMoleculeReactant``) and which templates can run on a molecule pool
+    (``get_applicable_to_pool``). ``profile="native"`` follows chematic's
+    ``run_reactants`` (reactant ``@``/``@@`` must hold), ``profile="rdkit"``
+    RDKit's ``RunReactants`` matching."""
+
+    def __init__(self, templates: Iterable[str], profile: str = "native") -> None: ...
+    def __len__(self) -> int: ...
+    def num_reactant_templates(self, index: int) -> int: ...
+    def get_reactant_slots(self, mol: Mol) -> list[tuple[int, int]]: ...
+    def get_reactant_of(self, mol: Mol) -> list[int]: ...
+    def get_reactant_slots_many(
+        self, mols: Iterable[Mol], n_threads: Optional[int] = None
+    ) -> list[list[tuple[int, int]]]: ...
+    def get_reactant_slots_smiles(
+        self, smiles: Iterable[str], n_threads: Optional[int] = None
+    ) -> list[Optional[list[tuple[int, int]]]]: ...
+    def get_applicable_to_pool(
+        self, mols: Iterable[Mol], n_threads: Optional[int] = None
+    ) -> list[tuple[int, list[list[int]]]]: ...
 
 class SaltRemover:
     """``rdkit.Chem.SaltRemover.SaltRemover``: removes whole fragments that

@@ -124,6 +124,41 @@ pub fn sparse_tanimoto_matrix_checked(
         return Err(SparseMatrixError::WorkLimit);
     }
     let mut output = reserved(n * n.saturating_sub(1) / 2)?;
+    let maximum = rows.iter().filter_map(|row| row.last()).copied().max();
+    if let Some(maximum) = maximum.filter(|&value| value < 65_536) {
+        let words = maximum as usize / 64 + 1;
+        if n.saturating_mul(words) <= 1_048_576
+            && n.saturating_mul(words) <= unique.saturating_mul(2)
+            && let Ok(mut packed) = reserved(n * words)
+        {
+            packed.resize(n * words, 0_u64);
+            for (index, row) in rows.iter().enumerate() {
+                for &bit in row {
+                    packed[index * words + bit as usize / 64] |= 1_u64 << (bit % 64);
+                }
+            }
+            for i in 1..n {
+                for j in 0..i {
+                    let common: usize = packed[i * words..(i + 1) * words]
+                        .iter()
+                        .zip(&packed[j * words..(j + 1) * words])
+                        .map(|(a, b)| (a & b).count_ones() as usize)
+                        .sum();
+                    let union = rows[i].len() + rows[j].len() - common;
+                    let value = if union == 0 {
+                        1.0
+                    } else {
+                        common as f64 / union as f64
+                    };
+                    output.push(match metric {
+                        SparseTanimotoMetric::Similarity => value,
+                        SparseTanimotoMetric::Distance => 1.0 - value,
+                    });
+                }
+            }
+            return Ok(output);
+        }
+    }
     for i in 1..n {
         for j in 0..i {
             let value = similarity(&rows[i], &rows[j]);

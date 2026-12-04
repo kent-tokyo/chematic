@@ -107,6 +107,17 @@ def test_cip_stereo_mode_accurate_merges_ez_with_tetrahedral():
     assert "R" in descriptors or "S" in descriptors
 
 
+def test_cip_stereo_keeps_ez_on_a_bond_whose_first_atom_is_a_centre():
+    """An As=N bond starting at a labelled As centre keeps its E/Z beside the
+    centre's own R/S (RDKit 2026.09.3 rdCIPLabeler: As S, As=N Z)."""
+    m = chematic.from_smiles("CC/[As@H](C)=N\\N").rdkit_parsed()
+    stereo = m.cip_stereo()
+    assert {(d["atom_idx"], d["descriptor"]) for d in stereo if "bond_idx" not in d} == {(2, "S")}
+    assert [(tuple(sorted(d["bond_atoms"])), d["descriptor"]) for d in stereo if "bond_idx" in d] == [
+        ((2, 4), "Z")
+    ]
+
+
 def test_cip_stereo_mode_invalid_raises():
     m = chematic.from_smiles("C[C@H](N)C(=O)O")
     with pytest.raises(ValueError):

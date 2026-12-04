@@ -17,6 +17,8 @@
 //!   apply one of them independently, for callers that need to accept/reject
 //!   individual matches rather than an entire `run_reactants` call.
 //! - [`TransformError`]: error type for SMIRKS transformation.
+//! - [`ReactionTemplateSet`]: many templates judged against many molecules
+//!   (which templates a molecule is a reactant of, which can run on a pool).
 //! - [`enumerate_library`]: combinatorial library enumeration from SMIRKS + fragment sets.
 
 pub mod balance;
@@ -70,12 +72,13 @@ pub use stoichiometry::{
     StoichiometryStep, analyze_components, analyze_reaction_document, analyze_reaction_step,
 };
 pub use transform::{
-    NativeDetailedReactionTransformReport, PreparedReaction, ProductAtomRejectionDiagnostic,
-    ProductRejectionReason, ProductSanitizationDiagnostic, RdkitDetailedProfileOutcome,
-    RdkitProfileOutcome, RdkitTracedReactionTransformReport, ReactantAtom,
-    ReactionCompatibilityUnsupported, ReactionMatch, ReactionMatchContext,
-    ReactionTransformDiagnostics, ReactionTransformLimits, ReactionTransformReport,
-    ReactionVariantDiagnostics, TracedProduct, TracedReactionTransformReport, TransformError,
+    MoleculeHits, NativeDetailedReactionTransformReport, PreparedReaction,
+    ProductAtomRejectionDiagnostic, ProductRejectionReason, ProductSanitizationDiagnostic,
+    RdkitDetailedProfileOutcome, RdkitProfileOutcome, RdkitTracedReactionTransformReport,
+    ReactantAtom, ReactionCompatibilityUnsupported, ReactionMatch, ReactionMatchContext,
+    ReactionTemplateSet, ReactionTransformDiagnostics, ReactionTransformLimits,
+    ReactionTransformReport, ReactionVariantDiagnostics, TemplateApplicability, TemplateProfile,
+    TemplateSetError, TemplateSlot, TracedProduct, TracedReactionTransformReport, TransformError,
     apply_reaction_match, apply_reaction_match_traced, find_reaction_matches,
     find_reaction_matches_with_limits, run_reactants, run_reactants_strict,
     run_reactants_strict_with_limits, run_reactants_traced_rdkit_2026_03_6,

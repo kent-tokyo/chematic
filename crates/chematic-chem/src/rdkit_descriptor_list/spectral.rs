@@ -150,7 +150,7 @@ fn info_entropy(values: &[f64]) -> f64 {
 /// RDKit 2026.09 `calcIpc(mol, avg)`: the characteristic polynomial of the
 /// adjacency matrix, expanded from its eigenvalues in order of increasing
 /// magnitude; `(Ipc, AvgIpc)`.
-pub(super) fn ipc_and_avg(mol: &Molecule) -> (f64, f64) {
+pub(crate) fn ipc_and_avg(mol: &Molecule) -> (f64, f64) {
     let n = mol.atom_count();
     let mut adj = vec![0.0; n * n];
     for (_, bond) in mol.bonds() {

@@ -18,3 +18,21 @@ test("accurate CIP labels cyclophosphazene phosphorus as RDKit, marked spelling-
     mol.free();
   }
 });
+
+test("accurate CIP keeps E/Z on a bond whose first atom is an R/S centre", () => {
+  // RDKit 2026.09.3 rdCIPLabeler: As (atom 2) S, As=N Z.
+  const mol = wasm.parse_smiles("CC/[As@H](C)=N\\N");
+  try {
+    const entries = JSON.parse(wasm.cip_assignments_accurate_json(mol));
+    assert.deepEqual(
+      entries.filter((e) => e.bondIdx === undefined).map((e) => [e.atomIdx, e.cipCode]),
+      [[2, "S"]],
+    );
+    assert.deepEqual(
+      entries.filter((e) => e.bondIdx !== undefined).map((e) => [e.bondAtoms, e.cipCode]),
+      [[[2, 4], "Z"]],
+    );
+  } finally {
+    mol.free();
+  }
+});

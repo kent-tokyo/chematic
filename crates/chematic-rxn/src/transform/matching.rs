@@ -90,7 +90,7 @@ fn validate_match_inputs(
     Ok(())
 }
 
-fn reaction_match_config() -> MatchConfig {
+pub(super) fn reaction_match_config() -> MatchConfig {
     MatchConfig {
         // Reactions cannot deduplicate embeddings by target atom set: swapping
         // template atoms may produce distinct products.
@@ -128,7 +128,7 @@ fn collect_match_sets(
     Ok(Some(all))
 }
 
-fn match_query(
+pub(super) fn match_query(
     query: &QueryMolecule,
     mol: &Molecule,
     rings: Option<&RingSet>,

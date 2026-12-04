@@ -351,6 +351,46 @@ impl Mol {
         chematic_chem::num_bridgehead_atoms(&self.inner)
     }
 
+    /// Bridgehead atom indices, sorted, under RDKit's unified definition
+    /// (``MolOps.FindBridgeheadAtoms`` and ``CalcNumBridgeheadAtoms`` 3.0.0
+    /// in the RDKit release after 2026.09): two rings sharing at least two
+    /// bonds, bridged by exactly two shared atoms that each have three or
+    /// more bonds in those rings.
+    fn bridgehead_atoms(&self) -> Vec<usize> {
+        chematic_chem::bridgehead_atoms(&self.inner)
+            .into_iter()
+            .map(|a| a.0 as usize)
+            .collect()
+    }
+
+    /// Bridgeheads as ``(atom1, atom2, ring1, ring2)`` tuples (RDKit's
+    /// ``MolOps::findBridgeheads``, next release): the two bridgehead atoms
+    /// (``atom1 < atom2``) and the two rings, as atom lists, that they bridge.
+    /// ``only_with_atoms`` keeps the bridgeheads involving any of those atoms.
+    #[pyo3(signature = (only_with_atoms = None))]
+    fn find_bridgeheads(
+        &self,
+        only_with_atoms: Option<Vec<usize>>,
+    ) -> Vec<(usize, usize, Vec<usize>, Vec<usize>)> {
+        let only: Vec<chematic_core::AtomIdx> = only_with_atoms
+            .unwrap_or_default()
+            .into_iter()
+            .map(|a| chematic_core::AtomIdx(a as u32))
+            .collect();
+        let atoms = |r: Vec<chematic_core::AtomIdx>| r.into_iter().map(|a| a.0 as usize).collect();
+        chematic_chem::find_bridgeheads(&self.inner, &only)
+            .into_iter()
+            .map(|b| {
+                (
+                    b.atom1.0 as usize,
+                    b.atom2.0 as usize,
+                    atoms(b.ring1),
+                    atoms(b.ring2),
+                )
+            })
+            .collect()
+    }
+
     /// Number of aromatic heterocyclic rings.
     #[getter]
     fn num_aromatic_heterocycles(&self) -> usize {
@@ -638,6 +678,18 @@ impl Mol {
     #[getter]
     fn bottcher_complexity(&self) -> PyResult<f64> {
         chematic_chem::bottcher::bottcher_complexity(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+    }
+
+    /// RDKit's synthetic accessibility score (1 easy .. 10 hard), as RDKit's
+    /// C++ ``rdMolDescriptors.CalcSAScore`` in the release after 2026.09
+    /// computes it: Ertl & Schuffenhauer's score with RDKit's bundled
+    /// fragment table, new-perception stereocentres and the smoothing fixed
+    /// to be continuous at 8. Unlike the ``sa_score`` approximation, this
+    /// equals RDKit. Raises ``ValueError`` for an empty molecule or one
+    /// outside chematic's RDKit Morgan port (e.g. some organometallics).
+    fn rdkit_sa_score(&self) -> PyResult<f64> {
+        chematic_chem::rdkit_sa_score(&self.inner)
             .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
     }
 

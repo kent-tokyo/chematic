@@ -92,7 +92,10 @@ fn smr_vsa_impl(mol: &Molecule) -> Vec<f64> {
 /// charge falls in each bin. Bin boundaries (RDKit):
 /// -0.30, -0.25, -0.20, -0.15, -0.10, -0.05, 0.00, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30
 pub fn peoe_vsa(mol: &Molecule) -> Vec<f64> {
-    vsa_bins(mol, &gasteiger_charges(mol), PEOE_CUTS)
+    // RDKit's molecule: explicit `[H]` atoms folded into their heavy atom.
+    chematic_smiles::with_rdkit_model_molecule(mol, |m| {
+        vsa_bins(m, &gasteiger_charges(m), PEOE_CUTS)
+    })
 }
 
 /// EState_VSA descriptors (11 values).

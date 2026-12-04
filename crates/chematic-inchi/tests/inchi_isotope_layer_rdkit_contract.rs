@@ -107,8 +107,9 @@ fn impossible_isotope_entries_are_rejected() {
         "InChI=1S/CH4/h1H4/i1D5",
         "InChI=1S/H2O/h1H2/i/hD3",
         "InChI=1S/CH4/h1H4/i/hD",
-        // Mass number below 1.
-        "InChI=1S/CH4/h1H4/i1-12",
+        // A shift no mass number is written as (beyond a byte).
+        "InChI=1S/CH4/h1H4/i1-200",
+        "InChI=1S/CH4/h1H4/i1+127",
         // Malformed entries.
         "InChI=1S/CH4/h1H4/i1+",
         "InChI=1S/CH4/h1H4/ix+1",
@@ -117,5 +118,24 @@ fn impossible_isotope_entries_are_rejected() {
         "InChI=1S/CH4/h1H4/i1D200D200",
     ] {
         assert!(parse_inchi(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn shifts_beyond_100_read_back_to_a_mass_written_the_same_way() {
+    // The InChI library keeps only a byte of a shift beyond 100: RDKit
+    // 2026.09.3 writes [200CH4] as /i1-63 and [2Pt] as /i1-115.
+    for (inchi, isotope) in [
+        ("InChI=1S/CH4/h1H4/i1-63", 200),
+        ("InChI=1S/CH4/h1H4/i1-12", 251),
+        ("InChI=1S/Pt/i1-115", 2),
+        ("InChI=1S/CH4/h1H4/i1+105", 113),
+    ] {
+        let mol = parse_inchi(inchi).unwrap();
+        let (_, atom) = mol
+            .atoms()
+            .find(|(_, a)| a.element != chematic_core::Element::H)
+            .unwrap();
+        assert_eq!(atom.isotope, Some(isotope), "{inchi}");
     }
 }
