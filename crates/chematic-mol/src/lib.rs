@@ -164,6 +164,12 @@ pub use jaguar::{
     JaguarEnergy, JaguarError, JaguarFrame, JaguarFrameSource, JaguarLimits, JaguarOutput,
     parse_jaguar_output, parse_jaguar_output_with_limits,
 };
+pub mod hub;
+pub use hub::{
+    HUB_FORMATS, HubError, HubFormat, HubFrames, HubOptions, HubResidueAtom, HubStructure,
+    hub_convert, hub_detect_format, hub_detect_output_program, hub_format, hub_formats_json,
+    hub_read, hub_write,
+};
 pub mod molpro;
 pub use molpro::{
     MOLPRO_BOHR_ANGSTROM, MolproEnergy, MolproError, MolproFrame, MolproFrameSource, MolproLimits,

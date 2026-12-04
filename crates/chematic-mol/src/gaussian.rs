@@ -103,7 +103,10 @@ impl core::fmt::Display for GaussianError {
             Self::UnknownElement(s) => write!(f, "unknown element '{s}'"),
             Self::InvalidCoordinate(s) => write!(f, "invalid coordinate value '{s}'"),
             Self::NoStandardOrientation => {
-                write!(f, "no 'Standard orientation' block found in Gaussian log")
+                write!(
+                    f,
+                    "no 'Standard orientation' (or Input/Z-Matrix orientation) block found in Gaussian log"
+                )
             }
             Self::NonFiniteCoordinate(s) => write!(f, "non-finite coordinate '{s}'"),
             Self::ResourceLimit {
@@ -410,7 +413,9 @@ pub fn write_gjf(
 /// Parse a Gaussian output file (`.log` / `.out`).
 ///
 /// Extracts:
-/// - The **last** `Standard orientation:` geometry block.
+/// - The **last** geometry block: `Standard orientation:`, or `Input
+///   orientation:` / `Z-Matrix orientation:` for `NoSymm` jobs, which print
+///   no standard orientation.
 /// - The **last** `SCF Done:` energy in hartree (if present).
 ///
 /// Returns [`GaussianLogResult`] with no bond information.
@@ -426,10 +431,15 @@ pub fn parse_gaussian_log_with_limits(
     check_input_limits(input, limits)?;
     let lines: Vec<&str> = input.lines().collect();
 
-    // Locate last Standard orientation: block.
+    // Locate the last orientation block (Standard, or Input/Z-Matrix for
+    // NoSymm jobs that print no standard orientation).
     let last_orient_start = lines
         .iter()
-        .rposition(|l| l.contains("Standard orientation:"))
+        .rposition(|l| {
+            l.contains("Standard orientation:")
+                || l.contains("Input orientation:")
+                || l.contains("Z-Matrix orientation:")
+        })
         .ok_or(GaussianError::NoStandardOrientation)?;
 
     let mut builder = MoleculeBuilder::new();

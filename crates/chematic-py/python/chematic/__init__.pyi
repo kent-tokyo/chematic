@@ -6792,6 +6792,52 @@ def parse_molpro_output(text: str | bytes) -> dict[str, Any]:
     """Read a Molpro output: geometry frames, ! energy lines, charge, multiplicity."""
     ...
 
+def convert(
+    text: str | bytes,
+    input_format: str,
+    output_format: str,
+    *,
+    file_name: Optional[str] = None,
+    all_frames: bool = False,
+    perceive_bonds: bool = True,
+) -> str:
+    """Convert between any two registered formats, like ``obabel -i<in> -o<out>``.
+
+    Format IDs are Open Babel's (``xyz``, ``sdf``, ``mol2``, ``pdb``, ``g09``,
+    ``orca``, ``nwo``, ``tmol``, ...; see :func:`formats`).
+    ``input_format="auto"`` detects the format from ``file_name`` and the
+    content. Coordinate-only input written to a graph format gets bonds,
+    bond orders and 3D stereo perceived from the geometry unless
+    ``perceive_bonds=False``. Program outputs give their last geometry
+    unless ``all_frames=True``. Refusals raise ValueError.
+    """
+    ...
+
+def read_structures(
+    text: str | bytes,
+    input_format: str,
+    *,
+    file_name: Optional[str] = None,
+    all_frames: bool = False,
+    perceive_bonds: bool = True,
+) -> list[dict[str, Any]]:
+    """Read every structure of a file in any registered format.
+
+    Each dict has ``title``, ``atomic_numbers``, ``positions`` (Å or None),
+    ``two_dimensional``, ``cell``, ``partial_charges``, ``charge``,
+    ``multiplicity``, ``energy_hartree``, ``properties``, ``residues`` and
+    ``mol`` (the molecular graph; bonds perceived for coordinate formats).
+    """
+    ...
+
+def formats() -> list[dict[str, Any]]:
+    """Registered conversion formats: ``{id, aliases, description, read, write}``."""
+    ...
+
+def detect_format(file_name: Optional[str] = None, text: str = "") -> Optional[str]:
+    """Conversion format ID for a file from its name and/or content, or None."""
+    ...
+
 def parse_adf_output(text: str | bytes) -> dict[str, Any]:
     """Read an ADF output: ATOMS table, optimization frames, energies, charge, multiplicity."""
     ...

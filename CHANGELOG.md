@@ -17,6 +17,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `Sg:n` polymer representation); copolymers are parsed but not converted.
   RDKit 2026.09.3 reads the resulting SRU MOL blocks with the same repeat
   unit and crossing bonds ([guide](docs/reference/bigsmiles.md)).
+- Any-to-any format conversion hub (`chematic convert -i auto`, `chematic formats`,
+  Python `convert` / `read_structures` / `formats` / `detect_format`, WASM
+  `convert_formats`, Rust `hub_convert`): Open Babel format IDs and aliases,
+  bond and bond-order perception from coordinates, PDB residue templates,
+  quantum-chemistry output readers (Gaussian, ORCA, GAMESS, Q-Chem, NWChem,
+  Molpro, Jaguar, ADF, CASTEP, pw.x) with banner detection, and 26 more
+  formats routed through the existing chematic modules (cif, mmcif, gro, pqr,
+  hin, mrv, ket, alc, bgf, c3d1/2, cssr, car, gpr, CONFIG, crk2d/3d, bs,
+  caccrt, feat, unixyz, vmol, qcin, jin, pqs, nw), plus MOPAC, DALTON,
+  GAMESS-UK, Psi4, OpenMolcas and xtb output readers, and writers for gro,
+  pqr, mmcif, hin, car, bgf (DREIDING types), c3d1/c3d2 (MM2 types) and
+  DL_POLY CONFIG and XSF. Gaussian cube, LAMMPS data, DL_POLY HISTORY,
+  MDFF, ORCA and DALTON inputs, Gaussian Z-matrix (`gzmat`), SHELX
+  `ins`/`res`, PubChem XML/JSON (`pc`, `pcjson`, including the `aids` key
+  Open Babel writes), PCModel (MMX types) and FASTA are read, and ORCA,
+  DALTON, Z-matrix, PCModel, LAMMPS data, MDFF and FASTA are written; FASTA
+  output takes residue names from PDB-like input. Multi-molecule CML files read every molecule,
+  extended-XYZ `Lattice=` cells are kept, PDBQT input gets the hydrogens
+  AutoDock leaves out, and PDBQT output refuses elements without an
+  AutoDock type instead of writing `X`. Gaussian logs
+  without `Standard orientation` now read `Input orientation`.
 - `ReactionTemplateSet` (Rust `chematic_rxn`, Python
   `chematic.ReactionTemplateSet`): many reaction templates judged against
   many molecules for template-based reaction discovery and retrosynthesis

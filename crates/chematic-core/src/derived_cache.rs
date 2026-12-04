@@ -82,9 +82,11 @@ pub enum DerivedSlot {
     SmartsElementPresence = 20,
     /// Atom-property signature for repeated SMARTS existence screening.
     SmartsAtomSignature = 21,
+    /// Sanitized RDKit model for graph matrix calculations.
+    RdkitGraphMatrixModel = 22,
 }
 
-const SLOT_COUNT: usize = 22;
+const SLOT_COUNT: usize = 23;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure

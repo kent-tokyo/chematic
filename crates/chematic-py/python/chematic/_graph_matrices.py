@@ -63,13 +63,12 @@ def adjacency_matrix(
     if fill != 0:
         raise ValueError("only emptyVal=0 is supported")
     count = _options(mol, force, prefix)
-    rows = mol.rdkit_adjacency_matrix(use_bo=use_bo, empty_value=0)
-    _check_rows(rows, count)
-    output: AdjacencyMatrix = np.empty(
-        (count, count), dtype=np.float64 if use_bo else np.int32
-    )
-    if count:
-        output[:, :] = rows
+    output = mol._compat_adjacency_matrix(use_bo=use_bo)
+    if output.shape != (count, count):
+        raise ValueError(
+            "native matrix preparation changed atom indices (for example by removing "
+            "explicit H); use the native rdkit matrix API for its prepared indexing"
+        )
     return output
 
 
@@ -84,9 +83,10 @@ def distance_matrix(
     _boolean(use_bo, "useBO")
     _boolean(use_atom_weights, "useAtomWts")
     count = _options(mol, force, prefix)
-    rows = mol.rdkit_distance_matrix(use_bo=use_bo, use_atom_wts=use_atom_weights)
-    _check_rows(rows, count)
-    output: DistanceMatrix = np.empty((count, count), dtype=np.float64)
-    if count:
-        output[:, :] = rows
+    output = mol._compat_distance_matrix(use_bo=use_bo, use_atom_wts=use_atom_weights)
+    if output.shape != (count, count):
+        raise ValueError(
+            "native matrix preparation changed atom indices (for example by removing "
+            "explicit H); use the native rdkit matrix API for its prepared indexing"
+        )
     return output

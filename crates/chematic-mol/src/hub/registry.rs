@@ -1,0 +1,131 @@
+//! Registered formats of the conversion hub.
+
+/// A format the hub can read and/or write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HubFormat {
+    /// Primary ID (Open Babel's ID where Open Babel has the format).
+    pub id: &'static str,
+    /// Other IDs and file extensions accepted for this format.
+    pub aliases: &'static [&'static str],
+    /// Human-readable name.
+    pub description: &'static str,
+    /// The hub can read it.
+    pub read: bool,
+    /// The hub can write it.
+    pub write: bool,
+}
+
+macro_rules! fmt {
+    ($read:expr, $write:expr, $id:expr, $aliases:expr, $description:expr $(,)?) => {
+        HubFormat {
+            id: $id,
+            aliases: $aliases,
+            description: $description,
+            read: $read,
+            write: $write,
+        }
+    };
+}
+
+macro_rules! rw {
+    ($($t:tt)*) => { fmt!(true, true, $($t)*) };
+}
+
+macro_rules! r {
+    ($($t:tt)*) => { fmt!(true, false, $($t)*) };
+}
+
+/// Every registered format, sorted by ID.
+pub static HUB_FORMATS: &[HubFormat] = &[
+    r!("adfout", &[], "ADF output"),
+    rw!("alc", &[], "Alchemy"),
+    rw!("bgf", &[], "BIOGRF / MSI BGF"),
+    rw!("bs", &[], "Ball and Stick"),
+    rw!("c3d1", &[], "Chem3D Cartesian 1"),
+    rw!("c3d2", &[], "Chem3D Cartesian 2"),
+    rw!("caccrt", &[], "Cacao Cartesian"),
+    rw!("can", &[], "Canonical SMILES"),
+    rw!("car", &["arc"], "Biosym / Materials Studio CAR"),
+    r!("castep", &[], "CASTEP output"),
+    rw!("cdxml", &[], "ChemDraw CDXML"),
+    rw!("cif", &[], "Crystallographic Information File"),
+    rw!("cjson", &[], "Chemical JSON"),
+    rw!("cml", &[], "Chemical Markup Language"),
+    rw!("config", &["revcon"], "DL_POLY CONFIG"),
+    rw!("crk2d", &[], "Chemical Resource Kit 2D"),
+    rw!("crk3d", &[], "Chemical Resource Kit 3D"),
+    rw!("cssr", &[], "CSD CSSR"),
+    r!("cube", &["cub"], "Gaussian cube (atoms only)"),
+    r!("dallog", &[], "DALTON output"),
+    rw!("dalmol", &["dal"], "DALTON molecule input"),
+    rw!("dmol", &["outmol"], "DMol3 coordinates"),
+    rw!("exyz", &[], "Extended XYZ (Open Babel profile)"),
+    rw!("fasta", &["fa", "fsa"], "FASTA sequence"),
+    r!("fchk", &["fch", "fck"], "Gaussian formatted checkpoint"),
+    rw!("feat", &[], "Feature format"),
+    rw!("fhiaims", &["in_aims"], "FHI-aims geometry.in"),
+    r!(
+        "g09",
+        &["g03", "g16", "g92", "g94", "g98", "gal"],
+        "Gaussian output",
+    ),
+    r!("gamout", &["gam", "gamess"], "GAMESS output"),
+    rw!("gjf", &["com", "gau", "gjc"], "Gaussian input (Cartesian)"),
+    rw!("gpr", &[], "Ghemical"),
+    rw!("gro", &[], "GROMACS GRO"),
+    r!("gukout", &[], "GAMESS-UK output"),
+    rw!("gzmat", &[], "Gaussian Z-matrix input"),
+    rw!("hin", &[], "HyperChem HIN"),
+    r!("history", &[], "DL_POLY HISTORY trajectory"),
+    r!("ins", &["res"], "SHELX instruction / result file"),
+    rw!("jin", &[], "Jaguar input"),
+    r!("jout", &[], "Jaguar output"),
+    rw!("ket", &[], "Ketcher KET"),
+    rw!("lmpdat", &[], "LAMMPS data"),
+    r!(
+        "log",
+        &["out", "output", "dat"],
+        "Program output, detected from its content",
+    ),
+    rw!("mdff", &["contff", "posff"], "MDFF structure"),
+    rw!("mmcif", &["mcif"], "Macromolecular CIF"),
+    rw!("mol2", &["ml2", "sy2"], "Tripos MOL2"),
+    r!("molcas", &["molcasout"], "OpenMolcas output"),
+    r!("molden", &["mold", "molf"], "Molden"),
+    rw!("mop", &["mopcrt", "mpc"], "MOPAC Cartesian input"),
+    r!("mopout", &["moo", "mopac"], "MOPAC output"),
+    r!("mpo", &[], "Molpro output"),
+    rw!("mrv", &[], "ChemAxon Marvin"),
+    rw!("nw", &["nwchem"], "NWChem input (geometry)"),
+    r!("nwo", &[], "NWChem output"),
+    r!("orca", &[], "ORCA output"),
+    rw!("orcainp", &[], "ORCA input"),
+    r!("pc", &[], "PubChem XML"),
+    r!("pcjson", &[], "PubChem JSON"),
+    rw!("pcm", &[], "PCModel"),
+    rw!("pdb", &["ent"], "Protein Data Bank"),
+    rw!("pdbqt", &[], "AutoDock PDBQT"),
+    rw!("pqr", &[], "PQR"),
+    rw!("pqs", &[], "PQS input"),
+    r!("psi4", &["psi4out"], "Psi4 output"),
+    r!("pwscf", &[], "Quantum ESPRESSO pw.x output"),
+    rw!("qcin", &[], "Q-Chem input"),
+    r!("qcout", &[], "Q-Chem output"),
+    rw!("sdf", &["sd", "mol", "mdl"], "MDL MOL / SD file"),
+    rw!("smi", &["smiles"], "SMILES"),
+    rw!("tmol", &["coord"], "Turbomole coord"),
+    r!("txyz", &[], "Tinker XYZ"),
+    rw!("unixyz", &[], "UniChem XYZ"),
+    rw!("vmol", &[], "ViewMol"),
+    rw!("xsf", &["axsf"], "XCrySDen structure"),
+    r!("xtbout", &[], "xtb output"),
+    rw!("xyz", &[], "XYZ Cartesian coordinates"),
+];
+
+/// Look up a format by ID or alias (case-insensitive, leading `.` ignored).
+pub fn hub_format(name: &str) -> Option<&'static HubFormat> {
+    let key = name.trim().trim_start_matches('.').to_ascii_lowercase();
+    HUB_FORMATS.iter().find(|f| {
+        f.id.eq_ignore_ascii_case(&key) || f.aliases.iter().any(|a| a.eq_ignore_ascii_case(&key))
+    })
+}
