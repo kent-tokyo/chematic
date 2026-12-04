@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 pub mod aromaticity;
+pub mod atropisomer;
 pub mod cip_priority;
 pub mod pharmacophore;
 pub mod rdkit_canon;

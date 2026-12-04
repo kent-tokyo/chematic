@@ -858,9 +858,9 @@ jobs:
       - test-integration
       - test-native-inchi
       - test-python
-      - test-hba-wheel-macos
-      # Windows source-wheel and A6 cross-platform checks still run in full CI
-      # and release qualification, without extending the PR merge gate.
+      # Windows source-wheel, A6 cross-platform and macOS HBA wheel checks still
+      # run in full CI and release qualification, without extending the PR merge
+      # gate (macOS runners queue for hours on the free plan).
       - test-wasm
       - clippy
       - msrv
