@@ -454,3 +454,25 @@ fn eigenvalues_of_small_symmetric_matrices() {
 fn estate_extremes_of_nothing_are_zero() {
     assert_eq!(estate::estate_extremes(&[]), [0.0; 4]);
 }
+
+#[test]
+fn ferrocene_morgan_density_matches_rdkit() {
+    for smiles in [
+        "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+        "CN(C)C[C-]12->[Fe+2]3456789([C]%10=[C]3[C-]4[C]5=[C]%106)[C](=[C]17)[C]8=[C]29",
+    ] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let values = super::rdkit_descriptor_map(&mol);
+        for (name, expected) in [
+            ("FpDensityMorgan1", 16.0 / 15.0),
+            ("FpDensityMorgan2", 25.0 / 15.0),
+            ("FpDensityMorgan3", 28.0 / 15.0),
+        ] {
+            let got = values.iter().find(|(key, _)| *key == name).unwrap().1;
+            assert!(
+                (got - expected).abs() < 1e-12,
+                "{smiles}: {name}: {got}, expected {expected}"
+            );
+        }
+    }
+}
