@@ -666,6 +666,7 @@ pub fn write_mol_with_conformer(
         let charge_code = encode_charge(atom.charge);
         let mass_difference = encode_mass_difference(atom.element, atom.isotope).unwrap_or(0);
         let atom_map = atom.atom_map.unwrap_or(0);
+        let valence = valence_field(mol, idx, atom);
         let p = conformer
             .points
             .get(idx.0 as usize)
@@ -675,8 +676,8 @@ pub fn write_mol_with_conformer(
         push_fixed4(&mut out, p.y, 10);
         push_fixed4(&mut out, p.z, 10);
         out.push_str(&format!(
-            " {:<3}{:>2}{:>3}  0  0  0  0  0  0  0{:>3}  0\n",
-            sym, mass_difference, charge_code, atom_map,
+            " {:<3}{:>2}{:>3}  0  0  0{:>3}  0  0  0{:>3}  0\n",
+            sym, mass_difference, charge_code, valence, atom_map,
         ));
     }
 
