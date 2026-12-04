@@ -38,6 +38,8 @@ from ._pdb_atom_records import (
     read_pdb_atom_records as read_pdb_atom_records,
 )
 
+from ._pharmacophore_records import PharmacophoreFingerprintRecord as PharmacophoreFingerprintRecord
+
 from ._pdb_models import (
     PdbModelFile as PdbModelFile,
     PdbModelSplit as PdbModelSplit,
@@ -594,7 +596,9 @@ class Mol:
         """Generate one corrected-gradient ensemble and optimize it with MMFF94.
 
         A status of 0 also requires a finite final gradient with every
-        component at most 0.01 kcal/mol/angstrom in magnitude. Other
+        component at most 0.01 kcal/mol/angstrom in magnitude. Returned
+        energies are evaluated at the returned coordinates using the prepared
+        MMFF field, requiring an additional energy evaluation. Other
         conformers retain a nonzero minimization status. A positive
         ``repair_mmff_iters`` permits that many additional iterations to
         repair a near-linear three-coordinate nitrogen geometry.
@@ -722,7 +726,9 @@ class Mol:
         ETKDG/MMFF94 runs. The second uses the corrected gradient when
         relevant; otherwise up to three additional runs use new seeds. The
         fourth batch runs only when the third improves the best energy by
-        more than 0.01 kcal/mol. Uses up to four times the candidate work
+        more than 0.01 kcal/mol. Candidate energies are evaluated at their
+        returned coordinates, requiring an extra energy evaluation. Uses up
+        to four times the candidate work
         and up to three optional MMFF retries.
         """
         ...

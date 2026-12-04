@@ -609,6 +609,64 @@ mod tests {
     }
 
     #[test]
+    fn sanitized_ferrocene_morgan_counts_match_rdkit() {
+        let raw = parse("CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10").unwrap();
+        let canonical =
+            parse("CN(C)C[C-]12->[Fe+2]3456789([C]%10=[C]3[C-]4[C]5=[C]%106)[C](=[C]17)[C]8=[C]29")
+                .unwrap();
+        // RDKit 2026.09.3 GetSparseCountFingerprint, cumulative by radius.
+        let mut expected: FxHashMap<u32, u32> = [
+            (563289709, 2),
+            (563584440, 4),
+            (848128881, 1),
+            (1561120194, 2),
+            (2094835704, 1),
+            (2245384272, 1),
+            (2246728737, 2),
+            (2769072953, 1),
+            (2976868521, 1),
+            (3086694873, 1),
+            (3121777292, 1),
+            (3217377045, 1),
+            (3217380708, 8),
+            (3818546315, 2),
+            (3865514103, 1),
+            (4289546044, 1),
+        ]
+        .into_iter()
+        .collect();
+        for radius in [
+            RdkitMorganRadius::R1,
+            RdkitMorganRadius::R2,
+            RdkitMorganRadius::R3,
+        ] {
+            if radius == RdkitMorganRadius::R2 {
+                expected.extend([
+                    (843372543, 1),
+                    (851832556, 2),
+                    (971676557, 1),
+                    (1318759717, 1),
+                    (2693100616, 2),
+                    (2712366731, 2),
+                    (3578514431, 1),
+                    (3605912299, 1),
+                    (4247862870, 2),
+                ]);
+            } else if radius == RdkitMorganRadius::R3 {
+                expected.extend([(233375946, 1), (1880641889, 1), (4024430715, 1)]);
+            }
+            let config = RdkitMorganConfig {
+                radius,
+                ..Default::default()
+            };
+            let a = rdkit_morgan_fingerprint(&raw, &config).unwrap();
+            let b = rdkit_morgan_fingerprint(&canonical, &config).unwrap();
+            assert_eq!(a.sparse_counts, expected, "raw radius {radius:?}");
+            assert_eq!(b.sparse_counts, expected, "canonical radius {radius:?}");
+        }
+    }
+
+    #[test]
     fn tetrahedral_chirality_matches_rdkit_and_distinguishes_enantiomers() {
         let r = parse("C[C@H](N)C(=O)O").unwrap();
         let s = parse("C[C@@H](N)C(=O)O").unwrap();

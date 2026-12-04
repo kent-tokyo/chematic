@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: SIESTA output (`siesta`: every `outcoor` block in Å,
+  Bohr or fractional with the nearest `outcell` cell, else the initial Bohr
+  echo or the echoed fdf coordinate block; floating-orbital and ghost sites
+  are dropped; final total energy) and GULP output (`got`/`gout`: final
+  Cartesian, final fractional, cluster or input asymmetric-unit table with
+  lattice vectors; shells dropped; final energy) are read. On the 133 SIESTA
+  5 reference outputs chematic reads 132 (the other is a TBtrans run) and
+  Open Babel 3.1 19, of which 12 agree: Open Babel keeps floating sites as
+  atoms, loses element labels in one and leaves Bohr unconverted in one. On
+  5 published GULP outputs: 5 vs 4 (Open Babel drops the elements of
+  Na2SO4).
 - Conversion hub: Amber PREP residue templates (`prep`, `prepi`, `prepc`;
   internal or Cartesian rows, GAFF and Amber atom types, partial charges,
   residue net charge), Cerius II MSI models (`msi`: bond types, formal and
