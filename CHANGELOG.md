@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.13] - 2026-12-04
+
 ### Added
 
 - BigSMILES for linear polymers (Rust `chematic_mol::{parse_bigsmiles,
@@ -135,6 +137,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   [Record](benchmarks/2026-12-03-stereo-rdkit-differential.md).
 - `iupac_name_stereo` takes R/S from the accurate engine and returns
   `NotSupported` when a centre is unresolved.
+
+- Faster with identical output (paired fresh-process benchmarks on ChEMBL
+  and NCI subsets; records under `docs/benchmarks/`):
+  - Python bit vectors: `GetOnBits` about 16-19x, `ToBitString` about 27x,
+    bit co-occurrence about 4.5x and sparse Tanimoto matrices 10-18x.
+  - mmCIF residue contacts, chain contacts and deposited connections about
+    2-2.5x.
+  - AutoCorr2D, Wiener and Padmakar-Ivan on molecules with 50+ heavy atoms
+    about 6-20x.
+  - RDKit-compatible adjacency and topological-distance matrices return
+    NumPy arrays directly and use BFS for unit weights: 7-74x on repeated
+    calls.
+  - `maxmin_picks` and `butina_cluster` compute one fingerprint per molecule
+    (about 57-147x); Böttcher complexity about 2x.
+  - SASA, GETAWAY and AutoCorr3D about 6-8.5x.
+  - Random access into the RDKit-compatible SDF, SMILES and TDT suppliers
+    uses a lazy file-position index (5-26x); the index refreshes when the
+    file changes.
 
 ### Fixed
 

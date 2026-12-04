@@ -3840,6 +3840,23 @@ export function conformer_ensemble_json(mol, n, rmsd_threshold) {
 }
 
 /**
+ * Registered conversion formats as JSON: [{id, aliases, description, read, write}].
+ * @returns {string}
+ */
+export function conversion_formats_json() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const ret = wasm.conversion_formats_json();
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Convert between common topology-bearing molecular formats.
  *
  * This is the WASM counterpart of Python's `convert_format`. It supports
@@ -3908,6 +3925,55 @@ export function convert_common_format(text, input_format, output_format) {
         return getStringFromWasm0(ptr4, len4);
     } finally {
         wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * Convert text between any two registered formats (Open Babel IDs; see
+ * `conversion_formats_json`). `input_format` may be `auto`.
+ * @param {string} text
+ * @param {string} input_format
+ * @param {string} output_format
+ * @param {string | null | undefined} file_name
+ * @param {boolean} all_frames
+ * @param {boolean} perceive_bonds
+ * @returns {string}
+ */
+export function convert_formats(text, input_format, output_format, file_name, all_frames, perceive_bonds) {
+    let deferred8_0;
+    let deferred8_1;
+    try {
+        const val5 = +all_frames;
+        const val6 = +perceive_bonds;
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(input_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(output_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.convert_formats(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, val5, val6);
+        var ptr7 = ret[0];
+        var len7 = ret[1];
+        if (ret[3]) {
+            ptr7 = 0; len7 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred8_0 = ptr7;
+        deferred8_1 = len7;
+        return getStringFromWasm0(ptr7, len7);
+    } finally {
+        wasm.__wbindgen_free(deferred8_0, deferred8_1, 1);
     }
 }
 
@@ -4203,6 +4269,33 @@ export function depict_svg_grid_highlighted(smiles_block, cols, match_smarts) {
     } finally {
         wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
     }
+}
+
+/**
+ * Format ID detected from a file name and/or content, or undefined.
+ * @param {string | null | undefined} file_name
+ * @param {string} text
+ * @returns {string | undefined}
+ */
+export function detect_conversion_format(file_name, text) {
+    let ptr0, len0, ptr1, len1;
+    try {
+        ptr0 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.detect_conversion_format(ptr0, len0, ptr1, len1);
+    let v3;
+    if (ret[0] !== 0) {
+        v3 = getStringFromWasm0(ret[0], ret[1]);
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    }
+    return v3;
 }
 
 /**
@@ -6207,7 +6300,7 @@ export function mcs_smiles_json(smiles_json) {
  * `matchBonds`, `minAtoms`, `timeoutMs`, `ringMatchesRingOnly`,
  * `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
  * `"rdkit_any_heavy_atom"` |
- * `"any"`), `bondCompare` (`"order_or_aromatic"` | `"any"`),
+ * `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
  * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`, and
  * `maxSearchNodes`.
  *
@@ -10095,6 +10188,27 @@ export function rdkit_atom_pair_config_detail_json(mol, options_json) {
 }
 
 /**
+ * RDKit's full 2D descriptor list (`Descriptors.CalcMolDescriptors`,
+ * RDKit 2026.09.3) as a JSON object whose keys keep RDKit's order;
+ * `null` where RDKit raises.
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function rdkit_descriptor_list_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.rdkit_descriptor_list_json(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * RDKit-bit-exact ECFP4 (radius=2, 2048 bits, `useChirality=false`, `useBondTypes=true`,
  * RDKit's default atom invariant) as a bit-packed byte vector (256 bytes = 2048 bits).
  *
@@ -10624,6 +10738,50 @@ export function reaction_smarts_match(smarts, reaction_smiles) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return ret[0] !== 0;
+}
+
+/**
+ * Every structure of a file as JSON (title, atomic_numbers, positions,
+ * cell, charges, energy, properties, residues, and `smiles` of the graph,
+ * with bonds perceived for coordinate-only formats).
+ * @param {string} text
+ * @param {string} input_format
+ * @param {string | null | undefined} file_name
+ * @param {boolean} all_frames
+ * @returns {string}
+ */
+export function read_structures_json(text, input_format, file_name, all_frames) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        const val4 = +all_frames;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(input_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.read_structures_json(ptr0, len0, ptr1, len1, ptr2, len2, val4);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
+        if (ret[3]) {
+            ptr5 = 0; len5 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
 }
 
 /**

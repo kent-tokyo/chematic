@@ -1204,6 +1204,11 @@ export function compute_canonical_transform_from_coords_json(mol: MolHandle, coo
 export function conformer_ensemble_json(mol: MolHandle, n: number, rmsd_threshold: number): string;
 
 /**
+ * Registered conversion formats as JSON: [{id, aliases, description, read, write}].
+ */
+export function conversion_formats_json(): string;
+
+/**
  * Convert between common topology-bearing molecular formats.
  *
  * This is the WASM counterpart of Python's `convert_format`. It supports
@@ -1239,6 +1244,12 @@ export function conformer_ensemble_json(mol: MolHandle, n: number, rmsd_threshol
  * profile. MOL2 projection and exact CJSON retention keep separate contracts.
  */
 export function convert_common_format(text: string, input_format: string, output_format: string): string;
+
+/**
+ * Convert text between any two registered formats (Open Babel IDs; see
+ * `conversion_formats_json`). `input_format` may be `auto`.
+ */
+export function convert_formats(text: string, input_format: string, output_format: string, file_name: string | null | undefined, all_frames: boolean, perceive_bonds: boolean): string;
 
 /**
  * Checked MOL2/CJSON/CML conversion using the shared report schema.
@@ -1342,6 +1353,11 @@ export function depict_svg_grid(smiles_block: string, cols: number): string;
  * containing an error title.
  */
 export function depict_svg_grid_highlighted(smiles_block: string, cols: number, match_smarts: string): string;
+
+/**
+ * Format ID detected from a file name and/or content, or undefined.
+ */
+export function detect_conversion_format(file_name: string | null | undefined, text: string): string | undefined;
 
 /**
  * Detect named functional groups in `mol`.
@@ -2050,7 +2066,7 @@ export function mcs_smiles_json(smiles_json: string): string;
  * `matchBonds`, `minAtoms`, `timeoutMs`, `ringMatchesRingOnly`,
  * `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
  * `"rdkit_any_heavy_atom"` |
- * `"any"`), `bondCompare` (`"order_or_aromatic"` | `"any"`),
+ * `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
  * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`, and
  * `maxSearchNodes`.
  *
@@ -3176,6 +3192,13 @@ export function rdkit_atom_code(mol: MolHandle, atom_index: number, branch_subtr
 export function rdkit_atom_pair_config_detail_json(mol: MolHandle, options_json: string): string;
 
 /**
+ * RDKit's full 2D descriptor list (`Descriptors.CalcMolDescriptors`,
+ * RDKit 2026.09.3) as a JSON object whose keys keep RDKit's order;
+ * `null` where RDKit raises.
+ */
+export function rdkit_descriptor_list_json(mol: MolHandle): string;
+
+/**
  * RDKit-bit-exact ECFP4 (radius=2, 2048 bits, `useChirality=false`, `useBondTypes=true`,
  * RDKit's default atom invariant) as a bit-packed byte vector (256 bytes = 2048 bits).
  *
@@ -3342,6 +3365,13 @@ export function reaction_document_to_rxn_v1(document_json: string): string;
  * wasm-bindgen toolchain is available.
  */
 export function reaction_smarts_match(smarts: string, reaction_smiles: string): boolean;
+
+/**
+ * Every structure of a file as JSON (title, atomic_numbers, positions,
+ * cell, charges, energy, properties, residues, and `smiles` of the graph,
+ * with bonds perceived for coordinate-only formats).
+ */
+export function read_structures_json(text: string, input_format: string, file_name: string | null | undefined, all_frames: boolean): string;
 
 /**
  * Return a copy of the molecule with all explicit hydrogen atoms removed.
@@ -4420,7 +4450,9 @@ export interface InitOutput {
     readonly conformerhandle_mol: (a: number) => number;
     readonly conformerhandle_new: (a: number, b: number) => [number, number, number];
     readonly conformerhandle_remove_conformer: (a: number, b: number) => number;
+    readonly conversion_formats_json: () => [number, number];
     readonly convert_common_format: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly convert_formats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly convert_with_report_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly cpk_color: (a: number, b: number) => [number, number];
     readonly cube_grid_json: (a: number, b: number) => [number, number, number, number];
@@ -4448,6 +4480,7 @@ export interface InitOutput {
     readonly depictoptions_set_show_atom_indices: (a: number, b: number) => void;
     readonly depictoptions_set_width: (a: number, b: number) => void;
     readonly depictoptions_use_accessible_label_palette: (a: number, b: number, c: number) => number;
+    readonly detect_conversion_format: (a: number, b: number, c: number, d: number) => [number, number];
     readonly detect_functional_groups: (a: number) => [number, number];
     readonly dice_ecfp4: (a: number, b: number) => number;
     readonly dice_ecfp6: (a: number, b: number) => number;
@@ -4787,6 +4820,7 @@ export interface InitOutput {
     readonly random_smiles_json: (a: number, b: number, c: number, d: bigint) => [number, number, number, number];
     readonly rdkit_atom_code: (a: number, b: number, c: number) => [number, number, number];
     readonly rdkit_atom_pair_config_detail_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly rdkit_descriptor_list_json: (a: number) => [number, number];
     readonly rdkit_ecfp4_bitvec: (a: number) => [number, number, number, number];
     readonly rdkit_ecfp4_detail_json: (a: number) => [number, number, number, number];
     readonly rdkit_ecfp_config_bitvec: (a: number, b: number, c: number) => [number, number, number, number];
@@ -4817,6 +4851,7 @@ export interface InitOutput {
     readonly reaction_document_json_v1: (a: number, b: number) => [number, number, number, number];
     readonly reaction_document_to_rxn_v1: (a: number, b: number) => [number, number, number, number];
     readonly reaction_smarts_match: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly read_structures_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly remove_hydrogens: (a: number) => number;
     readonly remove_redundant_tetrahedral_stereo: (a: number, b: any, c: any) => [number, number, number];
     readonly retro_disconnect_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
