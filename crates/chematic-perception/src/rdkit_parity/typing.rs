@@ -884,6 +884,113 @@ fn disjoint_simple_parity_rings(mol: &Molecule, keep: &[bool]) -> Option<Vec<Vec
     Some(result)
 }
 
+// A theta core has three paths between two degree-three vertices. The two
+// shortest path-pair cycles and any tied third cycle are its relevant cycles.
+// All returned rings are at most eight atoms, so their order cannot affect
+// the macrocycle bridge rule. Huckel processing unions the accepted perimeter
+// bonds, and its early stop occurs only when every group bond is already set.
+fn short_theta_parity_rings(mol: &Molecule, keep: &[bool]) -> Option<Vec<Vec<AtomIdx>>> {
+    let n = mol.atom_count();
+    if n > 64
+        || mol.bond_count() != n + 1
+        || mol.bonds().any(|(_, b)| {
+            !matches!(
+                b.order,
+                BondOrder::Single
+                    | BondOrder::Double
+                    | BondOrder::Triple
+                    | BondOrder::Quadruple
+                    | BondOrder::Aromatic
+                    | BondOrder::Up
+                    | BondOrder::Down
+                    | BondOrder::Zero
+                    | BondOrder::Dative
+            )
+        })
+    {
+        return None;
+    }
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    let mut masks = [0u64; 64];
+    let mut ring_mask = 0u64;
+    let mut endpoints = smallvec::SmallVec::<[usize; 2]>::new();
+    for (i, mask) in masks.iter_mut().enumerate().take(n) {
+        for (other, bond) in mol.neighbors(AtomIdx(i as u32)) {
+            if cyclic[bond.0 as usize] {
+                let bit = 1u64 << other.0;
+                if *mask & bit != 0 {
+                    return None;
+                }
+                *mask |= bit;
+            }
+        }
+        match mask.count_ones() {
+            0 => {}
+            2 => {
+                ring_mask |= 1u64 << i;
+            }
+            3 => {
+                ring_mask |= 1u64 << i;
+                endpoints.push(i);
+            }
+            _ => return None,
+        }
+    }
+    if endpoints.len() != 2 {
+        return None;
+    }
+    let (start, end) = (endpoints[0], endpoints[1]);
+    let mut remaining = masks[start];
+    let mut visited = (1u64 << start) | (1u64 << end);
+    let mut paths = Vec::with_capacity(3);
+    while remaining != 0 {
+        let mut current = remaining.trailing_zeros() as usize;
+        remaining &= remaining - 1;
+        let mut previous = start;
+        let mut path = vec![AtomIdx(start as u32)];
+        while current != end {
+            if visited & (1u64 << current) != 0 || keep[current] != keep[start] {
+                return None;
+            }
+            visited |= 1u64 << current;
+            path.push(AtomIdx(current as u32));
+            let next = masks[current] & !(1u64 << previous);
+            if next.count_ones() != 1 {
+                return None;
+            }
+            previous = current;
+            current = next.trailing_zeros() as usize;
+        }
+        path.push(AtomIdx(end as u32));
+        paths.push(path);
+    }
+    if paths.len() != 3 || visited != ring_mask || keep[start] != keep[end] {
+        return None;
+    }
+    let mut rings = Vec::with_capacity(3);
+    for a in 0..3 {
+        for b in a + 1..3 {
+            let mut ring = paths[a].clone();
+            ring.extend(paths[b][1..paths[b].len() - 1].iter().rev().copied());
+            if ring.len() < 3 {
+                return None;
+            }
+            rings.push(ring);
+        }
+    }
+    rings.sort_by_key(Vec::len);
+    if rings[1].len() < rings[2].len() {
+        rings.pop();
+    }
+    if rings.iter().any(|ring| ring.len() > 8) {
+        return None;
+    }
+    if !keep[start] {
+        rings.clear();
+    }
+    Some(rings)
+}
+
 fn parity_ring_set(
     mol: &Molecule,
     keep: &[bool],
@@ -895,6 +1002,9 @@ fn parity_ring_set(
     // Keep the unranked shortcut's existing refusal behavior; its caller is
     // testing a hypothetical Kekulé form and must remain recursion-free.
     if allow_ranks && let Some(rings) = disjoint_simple_parity_rings(mol, keep) {
+        return Some(rings);
+    }
+    if allow_ranks && let Some(rings) = short_theta_parity_rings(mol, keep) {
         return Some(rings);
     }
     if allow_ranks && let Ok(rings) = crate::relevant_cycles(mol, 10_000) {
@@ -960,6 +1070,122 @@ mod disjoint_parity_rings_tests {
         }).collect();
         rings.sort_unstable();
         rings
+    }
+
+    #[test]
+    fn short_theta_rings_match_relevant_cycles() {
+        for a in 1..=6usize {
+            for b in 2..=6usize {
+                for c in 2..=6usize {
+                    let mut builder = MoleculeBuilder::new();
+                    let start = builder.add_atom(Atom::new(Element::C));
+                    let end = builder.add_atom(Atom::new(Element::C));
+                    for length in [a, b, c] {
+                        let mut prior = start;
+                        for _ in 1..length {
+                            let next = builder.add_atom(Atom::new(Element::C));
+                            builder.add_bond(prior, next, BondOrder::Single).unwrap();
+                            prior = next;
+                        }
+                        builder.add_bond(prior, end, BondOrder::Single).unwrap();
+                    }
+                    let mol = builder.build();
+                    let keep = vec![true; mol.atom_count()];
+                    let expected = crate::relevant_cycles(&mol, 10_000).unwrap();
+                    match short_theta_parity_rings(&mol, &keep) {
+                        Some(actual) => {
+                            assert!(expected.iter().all(|ring| ring.len() <= 8));
+                            assert_eq!(normalized(actual), normalized(expected), "{a}, {b}, {c}");
+                            assert!(
+                                short_theta_parity_rings(&mol, &vec![false; mol.atom_count()])
+                                    .unwrap()
+                                    .is_empty()
+                            );
+                            let mut mixed = keep.clone();
+                            mixed[0] = false;
+                            assert!(short_theta_parity_rings(&mol, &mixed).is_none());
+                        }
+                        None => {
+                            assert!(expected.iter().any(|ring| ring.len() > 8), "{a}, {b}, {c}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn short_theta_ring_order_preserves_huckel_verdict() {
+        fn verdict(
+            mol: &Molecule,
+            rings: &[Vec<AtomIdx>],
+            donor: &[ElectronDonorType],
+            candidates: &[bool],
+        ) -> (FxHashSet<AtomIdx>, FxHashSet<BondIdx>) {
+            let atoms: Vec<&[AtomIdx]> = rings
+                .iter()
+                .filter(|ring| ring.iter().all(|a| candidates[a.0 as usize]))
+                .map(Vec::as_slice)
+                .collect();
+            let bonds = candidate_ring_bonds(mol, &atoms);
+            let groups = fused_ring_groups(&bonds);
+            let rings = CandidateRings {
+                atoms: &atoms,
+                bonds: &bonds,
+            };
+            let mut aromatic_atoms = FxHashSet::default();
+            let mut aromatic_bonds = FxHashSet::default();
+            for group in groups {
+                apply_huckel_to_fused(
+                    mol,
+                    &rings,
+                    &group,
+                    donor,
+                    6,
+                    &mut aromatic_atoms,
+                    &mut aromatic_bonds,
+                );
+            }
+            (aromatic_atoms, aromatic_bonds)
+        }
+        for lengths in [[1usize, 2, 2], [1, 3, 3], [2, 2, 2], [2, 3, 3], [2, 3, 4]] {
+            let mut builder = MoleculeBuilder::new();
+            let start = builder.add_atom(Atom::new(Element::C));
+            let end = builder.add_atom(Atom::new(Element::C));
+            for length in lengths {
+                let mut prior = start;
+                for _ in 1..length {
+                    let next = builder.add_atom(Atom::new(Element::C));
+                    builder.add_bond(prior, next, BondOrder::Single).unwrap();
+                    prior = next;
+                }
+                builder.add_bond(prior, end, BondOrder::Single).unwrap();
+            }
+            let mol = builder.build();
+            let optimized = short_theta_parity_rings(&mol, &vec![true; mol.atom_count()]).unwrap();
+            let original = crate::relevant_cycles(&mol, 10_000).unwrap();
+            for seed in 0..1024u32 {
+                let mut state = seed.wrapping_mul(747796405).wrapping_add(2891336453);
+                let mut donor = Vec::new();
+                let mut candidates = Vec::new();
+                for _ in 0..mol.atom_count() {
+                    state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+                    donor.push(match (state >> 29) % 5 {
+                        0 => ElectronDonorType::None,
+                        1 => ElectronDonorType::OneElectron,
+                        2 => ElectronDonorType::TwoElectron,
+                        3 => ElectronDonorType::Vacant,
+                        _ => ElectronDonorType::Any,
+                    });
+                    candidates.push(state & (1 << 28) != 0);
+                }
+                assert_eq!(
+                    verdict(&mol, &optimized, &donor, &candidates),
+                    verdict(&mol, &original, &donor, &candidates),
+                    "{lengths:?} seed {seed}"
+                );
+            }
+        }
     }
 
     #[test]
