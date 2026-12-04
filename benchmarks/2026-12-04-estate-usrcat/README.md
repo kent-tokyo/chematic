@@ -1193,3 +1193,7 @@ Avoiding temporary combination vectors for singleton Hückel subsets passed
 41 parity tests. Native VSA ratios were 1.001x / 0.992x on ChEMBL / NCI,
 and 0.991x / 1.004x in a repeat. The checksum-only trial was reverted; see
 `rejected-singleton-allocation-native*.txt`.
+
+An allocation-free fused-subset connectivity check passed the 41 parity
+tests, but native VSA ratios were 1.004x / 1.000x on ChEMBL / NCI. This
+checksum-only trial was reverted; see `rejected-subset-connect-native.txt`.
