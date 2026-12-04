@@ -322,9 +322,9 @@ fn with_rdkit_morgan_input<R>(
 /// Return a typed refusal for the one measured RDKit coordination-sanitization
 /// gap: Fe(II), degree 10, with at least two directly bonded anionic carbons.
 ///
-/// This deliberately does *not* reject generic high-coordinate metals (or
-/// neutral ferrocene). Those inputs remain within the profile unless a
-/// reproducible RDKit mismatch establishes a narrower additional boundary.
+/// Already-sanitized donor-to-iron dative bonds are accepted when no further
+/// organometallic rewrite is pending. Generic high-coordinate metals and
+/// neutral ferrocene are not rejected by this specific guard.
 pub(crate) fn reject_known_rdkit_coordination_sanitization_gap(
     mol: &Molecule,
 ) -> Result<(), RdkitMorganError> {
@@ -349,7 +349,22 @@ pub(crate) fn reject_known_rdkit_coordination_sanitization_gap(
                 neighbor_atom.element.atomic_number() == 6 && neighbor_atom.charge < 0
             })
             .count();
-        if anionic_carbon_neighbors >= 2 {
+        // A donor-to-iron dative bond can already encode the cleanup on an
+        // RDKit-sanitized input. The view must not reject it as an untouched
+        // high-coordinate iron graph.
+        let has_carbanion_donor = mol.neighbors(atom_idx).any(|(neighbor, bond_idx)| {
+            let bond = mol.bond(bond_idx);
+            let donor = mol.atom(neighbor);
+            bond.order == BondOrder::Dative
+                && bond.atom1 == neighbor
+                && donor.element.atomic_number() == 6
+                && donor.charge < 0
+        });
+        let has_pending_cleanup = has_carbanion_donor
+            && chematic_perception::rdkit_organometallic_dative_bonds(mol)
+                .iter()
+                .any(|&pending| pending);
+        if anionic_carbon_neighbors >= 2 && (!has_carbanion_donor || has_pending_cleanup) {
             return Err(RdkitMorganError::UnsupportedCoordinationSanitization {
                 atom_idx,
                 atomic_number,
