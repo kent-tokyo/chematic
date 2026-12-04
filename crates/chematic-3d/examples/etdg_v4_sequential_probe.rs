@@ -1,5 +1,7 @@
 //! Line-oriented diagnostic for sequential Gaussian ETDG embedding.
-use chematic_3d::rdkit_embed::{RdkitEmbedOptions, rdkit_embed_molecule};
+use chematic_3d::rdkit_embed::{
+    RdkitEmbedOptions, rdkit_embed_initial_molecule, rdkit_embed_molecule,
+};
 use serde_json::json;
 use std::io::{self, BufRead};
 fn main() {
@@ -22,7 +24,12 @@ fn main() {
                 use_macrocycle_torsions: macrocycles,
                 ..RdkitEmbedOptions::default()
             };
-            let coordinates = rdkit_embed_molecule(&mol, &options).map_err(|e| e.to_string())?;
+            let coordinates = if row["initial"].as_bool().unwrap_or(false) {
+                rdkit_embed_initial_molecule(&mol, &options)
+            } else {
+                rdkit_embed_molecule(&mol, &options)
+            }
+            .map_err(|e| e.to_string())?;
             let view = chematic_smiles::rdkit_mol_view(&mol).map_err(|e| format!("view: {e:?}"))?;
             Ok(
                 json!({"coords":coordinates,"atom_numbers":view.atoms.iter().map(|a|a.atomic_num).collect::<Vec<_>>(),
