@@ -1230,7 +1230,7 @@ ChEMBL / NCI, lower bounds 1.001x / 1.019x. A 60-pair repeat gave 1.012x /
 1.019x, lower bounds 1.010x / 1.013x. Other API direct results are in
 `paired-fused-atom-scan-direct.json`; no material change was established.
 Ten pairs for each of 16 small inputs gave minimum median ratios 1.809x,
-1.339x and 1.370x, with minimum lower bounds 1.768x, 1.306x and 1.357x
+1.339x and 1.370x, with minimum lower bounds 1.768x, 1.306x and 1.344x
 against base. In 60 direct pairs versus `4fcbc7e1`, the cage,
 naphthalene and `CCCCCCCCCCCC[H]` cases each measured 0.987x (lower bounds
 0.985x, 0.984x and 0.982x); C measured 0.997x (lower bound 0.993x).
