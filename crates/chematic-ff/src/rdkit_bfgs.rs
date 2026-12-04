@@ -34,9 +34,10 @@ pub fn scale_gradient(grad: &mut [f64]) -> f64 {
 }
 
 /// RDKit's `BFGSOpt::minimize` (RDKit 2026.03, Numerical Recipes
-/// `dfpmin`) with `BFGSOpt::linearSearch`, constant for constant and
-/// operation for operation, so a port of an RDKit force field minimized
-/// with it follows RDKit's trajectory bit for bit.
+/// `dfpmin`) with `BFGSOpt::linearSearch`. The implementation follows the
+/// corresponding constants and arithmetic order, but floating-point behavior
+/// can differ between compilers, optimization settings and targets; matching
+/// trajectories across builds is not guaranteed.
 ///
 /// * `pos`: flat coordinates (`3 * n_atoms`), updated in place.
 /// * `grad_tol`: RDKit's `forceTol` (`ForceField::minimize` default 1e-4).
