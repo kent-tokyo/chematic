@@ -1015,3 +1015,24 @@ fn quality_optimization_keeps_energy_at_the_returned_position() {
     assert_eq!(batch.len(), 1);
     assert!((batch[0].energy - field.energy(batch[0].coords.as_flattened())).abs() < 1e-10);
 }
+
+#[test]
+fn enlarged_pool_keeps_the_baseline_minimum_and_omits_exact_duplicates() {
+    let candidate = |status, energy, x| RdkitMmffConformer {
+        status,
+        energy,
+        coords: vec![[x, 0.0, 0.0]],
+    };
+    let baseline = vec![candidate(0, -10.0, 0.0), candidate(0, -8.0, 1.0)];
+    let expanded = vec![
+        candidate(0, -10.0, 0.0),
+        candidate(0, -9.0, 2.0),
+        candidate(1, -10.0, 0.0),
+    ];
+    let added = omit_identical_pool_candidates(&baseline, expanded);
+    assert_eq!(added.len(), 2);
+    assert!(added.iter().any(|c| c.status == 1));
+    let selected = select_quality_candidates(baseline, added, 2);
+    assert_eq!(selected.len(), 2);
+    assert_eq!(selected[0].energy, -10.0);
+}

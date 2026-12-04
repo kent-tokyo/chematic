@@ -26,7 +26,7 @@ use checked_optimization::optimize_checked_ensemble_with_field;
 mod quality_retry;
 use quality_retry::{refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry};
 mod torsion_search;
-use torsion_search::refine_best_with_torsion_moves;
+use torsion_search::{omit_identical_pool_candidates, refine_best_with_torsion_moves};
 mod coord_map;
 #[path = "molecule/ensemble_seed.rs"]
 mod ensemble_seed;
@@ -767,8 +767,8 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search(
 /// the quality profile; the returned ensemble is ranked by finite energy and
 /// convergence. This is an explicit accuracy-versus-work choice: increasing
 /// `candidate_confs` can lower the minimum but costs more embedding and MMFF
-/// optimizations. The result matches [`etkdg_embed_multiple_confs_mmff_torsion_search`]
-/// when both counts are equal.
+/// optimizations. A larger pool also runs the original-size search and retains
+/// its minimum, omitting exact duplicates. Equal counts use one search.
 pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
     mh: &Molecule,
     num_confs: usize,
@@ -785,12 +785,14 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
     if num_confs == 0 {
         return Ok(Vec::new());
     }
-    let candidates =
-        etkdg_embed_multiple_confs_mmff_torsion_search(mh, candidate_confs, o, max_iters)?;
+    let baseline = etkdg_embed_multiple_confs_mmff_torsion_search(mh, num_confs, o, max_iters)?;
     if candidate_confs == num_confs {
-        return Ok(candidates);
+        return Ok(baseline);
     }
-    Ok(select_quality_candidates(candidates, Vec::new(), num_confs))
+    let expanded =
+        etkdg_embed_multiple_confs_mmff_torsion_search(mh, candidate_confs, o, max_iters)?;
+    let expanded = omit_identical_pool_candidates(&baseline, expanded);
+    Ok(select_quality_candidates(baseline, expanded, num_confs))
 }
 
 fn lowest_finite_energy(candidates: &[RdkitMmffConformer]) -> Option<f64> {

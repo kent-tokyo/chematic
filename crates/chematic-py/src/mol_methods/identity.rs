@@ -425,7 +425,9 @@ impl Mol {
     /// ±120-degree moves around the best converged conformer's rotatable
     /// bonds. A move is retained only if it converges, lowers energy, and
     /// preserves declared stereochemistry. `candidate_confs` may exceed the
-    /// returned count to spend a larger, explicit seed-search budget.
+    /// returned count to spend a larger, explicit seed-search budget. When
+    /// enlarged, both pool sizes are searched and the original pool's lowest
+    /// finite energy is retained for selection, at additional computational cost.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, candidate_confs = None))]
     fn etkdg_embed_multiple_confs_mmff_torsion_search(

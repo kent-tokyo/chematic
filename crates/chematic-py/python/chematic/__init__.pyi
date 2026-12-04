@@ -743,7 +743,9 @@ class Mol:
         """Extend the quality ensemble with bounded, stereo-checked
         rotatable-bond moves and MMFF94 minimizations. A larger
         ``candidate_confs`` searches more ETKDG seeds while returning at most
-        ``num_confs`` optimized conformers.
+        ``num_confs`` optimized conformers. When it exceeds ``num_confs``,
+        both the original-size and larger searches run, preserving the
+        original search's lowest finite-energy candidate at additional cost.
         """
         ...
 

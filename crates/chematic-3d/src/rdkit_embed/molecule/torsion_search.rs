@@ -103,3 +103,29 @@ fn heavy_neighbor(mol: &Molecule, atom: AtomIdx, excluded: AtomIdx) -> Option<At
         .filter(|&neighbor| neighbor != excluded && mol.atom(neighbor).element.atomic_number() > 1)
         .min_by_key(|neighbor| neighbor.0)
 }
+
+// Equal seed batches can produce the exact same result in both searches.
+// Keep the baseline copy so pooling does not spend return slots on duplicates.
+pub(super) fn omit_identical_pool_candidates(
+    baseline: &[RdkitMmffConformer],
+    expanded: Vec<RdkitMmffConformer>,
+) -> Vec<RdkitMmffConformer> {
+    use std::collections::HashSet;
+    let key = |candidate: &RdkitMmffConformer| {
+        (
+            candidate.status,
+            candidate.energy.to_bits(),
+            candidate
+                .coords
+                .iter()
+                .flatten()
+                .map(|x| x.to_bits())
+                .collect::<Vec<_>>(),
+        )
+    };
+    let mut seen: HashSet<_> = baseline.iter().map(key).collect();
+    expanded
+        .into_iter()
+        .filter(|candidate| seen.insert(key(candidate)))
+        .collect()
+}
