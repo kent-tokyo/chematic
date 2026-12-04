@@ -32,7 +32,7 @@
 //! allows them, whether or not the input specifies them; and the
 //! program's azete mesomery pattern is not applied.
 
-use std::collections::{BTreeMap, HashMap};
+use smallvec::{SmallVec, smallvec};
 
 use chematic_core::{AtomIdx, BondIdx, BondOrder, KekuleError, Molecule};
 
@@ -75,11 +75,17 @@ pub fn bottcher_complexity(mol: &Molecule) -> Result<f64, KekuleError> {
 
 /// [`bottcher_complexity`] with the per-atom terms.
 pub fn bottcher_complexity_terms(mol: &Molecule) -> Result<BottcherComplexity, KekuleError> {
+    bottcher_complexity_terms_impl(mol, true)
+}
+
+fn bottcher_complexity_terms_impl(
+    mol: &Molecule,
+    shortcuts: bool,
+) -> Result<BottcherComplexity, KekuleError> {
     // Work on the aromatic form so Kekulé input and aromatic input see the
     // same symmetry; atom order is unchanged.
-    let mut aromatic = mol.clone();
-    chematic_perception::aromatize(&mut aromatic);
-    let mol = &aromatic;
+    let aromatic = aromatic_form(mol, shortcuts);
+    let mol = aromatic.as_ref().unwrap_or(mol);
     let n = mol.atom_count();
     if n < 2 {
         return Ok(BottcherComplexity {
@@ -87,17 +93,9 @@ pub fn bottcher_complexity_terms(mol: &Molecule) -> Result<BottcherComplexity, K
             atoms: Vec::new(),
         });
     }
-    let kekule = chematic_core::kekulize(mol)?;
-    let order = |b: BondIdx| -> f64 {
-        let o = kekule.get(&b).copied().unwrap_or(mol.bond(b).order);
-        match o {
-            BondOrder::Double => 2.0,
-            BondOrder::Triple => 3.0,
-            BondOrder::Quadruple => 4.0,
-            BondOrder::Zero => 0.0,
-            _ => 1.0,
-        }
-    };
+    // Each bond order is used repeatedly by the atom and mesomeric passes.
+    let orders = kekule_order_values(mol)?;
+    let order = |b: BondIdx| -> f64 { orders[b.0 as usize] };
     let is_h = |a: AtomIdx| mol.atom(a).element.atomic_number() == 1;
     let heavy: Vec<AtomIdx> = (0..n as u32).map(AtomIdx).filter(|&a| !is_h(a)).collect();
 
@@ -114,17 +112,17 @@ pub fn bottcher_complexity_terms(mol: &Molecule) -> Result<BottcherComplexity, K
             }
         }
     }
-    let mut class_size: HashMap<usize, usize> = HashMap::new();
+    let mut class_size = vec![0usize; n];
     for &a in &heavy {
-        *class_size.entry(class[a.0 as usize]).or_default() += 1;
+        class_size[class[a.0 as usize]] += 1;
     }
 
     let stereocentres = crate::descriptors::potential_stereocenter_indices(mol);
-    let mut terms: BTreeMap<usize, BottcherAtomTerms> = BTreeMap::new();
+    let mut terms: Vec<Option<BottcherAtomTerms>> = vec![None; n];
     for &a in &heavy {
         let atom = mol.atom(a);
-        let mut groups: Vec<usize> = Vec::new();
-        let mut elements = vec![element_key(mol, a)];
+        let mut groups: SmallVec<[usize; 6]> = SmallVec::new();
+        let mut elements: SmallVec<[(u8, u16); 7]> = smallvec![element_key(mol, a)];
         let mut b = 0.0;
         let mut valence = mol.implicit_hydrogen_count(a) as f64;
         for (nb, bidx) in mol.neighbors(a) {
@@ -152,10 +150,10 @@ pub fn bottcher_complexity_terms(mol: &Molecule) -> Result<BottcherComplexity, K
             v,
             b,
             complexity: 0.0,
-            symmetric: class_size[&class[a.0 as usize]] > 1,
+            symmetric: class_size[class[a.0 as usize]] > 1,
         };
         t.complexity = term(&t);
-        terms.insert(a.0 as usize, t);
+        terms[a.0 as usize] = Some(t);
     }
 
     for i in 0..mol.bond_count() {
@@ -165,18 +163,20 @@ pub fn bottcher_complexity_terms(mol: &Molecule) -> Result<BottcherComplexity, K
             continue;
         }
         let (i1, i2) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
-        let pick = if terms[&i1].complexity <= terms[&i2].complexity {
-            i1
-        } else {
-            i2
-        };
-        let t = terms.get_mut(&pick).expect("heavy atom");
+        let pick =
+            if terms[i1].as_ref().unwrap().complexity <= terms[i2].as_ref().unwrap().complexity {
+                i1
+            } else {
+                i2
+            };
+        let t = terms[pick].as_mut().expect("heavy atom");
         t.s += 1;
         t.complexity *= 2.0;
     }
 
     let total = terms
-        .values()
+        .iter()
+        .flatten()
         .map(|t| {
             if t.symmetric {
                 0.5 * t.complexity
@@ -187,7 +187,193 @@ pub fn bottcher_complexity_terms(mol: &Molecule) -> Result<BottcherComplexity, K
         .sum();
     Ok(BottcherComplexity {
         total,
-        atoms: terms.into_values().collect(),
+        atoms: terms.into_iter().flatten().collect(),
+    })
+}
+
+/// The aromatic form of `mol`, or `None` when `mol` can be used as is.
+fn aromatic_form(mol: &Molecule, shortcuts: bool) -> Option<Molecule> {
+    if shortcuts && (already_nonaromatic_forest(mol) || already_aromatic(mol)) {
+        return None;
+    }
+    let normalized = chematic_perception::apply_aromaticity(mol);
+    // Aromaticity normalization can change bond orders, but the cyclic
+    // bonds are unchanged when the eligible graph is the same. Reuse the
+    // flags already computed during perception for the subsequent symmetry
+    // calculation, without rerunning bridge detection.
+    if same_ring_graph(mol, &normalized)
+        && let Some(flags) =
+            mol.derived_if_computed::<Vec<bool>>(chematic_core::DerivedSlot::RingBondFlags)
+    {
+        normalized.seed_derived(chematic_core::DerivedSlot::RingBondFlags, flags);
+    }
+    Some(normalized)
+}
+
+/// Numeric bond orders of the Kekulé form, by bond index.
+fn kekule_order_values(mol: &Molecule) -> Result<Vec<f64>, KekuleError> {
+    let kekule = if mol
+        .bonds()
+        .any(|(_, bond)| bond.order == BondOrder::Aromatic)
+    {
+        Some(chematic_core::kekulize(mol)?)
+    } else {
+        None
+    };
+    Ok(mol
+        .bonds()
+        .map(|(idx, bond)| {
+            let order = kekule
+                .as_ref()
+                .and_then(|map| map.get(&idx))
+                .copied()
+                .unwrap_or(bond.order);
+            match order {
+                BondOrder::Double => 2.0,
+                BondOrder::Triple => 3.0,
+                BondOrder::Quadruple => 4.0,
+                BondOrder::Zero => 0.0,
+                _ => 1.0,
+            }
+        })
+        .collect())
+}
+
+fn same_ring_graph(a: &Molecule, b: &Molecule) -> bool {
+    fn eligible(order: BondOrder) -> bool {
+        matches!(
+            order,
+            BondOrder::Single
+                | BondOrder::Double
+                | BondOrder::Triple
+                | BondOrder::Quadruple
+                | BondOrder::Aromatic
+                | BondOrder::Up
+                | BondOrder::Down
+        )
+    }
+    a.atom_count() == b.atom_count()
+        && a.bond_count() == b.bond_count()
+        && a.bonds().zip(b.bonds()).all(|((_, left), (_, right))| {
+            left.atom1 == right.atom1
+                && left.atom2 == right.atom2
+                && eligible(left.order) == eligible(right.order)
+        })
+}
+
+// Rebuilding cannot change a simple, ordered graph whose perceived aromatic
+// flags and bond orders already agree with its current values.
+fn already_aromatic(mol: &Molecule) -> bool {
+    if !mol
+        .bonds()
+        .any(|(_, bond)| bond.order == BondOrder::Aromatic)
+    {
+        return false;
+    }
+    if mol.atoms().any(|(idx, atom)| {
+        atom.aromatic
+            && atom.charge == 0
+            && matches!(atom.element.atomic_number(), 8 | 16 | 34 | 52)
+            && mol.degree(idx) + chematic_core::implicit_hcount(mol, idx) as usize > 2
+    }) {
+        return false;
+    }
+    for (idx, _) in mol.atoms() {
+        let mut previous = None;
+        let mut seen = smallvec::SmallVec::<[AtomIdx; 6]>::new();
+        for (neighbor, bond) in mol.neighbors(idx) {
+            if neighbor == idx || previous.is_some_and(|p| p >= bond.0) || seen.contains(&neighbor)
+            {
+                return false;
+            }
+            previous = Some(bond.0);
+            seen.push(neighbor);
+        }
+    }
+    // Fully aromatic ring bonds and saturated tetrahedral carbon rings
+    // cannot promote any additional atom or bond in the Huckel model.
+    if mol.bonds().all(|(_, bond)| {
+        matches!(
+            bond.order,
+            BondOrder::Single
+                | BondOrder::Double
+                | BondOrder::Triple
+                | BondOrder::Quadruple
+                | BondOrder::Aromatic
+                | BondOrder::Up
+                | BondOrder::Down
+        )
+    }) {
+        let rings = chematic_perception::ring_bond_flags_shared(mol);
+        let already_marked = mol.bonds().all(|(idx, bond)| {
+            if bond.order == BondOrder::Aromatic {
+                return mol.atom(bond.atom1).aromatic && mol.atom(bond.atom2).aromatic;
+            }
+            if !rings[idx.0 as usize] {
+                return true;
+            }
+            bond.order == BondOrder::Single
+                && [bond.atom1, bond.atom2].into_iter().all(|atom_idx| {
+                    let atom = mol.atom(atom_idx);
+                    !atom.aromatic
+                        && atom.element.atomic_number() == 6
+                        && atom.charge == 0
+                        && mol.degree(atom_idx)
+                            + chematic_core::implicit_hcount(mol, atom_idx) as usize
+                            == 4
+                        && mol
+                            .neighbors(atom_idx)
+                            .all(|(_, edge)| mol.bond(edge).order == BondOrder::Single)
+                })
+        });
+        if already_marked {
+            return true;
+        }
+    }
+    let model = chematic_perception::assign_aromaticity(mol);
+    mol.atoms()
+        .all(|(idx, atom)| !model.is_atom_aromatic(idx) || atom.aromatic)
+        && mol
+            .bonds()
+            .all(|(idx, bond)| !model.is_bond_aromatic(idx) || bond.order == BondOrder::Aromatic)
+}
+
+// Aromaticity perception only marks atoms and bonds in cycles. On a simple
+// forest without aromatic flags the normalized graph is identical, provided
+// the adjacency order is the same as rebuilding bonds in index order.
+fn already_nonaromatic_forest(mol: &Molecule) -> bool {
+    if mol.bond_count() >= mol.atom_count() && mol.atom_count() != 0 {
+        return false;
+    }
+    if mol.atoms().any(|(_, atom)| atom.aromatic) {
+        return false;
+    }
+    let mut parent: Vec<usize> = (0..mol.atom_count()).collect();
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    for (_, bond) in mol.bonds() {
+        if bond.order == BondOrder::Aromatic {
+            return false;
+        }
+        let a = root(&mut parent, bond.atom1.0 as usize);
+        let b = root(&mut parent, bond.atom2.0 as usize);
+        if a == b {
+            return false;
+        }
+        parent[a] = b;
+    }
+    mol.atoms().all(|(idx, _)| {
+        let mut last = None;
+        mol.neighbors(idx).all(|(_, bond)| {
+            let ordered = last.is_none_or(|prev| prev < bond.0);
+            last = Some(bond.0);
+            ordered
+        })
     })
 }
 
@@ -221,16 +407,18 @@ fn mesomeric_oxygens(mol: &Molecule, order: &impl Fn(BondIdx) -> f64) -> Mesomer
         pairs: Vec::new(),
     };
     for (center, _) in mol.atoms() {
-        let double: Vec<AtomIdx> = mol
-            .neighbors(center)
-            .filter(|&(nb, b)| terminal_o(nb) && order(b) == 2.0)
-            .map(|(nb, _)| nb)
-            .collect();
-        let single: Vec<AtomIdx> = mol
-            .neighbors(center)
-            .filter(|&(nb, b)| terminal_o(nb) && order(b) == 1.0)
-            .map(|(nb, _)| nb)
-            .collect();
+        let mut double: SmallVec<[AtomIdx; 2]> = SmallVec::new();
+        let mut single: SmallVec<[AtomIdx; 2]> = SmallVec::new();
+        for (neighbor, bond) in mol.neighbors(center) {
+            if terminal_o(neighbor) {
+                let bond_order = order(bond);
+                if bond_order == 2.0 {
+                    double.push(neighbor);
+                } else if bond_order == 1.0 {
+                    single.push(neighbor);
+                }
+            }
+        }
         for &d in &double {
             for &s in &single {
                 for x in [d, s] {
@@ -250,14 +438,14 @@ fn mesomeric_oxygens(mol: &Molecule, order: &impl Fn(BondIdx) -> f64) -> Mesomer
 /// neighbour classes with bond orders). Hydrogen atoms get unique classes.
 fn symmetry_classes(mol: &Molecule, is_h: &impl Fn(AtomIdx) -> bool) -> Vec<usize> {
     let n = mol.atom_count();
-    let mut labels: Vec<Vec<i64>> = (0..n)
+    let labels: Vec<SmallVec<[i64; 12]>> = (0..n)
         .map(|i| {
             let a = AtomIdx(i as u32);
             let atom = mol.atom(a);
             if is_h(a) {
-                return vec![-1, i as i64];
+                return smallvec![-1, i as i64];
             }
-            let mut hs: Vec<i64> = mol
+            let mut hs: SmallVec<[i64; 6]> = mol
                 .neighbors(a)
                 .filter(|&(nb, _)| is_h(nb))
                 .map(|(nb, _)| mol.atom(nb).isotope.unwrap_or(0) as i64)
@@ -267,7 +455,7 @@ fn symmetry_classes(mol: &Molecule, is_h: &impl Fn(AtomIdx) -> bool) -> Vec<usiz
                 mol.implicit_hydrogen_count(a) as usize,
             ));
             hs.sort_unstable();
-            let mut l = vec![
+            let mut l = smallvec![
                 atom.element.atomic_number() as i64,
                 atom.isotope.unwrap_or(0) as i64,
                 atom.charge as i64,
@@ -280,28 +468,45 @@ fn symmetry_classes(mol: &Molecule, is_h: &impl Fn(AtomIdx) -> bool) -> Vec<usiz
     let keys = symmetry_bond_keys(mol);
     let mut class = relabel(&labels);
     let mut count = class.iter().copied().max().map_or(0, |m| m + 1);
+    if count == n {
+        return class;
+    }
     loop {
-        labels = (0..n)
-            .map(|i| {
-                let a = AtomIdx(i as u32);
-                let mut nbs: Vec<(usize, u8)> = mol
-                    .neighbors(a)
-                    .filter(|&(nb, _)| !is_h(nb))
-                    .map(|(nb, b)| (class[nb.0 as usize], keys[b.0 as usize]))
-                    .collect();
-                nbs.sort_unstable();
-                let mut l = vec![class[i] as i64];
-                for (c, o) in nbs {
-                    l.push(c as i64);
-                    l.push(o as i64);
-                }
-                l
-            })
-            .collect();
-        let next = relabel(&labels);
-        let next_count = next.iter().copied().max().map_or(0, |m| m + 1);
+        let mut sizes = vec![0usize; count];
+        for &group in &class {
+            sizes[group] += 1;
+        }
+        let mut groups = rustc_hash::FxHashMap::default();
+        let mut next = Vec::with_capacity(n);
+        let mut next_count = 0;
+        for i in 0..n {
+            let old = class[i];
+            if sizes[old] == 1 {
+                next.push(next_count);
+                next_count += 1;
+                continue;
+            }
+            let a = AtomIdx(i as u32);
+            let mut neighbors: SmallVec<[(usize, u8); 6]> = mol
+                .neighbors(a)
+                .filter(|&(nb, _)| !is_h(nb))
+                .map(|(nb, b)| (class[nb.0 as usize], keys[b.0 as usize]))
+                .collect();
+            neighbors.sort_unstable();
+            let mut label: SmallVec<[i64; 12]> = smallvec![old as i64];
+            for (group, order) in neighbors {
+                label.push(group as i64);
+                label.push(order as i64);
+            }
+            let id = *groups.entry(label).or_insert_with(|| {
+                let id = next_count;
+                next_count += 1;
+                id
+            });
+            next.push(id);
+        }
         class = next;
-        if next_count == count {
+        if next_count == count || next_count == n {
             return class;
         }
         count = next_count;
@@ -319,6 +524,24 @@ fn symmetry_bond_keys(mol: &Molecule) -> Vec<u8> {
                 .any(|(_, b)| matches!(mol.bond(b).order, BondOrder::Double | BondOrder::Aromatic))
         })
         .collect();
+    // Ring perception excludes dative and zero bonds, whereas the original
+    // connectivity test traverses every bond. Keep that test for such graphs.
+    let ring_flags = mol
+        .bonds()
+        .all(|(_, bond)| {
+            bond.atom1 != bond.atom2
+                && matches!(
+                    bond.order,
+                    BondOrder::Single
+                        | BondOrder::Double
+                        | BondOrder::Triple
+                        | BondOrder::Quadruple
+                        | BondOrder::Aromatic
+                        | BondOrder::Up
+                        | BondOrder::Down
+                )
+        })
+        .then(|| chematic_perception::ring_bond_flags_shared(mol));
     (0..mol.bond_count())
         .map(|i| {
             let bidx = BondIdx(i as u32);
@@ -328,7 +551,9 @@ fn symmetry_bond_keys(mol: &Molecule) -> Vec<u8> {
                 BondOrder::Single | BondOrder::Double | BondOrder::Aromatic
             ) && unsaturated[bond.atom1.0 as usize]
                 && unsaturated[bond.atom2.0 as usize]
-                && in_ring(mol, bidx);
+                && ring_flags
+                    .as_ref()
+                    .map_or_else(|| in_ring(mol, bidx), |flags| flags[i]);
             if conjugated_ring {
                 9
             } else {
@@ -370,13 +595,14 @@ fn bond_key(order: BondOrder) -> u8 {
     }
 }
 
-fn relabel(labels: &[Vec<i64>]) -> Vec<usize> {
-    let mut sorted: Vec<&Vec<i64>> = labels.iter().collect();
-    sorted.sort();
-    sorted.dedup();
+fn relabel(labels: &[SmallVec<[i64; 12]>]) -> Vec<usize> {
+    let mut classes = rustc_hash::FxHashMap::default();
     labels
         .iter()
-        .map(|l| sorted.binary_search(&l).expect("label present"))
+        .map(|label| {
+            let next = classes.len();
+            *classes.entry(label).or_insert(next)
+        })
         .collect()
 }
 
@@ -390,6 +616,66 @@ mod tests {
 
     /// Scores listed by the bottchscore program's documentation for its E/Z
     /// handling ("New Score" column); the first equals the paper's Fig. S6.
+    #[test]
+    fn aromaticity_shortcuts_match_full_normalization() {
+        for text in [
+            "CCO",
+            "CC(C)C",
+            "c1ccccc1",
+            "c1ccncc1",
+            "c1ccc2ccccc2c1",
+            "c1ccccc1C1CCCCC1",
+            "C1=CC=CC=C1",
+            "[NH4+].[Cl-]",
+            "[2H]C([H])([H])C",
+            "C/C=C/C",
+            "[O-][N+](=O)c1ccccc1",
+            "c1ccc2[nH]ccc2c1",
+            "C1CC2CCC1C2",
+            "N->[Cu]",
+            "[C]1[CH][CH]1",
+        ] {
+            let molecule = chematic_smiles::parse(text).unwrap();
+            assert_eq!(
+                bottcher_complexity_terms_impl(&molecule, true),
+                bottcher_complexity_terms_impl(&molecule, false),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn shortcut_fallbacks_match_full_normalization() {
+        for text in [
+            // Kekulé ring beside an aromatic one: Hückel model still runs.
+            "c1ccccc1C1=CC=CC=C1",
+            // Aromatic ring with a dative bond: ring flags fall back to the
+            // connectivity test.
+            "c1ccccc1N->[Cu]",
+            "C1=CC=CN1->[Cu]",
+            // Isotopic hydrogens on a ring carbon.
+            "[2H]c1ccccc1[3H]",
+            // Fewer bonds than atoms, but one component holds a ring.
+            "C1CC1.CCCC",
+        ] {
+            let molecule = chematic_smiles::parse(text).unwrap();
+            assert_eq!(
+                bottcher_complexity_terms_impl(&molecule, true),
+                bottcher_complexity_terms_impl(&molecule, false),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn bridge_test_and_bond_keys() {
+        let ring = chematic_smiles::parse("C1CC1C").unwrap();
+        assert!(in_ring(&ring, BondIdx(0)));
+        assert!(!in_ring(&ring, BondIdx(3)));
+        assert_eq!(bond_key(BondOrder::Aromatic), 5);
+        assert_eq!(bond_key(BondOrder::Zero), 0);
+    }
+
     #[test]
     fn reference_scores() {
         for (smiles, expected) in [

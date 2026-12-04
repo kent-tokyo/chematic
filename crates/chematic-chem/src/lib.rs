@@ -131,7 +131,9 @@ pub use brics::{BricsConfig, brics_bonds, brics_fragments, brics_fragments_with_
 pub use cache::{DescriptorCache, DescriptorEntry};
 pub use canonical::{CanonicalMode, canonical_smiles_mode};
 pub use condensed::{CondensedError, parse_condensed};
-pub use diversity::{butina_cluster, butina_cluster_distances, maxmin_picks};
+pub use diversity::{
+    butina_cluster, butina_cluster_by, butina_cluster_distances, maxmin_picks, maxmin_picks_by,
+};
 pub use drug_score::drug_score;
 pub use esol::esol_solubility;
 pub use estate::{estate_all, estate_indices, max_estate, min_estate, sum_estate};
