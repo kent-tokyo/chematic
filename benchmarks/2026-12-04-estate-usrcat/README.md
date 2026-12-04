@@ -1314,3 +1314,9 @@ Reusing zero within the six Python feature slots through a direct iterator
 matched the 10,000-input USRCAT digest, but 30-pair USRCAT ratios against
 `55af94b4` were 0.994x / 0.966x on ChEMBL / NCI; NCI indices were 0.964x.
 The trial was reverted; see `rejected-python-zero-iterator-direct.json`.
+
+A diagnostic Python C-API list-construction variant reusing zero in the six
+feature slots matched the 10,000-input USRCAT digest, but 30-pair USRCAT
+ratios against `55af94b4` were 0.978x / 0.959x on ChEMBL / NCI; indices
+were 0.981x / 0.953x. The unsafe trial was reverted; see
+`rejected-python-ffi-zero-direct.json`.
