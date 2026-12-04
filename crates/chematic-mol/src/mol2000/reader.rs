@@ -333,6 +333,7 @@ fn parse_bond_block(
         let (index, unspecified) = parse_bond_line(builder, line, line_number, bond_index)?;
         if unspecified {
             unspecified_ez.insert(index);
+            builder.set_bond_stereo_unspecified(index);
         }
     }
     Ok(unspecified_ez)

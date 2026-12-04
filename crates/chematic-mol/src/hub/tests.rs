@@ -44,6 +44,21 @@ fn sdf_without_dative_bonds_stays_v2000() {
 }
 
 #[test]
+fn sdf_3d_roundtrip_retains_explicit_zero_valence() {
+    let input = include_str!("../../tests/data/mdff-openbabel-ions-integer.sdf");
+    let out = hub_convert(input, "sdf", "sdf", &HubOptions::default()).unwrap();
+    let first_atom = out.lines().nth(4).unwrap();
+    assert_eq!(&first_atom[48..51], " 15", "{first_atom}");
+    let mol = crate::SdfRecordReader::new(&out)
+        .next()
+        .unwrap()
+        .unwrap()
+        .mol;
+    assert_eq!(mol.atom(chematic_core::AtomIdx(0)).charge, -1);
+    assert_eq!(mol.implicit_hydrogen_count(chematic_core::AtomIdx(0)), 0);
+}
+
+#[test]
 fn registry_is_sorted_and_unique() {
     let ids: Vec<&str> = HUB_FORMATS.iter().map(|f| f.id).collect();
     let mut sorted = ids.clone();
