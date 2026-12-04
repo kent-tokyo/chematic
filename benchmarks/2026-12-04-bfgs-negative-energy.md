@@ -26,3 +26,26 @@ The reference corpus SHA-256, interpreter and wheel hashes appear in the JSON. T
 python scripts/benchmarks/mmff_bfgs_wheel_differential.py --rdkit /path/to/rdkit-site \
   --arm published=/path/to/published-site --arm fixed=/path/to/candidate-site --output mmff.json
 ```
+
+## First-step and per-term gradient comparison
+
+The [per-case data](2026-12-04-mmff-first-step.json) uses the same sample and RDKit-generated starting coordinates as above, with RDKit 2026.9.3 and the locally built candidate wheel, on macOS arm64. The candidate wheel was built from commit `7883331873aa416ce846ac5cca875ed9530ab8d4` before the subsequent behavior-preserving refactor; its SHA-256 is `788ebe2b00b1939d22db21275fc77a3cec4293df476c6a6b4f70e14a323d8cc0`. The published RDKit wheel SHA-256 is `05650d3b9b338bc6fbf132e7d19ba018609170ac7088efaea67f9861796591ab`.
+
+All 479 included molecules completed without exceptions. The first minimization step returned the same status for all 479; the largest unaligned coordinate difference was 2.45e-10 Å, with all 479 below 1e-8 Å. The full initial gradient differed by less than 1e-8 in its largest component for 452/479 molecules. Isolating each MMFF term at the same starting coordinates gives:
+
+| Term | Molecules with a component difference > 1e-8 | Maximum component difference |
+|---|---:|---:|
+| Bond | 0 | 4.84e-13 |
+| Angle | 2 | 1.59e-6 |
+| Stretch-bend | 2 | 9.67e-8 |
+| Out-of-plane | 2 | 6.73e-8 |
+| Torsion | 25 | 6.34e-6 |
+| van der Waals | 0 | 9.95e-14 |
+| Electrostatic | 0 | 2.14e-14 |
+
+These are component differences in kcal/mol/Å, and the rows can overlap. The first-step result does not establish agreement in later optimization steps or show that these force-field differences cause the separate ETKDG wheel discrepancy. Reproduce using the same wheel environments and corpus:
+
+```sh
+python scripts/benchmarks/mmff_first_step_differential.py --rdkit /path/to/rdkit-site \
+  --chematic /path/to/candidate-site --output mmff-first-step.json
+```
