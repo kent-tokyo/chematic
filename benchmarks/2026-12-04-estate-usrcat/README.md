@@ -1002,3 +1002,13 @@ each copied row, gave Python 30-pair index ratios 1.001x / 0.997x against
 `42f4973b` on ChEMBL / NCI. Both confidence intervals included 1. Reference
 and boundary tests passed, but the trial was reverted because Python showed no
 established gain. See `rejected-no-distance-normalization-direct.json`.
+
+Preventing inlining of the Python E-State index method gave 30-pair ratios
+between 1.000x and 1.005x for the three APIs across both fixtures versus
+`42f4973b`. The change was reverted because the observed gains were small;
+see `rejected-py-indices-noinline-direct.json`.
+
+Replacing the small-graph USRCAT simultaneous traversal with a separate
+bitset BFS from each source gave preliminary native ratios 0.717x / 0.778x on
+ChEMBL / NCI. The checksum-only trial was reverted; see
+`rejected-usrcat-per-source-native.json`.
