@@ -1234,12 +1234,21 @@ mod disjoint_parity_rings_tests {
     use super::*;
     use chematic_core::{Atom, Element, MoleculeBuilder};
 
-    fn normalized(rings: Vec<Vec<AtomIdx>>) -> Vec<Vec<u32>> {
-        let mut rings: Vec<Vec<u32>> = rings.into_iter().map(|ring| {
-            let mut atoms: Vec<_> = ring.into_iter().map(|a| a.0).collect();
-            atoms.sort_unstable();
-            atoms
-        }).collect();
+    fn normalized(rings: Vec<Vec<AtomIdx>>) -> Vec<Vec<(u32, u32)>> {
+        let mut rings: Vec<_> = rings
+            .into_iter()
+            .map(|ring| {
+                let mut edges: Vec<_> = (0..ring.len())
+                    .map(|i| {
+                        let a = ring[i].0;
+                        let b = ring[(i + 1) % ring.len()].0;
+                        (a.min(b), a.max(b))
+                    })
+                    .collect();
+                edges.sort_unstable();
+                edges
+            })
+            .collect();
         rings.sort_unstable();
         rings
     }
