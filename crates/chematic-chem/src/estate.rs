@@ -235,7 +235,8 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 }
                 seen |= frontier;
                 distance += 1;
-                let mut layer = frontier;
+                // Earlier atoms remain BFS intermediates but are not output targets.
+                let mut layer = frontier & targets;
                 while layer != 0 {
                     let v = layer.trailing_zeros() as usize;
                     layer &= layer - 1;
@@ -311,7 +312,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 }
                 seen |= frontier;
                 distance += 1;
-                let mut layer = frontier;
+                let mut layer = frontier & targets;
                 while layer != 0 {
                     let v = layer.trailing_zeros() as usize;
                     layer &= layer - 1;
