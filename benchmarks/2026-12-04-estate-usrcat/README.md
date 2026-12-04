@@ -1212,3 +1212,33 @@ Routing trees with at most 16 atoms through the tree distance shortcut passed
 the original E-State reference tests, but native index ratios were 1.007x /
 0.974x on ChEMBL / NCI. This checksum-only trial was reverted; see
 `rejected-estate-small-tree-native.txt`.
+
+The thirty-ninth run compares base with `55af94b4`, wheel SHA-256
+`c24d7ca22c40fbeb9a5fdea534303b1de9bf8a9ea75bed55c34b2c1dc9322f2c`.
+USRCAT now collects small-graph atom features during its hydrogen check;
+partial counts are discarded when explicit hydrogen requires the fallback.
+Twenty alternating pairs gave ChEMBL speedups 7.857x, 4.195x and 7.682x,
+and NCI speedups 6.396x, 3.702x and 5.926x for indices, VSA and USRCAT.
+Lower 95% bounds were 7.827x, 4.175x, 7.648x and 6.381x, 3.684x, 5.881x.
+All fixture outputs and parse outcomes matched. Median process peak RSS
+changes were -64, -56 and -1,464 KiB on ChEMBL and -128, -8,544 and -736
+KiB on NCI. Prior fluctuations leave the no-increase criterion unproven.
+See `paired-thirty-ninth.json`.
+
+Against `4fcbc7e1`, direct 30-pair USRCAT ratios were 1.007x / 1.031x on
+ChEMBL / NCI, lower bounds 1.001x / 1.019x. A 60-pair repeat gave 1.012x /
+1.019x, lower bounds 1.010x / 1.013x. Other API direct results are in
+`paired-fused-atom-scan-direct.json`; no material change was established.
+Ten pairs for each of 16 small inputs gave minimum median ratios 1.809x,
+1.339x and 1.370x, with minimum lower bounds 1.768x, 1.306x and 1.357x
+against base. In 60 direct pairs versus `4fcbc7e1`, the cage,
+naphthalene and `CCCCCCCCCCCC[H]` cases each measured 0.987x (lower bounds
+0.985x, 0.984x and 0.982x); C measured 0.997x (lower bound 0.993x).
+The hydrogen-tail case separately measured 3.815x against base (lower bound
+3.799x). These samples do not establish non-regression for every input; see
+`small-*-thirty-ninth.json` and `small-fused-scan-*.json`.
+
+All three APIs matched base bit for bit on the independent 10,000-input
+RDKit.js corpus. USRCAT original-reference, graph-edit, explicit-hydrogen
+(including hydrogen at the end), boundary, clippy and wasm32 checks passed.
+Four 7x bounds remain unmet.
