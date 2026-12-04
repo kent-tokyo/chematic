@@ -100,3 +100,11 @@ Run `scripts/benchmarks/check_estate_vsa_10k.py` with each extracted wheel on
 candidate wheel from the tenth full-fixture run. All results matched. Median
 paired speedups for E-State indices, E-State VSA and USRCAT were 2.991x,
 2.516x and 3.365x. This remains one synthetic small-molecule workload.
+
+`small-mixed-tenth.json` compares the base and tenth-run candidate on a batch
+of 12 small molecules, repeated 20 times per sample. The workload includes
+aromatic and non-aromatic rings, heteroatoms, a disconnected input and small
+chains. Twenty alternating pairs gave median speedups of 1.912x, 2.008x and
+1.957x for E-State indices, E-State VSA and USRCAT, with matching outputs.
+The aggregate does not rule out a regression for an individual input. The
+worker is `scripts/benchmarks/bench_estate_usrcat_small_mixed.py`.
