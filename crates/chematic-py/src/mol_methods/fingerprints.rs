@@ -954,6 +954,47 @@ impl Mol {
         ))
     }
 
+    /// Return atom-index lists for all matches of a CXSMARTS query.
+    ///
+    /// Like :meth:`find_matches`, but the pattern may carry a trailing
+    /// ``|...|`` CX block and uses the ring queries planned for the RDKit
+    /// release after 2026.09. Joint rings ``jr:``: in ``"CCCC |jr:0,1,2,-3|"``
+    /// atoms 0-2 must share a ring and atom 3 must be a ring atom outside
+    /// every ring they share. Bond ring counts ``@{n}``, ``@{n-}``, ``@{-n}``,
+    /// ``@{n-m}``: ``"*@{2}*"`` matches bonds in exactly two rings; each must
+    /// be an AND term of its bond, not under ``!`` or ``,``::
+    ///
+    ///     mol.find_cxsmarts_matches("[#6]~[#6]~[#6] |jr:0,2|")
+    ///     mol.find_cxsmarts_matches("c-;@{2}c")
+    ///
+    /// Each match lists target atoms in query-atom order. Rings are the
+    /// target's relevant cycles, RDKit 2026.09's ring list.
+    /// Raises ``ValueError`` for invalid CXSMARTS.
+    #[pyo3(signature = (cxsmarts, use_chirality = false))]
+    fn find_cxsmarts_matches(
+        &self,
+        cxsmarts: &str,
+        use_chirality: bool,
+    ) -> PyResult<Vec<Vec<usize>>> {
+        let cx = chematic_smarts::parse_cxsmarts_ring_query(cxsmarts).map_err(|e| {
+            crate::errors::malformed("smarts", format!("invalid CXSMARTS '{cxsmarts}': {e}"))
+        })?;
+        let config = chematic_smarts::MatchConfig {
+            use_chirality,
+            ..Default::default()
+        };
+        Ok(cx
+            .find_matches(&self.inner, &config)
+            .into_iter()
+            .map(|m| {
+                let mut atoms: Vec<(usize, usize)> =
+                    m.into_iter().map(|(q, a)| (q, a.0 as usize)).collect();
+                atoms.sort_unstable();
+                atoms.into_iter().map(|(_, a)| a).collect()
+            })
+            .collect())
+    }
+
     /// Opt-in, RDKit 2026.03.6-style SMARTS match sets with typed refusals.
     ///
     /// The native :meth:`find_matches` contract is unchanged. In particular,

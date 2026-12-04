@@ -29,7 +29,7 @@ fn reference_count(mol: &Molecule) -> usize {
                 Some(RingCountDecision::Relevant { legacy_count }) => (legacy_count, true),
                 Some(RingCountDecision::Count(_)) => unreachable!(),
                 None => {
-                    let legacy = rdkit_ring_list(mol);
+                    let legacy = rdkit_legacy_ring_list(mol);
                     let may_need = legacy
                         .iter()
                         .any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE);

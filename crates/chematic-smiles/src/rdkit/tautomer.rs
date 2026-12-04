@@ -253,6 +253,79 @@ fn score_terms() -> &'static [(Query, i32)] {
     })
 }
 
+/// RDKit 2026.09 `SubstructTerm` pre-screen of each default term, in
+/// [`SCORE_TERMS`] order: the atomic numbers that must be present and a
+/// bond-order-agnostic SMARTS that must match the input (`""`: none).
+const SCORE_TERM_SCREENS: [(&[u8], &str); 12] = [
+    (&[6], "[#6]1(~[#6]~[#6]~[#6](~[#6]~[#6]~1)~[N,S,O])~[N,S,O]"),
+    (&[6, 7, 8], "[#6]~[#7]~[#8]"),
+    (&[6, 8], "[#6]~[#8]"),
+    (&[7, 8], "[#7]~[#8]"),
+    (&[15, 8], "[#15]~[#8]"),
+    (&[6], "[C]~[!#1;!#6]"),
+    (&[6], "[C](~[!#1;!#6])~[!#1;!#6]"),
+    (&[6, 7], "[c]~[N]"),
+    (&[6], ""),
+    (&[6, 7], "[#7]~[#6]~[#7]"),
+    (&[6, 7], "[#7]~[#6](~[N])~[#7]"),
+    (&[6, 7, 8], "[#6]~[#7](~[#8])~[#8]"),
+];
+
+fn score_term_screens() -> &'static [Option<Query>] {
+    static T: OnceLock<Vec<Option<Query>>> = OnceLock::new();
+    T.get_or_init(|| {
+        SCORE_TERM_SCREENS
+            .iter()
+            .map(|&(_, s)| (!s.is_empty()).then(|| smarts_match::parse(s)))
+            .collect()
+    })
+}
+
+/// RDKit 2026.09 `getRelevantSubstructTermIndices`: the default terms whose
+/// elements are all present in `mol` and whose connectivity screen matches
+/// it. `canonicalize` scores tautomers with these terms only, as RDKit's
+/// `makeOptimizedScorer` does (so `[c]=!@[N]` never counts for an input
+/// without aromatic carbon, even when a tautomer has one).
+fn relevant_score_terms(mol: &Mol) -> Vec<usize> {
+    let present: std::collections::HashSet<u32> = mol.atoms.iter().map(|a| a.anum).collect();
+    let screens = score_term_screens();
+    (0..SCORE_TERMS.len())
+        .filter(|&i| {
+            SCORE_TERM_SCREENS[i]
+                .0
+                .iter()
+                .all(|&z| present.contains(&u32::from(z)))
+                && screens[i]
+                    .as_ref()
+                    .is_none_or(|q| !smarts_match::substruct_match(q, mol).is_empty())
+        })
+        .collect()
+}
+
+/// `makeOptimizedScorer(input)` applied to `mol`.
+fn score_tautomer_filtered(mol: &Mol, terms: &[usize]) -> i32 {
+    let all = score_terms();
+    let substructs: i32 = terms
+        .iter()
+        .map(|&i| smarts_match::substruct_match(&all[i].0, mol).len() as i32 * all[i].1)
+        .sum();
+    score_rings(mol) + substructs + score_hetero_hs(mol)
+}
+
+/// RDKit 2026.09 `detail::countSpecifiedStereo`: chiral-tagged atoms plus
+/// double bonds with stereo beyond `STEREOANY`.
+fn count_specified_stereo(mol: &Mol) -> usize {
+    mol.atoms
+        .iter()
+        .filter(|a| a.chiral != ChiralTag::Unspecified)
+        .count()
+        + mol
+            .bonds
+            .iter()
+            .filter(|b| b.stereo > BondStereo::Any)
+            .count()
+}
+
 /// `TautomerScoringFunctions::scoreRings`.
 pub(crate) fn score_rings(mol: &Mol) -> i32 {
     let mut score = 0;
@@ -697,20 +770,26 @@ pub(crate) fn canonicalize(mol: &Mol) -> Result<(Mol, i32), RdkitSmilesError> {
         ..Settings::default()
     };
     let res = enumerate(mol, &settings)?;
-    let mut best: Option<(&String, &Tautomer, i32)> = None;
+    // RDKit 2026.09: scored with the terms the input can match, ties broken
+    // by retained stereo, then by SMILES (`pickCanonical`).
+    let terms = relevant_score_terms(mol);
+    let mut best: Option<(&String, &Tautomer, i32, usize)> = None;
     if res.tautomers.len() == 1 {
         let (k, t) = res.tautomers.iter().next().expect("one tautomer");
-        best = Some((k, t, score_tautomer(&t.mol)));
+        best = Some((k, t, score_tautomer_filtered(&t.mol, &terms), 0));
     } else {
         for (k, t) in &res.tautomers {
-            let score = score_tautomer(&t.mol);
-            match best {
-                Some((bk, _, bs)) if score < bs || (score == bs && k >= bk) => {}
-                _ => best = Some((k, t, score)),
+            let score = score_tautomer_filtered(&t.mol, &terms);
+            let stereo = count_specified_stereo(&t.mol);
+            let better = best.is_none_or(|(bk, _, bs, bst)| {
+                score > bs || (score == bs && (stereo > bst || (stereo == bst && k < bk)))
+            });
+            if better {
+                best = Some((k, t, score, stereo));
             }
         }
     }
-    let (_, t, score) = best.expect("at least the input tautomer");
+    let (_, t, score, _) = best.expect("at least the input tautomer");
     let mut out = t.mol.clone();
     legacy_stereo_perception(&mut out, true, false);
     Ok((out, score))

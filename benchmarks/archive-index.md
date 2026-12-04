@@ -22,6 +22,7 @@ through 2026-10-09 remain recoverable from the immutable `v1.0.41` tag.
 - [2026-11-30-v1210-published-smarts-set.json](2026-11-30-v1210-published-smarts-set.json)
 - [2026-11-30-v1210-published-3d-lane.json](2026-11-30-v1210-published-3d-lane.json)
 - [2026-11-30-smarts-set.md](2026-11-30-smarts-set.md)
+- [2026-12-03-reaction-template-set.md](2026-12-03-reaction-template-set.md)
 - [2026-11-30-coord-map-embed.md](2026-11-30-coord-map-embed.md)
 - [2026-11-30-coord-map-embed.json](2026-11-30-coord-map-embed.json)
 - [2026-11-29-3d-categories-v128.md](2026-11-29-3d-categories-v128.md)

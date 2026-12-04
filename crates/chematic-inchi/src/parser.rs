@@ -66,7 +66,7 @@ impl Default for InchiParseLimits {
 /// search for a structure in which every main-group atom has an allowed
 /// valence, placing mobile hydrogens (`(H,3,4)`), `/p` protons and charges
 /// on the way, then `/i` isotopes and `/t` `/b` `/m` stereo. The result
-/// writes back to the same InChI (9,988 of 9,990 ChEMBL and NCI InChIs);
+/// writes back to the same InChI (all 9,990 ChEMBL and NCI InChIs tested);
 /// it may be another tautomer or resonance form of it than the one RDKit's
 /// `MolFromInchi` returns. `rdkit_mol_from_inchi` (feature
 /// `native-inchi`) reproduces RDKit exactly.
@@ -683,20 +683,23 @@ fn add_proton(skeletons: &mut [Skeleton]) -> bool {
     // A proton added to a molecule with an amine/imine mobile-H group and a
     // ring site for the charge joins that group (acriflavine: four H over
     // the two amino N, the charge on the ring N), not a new group over every
-    // heteroatom.
-    for sk in skeletons.iter_mut() {
-        if !crate::restore::has_ring_onium_site(sk) {
-            continue;
-        }
-        if let Some(g) = sk
-            .mobile
-            .iter_mut()
-            .find(|g| g.hydrogens > 0 && g.atoms.iter().all(|&a| sk.atomic_numbers[a] == 7))
-        {
-            g.hydrogens += 1;
-            sk.charge += 1;
-            return true;
-        }
+    // heteroatom. Of several such components, the least charged one takes
+    // it (two phenazinium dyes under `/p+2` get one proton each).
+    let joinable = |sk: &Skeleton| {
+        crate::restore::has_ring_onium_site(sk).then(|| {
+            sk.mobile
+                .iter()
+                .position(|g| g.hydrogens > 0 && g.atoms.iter().any(|&a| sk.atomic_numbers[a] == 7))
+        })?
+    };
+    if let Some((sk, g)) = skeletons
+        .iter_mut()
+        .filter_map(|sk| joinable(sk).map(|g| (sk, g)))
+        .min_by_key(|(sk, _)| sk.charge)
+    {
+        sk.mobile[g].hydrogens += 1;
+        sk.charge += 1;
+        return true;
     }
     for sk in skeletons.iter_mut() {
         let sites: Vec<usize> = (0..sk.atomic_numbers.len())
@@ -784,6 +787,32 @@ fn parse_isotopic_hydrogens(h_str: &str) -> Result<[u8; 3], InchiParseError> {
     Ok(counts)
 }
 
+/// The mass number the InChI library writes as `shift` for an element whose
+/// rounded average atomic weight is `reference`.
+///
+/// A shift within 100 is `mass - reference`. Beyond that the library (given
+/// `ISOTOPIC_SHIFT_FLAG + mass - reference`, as RDKit and chematic's writer
+/// pass it) treats the value as an absolute mass and keeps only a byte of
+/// `10001 + mass - 2 * reference`, so `[200C]` is written `-63` and
+/// `[2Pt]` `-115`. Those shifts are read back as the smallest mass number
+/// more than 100 from `reference` that the library writes the same way.
+fn mass_number_for_shift(reference: i32, shift: i32) -> Option<u16> {
+    let direct = reference + shift;
+    if shift.abs() <= 100 && direct > 0 {
+        return u16::try_from(direct).ok();
+    }
+    if !(-128..=126).contains(&shift) {
+        return None;
+    }
+    let byte = if shift >= 0 { shift + 1 } else { shift + 256 };
+    let residue = (byte - 10_001 + 2 * reference).rem_euclid(256);
+    let mut mass = residue;
+    while mass <= 0 || (mass - reference).abs() <= 100 {
+        mass += 256;
+    }
+    u16::try_from(mass).ok()
+}
+
 /// Apply the isotope layer: set heavy-atom mass numbers and turn the
 /// labelled hydrogens into explicit isotopic H atoms, as RDKit's
 /// `MolFromInchi` does.
@@ -833,12 +862,9 @@ fn apply_isotopes(
             let reference =
                 (chematic_core::atomic_weight::rdkit_average_atomic_weight(atom.element) + 0.5)
                     .floor() as i32;
-            let mass = u16::try_from(reference + i32::from(shift))
-                .ok()
-                .filter(|&m| m > 0)
-                .ok_or_else(|| {
-                    InchiParseError::Unsupported("invalid isotope mass shift".to_string())
-                })?;
+            let mass = mass_number_for_shift(reference, i32::from(shift)).ok_or_else(|| {
+                InchiParseError::Unsupported("invalid isotope mass shift".to_string())
+            })?;
             atom.isotope = Some(mass);
         }
         take_hydrogens(atom, idx, spec.hydrogens)?;

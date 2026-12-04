@@ -62,3 +62,7 @@ perceived-aromaticity semantics.
 On a 50,000-template x 1,000-reactant workload the set matches in 0.67 s on
 one thread versus 91 s for per-pair matching, with the same 27,723 pairs as
 RDKit 2026.09.2; see the [benchmark record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-30-smarts-set.md).
+
+To judge whole reaction templates (every reactant slot, stereo and
+`[#N]` variants, pool applicability), use
+[`ReactionTemplateSet`](reaction-template-set.md).

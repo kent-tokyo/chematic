@@ -385,8 +385,9 @@ fn find_matches_impl(
 }
 
 mod embedding_visitor;
-pub(crate) use embedding_visitor::for_each_embedding_until;
-pub use embedding_visitor::{for_each_embedding, has_at_least_distinct_embeddings};
+pub use embedding_visitor::{
+    for_each_embedding, for_each_embedding_until, has_at_least_distinct_embeddings,
+};
 mod prepared;
 pub use prepared::PreparedQuery;
 

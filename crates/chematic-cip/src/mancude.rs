@@ -271,7 +271,15 @@ pub(crate) type PreparedKekule<'m> = (Cow<'m, Molecule>, MancudeContext);
 pub(crate) fn prepare_kekule_view(
     mol: &Molecule,
 ) -> Result<PreparedKekule<'_>, chematic_core::kekulization::KekuleError> {
-    let kekule = chematic_core::kekulization::kekulize(mol)?;
+    let mut kekule = chematic_core::kekulization::kekulize(mol)?;
+    // Rule 2 sees which ring neighbour carries a bond-order duplicate (see
+    // `compare::rdkit_rule2_shallow`), so isotope-labelled molecules take
+    // RDKit's own Kekulé structure.
+    if mol.atoms().any(|(_, a)| a.isotope.is_some_and(|i| i != 0))
+        && let Some(rdkit) = chematic_perception::rdkit_canonical_kekule(mol, &kekule)
+    {
+        kekule = rdkit;
+    }
     let kekule_mol = if kekule.is_empty() {
         Cow::Borrowed(mol)
     } else {
