@@ -291,10 +291,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         return intrinsic;
     }
     let mut estate = intrinsic.clone();
-    // Prefer the matrix path for small graphs; retain the tree/single-ring
-    // shortcut for larger inputs, including long chains.
+    // Prefer the matrix for small graphs and for single-ring graphs up to
+    // 24 atoms; retain the tree/single-ring shortcut for larger inputs.
     if n > 16
         && n <= 64
+        && (mol.bond_count() < n || n > 24)
         && mol.bond_count() <= n
         && simple_graph_estate(&heavy, &masks, &intrinsic, &mut estate)
     {
