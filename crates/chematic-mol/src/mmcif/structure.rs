@@ -200,11 +200,10 @@ fn read_residues(
         .iter()
         .position(Token::control)
         .map_or(tokens.len(), |offset| row_start + offset);
-    let values: Vec<_> = tokens.iter().map(|token| token.value.to_owned()).collect();
     parse_residue_rows(
         &headers,
-        values[row_start..row_end].chunks(headers.len()),
-        &values,
+        tokens[row_start..row_end].chunks(headers.len()),
+        tokens,
         limits,
         author_sequence,
     )

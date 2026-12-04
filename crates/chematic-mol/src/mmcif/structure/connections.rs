@@ -54,45 +54,95 @@ fn field(token: &Token<'_>) -> Option<String> {
     (!token.bare || !is_cif_placeholder(token.value)).then(|| token.value.to_owned())
 }
 
-fn read_row(
+struct ConnectionColumns {
+    kind: Option<usize>,
+    id: Option<usize>,
+    partners: [[[Option<usize>; 2]; 9]; 3],
+}
+
+/// Find the first plain and pdbx-prefixed partner column for each name.
+pub(super) fn partner_columns<const N: usize>(
     headers: &[String],
+    names: &[&str; N],
+) -> [[[Option<usize>; 2]; N]; 3] {
+    let mut columns = [[[None; 2]; N]; 3];
+    for (index, header) in headers.iter().enumerate() {
+        let (plain, variant) = if let Some(rest) = header.strip_prefix("pdbx_") {
+            (rest, 1)
+        } else {
+            (header.as_str(), 0)
+        };
+        let Some(rest) = plain.strip_prefix("ptnr") else {
+            continue;
+        };
+        let Some((number, name)) = rest.split_once('_') else {
+            continue;
+        };
+        let partner = match number {
+            "1" => 0,
+            "2" => 1,
+            "3" => 2,
+            _ => continue,
+        };
+        if let Some(field) = names.iter().position(|candidate| *candidate == name) {
+            columns[partner][field][variant].get_or_insert(index);
+        }
+    }
+    columns
+}
+
+impl ConnectionColumns {
+    fn new(headers: &[String]) -> Self {
+        let names = [
+            "label_asym_id",
+            "auth_asym_id",
+            "label_comp_id",
+            "auth_comp_id",
+            "label_seq_id",
+            "auth_seq_id",
+            "pdb_ins_code",
+            "label_alt_id",
+            "auth_alt_id",
+        ];
+        Self {
+            kind: headers.iter().position(|field| field == "conn_type_id"),
+            id: headers.iter().position(|field| field == "id"),
+            partners: partner_columns(headers, &names),
+        }
+    }
+}
+
+fn read_row(
+    columns: &ConnectionColumns,
     row: &[Token<'_>],
     index: usize,
 ) -> Result<Option<Connection>, MmcifStructureError> {
-    let get = |key: &str| {
-        headers
-            .iter()
-            .position(|field| field == key)
-            .and_then(|i| field(&row[i]))
-    };
+    let get = |column: Option<usize>| column.and_then(|i| field(&row[i]));
     let invalid = || MmcifStructureError::InvalidConnection(index);
-    let kind = get("conn_type_id")
-        .ok_or_else(invalid)?
-        .to_ascii_lowercase();
+    let kind = get(columns.kind).ok_or_else(invalid)?.to_ascii_lowercase();
     if kind != "disulf" && !kind.starts_with("covale") {
         return Ok(None);
     }
-    let id = get("id").ok_or_else(invalid)?;
+    let id = get(columns.id).ok_or_else(invalid)?;
     let mut partners = Vec::new();
-    for n in 1..=3 {
-        let partner_field = |key: &str| {
-            get(&format!("ptnr{n}_{key}")).or_else(|| get(&format!("pdbx_ptnr{n}_{key}")))
-        };
+    for (index, columns) in columns.partners.iter().enumerate() {
+        let partner_field =
+            |field: usize| get(columns[field][0]).or_else(|| get(columns[field][1]));
         let partner = Partner {
-            label_asym_id: partner_field("label_asym_id"),
-            auth_asym_id: partner_field("auth_asym_id"),
-            label_comp_id: partner_field("label_comp_id"),
-            auth_comp_id: partner_field("auth_comp_id"),
-            label_seq_id: partner_field("label_seq_id")
+            label_asym_id: partner_field(0),
+            auth_asym_id: partner_field(1),
+            label_comp_id: partner_field(2),
+            auth_comp_id: partner_field(3),
+            label_seq_id: partner_field(4)
                 .map(|s| s.parse().map_err(|_| invalid()))
                 .transpose()?,
-            auth_seq_id: partner_field("auth_seq_id"),
-            insertion_code: partner_field("pdb_ins_code"),
-            alt_id: partner_field("label_alt_id").or_else(|| partner_field("auth_alt_id")),
+            auth_seq_id: partner_field(5),
+            insertion_code: partner_field(6),
+            alt_id: partner_field(7).or_else(|| partner_field(8)),
         };
         if partner.label_asym_id.is_some() || partner.auth_asym_id.is_some() {
             partners.push(partner);
-        } else if n <= 2 {
+        } else if index < 2 {
             return Err(invalid());
         }
     }
@@ -140,7 +190,8 @@ pub(super) fn parse(tokens: &[Token<'_>]) -> Result<Vec<Connection>, MmcifStruct
         }
     }
     if !single_headers.is_empty()
-        && let Some(connection) = read_row(&single_headers, &single_values, 0)?
+        && let Some(connection) =
+            read_row(&ConnectionColumns::new(&single_headers), &single_values, 0)?
     {
         result.push(connection);
     }
@@ -160,8 +211,9 @@ fn read_loop(
     if !rows.remainder().is_empty() {
         return Err(MmcifStructureError::InvalidConnection(count / fields.len()));
     }
+    let columns = ConnectionColumns::new(fields);
     for (index, row) in rows.enumerate() {
-        if let Some(connection) = read_row(fields, row, index)? {
+        if let Some(connection) = read_row(&columns, row, index)? {
             result.push(connection);
         }
     }

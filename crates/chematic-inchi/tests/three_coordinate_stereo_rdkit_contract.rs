@@ -1,6 +1,6 @@
 //! Standard InChI of three-coordinate stereocentres (a lone pair, or an
-//! implicit hydrogen beside an isotopic one) and of lone hydrogens, against
-//! RDKit 2026.09.3 `MolToInchi` on the same SMILES.
+//! implicit hydrogen beside an isotopic one), of lone hydrogens and of
+//! isotopic hydrogen atoms, against RDKit 2026.09.3 `MolToInchi` on the same SMILES.
 #![cfg(feature = "native-inchi")]
 
 use chematic_inchi::standard_inchi;
@@ -102,6 +102,49 @@ fn hydrogens_are_passed_as_rdkit_passes_them() {
         ),
         ("C[C]C", "InChI=1S/C3H6/c1-3-2/h1-2H3"),
         ("C[CH2]", "InChI=1S/C2H5/c1-2/h1H2,2H3"),
+    ] {
+        assert_eq!(inchi(smiles), expected, "{smiles}");
+    }
+}
+
+/// Deuterium and tritium written as atoms are atoms for the InChI library
+/// too, so double bonds and centres they make stereogenic keep their
+/// configuration.
+#[test]
+fn isotopic_hydrogen_atoms_are_stereo_neighbours() {
+    for (smiles, expected) in [
+        (r"[2H]/C=C/[2H]", "InChI=1S/C2H4/c1-2/h1-2H2/i1D,2D/b2-1+"),
+        (r"[2H]/C=C\[2H]", "InChI=1S/C2H4/c1-2/h1-2H2/i1D,2D/b2-1-"),
+        (r"[3H]/C=C/[2H]", "InChI=1S/C2H4/c1-2/h1-2H2/i1D,2T/b2-1+"),
+        (
+            r"[2H]/C(C)=C/C",
+            "InChI=1S/C4H8/c1-3-4-2/h3-4H,1-2H3/b4-3-/i3D",
+        ),
+        (r"[2H]/N=C/C", "InChI=1S/C2H5N/c1-2-3/h2-3H,1H3/b3-2+/i/hD"),
+        (
+            r"[H]/C(F)=C/[2H]",
+            "InChI=1S/C2H3F/c1-2-3/h2H,1H2/i1D/b2-1-",
+        ),
+        (
+            r"[2H][C@]([3H])(F)Cl",
+            "InChI=1S/CH2ClF/c2-1-3/h1H2/i1TD/t1-/m1/s1",
+        ),
+        (
+            r"[2H][C@@]([3H])(F)Cl",
+            "InChI=1S/CH2ClF/c2-1-3/h1H2/i1TD/t1-/m0/s1",
+        ),
+        (
+            r"F[C@]([2H])([3H])Cl",
+            "InChI=1S/CH2ClF/c2-1-3/h1H2/i1TD/t1-/m1/s1",
+        ),
+        (
+            r"[2H][C@]([3H])([1H])C",
+            "InChI=1S/C2H6/c1-2/h1-2H3/i1TDH/t1-/m0/s1",
+        ),
+        (
+            r"[2H][C@]([3H])(O)C(=O)O",
+            "InChI=1S/C2H4O3/c3-1-2(4)5/h3H,1H2,(H,4,5)/i1TD/t1-/m1/s1",
+        ),
     ] {
         assert_eq!(inchi(smiles), expected, "{smiles}");
     }
