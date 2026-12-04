@@ -128,12 +128,12 @@ fn scores_with_an_explicit_table() {
         rdkit_sa_score_with_table(&mol("CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2"), &table).unwrap();
     assert!((1.0..=10.0).contains(&ethanol));
     assert!(pinanone > ethanol);
-    // Outside the RDKit Morgan port: refused, not guessed.
+    // RDKit's upcoming C++ SA score semantics, independently evaluated on
+    // RDKit 2026.09.3 with this synthetic table: the sanitized ferrocene
+    // graph is now supported by the Morgan port.
     let ferrocene = mol("CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10");
-    assert!(matches!(
-        rdkit_sa_score_with_table(&ferrocene, &table),
-        Err(RdkitSaScoreError::Unsupported(_))
-    ));
+    let score = rdkit_sa_score_with_table(&ferrocene, &table).unwrap();
+    assert!((score - 9.198_556_712_971_328).abs() < 1e-9, "{score}");
 }
 
 #[cfg(feature = "rdkit-sa-score-table")]

@@ -108,6 +108,7 @@ nav:
     - Metadata-Preserving Edits: reference/metadata-preserving-edits.md
     - Compatibility Scope: reference/compatibility-scope.md
     - Cleanup Migration: reference/cleanup-migration.md
+    - Pharmacophore and CIP Migration: reference/pharmacophore-cip-migration.md
     - Errors & Limits: reference/error-and-limits.md
     - MCP Protocol: reference/mcp-protocol-reference.md
   - Evidence:
