@@ -487,10 +487,22 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
     // a branch and a shared accumulation dependency between successive pairs.
     let mut result = vec![0.0; 12];
 
-    let masses: Vec<f64> = mol
-        .atoms()
-        .map(|(_, atom)| atom.element.atomic_mass())
-        .collect();
+    // Keep masses on the stack for common molecule sizes and retain a
+    // dynamically sized fallback for larger inputs.
+    let mut mass_buffer = [0.0f64; 64];
+    let mass_heap;
+    let masses: &[f64] = if n <= mass_buffer.len() {
+        for (i, (_, atom)) in mol.atoms().enumerate() {
+            mass_buffer[i] = atom.element.atomic_mass();
+        }
+        &mass_buffer[..n]
+    } else {
+        mass_heap = mol
+            .atoms()
+            .map(|(_, atom)| atom.element.atomic_mass())
+            .collect::<Vec<_>>();
+        &mass_heap
+    };
     use wide::f64x2;
     for i in 0..n {
         let p = point(i);
@@ -818,37 +830,39 @@ mod tests {
 
     #[test]
     fn autocorr_matches_original_accumulation_order() {
-        let mol = parse(&"CNO".repeat(11)).unwrap();
-        for special in [false, true] {
-            let mut points: Vec<_> = (0..mol.atom_count())
-                .map(|i| {
-                    crate::coords::Point3::new(
-                        (i % 7) as f64 * 1.31,
-                        (i % 5) as f64 * 0.83,
-                        (i % 3) as f64 * 0.62,
-                    )
-                })
-                .collect();
-            if special {
-                points[3].x = f64::INFINITY;
-                points[5].y = f64::NAN;
-            }
-            let coords = Coords3D { points };
-            let mut expected = vec![0.0; 8];
-            for (lag, sum) in expected.iter_mut().enumerate() {
-                for i in 0..mol.atom_count() {
-                    let a = chematic_core::AtomIdx(i as u32);
-                    for j in i + 1..mol.atom_count() {
-                        let b = chematic_core::AtomIdx(j as u32);
-                        let d = coords.get(a).distance(&coords.get(b));
-                        if d >= lag as f64 && d < (lag + 1) as f64 {
-                            *sum += mol.atom(a).element.atomic_mass()
-                                * mol.atom(b).element.atomic_mass();
+        for n in [11, 22] {
+            let mol = parse(&"CNO".repeat(n)).unwrap();
+            for special in [false, true] {
+                let mut points: Vec<_> = (0..mol.atom_count())
+                    .map(|i| {
+                        crate::coords::Point3::new(
+                            (i % 7) as f64 * 1.31,
+                            (i % 5) as f64 * 0.83,
+                            (i % 3) as f64 * 0.62,
+                        )
+                    })
+                    .collect();
+                if special {
+                    points[3].x = f64::INFINITY;
+                    points[5].y = f64::NAN;
+                }
+                let coords = Coords3D { points };
+                let mut expected = vec![0.0; 8];
+                for (lag, sum) in expected.iter_mut().enumerate() {
+                    for i in 0..mol.atom_count() {
+                        let a = chematic_core::AtomIdx(i as u32);
+                        for j in i + 1..mol.atom_count() {
+                            let b = chematic_core::AtomIdx(j as u32);
+                            let d = coords.get(a).distance(&coords.get(b));
+                            if d >= lag as f64 && d < (lag + 1) as f64 {
+                                *sum += mol.atom(a).element.atomic_mass()
+                                    * mol.atom(b).element.atomic_mass();
+                            }
                         }
                     }
                 }
+                assert_eq!(autocorr_3d(&mol, &coords), expected);
             }
-            assert_eq!(autocorr_3d(&mol, &coords), expected);
         }
     }
 
