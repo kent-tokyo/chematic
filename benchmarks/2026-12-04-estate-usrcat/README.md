@@ -970,3 +970,17 @@ and 1.380x, with lower bounds 1.699x, 1.257x and 1.364x. All three APIs matched
 base bit for bit on the independent 10,000-input RDKit.js corpus. Original
 reference and boundary tests, clippy and the wasm32 check passed. The sample
 does not prove non-regression for all small inputs; four 7x bounds remain unmet.
+
+Zero-initializing the matrix before overwriting all used rows gave native index
+ratios 0.997x / 1.006x, repeated at 1.002x / 1.009x on ChEMBL / NCI. This
+checksum-only trial was reverted because the small gain did not justify making
+correctness depend on unused rows remaining unread; see
+`rejected-zero-matrix-native.json`.
+
+Using four-bit rather than eight-bit adjacency blocks reduced the table from
+2,048 to 64 bytes. Python 30-pair index ratios versus `42f4973b` were 0.988x /
+0.956x on ChEMBL / NCI; a 60-pair repeat gave 0.997x / 0.968x. USRCAT ratios
+were 0.987x / 0.968x and 0.982x / 0.974x, respectively. The cause of these
+differences is unproven. Reference tests passed, but the trial was reverted;
+see `rejected-four-bit-rows-direct.json`, `rejected-four-bit-rows-indices-repeat.json`
+and `rejected-four-bit-rows-usrcat-repeat.json`.
