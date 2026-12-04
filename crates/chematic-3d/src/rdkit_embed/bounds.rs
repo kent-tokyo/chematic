@@ -480,6 +480,36 @@ fn unvisited_angle(hybridization: u8) -> f64 {
     }
 }
 
+// The relaxed heuristic has only been studied for neutral beta-lactam
+// nitrogens. Do not extend it to other four-membered N rings or complexes.
+fn is_fused_beta_lactam_nitrogen(mol: &RdkitMolView, nitrogen: usize) -> bool {
+    let atom = &mol.atoms[nitrogen];
+    if atom.atomic_num != 7
+        || atom.formal_charge != 0
+        || atom.is_aromatic
+        || atom.hybridization != HYB_SP2
+        || mol.degree(nitrogen) != 3
+        || mol.atom_bonds[nitrogen]
+            .iter()
+            .any(|&b| mol.bonds[b].bond_type != SINGLE)
+    {
+        return false;
+    }
+    mol.atom_rings
+        .iter()
+        .filter(|ring| ring.len() == 4 && ring.contains(&nitrogen))
+        .any(|ring| {
+            mol.neighbors(nitrogen).any(|carbon| {
+                ring.contains(&carbon)
+                    && mol.atoms[carbon].atomic_num == 6
+                    && mol.atom_bonds[carbon].iter().any(|&bond| {
+                        mol.bonds[bond].bond_type == DOUBLE
+                            && mol.atoms[mol.other_atom(bond, carbon)].atomic_num == 8
+                    })
+            })
+        })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn set_atom_13_bounds(
     mol: &RdkitMolView,
@@ -508,9 +538,7 @@ fn set_atom_13_bounds(
                 && had_ring_angle
                 && visited[center] == 2
                 && degree == 3
-                && mol.atoms[center].atomic_num == 7
-                && mol.atoms[center].hybridization == HYB_SP2
-                && mol.is_atom_in_ring_of_size(center, 4)
+                && is_fused_beta_lactam_nitrogen(mol, center)
                 && mol
                     .atom_rings
                     .iter()

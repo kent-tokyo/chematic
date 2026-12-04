@@ -65,6 +65,11 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
         self.assertEqual(mol.etkdg_embed_corrected(et_version=4),
                          mol.etkdg_embed_corrected_relaxed_ring_nitrogen(et_version=4))
+        other_ring = chematic.from_smiles(
+            'c1ccc(N2N=C3N(c4ccccc4)C2N3c2ccccc2)cc1'
+        ).add_hydrogens()
+        self.assertEqual(other_ring.etkdg_embed_corrected(et_version=4),
+                         other_ring.etkdg_embed_corrected_relaxed_ring_nitrogen(et_version=4))
         with self.assertRaises(ValueError):
             chematic.from_smiles('C.C').etkdg_embed_corrected_relaxed_ring_nitrogen()
         with self.assertRaises(ValueError):

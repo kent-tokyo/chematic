@@ -180,8 +180,8 @@ impl Mol {
             .map_err(map_rdkit_embed_error)
     }
 
-    /// Experimental corrected embedding with widened bounds for ring-junction
-    /// SP2 nitrogen. Heuristic only; one connected component is required.
+    /// Experimental corrected embedding with widened bounds for neutral,
+    /// fused beta-lactam nitrogen. One connected component is required.
     #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2))]
     fn etkdg_embed_corrected_relaxed_ring_nitrogen(
         &self,

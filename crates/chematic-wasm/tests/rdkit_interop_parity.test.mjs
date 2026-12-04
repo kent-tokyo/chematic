@@ -106,6 +106,14 @@ assert.equal(gaussianChecked.seed, 42);
 assert.deepEqual(gaussianChecked.coords, gaussianCorrected);
 assert.deepEqual(JSON.parse(ethanolH.etkdg_embed_corrected_relaxed_ring_nitrogen_json(42, 0, 4)), gaussianCorrected);
 assert.throws(() => wasm.parse_smiles("C.C").etkdg_embed_corrected_relaxed_ring_nitrogen_json(42, 0, 4));
+for (const smiles of [
+  "c1ccc2c(c1)SC1=[S+][Cu]3([S+]=C4Sc5ccccc5[N]43)[N]12",
+  "c1ccc(N2N=C3N(c4ccccc4)C2N3c2ccccc2)cc1",
+]) {
+  const otherRing = wasm.add_hydrogens(wasm.parse_smiles(smiles));
+  assert.deepEqual(JSON.parse(otherRing.etkdg_embed_corrected_relaxed_ring_nitrogen_json(42, 0, 4)),
+                   JSON.parse(otherRing.etkdg_embed_corrected_version_json(42, 0, 4)));
+}
 for (const smiles of ["CCCCO", "C1CCCCCCCCCCC1"]) {
   const explicitH = wasm.add_hydrogens(wasm.parse_smiles(smiles));
   for (const [small, macro] of [[false, false], [true, false], [false, true], [true, true]]) {

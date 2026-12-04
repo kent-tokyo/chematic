@@ -400,7 +400,7 @@ pub fn rdkit_embed_initial_molecule(
 }
 
 /// Experimental corrected-gradient embedding with wider 1–3 bounds at
-/// three-coordinate SP2 nitrogen shared by a four-membered and another ring.
+/// neutral three-coordinate SP2 nitrogen in a fused four-membered lactam ring.
 /// The unassigned angle uses a 120° model with a 100–165° distance interval;
 /// this is a heuristic, not a geometry or stereo guarantee. The RDKit-
 /// compatible APIs retain their original bounds. This opt-in path accepts a
@@ -1590,6 +1590,22 @@ mod relaxed_ring_nitrogen_tests {
             assert_eq!(
                 etkdg_embed_molecule_corrected(&mol, &options).unwrap(),
                 etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &options).unwrap()
+            );
+        }
+        // These four-membered N ring systems are not beta-lactams; the
+        // experimental policy must not change their coordinates.
+        for smiles in [
+            "c1ccc2c(c1)SC1=[S+][Cu]3([S+]=C4Sc5ccccc5[N]43)[N]12",
+            "c1ccc(N2N=C3N(c4ccccc4)C2N3c2ccccc2)cc1",
+        ] {
+            let atypical = molecule(smiles);
+            let options = RdkitEmbedOptions {
+                et_version: 4,
+                ..Default::default()
+            };
+            assert_eq!(
+                etkdg_embed_molecule_corrected(&atypical, &options),
+                etkdg_embed_corrected_relaxed_ring_nitrogen(&atypical, &options)
             );
         }
         let multi = molecule("C.C");

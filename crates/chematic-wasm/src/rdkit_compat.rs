@@ -725,8 +725,8 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
-    /// Experimental corrected embedding with widened ring-junction nitrogen
-    /// bounds. Requires one connected component; not a geometry guarantee.
+    /// Experimental corrected embedding with widened fused beta-lactam
+    /// nitrogen bounds. Requires one component; not a geometry guarantee.
     pub fn etkdg_embed_corrected_relaxed_ring_nitrogen_json(
         &self,
         random_seed: i32,
