@@ -139,8 +139,8 @@ fn rebuild_adjacency(molecule: &mut Molecule) {
 
 impl Molecule {
     /// Whether this center uses the SMILES reader's neutral trivalent-N
-    /// lone-pair parity convention. This is a syntax compatibility rule, not
-    /// a claim that the center has a stable nitrogen inversion barrier.
+    /// lone-pair parity convention, with three non-hydrogen ligands. This is
+    /// a syntax compatibility rule, not a prediction of nitrogen stability.
     #[doc(hidden)]
     pub fn has_smiles_trivalent_nitrogen_parity(&self, idx: AtomIdx) -> bool {
         let atom = self.atom(idx);
@@ -150,8 +150,9 @@ impl Molecule {
             && atom.chirality.is_tetrahedral()
             && crate::implicit_hcount(self, idx) == 0
             && self.degree(idx) == 3
-            && self.neighbors(idx).all(|(_, bond)| {
-                matches!(self.bond(bond).order, BondOrder::Single | BondOrder::Up | BondOrder::Down)
+            && self.neighbors(idx).all(|(neighbor, bond)| {
+                self.atom(neighbor).element != Element::H
+                    && matches!(self.bond(bond).order, BondOrder::Single | BondOrder::Up | BondOrder::Down)
             })
     }
 

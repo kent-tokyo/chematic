@@ -23,3 +23,11 @@ def test_unrelated_edit_preserves_bridgehead_nitrogen():
     result = editable.GetMol()
     for molecule in (result, result.rdkit_parsed()):
         assert {row['atom_idx']: row['descriptor'] for row in molecule.cip_stereo()}[9] == 'S'
+
+
+def test_nitrogen_with_h_keeps_label_when_hydrogens_are_expanded():
+    for smiles, expected in [('[N@H]1C(F)C1Cl', 'S'), ('[N@@H]1C(F)C1Cl', 'R')]:
+        mol = chematic.from_smiles(smiles)
+        with_h = mol.add_hydrogens()
+        for graph in (mol, with_h, with_h.remove_hydrogens()):
+            assert {row['atom_idx']: row['descriptor'] for row in graph.cip_stereo()}[0] == expected

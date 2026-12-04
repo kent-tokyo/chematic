@@ -1272,6 +1272,22 @@ fn failed_graph_edits_leave_nitrogen_stereo_unchanged() {
 }
 
 #[test]
+fn nitrogen_hydrogen_expansion_keeps_accurate_parity() {
+    for (smiles, expected) in [
+        ("[N@H]1C(F)C1Cl", CipCode::S),
+        ("[N@@H]1C(F)C1Cl", CipCode::R),
+    ] {
+        let molecule = chematic_smiles::parse(smiles).unwrap();
+        let with_h = crate::add_hydrogens(&molecule);
+        let without_h = crate::remove_hydrogens(&with_h);
+        for graph in [&molecule, &with_h, &without_h] {
+            let result = assign_cip_with_mode(graph, CipMode::Accurate).unwrap();
+            assert_eq!(result.get(AtomIdx(0)), Some(expected), "{smiles}");
+        }
+    }
+}
+
+#[test]
 fn cip_mode_accurate_labels_acyclic_phosphorus_like_rdkit() {
     // A phosphonamidate P outside any unsaturated ring: the P=O oxygen
     // gets no duplicate at the root (RDKit CIPLabeler), so OMe > =O and
