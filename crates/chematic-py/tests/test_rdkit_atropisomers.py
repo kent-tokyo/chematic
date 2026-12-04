@@ -10,7 +10,7 @@ BIARYL = "Cc1cccc(Cl)c1-c1c(C)cccc1Br"
 
 def test_molblock_wedges_give_rdkit_tags():
     for name, tag in [("biaryl_cw_2d.mol", "CW"), ("biaryl_ccw_3d.mol", "CCW")]:
-        mol = chematic.from_mol_block((FIXTURES / name).read_text())
+        mol = chematic.from_mol_block((FIXTURES / name).read_text(encoding="utf-8"))
         assert mol.rdkit_atropisomers() == [(7, 8, tag)]
 
 
