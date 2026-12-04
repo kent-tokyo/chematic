@@ -1,6 +1,7 @@
 """Any-to-any conversion through the format hub (chematic.convert)."""
 import pytest
 import chematic
+from pathlib import Path
 
 WATER = "3\nwater\nO 0.000 0.000 0.117\nH 0.000 0.757 -0.467\nH 0.000 -0.757 -0.467\n"
 
@@ -16,6 +17,13 @@ def test_xyz_to_sdf_perceives_bonds():
     assert record["atomic_numbers"] == [8, 1, 1]
     assert record["mol"].atom_count == 3
     assert record["title"] == "water"
+
+
+def test_sdf_to_sdf_retains_sgroups_and_duplicate_data_fields():
+    root = Path(__file__).resolve().parents[3]
+    mol = (root / "crates/chematic-mol/tests/fixtures/annotated/sgroups_v2000.mol").read_text()
+    source = mol + "> <note>\nfirst\n\n> <note>\nsecond\n\n$$$$\n"
+    assert chematic.convert(source, "sdf", "sdf") == source
 
 
 def test_auto_detection_and_smiles():

@@ -4,6 +4,55 @@ const WATER_XYZ: &str =
     "3\nwater\nO 0.000 0.000 0.117\nH 0.000 0.757 -0.467\nH 0.000 -0.757 -0.467\n";
 
 #[test]
+fn same_sdf_conversion_retains_annotated_records_and_properties() {
+    let v2 = include_str!("../../tests/fixtures/annotated/sgroups_v2000.mol");
+    let v3 = include_str!("../../tests/fixtures/annotated/sgroups_v3000.mol");
+    let text = format!("{v2}> <note>\nfirst\n\n> <note>\nsecond\n\n$$$$\n{v3}$$$$\n");
+    let out = hub_convert(&text, "sdf", "sdf", &HubOptions::default()).unwrap();
+    assert_eq!(out, text);
+}
+
+#[test]
+fn same_sdf_conversion_finishes_unterminated_mol_and_checks_input() {
+    let mol = include_str!("../../tests/fixtures/rdkit_sru_v2000.mol");
+    let expected = format!("{mol}$$$$\n");
+    assert_eq!(
+        hub_convert(mol, "mol", "sd", &HubOptions::default()).unwrap(),
+        expected
+    );
+    let no_newline = mol.trim_end_matches('\n');
+    assert_eq!(
+        hub_convert(no_newline, "sdf", "sdf", &HubOptions::default()).unwrap(),
+        format!("{no_newline}\n$$$$\n")
+    );
+    assert!(hub_convert("not a mol", "sdf", "sdf", &HubOptions::default()).is_err());
+    let options = HubOptions {
+        max_input_bytes: 1,
+        ..HubOptions::default()
+    };
+    assert!(matches!(
+        hub_convert(mol, "sdf", "sdf", &options),
+        Err(HubError::TooLarge { .. })
+    ));
+}
+
+#[test]
+fn same_sdf_conversion_retains_crlf_and_terminates_only_the_last_record() {
+    let mol = include_str!("../../tests/fixtures/rdkit_sru_v2000.mol").replace('\n', "\r\n");
+    let terminated = format!("{mol}$$$$\r\n\r\n");
+    assert_eq!(
+        hub_convert(&terminated, "sdf", "sdf", &HubOptions::default()).unwrap(),
+        terminated
+    );
+    let two = format!("{mol}$$$$\r\n{mol}");
+    let expected = format!("{two}$$$$\n");
+    assert_eq!(
+        hub_convert(&two, "sdf", "sdf", &HubOptions::default()).unwrap(),
+        expected
+    );
+}
+
+#[test]
 fn registry_is_sorted_and_unique() {
     let ids: Vec<&str> = HUB_FORMATS.iter().map(|f| f.id).collect();
     let mut sorted = ids.clone();
