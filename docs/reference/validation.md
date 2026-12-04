@@ -168,6 +168,21 @@ precomputed distances. MCS ring constraints are kept in returned SMARTS,
 annotated MOL/SDF writes report what they cannot carry, and several
 fingerprints and descriptors are faster with identical output.
 
+## v1.2.13 release candidate
+
+The source adds an any-to-any format conversion hub with Open Babel format
+IDs and bond perception from coordinates, BigSMILES for linear polymers,
+`ReactionTemplateSet` for applying many reaction templates to many molecules
+(RDKit `IsMoleculeReactant` parity on 51,562 USPTO templates), RDKit's full
+2D descriptor list, RDKit FMCS order and isotope comparisons, RDKit's C++ SA
+score and other RDKit next-release extensions. Pharmacophore fingerprints
+move to format version 2 (`version=1` reproduces 1.2.12), the accurate CIP
+engine becomes the Python default, and InChI writing matches RDKit on
+deuterium and tritium stereo. Bit vectors, mmCIF contacts, topology and 3D
+descriptors, graph matrices, diversity selection and supplier random access
+are faster with identical output. Release artifact qualification and the
+published-wheel chemistry gates remain to be run on the tagged source.
+
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
 The channel records for these releases had kept their pre-publication
