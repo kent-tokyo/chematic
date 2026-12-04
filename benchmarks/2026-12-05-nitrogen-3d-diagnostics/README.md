@@ -33,3 +33,9 @@ For every returned geometry, the same RDKit carbon-with-artificial-H proxy agree
 ```sh
 RAYON_NUM_THREADS=1 python scripts/validation/nitrogen_checked_ensembles.py --output checked.json
 ```
+
+## Conditional check of the eight unassigned labels
+
+The same checked-ensemble probe now records a separate, conditional reconstruction. Starting from the original indexed graph, it substitutes the N tag inferred from the artificial-H carbon proxy and the other declared tetrahedral tags inferred locally from the actual coordinates; it clears cached CIP labels and then asks RDKit's `rdCIPLabeler` to calculate labels. It does **not** copy the expected atom tags from the input. Under this method all 24 other declared atom labels agree, including `s` for the eight cases that ordinary RDKit 3D reassignment left unassigned. The original 3D-only result remains eight unassigned; the conditional result depends on the proxy convention and is not an independent experimental assignment.
+
+[`test_nitrogen_checked_ensembles.py`](../../scripts/validation/tests/test_nitrogen_checked_ensembles.py) challenges the method on one returned geometry. Reflecting the pseudoasymmetric carbon and its bonded H across the plane of its three other ligands preserves the N proxy tag and changes the reconstructed label from `s` to `r`. Reflecting the whole molecule reverses both local N and C parity but leaves the relative `s` label unchanged; therefore the N and local-tag checks remain necessary. Both reflections are synthetic diagnostic geometries, not physically validated conformers. Parent and candidate checked-ensemble records above now include both ordinary and conditional labels; a repeated candidate run was byte-identical on this host.

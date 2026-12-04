@@ -77,6 +77,25 @@ def analyze(molecule, reference, nitrogen, expected_tag, expected_atoms, expecte
     all_observed_bonds = bond_labels(geometry)
     observed_atoms = {index: all_observed_atoms.get(index) for index in expected_atoms}
     observed_bonds = {index: all_observed_bonds.get(index) for index in expected_bonds}
+
+    # RDKit's complete 3D assignment may discard a trivalent-N tag and then
+    # lose auxiliary pseudoasymmetric labels. For a separate conditional
+    # check, use the N proxy tag and geometry-derived local tags on the
+    # original graph; do not restore expected atom tags from the input.
+    reconstructed = Chem.Mol(reference)
+    for atom in reconstructed.GetAtoms():
+        for prop in ('_CIPCode', '_CIPRank'):
+            if atom.HasProp(prop):
+                atom.ClearProp(prop)
+        index = str(atom.GetIdx())
+        if atom.GetIdx() == nitrogen:
+            atom.SetChiralTag(proxy_tag)
+        elif index in expected_tags:
+            atom.SetChiralTag(local_parity.GetAtomWithIdx(atom.GetIdx()).GetChiralTag())
+        else:
+            atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+    reconstructed_atoms_all = atom_labels(reconstructed, nitrogen)
+    reconstructed_atoms = {index: reconstructed_atoms_all.get(index) for index in expected_atoms}
     properties = AllChem.MMFFGetMoleculeProperties(geometry, mmffVariant='MMFF94')
     independent_energy = independent_gradient = None
     if properties is not None:
@@ -91,6 +110,7 @@ def analyze(molecule, reference, nitrogen, expected_tag, expected_atoms, expecte
             'proxy_tag': str(proxy_tag), 'expected_tag': str(expected_tag),
             'proxy_agrees': proxy_tag == expected_tag,
             'expected_other_atom_cip': expected_atoms, 'observed_other_atom_cip': observed_atoms,
+            'reconstructed_other_atom_cip': reconstructed_atoms,
             'expected_other_atom_tags': expected_tags, 'observed_other_atom_tags': observed_tags,
             'expected_double_stereo': expected_bonds, 'observed_double_stereo': observed_bonds,
             'rdkit_mmff_energy': independent_energy, 'rdkit_max_abs_gradient': independent_gradient}
@@ -155,6 +175,7 @@ def main():
           'N proxy mismatches', sum(not item['proxy_agrees'] for item in conformers),
           'other atom tag mismatches', sum(item['expected_other_atom_tags'] != item['observed_other_atom_tags'] for item in conformers),
           'other atom CIP unassigned', missing_cip, 'other atom CIP differing', differing_cip,
+          'conditional CIP mismatches', sum(item['expected_other_atom_cip'] != item['reconstructed_other_atom_cip'] for item in conformers),
           'double bond labels tested', sum(len(item['expected_double_stereo']) for item in conformers),
           'double bond mismatches', sum(item['expected_double_stereo'] != item['observed_double_stereo'] for item in conformers))
 
