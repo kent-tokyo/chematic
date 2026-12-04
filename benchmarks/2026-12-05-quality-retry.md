@@ -20,3 +20,27 @@ RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_retry_development.py --out
 ```
 
 This is exposed development data, not a holdout. Status 0 is the optimizer's convergence flag, not independent proof of a physical minimum. The comparison does not establish RMSD, conformer diversity, general stereochemical safety, performance on other platforms or published-wheel parity. It does not address the existing default-pool torsion threshold failure.
+
+## Mirrored Platinum development reference poses
+
+A second, exploratory [probe](../scripts/benchmarks/quality_retry_platinum_development.py) compares the unmodified quality profile, the profile with up to four 400-step retries, and RDKit 2026.09.3 ETKDGv3 plus 200-step MMFF. It selects the first 20 development records ordered by SHA-256 of name from the existing scaffold split and requests four returned conformers per arm. The profile internally attempts more than four embeddings; RDKit requests four, so this is **not an equal-attempt or equal-time comparison**. All arms use seed 42 and one thread. Timings measure generation and MMFF only, once per arm, in fixed quality/quality-retry/RDKit order; RMSD and checks are outside those times.
+
+The input is a mirrored gzipped SDF (archive SHA-256 `8f3a242e76c996f8193de28a37b31319a36e3d58ef32e45130fcb8fb8cbc3a77`). It does not have the same byte hash as the source named in the split. The probe checks every selected record's name and index against the split and its isomeric graph against the indexed exposure manifest; heavy atom coordinates are retained when explicit hydrogens are removed. These checks do **not** establish that the mirror's reference coordinates are byte-identical to the split's original source. They do not turn this exposed development subset into a holdout. The graph checks, exclusions, source and script hashes are in [the results](2026-12-05-quality-retry/platinum-development.json).
+
+| Measurement | Quality | Quality + retry | RDKit |
+| --- | ---: | ---: | ---: |
+| Inputs / returned conformers | 20 / 80 | 20 / 80 | 20 / 80 |
+| MMFF status 0 / status 1 | 58 / 22 | 76 / 4 | 29 / 51 |
+| Best heavy-atom RMSD ≤1.0 / 1.5 / 2.0 Å | 7 / 12 / 13 | 7 / 12 / 14 | 9 / 12 / 16 |
+| Median best RMSD (Å) | 1.286 | 1.286 | 1.249 |
+| Median generation and MMFF time (s) | 0.216 | 0.238 | 0.093 |
+| Conformers with checked stereo mismatch / coarse geometry violation | 0 / 0 | 0 / 0 | 0 / 0 |
+
+Best RMSD uses RDKit `GetBestRMS` with at most 100,000 matches and includes unfinished candidates. Compared with the original profile, retry improved best RMSD on 2 molecules, worsened it on 3 and changed it by no more than 1e-6 Å on 15; it does not guarantee pose recovery. Restricting to status-0 candidates, the number of molecules with at least one qualifying conformer was 19 / 19 / 10; recovery within 1.0 / 1.5 / 2.0 Å was 7 / 12 / 13, 7 / 12 / 14, and 5 / 9 / 9 respectively. Geometry uses the existing loose UFF-relative bond and angle thresholds and heavy-atom clash screen. Stereo covers RDKit-assigned tetrahedral CIP and E/Z only. The 20 cases and single serial timings do not establish general physical quality or speed; candidate budgets differ and no equal-time experiment was performed.
+
+The measurement uses the same local candidate wheel identified above, not a published wheel. Reproduce with the exact mirror archive, the selected wheel, RDKit and NumPy installed:
+
+```sh
+RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_retry_platinum_development.py \
+    --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json --limit 20
+```
