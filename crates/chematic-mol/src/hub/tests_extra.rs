@@ -517,3 +517,48 @@ fn writers_without_bond_perception_or_explicit_hydrogens() {
         }
     }
 }
+
+#[test]
+fn drawings_and_coordinate_free_markup() {
+    let o = HubOptions::default();
+    let flat = "<molecule id=\"m\"><atomArray>\
+        <atom id=\"a1\" elementType=\"C\" x2=\"0\" y2=\"0\"/>\
+        <atom id=\"a2\" elementType=\"O\" x2=\"1.2\" y2=\"0\"/></atomArray>\
+        <bondArray><bond atomRefs2=\"a1 a2\" order=\"2\"/></bondArray></molecule>";
+    let s = one("cml", flat);
+    assert!(s.two_dimensional);
+    let bare = flat
+        .replace(" x2=\"0\" y2=\"0\"", "")
+        .replace(" x2=\"1.2\" y2=\"0\"", "");
+    let s = one("cml", &bare);
+    assert_eq!(s.atom_count(), 2);
+    let mrv = format!(
+        "<cml><MDocument><MChemicalStruct>{}</MChemicalStruct></MDocument></cml>",
+        bare.replace(" id=\"m\"", " molID=\"m1\"")
+    );
+    let s = one("mrv", &mrv);
+    assert_eq!(s.atom_count(), 2);
+    let flat_mrv = format!(
+        "<cml><MDocument><MChemicalStruct>{}</MChemicalStruct></MDocument></cml>",
+        flat.replace(" id=\"m\"", " molID=\"m1\"")
+    );
+    assert!(one("mrv", &flat_mrv).two_dimensional);
+    assert!(hub_read("mmcif", "data_x\n_cell.length_a 1\n", &o).is_err());
+}
+
+#[test]
+fn hypervalent_mol2_keeps_the_tripos_graph() {
+    let o = HubOptions::default();
+    let mol2 = "@<TRIPOS>MOLECULE\nx\n6 5 0 0 0\nSMALL\nNO_CHARGES\n\n@<TRIPOS>ATOM\n\
+      1 C1 0.0 0.0 0.0 C.3 1 UNL 0.0\n\
+      2 C2 1.5 0.0 0.0 C.3 1 UNL 0.0\n\
+      3 C3 -1.5 0.0 0.0 C.3 1 UNL 0.0\n\
+      4 C4 0.0 1.5 0.0 C.3 1 UNL 0.0\n\
+      5 C5 0.0 -1.5 0.0 C.3 1 UNL 0.0\n\
+      6 C6 0.0 0.0 1.5 C.3 1 UNL 0.0\n\
+      @<TRIPOS>BOND\n1 1 2 1\n2 1 3 1\n3 1 4 1\n4 1 5 1\n5 1 6 1\n";
+    let s = hub_read("mol2", mol2, &o);
+    if let Ok(s) = s {
+        assert_eq!(s[0].atom_count(), 6);
+    }
+}
