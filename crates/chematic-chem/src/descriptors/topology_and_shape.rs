@@ -548,8 +548,11 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
         let mut adjacent32 = [0u32; 32];
         for i in 0..n { adjacent32[i] = adjacent[i] as u32; }
         let mut seen = [0u32; 32];
-        let mut frontier = [0u32; 32];
-        let mut pending = [0u32; 32];
+        // Swap references after each layer instead of copying both arrays.
+        let mut frontier_storage = [0u32; 32];
+        let mut pending_storage = [0u32; 32];
+        let mut frontier = &mut frontier_storage;
+        let mut pending = &mut pending_storage;
         for i in 0..n {
             seen[i] = 1u32 << i;
             frontier[i] = seen[i];
@@ -600,8 +603,11 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
         return total as f64;
     }
     let mut seen = [0u64; 64];
-    let mut frontier = [0u64; 64];
-    let mut pending = [0u64; 64];
+    // Swap references after each layer instead of copying both arrays.
+    let mut frontier_storage = [0u64; 64];
+    let mut pending_storage = [0u64; 64];
+    let mut frontier = &mut frontier_storage;
+    let mut pending = &mut pending_storage;
     for i in 0..n {
         seen[i] = 1u64 << i;
         frontier[i] = seen[i];
