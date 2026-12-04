@@ -839,3 +839,10 @@ Expanding the intrinsic table to elements 3..=18 gave native index ratios
 with eight common elements gave 0.993x / 0.995x. These checksum-only trials
 were reverted because the first variant doubled table size for a small gain
 and the second was slower. See `rejected-extended-intrinsic-table-native.json`.
+
+Precomputing the 36 USRCAT scale constants gave native ratios 1.001x / 1.009x,
+repeated at 1.002x / 1.012x on ChEMBL / NCI. Python 30-pair ratios against
+`755f223b` were 1.004x / 0.988x (lower bounds 0.999x / 0.983x); a 60-pair
+repeat gave 0.997x / 0.999x (lower bounds 0.993x / 0.995x). Reference tests
+passed, but the trial was reverted because a Python speedup was not established.
+See `rejected-usrcat-scales-direct.json` and `rejected-usrcat-scales-repeat.json`.
