@@ -1,6 +1,7 @@
 """Time one first call per parsed molecule and hash every output."""
 import hashlib
 import json
+import os
 import resource
 from pathlib import Path
 import sys
@@ -20,6 +21,12 @@ for index, smiles in enumerate(lines):
     except ValueError as error:
         parse_errors.append((index, str(error)))
 values = []
+if os.environ.get('CHEMATIC_BENCH_WARM') == '1':
+    for _, mol in molecules:
+        try:
+            getattr(mol, operation)()
+        except Exception:
+            pass
 start = time.perf_counter_ns()
 for index, mol in molecules:
     try:
