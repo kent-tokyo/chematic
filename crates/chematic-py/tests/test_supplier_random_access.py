@@ -90,8 +90,8 @@ def test_sdf_malformed_record_keeps_its_position(tmp_path):
     with chem.SDWriter(str(path)) as out:
         for smi in ['CC', 'O']:
             out.write(chem.MolFromSmiles(smi))
-    first, second = path.read_text().split('$$$$\n', 1)
-    path.write_text(first + '$$$$\ninvalid\n$$$$\n' + second)
+    first, second = path.read_text(encoding='utf-8').split('$$$$\n', 1)
+    path.write_text(first + '$$$$\ninvalid\n$$$$\n' + second, encoding='utf-8')
     supplier = chem.SDMolSupplier(str(path))
     stream = list(iter(supplier))
     assert stream[1] is None
