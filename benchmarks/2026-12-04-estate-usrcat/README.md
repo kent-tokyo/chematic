@@ -138,3 +138,9 @@ E-State indices and E-State VSA; this isolates the heavy-atom-mask change.
 The same independent 10,000-input E-State VSA comparison was repeated for the
 twelfth-run candidate `e2a60276` against the base. All 10,000 parsed with no
 errors and produced the same digest shown above.
+
+`small-estate-individual-twelfth.json` repeats the individual small-input
+comparison for the twelfth-run candidate on E-State indices and E-State VSA.
+All 12 inputs matched the base output; the minimum median speedups were
+1.193x and 1.079x, with bootstrap lower 95% bounds 1.150x and 1.059x.
+USRCAT is unchanged from the eleventh-run candidate.
