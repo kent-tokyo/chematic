@@ -110,8 +110,8 @@ impl Mol {
     }
 
     /// USRCAT — 42-element topological shape/pharmacophore descriptor.
-    fn usrcat(&self) -> Vec<f64> {
-        chematic_chem::usrcat(&self.inner).to_vec()
+    fn usrcat(&self) -> [f64; 42] {
+        chematic_chem::usrcat(&self.inner)
     }
 
     /// Write this molecule as a 3D SDF record with partial charges.

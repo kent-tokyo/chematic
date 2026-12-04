@@ -220,8 +220,32 @@ enum ParityShortcut {
 /// [`apply_aromaticity_rdkit_parity_uncached`]: the complete-preperceived
 /// test ([`preperceived_kind_with`]), then the pre-kekulization test that the
 /// explicit representation is kept ([`unchanged_without_kekulization_with`]).
+struct NonIdentityShortcut {
+    kind: ParityShortcut,
+    descriptor_orders: std::sync::OnceLock<Option<std::sync::Arc<Vec<BondOrder>>>>,
+}
+
+type ParityShortcutState = Option<Box<NonIdentityShortcut>>;
+
+fn parity_shortcut_state(mol: &Molecule) -> std::sync::Arc<ParityShortcutState> {
+    mol.derived(chematic_core::DerivedSlot::RdkitParityShortcut, || {
+        let kind = compute_parity_shortcut(mol);
+        if kind == ParityShortcut::Identity {
+            None
+        } else {
+            Some(Box::new(NonIdentityShortcut {
+                kind,
+                descriptor_orders: std::sync::OnceLock::new(),
+            }))
+        }
+    })
+}
+
 fn parity_shortcut(mol: &Molecule) -> ParityShortcut {
-    *mol.derived(chematic_core::DerivedSlot::RdkitParityShortcut, || {
+    parity_shortcut_state(mol).as_deref().map_or(ParityShortcut::Identity, |state| state.kind)
+}
+
+fn compute_parity_shortcut(mol: &Molecule) -> ParityShortcut {
         let model_may_disagree = crate::rdkit_model_hook::rdkit_model_may_disagree(mol);
         // Molecules whose view the RDKit-model hook may correct take the
         // full path, where the hook runs.
@@ -262,7 +286,7 @@ fn parity_shortcut(mol: &Molecule) -> ParityShortcut {
             None if explicit_kept_by_kekule_verdict(mol, &info) => ParityShortcut::Identity,
             None => ParityShortcut::Full,
         }
-    })
+
 }
 
 /// Whether the RDKit-parity aromatic view of `mol`
@@ -1231,6 +1255,108 @@ fn apply_aromaticity_rdkit_parity_unseeded(mol: &Molecule) -> Result<Molecule, A
 // Tests
 // ---------------------------------------------------------------------------
 
+// In a non-aromatic Kekulé graph, an isolated six-carbon cycle with one
+// ring double bond per carbon and only single bonds to substituents has six
+// one-electron donors. Restrict this shortcut to graphs where every cyclic
+// component has that form. All other graphs use the full perception engine.
+fn simple_carbon_six_ring_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    if !cyclic.iter().any(|&flag| flag) {
+        return None;
+    }
+    let n = mol.atom_count();
+    let mut visited = vec![false; n];
+    let mut stack = Vec::new();
+    for i in 0..n {
+        if visited[i] || !mol.neighbors(AtomIdx(i as u32)).any(|(_, b)| cyclic[b.0 as usize]) {
+            continue;
+        }
+        visited[i] = true;
+        stack.push(i);
+        let mut size = 0;
+        while let Some(u) = stack.pop() {
+            size += 1;
+            let idx = AtomIdx(u as u32);
+            let atom = mol.atom(idx);
+            if atom.element.atomic_number() != 6 || atom.wildcard || atom.charge != 0
+                || atom.isotope.is_some() || atom.hydrogen_count.is_some()
+                || !(2..=3).contains(&mol.degree(idx))
+            {
+                return None;
+            }
+            let mut ring_degree = 0;
+            let mut ring_double = 0;
+            for (neighbor, bidx) in mol.neighbors(idx) {
+                let order = mol.bond(bidx).order;
+                if cyclic[bidx.0 as usize] {
+                    ring_degree += 1;
+                    match order {
+                        BondOrder::Single => {}
+                        BondOrder::Double => ring_double += 1,
+                        _ => return None,
+                    }
+                    let v = neighbor.0 as usize;
+                    if !visited[v] {
+                        visited[v] = true;
+                        stack.push(v);
+                    }
+                } else if !matches!(order, BondOrder::Single | BondOrder::Up | BondOrder::Down) {
+                    return None;
+                }
+            }
+            if ring_degree != 2 || ring_double != 1 {
+                return None;
+            }
+        }
+        if size != 6 {
+            return None;
+        }
+    }
+    Some(mol.bonds().map(|(idx, bond)| {
+        if cyclic[idx.0 as usize] { BondOrder::Aromatic } else { bond.order }
+    }).collect())
+}
+
+/// Bond orders for the already-Kekulized, unchanged-sanitization path.
+/// Returns None when the complete descriptor view is required.
+#[doc(hidden)]
+pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Arc<Vec<BondOrder>>> {
+    let state = parity_shortcut_state(mol);
+    let state = state.as_ref().as_deref()?;
+    if state.kind != ParityShortcut::Full {
+        return None;
+    }
+    let descriptor_orders = &state.descriptor_orders;
+    if !already_kekulized_in_bond_order(mol)
+        || crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
+    {
+        return None;
+    }
+    if let Some(orders) = descriptor_orders.get() {
+        return orders.clone();
+    }
+    // Compute outside the initialization lock, matching the derived cache.
+    let computed = (|| {
+        if let Some(orders) = simple_carbon_six_ring_orders(mol) {
+            return Some(std::sync::Arc::new(orders));
+        }
+        let model = assign_from_kekulized(mol).ok()?;
+        Some(std::sync::Arc::new(mol.bonds().map(|(idx, bond)| {
+            if model.is_bond_aromatic(idx)
+                || (bond.order == BondOrder::Triple
+                    && model.is_atom_aromatic(bond.atom1)
+                    && model.is_atom_aromatic(bond.atom2))
+            {
+                BondOrder::Aromatic
+            } else {
+                bond.order
+            }
+        }).collect()))
+    })();
+    let _ = descriptor_orders.set(computed.clone());
+    computed
+}
+
 fn already_kekulized_in_bond_order(mol: &Molecule) -> bool {
     !mol.atoms().any(|(_, atom)| atom.aromatic)
         && !mol.bonds().any(|(_, bond)| bond.order == BondOrder::Aromatic)
@@ -1244,3 +1370,29 @@ mod kekule_view_tests;
 #[cfg(test)]
 #[path = "component_packed_tests.rs"]
 mod component_packed_tests;
+
+#[cfg(test)]
+mod simple_six_order_tests {
+    use super::*;
+
+    #[test]
+    fn accepts_only_isolated_carbon_six_cycles() {
+        for input in ["C1=CC=CC=C1", "CC1=CC=CC=C1", "C1=CC=CC=C1C2=CC=CC=C2"] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            let orders = simple_carbon_six_ring_orders(&mol).expect(input);
+            let view = apply_aromaticity_rdkit_parity_experimental(&mol).unwrap();
+            for (idx, _) in mol.bonds() {
+                assert_eq!(orders[idx.0 as usize], view.bond(idx).order, "{input}");
+            }
+        }
+        for input in ["C1=CC=CC=C1C=O", "O=C1C=CC=CC1", "C1=CC2=CC=CC=C2C=C1", "N1=CC=CC=C1"] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            if input == "C1=CC=CC=C1C=O" {
+                // The carbonyl is beyond a single substituent bond.
+                assert!(simple_carbon_six_ring_orders(&mol).is_some());
+            } else {
+                assert!(simple_carbon_six_ring_orders(&mol).is_none(), "{input}");
+            }
+        }
+    }
+}

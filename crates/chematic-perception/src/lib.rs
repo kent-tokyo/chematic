@@ -48,8 +48,8 @@ pub use rdkit_model_hook::{RdkitModelHook, rdkit_model_may_disagree, set_rdkit_m
 pub use rdkit_parity::{
     AromaticityError, apply_aromaticity_rdkit_parity_experimental,
     apply_aromaticity_rdkit_parity_shared, aromaticity_rdkit_parity_only,
-    assign_aromaticity_rdkit_parity_experimental, rdkit_parity_view_is_identity,
-    with_rdkit_parity_view,
+    assign_aromaticity_rdkit_parity_experimental, rdkit_descriptor_bond_orders_fast,
+    rdkit_parity_view_is_identity, with_rdkit_parity_view,
 };
 pub use rdkit_sssr_order::{
     organometallic_dative_bonds as rdkit_organometallic_dative_bonds, rdkit_sssr,

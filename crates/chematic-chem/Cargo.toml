@@ -20,6 +20,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 chematic-core       = { path = "../chematic-core",       version = "1.2.13" }
 rustc-hash          = "2"
 smallvec            = "1"
+wide                = "0.7.33"
 chematic-perception = { path = "../chematic-perception", version = "1.2.13" }
 chematic-smiles     = { path = "../chematic-smiles",     version = "1.2.13" }
 chematic-smarts     = { path = "../chematic-smarts",     version = "1.2.13" }

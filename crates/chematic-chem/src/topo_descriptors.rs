@@ -719,8 +719,13 @@ fn labute_asa_core(mol: &Molecule, collect_per_atom: bool) -> (Vec<f64>, f64, f6
     if n == 0 {
         return (Vec::new(), 0.0, 0.0);
     }
-    let view = crate::descriptors::descriptor_aromaticity(mol);
-    let view: &Molecule = &view;
+    let orders = chematic_perception::rdkit_descriptor_bond_orders_fast(mol);
+    let orders = orders.as_deref();
+    let view = if orders.is_none() {
+        Some(crate::descriptors::descriptor_aromaticity(mol))
+    } else {
+        None
+    };
     // Radius is read-only while overlap is write-heavy. Store them in two
     // contiguous slices backed by one allocation so the bond loop neither
     // loads an interleaved write field nor pays SmallVec's tagged indexing.
@@ -730,12 +735,20 @@ fn labute_asa_core(mol: &Molecule, collect_per_atom: bool) -> (Vec<f64>, f64, f6
     atom_data.resize(n * 2, 0.0);
     let (radii, overlap) = atom_data.split_at_mut(n);
     let mut accumulate_bond = |bidx| {
-        let bond = view.bond(bidx);
+        let bond = match &view {
+            Some(view) => view.bond(bidx),
+            None => mol.bond(bidx),
+        };
+        let order = if let Some(orders) = &orders {
+            orders[bidx.0 as usize]
+        } else {
+            view.as_ref().expect("descriptor view").bond(bidx).order
+        };
         let i = bond.atom1.0 as usize;
         let j = bond.atom2.0 as usize;
         let (ri, rj) = (radii[i], radii[j]);
         let sum = ri + rj;
-        let scale = bond_scale(bond.order);
+        let scale = bond_scale(order);
         // Every positive RDKit Rb0 radius is at least 0.33 Å and the largest
         // bond adjustment is 0.3 Å. Therefore `sum - scale` is already
         // inside [|ri-rj|, sum] whenever both radii are present. Missing
@@ -1484,3 +1497,167 @@ pub fn num_valence_electrons(mol: &Molecule) -> u32 {
 
 #[cfg(test)]
 include!("topo_descriptors_tests.rs");
+
+#[cfg(test)]
+mod descriptor_bond_order_fast_tests {
+    use super::*;
+    fn labute_asa_reference(mol: &Molecule, collect_per_atom: bool) -> (Vec<f64>, f64, f64) {
+        // RDKit's getLabuteAtomContribs (MolSurf.cpp) with includeHs, operation
+        // for operation; bond aromaticity as RDKit perceives it.
+        let n = mol.atom_count();
+        if n == 0 {
+            return (Vec::new(), 0.0, 0.0);
+        }
+        let view = crate::descriptors::descriptor_aromaticity(mol);
+        let view: &Molecule = &view;
+        // Radius is read-only while overlap is write-heavy. Store them in two
+        // contiguous slices backed by one allocation so the bond loop neither
+        // loads an interleaved write field nor pays SmallVec's tagged indexing.
+        // RDKit accumulation order remains unchanged.
+        let mut atom_data = Vec::with_capacity(n * 2);
+        atom_data.extend(mol.atoms().map(|(_, atom)| rb0(atom)));
+        atom_data.resize(n * 2, 0.0);
+        let (radii, overlap) = atom_data.split_at_mut(n);
+        let mut accumulate_bond = |bidx| {
+            let bond = view.bond(bidx);
+            let i = bond.atom1.0 as usize;
+            let j = bond.atom2.0 as usize;
+            let (ri, rj) = (radii[i], radii[j]);
+            let sum = ri + rj;
+            let scale = bond_scale(bond.order);
+            // Every positive RDKit Rb0 radius is at least 0.33 Å and the largest
+            // bond adjustment is 0.3 Å. Therefore `sum - scale` is already
+            // inside [|ri-rj|, sum] whenever both radii are present. Missing
+            // radii clamp to `sum`. This is the same result as RDKit's two clamps
+            // without three floating comparisons on every ordinary bond.
+            let dij = if ri == 0.0 || rj == 0.0 {
+                sum
+            } else {
+                sum - scale
+            };
+            overlap[i] += rj * rj - (ri - dij) * (ri - dij) / dij;
+            overlap[j] += ri * ri - (rj - dij) * (rj - dij) / dij;
+        };
+        // Bonds in RDKit's numbering (ring closures last), without materializing
+        // the complete order vector for every molecule.
+        mol.for_each_bond_in_rdkit_order(&mut accumulate_bond);
+        // One hydrogen per atom, pooled into a single term (as RDKit does).
+        let rh = crate::descriptors::RDKIT_RB0[0];
+        let mut h_contrib = 0.0f64;
+        for i in 0..n {
+            let ri = radii[i];
+            // The hydrogen adjustment is zero, so the clamped distance is
+            // exactly the radius sum, including the zero-radius fallback.
+            let dij = ri + rh;
+            overlap[i] += rh * rh - (ri - dij) * (ri - dij) / dij;
+            h_contrib += ri * ri - (rh - dij) * (rh - dij) / dij;
+        }
+        let mut per_atom = if collect_per_atom {
+            Vec::with_capacity(n)
+        } else {
+            Vec::new()
+        };
+        let mut total = 0.0;
+        for i in 0..n {
+            let ri = radii[i];
+            let contribution = PI * ri * (4.0 * ri - overlap[i]);
+            total += contribution;
+            if collect_per_atom {
+                per_atom.push(contribution);
+            }
+        }
+        let h_pool_area = if h_contrib.abs() > 1e-4 {
+            PI * rh * (4.0 * rh - h_contrib)
+        } else {
+            0.0
+        };
+        (per_atom, h_pool_area, total + h_pool_area)
+    }
+
+    #[test]
+    fn concurrent_fast_orders_agree() {
+        let mol = std::sync::Arc::new(chematic_smiles::parse("C1=CC=CC=C1.C").unwrap());
+        let expected = labute_asa_reference(&mol, true).0;
+        let mol = std::sync::Arc::new((*mol).clone());
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(8));
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                let mol = mol.clone();
+                let barrier = barrier.clone();
+                std::thread::spawn(move || {
+                    barrier.wait();
+                    labute_asa_per_atom(&mol)
+                })
+            })
+            .collect();
+        for thread in threads {
+            assert_eq!(thread.join().unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn cached_fast_orders_follow_mutation() {
+        let mut mol = chematic_smiles::parse("C1=CC=CC=C1.C").unwrap();
+        assert!(chematic_perception::rdkit_descriptor_bond_orders_fast(&mol).is_some());
+        let before = labute_asa_per_atom(&mol);
+        assert_eq!(before, labute_asa_per_atom(&mol));
+        mol.add_bond(AtomIdx(0), AtomIdx(6), BondOrder::Single)
+            .unwrap();
+        let expected = labute_asa_reference(&mol, true).0;
+        let actual = labute_asa_per_atom(&mol);
+        assert_eq!(expected, actual);
+    }
+
+    #[test]
+    fn labute_matches_original_corpora() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        for file in [
+            "chembl_accuracy_corpus_4999.smi",
+            "nci_first_5k_smiles_only.smi",
+        ] {
+            let data = std::fs::read_to_string(root.join(file)).unwrap();
+            for (line, smiles) in data.lines().enumerate() {
+                let Ok(mol) = chematic_smiles::parse(smiles) else {
+                    continue;
+                };
+                let expected = labute_asa_reference(&mol, true).0;
+                let actual = labute_asa_per_atom(&mol);
+                let old: Vec<_> = expected.iter().map(|v| v.to_bits()).collect();
+                let new: Vec<_> = actual.iter().map(|v| v.to_bits()).collect();
+                assert_eq!(old, new, "{file} line {}", line + 1);
+            }
+        }
+    }
+
+    #[test]
+    fn fast_orders_match_descriptor_view_on_corpora() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        let mut fast_count = 0;
+        for file in [
+            "chembl_accuracy_corpus_4999.smi",
+            "nci_first_5k_smiles_only.smi",
+        ] {
+            let data = std::fs::read_to_string(root.join(file)).unwrap();
+            for (line, smiles) in data.lines().enumerate() {
+                let Ok(mol) = chematic_smiles::parse(smiles) else {
+                    continue;
+                };
+                let Some(orders) = chematic_perception::rdkit_descriptor_bond_orders_fast(&mol)
+                else {
+                    continue;
+                };
+                fast_count += 1;
+                let view = crate::descriptors::descriptor_aromaticity(&mol);
+                for (idx, _) in mol.bonds() {
+                    assert_eq!(
+                        orders[idx.0 as usize],
+                        view.bond(idx).order,
+                        "{file} line {}",
+                        line + 1
+                    );
+                }
+            }
+        }
+        assert!(fast_count > 100);
+    }
+}

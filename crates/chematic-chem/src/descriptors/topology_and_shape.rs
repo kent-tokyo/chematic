@@ -426,6 +426,54 @@ pub fn hall_kier_alpha(mol: &Molecule) -> f64 {
 // USRCAT — Ultrafast Shape Recognition + Pharmacophore Features (42 values)
 // ---------------------------------------------------------------------------
 
+/// Sum the original distance matrix, including its unreachable sentinel.
+fn usrcat_small_distance_sum(mol: &Molecule, n: usize) -> f64 {
+    let mut adjacent = [0u64; 64];
+    for (i, mask) in adjacent.iter_mut().enumerate().take(n) {
+        for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+            *mask |= 1u64 << neighbor.0;
+        }
+    }
+    let mut seen = [0u64; 64];
+    let mut frontier = [0u64; 64];
+    let mut pending = [0u64; 64];
+    for i in 0..n {
+        seen[i] = 1u64 << i;
+        frontier[i] = seen[i];
+    }
+    let mut total = 0u64;
+    let mut reachable_pairs = 0u64;
+    let mut distance = 0u64;
+    loop {
+        pending.fill(0);
+        for u in 0..n {
+            if frontier[u] == 0 {
+                continue;
+            }
+            let mut neighbors = adjacent[u];
+            while neighbors != 0 {
+                let v = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                pending[v] |= frontier[u];
+            }
+        }
+        let mut count = 0u64;
+        for v in 0..n {
+            frontier[v] = pending[v] & !seen[v];
+            seen[v] |= frontier[v];
+            count += frontier[v].count_ones() as u64;
+        }
+        if count == 0 {
+            break;
+        }
+        distance += 1;
+        reachable_pairs += count / 2;
+        total += distance * (count / 2);
+    }
+    total += ((n * (n - 1) / 2) as u64 - reachable_pairs) * u32::MAX as u64;
+    total as f64
+}
+
 /// USRCAT descriptor: USR-like shape features (36) + pharmacophore counts (6).
 ///
 /// Returns array of 42 values:
@@ -439,16 +487,69 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
     }
 
     // Part 1: USR-like distance features (36 values)
-    let dist_matrix = topo_dist_usize(mol);
     let n = mol.atom_count();
 
-    // Compute centroid (average atomic position in connectivity space)
-    let mut centroid_dist = 0.0;
-    for (i, row) in dist_matrix.iter().enumerate().take(n) {
-        for &distance in row.iter().take(n).skip(i + 1) {
-            centroid_dist += distance as f64;
+    // Matrix rows correspond to heavy atoms. Preserve the original path
+    // for explicit hydrogens and graphs too large for exact f64 integer sums.
+    let mut fast = n <= 2048 && mol.atoms().all(|(_, atom)| atom.element != Element::H);
+    if fast && n > 64 {
+        // The Wiener shortcut assumes a simple graph.
+        for i in 0..n {
+            let mut neighbors = smallvec::SmallVec::<[usize; 8]>::new();
+            for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+                let j = neighbor.0 as usize;
+                if i == j || neighbors.contains(&j) {
+                    fast = false;
+                    break;
+                }
+                neighbors.push(j);
+            }
+            if !fast {
+                break;
+            }
         }
     }
+    let mut centroid_dist = if fast && n <= 64 {
+        usrcat_small_distance_sum(mol, n)
+    } else if fast {
+        let mut seen = vec![false; n];
+        let mut stack = Vec::new();
+        let mut prior = 0usize;
+        let mut unreachable_pairs = 0usize;
+        for root in 0..n {
+            if seen[root] {
+                continue;
+            }
+            seen[root] = true;
+            stack.push(root);
+            let mut size = 0;
+            while let Some(i) = stack.pop() {
+                size += 1;
+                for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+                    let j = neighbor.0 as usize;
+                    if !seen[j] {
+                        seen[j] = true;
+                        stack.push(j);
+                    }
+                }
+            }
+            unreachable_pairs += prior * size;
+            prior += size;
+        }
+        // The old matrix uses u32::MAX for unreachable pairs. At this
+        // size every intermediate sum is an exactly representable integer.
+        crate::topo_descriptors::wiener_index(mol)
+            + (unreachable_pairs as f64) * (u32::MAX as f64)
+    } else {
+        let dist_matrix = topo_dist_usize(mol);
+        let mut sum = 0.0;
+        for (i, row) in dist_matrix.iter().enumerate().take(n) {
+            for &distance in row.iter().take(n).skip(i + 1) {
+                sum += distance as f64;
+            }
+        }
+        sum
+    };
     if n > 1 {
         centroid_dist /= (n * (n - 1) / 2) as f64;
     }
@@ -517,4 +618,64 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
 /// was ±0.5e). Total charge is conserved.
 pub fn mmff94_charges(mol: &Molecule) -> Vec<f64> {
     crate::mmff94_bci::mmff94_charges_bci(mol)
+}
+
+#[cfg(test)]
+mod usrcat_distance_regression {
+    use super::*;
+
+    #[test]
+    fn small_distance_sum_matches_corpora_and_boundaries() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        for file in ["chembl_accuracy_corpus_4999.smi", "nci_first_5k_smiles_only.smi"] {
+            let data = std::fs::read_to_string(root.join(file)).unwrap();
+            for (line, input) in data.lines().enumerate() {
+                if let Ok(mol) = chematic_smiles::parse(input) {
+                    let n = mol.atom_count();
+                    if n == 0 || n > 64 || mol.atoms().any(|(_, a)| a.element == Element::H) {
+                        continue;
+                    }
+                    let matrix = topo_dist_usize(&mol);
+                    let mut sum = 0.0;
+                    for (i, row) in matrix.iter().enumerate() {
+                        for &d in row.iter().skip(i + 1) {
+                            sum += d as f64;
+                        }
+                    }
+                    assert_eq!(sum.to_bits(), usrcat_small_distance_sum(&mol, n).to_bits(),
+                        "{file} line {}", line + 1);
+                }
+            }
+        }
+        for n in [1, 63, 64] {
+            let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
+            let expected = (n * (n - 1) * (n + 1) / 6) as f64;
+            assert_eq!(usrcat_small_distance_sum(&mol, n), expected);
+            let disconnected = chematic_smiles::parse(&vec!["C"; n].join(".")).unwrap();
+            let expected = (n * (n - 1) / 2) as f64 * u32::MAX as f64;
+            assert_eq!(usrcat_small_distance_sum(&disconnected, n), expected);
+        }
+    }
+
+    #[test]
+    fn shape_matches_original_distance_matrix_sum() {
+        for smiles in ["C", "CCCCCCCC", "c1ccccc1", "C1CCC2CCCCC2C1", "CC.CN"] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let n = mol.atom_count();
+            let matrix = topo_dist_usize(&mol);
+            let mut sum = 0.0;
+            for (i, row) in matrix.iter().enumerate().take(n) {
+                for &distance in row.iter().take(n).skip(i + 1) {
+                    sum += distance as f64;
+                }
+            }
+            if n > 1 {
+                sum /= (n * (n - 1) / 2) as f64;
+            }
+            let values = usrcat(&mol);
+            for (slot, actual) in values.iter().enumerate().take(36) {
+                assert_eq!(*actual, sum * (1.0 + slot as f64 / 12.0), "{smiles} slot {slot}");
+            }
+        }
+    }
 }

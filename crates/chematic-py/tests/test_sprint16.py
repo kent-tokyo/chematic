@@ -61,7 +61,12 @@ def test_slogp_vsa_bins():
 def test_usrcat_length():
     """USRCAT should return 42 values."""
     m = chematic.from_smiles("c1ccccc1")
-    assert len(m.usrcat()) == 42
+    first = m.usrcat()
+    assert isinstance(first, list)
+    assert len(first) == 42
+    expected = first.copy()
+    first[0] = -1
+    assert m.usrcat() == expected
 
 
 # ---------------------------------------------------------------------------

@@ -4,8 +4,6 @@
 //! electronic and topological environment.  Only heavy atoms receive
 //! meaningful values; hydrogen positions receive 0.0.
 
-use std::collections::{HashSet, VecDeque};
-
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
 
 // ─── Atom-level helpers ──────────────────────────────────────────────────────
@@ -46,28 +44,92 @@ fn valence_electrons(z: u8) -> u8 {
     }
 }
 
-/// BFS shortest-path distances from `start` in the heavy-atom subgraph.
-/// Returns `usize::MAX` for unreachable atoms.
-fn bfs_heavy(mol: &Molecule, start: usize, heavy_set: &HashSet<usize>) -> Vec<usize> {
-    let n = mol.atom_count();
-    let mut dist = vec![usize::MAX; n];
-    dist[start] = 0;
-    let mut queue = VecDeque::new();
-    queue.push_back(start);
-    while let Some(cur) = queue.pop_front() {
-        let d = dist[cur];
-        for (nb, _) in mol.neighbors(AtomIdx(cur as u32)) {
-            let ni = nb.0 as usize;
-            if heavy_set.contains(&ni) && dist[ni] == usize::MAX {
-                dist[ni] = d + 1;
-                queue.push_back(ni);
+// ─── Public API ──────────────────────────────────────────────────────────────
+
+// A tree path uses the deepest common ancestor. A component with one
+// additional edge also has two possible paths through that edge.
+fn tree_distance(
+    u: usize,
+    v: usize,
+    depth: &[u8; 64],
+    ancestors: &[u64; 64],
+    depth_by_label: &[u8; 64],
+) -> usize {
+    let common = ancestors[u] & ancestors[v];
+    let ancestor = 63 - common.leading_zeros() as usize;
+    depth[u] as usize + depth[v] as usize - 2 * depth_by_label[ancestor] as usize
+}
+
+fn simple_graph_estate(
+    heavy: &[usize],
+    adjacency: &[smallvec::SmallVec<[usize; 4]>],
+    intrinsic: &[f64],
+    estate: &mut [f64],
+) -> bool {
+    let mut seen = [false; 64];
+    let mut parent = [usize::MAX; 64];
+    let mut component = [0u8; 64];
+    let mut depth = [0u8; 64];
+    let mut ancestors = [0u64; 64];
+    let mut depth_by_label = [0u8; 64];
+    let mut chord = [None; 64];
+    let mut label = 0usize;
+    let mut stack = smallvec::SmallVec::<[usize; 64]>::new();
+    for &root in heavy {
+        if seen[root] {
+            continue;
+        }
+        seen[root] = true;
+        component[root] = root as u8;
+        ancestors[root] = 1u64 << label;
+        depth_by_label[label] = 0;
+        label += 1;
+        stack.push(root);
+        while let Some(u) = stack.pop() {
+            for &v in &adjacency[u] {
+                if !seen[v] {
+                    seen[v] = true;
+                    parent[v] = u;
+                    component[v] = root as u8;
+                    depth[v] = depth[u] + 1;
+                    ancestors[v] = ancestors[u] | (1u64 << label);
+                    depth_by_label[label] = depth[v];
+                    label += 1;
+                    stack.push(v);
+                } else if v != parent[u] && parent[v] != u && u <= v {
+                    if chord[root].is_some() {
+                        return false;
+                    }
+                    chord[root] = Some((u, v));
+                }
             }
         }
     }
-    dist
+    let mut to_u = [0usize; 64];
+    let mut to_v = [0usize; 64];
+    for &i in heavy {
+        if let Some((u, v)) = chord[component[i] as usize] {
+            to_u[i] = tree_distance(i, u, &depth, &ancestors, &depth_by_label);
+            to_v[i] = tree_distance(i, v, &depth, &ancestors, &depth_by_label);
+        }
+    }
+    for (p, &i) in heavy.iter().enumerate() {
+        for &j in &heavy[p + 1..] {
+            if component[i] != component[j] {
+                continue;
+            }
+            let mut r = tree_distance(i, j, &depth, &ancestors, &depth_by_label);
+            if chord[component[i] as usize].is_some() {
+                r = r.min(to_u[i] + 1 + to_v[j]).min(to_v[i] + 1 + to_u[j]);
+            }
+            let rij = (r + 1) as f64;
+            let contribution = (intrinsic[i] - intrinsic[j]) / (rij * rij);
+            estate[i] += contribution;
+            estate[j] -= contribution;
+        }
+    }
+    true
 }
-
-// ─── Public API ──────────────────────────────────────────────────────────────
 
 /// Per-atom EState values indexed by atom position in `mol.atoms()`.
 ///
@@ -79,12 +141,25 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         return vec![];
     }
 
-    let heavy: Vec<usize> = mol
+    let heavy: smallvec::SmallVec<[usize; 64]> = mol
         .atoms()
         .filter(|(_, a)| a.element.atomic_number() != 1)
         .map(|(idx, _)| idx.0 as usize)
         .collect();
-    let heavy_set: HashSet<usize> = heavy.iter().copied().collect();
+    let mut is_heavy = smallvec::SmallVec::<[bool; 64]>::new();
+    is_heavy.resize(n, false);
+    for &i in &heavy {
+        is_heavy[i] = true;
+    }
+    let mut adjacency = smallvec::SmallVec::<[smallvec::SmallVec<[usize; 4]>; 64]>::new();
+    adjacency.resize_with(n, smallvec::SmallVec::new);
+    for &i in &heavy {
+        adjacency[i] = mol
+            .neighbors(AtomIdx(i as u32))
+            .map(|(nb, _)| nb.0 as usize)
+            .filter(|&j| is_heavy[j])
+            .collect();
+    }
 
     // ── Intrinsic state I_i ──────────────────────────────────────────────────
     // I_i = ((2/N)² · δᵥ + 1) / δ   when δ > 0
@@ -98,10 +173,7 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         let zv = valence_electrons(z) as f64;
         let h_total = implicit_hcount(mol, idx) as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
         let delta_v = (zv - h_total).max(0.0);
-        let delta = mol
-            .neighbors(idx)
-            .filter(|(nb, _)| heavy_set.contains(&(nb.0 as usize)))
-            .count() as f64;
+        let delta = adjacency[i].len() as f64;
 
         let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
         intrinsic[i] = if delta > 0.0 { base / delta } else { base };
@@ -112,18 +184,169 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // r_ij = topological distance + 1 (Kier & Hall, 1991) — the "+1" is not
     // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
     let mut estate = intrinsic.clone();
-    for &i in &heavy {
-        let dists = bfs_heavy(mol, i, &heavy_set);
-        for &j in &heavy {
-            if i == j {
-                continue;
+    if n <= 64 && simple_graph_estate(&heavy, &adjacency, &intrinsic, &mut estate) {
+        return estate;
+    }
+    if n <= 20 {
+        let mut masks = [0u64; 20];
+        for &i in &heavy {
+            for &j in &adjacency[i] {
+                masks[i] |= 1u64 << j;
             }
-            let r = dists[j];
-            if r == usize::MAX {
-                continue;
+        }
+        let heavy_mask = heavy.iter().fold(0u64, |mask, &j| mask | (1u64 << j));
+        for (position, &i) in heavy.iter().enumerate() {
+            if position + 1 == heavy.len() {
+                break;
             }
-            let rij = (r + 1) as f64;
-            estate[i] += (intrinsic[i] - intrinsic[j]) / (rij * rij);
+            let mut dists = [0u8; 20];
+            let mut seen = 1u64 << i;
+            let targets = heavy_mask & (u64::MAX << (i + 1));
+            let mut frontier = seen;
+            let mut distance = 0u8;
+            loop {
+                let mut next = 0u64;
+                while frontier != 0 {
+                    let v = frontier.trailing_zeros() as usize;
+                    frontier &= frontier - 1;
+                    next |= masks[v];
+                }
+                frontier = next & !seen;
+                if frontier == 0 {
+                    break;
+                }
+                seen |= frontier;
+                distance += 1;
+                let mut layer = frontier;
+                while layer != 0 {
+                    let v = layer.trailing_zeros() as usize;
+                    layer &= layer - 1;
+                    dists[v] = distance;
+                }
+                if seen & targets == targets {
+                    break;
+                }
+            }
+            let remaining = &heavy[position + 1..];
+            let (pairs, remainder) = remaining.as_chunks::<2>();
+            for pair in pairs {
+                let (j, k) = (pair[0], pair[1]);
+                let (rj, rk) = (dists[j], dists[k]);
+                if rj != 0 && rk != 0 {
+                    let (dj, dk) = ((rj as usize + 1) as f64, (rk as usize + 1) as f64);
+                    let numerator = wide::f64x2::splat(intrinsic[i])
+                        - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
+                    let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
+                    estate[i] += values[0];
+                    estate[j] -= values[0];
+                    estate[i] += values[1];
+                    estate[k] -= values[1];
+                } else {
+                    for &v in pair {
+                        let r = dists[v];
+                        if r != 0 {
+                            let rij = (r as usize + 1) as f64;
+                            let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
+                            estate[i] += contribution;
+                            estate[v] -= contribution;
+                        }
+                    }
+                }
+            }
+            if let [j] = remainder {
+                let r = dists[*j];
+                if r != 0 {
+                    let rij = (r as usize + 1) as f64;
+                    let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
+                    estate[i] += contribution;
+                    estate[*j] -= contribution;
+                }
+            }
+        }
+    } else if n <= 64 {
+        // Track up to 64 search origins at every vertex at once.
+        // Zero denotes both an unreached vertex and the origin.
+        let mut distances = smallvec::SmallVec::<[u8; 1024]>::new();
+        distances.resize(n * n, 0);
+        let mut seen = [0u64; 64];
+        let mut frontier = [0u64; 64];
+        let mut pending = [0u64; 64];
+        for &i in &heavy {
+            seen[i] = 1u64 << i;
+            frontier[i] = seen[i];
+        }
+        let mut depth = 0u8;
+        loop {
+            pending.fill(0);
+            for &u in &heavy {
+                let origins = frontier[u];
+                if origins != 0 {
+                    for &v in &adjacency[u] {
+                        pending[v] |= origins;
+                    }
+                }
+            }
+            depth += 1;
+            let mut any = false;
+            for &v in &heavy {
+                let reached = pending[v] & !seen[v];
+                frontier[v] = reached;
+                seen[v] |= reached;
+                any |= reached != 0;
+                // Only upper-triangle distances are needed for accumulation.
+                let mut remaining = reached & ((1u64 << v) - 1);
+                while remaining != 0 {
+                    let source = remaining.trailing_zeros() as usize;
+                    remaining &= remaining - 1;
+                    distances[source * n + v] = depth;
+                }
+            }
+            if !any {
+                break;
+            }
+        }
+        // Visiting pairs in this order adds each atom's terms in the same
+        // ascending-index order as the original per-atom loop. Intrinsic
+        // values are finite and positive, and reversing a pair negates its
+        // contribution.
+        for (position, &i) in heavy.iter().enumerate() {
+            for &j in &heavy[position + 1..] {
+                let r = distances[i * n + j];
+                if r == 0 {
+                    continue;
+                }
+                let rij = (r as usize + 1) as f64;
+                let contribution = (intrinsic[i] - intrinsic[j]) / (rij * rij);
+                estate[i] += contribution;
+                estate[j] -= contribution;
+            }
+        }
+    } else {
+        let mut dists = vec![usize::MAX; n];
+        let mut queue = Vec::with_capacity(heavy.len());
+        for &i in &heavy {
+            dists.fill(usize::MAX);
+            dists[i] = 0;
+            queue.clear();
+            queue.push(i);
+            let mut head = 0;
+            while head < queue.len() {
+                let cur = queue[head];
+                head += 1;
+                for &next in &adjacency[cur] {
+                    if dists[next] == usize::MAX {
+                        dists[next] = dists[cur] + 1;
+                        queue.push(next);
+                    }
+                }
+            }
+            for &j in &heavy {
+                let r = dists[j];
+                if i != j && r != usize::MAX {
+                    let rij = (r + 1) as f64;
+                    estate[i] += (intrinsic[i] - intrinsic[j]) / (rij * rij);
+                }
+            }
         }
     }
 
@@ -280,6 +503,137 @@ mod tests {
             assert!((s - sum_estate(&mol)).abs() < 1e-10, "{smi}: sum mismatch");
             assert!((mx - max_estate(&mol)).abs() < 1e-10, "{smi}: max mismatch");
             assert!((mn - min_estate(&mol)).abs() < 1e-10, "{smi}: min mismatch");
+        }
+    }
+}
+
+#[cfg(test)]
+mod comparison_with_original {
+    use super::*;
+    use std::collections::{HashSet, VecDeque};
+    fn bfs_heavy(mol: &Molecule, start: usize, heavy_set: &HashSet<usize>) -> Vec<usize> {
+        let n = mol.atom_count();
+        let mut dist = vec![usize::MAX; n];
+        dist[start] = 0;
+        let mut queue = VecDeque::new();
+        queue.push_back(start);
+        while let Some(cur) = queue.pop_front() {
+            let d = dist[cur];
+            for (nb, _) in mol.neighbors(AtomIdx(cur as u32)) {
+                let ni = nb.0 as usize;
+                if heavy_set.contains(&ni) && dist[ni] == usize::MAX {
+                    dist[ni] = d + 1;
+                    queue.push_back(ni);
+                }
+            }
+        }
+        dist
+    }
+
+    fn reference_estate_indices(mol: &Molecule) -> Vec<f64> {
+        let n = mol.atom_count();
+        if n == 0 {
+            return vec![];
+        }
+
+        let heavy: Vec<usize> = mol
+            .atoms()
+            .filter(|(_, a)| a.element.atomic_number() != 1)
+            .map(|(idx, _)| idx.0 as usize)
+            .collect();
+        let heavy_set: HashSet<usize> = heavy.iter().copied().collect();
+
+        // ── Intrinsic state I_i ──────────────────────────────────────────────────
+        // I_i = ((2/N)² · δᵥ + 1) / δ   when δ > 0
+        //      = (2/N)² · δᵥ + 1         when δ = 0  (isolated heavy atom)
+        let mut intrinsic = vec![0.0f64; n];
+        for &i in &heavy {
+            let idx = AtomIdx(i as u32);
+            let atom = mol.atom(idx);
+            let z = atom.element.atomic_number();
+            let pqn = principal_quantum_number(z);
+            let zv = valence_electrons(z) as f64;
+            let h_total =
+                implicit_hcount(mol, idx) as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
+            let delta_v = (zv - h_total).max(0.0);
+            let delta = mol
+                .neighbors(idx)
+                .filter(|(nb, _)| heavy_set.contains(&(nb.0 as usize)))
+                .count() as f64;
+
+            let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
+            intrinsic[i] = if delta > 0.0 { base / delta } else { base };
+        }
+
+        // ── EState perturbation ──────────────────────────────────────────────────
+        // S_i = I_i + Σ_{j≠i} (I_i − I_j) / r_ij²
+        // r_ij = topological distance + 1 (Kier & Hall, 1991) — the "+1" is not
+        // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
+        let mut estate = intrinsic.clone();
+        for &i in &heavy {
+            let dists = bfs_heavy(mol, i, &heavy_set);
+            for &j in &heavy {
+                if i == j {
+                    continue;
+                }
+                let r = dists[j];
+                if r == usize::MAX {
+                    continue;
+                }
+                let rij = (r + 1) as f64;
+                estate[i] += (intrinsic[i] - intrinsic[j]) / (rij * rij);
+            }
+        }
+
+        estate
+    }
+
+    #[test]
+    fn preserves_corpus_values() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        for file in [
+            "chembl_accuracy_corpus_4999.smi",
+            "nci_first_5k_smiles_only.smi",
+        ] {
+            let data = std::fs::read_to_string(root.join(file)).unwrap();
+            for (line, smiles) in data.lines().enumerate() {
+                if let Ok(mol) = chematic_smiles::parse(smiles) {
+                    let old: Vec<_> = reference_estate_indices(&mol)
+                        .iter()
+                        .map(|x| x.to_bits())
+                        .collect();
+                    let new: Vec<_> = estate_indices(&mol).iter().map(|x| x.to_bits()).collect();
+                    assert_eq!(old, new, "{file} line {}", line + 1);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn preserves_values_across_bitset_boundary() {
+        for n in [63, 64, 65, 96] {
+            let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
+            assert_eq!(reference_estate_indices(&mol), estate_indices(&mol), "{n}");
+        }
+    }
+
+    #[test]
+    fn preserves_original_values_and_hydrogen_positions() {
+        for input in [
+            "C",
+            "CCO",
+            "c1ccccc1",
+            "CC.CN",
+            "[H]OC",
+            "C1CCC2CCCCC2C1",
+            "C1CCCCC1.C1CC1",
+            "CC1CCCCC1C",
+            "C1CCCCC1C1CCCCC1",
+        ] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            let old = reference_estate_indices(&mol);
+            let new = estate_indices(&mol);
+            assert_eq!(old, new, "{input}");
         }
     }
 }
