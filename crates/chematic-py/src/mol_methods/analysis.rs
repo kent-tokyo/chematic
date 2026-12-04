@@ -552,18 +552,7 @@ impl Mol {
         &self,
         #[pyo3(from_py_with = extract_coordinate_rows)] coords: Vec<[f64; 3]>,
     ) -> PyResult<Vec<f64>> {
-        if coords.len() != self.inner.atom_count() {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "expected {} coordinates, got {}",
-                self.inner.atom_count(),
-                coords.len()
-            )));
-        }
-        if coords.iter().flatten().any(|value| !value.is_finite()) {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "coordinates must all be finite",
-            ));
-        }
+        validate_coordinate_rows(&self.inner, &coords)?;
         Ok(chematic_3d::descriptors_3d::autocorr_3d_arrays(
             &self.inner,
             &coords,

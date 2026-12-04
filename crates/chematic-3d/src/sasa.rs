@@ -163,6 +163,34 @@ pub fn sasa_per_atom(
     probe_radius: f64,
     sphere_points: usize,
 ) -> Vec<f64> {
+    sasa_per_atom_from_atoms(mol, sasa_atoms(mol, coords, probe_radius), sphere_points)
+}
+
+/// Per-atom SASA over validated row-major coordinate arrays.
+pub fn sasa_per_atom_arrays(
+    mol: &Molecule,
+    coords: &[[f64; 3]],
+    probe_radius: f64,
+    sphere_points: usize,
+) -> Vec<f64> {
+    let atoms = (0..mol.atom_count())
+        .map(|i| {
+            let xyz = coords[i];
+            let idx = AtomIdx(i as u32);
+            (
+                Point3::new(xyz[0], xyz[1], xyz[2]),
+                bondi_vdw_radius(mol.atom(idx).element.atomic_number()) + probe_radius,
+            )
+        })
+        .collect();
+    sasa_per_atom_from_atoms(mol, atoms, sphere_points)
+}
+
+fn sasa_per_atom_from_atoms(
+    mol: &Molecule,
+    atoms: Vec<(Point3, f64)>,
+    sphere_points: usize,
+) -> Vec<f64> {
     let generated;
     let directions = if sphere_points == 100 {
         &DEFAULT_SPHERE_DIRECTIONS[..]
@@ -170,7 +198,6 @@ pub fn sasa_per_atom(
         generated = generate_sphere_points(Point3::new(0.0, 0.0, 0.0), 1.0, sphere_points);
         &generated
     };
-    let atoms = sasa_atoms(mol, coords, probe_radius);
     let proximity = SasaProximity::new(&atoms);
     let mut sasa_values = vec![0.0; mol.atom_count()];
 
@@ -271,8 +298,8 @@ fn count_exposed_points(
         let extra = (coefficients + 2.0 * cutoff + 2.0 * margin + 1.0) * 1e-5;
         (margin, extra, p.finite)
     });
-    // Precompute neighbor positions and radii to avoid redundant lookups in the inner loop
-    type Occluder = (Point3, f64, f32, f32, f32, f32, f32, f64);
+    // Keep indices for the rare exact fallback instead of copying positions.
+    type Occluder = (usize, f32, f32, f32, f32, f32, f64);
     let mut remaining = proximity.map(|p| p.masks[atom_idx]);
     let mut cursor = 0;
     let candidates = std::iter::from_fn(|| {
@@ -282,7 +309,7 @@ fn count_exposed_points(
             }
             let j = bits.trailing_zeros() as usize;
             *bits &= *bits - 1;
-            return Some(atoms[j]);
+            return Some((j, atoms[j]));
         }
         while cursor < atoms.len() {
             let j = cursor;
@@ -306,13 +333,13 @@ fn count_exposed_points(
             let dz = atom_pos.z - pos.z;
             let d2 = dx * dx + dy * dy + dz * dz;
             if !limit.is_finite() || !d2.is_finite() || d2 <= limit * limit {
-                return Some((pos, radius));
+                return Some((j, (pos, radius)));
             }
         }
         None
     });
-    let mut neighbors: smallvec::SmallVec<[Occluder; 16]> = candidates
-        .map(|(pos, radius)| {
+    let mut neighbors: smallvec::SmallVec<[Occluder; 32]> = candidates
+        .map(|(j, (pos, radius))| {
             let threshold = radius - 1e-6;
             let dx = atom_pos.x - pos.x;
             let dy = atom_pos.y - pos.y;
@@ -352,8 +379,7 @@ fn count_exposed_points(
             });
             if fast && extra.is_finite() && extra < 1e30 {
                 (
-                    pos,
-                    threshold,
+                    j,
                     (low - extra) as f32,
                     (high + extra) as f32,
                     cx as f32,
@@ -362,30 +388,21 @@ fn count_exposed_points(
                     priority,
                 )
             } else {
-                (
-                    pos,
-                    threshold,
-                    f32::NEG_INFINITY,
-                    f32::INFINITY,
-                    0.0,
-                    0.0,
-                    0.0,
-                    priority,
-                )
+                (j, f32::NEG_INFINITY, f32::INFINITY, 0.0, 0.0, 0.0, priority)
             }
         })
         .collect();
     // A small set of likely occluders is enough for early rejection.
     // Keeping the rest unordered avoids sorting work for every atom.
     if neighbors.len() > 4 {
-        neighbors.select_nth_unstable_by(4, |a, b| b.7.total_cmp(&a.7));
-        neighbors[..4].sort_unstable_by(|a, b| b.7.total_cmp(&a.7));
+        neighbors.select_nth_unstable_by(4, |a, b| b.6.total_cmp(&a.6));
+        neighbors[..4].sort_unstable_by(|a, b| b.6.total_cmp(&a.6));
     } else {
-        neighbors.sort_unstable_by(|a, b| b.7.total_cmp(&a.7));
+        neighbors.sort_unstable_by(|a, b| b.6.total_cmp(&a.6));
     }
 
     use wide::{CmpGt, CmpLt, f32x4};
-    let packs: smallvec::SmallVec<[_; 4]> = neighbors
+    let packs: smallvec::SmallVec<[_; 8]> = neighbors
         .chunks(4)
         .enumerate()
         .map(|(pack_idx, chunk)| {
@@ -394,7 +411,7 @@ fn count_exposed_points(
             let mut cz = [0.0f32; 4];
             let mut low = [f32::NEG_INFINITY; 4];
             let mut high = [f32::NEG_INFINITY; 4];
-            for (lane, &(_, _, l, h, x, y, z, _)) in chunk.iter().enumerate() {
+            for (lane, &(_, l, h, x, y, z, _)) in chunk.iter().enumerate() {
                 cx[lane] = x;
                 cy[lane] = y;
                 cz[lane] = z;
@@ -447,7 +464,9 @@ fn count_exposed_points(
                 if unclear & (1 << lane) == 0 {
                     continue;
                 }
-                let (nbr_pos, threshold, _, _, _, _, _, _) = neighbors[first + lane];
+                let (nbr_idx, _, _, _, _, _, _) = neighbors[first + lane];
+                let (nbr_pos, nbr_radius) = atoms[nbr_idx];
+                let threshold = nbr_radius - 1e-6;
                 let dx = point.x - nbr_pos.x;
                 let dy = point.y - nbr_pos.y;
                 let dz = point.z - nbr_pos.z;
@@ -666,6 +685,23 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn sasa_array_coordinates_match_coords3d() {
+        let mol = parse("CCO").unwrap();
+        let rows = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [1.5, 1.2, 0.0]];
+        let coords = Coords3D {
+            points: rows.iter().map(|p| Point3::new(p[0], p[1], p[2])).collect(),
+        };
+        for points in [0, 1, 20, 100] {
+            let array = sasa_per_atom_arrays(&mol, &rows, 1.4, points);
+            let original = sasa_per_atom(&mol, &coords, 1.4, points);
+            assert_eq!(
+                array.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                original.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+            );
         }
     }
 
