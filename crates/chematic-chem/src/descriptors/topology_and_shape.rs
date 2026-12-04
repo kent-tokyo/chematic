@@ -529,16 +529,13 @@ fn usrcat_atom_features(mol: &Molecule, i: usize, has_neighbor: bool, result: &m
 }
 
 /// Sum the original distance matrix, including its unreachable sentinel.
-fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> f64 {
+fn usrcat_small_distance_sum(mol: &Molecule, n: usize) -> f64 {
     let mut adjacent = [0u64; 64];
     for (_, bond) in mol.bonds() {
         let a = bond.atom1.0 as usize;
         let b = bond.atom2.0 as usize;
         adjacent[a] |= 1u64 << b;
         adjacent[b] |= 1u64 << a;
-    }
-    for (i, &mask) in adjacent.iter().enumerate().take(n) {
-        usrcat_atom_features(mol, i, mask != 0, result);
     }
     let bonds = mol.bond_count();
     if n > 0 && (bonds == n - 1 || bonds == n)
@@ -841,7 +838,21 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
 
     // Matrix rows correspond to heavy atoms. Preserve the original path
     // for explicit hydrogens and graphs too large for exact f64 integer sums.
-    let mut fast = n <= 2048 && mol.atoms().all(|(_, atom)| atom.element != Element::H);
+    let mut fast = n <= 2048;
+    if n <= 64 {
+        // Gather features while checking for explicit hydrogen. If the graph
+        // needs the fallback, discard the partial counts and recompute there.
+        for (idx, atom) in mol.atoms() {
+            if atom.element == Element::H {
+                fast = false;
+                result = [0.0; 42];
+                break;
+            }
+            usrcat_atom_features(mol, idx.0 as usize, mol.degree(idx) > 0, &mut result);
+        }
+    } else if fast {
+        fast = mol.atoms().all(|(_, atom)| atom.element != Element::H);
+    }
     let medium = if fast && (65..=128).contains(&n) && mol.bond_count() > n {
         usrcat_medium_distance_sum(mol, n, &mut result)
     } else {
@@ -865,7 +876,7 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
         }
     }
     let mut centroid_dist = if fast && n <= 64 {
-        usrcat_small_distance_sum(mol, n, &mut result)
+        usrcat_small_distance_sum(mol, n)
     } else if let Some(sum) = medium {
         sum
     } else if fast {
@@ -919,7 +930,7 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
         *value = centroid_dist * scale;
     }
 
-    // Small graphs have already accumulated these while reading adjacency.
+    // Small graphs have already accumulated these during the hydrogen scan.
     if !fast || (n > 64 && medium.is_none()) {
         for i in 0..n {
             usrcat_atom_features(mol, i, mol.degree(AtomIdx(i as u32)) > 0, &mut result);
@@ -1071,7 +1082,7 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
                             sum += d as f64;
                         }
                     }
-                    assert_eq!(sum.to_bits(), usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]).to_bits(),
+                    assert_eq!(sum.to_bits(), usrcat_small_distance_sum(&mol, n).to_bits(),
                         "{file} line {}", line + 1);
                 }
             }
@@ -1079,10 +1090,10 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
         for n in [1, 31, 32, 33, 63, 64] {
             let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
             let expected = (n * (n - 1) * (n + 1) / 6) as f64;
-            assert_eq!(usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]), expected);
+            assert_eq!(usrcat_small_distance_sum(&mol, n), expected);
             let disconnected = chematic_smiles::parse(&vec!["C"; n].join(".")).unwrap();
             let expected = (n * (n - 1) / 2) as f64 * u32::MAX as f64;
-            assert_eq!(usrcat_small_distance_sum(&disconnected, n, &mut [0.0; 42]), expected);
+            assert_eq!(usrcat_small_distance_sum(&disconnected, n), expected);
         }
     }
 
@@ -1091,6 +1102,7 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
         for input in [
             "[H]C1=CC2=CC=CC=C2C=C1", "C([H])CO", "[H]C([H])([H])C",
             "[H].[H]", "[H].C.O", "[H]C1CC2CCC1C2", "[2H]C([3H])N",
+            "CCCCCCCCCCCC[H]", "CCCCCCCCCCCC.[H]",
         ] {
             let mol = chematic_smiles::parse(input).unwrap();
             assert_eq!(usrcat(&mol).map(f64::to_bits), original_usrcat(&mol).map(f64::to_bits), "{input}");
