@@ -25,14 +25,14 @@ diagnostics = []
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
 rayon = "1"
-chematic-core = { path = "../chematic-core", version = "1.2.12" }
-chematic-cip = { path = "../chematic-cip", version = "1.2.12" }
+chematic-core = { path = "../chematic-core", version = "1.2.13" }
+chematic-cip = { path = "../chematic-cip", version = "1.2.13" }
 rustc-hash = "2"
 smallvec = "1"
-chematic-perception = { path = "../chematic-perception", version = "1.2.12" }
-chematic-rxn = { path = "../chematic-rxn", version = "1.2.12" }
-chematic-smarts = { path = "../chematic-smarts", version = "1.2.12" }
-chematic-smiles = { path = "../chematic-smiles", version = "1.2.12" }
+chematic-perception = { path = "../chematic-perception", version = "1.2.13" }
+chematic-rxn = { path = "../chematic-rxn", version = "1.2.13" }
+chematic-smarts = { path = "../chematic-smarts", version = "1.2.13" }
+chematic-smiles = { path = "../chematic-smiles", version = "1.2.13" }
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
