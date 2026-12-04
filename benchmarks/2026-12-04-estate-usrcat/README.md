@@ -95,3 +95,8 @@ Both parsed all records with no errors and produced digest
 `e6d1d4fe10a369105e4aaaed4bdf1a8ed210824dc3465758acc7878e0881e2bf`.
 Run `scripts/benchmarks/check_estate_vsa_10k.py` with each extracted wheel on
 `PYTHONPATH` from the repository root to reproduce the output comparison.
+
+`small-chain8-tenth.json` repeats the eight-carbon-chain workload with the
+candidate wheel from the tenth full-fixture run. All results matched. Median
+paired speedups for E-State indices, E-State VSA and USRCAT were 2.991x,
+2.516x and 3.365x. This remains one synthetic small-molecule workload.
