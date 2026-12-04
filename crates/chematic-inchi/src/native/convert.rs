@@ -283,12 +283,10 @@ pub fn mol_to_inchi_atoms(
         }
 
         // Half-adjacency bonds (only list j when j < self).
-        let self_ni = *inchi_idx.get(&aidx).unwrap();
+        let self_ni = inchi_idx[&aidx];
         let mut nb = 0i16;
         for (neigh_idx, bond_idx) in mol.neighbors(aidx) {
-            let Some(&ni) = inchi_idx.get(&neigh_idx) else {
-                continue;
-            };
+            let ni = inchi_idx[&neigh_idx];
             if ni >= self_ni || nb as usize >= MAXVAL {
                 continue;
             }
@@ -349,37 +347,16 @@ pub fn mol_to_inchi_atoms(
     let mut stereo: Vec<InchiStereo0D> = Vec::new();
 
     for (center_aidx, parity, sorted_nbrs) in &stereo_data {
-        let Some(&center_ni) = inchi_idx.get(center_aidx) else {
-            continue;
-        };
-
-        let mut ok = true;
-        let mut arr = [0i16; 4];
-        for (i, &nb) in sorted_nbrs.iter().enumerate() {
-            // The bracket-H sentinel routes through its manufactured atom
-            // from Phase 4.
-            arr[i] = if nb.0 == u32::MAX {
-                match h_idx_for.get(center_aidx) {
-                    Some(&h) => h,
-                    None => {
-                        ok = false;
-                        break;
-                    }
-                }
+        let center_ni = inchi_idx[center_aidx];
+        // The bracket-H sentinel routes through its manufactured atom from
+        // Phase 4; every graph atom has its own index.
+        let arr = sorted_nbrs.map(|nb| {
+            if nb.0 == u32::MAX {
+                h_idx_for[center_aidx]
             } else {
-                match inchi_idx.get(&nb) {
-                    Some(&ni) => ni,
-                    None => {
-                        ok = false;
-                        break;
-                    }
-                }
-            };
-        }
-        if !ok {
-            continue;
-        }
-
+                inchi_idx[&nb]
+            }
+        });
         stereo.push(InchiStereo0D {
             neighbor: arr,
             central_atom: center_ni,
@@ -412,21 +389,19 @@ pub fn mol_to_inchi_atoms(
     // is fed in, so any one determinate substituent per end is sufficient
     // -- see `inchi_api.h`'s 0D stereo notes.)
     let find_stereo_sub = |alkene_end: AtomIdx, other: AtomIdx| -> Option<(i16, bool)> {
-        for (nb, _) in mol.neighbors(alkene_end) {
+        for (nb, bond_idx) in mol.neighbors(alkene_end) {
             if nb == other {
                 continue;
             }
-            let Some((bond_idx, nb_bond)) = mol.bond_between(alkene_end, nb) else {
-                continue;
-            };
+            let nb_bond = mol.bond(bond_idx);
             let effective_order = mol.bond_direction(bond_idx).unwrap_or(nb_bond.order);
             let is_up = match effective_order {
                 BondOrder::Up => Some(nb_bond.atom1 == alkene_end),
                 BondOrder::Down => Some(nb_bond.atom1 == nb),
                 _ => None,
             };
-            if let (Some(up), Some(&ni)) = (is_up, inchi_idx.get(&nb)) {
-                return Some((ni, up));
+            if let Some(up) = is_up {
+                return Some((inchi_idx[&nb], up));
             }
         }
         None
@@ -438,9 +413,7 @@ pub fn mol_to_inchi_atoms(
         }
         let a = bond.atom1;
         let b = bond.atom2;
-        let (Some(&a_ni), Some(&b_ni)) = (inchi_idx.get(&a), inchi_idx.get(&b)) else {
-            continue;
-        };
+        let (a_ni, b_ni) = (inchi_idx[&a], inchi_idx[&b]);
 
         let Some((x_ni, x_up)) = find_stereo_sub(a, b) else {
             continue;
@@ -615,6 +588,17 @@ mod tests {
         assert_eq!(element(&atoms[4]), 'H');
         assert_eq!(stereo.len(), 1);
         assert!(stereo[0].neighbor.contains(&4));
+    }
+
+    /// A chlorine(+3) with only two O- is no perchlorate, and a cation past
+    /// chlorine's octet keeps its radical, so the library adds no hydrogens.
+    #[test]
+    fn cleanup_and_radical_edge_cases() {
+        let acid = parse("[O-][Cl+3]([O-])(O)O").unwrap();
+        assert!(super::rdkit_reverse_cleanup(&acid).is_none());
+        let cation = parse("F[Cl+](F)(F)(F)(F)(F)F").unwrap();
+        let centre = chematic_core::AtomIdx(1);
+        assert!(!super::rdkit_library_adds_hydrogens(&cation, centre, 0));
     }
 
     /// E/Z on a deuterium-substituted double bond names the deuterium
