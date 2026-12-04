@@ -61,3 +61,14 @@ Evaluating the wheel torsion field at the common 15-iteration coordinates gives 
 Raw [wheel](2026-12-04-etkdg-linux-x86/torsion-minimize-wheel.json), [baseline source](2026-12-04-etkdg-linux-x86/torsion-minimize-baseline.json) and [PR #1500 source](2026-12-04-etkdg-linux-x86/torsion-minimize-fixed.json) coordinates and statuses are retained. The wheel probe additionally fabricates private `ForceField`, `Point3D` and shared-pointer layouts, verifies exact library hashes and deliberately skips destructors; its distance matrices leak until process exit. Like the energy/gradient probe, it must run in a disposable container and is not a supported RDKit API or an inspection of chematic's wheel.
 
 To reproduce the Linux part in the pinned isolated container, mount the repository as `/repo` and use `python /repo/scripts/benchmarks/etkdg_rdkit_wheel_torsion_minimize.py /repo/benchmarks/2026-12-04-etkdg-linux-x86/torsion-stage.json /work/torsion-minimize-wheel.json`. For each source variant on macOS, use `ETK_TORSION_INPUT=/absolute/path/torsion-wheel.json ETK_TORSION_OUTPUT=/absolute/path/source-minimize.json cargo test -p chematic-3d --lib wheel_torsion_probe::compare_wheel_torsion_minimize -- --ignored`, where `torsion-wheel.json` is the energy-probe output described above. The candidate run used the PR #1500 BFGS file in an otherwise identical copy of the source tree. Compare outputs with `python scripts/benchmarks/compare_etkdg_torsion_minimize.py /absolute/path/torsion-minimize-wheel.json /absolute/path/source-minimize.json`.
+
+### Pending candidate-wheel comparison
+
+The #1500 commit `555515434ffdb136448ee791cab266801221adbe` was submitted to [the candidate-wheel build](https://github.com/kent-tokyo/chematic/actions/runs/47350583658); both jobs were queued when this note was written. No candidate Linux wheel or candidate result has yet been verified here. Once an artifact is available, verify its recorded source commit and wheel hash, extract it separately and rerun `etkdg_wheel_quality_differential.py` using the same pinned RDKit wheel and container. Compare the new output with the published-wheel [quality record](2026-12-04-etkdg-linux-x86/quality.json):
+
+```sh
+python scripts/benchmarks/compare_etkdg_quality_runs.py \
+  benchmarks/2026-12-04-etkdg-linux-x86/quality.json /path/to/candidate-quality.json
+```
+
+The comparison checks the reference version, host and Python metadata, sample indices, exclusions, molecules and reference stereo before reporting successes, errors, fixed and symmetry-aware RMSD, unaligned thresholds and stereo labels. Threshold counts refer to cases successful in both runs; errors remain explicit. It does not verify wheel hashes by itself, so package provenance must be checked separately.
