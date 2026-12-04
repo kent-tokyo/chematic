@@ -936,3 +936,7 @@ cause is unproven. The trial was reverted; see `rejected-tree-local-direct.json`
 Preventing inlining of the tree/single-ring E-State helper gave native index
 ratios 0.989x / 0.990x on ChEMBL / NCI. The checksum-only trial was reverted;
 see `rejected-noinline-tree-native.json`.
+
+A 24-row distance matrix specialization gave preliminary native index ratios
+0.991x / 0.997x on ChEMBL / NCI. The checksum-only trial was reverted; see
+`rejected-matrix24-native.json`.
