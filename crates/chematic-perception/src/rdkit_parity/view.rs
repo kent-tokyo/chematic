@@ -1317,6 +1317,111 @@ fn simple_carbon_six_ring_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
     }).collect())
 }
 
+// On the unchanged, Kekulized path, vertex-disjoint short cycles are their
+// only relevant cycles and form one-ring Huckel groups. Use the same donor and
+// candidate rules as the full verdict; fused, large and unusual graphs fall
+// back. The caller has already ruled out cleanup and model-hook changes.
+fn small_disjoint_ring_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
+    let n = mol.atom_count();
+    if n > 64
+        || mol.bonds().any(|(_, bond)| {
+            !matches!(
+                bond.order,
+                BondOrder::Single
+                    | BondOrder::Double
+                    | BondOrder::Triple
+                    | BondOrder::Up
+                    | BondOrder::Down
+            )
+        })
+    {
+        return None;
+    }
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    let mut visited = [false; 64];
+    let mut aromatic = [false; 64];
+    let mut aromatic_bonds = vec![false; mol.bond_count()];
+    let mut donor = [ElectronDonorType::None; 64];
+    for root in 0..n {
+        if visited[root]
+            || !mol
+                .neighbors(AtomIdx(root as u32))
+                .any(|(_, b)| cyclic[b.0 as usize])
+        {
+            continue;
+        }
+        let mut ring = smallvec::SmallVec::<[AtomIdx; 8]>::new();
+        let mut bonds = smallvec::SmallVec::<[BondIdx; 8]>::new();
+        let mut previous = usize::MAX;
+        let mut current = root;
+        let mut candidate = true;
+        loop {
+            if visited[current] || ring.len() >= 8 {
+                return None;
+            }
+            visited[current] = true;
+            let idx = AtomIdx(current as u32);
+            let atom = mol.atom(idx);
+            if !matches!(atom.element.atomic_number(), 6 | 7 | 8 | 16) || atom.wildcard {
+                return None;
+            }
+            let d = get_atom_electron_donor_type(mol, idx, cyclic.as_slice());
+            donor[current] = d;
+            candidate &= is_atom_candidate_for_aromaticity(mol, idx, d);
+            ring.push(idx);
+            let mut degree = 0;
+            let mut next = None;
+            for (neighbor, b) in mol.neighbors(idx) {
+                if cyclic[b.0 as usize] {
+                    if !matches!(mol.bond(b).order, BondOrder::Single | BondOrder::Double) {
+                        return None;
+                    }
+                    degree += 1;
+                    if neighbor.0 as usize != previous {
+                        next = Some((neighbor.0 as usize, b));
+                    }
+                }
+            }
+            if degree != 2 {
+                return None;
+            }
+            let (next_atom, next_bond) = next?;
+            bonds.push(next_bond);
+            if next_atom == root {
+                break;
+            }
+            previous = current;
+            current = next_atom;
+        }
+        if ring.len() < 3 {
+            return None;
+        }
+        if candidate && apply_huckel(mol, &ring, &donor) {
+            for atom in ring {
+                aromatic[atom.0 as usize] = true;
+            }
+            for bond in bonds {
+                aromatic_bonds[bond.0 as usize] = true;
+            }
+        }
+    }
+    Some(
+        mol.bonds()
+            .map(|(idx, bond)| {
+                if aromatic_bonds[idx.0 as usize]
+                    || (bond.order == BondOrder::Triple
+                        && aromatic[bond.atom1.0 as usize]
+                        && aromatic[bond.atom2.0 as usize])
+                {
+                    BondOrder::Aromatic
+                } else {
+                    bond.order
+                }
+            })
+            .collect(),
+    )
+}
+
 /// Bond orders for the already-Kekulized, unchanged-sanitization path.
 /// Returns None when the complete descriptor view is required.
 #[doc(hidden)]
@@ -1338,6 +1443,9 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
     // Compute outside the initialization lock, matching the derived cache.
     let computed = (|| {
         if let Some(orders) = simple_carbon_six_ring_orders(mol) {
+            return Some(std::sync::Arc::new(orders));
+        }
+        if let Some(orders) = small_disjoint_ring_orders(mol) {
             return Some(std::sync::Arc::new(orders));
         }
         let model = assign_from_kekulized(mol).ok()?;
@@ -1374,6 +1482,55 @@ mod component_packed_tests;
 #[cfg(test)]
 mod simple_six_order_tests {
     use super::*;
+
+    #[test]
+    fn small_disjoint_rings_match_full_verdict() {
+        fn uncached(input: &str) -> Molecule {
+            let parsed = chematic_smiles::parse(input).unwrap();
+            // Rebuild to avoid the parser's cache from the separately linked
+            // perception crate in this crate's unit-test binary.
+            let mut builder = chematic_core::MoleculeBuilder::new();
+            for (_, atom) in parsed.atoms() {
+                builder.add_atom(atom.clone());
+            }
+            for (_, bond) in parsed.bonds() {
+                builder
+                    .add_bond(bond.atom1, bond.atom2, bond.order)
+                    .unwrap();
+            }
+            builder.build()
+        }
+        for input in [
+            "C1=CC=CC=C1",
+            "N1=CC=CC=C1",
+            "C1=COC=C1",
+            "C1=CSC=C1",
+            "C1=CC=CC1",
+            "C1CCCCC1",
+            "C1=CC=CC=C1.C1=COC=C1",
+            "C1=CC=CC=C1C#CC2=CC=CC=C2",
+        ] {
+            let mol = uncached(input);
+            let actual = small_disjoint_ring_orders(&mol).expect(input);
+            let model = assign_from_kekulized(&mol).unwrap();
+            for (idx, bond) in mol.bonds() {
+                let expected = if model.is_bond_aromatic(idx)
+                    || (bond.order == BondOrder::Triple
+                        && model.is_atom_aromatic(bond.atom1)
+                        && model.is_atom_aromatic(bond.atom2))
+                {
+                    BondOrder::Aromatic
+                } else {
+                    bond.order
+                };
+                assert_eq!(actual[idx.0 as usize], expected, "{input} bond {}", idx.0);
+            }
+        }
+        for input in ["C1=CC2=CC=CC=C2C=C1", "C1CCCCCCCC1"] {
+            let mol = uncached(input);
+            assert!(small_disjoint_ring_orders(&mol).is_none(), "{input}");
+        }
+    }
 
     #[test]
     fn accepts_only_isolated_carbon_six_cycles() {
