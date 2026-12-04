@@ -115,3 +115,9 @@ digests matched. The minimum median speedups were 1.178x, 1.071x and 1.370x;
 the minimum bootstrap lower 95% bounds were 1.156x, 1.029x and 1.336x.
 This covers these 12 inputs, not all small molecules. The worker is
 `scripts/benchmarks/bench_estate_usrcat_small_one.py`.
+
+The eleventh full-fixture run in `paired-eleventh.json` compares the same base
+against candidate commit 9ef8ce11c6d1d9468b2726bf9b695066eb144b8e, wheel
+SHA-256 5102c45224a5935a4f20c078b887c7b0ce51e6272fe2b9ba765c2f88eccb6933.
+The host, Python version and 20-pair methodology are unchanged. All outputs
+matched; all six cases remained below the 7x target.
