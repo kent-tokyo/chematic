@@ -42,7 +42,7 @@ fn rdkit_3d_center(mol: &Molecule, idx: AtomIdx, conformer: &Coords3D) -> Rdkit3
         .count();
     let implicit = chematic_core::implicit_hcount(mol, idx) as usize;
     let total = affecting + implicit;
-    if affecting < 3 || total > 6 {
+    if affecting < 3 || total > 6 || mol.degree(idx) > 6 {
         return Rdkit3dCenter::Untagged;
     }
     if atom.element.atomic_number() >= 15 {
@@ -84,9 +84,6 @@ fn nontetrahedral_from_3d(
 ) -> Option<Option<(Vec<u32>, Chirality)>> {
     let center = conformer.points.get(idx.0 as usize).copied()?;
     let order: Vec<u32> = mol.neighbors(idx).map(|(n, _)| n.0).collect();
-    if order.len() > 6 || order.len() < 3 {
-        return None;
-    }
     let mut v = Vec::with_capacity(order.len());
     for &n in &order {
         let p = conformer.points.get(n as usize).copied()?;
@@ -291,3 +288,7 @@ pub(super) fn perceive_rdkit_3d_centers(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "stereo3d_rdkit_tests.rs"]
+mod tests;
