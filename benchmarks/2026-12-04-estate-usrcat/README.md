@@ -846,3 +846,19 @@ repeated at 1.002x / 1.012x on ChEMBL / NCI. Python 30-pair ratios against
 repeat gave 0.997x / 0.999x (lower bounds 0.993x / 0.995x). Reference tests
 passed, but the trial was reverted because a Python speedup was not established.
 See `rejected-usrcat-scales-direct.json` and `rejected-usrcat-scales-repeat.json`.
+
+A bounded fused-six-carbon-ring descriptor shortcut agreed with the complete
+aromaticity verdict for 151 eligible molecules from the two fixtures. Native
+VSA ratios were 0.999x / 1.006x, repeated at 1.001x / 1.007x on ChEMBL / NCI.
+The trial was reverted because its narrow applicability and small measured gain
+did not justify the additional aromaticity logic. Raw checksum-only pairs are
+in `rejected-fused-six-carbon-native.json`.
+
+Constructing the E-State heavy-atom mask in one operation for molecules with
+no explicit hydrogen gave native index ratios 1.016x / 1.013x, repeated at
+1.012x / 1.014x on ChEMBL / NCI. Python 30-pair index ratios against
+`755f223b` were 1.009x / 1.000x, while USRCAT ratios were 1.003x / 0.994x.
+A 60-pair USRCAT repeat gave 1.001x / 0.993x (lower bounds 0.997x / 0.988x).
+The change was reverted due to the repeated NCI USRCAT regression; its cause
+is unproven. See `rejected-heavy-mask-direct.json` and
+`rejected-heavy-mask-usrcat-repeat.json`.
