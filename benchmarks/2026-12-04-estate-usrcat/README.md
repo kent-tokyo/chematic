@@ -362,3 +362,12 @@ The existing USRCAT corpus and boundary differential tests passed, but 15
 alternating full-corpus pairs against `eaccd205` gave median ratios of 0.823x
 on ChEMBL and 0.932x on NCI (lower bounds 0.812x and 0.918x). The change
 was reverted; raw measurements are in `rejected-polycyclic-pruning.json`.
+
+Two further exploratory native comparisons used 12 alternating pairs of the
+release `estate_perf_probe`, each pair timing three fresh batches per corpus.
+USRCAT tree/unicyclic workspace specialization gave 0.996x on ChEMBL and
+0.994x on NCI; the raw ratios are in `rejected-small-tree-native.json`.
+Specializing Labute per-atom output to omit the unused molecular summary gave
+1.010x and 0.999x for E-State VSA; see `rejected-labute-summary-native.json`.
+These exploratory runs compared checksums, not individual bitwise values, and
+did not establish a useful cross-corpus gain. Both changes were reverted.
