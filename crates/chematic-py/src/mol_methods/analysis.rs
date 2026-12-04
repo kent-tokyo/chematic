@@ -553,7 +553,7 @@ impl Mol {
         #[pyo3(from_py_with = extract_coordinate_rows)] coords: Vec<[f64; 3]>,
     ) -> PyResult<Vec<f64>> {
         validate_coordinate_rows(&self.inner, &coords)?;
-        Ok(chematic_3d::descriptors_3d::autocorr_3d_arrays(
+        Ok(chematic_3d::descriptors_3d::autocorr_3d_finite_arrays(
             &self.inner,
             &coords,
         ))

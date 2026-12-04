@@ -467,17 +467,29 @@ pub fn rdf_descriptors(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
 /// For each lag, sum over all atom pairs (i,j) with distance in bin of v(i) * v(j),
 /// where v(i) is the atomic mass (simplified feature for 3D self-correlation).
 pub fn autocorr_3d(mol: &Molecule, coords: &Coords3D) -> Vec<f64> {
-    autocorr_3d_impl(mol, |i| coords.get(chematic_core::AtomIdx(i as u32)))
+    autocorr_3d_impl::<false>(mol, |i| coords.get(chematic_core::AtomIdx(i as u32)))
 }
 
 /// The same descriptor over validated row-major coordinate arrays.
 pub fn autocorr_3d_arrays(mol: &Molecule, coords: &[[f64; 3]]) -> Vec<f64> {
-    autocorr_3d_impl(mol, |i| {
+    autocorr_3d_impl::<false>(mol, |i| {
         crate::coords::Point3::new(coords[i][0], coords[i][1], coords[i][2])
     })
 }
 
-fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Point3) -> Vec<f64> {
+/// AutoCorr3D over row-major coordinates already checked to contain finite values.
+///
+/// The caller must check both the coordinate count and finiteness before calling.
+pub fn autocorr_3d_finite_arrays(mol: &Molecule, coords: &[[f64; 3]]) -> Vec<f64> {
+    autocorr_3d_impl::<true>(mol, |i| {
+        crate::coords::Point3::new(coords[i][0], coords[i][1], coords[i][2])
+    })
+}
+
+fn autocorr_3d_impl<const FINITE: bool>(
+    mol: &Molecule,
+    point: impl Fn(usize) -> crate::coords::Point3,
+) -> Vec<f64> {
     if mol.atom_count() < 2 {
         return vec![0.0; 8];
     }
@@ -515,7 +527,11 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
             let dz = f64x2::new([p.z - a.z, p.z - b.z]);
             let distances = (dx * dx + dy * dy + dz * dz).sqrt().to_array();
             for (offset, d) in distances.into_iter().enumerate() {
-                let lag = if d.is_nan() { 8 } else { (d as usize).min(8) };
+                let lag = if !FINITE && d.is_nan() {
+                    8
+                } else {
+                    (d as usize).min(8)
+                };
                 let slot = if lag == 8 {
                     8 + ((j + offset) & 3)
                 } else {
@@ -527,7 +543,11 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
         }
         if j < n {
             let d = p.distance(&point(j));
-            let lag = if d.is_nan() { 8 } else { (d as usize).min(8) };
+            let lag = if !FINITE && d.is_nan() {
+                8
+            } else {
+                (d as usize).min(8)
+            };
             result[lag] += masses[i] * masses[j];
         }
     }
@@ -829,6 +849,13 @@ mod tests {
     }
 
     #[test]
+    fn finite_autocorr_handles_overflowed_distances() {
+        let mol = parse("CC").unwrap();
+        let rows = [[f64::MAX, 0.0, 0.0], [-f64::MAX, 0.0, 0.0]];
+        assert_eq!(autocorr_3d_finite_arrays(&mol, &rows), vec![0.0; 8]);
+    }
+
+    #[test]
     fn autocorr_matches_original_accumulation_order() {
         for n in [11, 22] {
             let mol = parse(&"CNO".repeat(n)).unwrap();
@@ -862,6 +889,11 @@ mod tests {
                     }
                 }
                 assert_eq!(autocorr_3d(&mol, &coords), expected);
+                let rows: Vec<_> = coords.points.iter().map(|p| [p.x, p.y, p.z]).collect();
+                assert_eq!(autocorr_3d_arrays(&mol, &rows), expected);
+                if !special {
+                    assert_eq!(autocorr_3d_finite_arrays(&mol, &rows), expected);
+                }
             }
         }
     }
