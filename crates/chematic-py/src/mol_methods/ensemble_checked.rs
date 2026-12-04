@@ -268,7 +268,7 @@ impl Mol {
     /// coordinates with status -1 and NaN energy and emits a `RuntimeWarning`
     /// naming the force-field error; `mmff_unavailable="error"` raises
     /// `ValueError` instead.
-    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
+    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0, et_version = 2,
                         max_mmff_iters = 200, repair_mmff_iters = 0,
                         mmff_unavailable = "coordinates"))]
     #[allow(clippy::too_many_arguments)]
@@ -278,6 +278,7 @@ impl Mol {
         num_confs: usize,
         random_seed: i32,
         max_iterations: u32,
+        et_version: u32,
         max_mmff_iters: u32,
         repair_mmff_iters: u32,
         mmff_unavailable: &str,
@@ -297,6 +298,7 @@ impl Mol {
         let options = RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let mol = self.inner.clone();
@@ -464,14 +466,16 @@ impl Mol {
     /// `"embedded_retained"` (minimization broke declared stereo, embedded
     /// coordinates kept, energy evaluated there) or `"mmff_unavailable"`
     /// (MMFF94 could not be set up, no energy).
-    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
+    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0, et_version = 2,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
+    #[allow(clippy::too_many_arguments)]
     fn etkdg_embed_multiple_confs_mmff_corrected_report<'py>(
         &self,
         py: Python<'py>,
         num_confs: usize,
         random_seed: i32,
         max_iterations: u32,
+        et_version: u32,
         max_mmff_iters: u32,
         repair_mmff_iters: u32,
     ) -> PyResult<Bound<'py, PyDict>> {
@@ -481,6 +485,7 @@ impl Mol {
         let options = RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let mol = self.inner.clone();

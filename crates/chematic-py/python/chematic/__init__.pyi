@@ -622,11 +622,14 @@ class Mol:
         *,
         random_seed: int = 42,
         max_iterations: int = 0,
+        et_version: int = 2,
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
         mmff_unavailable: Literal["coordinates", "error"] = "coordinates",
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Generate one corrected-gradient ensemble and optimize it with MMFF94.
+
+        Version 4 uses sequential Gaussian torsions, not all-in-one ETKDGv4.
 
         A status of 0 also requires a finite final gradient with every
         component at most 0.01 kcal/mol/angstrom in magnitude. Other
@@ -652,6 +655,7 @@ class Mol:
         *,
         random_seed: int = 42,
         max_iterations: int = 0,
+        et_version: int = 2,
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
     ) -> CheckedEnsembleReport:

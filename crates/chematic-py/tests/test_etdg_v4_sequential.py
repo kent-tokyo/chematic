@@ -33,6 +33,56 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             chematic.from_smiles('[Na+]').etkdg_embed_corrected_checked()
 
+    def test_checked_mmff_ensemble_supports_torsion_version(self):
+        mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
+        default = mol.etkdg_embed_multiple_confs_mmff_corrected_report(1, max_mmff_iters=500)
+        self.assertEqual(default, mol.etkdg_embed_multiple_confs_mmff_corrected_report(
+            1, et_version=2, max_mmff_iters=500))
+        report = mol.etkdg_embed_multiple_confs_mmff_corrected_report(
+            1, et_version=4, max_mmff_iters=500)
+        self.assertEqual(report['embedded'], 1)
+        self.assertEqual(report['stereo_violated'], 0)
+        self.assertEqual(report['stereo_unevaluable'], 0)
+        self.assertEqual(report['conformers'][0]['outcome'], 'converged')
+        plain = mol.etkdg_embed_multiple_confs_mmff_corrected(
+            1, et_version=4, max_mmff_iters=500, mmff_unavailable='error')
+        row = report['conformers'][0]
+        self.assertEqual(plain, [(row['status'], row['energy'], row['coordinates'])])
+        untyped = chematic.from_smiles('CB(C)C').add_hydrogens()
+        unavailable = untyped.etkdg_embed_multiple_confs_mmff_corrected_report(
+            1, et_version=4, max_mmff_iters=500)
+        self.assertTrue(unavailable['force_field_error'])
+        self.assertEqual(unavailable['conformers'][0]['outcome'], 'mmff_unavailable')
+        with self.assertRaises(ValueError):
+            untyped.etkdg_embed_multiple_confs_mmff_corrected(
+                1, et_version=4, mmff_unavailable='error')
+        with self.assertRaises(ValueError):
+            mol.etkdg_embed_multiple_confs_mmff_corrected_report(1, et_version=3)
+        with self.assertRaises(ValueError):
+            mol.etkdg_embed_multiple_confs_mmff_corrected(1, et_version=3)
+
+    @unittest.skipUnless(platform.system() == 'Darwin' and platform.machine() == 'arm64',
+                         'fixed seed geometry is verified on macOS arm64')
+    def test_v4_checked_mmff_reduces_flagged_ring_angle(self):
+        import math
+        mol = chematic.from_smiles(
+            'C[C@@H](O)[C@H]1C(=O)N2C(C(=O)[O-])=C([C@H]3CCCO3)S[C@H]12'
+        ).add_hydrogens()
+        def angle(coords):
+            a, b, c = (coords[i] for i in (4, 6, 7))
+            u = [x-y for x, y in zip(a, b)]
+            v = [x-y for x, y in zip(c, b)]
+            cosine = sum(x*y for x, y in zip(u, v)) / math.sqrt(
+                sum(x*x for x in u) * sum(x*x for x in v))
+            return math.degrees(math.acos(max(-1, min(1, cosine))))
+        embedded = mol.etkdg_embed_corrected(et_version=4, random_seed=42)
+        report = mol.etkdg_embed_multiple_confs_mmff_corrected_report(
+            1, et_version=4, random_seed=42, max_mmff_iters=1000)
+        self.assertGreater(angle(embedded), 155)
+        self.assertEqual(report['conformers'][0]['outcome'], 'converged')
+        self.assertEqual((report['stereo_violated'], report['stereo_unevaluable']), (0, 0))
+        self.assertLess(angle(report['conformers'][0]['coordinates']), 145)
+
     @unittest.skipUnless(platform.system() == 'Darwin' and platform.machine() == 'arm64',
                          'fixed attempts are verified on macOS arm64')
     def test_corrected_retry_reports_recovered_seed(self):
