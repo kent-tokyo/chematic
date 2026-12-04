@@ -1144,3 +1144,7 @@ Initializing the small USRCAT traversal directly from the first neighbor
 layer passed the distance reference test, but preliminary native ratios were
 only 1.002x / 1.003x on ChEMBL / NCI. The checksum-only trial was reverted;
 see `rejected-usrcat-initial-layer-native.txt`.
+
+Skipping paired E-State contributions when both intrinsic values equal the
+source value gave native ratios of 0.869x / 0.833x on ChEMBL / NCI. This
+checksum-only trial was reverted; see `rejected-estate-equal-pairs-native.txt`.
