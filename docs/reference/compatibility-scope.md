@@ -90,8 +90,10 @@ Open Babel treat as unspecified. This difference also applies to Python's
   bit positions. Use the named RDKit-compatible Morgan API when bit identity is
   required under its documented options.
 - The default and RDKit-like aromaticity models remain distinct.
-- Accurate CIP is opt-in. Unsupported, tied, budget-limited, wildcard, and
-  oracle-sensitive cases may return a typed abstention.
+- Python `cip_stereo()` defaults to accurate CIP since 1.2.13, with
+  `mode="legacy"` available. Unsupported, tied, budget-limited, wildcard, and
+  oracle-sensitive cases may return a typed abstention. See the
+  [pharmacophore and CIP migration guide](pharmacophore-cip-migration.md).
 - Canonical SMILES, aromaticity, CIP, and stereo each retain separate residuals
   and must be validated independently.
 
