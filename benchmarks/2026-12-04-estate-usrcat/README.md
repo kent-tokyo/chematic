@@ -31,3 +31,9 @@ against candidate commit 9daaae6187610ee26f8daa2f44e9648937146a81, wheel
 SHA-256 0599b3c549b03d2a1ae5133922fc5ce090b8bf79ce34c6b80179ce3963727bc7.
 It used the same host, Python version and 20-pair methodology. All outputs
 matched and the 7x criterion remained unmet.
+
+The third full-fixture run in `paired-third.json` compares the same base
+against candidate commit 1df2c23561ec3245a0024213960dea1208c76138, wheel
+SHA-256 c51a21bc09f6eed407b7ef2bda99bd755b51f3ab0015e0ed12c5e1660248007e.
+It used the same host, Python version and 20-pair methodology. All outputs
+matched, and all six cases remained below the 7x target.
