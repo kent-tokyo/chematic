@@ -247,3 +247,27 @@ def test_source_ids_can_alias_the_destination():
     dest = np.array([1, 0, 1, 0], dtype=np.int8)
     DataStructs.ConvertToNumpyArray(Source(4, dest[:2]), dest)
     assert dest.tolist() == [1, 1, 0, 0]
+
+
+def test_explicit_bit_vector_bit_views_cover_byte_boundaries_and_subclasses():
+    from chematic.rdkit_compat import ExplicitBitVect
+
+    for width in (0, 1, 7, 8, 9, 15, 16, 17, 2048):
+        vector = ExplicitBitVect(width)
+        for index in range(width):
+            if index % 3 == 1:
+                vector.SetBit(index)
+        expected = [index for index in range(width) if vector.GetBit(index)]
+        assert vector.GetOnBits() == expected
+        assert vector.ToBitString() == "".join(
+            "1" if index in expected else "0" for index in range(width)
+        )
+
+    class Inverted(ExplicitBitVect):
+        def GetBit(self, index):
+            return not super().GetBit(index)
+
+    vector = Inverted(9)
+    vector.SetBit(2)
+    assert vector.GetOnBits() == [0, 1, 3, 4, 5, 6, 7, 8]
+    assert vector.ToBitString() == "110111111"

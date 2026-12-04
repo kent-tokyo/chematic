@@ -249,3 +249,17 @@ def test_record_limit_and_reset_with_small_counter_budget(monkeypatch):
     generator.SetBitList([1, 3])
     generator.CollectVotes(Bits(8, [1, 3]))
     assert generator.GetCorrMatrix().tolist() == [1]
+
+
+def test_large_unordered_selection_matches_pairwise_reference():
+    selected = list(range(80))[::-1]
+    votes = [set(range(0, 80, 2)), set(range(0, 80, 3)), set(range(10, 75))]
+    generator = configured(selected)
+    for bits in votes:
+        generator.CollectVotes(Bits(80, bits))
+    expected = [
+        sum(selected[i] in bits and selected[j] in bits for bits in votes)
+        for i in range(1, len(selected))
+        for j in range(i)
+    ]
+    assert generator.GetCorrMatrix().tolist() == expected
