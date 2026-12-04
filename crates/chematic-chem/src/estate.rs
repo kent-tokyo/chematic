@@ -245,6 +245,82 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     {
         return estate;
     }
+    if n <= 16 {
+        // Floyd-Warshall over 16 distances per SIMD vector. A real path has
+        // at most 15 edges; 127 denotes unreachable and additions stay <256.
+        let mut distances = [[127u8; 16]; 16];
+        for &i in &heavy {
+            distances[i][i] = 0;
+            let mut neighbors = masks[i];
+            while neighbors != 0 {
+                let j = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                if i != j {
+                    distances[i][j] = 1;
+                }
+            }
+        }
+        // An unreachable offset is 127; adding any row entry remains in
+        // 127..=254, so min leaves the old row unchanged without a branch.
+        for &k in &heavy {
+            let row = distances[k];
+            let lower = wide::u8x16::new(row[..16].try_into().unwrap());
+            for &i in &heavy {
+                let d = distances[i][k];
+                let offset = wide::u8x16::splat(d);
+                let a = wide::u8x16::new(distances[i][..16].try_into().unwrap());
+                distances[i][..16].copy_from_slice(&(a.min(lower + offset)).to_array());
+            }
+        }
+        for (position, &i) in heavy.iter().enumerate() {
+            // Every target is later than i, so keep i in a register without
+            // changing the order of additions to either endpoint.
+            let mut current = estate[i];
+            let mut dists = distances[i];
+            for d in &mut dists {
+                if *d == 127 {
+                    *d = 0;
+                }
+            }
+            let remaining = &heavy[position + 1..];
+            let (pairs, remainder) = remaining.as_chunks::<2>();
+            for pair in pairs {
+                let (j, k) = (pair[0], pair[1]);
+                let (rj, rk) = (dists[j], dists[k]);
+                if rj != 0 && rk != 0 {
+                    let (dj, dk) = ((rj as usize + 1) as f64, (rk as usize + 1) as f64);
+                    let numerator = wide::f64x2::splat(intrinsic[i])
+                        - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
+                    let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
+                    current += values[0];
+                    estate[j] -= values[0];
+                    current += values[1];
+                    estate[k] -= values[1];
+                } else {
+                    for &v in pair {
+                        let r = dists[v];
+                        if r != 0 {
+                            let rij = (r as usize + 1) as f64;
+                            let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
+                            current += contribution;
+                            estate[v] -= contribution;
+                        }
+                    }
+                }
+            }
+            if let [j] = remainder {
+                let r = dists[*j];
+                if r != 0 {
+                    let rij = (r as usize + 1) as f64;
+                    let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
+                    current += contribution;
+                    estate[*j] -= contribution;
+                }
+            }
+            estate[i] = current;
+        }
+        return estate;
+    }
     if n <= 32 {
         // Floyd-Warshall over 16 distances per SIMD vector. A real path has
         // at most 31 edges; 127 denotes unreachable and additions stay <256.
