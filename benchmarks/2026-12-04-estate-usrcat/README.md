@@ -1294,3 +1294,7 @@ unproven. The trial was reverted; see `rejected-static-heavy-*.json`.
 Preventing inlining of the Rust E-State index function gave native index
 ratios 0.999x / 0.991x on ChEMBL / NCI. This checksum-only trial was
 reverted; see `rejected-estate-core-noinline-native.txt`.
+
+A guarded neutral N/O donor-hydrogen shortcut passed the USRCAT reference
+suite, but native ratios were 1.000x / 1.006x on ChEMBL / NCI. This
+checksum-only trial was reverted; see `rejected-usrcat-donor-fast-native.txt`.
