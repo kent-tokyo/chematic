@@ -110,16 +110,8 @@ impl Mol {
     }
 
     /// USRCAT — 42-element topological shape/pharmacophore descriptor.
-    fn usrcat<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyList>> {
-        let zero = pyo3::types::PyFloat::new(py, 0.0);
-        let values = chematic_chem::usrcat(&self.inner).map(|v| {
-            if v.to_bits() == 0 {
-                zero.clone()
-            } else {
-                pyo3::types::PyFloat::new(py, v)
-            }
-        });
-        pyo3::types::PyList::new(py, values)
+    fn usrcat(&self) -> [f64; 42] {
+        chematic_chem::usrcat(&self.inner)
     }
 
     /// Write this molecule as a 3D SDF record with partial charges.
