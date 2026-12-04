@@ -18,7 +18,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
 smallvec = "1"
-wide = { version = "0.7.33", default-features = false }
+wide = "0.7.33"
 libm = "0.2"
 chematic-core       = { path = "../chematic-core",       version = "1.2.12" }
 chematic-perception = { path = "../chematic-perception", version = "1.2.12" }
