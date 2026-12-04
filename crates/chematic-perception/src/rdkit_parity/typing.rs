@@ -837,6 +837,53 @@ fn candidate_component_mask(
         .collect()
 }
 
+// Vertex-disjoint simple cycles are their graph's only relevant cycles.
+// Their order cannot affect aromaticity because the rings share no atoms.
+fn disjoint_simple_parity_rings(mol: &Molecule, keep: &[bool]) -> Option<Vec<Vec<AtomIdx>>> {
+    let n = mol.atom_count();
+    if n > 64 || mol.bonds().any(|(_, bond)| !matches!(
+        bond.order,
+        BondOrder::Single | BondOrder::Double | BondOrder::Triple | BondOrder::Quadruple
+            | BondOrder::Aromatic | BondOrder::Up | BondOrder::Down
+            | BondOrder::Zero | BondOrder::Dative
+    )) {
+        return None;
+    }
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    let mut visited = [false; 64];
+    let mut result = Vec::new();
+    for root in 0..n {
+        if visited[root] || !mol.neighbors(AtomIdx(root as u32)).any(|(_, b)| cyclic[b.0 as usize]) {
+            continue;
+        }
+        let mut ring = Vec::new();
+        let mut current = root;
+        let mut previous = usize::MAX;
+        loop {
+            if visited[current] || keep[current] != keep[root] { return None; }
+            visited[current] = true;
+            ring.push(AtomIdx(current as u32));
+            let mut degree = 0usize;
+            let mut next = None;
+            for (neighbor, bond) in mol.neighbors(AtomIdx(current as u32)) {
+                if cyclic[bond.0 as usize] {
+                    degree += 1;
+                    let v = neighbor.0 as usize;
+                    if v != previous { next = Some(v); }
+                }
+            }
+            if degree != 2 { return None; }
+            let v = next?;
+            if v == root { break; }
+            previous = current;
+            current = v;
+        }
+        if ring.len() < 3 { return None; }
+        if keep[root] { result.push(ring); }
+    }
+    Some(result)
+}
+
 fn parity_ring_set(
     mol: &Molecule,
     keep: &[bool],
@@ -847,6 +894,9 @@ fn parity_ring_set(
     // by one SSSR, and the order in which a donor is first seen can matter.
     // Keep the unranked shortcut's existing refusal behavior; its caller is
     // testing a hypothetical Kekulé form and must remain recursion-free.
+    if allow_ranks && let Some(rings) = disjoint_simple_parity_rings(mol, keep) {
+        return Some(rings);
+    }
     if allow_ranks && let Ok(rings) = crate::relevant_cycles(mol, 10_000) {
         return Some(
             rings
@@ -896,3 +946,62 @@ fn candidate_ring_bonds(mol: &Molecule, rings: &[&[AtomIdx]]) -> Vec<Vec<BondIdx
 #[cfg(test)]
 #[path = "component_typing_tests.rs"]
 mod component_typing_tests;
+
+#[cfg(test)]
+mod disjoint_parity_rings_tests {
+    use super::*;
+    use chematic_core::{Atom, Element, MoleculeBuilder};
+
+    fn normalized(rings: Vec<Vec<AtomIdx>>) -> Vec<Vec<u32>> {
+        let mut rings: Vec<Vec<u32>> = rings.into_iter().map(|ring| {
+            let mut atoms: Vec<_> = ring.into_iter().map(|a| a.0).collect();
+            atoms.sort_unstable();
+            atoms
+        }).collect();
+        rings.sort_unstable();
+        rings
+    }
+
+    #[test]
+    fn separate_rings_match_relevant_cycles() {
+        for a in [3usize, 5, 6, 8, 12] {
+            for b in [3usize, 5, 6, 8, 12] {
+                let mut builder = MoleculeBuilder::new();
+                for _ in 0..a + b { builder.add_atom(Atom::new(Element::C)); }
+                for (offset, size) in [(0, a), (a, b)] {
+                    for i in 0..size {
+                        builder.add_bond(
+                            AtomIdx((offset + i) as u32),
+                            AtomIdx((offset + (i + 1) % size) as u32),
+                            BondOrder::Single,
+                        ).unwrap();
+                    }
+                }
+                builder.add_bond(AtomIdx(0), AtomIdx(a as u32), BondOrder::Single).unwrap();
+                let mol = builder.build();
+                let keep = vec![true; a + b];
+                let actual = disjoint_simple_parity_rings(&mol, &keep).unwrap();
+                let expected = crate::relevant_cycles(&mol, 10_000).unwrap();
+                assert_eq!(normalized(actual), normalized(expected), "{a}, {b}");
+            }
+        }
+    }
+
+    #[test]
+    fn fused_or_query_graphs_keep_general_path() {
+        let mut b = MoleculeBuilder::new();
+        for _ in 0..5 { b.add_atom(Atom::new(Element::C)); }
+        for (a, c) in [(0,1), (1,2), (2,0), (0,3), (3,4), (4,0)] {
+            b.add_bond(AtomIdx(a), AtomIdx(c), BondOrder::Single).unwrap();
+        }
+        let mol = b.build();
+        assert!(disjoint_simple_parity_rings(&mol, &[true; 5]).is_none());
+
+        let mut b = MoleculeBuilder::new();
+        b.add_atom(Atom::new(Element::C));
+        b.add_atom(Atom::new(Element::C));
+        b.add_bond(AtomIdx(0), AtomIdx(1), BondOrder::QueryAny).unwrap();
+        let mol = b.build();
+        assert!(disjoint_simple_parity_rings(&mol, &[true; 2]).is_none());
+    }
+}
