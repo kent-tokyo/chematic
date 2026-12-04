@@ -483,7 +483,9 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
     }
 
     let n = mol.atom_count();
-    let mut result = vec![0.0; 8];
+    // Separate scratch slots absorb out-of-range and NaN distances, avoiding
+    // a branch and a shared accumulation dependency between successive pairs.
+    let mut result = vec![0.0; 12];
 
     let masses: Vec<f64> = mol
         .atoms()
@@ -501,20 +503,24 @@ fn autocorr_3d_impl(mol: &Molecule, point: impl Fn(usize) -> crate::coords::Poin
             let dz = f64x2::new([p.z - a.z, p.z - b.z]);
             let distances = (dx * dx + dy * dy + dz * dz).sqrt().to_array();
             for (offset, d) in distances.into_iter().enumerate() {
-                if d < 8.0 {
-                    result[d as usize] += masses[i] * masses[j + offset];
-                }
+                let lag = if d.is_nan() { 8 } else { (d as usize).min(8) };
+                let slot = if lag == 8 {
+                    8 + ((j + offset) & 3)
+                } else {
+                    lag
+                };
+                result[slot] += masses[i] * masses[j + offset];
             }
             j += 2;
         }
         if j < n {
             let d = p.distance(&point(j));
-            if d < 8.0 {
-                result[d as usize] += masses[i] * masses[j];
-            }
+            let lag = if d.is_nan() { 8 } else { (d as usize).min(8) };
+            result[lag] += masses[i] * masses[j];
         }
     }
 
+    result.truncate(8);
     result
 }
 
@@ -807,6 +813,42 @@ mod tests {
                 })
                 .collect();
             assert_eq!(got, expected, "distance={distance}");
+        }
+    }
+
+    #[test]
+    fn autocorr_matches_original_accumulation_order() {
+        let mol = parse(&"CNO".repeat(11)).unwrap();
+        for special in [false, true] {
+            let mut points: Vec<_> = (0..mol.atom_count())
+                .map(|i| {
+                    crate::coords::Point3::new(
+                        (i % 7) as f64 * 1.31,
+                        (i % 5) as f64 * 0.83,
+                        (i % 3) as f64 * 0.62,
+                    )
+                })
+                .collect();
+            if special {
+                points[3].x = f64::INFINITY;
+                points[5].y = f64::NAN;
+            }
+            let coords = Coords3D { points };
+            let mut expected = vec![0.0; 8];
+            for (lag, sum) in expected.iter_mut().enumerate() {
+                for i in 0..mol.atom_count() {
+                    let a = chematic_core::AtomIdx(i as u32);
+                    for j in i + 1..mol.atom_count() {
+                        let b = chematic_core::AtomIdx(j as u32);
+                        let d = coords.get(a).distance(&coords.get(b));
+                        if d >= lag as f64 && d < (lag + 1) as f64 {
+                            *sum += mol.atom(a).element.atomic_mass()
+                                * mol.atom(b).element.atomic_mass();
+                        }
+                    }
+                }
+            }
+            assert_eq!(autocorr_3d(&mol, &coords), expected);
         }
     }
 
