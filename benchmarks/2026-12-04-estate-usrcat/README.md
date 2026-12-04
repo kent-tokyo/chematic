@@ -1181,3 +1181,10 @@ Moving selected small-cycle rings instead of cloning them passed cycle-set
 and Hückel reference tests, but gave native VSA ratios 0.993x / 0.999x on
 ChEMBL / NCI. This checksum-only trial was reverted; see
 `rejected-cycle-move-native.txt`.
+
+A closed-form weighted-cycle calculation for cycles with at most two branch
+roots passed fixture and generated cycle-size 3–64 distance-reference tests.
+Thirty Python pairs against `4fcbc7e1` gave USRCAT ratios 1.006x / 1.003x
+on ChEMBL / NCI (NCI interval includes 1). A 60-pair repeat gave 1.000x /
+0.994x, with NCI lower bound 0.990x. It was reverted; see
+`rejected-sparse-cycle-direct.json` and `rejected-sparse-cycle-repeat.json`.
