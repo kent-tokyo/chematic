@@ -1572,14 +1572,36 @@ fn two_aromatic_six_rings_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
 pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Arc<Vec<BondOrder>>> {
     let state: std::sync::Arc<ParityShortcutState> =
         mol.derived(chematic_core::DerivedSlot::RdkitParityShortcut, || {
-            if already_kekulized_in_bond_order(mol)
-                && !crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
+            if !crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
+                && !mol.atoms().any(|(_, atom)| atom.aromatic)
             {
-                Some(Box::new(ParityShortcutMemo {
-                    kind: None,
-                    deferred_kind: std::sync::OnceLock::new(),
-                    descriptor_orders: std::sync::OnceLock::new(),
-                }))
+                if mol.bonds().all(|(_, bond)| {
+                    matches!(
+                        bond.order,
+                        BondOrder::Single | BondOrder::Up | BondOrder::Down
+                    )
+                }) {
+                    return None;
+                }
+                if !mol
+                    .bonds()
+                    .any(|(_, bond)| bond.order == BondOrder::Aromatic)
+                    && mol.adjacency_in_bond_order()
+                {
+                    if !crate::sssr::ring_bond_flags_shared(mol)
+                        .iter()
+                        .any(|&cyclic| cyclic)
+                    {
+                        return None;
+                    }
+                    Some(Box::new(ParityShortcutMemo {
+                        kind: None,
+                        deferred_kind: std::sync::OnceLock::new(),
+                        descriptor_orders: std::sync::OnceLock::new(),
+                    }))
+                } else {
+                    exact_parity_state(mol)
+                }
             } else {
                 exact_parity_state(mol)
             }
@@ -1603,15 +1625,6 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
         return None;
     }
     let computed = (|| {
-        if mol
-            .bonds()
-            .all(|(_, b)| matches!(b.order, BondOrder::Single | BondOrder::Up | BondOrder::Down))
-            || !crate::sssr::ring_bond_flags_shared(mol).iter().any(|&v| v)
-        {
-            return Some(std::sync::Arc::new(
-                mol.bonds().map(|(_, b)| b.order).collect(),
-            ));
-        }
         if let Some(orders) = simple_carbon_six_ring_orders(mol)
             .or_else(|| small_disjoint_ring_orders(mol))
             .or_else(|| two_aromatic_six_rings_orders(mol))

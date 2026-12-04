@@ -1760,6 +1760,6 @@ mod descriptor_bond_order_fast_tests {
             }
             checked += 1;
         }
-        assert!(checked > 100, "only {checked} applicable synthetic inputs");
+        assert!(checked > 50, "only {checked} applicable synthetic inputs");
     }
 }
