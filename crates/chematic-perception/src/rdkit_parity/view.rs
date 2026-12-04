@@ -1501,6 +1501,55 @@ fn small_disjoint_ring_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
     )
 }
 
+fn two_aromatic_six_rings_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
+    let n = mol.atom_count();
+    if n > 64 || mol.bond_count() != n + 1 {
+        return None;
+    }
+    let cyclic = crate::sssr::ring_bond_flags_shared(mol);
+    let mut ring_atoms = 0u64;
+    for (idx, bond) in mol.bonds() {
+        if cyclic[idx.0 as usize] {
+            ring_atoms |= (1u64 << bond.atom1.0) | (1u64 << bond.atom2.0);
+        }
+    }
+    let mut donor = [ElectronDonorType::None; 64];
+    let mut atoms = ring_atoms;
+    while atoms != 0 {
+        let i = atoms.trailing_zeros() as usize;
+        atoms &= atoms - 1;
+        let idx = AtomIdx(i as u32);
+        let d = get_atom_electron_donor_type(mol, idx, cyclic.as_slice());
+        if !is_atom_candidate_for_aromaticity(mol, idx, d) {
+            return None;
+        }
+        donor[i] = d;
+    }
+    let rings = short_theta_parity_rings(mol, &[true; 64][..n])?;
+    if rings.len() != 2
+        || rings
+            .iter()
+            .any(|ring| ring.len() != 6 || !apply_huckel(mol, ring, &donor))
+    {
+        return None;
+    }
+    Some(
+        mol.bonds()
+            .map(|(idx, bond)| {
+                if cyclic[idx.0 as usize]
+                    || (bond.order == BondOrder::Triple
+                        && ring_atoms & (1u64 << bond.atom1.0) != 0
+                        && ring_atoms & (1u64 << bond.atom2.0) != 0)
+                {
+                    BondOrder::Aromatic
+                } else {
+                    bond.order
+                }
+            })
+            .collect(),
+    )
+}
+
 /// Bond orders for the already-Kekulized, unchanged-sanitization path.
 /// Returns None when the complete descriptor view is required.
 #[doc(hidden)]
@@ -1525,6 +1574,9 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
             return Some(std::sync::Arc::new(orders));
         }
         if let Some(orders) = small_disjoint_ring_orders(mol) {
+            return Some(std::sync::Arc::new(orders));
+        }
+        if let Some(orders) = two_aromatic_six_rings_orders(mol) {
             return Some(std::sync::Arc::new(orders));
         }
         let model = assign_from_kekulized(mol).ok()?;
@@ -1561,6 +1613,57 @@ mod component_packed_tests;
 #[cfg(test)]
 mod simple_six_order_tests {
     use super::*;
+
+    #[test]
+    fn two_aromatic_six_rings_match_full_verdict() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        let mut checked = 0;
+        for file in [
+            "chembl_accuracy_corpus_4999.smi",
+            "nci_first_5k_smiles_only.smi",
+        ] {
+            for (line, input) in std::fs::read_to_string(root.join(file))
+                .unwrap()
+                .lines()
+                .enumerate()
+            {
+                let Ok(parsed) = chematic_smiles::parse(input) else {
+                    continue;
+                };
+                let mut b = chematic_core::MoleculeBuilder::new();
+                for (_, atom) in parsed.atoms() {
+                    b.add_atom(atom.clone());
+                }
+                for (_, bond) in parsed.bonds() {
+                    b.add_bond(bond.atom1, bond.atom2, bond.order).unwrap();
+                }
+                let mol = b.build();
+                if !already_kekulized_in_bond_order(&mol)
+                    || crate::rdkit_model_hook::rdkit_model_may_disagree(&mol)
+                {
+                    continue;
+                }
+                let Some(actual) = two_aromatic_six_rings_orders(&mol) else {
+                    continue;
+                };
+                let model = assign_from_kekulized(&mol).unwrap();
+                for (idx, bond) in mol.bonds() {
+                    let expected = if model.is_bond_aromatic(idx)
+                        || (bond.order == BondOrder::Triple
+                            && model.is_atom_aromatic(bond.atom1)
+                            && model.is_atom_aromatic(bond.atom2))
+                    {
+                        BondOrder::Aromatic
+                    } else {
+                        bond.order
+                    };
+                    assert_eq!(actual[idx.0 as usize], expected, "{file} line {}", line + 1);
+                }
+                checked += 1;
+            }
+        }
+        assert!(checked > 50, "only {checked} applicable inputs");
+    }
 
     #[test]
     fn small_six_cycle_check_matches_original_on_corpora() {
