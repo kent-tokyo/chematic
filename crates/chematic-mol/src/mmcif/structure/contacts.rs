@@ -25,6 +25,17 @@ impl MmcifStructure {
         let atoms = &self.document.parsed.atoms;
         let mut selected: Vec<_> = self.selected_indices(residue, alt_id).collect();
         selected.sort_unstable_by(|&a, &b| atoms[a].x.total_cmp(&atoms[b].x));
+        let mut y_min = f64::INFINITY;
+        let mut y_max = f64::NEG_INFINITY;
+        let mut z_min = f64::INFINITY;
+        let mut z_max = f64::NEG_INFINITY;
+        for &index in &selected {
+            let atom = &atoms[index];
+            y_min = y_min.min(atom.y);
+            y_max = y_max.max(atom.y);
+            z_min = z_min.min(atom.z);
+            z_max = z_max.max(atom.z);
+        }
         let mut contacts = Vec::new();
         for (neighbor_index, neighbor) in self.document.residues.iter().enumerate() {
             if neighbor_index == residue_index
@@ -35,12 +46,24 @@ impl MmcifStructure {
             let mut nearest = None::<MmcifResidueContact>;
             for &index in &neighbor.atom_indices {
                 let atom = &atoms[index];
+                if y_min - atom.y > cutoff_angstrom
+                    || atom.y - y_max > cutoff_angstrom
+                    || z_min - atom.z > cutoff_angstrom
+                    || atom.z - z_max > cutoff_angstrom
+                {
+                    continue;
+                }
                 let start = selected.partition_point(|&a| atom.x - atoms[a].x > cutoff_angstrom);
                 for &ligand_index in &selected[start..] {
                     let ligand_atom = &atoms[ligand_index];
                     let dx = ligand_atom.x - atom.x;
                     if dx > cutoff_angstrom {
                         break;
+                    }
+                    if (ligand_atom.y - atom.y).abs() > cutoff_angstrom
+                        || (ligand_atom.z - atom.z).abs() > cutoff_angstrom
+                    {
+                        continue;
                     }
                     let distance = distance_between(
                         [ligand_atom.x, ligand_atom.y, ligand_atom.z],
