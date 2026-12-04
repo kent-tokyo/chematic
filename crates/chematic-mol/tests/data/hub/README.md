@@ -11,3 +11,4 @@ Inputs for `src/hub/tests_fixtures.rs`.
 | `ma.ob.*`, `cell.ob.*` | `ma.sdf` / `ma-cell.car` written by Open Babel 3.1.0 (`obabel ma.sdf -o<id>`); includes dalmol, gzmat, pcm, pcjson, orcainp, lmpdat, mdff, mmd, cdjson, fract, lpmd |
 | `1ubq.pdb` | wwPDB entry 1UBQ (CC0), ATOM/HETATM records only |
 | `cod-9015328.cif` | Crystallography Open Database entry 9015328 (CC0) |
+| `cbz.prepi`, `cbz.prepc`, `cbz.msi` | 2-ammoniopropyl 4-chlorobenzoate (RDKit 2026.09.3 embed + MMFF), written as antechamber-style Amber PREP (GAFF-like types, Gasteiger charges) and as a Cerius2 MSI model by our own scripts |

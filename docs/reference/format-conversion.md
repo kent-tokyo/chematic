@@ -108,6 +108,18 @@ reads back 1 of 26 of its own files; chematic reads 24 (stereo from the 3D
 coordinates). Of 45 files each tool wrote, Open Babel reads 42 of chematic's
 and 2 of its own. MacroModel (`mmd`) is equal both ways (19/26, 37/45).
 
+Amber PREP (`prep`; antechamber-style residues with three dummy atoms,
+internal or Cartesian rows, a charge column): Open Babel 3.1 reads none of
+26 (it expects ten columns, reads every other atom row and takes the element
+from the atom name, so `CA` is calcium); chematic reads all 26 and 21 give the
+source's canonical SMILES, the rest being sulfinate and nitro anions that
+coordinates and a net charge cannot settle. Cerius II MSI (`msi`): 25 vs 19
+of 26 (Open Babel drops formal charges and numbers bonds by record order).
+ABINIT output (`abinit`): of 28 ABINIT tutorial outputs chematic reads every
+dataset of all 28 and Open Babel 25; on the 15 ASE 3.30 can read, positions
+agree with ASE for chematic in 15 and Open Babel in 13. Cells are `acell`
+times `rprim` (Open Babel and ASE leave out `acell`).
+
 
 The records both tools miss are zwitterions and nitro/oxime anions written to
 formats that carry no formal charges.

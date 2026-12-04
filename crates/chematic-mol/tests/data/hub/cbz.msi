@@ -1,0 +1,278 @@
+# MSI CERIUS2 DataModel File Version 4 0
+(1 Model
+  (2 Atom
+    (A C ACL "17 Cl")
+    (A C Label "Cl")
+    (A D XYZ (-6.0479 0.4525 1.3961))
+    (A I Id 1)
+  )
+  (3 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (-4.4391 0.3767 0.7970))
+    (A I Id 2)
+  )
+  (4 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (-3.6558 -0.7474 1.0569))
+    (A I Id 3)
+  )
+  (5 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (-2.3444 -0.8125 0.5742))
+    (A I Id 4)
+  )
+  (6 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (-1.8167 0.2535 -0.1684))
+    (A I Id 5)
+  )
+  (7 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (-2.6152 1.3759 -0.4312))
+    (A I Id 6)
+  )
+  (8 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (-3.9249 1.4373 0.0536))
+    (A I Id 7)
+  )
+  (9 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (-0.4297 0.2405 -0.7014))
+    (A I Id 8)
+  )
+  (10 Atom
+    (A C ACL "8 O")
+    (A C Label "O")
+    (A D XYZ (0.0321 1.0848 -1.4498))
+    (A I Id 9)
+  )
+  (11 Atom
+    (A C ACL "8 O")
+    (A C Label "O")
+    (A D XYZ (0.2894 -0.7994 -0.1977))
+    (A I Id 10)
+  )
+  (12 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (1.5779 -0.9946 -0.8178))
+    (A I Id 11)
+  )
+  (13 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (2.6080 0.0357 -0.3232))
+    (A I Id 12)
+  )
+  (14 Atom
+    (A C ACL "6 C")
+    (A C Label "C")
+    (A D XYZ (4.0055 -0.2550 -0.8452))
+    (A I Id 13)
+  )
+  (15 Atom
+    (A C ACL "7 N")
+    (A C Label "N")
+    (A D XYZ (2.6442 0.0059 1.1745))
+    (A I Id 14)
+    (A I FormalCharge 1)
+  )
+  (16 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (-4.0657 -1.5775 1.6285))
+    (A I Id 15)
+  )
+  (17 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (-1.7612 -1.7070 0.7767))
+    (A I Id 16)
+  )
+  (18 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (-2.2290 2.2082 -1.0182))
+    (A I Id 17)
+  )
+  (19 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (-4.5395 2.3104 -0.1558))
+    (A I Id 18)
+  )
+  (20 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (1.8980 -2.0091 -0.5534))
+    (A I Id 19)
+  )
+  (21 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (1.4785 -0.9674 -1.9101))
+    (A I Id 20)
+  )
+  (22 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (2.3148 1.0571 -0.5796))
+    (A I Id 21)
+  )
+  (23 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (4.3497 -1.2496 -0.5409))
+    (A I Id 22)
+  )
+  (24 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (4.0239 -0.2114 -1.9392))
+    (A I Id 23)
+  )
+  (25 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (4.7252 0.4799 -0.4688))
+    (A I Id 24)
+  )
+  (26 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (1.6949 0.1434 1.5494))
+    (A I Id 25)
+  )
+  (27 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (2.9916 -0.8890 1.5423))
+    (A I Id 26)
+  )
+  (28 Atom
+    (A C ACL "1 H")
+    (A C Label "H")
+    (A D XYZ (3.2354 0.7583 1.5514))
+    (A I Id 27)
+  )
+  (29 Bond
+    (A O Atom1 2)
+    (A O Atom2 3)
+  )
+  (30 Bond
+    (A O Atom1 3)
+    (A O Atom2 4)
+  )
+  (31 Bond
+    (A O Atom1 4)
+    (A O Atom2 5)
+    (A I Type 2)
+  )
+  (32 Bond
+    (A O Atom1 5)
+    (A O Atom2 6)
+  )
+  (33 Bond
+    (A O Atom1 6)
+    (A O Atom2 7)
+    (A I Type 2)
+  )
+  (34 Bond
+    (A O Atom1 7)
+    (A O Atom2 8)
+  )
+  (35 Bond
+    (A O Atom1 6)
+    (A O Atom2 9)
+  )
+  (36 Bond
+    (A O Atom1 9)
+    (A O Atom2 10)
+    (A I Type 2)
+  )
+  (37 Bond
+    (A O Atom1 9)
+    (A O Atom2 11)
+  )
+  (38 Bond
+    (A O Atom1 11)
+    (A O Atom2 12)
+  )
+  (39 Bond
+    (A O Atom1 12)
+    (A O Atom2 13)
+  )
+  (40 Bond
+    (A O Atom1 13)
+    (A O Atom2 14)
+  )
+  (41 Bond
+    (A O Atom1 13)
+    (A O Atom2 15)
+  )
+  (42 Bond
+    (A O Atom1 8)
+    (A O Atom2 3)
+    (A I Type 2)
+  )
+  (43 Bond
+    (A O Atom1 4)
+    (A O Atom2 16)
+  )
+  (44 Bond
+    (A O Atom1 5)
+    (A O Atom2 17)
+  )
+  (45 Bond
+    (A O Atom1 7)
+    (A O Atom2 18)
+  )
+  (46 Bond
+    (A O Atom1 8)
+    (A O Atom2 19)
+  )
+  (47 Bond
+    (A O Atom1 12)
+    (A O Atom2 20)
+  )
+  (48 Bond
+    (A O Atom1 12)
+    (A O Atom2 21)
+  )
+  (49 Bond
+    (A O Atom1 13)
+    (A O Atom2 22)
+  )
+  (50 Bond
+    (A O Atom1 14)
+    (A O Atom2 23)
+  )
+  (51 Bond
+    (A O Atom1 14)
+    (A O Atom2 24)
+  )
+  (52 Bond
+    (A O Atom1 14)
+    (A O Atom2 25)
+  )
+  (53 Bond
+    (A O Atom1 15)
+    (A O Atom2 26)
+  )
+  (54 Bond
+    (A O Atom1 15)
+    (A O Atom2 27)
+  )
+  (55 Bond
+    (A O Atom1 15)
+    (A O Atom2 28)
+  )
+)
