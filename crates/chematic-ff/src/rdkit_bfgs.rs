@@ -159,6 +159,25 @@ fn gradient_test(pos: &[f64], energy: f64, grad: &[f64], grad_scale: f64) -> f64
         })
 }
 
+/// Match RDKit's reduction order while replacing the previous gradient by
+/// its change for the inverse-Hessian update.
+fn gradient_test_and_delta(
+    pos: &[f64],
+    energy: f64,
+    grad: &[f64],
+    old_grad: &mut [f64],
+    grad_scale: f64,
+) -> f64 {
+    let mut test = 0.0;
+    let term = smax(energy.abs() * grad_scale, 1.0);
+    for i in 0..pos.len() {
+        let temp = grad[i].abs() * smax(pos[i].abs(), 1.0);
+        test = smax(test, temp);
+        old_grad[i] = grad[i] - old_grad[i];
+    }
+    test / term
+}
+
 pub(crate) fn bfgs_minimize_detailed_with_cached_energy(
     pos: &mut [f64],
     grad_tol: f64,
@@ -264,16 +283,7 @@ pub(crate) fn bfgs_minimize_controlled(
         if should_cancel() {
             return interrupted(iteration, Some(fp));
         }
-        test = 0.0;
-        // RDKit 2026.09.3 uses the magnitude of the energy in its
-        // relative-gradient denominator, including for negative energies.
-        let term = smax(func_val.abs() * grad_scale, 1.0);
-        for i in 0..dim {
-            let temp = grad[i].abs() * smax(pos[i].abs(), 1.0);
-            test = smax(test, temp);
-            dgrad[i] = grad[i] - dgrad[i];
-        }
-        test /= term;
+        test = gradient_test_and_delta(pos, func_val, &grad, &mut dgrad, grad_scale);
         final_gradient_test = Some(test);
         if test < grad_tol {
             return done(0, None, Some(fp), iteration, final_gradient_test);
