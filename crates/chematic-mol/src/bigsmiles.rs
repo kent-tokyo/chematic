@@ -830,3 +830,37 @@ fn ends_last(smiles: &str) -> Result<String, BigSmilesError> {
         Ok(format!("{head}({chain})"))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ends_last_moves_the_attachment_atom_to_the_end() {
+        for (input, expected) in [
+            ("", ""),
+            ("C", "C"),
+            ("CC(O)C", "C(C(O)C)"),
+            ("Cl", "Cl"),
+            ("BrC", "Br(C)"),
+            ("[Si](C)(C)C", "[Si](C)(C)(C)"),
+            ("C([2H])([2H])[2H]", "C([2H])([2H])([2H])"),
+            ("C=1CCCC=1", "C=1(CCCC=1)"),
+            ("C%10CCCC%10", "C%10(CCCC%10)"),
+        ] {
+            assert_eq!(ends_last(input).unwrap(), expected, "{input}");
+        }
+        assert!(ends_last("[Si").is_err());
+    }
+
+    #[test]
+    fn descriptor_tokens() {
+        assert_eq!(descriptor_at("[]"), Some((None, 2)));
+        assert!(descriptor_at("[$123]").is_none());
+        assert!(descriptor_at("[<x]").is_none());
+        assert!(descriptor_at("[C]").is_none());
+        let (d, n) = descriptor_at("[>12]").unwrap();
+        assert_eq!(n, 5);
+        assert_eq!(d.unwrap().to_string(), "[>12]");
+    }
+}
