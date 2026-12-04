@@ -452,12 +452,12 @@ class Mol:
         enforce_chirality: bool = True,
         ignore_smoothing_failures: bool = False,
     ) -> list[list[float]]:
-        """RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
-        (ETKDGv3 defaults), bit for bit, on this explicit-hydrogen molecule
-        (``m.add_hydrogens().rdkit_embed()`` ==
-        ``EmbedMolecule(Chem.AddHs(m), randomSeed=42)``): one ``[x, y, z]``
-        per atom. Raises ``RuntimeError`` when RDKit's embedding fails and
-        ``ValueError`` for unsupported inputs."""
+        """RDKit-compatible seeded embedding on an explicit-hydrogen molecule.
+        Coordinates may vary across builds and platforms. ``et_version=4``
+        supports only sequential ETDG with experimental torsions and
+        ``use_basic_knowledge=False``; it is not the all-in-one ETKDGv4 preset.
+        Raises ``RuntimeError`` when embedding fails and ``ValueError`` for
+        unsupported inputs."""
         ...
 
     def rdkit_embed_multiple_confs(

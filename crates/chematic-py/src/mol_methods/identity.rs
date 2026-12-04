@@ -99,6 +99,8 @@ impl Mol {
     ///     # Plain ETDG uses experimental torsions without basic knowledge:
     ///     etdg_xyz = mh.rdkit_embed(use_exp_torsion_angle_prefs=True,
     ///                               use_basic_knowledge=False)
+    ///     # Restricted sequential Gaussian ETDG (not the ETKDGv4 preset):
+    ///     gaussian_xyz = mh.rdkit_embed(et_version=4, use_basic_knowledge=False)
     ///
     /// The keyword arguments are ``EmbedMolecule``'s (``maxAttempts`` =
     /// ``max_iterations``, 0: RDKit's default of 10 x atoms). Raises
@@ -108,6 +110,8 @@ impl Mol {
     /// several fragments are embedded fragment by fragment, as RDKit does.
     /// Floating-point differences can lead to different coordinates across
     /// builds or platforms even when the seed and options match.
+    /// ETversion 4 requires experimental torsions, disables basic knowledge,
+    /// and currently rejects nonempty coordinate maps and internal constraints.
     /// chematic's own 3D methods are unchanged.
     #[pyo3(signature = (*, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,

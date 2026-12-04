@@ -944,6 +944,17 @@ pub(crate) fn construct_3d_force_field(
     constrained: &[bool],
     use_basic_knowledge: bool,
 ) -> Etk3dField {
+    construct_3d_force_field_with_exclusions(m, pos, d, constrained, use_basic_knowledge, &[])
+}
+
+fn construct_3d_force_field_with_exclusions(
+    m: &BoundsMatrix,
+    pos: &[f64],
+    d: &CrystalFfDetails,
+    constrained: &[bool],
+    use_basic_knowledge: bool,
+    torsion_exclusions: &[[usize; 4]],
+) -> Etk3dField {
     let n = m.num_rows();
     let mut atom_pairs = vec![false; n * n];
     let mut improper_constrained = vec![false; n];
@@ -955,6 +966,10 @@ pub(crate) fn construct_3d_force_field(
         atom_pairs[i.min(l) * n + i.max(l)] = true;
         let (signs, fc) = d.exp_torsion_angles[t];
         tors.push(Torsion { idx: *a, fc, signs });
+    }
+    for atoms in torsion_exclusions {
+        let (i, l) = (atoms[0], atoms[3]);
+        atom_pairs[i.min(l) * n + i.max(l)] = true;
     }
     if !tors.is_empty() {
         contribs.push(Contrib::Torsions(tors));
@@ -1043,6 +1058,86 @@ pub(crate) fn construct_3d_force_field(
         contribs.push(Contrib::Distances(lr));
     }
     Etk3dField { contribs }
+}
+
+/// Sequential ETDG minimization of Gaussian torsions and distance terms.
+/// Basic knowledge and external coordinate constraints are not supported.
+pub(crate) fn minimize_gaussian_etdg(
+    pos3: &mut [f64],
+    bounds: &BoundsMatrix,
+    details: &CrystalFfDetails,
+    exclusions: &[[usize; 4]],
+    gaussian: &super::gaussian_torsion_field::GaussianTorsionField,
+    force_tol: f64,
+) -> Option<bool> {
+    use std::cell::Cell;
+    let field =
+        construct_3d_force_field_with_exclusions(bounds, pos3, details, &[], false, exclusions);
+    let failed = Cell::new(false);
+    let evaluate = |pos: &[f64]| {
+        let (coords, remainder) = pos.as_chunks::<3>();
+        if !remainder.is_empty() {
+            return Err(
+                super::gaussian_torsion_field::GaussianTorsionFieldError::CoordinateCount {
+                    expected: bounds.num_rows(),
+                    actual: coords.len() + 1,
+                },
+            );
+        }
+        gaussian.evaluate(coords)
+    };
+    let initial = field.energy(pos3) + evaluate(pos3).ok()?.energy;
+    if !initial.is_finite() {
+        return None;
+    }
+    if initial > ERROR_TOL {
+        let status = chematic_ff::rdkit_bfgs::bfgs_minimize(
+            pos3,
+            force_tol,
+            300,
+            |pos| match evaluate(pos) {
+                Ok(gaussian) => {
+                    let value = field.energy(pos) + gaussian.energy;
+                    if value.is_finite() {
+                        value
+                    } else {
+                        failed.set(true);
+                        1e100
+                    }
+                }
+                Err(_) => {
+                    failed.set(true);
+                    1e100
+                }
+            },
+            |pos, gradient| {
+                gradient.fill(0.0);
+                field.grad_with_torsion_mode(pos, gradient, TorsionGradientMode::Rdkit2026_09);
+                match evaluate(pos) {
+                    Ok(gaussian) => {
+                        for (dst, src) in
+                            gradient.iter_mut().zip(gaussian.gradient.iter().flatten())
+                        {
+                            *dst += src;
+                        }
+                        if !gradient.iter().all(|v| v.is_finite()) {
+                            failed.set(true);
+                            gradient.fill(0.0);
+                        }
+                    }
+                    Err(_) => {
+                        failed.set(true);
+                        gradient.fill(0.0);
+                    }
+                }
+                chematic_ff::rdkit_bfgs::scale_gradient(gradient)
+            },
+        );
+        if failed.get() || status < 0 || !pos3.iter().all(|v| v.is_finite()) {
+            return None;
+        }
+    }
+    Some(true)
 }
 
 /// `DistGeom::construct3DImproperForceField`.
@@ -1388,6 +1483,89 @@ mod numerical_contract_tests {
                 .iter()
                 .any(|entry| matches!(entry, Contrib::Distances(_)))
         );
+    }
+
+    #[test]
+    fn gaussian_torsion_endpoints_are_excluded_from_long_range_distance_terms() {
+        let mut bounds = BoundsMatrix::new(4);
+        for i in 0..4 {
+            for j in i + 1..4 {
+                bounds.set_lower(i, j, 1.0);
+                bounds.set_upper(i, j, 2.0);
+            }
+        }
+        let details = CrystalFfDetails {
+            bounds_mat_force_scaling: 1.0,
+            ..Default::default()
+        };
+        let positions = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 2.0, 0.0, 0.0, 4.0, 0.0, 0.0];
+        let regular = construct_3d_force_field_with_exclusions(
+            &bounds,
+            &positions,
+            &details,
+            &[],
+            false,
+            &[],
+        );
+        let excluded = construct_3d_force_field_with_exclusions(
+            &bounds,
+            &positions,
+            &details,
+            &[],
+            false,
+            &[[0, 1, 2, 3]],
+        );
+        close(
+            regular.energy(&positions) - excluded.energy(&positions),
+            20.0,
+            1e-12,
+        );
+    }
+
+    #[test]
+    fn gaussian_minimization_rejects_undefined_initial_torsion() {
+        use crate::rdkit_embed::gaussian_torsion::GaussianPeak;
+        use crate::rdkit_embed::gaussian_torsion_field::{
+            GaussianTorsionField, GaussianTorsionTerm,
+        };
+        let mut bounds = BoundsMatrix::new(4);
+        for i in 0..4 {
+            for j in i + 1..4 {
+                bounds.set_lower(i, j, 1.0);
+                bounds.set_upper(i, j, 3.0);
+            }
+        }
+        let details = CrystalFfDetails {
+            bounds_mat_force_scaling: 1.0,
+            ..Default::default()
+        };
+        let field = GaussianTorsionField::new(
+            4,
+            vec![GaussianTorsionTerm {
+                atoms: [0, 1, 2, 3],
+                peaks: vec![GaussianPeak {
+                    height: 1.0,
+                    position: 0.0,
+                    width: 1.0,
+                }],
+                scale: 1.0,
+            }],
+        )
+        .unwrap();
+        let mut positions = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 2.0, 0.0, 0.0, 3.0, 0.0, 0.0];
+        let original = positions;
+        assert_eq!(
+            minimize_gaussian_etdg(
+                &mut positions,
+                &bounds,
+                &details,
+                &[[0, 1, 2, 3]],
+                &field,
+                1e-3
+            ),
+            None
+        );
+        assert_eq!(positions, original);
     }
 
     #[test]

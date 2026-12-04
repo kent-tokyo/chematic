@@ -48,9 +48,11 @@ use super::constraints::{InternalCoordinateConstraintError, InternalCoordinateCo
 use super::dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
 use super::embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 use super::etk::{
-    CrystalFfDetails, get_experimental_torsions_with_forced, minimize_with_exp_torsions,
-    minimize_with_exp_torsions_corrected,
+    CrystalFfDetails, get_experimental_torsions_with_forced, minimize_gaussian_etdg,
+    minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
 };
+use super::gaussian_torsion_field::GaussianTorsionField;
+use super::gaussian_torsion_patterns::match_v4_experimental_torsions;
 
 /// The `EmbedParameters` fields this port honours. [`Default`] is what
 /// `AllChem.EmbedMolecule(mol, randomSeed=42)` uses (ETKDGv3 settings).
@@ -60,8 +62,10 @@ pub struct RdkitEmbedOptions {
     pub max_iterations: u32,
     pub use_exp_torsion_angle_prefs: bool,
     pub use_basic_knowledge: bool,
-    /// Experimental torsion parameter table version. Only 1 and 2 are supported;
-    /// other values return [`RdkitEmbedError::Unsupported`].
+    /// Experimental torsion parameter table version. Versions 1 and 2 are
+    /// supported. Version 4 is limited to sequential experimental torsions
+    /// without basic knowledge or coordinate/internal constraints; it is not
+    /// the all-in-one ETKDGv4 preset.
     pub et_version: u32,
     pub use_small_ring_torsions: bool,
     pub use_macrocycle_torsions: bool,
@@ -1189,11 +1193,17 @@ fn validate_options(mh: &Molecule, o: &RdkitEmbedOptions) -> Result<(), RdkitEmb
             "molecule has no atoms".into(),
         ));
     }
-    if !matches!(o.et_version, 1 | 2) {
+    if !matches!(o.et_version, 1 | 2 | 4) {
         return Err(RdkitEmbedError::Unsupported(format!(
-            "ETversion {} is not supported; use 1 or 2",
+            "ETversion {} is not supported; use 1, 2, or restricted sequential version 4",
             o.et_version
         )));
+    }
+    if o.et_version == 4 && (!o.use_exp_torsion_angle_prefs || o.use_basic_knowledge) {
+        return Err(RdkitEmbedError::Unsupported(
+            "ETversion 4 currently supports experimental torsions without basic knowledge only"
+                .into(),
+        ));
     }
     Ok(())
 }
@@ -1203,6 +1213,7 @@ struct PreparedFragment {
     view: RdkitMolView,
     bounds: BoundsMatrix,
     details: Option<CrystalFfDetails>,
+    gaussian: Option<(GaussianTorsionField, Vec<[usize; 4]>)>,
     chiral: Vec<ChiralSet>,
     tetrahedral: Vec<ChiralSet>,
     double_bond_ends: Vec<(usize, usize, usize)>,
@@ -1273,23 +1284,49 @@ fn prepare_fragment(
     constraints: Option<&InternalCoordinateConstraints>,
     coord_map: Option<&CoordMap>,
 ) -> Result<PreparedFragment, RdkitEmbedError> {
+    if o.et_version == 4 && (constraints.is_some() || coord_map.is_some()) {
+        return Err(RdkitEmbedError::Unsupported(
+            "ETversion 4 does not yet support coordinate or internal constraints".into(),
+        ));
+    }
     let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
     let Some((bounds, forced_torsions)) =
         setup_initial_bounds(&view, &labels, o, constraints, coord_map)?
     else {
         return Err(RdkitEmbedError::Failed);
     };
-    let details = if etk {
-        let mut d = get_experimental_torsions_with_forced(
+    let gaussian = if o.et_version == 4 {
+        let matches = match_v4_experimental_torsions(
             &view,
-            o.use_exp_torsion_angle_prefs,
             o.use_small_ring_torsions,
             o.use_macrocycle_torsions,
-            o.use_basic_knowledge,
-            o.et_version,
-            &forced_torsions,
-            coord_map.map_or(&[][..], CoordMap::mapped),
-        );
+        )
+        .map_err(|e| RdkitEmbedError::Unsupported(format!("Gaussian torsion patterns: {e}")))?;
+        let exclusions = matches.iter().map(|m| m.atoms).collect();
+        let field = GaussianTorsionField::from_matches(view.num_atoms(), &matches, 1.0)
+            .map_err(|e| RdkitEmbedError::Unsupported(format!("Gaussian torsion field: {e}")))?;
+        Some((field, exclusions))
+    } else {
+        None
+    };
+    let details = if etk {
+        let mut d = if o.et_version == 4 {
+            CrystalFfDetails::default()
+        } else {
+            get_experimental_torsions_with_forced(
+                &view,
+                o.use_exp_torsion_angle_prefs,
+                o.use_small_ring_torsions,
+                o.use_macrocycle_torsions,
+                o.use_basic_knowledge,
+                o.et_version,
+                &forced_torsions,
+                coord_map.map_or(&[][..], CoordMap::mapped),
+            )
+        };
+        if o.et_version == 4 {
+            d.bounds_mat_force_scaling = 1.0;
+        }
         d.bonds_angles = collect_bonds_and_angles(&view);
         Some(d)
     } else {
@@ -1302,6 +1339,7 @@ fn prepare_fragment(
         view,
         bounds,
         details,
+        gaussian,
         chiral,
         tetrahedral,
         double_bond_ends,
@@ -1366,14 +1404,25 @@ fn embed_prepared_fragment(
         } else {
             minimize_with_exp_torsions
         };
-        let planar = minimize(
-            &mut flat,
-            &prepared.bounds,
-            d,
-            force_tol,
-            o.use_basic_knowledge,
-            &prepared.constrained,
-        )
+        let planar = if let Some((gaussian, exclusions)) = &prepared.gaussian {
+            minimize_gaussian_etdg(
+                &mut flat,
+                &prepared.bounds,
+                d,
+                exclusions,
+                gaussian,
+                force_tol,
+            )
+        } else {
+            minimize(
+                &mut flat,
+                &prepared.bounds,
+                d,
+                force_tol,
+                o.use_basic_knowledge,
+                &prepared.constrained,
+            )
+        }
         .ok_or(EmbedError::BadDirection)?;
         for (i, p) in p3.iter_mut().enumerate() {
             p.copy_from_slice(&flat[3 * i..3 * i + 3]);

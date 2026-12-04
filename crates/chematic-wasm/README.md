@@ -105,6 +105,8 @@ const withH = add_hydrogens(parse_smiles('CCO'));
 const coords = JSON.parse(withH.rdkit_embed_json(42, 0));
 // Experimental torsions without basic structural knowledge (plain ETDG):
 const etdg = JSON.parse(withH.rdkit_embed_with_torsion_options_json(42, 0, true, false));
+// Gaussian ETversion 4, sequential ETDG without basic knowledge:
+const gaussianEtdg = JSON.parse(withH.etdg_v4_sequential_json(42, 0, false, true));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));
 ```
 

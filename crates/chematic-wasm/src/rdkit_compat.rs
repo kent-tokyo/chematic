@@ -633,6 +633,37 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
+    /// Sequential Gaussian ETDG (ETversion 4) without basic knowledge.
+    /// This is not the all-in-one ETKDGv4 preset. Call on an explicit-H
+    /// molecule; at most 512 atoms are accepted.
+    pub fn etdg_v4_sequential_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        use_small_ring_torsions: bool,
+        use_macrocycle_torsions: bool,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error(
+                "rdkit_embed_limit",
+                format!("max_iterations must not exceed {MAX_ALIGNMENT_ITERATIONS}"),
+            ));
+        }
+        let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version: 4,
+            use_basic_knowledge: false,
+            use_small_ring_torsions,
+            use_macrocycle_torsions,
+            ..Default::default()
+        };
+        let coords = chematic_3d::rdkit_embed::rdkit_embed_molecule(&self.inner, &options)
+            .map_err(chemistry_error)?;
+        bounded_json_string(&coords)
+    }
+
     /// Seeded ETKDGv3 coordinates using the exact sixth-order torsion
     /// gradient tracked by RDKit issue #8715. At most 512 atoms are accepted.
     /// The result may intentionally differ from `rdkit_embed_json` for
@@ -941,6 +972,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(plain.len(), mol.atom_count());
+        let v4: Vec<[f64; 3]> =
+            serde_json::from_str(&mol.etdg_v4_sequential_json(42, 0, false, true).unwrap())
+                .unwrap();
+        assert_eq!(v4.len(), mol.atom_count());
         assert_eq!(bounds.len(), mol.atom_count());
         assert!(bounds.iter().all(|row| row.len() == mol.atom_count()));
     }

@@ -86,6 +86,18 @@ assert.ok(crossRmsds[0] < 1e-7);
 // Seeded embedding and bounds are separate from the generic 3D browser API.
 const ethanolH = wasm.add_hydrogens(ethanol);
 const embedded = JSON.parse(ethanolH.rdkit_embed_json(42, 0));
+const gaussianEtdg = JSON.parse(ethanolH.etdg_v4_sequential_json(42, 0, false, true));
+assert.equal(gaussianEtdg.length, ethanolH.atom_count());
+assert.ok(gaussianEtdg.flat().every(Number.isFinite));
+assert.deepEqual(gaussianEtdg, JSON.parse(ethanolH.etdg_v4_sequential_json(42, 0, false, true)));
+for (const smiles of ["CCCCO", "C1CCCCCCCCCCC1"]) {
+  const explicitH = wasm.add_hydrogens(wasm.parse_smiles(smiles));
+  for (const [small, macro] of [[false, false], [true, false], [false, true], [true, true]]) {
+    const coords = JSON.parse(explicitH.etdg_v4_sequential_json(42, 0, small, macro));
+    assert.equal(coords.length, explicitH.atom_count());
+    assert.ok(coords.flat().every(Number.isFinite));
+  }
+}
 const plainEtdg = JSON.parse(ethanolH.rdkit_embed_with_torsion_options_json(42, 0, true, false));
 assert.equal(plainEtdg.length, ethanolH.atom_count());
 assert.ok(plainEtdg.flat().every(Number.isFinite));
