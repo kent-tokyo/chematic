@@ -862,3 +862,29 @@ A 60-pair USRCAT repeat gave 1.001x / 0.993x (lower bounds 0.997x / 0.988x).
 The change was reverted due to the repeated NCI USRCAT regression; its cause
 is unproven. See `rejected-heavy-mask-direct.json` and
 `rejected-heavy-mask-usrcat-repeat.json`.
+
+Computing the two Labute bond-overlap contributions with an f64x2 SIMD vector
+gave native VSA ratios 1.004x / 1.000x, repeated at 1.000x / 0.999x on
+ChEMBL / NCI. This checksum-only trial was reverted because it showed no
+meaningful gain; see `rejected-simd-labute-overlap-native.json`.
+
+The thirty-third run compares base with `131cb994`, whose wheel SHA-256 is
+`5faeea67db382801a0bdcd7fa01845347f5e829e492ea35ba51e24b9b541d5a7`.
+Using matrix distances for graphs of 17–24 atoms with exactly as many bonds as
+atoms gave 20-pair ChEMBL speedups 7.790x, 4.148x and 7.553x and NCI
+speedups 6.265x, 3.591x and 5.832x for indices, VSA and USRCAT. Lower 95%
+bounds were 7.763x, 4.129x, 7.509x and 6.211x, 3.576x, 5.801x. Fixture
+outputs and parse outcomes matched. Median process peak RSS changes were
+-152, -24 and -1,464 KiB on ChEMBL and -128, -8,504 and -784 KiB on NCI.
+Previous whole-process results fluctuated, leaving no increase unproven; see
+`paired-thirty-third.json`.
+
+Thirty direct pairs against `755f223b` gave index ratios 1.013x / 1.010x,
+VSA 1.001x / 1.005x and USRCAT 0.999x / 0.996x on ChEMBL / NCI; lower
+bounds were 1.009x / 1.004x, 0.999x / 0.997x and 0.996x / 0.991x. A 60-pair
+USRCAT repeat gave 1.002x / 1.001x, lower bounds 0.999x / 0.994x. Ten pairs
+for each of 16 small inputs gave minimum median ratios 1.704x, 1.310x and
+1.376x with lower bounds 1.664x, 1.276x and 1.363x; this does not cover every
+small input. All three APIs matched the base bit for bit on the 10,000-input
+RDKit.js corpus. Reference and boundary tests, clippy and the wasm32 check
+passed. Four of six 7x bounds remain unmet.
