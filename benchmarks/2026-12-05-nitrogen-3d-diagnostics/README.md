@@ -21,3 +21,15 @@ RAYON_NUM_THREADS=1 python scripts/validation/nitrogen_3d_sample_differential.py
 ```
 
 The sample and script hashes, versions and full input records are stored in the JSON. The study does not measure timing, Linux, physical-device behavior, general stereochemical correctness, or quality of conformers from other embedding APIs.
+
+## Checked ensemble API follow-up
+
+[`nitrogen_checked_ensembles.py`](../../scripts/validation/nitrogen_checked_ensembles.py) tests the same four proxy-fixture graphs and the original bridgehead graph, with nine fixed SMILES configurations. Each uses four requested conformers, seed 42, 200 MMFF iterations and one Rayon thread in each of `etkdg_embed_multiple_confs_mmff_corrected_report` and `etkdg_embed_multiple_confs_mixed_checked_report`. These are 18 input/API combinations, not 18 independent molecular graphs. Parent and candidate both embedded 64 total conformers: eight inputs generated four each in each API; the remaining input (`C1C[N@@]2CC[C@H]1C2`) produced no embedding in either API. The parent returned **0/64** embedded conformers, counting all 64 as stereo-unevaluable. The candidate returned **64/64**, all reported as converged, with no API exceptions. This measures a concrete change in this checked workflow, not a general conformer-generation success rate.
+
+For every returned geometry, the same RDKit carbon-with-artificial-H proxy agreed with the source N tag, and RDKit's local 3D tetrahedral tags agreed with all 24 other explicitly specified atom tags encountered. Separately, RDKit's normal 3D CIP reassignment matched 16 of 24 other specified atom labels and left eight labels unassigned, all for atom 5 of `C1C[N@]2CC[C@H]1C2`; no differing assigned label was observed. The input has no specified E/Z labels, so this does not test E/Z. Independent RDKit MMFF94 energy on the returned coordinates differed from chematic's reported energy by at most `4.27e-14` kcal/mol, and its maximum absolute gradient component was at most `0.00490` kcal/mol/Å. The proxy, local tags and MMFF checks do not establish experimental geometry, stereoisomer population or physical inversion stability.
+
+[Parent rows](parent-checked.json.gz) and [candidate rows](candidate-checked.json.gz) retain coordinates, outcomes, proxy tags, other atom labels and MMFF measurements. Reproduce with the same pinned wheels and environment:
+
+```sh
+RAYON_NUM_THREADS=1 python scripts/validation/nitrogen_checked_ensembles.py --output checked.json
+```

@@ -31,3 +31,16 @@ def test_nitrogen_with_h_remains_outside_scope():
                   if item['atom'] == 0)
     assert center['status'] == 'unevaluable'
     assert center['reason'] == 'UnsupportedCoordination'
+
+
+def test_checked_ensembles_can_return_pyramidal_nitrogen():
+    mol = chematic.from_smiles('C[N@]1CC1F').add_hydrogens()
+    for method in (mol.etkdg_embed_multiple_confs_mmff_corrected_report,
+                   mol.etkdg_embed_multiple_confs_mixed_checked_report):
+        report = method(4, random_seed=42, max_mmff_iters=200)
+        assert report['conformers']
+        assert report['stereo_unevaluable'] == 0
+        for row in report['conformers']:
+            center = next(item for item in mol.stereo_3d_diagnostics(row['coordinates'])['atom_stereo']
+                          if item['atom'] == 1)
+            assert center['status'] == 'satisfied'
