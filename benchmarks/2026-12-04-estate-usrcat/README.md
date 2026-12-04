@@ -1255,3 +1255,8 @@ matched the 10,000-input digest. Native USRCAT ratios against `55af94b4` were
 30-pair ratios were 1.003x / 0.989x, and 60-pair ratios were 1.000x / 0.998x
 with intervals including 1. The change was reverted because a Python gain
 was not established; see `rejected-usrcat-carbon-*.json`.
+
+Reusing a Python zero only within the six USRCAT feature slots matched the
+10,000-input digest, but 30-pair Python USRCAT ratios against `55af94b4` were
+0.960x / 0.959x on ChEMBL / NCI. The trial was reverted; see
+`rejected-python-feature-zero-direct.json`.
