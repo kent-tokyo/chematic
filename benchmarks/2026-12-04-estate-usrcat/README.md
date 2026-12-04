@@ -1248,3 +1248,10 @@ reference tests. Against the preliminary fused-scan native build before its
 large-graph guard adjustment, USRCAT ratios were 1.010x / 0.984x on ChEMBL /
 NCI. This checksum-only trial was reverted; see
 `rejected-usrcat-atom-reference-native.txt`.
+
+A neutral-carbon feature shortcut passed the USRCAT reference tests and
+matched the 10,000-input digest. Native USRCAT ratios against `55af94b4` were
+1.015x / 1.023x on ChEMBL / NCI, repeated at 1.014x / 1.018x. Python
+30-pair ratios were 1.003x / 0.989x, and 60-pair ratios were 1.000x / 0.998x
+with intervals including 1. The change was reverted because a Python gain
+was not established; see `rejected-usrcat-carbon-*.json`.
