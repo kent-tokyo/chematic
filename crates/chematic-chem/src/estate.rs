@@ -228,6 +228,13 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // S_i = I_i + Σ_{j≠i} (I_i − I_j) / r_ij²
     // r_ij = topological distance + 1 (Kier & Hall, 1991) — the "+1" is not
     // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
+    // All intrinsic values are finite and strictly positive. When they are
+    // equal, every pair contributes exactly zero, including across components.
+    if let Some((&first, rest)) = heavy.split_first()
+        && rest.iter().all(|&i| intrinsic[i] == intrinsic[first])
+    {
+        return intrinsic;
+    }
     let mut estate = intrinsic.clone();
     if n <= 64
         && mol.bond_count() <= n
@@ -725,6 +732,28 @@ mod comparison_with_original {
                     .collect();
                 let new: Vec<_> = estate_indices(&mol).iter().map(|v| v.to_bits()).collect();
                 assert_eq!(old, new, "{input}");
+            }
+        }
+    }
+
+    #[test]
+    fn preserves_uniform_disconnected_values() {
+        for n in [1, 2, 64, 65, 128, 129] {
+            for input in [
+                vec!["C"; n].join("."),
+                format!("[H].{}", vec!["C"; n].join(".")),
+            ] {
+                let mol = chematic_smiles::parse(&input).unwrap();
+                assert_eq!(
+                    reference_estate_indices(&mol)
+                        .iter()
+                        .map(|v| v.to_bits())
+                        .collect::<Vec<_>>(),
+                    estate_indices(&mol)
+                        .iter()
+                        .map(|v| v.to_bits())
+                        .collect::<Vec<_>>()
+                );
             }
         }
     }
