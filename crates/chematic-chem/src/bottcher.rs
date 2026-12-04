@@ -645,6 +645,38 @@ mod tests {
     }
 
     #[test]
+    fn shortcut_fallbacks_match_full_normalization() {
+        for text in [
+            // Kekulé ring beside an aromatic one: Hückel model still runs.
+            "c1ccccc1C1=CC=CC=C1",
+            // Aromatic ring with a dative bond: ring flags fall back to the
+            // connectivity test.
+            "c1ccccc1N->[Cu]",
+            "C1=CC=CN1->[Cu]",
+            // Isotopic hydrogens on a ring carbon.
+            "[2H]c1ccccc1[3H]",
+            // Fewer bonds than atoms, but one component holds a ring.
+            "C1CC1.CCCC",
+        ] {
+            let molecule = chematic_smiles::parse(text).unwrap();
+            assert_eq!(
+                bottcher_complexity_terms_impl(&molecule, true),
+                bottcher_complexity_terms_impl(&molecule, false),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn bridge_test_and_bond_keys() {
+        let ring = chematic_smiles::parse("C1CC1C").unwrap();
+        assert!(in_ring(&ring, BondIdx(0)));
+        assert!(!in_ring(&ring, BondIdx(3)));
+        assert_eq!(bond_key(BondOrder::Aromatic), 5);
+        assert_eq!(bond_key(BondOrder::Zero), 0);
+    }
+
+    #[test]
     fn reference_scores() {
         for (smiles, expected) in [
             ("CC(/C=C/C1=CC=CC=C1)=O", 80.60),
