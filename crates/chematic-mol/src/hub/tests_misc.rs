@@ -186,3 +186,22 @@ fn lpmd_refusals() {
     let bad_fract = data!("cell.ob.fract").replacen("\nC ", "\nQq ", 1);
     assert!(hub_read("fract", &bad_fract, &o).is_err());
 }
+
+#[test]
+fn nwchem_geometry_units_are_converted() {
+    let o = HubOptions::default();
+    let x_of = |units: &str| {
+        let text = format!(
+            "geometry units {units}\n  H 0.0 0.0 0.0\n  H 1.0 0.0 0.0\n  bq 2.0 0.0 0.0\nend\n"
+        );
+        let s = hub_read("nw", &text, &o).unwrap_or_else(|e| panic!("{units}: {e}"));
+        assert_eq!(s[0].atom_count(), 2, "{units}");
+        s[0].positions.as_ref().unwrap()[1][0]
+    };
+    assert!((x_of("angstroms") - 1.0).abs() < 1e-9);
+    assert!((x_of("bohr") - 0.529_177_210_903).abs() < 1e-9);
+    assert!((x_of("nm") - 10.0).abs() < 1e-9);
+    assert!((x_of("pm") - 0.01).abs() < 1e-9);
+    let furlong = "geometry units furlong\n  H 0 0 0\n  H 1 0 0\nend\n";
+    assert!(hub_read("nw", furlong, &o).is_err());
+}
