@@ -585,6 +585,87 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
     total as f64
 }
 
+// The same bit-parallel distance sum for 65..=128 atoms. All pairwise
+// distance totals, including unreachable sentinels, are exact integers in f64.
+fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> Option<f64> {
+    let mut adjacent = [0u128; 128];
+    let mut degrees = 0usize;
+    for (i, mask) in adjacent.iter_mut().enumerate().take(n) {
+        for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+            *mask |= 1u128 << neighbor.0;
+        }
+        if *mask & (1u128 << i) != 0 {
+            return None;
+        }
+        degrees += mask.count_ones() as usize;
+        usrcat_atom_features(mol, i, *mask != 0, result);
+    }
+    if degrees != mol.bond_count() * 2 {
+        return None;
+    }
+    // Long or disconnected structures are cheaper with the existing Wiener
+    // path, which prunes pendant trees before searching the remaining core.
+    let mut seen_nodes = 1u128;
+    let mut layer = seen_nodes;
+    let mut depth = 0u8;
+    while layer != 0 {
+        let mut next = 0u128;
+        while layer != 0 {
+            let u = layer.trailing_zeros() as usize;
+            layer &= layer - 1;
+            next |= adjacent[u];
+        }
+        layer = next & !seen_nodes;
+        seen_nodes |= layer;
+        if layer != 0 {
+            depth += 1;
+            if depth > 20 {
+                return None;
+            }
+        }
+    }
+    if seen_nodes.count_ones() as usize != n {
+        return None;
+    }
+    let mut seen = [0u128; 128];
+    let mut frontier = [0u128; 128];
+    let mut pending = [0u128; 128];
+    for i in 0..n {
+        seen[i] = 1u128 << i;
+        frontier[i] = seen[i];
+    }
+    let mut total = 0u64;
+    let mut unreachable_pairs = (n * (n - 1) / 2) as u64;
+    let mut distance = 0u64;
+    loop {
+        let mut count = 0u64;
+        for v in 0..n {
+            let mut next = 0u128;
+            let mut neighbors = adjacent[v];
+            while neighbors != 0 {
+                let u = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                next |= frontier[u];
+            }
+            pending[v] = next & !seen[v];
+            seen[v] |= pending[v];
+            count += pending[v].count_ones() as u64;
+        }
+        std::mem::swap(&mut frontier, &mut pending);
+        if count == 0 {
+            break;
+        }
+        distance += 1;
+        unreachable_pairs -= count / 2;
+        total += distance * (count / 2);
+        if unreachable_pairs == 0 {
+            break;
+        }
+    }
+    total += unreachable_pairs * u32::MAX as u64;
+    Some(total as f64)
+}
+
 /// USRCAT descriptor: USR-like shape features (36) + pharmacophore counts (6).
 ///
 /// Returns array of 42 values:
@@ -603,7 +684,16 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
     // Matrix rows correspond to heavy atoms. Preserve the original path
     // for explicit hydrogens and graphs too large for exact f64 integer sums.
     let mut fast = n <= 2048 && mol.atoms().all(|(_, atom)| atom.element != Element::H);
-    if fast && n > 64 {
+    let medium = if fast && (65..=128).contains(&n) && mol.bond_count() > n {
+        let sum = usrcat_medium_distance_sum(mol, n, &mut result);
+        if sum.is_none() {
+            result[36..].fill(0.0);
+        }
+        sum
+    } else {
+        None
+    };
+    if fast && n > 64 && medium.is_none() {
         // The Wiener shortcut assumes a simple graph.
         for i in 0..n {
             let mut neighbors = smallvec::SmallVec::<[usize; 8]>::new();
@@ -622,6 +712,8 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
     }
     let mut centroid_dist = if fast && n <= 64 {
         usrcat_small_distance_sum(mol, n, &mut result)
+    } else if let Some(sum) = medium {
+        sum
     } else if fast {
         let mut seen = vec![false; n];
         let mut stack = Vec::new();
@@ -672,7 +764,7 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
     }
 
     // Small graphs have already accumulated these while reading adjacency.
-    if !fast || n > 64 {
+    if !fast || (n > 64 && medium.is_none()) {
         for i in 0..n {
             usrcat_atom_features(mol, i, mol.degree(AtomIdx(i as u32)) > 0, &mut result);
         }
@@ -818,6 +910,83 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
             let disconnected = chematic_smiles::parse(&vec!["C"; n].join(".")).unwrap();
             let expected = (n * (n - 1) / 2) as f64 * u32::MAX as f64;
             assert_eq!(usrcat_small_distance_sum(&disconnected, n, &mut [0.0; 42]), expected);
+        }
+    }
+
+    #[test]
+    fn medium_graphs_match_original_all_features() {
+        for n in [64, 65, 66, 96, 127, 128, 129] {
+            let inputs = [
+                "C".repeat(n),
+                format!("C1{}C1", "C".repeat(n - 2)),
+                format!("{}.{}", "C".repeat(n / 2), "C".repeat(n - n / 2)),
+                format!("[H]{}", "C".repeat(n - 1)),
+                format!("{}[H]", "C".repeat(n - 1)),
+            ];
+            for input in inputs {
+                let mol = chematic_smiles::parse(&input).unwrap();
+                assert_eq!(
+                    usrcat(&mol).map(f64::to_bits),
+                    original_usrcat(&mol).map(f64::to_bits),
+                    "{input}"
+                );
+            }
+        }
+        // A self-bond is rejected by the large-graph Wiener shortcut, so
+        // exercise the old distance-matrix fallback as well.
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        for _ in 0..65 {
+            builder.add_atom(chematic_core::Atom::new(Element::C));
+        }
+        for i in 0..64 {
+            builder
+                .add_bond(AtomIdx(i), AtomIdx(i + 1), chematic_core::BondOrder::Single)
+                .unwrap();
+        }
+        builder
+            .add_bond(AtomIdx(0), AtomIdx(0), chematic_core::BondOrder::Single)
+            .unwrap();
+        let mol = builder.build();
+        assert_eq!(
+            usrcat(&mol).map(f64::to_bits),
+            original_usrcat(&mol).map(f64::to_bits)
+        );
+    }
+
+    #[test]
+    fn medium_shortcut_guard_handles_compact_long_and_disconnected_graphs() {
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        for _ in 0..65 {
+            builder.add_atom(chematic_core::Atom::new(Element::C));
+        }
+        for i in 1..65 {
+            builder
+                .add_bond(AtomIdx(0), AtomIdx(i), chematic_core::BondOrder::Single)
+                .unwrap();
+        }
+        builder
+            .add_bond(AtomIdx(1), AtomIdx(2), chematic_core::BondOrder::Single)
+            .unwrap();
+        builder
+            .add_bond(AtomIdx(3), AtomIdx(4), chematic_core::BondOrder::Single)
+            .unwrap();
+        let compact = builder.build();
+        assert!(usrcat_medium_distance_sum(&compact, 65, &mut [0.0; 42]).is_some());
+        assert_eq!(
+            usrcat(&compact).map(f64::to_bits),
+            original_usrcat(&compact).map(f64::to_bits)
+        );
+        for input in [
+            format!("C1CC2CCC1C2{}", "C".repeat(89)),
+            format!("C1CC2CCC1C2.C1CC2CCC1C2.{}", "C".repeat(82)),
+        ] {
+            let mol = chematic_smiles::parse(&input).unwrap();
+            assert!(mol.bond_count() > mol.atom_count());
+            assert!(usrcat_medium_distance_sum(&mol, mol.atom_count(), &mut [0.0; 42]).is_none());
+            assert_eq!(
+                usrcat(&mol).map(f64::to_bits),
+                original_usrcat(&mol).map(f64::to_bits)
+            );
         }
     }
 
