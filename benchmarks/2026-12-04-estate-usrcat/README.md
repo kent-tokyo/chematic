@@ -280,3 +280,22 @@ new six-ring test compares the previous algorithm on the fixed corpora and
 14d71160071a04ba9e9a3068ce5013a08f833f6dc99d298740b88c3291bd0b8f).
 Reusing the Python zero float within each USRCAT result produced ratios of
 0.990x and 0.997x on ChEMBL and NCI, so it was reverted.
+
+The twentieth full-fixture run in `paired-twentieth.json` compares the base
+against candidate commit a0b0336e, wheel SHA-256
+7eef3646dabbf0e962b5b68a646a86f6295a9e1832edd4dbfb6f35fac8ba8713. All
+outputs and parse outcomes matched. ChEMBL USRCAT achieved 7.297x (bootstrap
+lower 95% bound 7.259x); the other five cases did not meet 7x. Median
+whole-process peak RSS rose 8 KiB and 16 KiB for ChEMBL E-State indices and
+VSA respectively and fell in the other four; noise has not been ruled out.
+`paired-fused-six-rings-direct.json` compares 30 pairs with `b59af3e2`: VSA
+ratios were 1.003x and 1.009x on ChEMBL and NCI (lower bounds 1.001x and
+1.006x).
+
+`small-vsa-individual-twentieth.json` records ten paired processes per small
+input. The 12 outputs matched, with minimum median speedup 1.294x and minimum
+bootstrap lower bound 1.274x; it does not cover all small molecules. The
+independent 10,000-input E-State VSA output check matched the base digest.
+The fused-ring fast path was checked against the full verdict on applicable
+fixed-corpus inputs and on applicable cases among 4,096 deterministic fused
+ring structures with varied elements, charges, bond orders and substituents.
