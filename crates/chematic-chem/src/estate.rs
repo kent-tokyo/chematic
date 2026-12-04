@@ -257,15 +257,14 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 }
             }
         }
+        // An unreachable offset is 127; adding any row entry remains in
+        // 127..=254, so min leaves the old row unchanged without a branch.
         for &k in &heavy {
             let row = distances[k];
             let lower = wide::u8x16::new(row[..16].try_into().unwrap());
             let upper = wide::u8x16::new(row[16..].try_into().unwrap());
             for &i in &heavy {
                 let d = distances[i][k];
-                if d == 127 {
-                    continue;
-                }
                 let offset = wide::u8x16::splat(d);
                 let a = wide::u8x16::new(distances[i][..16].try_into().unwrap());
                 let b = wide::u8x16::new(distances[i][16..].try_into().unwrap());
@@ -333,6 +332,8 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 }
             }
         }
+        // An unreachable offset is 127; adding any row entry remains in
+        // 127..=254, so min leaves the old row unchanged without a branch.
         for &k in &heavy {
             let row = distances[k];
             let lower = wide::u8x16::new(row[..16].try_into().unwrap());
@@ -340,9 +341,6 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
             let high = wide::u8x16::new(row[32..].try_into().unwrap());
             for &i in &heavy {
                 let d = distances[i][k];
-                if d == 127 {
-                    continue;
-                }
                 let offset = wide::u8x16::splat(d);
                 let a = wide::u8x16::new(distances[i][..16].try_into().unwrap());
                 let b = wide::u8x16::new(distances[i][16..32].try_into().unwrap());
