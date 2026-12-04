@@ -547,3 +547,8 @@ A bit-parallel simultaneous BFS for all source atoms, restricted to 32
 atoms, was slower than the SIMD distance matrix. Thirty preliminary native
 pairs gave 0.719x / 0.718x on ChEMBL / NCI. The code was reverted; see
 `rejected-estate-parallel-bfs-native.json`.
+
+Skipping the Floyd-Warshall diagonal row update gave 0.947x / 0.961x on
+ChEMBL / NCI in 30 preliminary native pairs. The extra condition cost more
+than the avoided work and the change was reverted; see
+`rejected-floyd-diagonal-native.json`.
