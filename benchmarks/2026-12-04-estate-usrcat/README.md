@@ -1309,3 +1309,8 @@ A contiguous-index E-State pair-accumulation path for small graphs without
 hydrogen passed the original reference tests. Native ratios were 1.007x /
 0.998x on ChEMBL / NCI, repeated at 1.014x / 1.007x. The checksum-only
 trial was reverted; see `rejected-estate-contiguous-pairs-native*.txt`.
+
+Reusing zero within the six Python feature slots through a direct iterator
+matched the 10,000-input USRCAT digest, but 30-pair USRCAT ratios against
+`55af94b4` were 0.994x / 0.966x on ChEMBL / NCI; NCI indices were 0.964x.
+The trial was reverted; see `rejected-python-zero-iterator-direct.json`.
