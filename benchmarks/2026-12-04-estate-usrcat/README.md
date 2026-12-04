@@ -432,3 +432,13 @@ An eight-atom lookup-table expansion for E-State BFS distance layers was
 slower despite reducing per-atom stores: preliminary 12-pair native ratios
 were 0.949x on ChEMBL and 0.968x on NCI against `c539bb34`. The code was
 reverted; see `rejected-estate-layer-bytes-native.json`.
+
+Storing squared BFS distances as u16 values computed once per layer avoided
+repeated denominator multiplication, but native preliminary ratios were
+0.998x and 0.995x on ChEMBL and NCI against `c539bb34`. The code was
+reverted; see `rejected-estate-denominator-native.json`.
+
+Reusing the 64-byte distance array between roots, with explicit clearing of
+unreachable targets, passed the E-State reference and boundary tests but
+showed preliminary native ratios of 1.004x and 0.998x on ChEMBL and NCI.
+The change was reverted; see `rejected-estate-dists-reuse-native.json`.
