@@ -1207,3 +1207,8 @@ Iterating contiguous Floyd rows directly when all atoms are heavy passed the
 original E-State reference tests. Native index ratios were 0.994x / 1.004x
 on ChEMBL / NCI. This checksum-only trial was reverted; see
 `rejected-contiguous-floyd-native.txt`.
+
+Routing trees with at most 16 atoms through the tree distance shortcut passed
+the original E-State reference tests, but native index ratios were 1.007x /
+0.974x on ChEMBL / NCI. This checksum-only trial was reverted; see
+`rejected-estate-small-tree-native.txt`.
