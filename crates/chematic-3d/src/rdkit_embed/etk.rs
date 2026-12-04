@@ -279,7 +279,47 @@ fn add_basic_ring_torsions(
     }
 }
 
+/// An experimental torsion parameter table is unavailable in this port.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UnsupportedTorsionVersion(pub u32);
+
+impl std::fmt::Display for UnsupportedTorsionVersion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ETversion {} is not supported; use 1 or 2", self.0)
+    }
+}
+
+impl std::error::Error for UnsupportedTorsionVersion {}
+
+/// Return experimental torsions only when the requested table is implemented.
+///
+/// RDKit version 4 uses Gaussian terms and is not implemented by this port.
+pub fn try_get_experimental_torsions(
+    v: &RdkitMolView,
+    use_exp_torsions: bool,
+    use_small_ring_torsions: bool,
+    use_macrocycle_torsions: bool,
+    use_basic_knowledge: bool,
+    version: u32,
+) -> Result<CrystalFfDetails, UnsupportedTorsionVersion> {
+    if !matches!(version, 1 | 2) {
+        return Err(UnsupportedTorsionVersion(version));
+    }
+    Ok(get_experimental_torsions(
+        v,
+        use_exp_torsions,
+        use_small_ring_torsions,
+        use_macrocycle_torsions,
+        use_basic_knowledge,
+        version,
+    ))
+}
+
 /// `CrystalFF::getExperimentalTorsions` (no constrained atoms).
+///
+/// For backward compatibility this legacy helper maps every version except 1
+/// to table 2. Use [`try_get_experimental_torsions`] to reject unsupported
+/// versions; the molecule embedding APIs also reject them.
 pub fn get_experimental_torsions(
     v: &RdkitMolView,
     use_exp_torsions: bool,
@@ -902,6 +942,7 @@ pub(crate) fn construct_3d_force_field(
     pos: &[f64],
     d: &CrystalFfDetails,
     constrained: &[bool],
+    use_basic_knowledge: bool,
 ) -> Etk3dField {
     let n = m.num_rows();
     let mut atom_pairs = vec![false; n * n];
@@ -918,9 +959,11 @@ pub(crate) fn construct_3d_force_field(
     if !tors.is_empty() {
         contribs.push(Contrib::Torsions(tors));
     }
-    let inv = improper_terms(&d.improper_atoms, 10.0, &mut improper_constrained);
-    if !inv.is_empty() {
-        contribs.push(Contrib::Inversions(inv));
+    if use_basic_knowledge {
+        let inv = improper_terms(&d.improper_atoms, 10.0, &mut improper_constrained);
+        if !inv.is_empty() {
+            contribs.push(Contrib::Inversions(inv));
+        }
     }
     let mut d12 = Vec::new();
     for &(i, j) in &d.bonds_angles.bonds {
@@ -942,7 +985,7 @@ pub(crate) fn construct_3d_force_field(
     for a in &d.bonds_angles.angles {
         let (i, j, k) = (a[0], a[1], a[2]);
         atom_pairs[i.min(k) * n + i.max(k)] = true;
-        if a[3] != 0 {
+        if use_basic_knowledge && a[3] != 0 {
             a13.push(AngleC {
                 idx: [i, j, k],
                 min_angle: 179.0,
@@ -1079,10 +1122,7 @@ fn minimize_with_exp_torsions_mode(
     constrained: &[bool],
     mode: TorsionGradientMode,
 ) -> Option<bool> {
-    if !use_basic_knowledge {
-        unimplemented!("plain ETDG (constructPlain3DForceField) is not ported");
-    }
-    let field = construct_3d_force_field(m, pos3, d, constrained);
+    let field = construct_3d_force_field(m, pos3, d, constrained, use_basic_knowledge);
     if field.energy(pos3) > ERROR_TOL {
         let status = match mode {
             TorsionGradientMode::Rdkit2026_09 => field.minimize(pos3, 300, force_tol),
@@ -1091,6 +1131,9 @@ fn minimize_with_exp_torsions_mode(
         if status < 0 {
             return None;
         }
+    }
+    if !use_basic_knowledge {
+        return Some(true);
     }
     let field2 = construct_3d_improper_force_field(m.num_rows(), d);
     let planarity_tolerance = 0.7;
@@ -1277,6 +1320,23 @@ mod numerical_contract_tests {
     }
 
     #[test]
+    fn checked_torsion_helper_rejects_unavailable_versions() {
+        let molecule = chematic_smiles::parse("CCCCO").unwrap();
+        let view = chematic_smiles::rdkit_mol_view(&molecule).unwrap();
+        for version in [0, 3, 4, u32::MAX] {
+            let result = try_get_experimental_torsions(&view, true, false, false, true, version);
+            assert!(matches!(result, Err(UnsupportedTorsionVersion(v)) if v == version));
+        }
+        for version in [1, 2] {
+            let checked =
+                try_get_experimental_torsions(&view, true, false, false, true, version).unwrap();
+            let legacy = get_experimental_torsions(&view, true, false, false, true, version);
+            assert_eq!(checked.exp_torsion_atoms, legacy.exp_torsion_atoms);
+            assert_eq!(checked.exp_torsion_angles, legacy.exp_torsion_angles);
+        }
+    }
+
+    #[test]
     fn complete_force_field_builder_covers_every_contribution_family() {
         let mut bounds = BoundsMatrix::new(4);
         for i in 0..4 {
@@ -1301,7 +1361,7 @@ mod numerical_contract_tests {
             1.0, 1.0, 0.0, // atom 2
             1.0, 1.0, 1.0, // atom 3
         ];
-        let field = construct_3d_force_field(&bounds, &positions, &details, &[]);
+        let field = construct_3d_force_field(&bounds, &positions, &details, &[], true);
 
         assert!(field.energy(&positions).is_finite());
         assert!(
@@ -1328,6 +1388,54 @@ mod numerical_contract_tests {
                 .iter()
                 .any(|entry| matches!(entry, Contrib::Distances(_)))
         );
+    }
+
+    #[test]
+    fn plain_etdg_preserves_torsions_without_basic_planarity_or_linear_angle() {
+        let mut bounds = BoundsMatrix::new(4);
+        for i in 0..4 {
+            for j in i + 1..4 {
+                bounds.set_lower(i, j, 0.8);
+                bounds.set_upper(i, j, 3.0);
+            }
+        }
+        let details = CrystalFfDetails {
+            exp_torsion_atoms: vec![[0, 1, 2, 3]],
+            exp_torsion_angles: vec![([1; 6], [1.0; 6])],
+            improper_atoms: vec![[0, 1, 2, 3, 6, 0]],
+            bonds_angles: BondsAndAngles {
+                bonds: vec![(0, 1)],
+                angles: vec![[0, 1, 2, 1]],
+            },
+            bounds_mat_force_scaling: 1.0,
+        };
+        let positions = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0];
+        let field = construct_3d_force_field(&bounds, &positions, &details, &[], false);
+        assert!(
+            field
+                .contribs
+                .iter()
+                .any(|c| matches!(c, Contrib::Torsions(_)))
+        );
+        assert!(
+            !field
+                .contribs
+                .iter()
+                .any(|c| matches!(c, Contrib::Inversions(_) | Contrib::Angles(_)))
+        );
+        let distances: Vec<_> = field
+            .contribs
+            .iter()
+            .filter_map(|c| match c {
+                Contrib::Distances(terms) => Some(terms.as_slice()),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        assert!(distances.iter().any(|d| d.i == 0
+            && d.j == 2
+            && (d.min_len - (2.0_f64.sqrt() - KNOWN_DIST_TOL)).abs() < 1e-12));
+        assert!(field.energy(&positions).is_finite());
     }
 
     #[test]

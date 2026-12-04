@@ -46,6 +46,8 @@ Each record describes its artifact, input set, options and failures. The
   path with the bounded corpus evidence above. That result does not establish
   universal topology, ensemble-quality, platform-bitwise, or full MMFF94
   parity for the general 3D APIs.
+- **Torsion tables:** The Rust and Python embedding APIs support ET versions 1
+  and 2; version 4 is not implemented. See [torsion version behavior](etkdg-torsion-versions.md).
 - **Formats:** chematic has selected materials and simulation formats in
   addition to common molecule formats. Read/write and binding coverage vary;
   use the [format matrix](format-capabilities.md) rather than assuming every
