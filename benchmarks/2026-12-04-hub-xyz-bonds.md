@@ -46,3 +46,20 @@ Per-case source comparisons are in [first-set tolerances](2026-12-04-hub-xyz-bon
 cargo run -p chematic-mol --example xyz_tolerance_probe -- /path/to/cases.json /path/to/source-outputs.json
 python scripts/validation/compare_xyz_tolerances.py /path/to/cases.json /path/to/source-outputs.json --output /path/to/comparison.json
 ```
+
+## Protein-bound reference coordinates: development records
+
+We also tested 100 neutral, single-fragment development-labelled records from the [Platinum Diverse 2017 dataset](https://comp3d.univie.ac.at/servers-datasets/) using an [archived workshop copy](https://github.com/BCLCommons/bcl_workshop_2022/blob/c75eff4d66a5edd73f901328c4e1d9332847caaa/BCL_Workshop_2022/Tutorial_1/inputs/platinum_diverse_dataset_2017_01.sdf.gz). This dataset contains protein-bound reference conformations; the supplied hydrogen positions may be modeled and should not be described as experimentally measured hydrogen positions. XYZ conversion and RDKit graph comparison use the same procedures as above. The 100 cases were selected by seed 71 from records labelled `development` in the existing audited scaffold split; 119 ineligible development records were skipped before reaching 100. Eligibility requires the allowed elements above, no atom-level formal charge or radical, no implicit or atom-property hydrogens, explicit hydrogen atoms, one fragment and at most 70 atoms. No record labelled holdout was scored.
+
+The mirror archive SHA-256 is `8f3a242e76c996f8193de28a37b31319a36e3d58ef32e45130fcb8fb8cbc3a77`; its decompressed SDF SHA-256 is `fe2b57e4d0ac919e4d4153e9daa41847548bd9ccf0f5f2cdc9b8d7510167ff0a`, which **differs** from the original SDF hash recorded by the split. To avoid treating the files as byte-identical, the 404 development records were checked by name and non-chiral scaffold hash against the split using the RDKit 2026.9.3 Linux x86-64 wheel under emulation: all 404 matched. Name and scaffold equality do not establish that their full graphs or coordinates are identical to the original split file. The verification and exact mirror hashes are recorded in [verification data](2026-12-04-hub-xyz-bonds/platinum-development-verification.json). The macOS RDKit 2026.9.3 wheel raised `RuntimeError: bad any cast` even for benzene scaffold generation, so it was not used for this verification.
+
+| Measure | chematic 1.2.13 | Open Babel 3.2.1 |
+|---|---:|---:|
+| Output read and sanitized | 100/100 | 100/100 |
+| Connectivity equal | 100/100 | 100/100 |
+| Connectivity and bond types equal | 100/100 | 95/100 |
+| No charge, isotope or atom-property/implicit hydrogen changes | 100/100 | 100/100 |
+
+Using the source-level Rust tolerance probe on the same inputs, **all five values from 0.20 through 0.40 Å matched connectivity and bond types on all 100**. The source 0.40 Å results matched the published wheel's per-case comparison fields. [Per-case published-wheel comparisons](2026-12-04-hub-xyz-bonds/platinum-development.json) and [tolerance results](2026-12-04-hub-xyz-bonds/platinum-development-tolerances.json) retain index, name, hashes and differences; the third-party coordinates and reference MolBlocks are not redistributed here. The tolerance data record the SHA-256 of the locally generated temporary probe input. These development results do not establish holdout performance, general bond inference accuracy, metal or charged-species handling, or independent molecular graph correctness. They do not justify changing the default tolerance.
+
+Reproduce with the exact archive, split and pinned environments. First run `verify_platinum_development.py --source /path/to/archive.sdf.gz --split validation/results/platinum-diverse-scaffold-split-audited-2026-11-21.json --output /tmp/verified.json` in the emulated Linux RDKit environment. On macOS run `platinum_xyz_bond_differential.py` with those `--source`, `--split` and `--verification` paths, plus `--output /tmp/platinum-results.json --probe-input /tmp/platinum-input.json`. Pass the latter file to the tolerance-probe commands above. The temporary input contains third-party structure data and is not part of this repository.

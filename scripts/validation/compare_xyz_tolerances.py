@@ -34,7 +34,15 @@ def main():
         keys.add((index, tol))
         result = row["result"]
         if result["status"] == "ok":
-            mol = Chem.AddHs(Chem.MolFromSmiles(rows[index]["smiles"]))
+            entry = rows[index]
+            if "reference_molblock" in entry:
+                mol = Chem.MolFromMolBlock(entry["reference_molblock"], removeHs=False)
+            else:
+                mol = Chem.MolFromSmiles(entry["smiles"])
+                if mol is not None:
+                    mol = Chem.AddHs(mol)
+            if mol is None:
+                raise ValueError(f"reference parse failed at {index}")
             result = compare(mol, result["sdf"])
         results.append({"index": index, "tolerance": tol, "result": result})
     if len(keys) != len(rows) * 5:
