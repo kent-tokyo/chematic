@@ -18,3 +18,10 @@ The run used macOS arm64 and Python 3.13.6. Wheel SHA-256:
 
 Run `scripts/benchmarks/bench_estate_usrcat_full_paired.py` with separately
 extracted baseline and candidate wheels to reproduce the comparison.
+
+A separate 20-pair measurement in `small-chain8.json` uses 31 freshly
+parsed eight-carbon chains per sample, with eight repetitions. It compares
+the same base wheel against candidate code d501d7c0, wheel SHA-256
+1c3333bc88824d2c18a1110c35075aa3734307ca31166f82a5f4b3574677ee11.
+This is one synthetic small-molecule workload, not evidence for every small
+molecule. The worker is `scripts/benchmarks/bench_estate_usrcat.py`.
