@@ -224,8 +224,9 @@ pub(super) fn classify_minimized(status: i32, kept_original: bool) -> CheckedCon
 /// Minimize atom-ordered coordinates with MMFF94 while checking declared
 /// tetrahedral and double-bond stereo. Enhanced groups, allenes and other
 /// non-tetrahedral atom stereo are rejected because they are not verified.
-/// Invalid shapes and non-finite coordinates are errors. A converged minimum
-/// is not a guarantee of experimental conformer quality.
+/// Invalid shapes, non-finite coordinates and coordinate components beyond
+/// [`crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE`] Angstrom are
+/// errors. A converged minimum is not a guarantee of experimental quality.
 pub fn optimize_embedded_checked_report(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
@@ -264,11 +265,14 @@ fn optimize_embedded_checked_report_impl(
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
     if (!embedded.is_empty() && mh.atom_count() == 0)
         || embedded.iter().any(|coords| {
-            coords.len() != mh.atom_count() || coords.iter().flatten().any(|v| !v.is_finite())
+            coords.len() != mh.atom_count()
+                || coords.iter().flatten().any(|v| {
+                    !v.is_finite() || v.abs() > crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE
+                })
         })
     {
         return Err(RdkitEmbedError::Unsupported(
-            "invalid embedded coordinate shape or nonfinite coordinate".into(),
+            "invalid embedded coordinate shape or nonfinite or out-of-range coordinate".into(),
         )
         .into());
     }

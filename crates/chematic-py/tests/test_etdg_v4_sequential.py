@@ -76,6 +76,11 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         bad[0][0] = float('nan')
         with self.assertRaises(ValueError):
             mol.optimize_embedded_mmff_checked_report([coords, bad])
+        for value in (1_000_001.0, -1_000_001.0, 1e200):
+            bad = [p[:] for p in coords]
+            bad[0][0] = value
+            with self.assertRaisesRegex(ValueError, 'out-of-range'):
+                mol.optimize_embedded_mmff_checked_report([coords, bad])
         with self.assertRaises(ValueError):
             mol.optimize_embedded_mmff_checked_report([[[0.0, 0.0, 0.0]]])
         for smiles in ('CC=[C@AL1]=C(C)F', 'Cl[Pt@SP1](Cl)(N)N'):

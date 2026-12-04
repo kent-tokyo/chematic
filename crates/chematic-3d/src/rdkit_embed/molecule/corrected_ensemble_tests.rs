@@ -1050,6 +1050,39 @@ fn preembedded_report_rejects_unverified_stereo_classes() {
 }
 
 #[test]
+fn preembedded_checked_rejects_out_of_range_finite_coordinates() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC").unwrap());
+    let coords = etkdg_embed_multiple_confs_corrected(&mol, 1, &RdkitEmbedOptions::default())
+        .unwrap()
+        .remove(0);
+    let limit = crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE;
+    for value in [limit + 1.0, -limit - 1.0, 1e200] {
+        let mut invalid = coords.clone();
+        invalid[0][0] = value;
+        let err =
+            optimize_embedded_checked_report(&mol, vec![coords.clone(), invalid.clone()], 1, 0)
+                .unwrap_err();
+        assert!(err.to_string().contains("out-of-range"), "{err}");
+        assert!(optimize_embedded_checked_diagnostics(&mol, vec![invalid], 1, 0).is_err());
+    }
+    // The boundary itself is allowed; translate the molecule without
+    // changing its geometry so the largest x coordinate equals the limit.
+    let max_x = coords
+        .iter()
+        .map(|p| p[0])
+        .fold(f64::NEG_INFINITY, f64::max);
+    let mut translated = coords;
+    for point in &mut translated {
+        point[0] += limit - max_x;
+    }
+    assert!(optimize_embedded_checked_report(&mol, vec![translated.clone()], 0, 0).is_ok());
+    for point in &mut translated {
+        point[0] = -point[0];
+    }
+    assert!(optimize_embedded_checked_report(&mol, vec![translated], 0, 0).is_ok());
+}
+
+#[test]
 fn preembedded_diagnostics_rejects_valid_geometry_with_enhanced_stereo() {
     // A geometrically valid conformer must not be returned as stereo checked
     // when enhanced group semantics have not been evaluated.
