@@ -91,12 +91,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--obabel", default="obabel")
+    parser.add_argument("--sample-seed", type=int, default=11)
+    parser.add_argument("--exclude-cases", type=Path)
     args = parser.parse_args()
     RDLogger.DisableLog("rdApp.*")
     lines = [
         line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()
     ]
-    selected = random.Random(11).sample(lines, 500)
+    selected = random.Random(args.sample_seed).sample(lines, 500)
+    excluded_groups = set()
+    excluded_sha256 = None
+    if args.exclude_cases:
+        raw = args.exclude_cases.read_bytes()
+        excluded_sha256 = hashlib.sha256(raw).hexdigest()
+        for row in json.loads(raw)["cases"]:
+            mol = Chem.MolFromSmiles(row["smiles"])
+            if mol is None:
+                raise ValueError("could not parse excluded source graph")
+            excluded_groups.add(Chem.MolToSmiles(mol, isomericSmiles=False))
     result = {
         "platform": platform.platform(),
         "python": sys.version,
@@ -106,7 +118,12 @@ def main():
         "chematic_module": chematic.__file__,
         "openbabel": subprocess.check_output([args.obabel, "-V"], text=True).strip(),
         "corpus_sha256": hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
-        "sample_seed": 11,
+        "sample_seed": args.sample_seed,
+        **(
+            {"excluded_cases_sha256": excluded_sha256}
+            if excluded_sha256 is not None
+            else {}
+        ),
         "sample_size": 500,
         "embed_seed": 42,
         "target": 200,
@@ -118,6 +135,15 @@ def main():
         if mol is None or len(Chem.GetMolFrags(mol)) != 1:
             result["excluded"].append(
                 {"index": index, "smiles": smiles, "reason": "parse_or_fragments"}
+            )
+            continue
+        if Chem.MolToSmiles(mol, isomericSmiles=False) in excluded_groups:
+            result["excluded"].append(
+                {
+                    "index": index,
+                    "smiles": smiles,
+                    "reason": "overlaps_development_graph",
+                }
             )
             continue
         if any(

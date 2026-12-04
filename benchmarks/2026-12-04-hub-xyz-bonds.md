@@ -23,3 +23,26 @@ The wheel SHA-256 values are `4dbde8f3b9e2f55548ca6e6fa081022b0ecc97b698ec61ec75
 python scripts/validation/xyz_bond_inference_differential.py --obabel /path/to/obabel --output cases.json
 python -m unittest discover -s scripts/validation/tests -p test_xyz_bond_inference_differential.py
 ```
+
+## Exploratory bond-distance tolerance
+
+The hub's Rust `HubOptions::bond_tolerance` is added to the sum of covalent radii when finding candidate bonds. We tested five values in source commit `b00ad89b7101580beae17248f8222401ae67575e`, using the exact XYZ coordinates above. All 1,000 conversions succeeded, and the 0.40 Å source outcomes matched the published wheel's detailed graph and atom-field comparisons on all 200 cases.
+
+A second 200-case set was sampled with seed 37 and the same eligibility rules. It excludes graphs already present in the first set using RDKit canonical non-isomeric SMILES: a separate check confirmed no identical canonical graph occurs in both. Of the first 244 candidates examined, 44 were excluded: 23 over the atom limit, 15 charged/radical/non-listed-element cases, four parse failures or multi-fragment cases, and two overlaps with the first set. This is a graph-disjoint check, **not** a scaffold-disjoint or experimental holdout. The second set contains close analogues of the original failure.
+
+| Added tolerance (Å) | First set: matching connectivity and bond types | Second set: matching connectivity and bond types |
+|---:|---:|---:|
+| 0.20 | 199/200 | 200/200 |
+| 0.25 | 199/200 | 200/200 |
+| 0.30 | 199/200 | 200/200 |
+| 0.35 | 200/200 | 200/200 |
+| 0.40 (default) | 199/200 | 198/200 |
+
+For the first set, 0.30 Å and below miss an N–H bond whose RDKit-generated coordinates place the atoms 1.34219 Å apart. At 0.40 Å, the first set's original extra bond and two extra bonds in the second set appear in related four-member-ring structures. Both sets have no formal-charge or isotope-number changes at 0.35 or 0.40 Å; RDKit reports changed atom-property/implicit hydrogen counts for the three cases with extra bonds at 0.40 Å, versus none at 0.35 Å. All output structures sanitized. The evidence is too narrow to change the default: unrelated scaffolds, long bonds, metals, charged species, macromolecules and experimental coordinates remain untested.
+
+Per-case source comparisons are in [first-set tolerances](2026-12-04-hub-xyz-bonds/tolerances.json) and [second-set tolerances](2026-12-04-hub-xyz-bonds/holdout-tolerances.json); the second set's input, exclusions and published-wheel/Open Babel results are in [holdout-cases.json](2026-12-04-hub-xyz-bonds/holdout-cases.json). For each set, run the following with the specified RDKit and chematic wheels. To regenerate the second input, add `--sample-seed 37 --exclude-cases /path/to/first-cases.json` to the generator command above.
+
+```sh
+cargo run -p chematic-mol --example xyz_tolerance_probe -- /path/to/cases.json /path/to/source-outputs.json
+python scripts/validation/compare_xyz_tolerances.py /path/to/cases.json /path/to/source-outputs.json --output /path/to/comparison.json
+```
