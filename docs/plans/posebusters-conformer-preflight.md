@@ -6,6 +6,8 @@
 
 This is a **candidate source, not a sealed or unused holdout**. A repository text search for `posebusters`, the Zenodo record number and the archive name found no references in `validation`, `benchmarks`, `docs` or `scripts` at this checkout. That search does not establish that the molecules, scaffolds, PDB entries or coordinates have never appeared elsewhere. The archive has not been downloaded or parsed for this preflight. Do not report independent results until the conditions below are met.
 
+The [coordinate-blind graph preflight](../../benchmarks/2026-12-05-blind-graph-preflight/README.md) is a synthetic-only building block, not a completed overlap audit. On the pinned macOS RDKit wheel, its synthetic ring scaffold backend is currently unavailable; the draft manifest explicitly records that unused-source and coverage attestations are missing.
+
 ## Conditions before evaluation
 
 1. Freeze and identify the actual candidate source commit, local or public wheel SHA-256, loaded extension hash, Python/runtime, platform, options, and pinned comparator wheel and libraries. The currently studied local candidate is commit `75fc621271afcc027c6a48f0b66c87057d7fd377` and wheel SHA-256 `8085efdbebba59d7a8b2e84d0986fc2bc8453c41c50c8284ef0a2bb9319afcc9`; that wheel is not a published release. Any later code change requires a new freeze.
