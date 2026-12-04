@@ -9,7 +9,7 @@
 //! [`alchemy_type_element`] gives the element of a type: the type itself
 //! when it is a symbol (`Si`, `CL`, `BR`), else its first letter when that
 //! is an element followed by a hybridization suffix (`C3`, `CAR`, `NPL3`,
-//! `SO2`, `N3+`). `DU` (dummy) and `LP` (lone pair) have none.
+//! `SO`, `SO2`, `N3+`). `DU` (dummy) and `LP` (lone pair) have none.
 
 use chematic_core::Element;
 use serde::{Deserialize, Serialize};
@@ -128,12 +128,11 @@ pub fn alchemy_type_element(atom_type: &str) -> Option<Element> {
     let bytes = base.as_bytes();
     if bytes.len() == 2 && bytes.iter().all(u8::is_ascii_uppercase) {
         let title = format!("{}{}", &base[..1], base[1..].to_ascii_lowercase());
-        if let Some(e) = Element::from_symbol(&title)
-            && !matches!(base, "DU" | "LP")
-        {
-            return Some(e);
+        if let Some(e) = Element::from_symbol(&title) {
+            return (!matches!(base, "DU" | "LP")).then_some(e);
         }
-        return None;
+        // Not an element: an element plus a one-letter suffix, as the
+        // sulfoxide type `SO`.
     }
     let rest = base.get(1..)?;
     let first = Element::from_symbol(base.get(..1)?)?;

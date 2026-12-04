@@ -69,7 +69,7 @@ both tools and compared with the canonical SMILES of the source record:
 
 | Format | chematic | Open Babel |
 |---|---|---|
-| alc | 36 | 37 |
+| alc | 37 | 37 |
 | bgf | 37 | 37 |
 | bs | 36 | 4 |
 | c3d1 / c3d2 | 36 | 33 |
@@ -93,7 +93,7 @@ On the 26 of those records Open Babel could write to them: `dalmol` 20 vs 16,
 
 Writers were checked the other way round: chematic and Open Babel each wrote
 the same 45 records, and Open Babel read both files. Files written by chematic
-match the source at least as often for every format except `alc` (35 vs 37),
+match the source at least as often for every format (`alc` 37 vs 37),
 and more often for `hin`, `gpr`, `crk3d` (37 vs 17) and `gro` (33 vs 31).
 `pcm` (29 vs 29, MMX types as Open Babel writes them), `dalmol` and `gzmat`
 (33 vs 33) are equal; Open Babel cannot read the ORCA input, LAMMPS data,

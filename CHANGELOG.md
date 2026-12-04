@@ -61,6 +61,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub, Alchemy: the sulfoxide type `SO` is read as sulfur, and
+  written files use types Open Babel knows (`P3`, `Si`, `Na`, ... instead of
+  `P`, `SI`, `NA`). On the 45 Open Babel force-field test records chematic
+  now ties Open Babel 3.1 both ways (37 vs 37, was 36 and 35).
 - Structures whose bonds come from 3D coordinates no longer mark a
   three-coordinate nitrogen as a stereocentre (it inverts; RDKit agrees),
   except in a three-membered ring.

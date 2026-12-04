@@ -1,6 +1,6 @@
 //! Hub writers for the remaining chematic format modules.
 
-use chematic_core::{BondOrder, Molecule};
+use chematic_core::{BondOrder, Element, Molecule};
 
 use super::graph::{elements, graph, positions, positions_or_layout, tuples3};
 use super::read_more::cell_parameters;
@@ -385,6 +385,17 @@ fn cssr(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     .map_err(err)
 }
 
+/// The Alchemy type of an element, spelled as Open Babel's type table knows
+/// it: `P3` (bare `P` is not a type), the halogens and a few others in
+/// capitals, every other two-letter symbol as written (`Si`, `Na`).
+fn alchemy_type(e: Element) -> String {
+    match e.symbol() {
+        "P" => "P3".into(),
+        s @ ("Cl" | "Br" | "Li" | "Ge" | "Se" | "Sn") => s.to_ascii_uppercase(),
+        s => s.into(),
+    }
+}
+
 fn alchemy(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let m = graph(s, o)?;
     let p = positions(s)?;
@@ -395,7 +406,7 @@ fn alchemy(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
         .enumerate()
         .map(|(i, (e, &position))| crate::AlchemyAtom {
             serial: i as u32 + 1,
-            atom_type: e.symbol().to_ascii_uppercase(),
+            atom_type: alchemy_type(e),
             position,
             charge: charges.and_then(|q| q.get(i).copied()).unwrap_or(0.0),
         })
