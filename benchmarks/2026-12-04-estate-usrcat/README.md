@@ -57,3 +57,9 @@ against candidate commit 0a403040e1845df085e3db06587f30e884282bf2, wheel
 SHA-256 dcf3ec757249a04b6217113aadf2a94866e1b82d96c888f56bffc5a7bbc00508.
 The host, Python version and 20-pair methodology are unchanged. All outputs
 matched; all six cases remained below the 7x target.
+
+`small-chain8-latest.json` repeats the eight-carbon-chain workload with the
+candidate wheel from the sixth run. All results matched; median paired
+speedups for E-State indices, E-State VSA and USRCAT were 3.021x, 2.522x and
+3.382x. This single synthetic workload does not establish performance for
+all small molecules.
