@@ -984,3 +984,15 @@ were 0.987x / 0.968x and 0.982x / 0.974x, respectively. The cause of these
 differences is unproven. Reference tests passed, but the trial was reverted;
 see `rejected-four-bit-rows-direct.json`, `rejected-four-bit-rows-indices-repeat.json`
 and `rejected-four-bit-rows-usrcat-repeat.json`.
+
+Unrolling the eight-bit adjacency block copies gave preliminary native index
+ratios 0.996x / 0.998x on ChEMBL / NCI. The checksum-only trial was reverted;
+see `rejected-unrolled-adjacency-native.json`.
+
+Skipping unreachable-distance checks for connected graphs of at most 16
+atoms gave Python 30-pair index ratios 1.005x / 0.968x against `42f4973b` on
+ChEMBL / NCI; a 60-pair repeat gave 1.019x / 0.961x. USRCAT ratios were
+0.985x / 0.969x and 0.985x / 0.970x, respectively. The cause is unproven.
+Reference tests passed but the trial was reverted. See
+`rejected-connected-fast-direct.json`, `rejected-connected-fast-indices-repeat.json`
+and `rejected-connected-fast-usrcat-repeat.json`.
