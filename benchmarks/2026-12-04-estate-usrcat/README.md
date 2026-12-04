@@ -449,3 +449,11 @@ errors and produced digest
 `dbd34ff217c9f0c8203fac3a40396e3124d8ddab609fea314e2a6b4572341650`.
 Run `scripts/benchmarks/check_usrcat_10k.py` with each extracted wheel on
 `PYTHONPATH` from the repository root to reproduce this check.
+
+The same baseline-versus-`c539bb34` 10,000-input comparison also matched
+for E-State indices (digest
+`ff964f7356cb6cae3275ed62d56f8217ace225700dd72f81c66f17e4f269ccf2`) and
+E-State VSA (digest
+`e6d1d4fe10a369105e4aaaed4bdf1a8ed210824dc3465758acc7878e0881e2bf`).
+Both wheels parsed all records with no errors. The reproducible workers are
+`check_estate_indices_10k.py` and `check_estate_vsa_10k.py`.
