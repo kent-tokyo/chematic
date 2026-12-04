@@ -551,7 +551,7 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
         frontier[i] = seen[i];
     }
     let mut total = 0u64;
-    let mut reachable_pairs = 0u64;
+    let mut unreachable_pairs = (n * (n - 1) / 2) as u64;
     let mut distance = 0u64;
     loop {
         let mut count = 0u64;
@@ -574,10 +574,14 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
             break;
         }
         distance += 1;
-        reachable_pairs += count / 2;
+        unreachable_pairs -= count / 2;
         total += distance * (count / 2);
+        if unreachable_pairs == 0 {
+            // Every unordered pair is reached; no empty final layer is needed.
+            break;
+        }
     }
-    total += ((n * (n - 1) / 2) as u64 - reachable_pairs) * u32::MAX as u64;
+    total += unreachable_pairs * u32::MAX as u64;
     total as f64
 }
 
