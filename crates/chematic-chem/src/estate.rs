@@ -396,37 +396,46 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         return estate;
     }
     if n <= 64 {
-        for (position, &i) in heavy.iter().enumerate() {
-            if position + 1 == heavy.len() {
-                break;
+        // Floyd-Warshall over 16 distances per SIMD vector. A real path has
+        // at most 63 edges; 127 denotes unreachable and additions stay <256.
+        let mut distances = [[127u8; 64]; 64];
+        for &i in &heavy {
+            distances[i][i] = 0;
+            let mut neighbors = masks[i];
+            while neighbors != 0 {
+                let j = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                if i != j {
+                    distances[i][j] = 1;
+                }
             }
-            let mut dists = [0u8; 64];
-            let mut seen = 1u64 << i;
-            let targets = heavy_mask & (u64::MAX << (i + 1));
-            let mut frontier = seen;
-            let mut distance = 0u8;
-            loop {
-                let mut next = 0u64;
-                while frontier != 0 {
-                    let v = frontier.trailing_zeros() as usize;
-                    frontier &= frontier - 1;
-                    next |= masks[v];
-                }
-                frontier = next & !seen;
-                if frontier == 0 {
-                    break;
-                }
-                seen |= frontier;
-                distance += 1;
-                // Earlier atoms remain BFS intermediates but are not output targets.
-                let mut layer = frontier & targets;
-                while layer != 0 {
-                    let v = layer.trailing_zeros() as usize;
-                    layer &= layer - 1;
-                    dists[v] = distance;
-                }
-                if seen & targets == targets {
-                    break;
+        }
+        // An unreachable offset is 127; adding any row entry remains in
+        // 127..=254, so min leaves the old row unchanged without a branch.
+        for &k in &heavy {
+            let row = distances[k];
+            let lower = wide::u8x16::new(row[..16].try_into().unwrap());
+            let upper = wide::u8x16::new(row[16..32].try_into().unwrap());
+            let high = wide::u8x16::new(row[32..48].try_into().unwrap());
+            let top = wide::u8x16::new(row[48..].try_into().unwrap());
+            for &i in &heavy {
+                let d = distances[i][k];
+                let offset = wide::u8x16::splat(d);
+                let a = wide::u8x16::new(distances[i][..16].try_into().unwrap());
+                let b = wide::u8x16::new(distances[i][16..32].try_into().unwrap());
+                let c = wide::u8x16::new(distances[i][32..48].try_into().unwrap());
+                let d = wide::u8x16::new(distances[i][48..].try_into().unwrap());
+                distances[i][..16].copy_from_slice(&(a.min(lower + offset)).to_array());
+                distances[i][16..32].copy_from_slice(&(b.min(upper + offset)).to_array());
+                distances[i][32..48].copy_from_slice(&(c.min(high + offset)).to_array());
+                distances[i][48..].copy_from_slice(&(d.min(top + offset)).to_array());
+            }
+        }
+        for (position, &i) in heavy.iter().enumerate() {
+            let mut dists = distances[i];
+            for d in &mut dists {
+                if *d == 127 {
+                    *d = 0;
                 }
             }
             let remaining = &heavy[position + 1..];
@@ -465,7 +474,9 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                 }
             }
         }
-    } else if n <= 128 {
+        return estate;
+    }
+    if n <= 128 {
         let mut masks = [0u128; 128];
         for &i in &heavy {
             for &j in &adjacency[i] {
@@ -890,8 +901,8 @@ mod comparison_with_original {
     }
 
     #[test]
-    fn preserves_fused_graphs_and_disconnected_components_near_32_atoms() {
-        for n in [15, 16, 17, 30, 31, 32, 33, 47, 48, 49] {
+    fn preserves_fused_graphs_and_disconnected_components_near_boundaries() {
+        for n in [15, 16, 17, 30, 31, 32, 33, 47, 48, 49, 63, 64, 65] {
             for tail in ["", ".O", ".[H]"] {
                 let input = format!("N1CC2CCC1C2{}{}", "C".repeat(n - 7), tail);
                 let mol = chematic_smiles::parse(&input).unwrap();
