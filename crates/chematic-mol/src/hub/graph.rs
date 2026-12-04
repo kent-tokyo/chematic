@@ -66,6 +66,7 @@ pub(super) fn graph<'a>(
         if !s.two_dimensional {
             // Tetrahedral and double-bond stereo from the geometry.
             crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(&mut m, &tuples3(p));
+            super::read_more::clear_invertible_nitrogens(&mut m);
         }
         return Ok(Cow::Owned(m));
     }

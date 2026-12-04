@@ -25,6 +25,8 @@ use chematic_core::{Element, Molecule};
 mod detect;
 #[path = "hub/graph.rs"]
 mod graph;
+#[path = "hub/legacy.rs"]
+mod legacy;
 #[path = "hub/misc.rs"]
 mod misc;
 #[path = "hub/read.rs"]
@@ -46,6 +48,8 @@ mod tests;
 mod tests_extra;
 #[cfg(test)]
 mod tests_fixtures;
+#[cfg(test)]
+mod tests_legacy;
 #[cfg(test)]
 mod tests_misc;
 #[path = "hub/write.rs"]

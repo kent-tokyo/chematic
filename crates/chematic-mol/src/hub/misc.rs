@@ -28,7 +28,7 @@ pub(super) fn read(
         "fract" => fract(text),
         "lpmd" => lpmd(text, o).or_else(|e| lpmd(&lpmd_symbol_column(text), o).map_err(|_| e)),
         "pos" => pos(text),
-        _ => return None,
+        _ => return super::legacy::read(id, text, o),
     })
 }
 

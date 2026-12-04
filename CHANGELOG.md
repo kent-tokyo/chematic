@@ -8,10 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [1.2.13] - 2026-12-04
-
 ### Added
 
+- Conversion hub: Amber PREP residue templates (`prep`, `prepi`, `prepc`;
+  internal or Cartesian rows, GAFF and Amber atom types, partial charges,
+  residue net charge), Cerius II MSI models (`msi`: bond types, formal and
+  partial charges, cell) and ABINIT output (`abinit`: every dataset of the
+  last `-outvars` echo, cell = `acell` x `rprim`, `xangst`/`xcart`/`xred`,
+  `etotal`) are read. Open Babel 3.1 reads none of 26 antechamber-style
+  PREP files (chematic 21, the rest are sulfinate/nitro charges that bare
+  coordinates cannot settle); MSI 25 vs 19 of 26; on 28 ABINIT tutorial
+  outputs chematic reads all, Open Babel 25, and positions agree with ASE
+  on the 15 it reads (Open Babel 13).
 - Conversion hub: MacroModel (`mmd`/`mmod`), ChemDoodle JSON (`cdjson`),
   Free Form Fractional (`fract`) and LPMD (`lpmd`) read and write, POS
   reads. Open Babel 3.1's own ChemDoodle JSON (numeric `l` labels, `s`
@@ -20,6 +28,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   wrote as ChemDoodle JSON, chematic reads 24 back and Open Babel 1; of 45
   written by each tool and read by Open Babel, 42 vs 2. MacroModel: 19 vs 19
   and 37 vs 37.
+
+### Fixed
+
+- Structures whose bonds come from 3D coordinates no longer mark a
+  three-coordinate nitrogen as a stereocentre (it inverts; RDKit agrees),
+  except in a three-membered ring.
+
+## [1.2.13] - 2026-12-04
+
+### Added
+
 - BigSMILES for linear polymers (Rust `chematic_mol::{parse_bigsmiles,
   read_bigsmiles, write_bigsmiles}`, Python `AnnotatedMol.from_bigsmiles` /
   `to_bigsmiles`). A homopolymer with end groups converts to and from a

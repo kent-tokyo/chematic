@@ -37,6 +37,7 @@ macro_rules! r {
 
 /// Every registered format, sorted by ID.
 pub static HUB_FORMATS: &[HubFormat] = &[
+    r!("abinit", &[], "ABINIT output"),
     r!("adfout", &[], "ADF output"),
     rw!("alc", &[], "Alchemy"),
     rw!("bgf", &[], "BIOGRF / MSI BGF"),
@@ -100,6 +101,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("mopout", &["moo", "mopac"], "MOPAC output"),
     r!("mpo", &[], "Molpro output"),
     rw!("mrv", &[], "ChemAxon Marvin"),
+    r!("msi", &[], "Cerius II MSI"),
     rw!("nw", &["nwchem"], "NWChem input (geometry)"),
     r!("nwo", &[], "NWChem output"),
     r!("orca", &[], "ORCA output"),
@@ -112,6 +114,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("pos", &[], "POS cartesian coordinates"),
     rw!("pqr", &[], "PQR"),
     rw!("pqs", &[], "PQS input"),
+    r!("prep", &["prepi", "prepc"], "Amber PREP"),
     r!("psi4", &["psi4out"], "Psi4 output"),
     r!("pwscf", &[], "Quantum ESPRESSO pw.x output"),
     rw!("qcin", &[], "Q-Chem input"),

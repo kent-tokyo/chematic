@@ -94,7 +94,7 @@ pub(super) fn cell_parameters(v: &[[f64; 3]; 3]) -> ([f64; 3], [f64; 3]) {
 }
 
 /// A graph with every atom's hydrogens explicit and the stated bonds.
-fn explicit_graph(
+pub(super) fn explicit_graph(
     elements: &[Element],
     bonds: &[(usize, usize, BondOrder)],
 ) -> Result<Molecule, String> {
@@ -133,8 +133,31 @@ pub(super) fn stereo_from_3d(mut m: Molecule, positions: &[[f64; 3]]) -> Molecul
             &mut m,
             &super::graph::tuples3(positions),
         );
+        clear_invertible_nitrogens(&mut m);
     }
     m
+}
+
+/// Three-coordinate nitrogens invert at room temperature, so their geometry
+/// is not a stereocentre (as RDKit treats them) unless a three-membered ring
+/// holds them.
+pub(super) fn clear_invertible_nitrogens(m: &mut Molecule) {
+    let invertible: Vec<AtomIdx> = m
+        .atoms()
+        .filter(|(i, a)| {
+            a.element == Element::N
+                && a.chirality != chematic_core::Chirality::None
+                && m.degree(*i) == 3
+                && {
+                    let n: Vec<AtomIdx> = m.neighbors(*i).map(|(j, _)| j).collect();
+                    !(0..3).any(|k| m.bond_between(n[k], n[(k + 1) % 3]).is_some())
+                }
+        })
+        .map(|(i, _)| i)
+        .collect();
+    for i in invertible {
+        m.set_chirality(i, chematic_core::Chirality::None);
+    }
 }
 
 /// Bonds from neighbor lists of 1-based (or id-mapped) atoms; orders unknown
