@@ -48,3 +48,5 @@ With experimental torsion preferences and basic knowledge both disabled, the com
 A further source-build probe used `rdkit_dg_gen.py` and `rdkit_dg_check.rs` with RDKit's own smoothed bounds supplied to both implementations. Of the 286 molecules whose full ETKDG coordinates differed, 117 matched within 1e-8 Å in this plain-DG probe and 169 did not. This probe uses the separate plain `EmbedParameters` defaults and Rust source build, so its counts are not directly comparable with the published-wheel ETKDGv3 experiment above. Supplying identical bounds reduces one input difference but leaves the independently generated initial positions and optimization arithmetic to investigate.
 
 Arm64 fused multiply-add experiments, their per-case comparisons and test patches are recorded in [ETKDG FMA probes](2026-12-04-etkdg-fma-probe/README.md). None of these exploratory changes was adopted.
+
+The published Linux x86-64 wheels were also checked on an emulated host; see the [wheel results and limitations](2026-12-04-etkdg-linux-x86-wheel.md).
