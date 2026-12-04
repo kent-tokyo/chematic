@@ -28,3 +28,28 @@ The local macOS arm64 CPython 3.12.13 candidate wheel SHA-256 was `2399dfae3cffb
 RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_diverse_equal_time_development.py \
     --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json --limit 20 --repeat 3
 ```
+
+## Additional development cases
+
+To check whether the initial 20-case result was specific to those inputs, a [separate probe](../scripts/benchmarks/quality_diverse_extension_development.py) selected the **next 80** records in the same name-hash order, with no record-index overlap with the first 20. These are still exposed development inputs, not a sealed holdout, and each arm ran once per molecule in the same fixed order. The same locally built wheel, threshold, initial and retry limits, one thread, scoring, mirror validation and RDKit completion deadline were used. All 80 selected inputs completed; [per-case data](2026-12-05-quality-diversity/platinum-development-extension.json) records the settings, coordinates-derived measurements and hashes.
+
+| Measurement | Threshold 0 | Threshold 0.1 Å | RDKit deadline |
+| --- | ---: | ---: | ---: |
+| Molecules with best reference RMSD ≤1.0 / 1.5 / 2.0 Å | 28 / 52 / 65 | 39 / 59 / 69 | 38 / 65 / 74 |
+| Median best reference RMSD (Å) | 1.284 | 1.070 | 1.040 |
+| Returned conformers | 320 | 320 | 370 |
+| Status 0 / status 1 | 316 / 4 | 316 / 4 | 128 / 242 |
+| Within-ensemble pairs at symmetry-aware RMSD <0.1 Å | 162 | 70 | Not measured |
+| Molecules with at least one such pair | 59 | 34 | Not measured |
+| Checked stereo mismatches | 0 | 0 | 0 |
+| Conformers with coarse geometry violations | 2 | 2 | 6 |
+
+For the two chematic arms, best reference RMSD improved on 25 molecules, worsened on 4 and changed by at most 1e-6 Å on 51. The lowest final reported energy was higher by more than 1e-8 kcal/mol on 3 molecules; the largest increase was 2.60e-7 kcal/mol. This does not contradict retaining the lowest candidate *during selection*: later retry minimization and different retained candidates can change the final minimum. All 80 inputs had at least one status-0 chematic result; threshold recovery counting only those candidates was 28 / 52 / 64 and 39 / 59 / 68. RDKit had a status-0 result for 49 inputs, with 30 / 41 / 46 at those thresholds. The two chematic geometry violations occurred on the same phosphate-containing input; the geometry screen is an approximate bond/angle/clash test, not a physical-validity oracle.
+
+The median diversity/baseline elapsed-time ratio was 1.005 (range 0.950–1.077) in these single fixed-order runs. RDKit produced a median of 4.5 accepted conformers and had one excluded late attempt in every run; maximum observed wall-time overrun was 0.065 s, and no attempt cap was reached. These numbers support further evaluation of the option but do not establish general accuracy, speed or superiority: the set was already exposed for broader development, coordinate identity to the differently hashed original split source is unverified, timing was not preemptive, and the comparison was not randomized.
+
+```sh
+RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_diverse_extension_development.py \
+    --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json \
+    --offset 20 --limit 80 --repeat 1
+```
