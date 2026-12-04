@@ -590,6 +590,7 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
 fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> Option<f64> {
     let mut adjacent = [0u128; 128];
     let mut degrees = 0usize;
+    let mut consecutive_degree_two = 0usize;
     for (i, mask) in adjacent.iter_mut().enumerate().take(n) {
         for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
             *mask |= 1u128 << neighbor.0;
@@ -597,7 +598,18 @@ fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) 
         if *mask & (1u128 << i) != 0 {
             return None;
         }
-        degrees += mask.count_ones() as usize;
+        let degree = mask.count_ones() as usize;
+        degrees += degree;
+        // Long runs of degree-two atoms often indicate a pendant chain. This
+        // is only a performance heuristic: rejection uses the Wiener path.
+        consecutive_degree_two = if degree == 2 {
+            consecutive_degree_two + 1
+        } else {
+            0
+        };
+        if consecutive_degree_two > 20 {
+            return None;
+        }
     }
     if degrees != mol.bond_count() * 2 {
         return None;
