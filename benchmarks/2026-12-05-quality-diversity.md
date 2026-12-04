@@ -53,3 +53,20 @@ RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_diverse_extension_developm
     --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json \
     --offset 20 --limit 80 --repeat 1
 ```
+
+## Independent MMFF gradients and flagged geometry
+
+A separate [rerun](../scripts/benchmarks/quality_diverse_gradient_development.py) of the same additional 80 development records independently rebuilds an RDKit MMFF94 field at each returned coordinate set, with nonbonded threshold 100 Å and interfragment interactions ignored. It records RDKit energy and maximum absolute gradient component for every conformer, including unfinished ones. This is a new fixed-order, one-sample run, so RDKit's deadline-dependent returned count need not equal the preceding run. [Individual results](2026-12-05-quality-diversity/platinum-development-gradients.json) include the hashes, statuses and gradient measurements.
+
+Both chematic arms returned 320 conformers, 316 with status 0; all 316 in each arm had independently calculated maximum absolute RDKit gradient ≤0.01 kcal/mol/Å. Their maxima were 0.00727 and 0.00684 respectively. RDKit returned 363 deadline-eligible conformers, 125 with status 0; **2 of the 125** exceeded that gradient threshold (0.0124 and 9022.17 kcal/mol/Å). Chematic's reported energies differed from RDKit's fresh-field energies by at most 2.28e-13 kcal/mol on this sample. Requiring status 0 and the independent gradient threshold gave 80 / 80 / 49 inputs with at least one candidate for baseline / diverse / RDKit; reference recovery within 1.0 / 1.5 / 2.0 Å was 28 / 52 / 64, 39 / 59 / 68 and 30 / 39 / 46 respectively. A nonzero gradient threshold is an additional quality rule, not the definition of RDKit's status code.
+
+The extreme case, `775_5BWV_A`, is reproducible directly from its isomeric SMILES, seed 42 and 200 RDKit MMFF iterations using [this probe](../scripts/benchmarks/quality_rdkit_gradient_case.py). On this host RDKit reported status 0 while its own freshly built MMFF field reported maximum absolute gradient 9022.17 kcal/mol/Å. An aromatic carbon's N–C–C angle was 179.997°, compared with the UFF ideal of 120°; chematic and RDKit energies at the returned coordinates agreed to about 1e-13 kcal/mol. The [record](2026-12-05-quality-diversity/rdkit-gradient-case.json) includes coordinates and the full gradient. This is one fixed-seed implementation/version/platform observation, not a claim about all RDKit runs. The other coarse screen finding, a P–O–P angle in `GTP_4QG1_B`, has an approximate UFF ideal of 104.51°, generated values around 140–146°, and a mirrored reference value of 124.85°; the simple ±35° rule alone does not establish physical invalidity.
+
+As above, the 80 molecules were exposed development data, the mirror coordinates are not verified against the differently hashed split source, and the deadline is not preemptive. Rerun with the same environment and mirror:
+
+```sh
+RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_diverse_gradient_development.py \
+    --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json \
+    --offset 20 --limit 80 --repeat 1
+python scripts/benchmarks/quality_rdkit_gradient_case.py --output gradient-case.json
+```
