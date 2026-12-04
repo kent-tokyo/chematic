@@ -1,6 +1,6 @@
 # Experimental torsion parameter versions
 
-`RdkitEmbedOptions::et_version` selects experimental torsion parameters for the RDKit-compatible embedding APIs. Versions 1 and 2 use cosine-series parameters. Version 4 supports only sequential Gaussian ETDG with experimental torsions enabled and basic knowledge disabled. This restricted path also rejects nonempty coordinate maps and internal-coordinate constraints. It corresponds to RDKit's `useLegacyImplementation=True`, `useExpTorsionAnglePrefs=True`, `useBasicKnowledge=False`, `ETversion=4`; it is **not** RDKit's all-in-one `ETKDGv4` preset. Other version-4 settings are rejected. Version 4's basic-knowledge terms, all-in-one minimizer and ETKDGv4 conformer generation are not yet implemented.
+`RdkitEmbedOptions::et_version` selects experimental torsion parameters for the RDKit-compatible embedding APIs. Versions 1 and 2 use cosine-series parameters. Version 4 uses sequential Gaussian torsions and supports experimental torsions and basic knowledge independently. The sequential path corresponds to RDKit's `useLegacyImplementation=True` and is **not** RDKit's all-in-one `ETKDGv4` preset. Nonempty coordinate maps and internal-coordinate constraints are rejected for version 4. The all-in-one minimizer is not implemented.
 
 In chematic 1.2.13, Rust embedding silently used table 2 for any value other than 1. If a saved workflow used an unsupported value, explicitly select 2 only when reproducing that earlier behavior is intended. It is not equivalent to running the originally requested version.
 

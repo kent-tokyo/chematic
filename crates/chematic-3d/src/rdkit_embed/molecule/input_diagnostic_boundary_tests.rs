@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn embedding_rejects_unsupported_experimental_torsion_versions() {
     let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
-    for version in [0, 3, 4, u32::MAX] {
+    for version in [0, 3, u32::MAX] {
         let options = RdkitEmbedOptions {
             et_version: version,
             ..RdkitEmbedOptions::default()
@@ -41,7 +41,7 @@ fn embedding_rejects_unsupported_experimental_torsion_versions() {
             Err(RdkitEmbedError::Unsupported(_))
         ));
     }
-    for version in [1, 2] {
+    for version in [1, 2, 4] {
         let options = RdkitEmbedOptions {
             et_version: version,
             ..RdkitEmbedOptions::default()
@@ -57,10 +57,7 @@ fn embedding_rejects_unsupported_experimental_torsion_versions() {
         use_basic_knowledge: false,
         ..RdkitEmbedOptions::default()
     };
-    assert!(matches!(
-        rdkit_embed_molecule(&molecule, &distance_only),
-        Err(RdkitEmbedError::Unsupported(_))
-    ));
+    assert!(rdkit_embed_molecule(&molecule, &distance_only).is_ok());
 }
 
 #[test]
@@ -327,16 +324,13 @@ fn sequential_gaussian_etdg_matches_selected_rdkit_wheel_coordinates() {
 }
 
 #[test]
-fn gaussian_etdg_rejects_unimplemented_full_mode_and_constraints() {
+fn gaussian_etdg_supports_basic_knowledge_but_rejects_constraints() {
     let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
     let full = RdkitEmbedOptions {
         et_version: 4,
         ..RdkitEmbedOptions::default()
     };
-    assert!(matches!(
-        rdkit_embed_molecule(&molecule, &full),
-        Err(RdkitEmbedError::Unsupported(_))
-    ));
+    assert!(rdkit_embed_molecule(&molecule, &full).is_ok());
     let restricted = RdkitEmbedOptions {
         et_version: 4,
         use_basic_knowledge: false,

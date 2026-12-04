@@ -48,11 +48,11 @@ use super::constraints::{InternalCoordinateConstraintError, InternalCoordinateCo
 use super::dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
 use super::embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 use super::etk::{
-    CrystalFfDetails, get_experimental_torsions_with_forced, minimize_gaussian_etdg,
-    minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
+    CrystalFfDetails, add_basic_impropers, get_experimental_torsions_with_forced,
+    minimize_gaussian_etdg, minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
+    prepare_gaussian_v4_terms,
 };
 use super::gaussian_torsion_field::GaussianTorsionField;
-use super::gaussian_torsion_patterns::match_v4_experimental_torsions;
 
 /// The `EmbedParameters` fields this port honours. [`Default`] is what
 /// `AllChem.EmbedMolecule(mol, randomSeed=42)` uses (ETKDGv3 settings).
@@ -63,9 +63,9 @@ pub struct RdkitEmbedOptions {
     pub use_exp_torsion_angle_prefs: bool,
     pub use_basic_knowledge: bool,
     /// Experimental torsion parameter table version. Versions 1 and 2 are
-    /// supported. Version 4 is limited to sequential experimental torsions
-    /// without basic knowledge or coordinate/internal constraints; it is not
-    /// the all-in-one ETKDGv4 preset.
+    /// supported. Version 4 uses sequential Gaussian torsions, with optional
+    /// basic knowledge; coordinate/internal constraints are not supported.
+    /// This is not the all-in-one ETKDGv4 preset.
     pub et_version: u32,
     pub use_small_ring_torsions: bool,
     pub use_macrocycle_torsions: bool,
@@ -1199,12 +1199,6 @@ fn validate_options(mh: &Molecule, o: &RdkitEmbedOptions) -> Result<(), RdkitEmb
             o.et_version
         )));
     }
-    if o.et_version == 4 && (!o.use_exp_torsion_angle_prefs || o.use_basic_knowledge) {
-        return Err(RdkitEmbedError::Unsupported(
-            "ETversion 4 currently supports experimental torsions without basic knowledge only"
-                .into(),
-        ));
-    }
     Ok(())
 }
 
@@ -1295,17 +1289,18 @@ fn prepare_fragment(
     else {
         return Err(RdkitEmbedError::Failed);
     };
-    let gaussian = if o.et_version == 4 {
-        let matches = match_v4_experimental_torsions(
-            &view,
-            o.use_small_ring_torsions,
-            o.use_macrocycle_torsions,
+    let gaussian = if o.et_version == 4 && etk {
+        Some(
+            prepare_gaussian_v4_terms(
+                &view,
+                &forced_torsions,
+                o.use_exp_torsion_angle_prefs,
+                o.use_basic_knowledge,
+                o.use_small_ring_torsions,
+                o.use_macrocycle_torsions,
+            )
+            .map_err(|e| RdkitEmbedError::Unsupported(format!("Gaussian torsion field: {e}")))?,
         )
-        .map_err(|e| RdkitEmbedError::Unsupported(format!("Gaussian torsion patterns: {e}")))?;
-        let exclusions = matches.iter().map(|m| m.atoms).collect();
-        let field = GaussianTorsionField::from_matches(view.num_atoms(), &matches, 1.0)
-            .map_err(|e| RdkitEmbedError::Unsupported(format!("Gaussian torsion field: {e}")))?;
-        Some((field, exclusions))
     } else {
         None
     };
@@ -1326,6 +1321,9 @@ fn prepare_fragment(
         };
         if o.et_version == 4 {
             d.bounds_mat_force_scaling = 1.0;
+            if o.use_basic_knowledge {
+                add_basic_impropers(&view, &mut d);
+            }
         }
         d.bonds_angles = collect_bonds_and_angles(&view);
         Some(d)
@@ -1412,6 +1410,7 @@ fn embed_prepared_fragment(
                 exclusions,
                 gaussian,
                 force_tol,
+                o.use_basic_knowledge,
             )
         } else {
             minimize(

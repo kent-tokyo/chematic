@@ -1,5 +1,7 @@
 # Sequential Gaussian ETDG (ETversion 4)
 
+This report records the earlier implementation and its measurements. For later basic-knowledge support and validation, see the [follow-up report](../2026-12-05-etdg-v4-basic/README.md).
+
 This implements a restricted sequential ETDG path using ETversion 4 Gaussian experimental torsions without basic knowledge. It constructs the distance-restraint field with torsion end pairs excluded, adds the Gaussian energy and Cartesian gradient, and uses the existing sequential BFGS minimizer. A failed or non-finite Gaussian evaluation fails the attempt; it is not reported as a successful conformer. Nonempty coordinate maps and internal-coordinate constraints are rejected for this version. Full basic-knowledge terms and the all-in-one ETKDGv4 algorithm are **not implemented**.
 
 The corresponding RDKit comparison uses `ETKDGv3()` parameters with `ETversion=4`, `useLegacyImplementation=True`, `useExpTorsionAnglePrefs=True` and `useBasicKnowledge=False`; other settings retain ETKDGv3 defaults unless specified below. This is not RDKit's `ETKDGv4()` preset. Python uses `mol.rdkit_embed(et_version=4, use_basic_knowledge=False)` on an explicit-H molecule. Rust uses `RdkitEmbedOptions`; WASM exposes `etdg_v4_sequential_json` with small-ring and macrocycle switches. Unsupported settings fail explicitly.

@@ -68,6 +68,8 @@ def main():
     p.add_argument('--embed-seed', type=int, default=42)
     p.add_argument('--small', action='store_true', help='enable small-ring torsion patterns')
     p.add_argument('--no-macro', action='store_true', help='disable macrocycle torsion patterns')
+    p.add_argument('--basic', action='store_true', help='enable basic structural knowledge')
+    p.add_argument('--no-experimental', action='store_true', help='disable experimental torsions')
     p.add_argument('--exclude-seed', type=int)
     p.add_argument('--max-atoms', type=int, default=256)
     args = p.parse_args()
@@ -104,6 +106,7 @@ def main():
               'candidate_wheel_sha256': digest(args.candidate_wheel) if args.candidate_wheel else None,
               'embed_seed': args.embed_seed, 'sample': args.sample, 'max_atoms': args.max_atoms,
               'small': args.small, 'macro': not args.no_macro,
+              'basic': args.basic, 'experimental': not args.no_experimental,
               'rows': [], 'excluded': []}
     command = ([str(args.probe_python), str(args.probe)] if args.probe_python else [str(args.probe)])
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -118,7 +121,8 @@ def main():
                 result['excluded'].append({'index': index, 'smiles': smiles, 'reason': 'max_atoms'})
                 continue
             process.stdin.write(json.dumps({'smiles': smiles, 'seed': args.embed_seed,
-                                            'small': args.small, 'macro': not args.no_macro}) + '\n')
+                                            'small': args.small, 'macro': not args.no_macro,
+                                            'basic': args.basic, 'exp': not args.no_experimental}) + '\n')
             process.stdin.flush()
             response = process.stdout.readline()
             if not response:
@@ -138,7 +142,8 @@ def main():
             params = AllChem.ETKDGv3()
             params.randomSeed = args.embed_seed
             params.ETversion = 4
-            params.useBasicKnowledge = False
+            params.useBasicKnowledge = args.basic
+            params.useExpTorsionAnglePrefs = not args.no_experimental
             params.useLegacyImplementation = True
             params.useSmallRingTorsions = args.small
             params.useMacrocycleTorsions = not args.no_macro

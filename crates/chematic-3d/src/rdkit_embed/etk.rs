@@ -217,7 +217,7 @@ fn add_experimental_torsions(
     }
 }
 
-fn add_basic_impropers(view: &RdkitMolView, details: &mut CrystalFfDetails) {
+pub(super) fn add_basic_impropers(view: &RdkitMolView, details: &mut CrystalFfDetails) {
     for center in 0..view.num_atoms() {
         let atom = &view.atoms[center];
         let z = atom.atomic_num;
@@ -277,6 +277,106 @@ fn add_basic_ring_torsions(
             details.exp_torsion_angles.push((signs, force_constants));
         }
     }
+}
+
+/// Construct sequential version-4 Gaussian terms in RDKit order: forced
+/// cis/trans terms, experimental patterns, then remaining flat-ring terms.
+pub(super) fn prepare_gaussian_v4_terms(
+    view: &RdkitMolView,
+    forced_torsions: &[ForcedTorsion],
+    use_exp_torsions: bool,
+    use_basic_knowledge: bool,
+    use_small_ring_torsions: bool,
+    use_macrocycle_torsions: bool,
+) -> Result<
+    (
+        super::gaussian_torsion_field::GaussianTorsionField,
+        Vec<[usize; 4]>,
+    ),
+    String,
+> {
+    use super::gaussian_torsion::GaussianPeak;
+    use super::gaussian_torsion_field::{GaussianTorsionField, GaussianTorsionTerm};
+    use super::gaussian_torsion_patterns::match_v4_experimental_torsions_with_done;
+
+    let mut done = vec![false; view.num_bonds()];
+    let excluded = excluded_fused_ring_bonds(view);
+    let ring_counts = bond_ring_counts(view);
+    let mut terms = Vec::new();
+    if use_basic_knowledge {
+        for forced in forced_torsions {
+            let atoms = forced.atoms;
+            let bond = view
+                .bond_between(atoms[1], atoms[2])
+                .ok_or("forced torsion central bond missing")?;
+            if excluded[bond] || ring_counts[bond] > 3 {
+                done[bond] = true;
+            }
+            if done[bond] {
+                continue;
+            }
+            terms.push(GaussianTorsionTerm {
+                atoms,
+                peaks: vec![GaussianPeak {
+                    height: 2.305,
+                    position: if forced.cis {
+                        0.0
+                    } else {
+                        std::f64::consts::PI
+                    },
+                    width: 0.251,
+                }],
+                scale: 1.0,
+            });
+        }
+    }
+    if use_exp_torsions {
+        let matches = match_v4_experimental_torsions_with_done(
+            view,
+            use_small_ring_torsions,
+            use_macrocycle_torsions,
+            &mut done,
+        )
+        .map_err(|e| e.to_string())?;
+        terms.extend(matches.into_iter().map(|m| GaussianTorsionTerm {
+            atoms: m.atoms,
+            peaks: m.peaks,
+            scale: 1.0,
+        }));
+    }
+    if use_basic_knowledge {
+        for ring in &view.atom_rings {
+            if !(4..=6).contains(&ring.len()) {
+                continue;
+            }
+            for position in 0..ring.len() {
+                let atoms = std::array::from_fn(|offset| ring[(position + offset) % ring.len()]);
+                let bond = view
+                    .bond_between(atoms[1], atoms[2])
+                    .ok_or("flat-ring central bond missing")?;
+                if done[bond]
+                    || !atoms
+                        .iter()
+                        .all(|&atom| view.atoms[atom].hybridization == 3)
+                {
+                    continue;
+                }
+                done[bond] = true;
+                terms.push(GaussianTorsionTerm {
+                    atoms,
+                    peaks: vec![GaussianPeak {
+                        height: 2.305,
+                        position: 0.0,
+                        width: 0.251,
+                    }],
+                    scale: 100.0,
+                });
+            }
+        }
+    }
+    let exclusions = terms.iter().map(|term| term.atoms).collect();
+    let field = GaussianTorsionField::new(view.num_atoms(), terms).map_err(|e| e.to_string())?;
+    Ok((field, exclusions))
 }
 
 /// An experimental torsion parameter table is unavailable in this port.
@@ -1060,8 +1160,8 @@ fn construct_3d_force_field_with_exclusions(
     Etk3dField { contribs }
 }
 
-/// Sequential ETDG minimization of Gaussian torsions and distance terms.
-/// Basic knowledge and external coordinate constraints are not supported.
+/// Sequential ETDG minimization of Gaussian, distance and optional basic
+/// knowledge terms. External coordinate constraints are not supported.
 pub(crate) fn minimize_gaussian_etdg(
     pos3: &mut [f64],
     bounds: &BoundsMatrix,
@@ -1069,10 +1169,17 @@ pub(crate) fn minimize_gaussian_etdg(
     exclusions: &[[usize; 4]],
     gaussian: &super::gaussian_torsion_field::GaussianTorsionField,
     force_tol: f64,
+    use_basic_knowledge: bool,
 ) -> Option<bool> {
     use std::cell::Cell;
-    let field =
-        construct_3d_force_field_with_exclusions(bounds, pos3, details, &[], false, exclusions);
+    let field = construct_3d_force_field_with_exclusions(
+        bounds,
+        pos3,
+        details,
+        &[],
+        use_basic_knowledge,
+        exclusions,
+    );
     let failed = Cell::new(false);
     let evaluate = |pos: &[f64]| {
         let (coords, remainder) = pos.as_chunks::<3>();
@@ -1137,7 +1244,12 @@ pub(crate) fn minimize_gaussian_etdg(
             return None;
         }
     }
-    Some(true)
+    if use_basic_knowledge {
+        let improper = construct_3d_improper_force_field(bounds.num_rows(), details);
+        Some(improper.energy(pos3) <= details.improper_atoms.len() as f64 * 0.7)
+    } else {
+        Some(true)
+    }
 }
 
 /// `DistGeom::construct3DImproperForceField`.
@@ -1238,6 +1350,36 @@ fn minimize_with_exp_torsions_mode(
 #[cfg(test)]
 mod numerical_contract_tests {
     use super::*;
+
+    #[test]
+    fn gaussian_basic_knowledge_adds_ring_and_forced_terms() {
+        let benzene = chematic_chem::add_hydrogens(&chematic_smiles::parse("c1ccccc1").unwrap());
+        let view = chematic_smiles::rdkit_mol_view(&benzene).unwrap();
+        let (_, ring_terms) =
+            prepare_gaussian_v4_terms(&view, &[], false, true, false, false).unwrap();
+        assert_eq!(ring_terms.len(), 6);
+        let mut details = CrystalFfDetails::default();
+        add_basic_impropers(&view, &mut details);
+        assert_eq!(details.improper_atoms.len(), 6);
+
+        let amide = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC(=O)NC").unwrap());
+        let view = chematic_smiles::rdkit_mol_view(&amide).unwrap();
+        let forced = ForcedTorsion {
+            atoms: [2, 1, 3, 4],
+            cis: false,
+        };
+        let (_, terms) =
+            prepare_gaussian_v4_terms(&view, &[forced], false, true, false, false).unwrap();
+        assert_eq!(terms, vec![forced.atoms]);
+        let (_, with_experimental) =
+            prepare_gaussian_v4_terms(&view, &[forced], true, true, false, false).unwrap();
+        assert_eq!(with_experimental[0], forced.atoms);
+        assert!(
+            with_experimental[1..].iter().any(|atoms| {
+                (atoms[1] == 1 && atoms[2] == 3) || (atoms[1] == 3 && atoms[2] == 1)
+            })
+        );
+    }
 
     fn close(actual: f64, expected: f64, tolerance: f64) {
         assert!(
@@ -1561,7 +1703,8 @@ mod numerical_contract_tests {
                 &details,
                 &[[0, 1, 2, 3]],
                 &field,
-                1e-3
+                1e-3,
+                false
             ),
             None
         );

@@ -643,6 +643,27 @@ impl MolHandle {
         use_small_ring_torsions: bool,
         use_macrocycle_torsions: bool,
     ) -> Result<String, JsValue> {
+        self.etdg_v4_sequential_with_options_json(
+            random_seed,
+            max_iterations,
+            true,
+            false,
+            use_small_ring_torsions,
+            use_macrocycle_torsions,
+        )
+    }
+
+    /// Sequential version-4 Gaussian embedding with independent experimental
+    /// torsion and basic-knowledge options. This is not all-in-one ETKDGv4.
+    pub fn etdg_v4_sequential_with_options_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        use_exp_torsion_angle_prefs: bool,
+        use_basic_knowledge: bool,
+        use_small_ring_torsions: bool,
+        use_macrocycle_torsions: bool,
+    ) -> Result<String, JsValue> {
         validate_3d_size(self)?;
         if max_iterations > MAX_ALIGNMENT_ITERATIONS {
             return Err(js_error(
@@ -654,7 +675,8 @@ impl MolHandle {
             random_seed,
             max_iterations,
             et_version: 4,
-            use_basic_knowledge: false,
+            use_exp_torsion_angle_prefs,
+            use_basic_knowledge,
             use_small_ring_torsions,
             use_macrocycle_torsions,
             ..Default::default()

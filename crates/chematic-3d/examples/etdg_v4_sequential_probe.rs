@@ -16,7 +16,8 @@ fn main() {
             let options = RdkitEmbedOptions {
                 et_version: 4,
                 random_seed: seed,
-                use_basic_knowledge: false,
+                use_basic_knowledge: row["basic"].as_bool().unwrap_or(false),
+                use_exp_torsion_angle_prefs: row["exp"].as_bool().unwrap_or(true),
                 use_small_ring_torsions: small,
                 use_macrocycle_torsions: macrocycles,
                 ..RdkitEmbedOptions::default()

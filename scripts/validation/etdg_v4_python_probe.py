@@ -15,7 +15,8 @@ for line in sys.stdin:
     try:
         mol = chematic.from_smiles(row['smiles']).add_hydrogens()
         coords = mol.rdkit_embed(random_seed=row['seed'], et_version=4,
-                                 use_exp_torsion_angle_prefs=True, use_basic_knowledge=False,
+                                 use_exp_torsion_angle_prefs=row.get('exp', True),
+                                 use_basic_knowledge=row.get('basic', False),
                                  use_small_ring_torsions=row.get('small', False),
                                  use_macrocycle_torsions=row.get('macro', True))
         result = {'coords': coords, 'atom_numbers': [a[1] for a in mol.atom_table],

@@ -454,8 +454,7 @@ class Mol:
     ) -> list[list[float]]:
         """RDKit-compatible seeded embedding on an explicit-hydrogen molecule.
         Coordinates may vary across builds and platforms. ``et_version=4``
-        supports only sequential ETDG with experimental torsions and
-        ``use_basic_knowledge=False``; it is not the all-in-one ETKDGv4 preset.
+        uses sequential Gaussian torsions; it is not the all-in-one ETKDGv4 preset.
         Raises ``RuntimeError`` when embedding fails and ``ValueError`` for
         unsupported inputs."""
         ...

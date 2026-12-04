@@ -147,6 +147,21 @@ pub fn match_v4_experimental_torsions(
     use_small_ring_torsions: bool,
     use_macrocycle_torsions: bool,
 ) -> Result<Vec<GaussianTorsionMatch>, GaussianPatternError> {
+    let mut done = vec![false; view.num_bonds()];
+    match_v4_experimental_torsions_with_done(
+        view,
+        use_small_ring_torsions,
+        use_macrocycle_torsions,
+        &mut done,
+    )
+}
+
+pub(super) fn match_v4_experimental_torsions_with_done(
+    view: &RdkitMolView,
+    use_small_ring_torsions: bool,
+    use_macrocycle_torsions: bool,
+    done: &mut [bool],
+) -> Result<Vec<GaussianTorsionMatch>, GaussianPatternError> {
     static REGULAR: OnceLock<Result<Vec<Pattern>, GaussianPatternError>> = OnceLock::new();
     static SMALL: OnceLock<Result<Vec<Pattern>, GaussianPatternError>> = OnceLock::new();
     static MACRO: OnceLock<Result<Vec<Pattern>, GaussianPatternError>> = OnceLock::new();
@@ -169,7 +184,11 @@ pub fn match_v4_experimental_torsions(
     let target = Target::new(view);
     let excluded = excluded_fused_ring_bonds(view);
     let rings = bond_ring_counts(view);
-    let mut done = vec![false; view.num_bonds()];
+    if done.len() != view.num_bonds() {
+        return Err(GaussianPatternError(
+            "incorrect done-bond vector length".into(),
+        ));
+    }
     let mut result = Vec::new();
     let mut offset = 0;
     for patterns in tables {

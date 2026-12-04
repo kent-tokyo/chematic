@@ -20,10 +20,9 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
                                     for a, b in zip(p, q)), 0.01)
                 self.assertEqual(mol.rdkit_embed_multiple_confs(1, **opts)[0], actual)
 
-    def test_full_v4_is_still_explicitly_unsupported(self):
+    def test_sequential_v4_supports_basic_knowledge(self):
         mol = chematic.from_smiles('CCCCO').add_hydrogens()
-        with self.assertRaisesRegex(ValueError, 'without basic knowledge'):
-            mol.rdkit_embed(et_version=4)
+        self.assertEqual(len(mol.rdkit_embed(et_version=4)), len(mol.atom_table))
 
 
 if __name__ == '__main__':

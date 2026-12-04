@@ -107,6 +107,8 @@ const coords = JSON.parse(withH.rdkit_embed_json(42, 0));
 const etdg = JSON.parse(withH.rdkit_embed_with_torsion_options_json(42, 0, true, false));
 // Gaussian ETversion 4, sequential ETDG without basic knowledge:
 const gaussianEtdg = JSON.parse(withH.etdg_v4_sequential_json(42, 0, false, true));
+// Sequential version 4 with basic knowledge and experimental torsions:
+const gaussianBasic = JSON.parse(withH.etdg_v4_sequential_with_options_json(42, 0, true, true, false, true));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));
 ```
 
