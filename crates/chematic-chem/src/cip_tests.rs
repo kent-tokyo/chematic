@@ -1153,7 +1153,7 @@ fn cip_mode_accurate_reports_lone_pair_centres() {
     let mol = chematic_smiles::parse("Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21")
         .expect("valid SMILES");
     let result = assign_cip_with_mode(&mol, CipMode::Accurate).expect("no engine error");
-    assert_eq!(result.get(AtomIdx(9)), Some(CipCode::R));
+    assert_eq!(result.get(AtomIdx(9)), Some(CipCode::S));
     let rdkit_model = chematic_smiles::rdkit_parsed_molecule(&mol).unwrap();
     let rdkit_result = assign_cip_with_mode(&rdkit_model, CipMode::Accurate).unwrap();
     assert_eq!(rdkit_result.get(AtomIdx(9)), Some(CipCode::S));
@@ -1176,6 +1176,99 @@ fn cip_mode_accurate_reports_lone_pair_centres() {
     let result = assign_cip_with_mode(&mol, CipMode::Accurate).expect("no engine error");
     assert_eq!(result.get(AtomIdx(1)), Some(CipCode::R));
     assert_eq!(result.get(AtomIdx(5)), Some(CipCode::S));
+}
+
+#[test]
+fn accurate_cip_bridgehead_nitrogen_matches_rdkit_random_spellings() {
+    for line in include_str!("../tests/fixtures/bridgehead-nitrogen-rdkit-random.tsv").lines() {
+        let parts: Vec<_> = line.split('\t').collect();
+        assert_eq!(parts.len(), 3);
+        let molecule = chematic_smiles::parse(parts[0]).unwrap();
+        let index = AtomIdx(parts[1].parse().unwrap());
+        assert_eq!(molecule.atom(index).atom_map, Some(10));
+        assert_eq!(parts[2], "S");
+        let result = assign_cip_with_mode(&molecule, CipMode::Accurate).unwrap();
+        assert_eq!(result.get(index), Some(CipCode::S), "{}", parts[0]);
+        let explicit_h = crate::add_hydrogens(&molecule);
+        let result = assign_cip_with_mode(&explicit_h, CipMode::Accurate).unwrap();
+        assert_eq!(result.get(index), Some(CipCode::S), "{}", parts[0]);
+        let restored = crate::remove_hydrogens(&explicit_h);
+        let result = assign_cip_with_mode(&restored, CipMode::Accurate).unwrap();
+        assert_eq!(result.get(index), Some(CipCode::S), "{}", parts[0]);
+    }
+}
+
+#[test]
+fn bridgehead_nitrogen_survives_unrelated_graph_edits() {
+    let smiles = "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21";
+    let label = |mol: &Molecule| {
+        let result = assign_cip_with_mode(mol, CipMode::Accurate)
+            .unwrap()
+            .get(AtomIdx(9));
+        let parsed = chematic_smiles::rdkit_parsed_molecule(mol).unwrap();
+        let parsed_result = assign_cip_with_mode(&parsed, CipMode::Accurate)
+            .unwrap()
+            .get(AtomIdx(9));
+        assert_eq!(result, parsed_result);
+        result
+    };
+    let mut mol = chematic_smiles::parse(&format!("{smiles}.CC")).unwrap();
+    assert_eq!(label(&mol), Some(CipCode::S));
+    let bond = BondIdx((mol.bond_count() - 1) as u32);
+    mol.remove_bond(bond);
+    assert_eq!(label(&mol), Some(CipCode::S));
+    let last = AtomIdx((mol.atom_count() - 1) as u32);
+    mol.remove_atom(last);
+    assert_eq!(label(&mol), Some(CipCode::S));
+
+    let mut mol = chematic_smiles::parse(&format!("{smiles}.C.C")).unwrap();
+    let a = AtomIdx((mol.atom_count() - 2) as u32);
+    let b = AtomIdx((mol.atom_count() - 1) as u32);
+    assert_eq!(label(&mol), Some(CipCode::S));
+    mol.add_bond(a, b, BondOrder::Single).unwrap();
+    assert_eq!(label(&mol), Some(CipCode::S));
+
+    let mut mol = chematic_smiles::parse(&format!("{smiles}.C.C")).unwrap();
+    let mut remove = vec![false; mol.atom_count()];
+    let count = remove.len();
+    remove[count - 1] = true;
+    remove[count - 2] = true;
+    mol.remove_atoms_mask(&remove);
+    assert_eq!(label(&mol), Some(CipCode::S));
+}
+
+#[test]
+fn failed_graph_edits_leave_nitrogen_stereo_unchanged() {
+    let smiles = "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21";
+    let mut mol = chematic_smiles::parse(smiles).unwrap();
+    let center = AtomIdx(9);
+    let before = mol.atom(center).chirality;
+    let closures = mol.smiles_ring_closure_count(center);
+    let accurate = assign_cip_with_mode(&mol, CipMode::Accurate)
+        .unwrap()
+        .get(center);
+    let legacy = assign_cip_with_mode(&mol, CipMode::LegacyFast)
+        .unwrap()
+        .get(center);
+    assert!(
+        mol.add_bond(AtomIdx(0), AtomIdx(1), BondOrder::Single)
+            .is_err()
+    );
+    mol.remove_bond(BondIdx(mol.bond_count() as u32));
+    assert_eq!(mol.atom(center).chirality, before);
+    assert_eq!(mol.smiles_ring_closure_count(center), closures);
+    assert_eq!(
+        assign_cip_with_mode(&mol, CipMode::Accurate)
+            .unwrap()
+            .get(center),
+        accurate
+    );
+    assert_eq!(
+        assign_cip_with_mode(&mol, CipMode::LegacyFast)
+            .unwrap()
+            .get(center),
+        legacy
+    );
 }
 
 #[test]

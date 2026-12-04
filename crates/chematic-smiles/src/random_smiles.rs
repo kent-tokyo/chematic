@@ -116,6 +116,14 @@ fn apply_permutation(mol: &Molecule, permutation: &[usize]) -> Molecule {
         // order and could invert a stereocentre.
         if let Ok(new_bidx) = builder.add_bond(new_a, new_b, bond_entry.order) {
             bond_map.insert(old_bidx, new_bidx);
+            if let Some((label, occurrence, begins_at_open)) =
+                mol.smiles_ring_closure_metadata(old_bidx)
+            {
+                builder.set_smiles_ring_closure(new_bidx, label, occurrence);
+                if let Some(begins_at_open) = begins_at_open {
+                    builder.set_smiles_ring_closure_begins_at_open(new_bidx, begins_at_open);
+                }
+            }
             if let Some(direction) = mol.bond_direction(old_bidx) {
                 builder.set_bond_direction(new_bidx, direction);
             }

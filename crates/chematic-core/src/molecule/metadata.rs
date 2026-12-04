@@ -138,6 +138,46 @@ fn rebuild_adjacency(molecule: &mut Molecule) {
 }
 
 impl Molecule {
+    /// Whether this center uses the SMILES reader's neutral trivalent-N
+    /// lone-pair parity convention. This is a syntax compatibility rule, not
+    /// a claim that the center has a stable nitrogen inversion barrier.
+    #[doc(hidden)]
+    pub fn has_smiles_trivalent_nitrogen_parity(&self, idx: AtomIdx) -> bool {
+        let atom = self.atom(idx);
+        atom.element.atomic_number() == 7
+            && atom.charge == 0
+            && !atom.aromatic
+            && atom.chirality.is_tetrahedral()
+            && crate::implicit_hcount(self, idx) == 0
+            && self.degree(idx) == 3
+            && self.neighbors(idx).all(|(_, bond)| {
+                matches!(self.bond(bond).order, BondOrder::Single | BondOrder::Up | BondOrder::Down)
+            })
+    }
+
+    // Ring-closure provenance is discarded after graph edits. Convert the
+    // affected stored tags first, so removing unrelated metadata cannot
+    // reverse the stereo represented by the graph.
+    fn normalize_smiles_nitrogen_before_ring_provenance_clear(&mut self) {
+        if self.smiles_ring_closure_keys.is_empty() {
+            return;
+        }
+        let centers: Vec<_> = (0..self.atom_count())
+            .map(|i| AtomIdx(i as u32))
+            .filter(|&idx| {
+                self.has_smiles_trivalent_nitrogen_parity(idx)
+                    && self.smiles_ring_closure_count(idx) == 1
+            })
+            .collect();
+        for idx in centers {
+            self.atoms[idx.0 as usize].chirality = match self.atoms[idx.0 as usize].chirality {
+                crate::Chirality::Clockwise => crate::Chirality::CounterClockwise,
+                crate::Chirality::CounterClockwise => crate::Chirality::Clockwise,
+                other => other,
+            };
+        }
+    }
+
     /// Replace this molecule with a fresh empty graph.
     ///
     /// Drops atoms, bonds, adjacency, tags, R labels, all stereo/ring-order
@@ -167,6 +207,7 @@ impl Molecule {
     /// of atoms after the removed slot shift down by 1.
     pub fn remove_atom(&mut self, idx: AtomIdx) -> Vec<Option<AtomIdx>> {
         self.invalidate_derived();
+        self.normalize_smiles_nitrogen_before_ring_provenance_clear();
         self.smiles_ring_closure_keys.clear();
         let removed = idx.0 as usize;
         let remap = atom_remap_after_removal(self.atoms.len(), removed);
@@ -204,6 +245,7 @@ impl Molecule {
             (Some(_), Some(_)) => {}
         }
         self.invalidate_derived();
+        self.normalize_smiles_nitrogen_before_ring_provenance_clear();
         self.smiles_ring_closure_keys.clear();
         let mut next = 0_u32;
         let remap: Vec<_> = remove
@@ -248,11 +290,6 @@ impl Molecule {
         b: AtomIdx,
         order: BondOrder,
     ) -> Result<BondIdx, MolError> {
-        self.invalidate_derived();
-        // Parser provenance describes the original graph. Adding a bond can
-        // change its cycle rank, so retaining the old closure count would
-        // make provenance-backed ring shortcuts stale.
-        self.smiles_ring_closure_keys.clear();
         let n = self.atoms.len() as u32;
         if a.0 >= n {
             return Err(MolError::InvalidAtomIdx(a));
@@ -263,6 +300,10 @@ impl Molecule {
         if self.adjacency[a.0 as usize].iter().any(|&(nb, _)| nb == b) {
             return Err(MolError::DuplicateBond(a, b));
         }
+        self.invalidate_derived();
+        // Only a successful graph edit invalidates the original ring provenance.
+        self.normalize_smiles_nitrogen_before_ring_provenance_clear();
+        self.smiles_ring_closure_keys.clear();
         let bidx = BondIdx(self.bonds.len() as u32);
         self.bonds.push(BondEntry {
             atom1: a,
@@ -277,12 +318,13 @@ impl Molecule {
     /// Remove bond `idx`.  Atom indices are unchanged; bond indices of
     /// surviving bonds shift down past the removed slot.
     pub fn remove_bond(&mut self, idx: BondIdx) {
-        self.invalidate_derived();
-        self.smiles_ring_closure_keys.clear();
         let removed = idx.0 as usize;
         if removed >= self.bonds.len() {
             return;
         }
+        self.invalidate_derived();
+        self.normalize_smiles_nitrogen_before_ring_provenance_clear();
+        self.smiles_ring_closure_keys.clear();
         self.bonds.remove(removed);
         // Remap `bond_directions` (keyed by bond index) for the same index
         // shift the bond list itself just underwent: entries below `removed`
