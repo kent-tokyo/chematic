@@ -1320,3 +1320,8 @@ feature slots matched the 10,000-input USRCAT digest, but 30-pair USRCAT
 ratios against `55af94b4` were 0.978x / 0.959x on ChEMBL / NCI; indices
 were 0.981x / 0.953x. The unsafe trial was reverted; see
 `rejected-python-ffi-zero-direct.json`.
+
+Extending the isolated six-carbon-ring shortcut to neutral two-coordinate
+nitrogen passed focused tests, but native VSA ratios were 0.993x / 1.006x
+on ChEMBL / NCI. The checksum-only trial was reverted; see
+`rejected-cn-six-native.txt`.
