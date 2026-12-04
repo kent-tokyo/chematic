@@ -543,6 +543,62 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
     {
         return sum as f64;
     }
+    // A single word still covers every atom; smaller rows improve locality.
+    if n <= 32 {
+        let mut adjacent32 = [0u32; 32];
+        for i in 0..n { adjacent32[i] = adjacent[i] as u32; }
+        let mut seen = [0u32; 32];
+        let mut frontier = [0u32; 32];
+        let mut pending = [0u32; 32];
+        for i in 0..n {
+            seen[i] = 1u32 << i;
+            frontier[i] = seen[i];
+        }
+        let mut total = 0u64;
+        let mut unreachable_pairs = (n * (n - 1) / 2) as u64;
+        let mut distance = 0u64;
+        loop {
+            let mut count = 0u64;
+            // Gather the previous frontier from each neighbor. Keeping the old
+            // frontier separate lets every vertex advance in the same layer.
+            for v in 0..n {
+                let mut next = 0u32;
+                let mut neighbors = adjacent32[v];
+                // Unroll the first two neighbors while retaining arbitrary degree.
+                if neighbors != 0 {
+                    let u = neighbors.trailing_zeros() as usize;
+                    neighbors &= neighbors - 1;
+                    next |= frontier[u];
+                    if neighbors != 0 {
+                        let u = neighbors.trailing_zeros() as usize;
+                        neighbors &= neighbors - 1;
+                        next |= frontier[u];
+                    }
+                }
+                while neighbors != 0 {
+                    let u = neighbors.trailing_zeros() as usize;
+                    neighbors &= neighbors - 1;
+                    next |= frontier[u];
+                }
+                pending[v] = next & !seen[v];
+                seen[v] |= pending[v];
+                count += pending[v].count_ones() as u64;
+            }
+            std::mem::swap(&mut frontier, &mut pending);
+            if count == 0 {
+                break;
+            }
+            distance += 1;
+            unreachable_pairs -= count / 2;
+            total += distance * (count / 2);
+            if unreachable_pairs == 0 {
+                // Every unordered pair is reached; no empty final layer is needed.
+                break;
+            }
+        }
+        total += unreachable_pairs * u32::MAX as u64;
+        return total as f64;
+    }
     let mut seen = [0u64; 64];
     let mut frontier = [0u64; 64];
     let mut pending = [0u64; 64];
@@ -924,7 +980,7 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
                 }
             }
         }
-        for n in [1, 63, 64] {
+        for n in [1, 31, 32, 33, 63, 64] {
             let mol = chematic_smiles::parse(&"C".repeat(n)).unwrap();
             let expected = (n * (n - 1) * (n + 1) / 6) as f64;
             assert_eq!(usrcat_small_distance_sum(&mol, n, &mut [0.0; 42]), expected);
@@ -936,7 +992,7 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
 
     #[test]
     fn medium_graphs_match_original_all_features() {
-        for n in [64, 65, 66, 96, 127, 128, 129] {
+        for n in [31, 32, 33, 64, 65, 66, 96, 127, 128, 129] {
             let inputs = [
                 "C".repeat(n),
                 format!("C1{}C1", "C".repeat(n - 2)),
