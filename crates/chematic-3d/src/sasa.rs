@@ -394,9 +394,9 @@ fn count_exposed_points(
         .collect();
     // A small set of likely occluders is enough for early rejection.
     // Keeping the rest unordered avoids sorting work for every atom.
-    if neighbors.len() > 4 {
-        neighbors.select_nth_unstable_by(4, |a, b| b.6.total_cmp(&a.6));
-        neighbors[..4].sort_unstable_by(|a, b| b.6.total_cmp(&a.6));
+    if neighbors.len() > 2 {
+        neighbors.select_nth_unstable_by(2, |a, b| b.6.total_cmp(&a.6));
+        neighbors[..2].sort_unstable_by(|a, b| b.6.total_cmp(&a.6));
     } else {
         neighbors.sort_unstable_by(|a, b| b.6.total_cmp(&a.6));
     }
