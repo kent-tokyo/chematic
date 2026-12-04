@@ -1616,17 +1616,37 @@ mod simple_six_order_tests {
 
     #[test]
     fn two_aromatic_six_rings_match_full_verdict() {
+        fn check(mol: &Molecule) -> bool {
+            if !already_kekulized_in_bond_order(mol)
+                || crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
+            {
+                return false;
+            }
+            let Some(actual) = two_aromatic_six_rings_orders(mol) else {
+                return false;
+            };
+            let model = assign_from_kekulized(mol).unwrap();
+            for (idx, bond) in mol.bonds() {
+                let expected = if model.is_bond_aromatic(idx)
+                    || (bond.order == BondOrder::Triple
+                        && model.is_atom_aromatic(bond.atom1)
+                        && model.is_atom_aromatic(bond.atom2))
+                {
+                    BondOrder::Aromatic
+                } else {
+                    bond.order
+                };
+                assert_eq!(actual[idx.0 as usize], expected, "bond {idx:?}");
+            }
+            true
+        }
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
         let mut checked = 0;
         for file in [
             "chembl_accuracy_corpus_4999.smi",
             "nci_first_5k_smiles_only.smi",
         ] {
-            for (line, input) in std::fs::read_to_string(root.join(file))
-                .unwrap()
-                .lines()
-                .enumerate()
-            {
+            for input in std::fs::read_to_string(root.join(file)).unwrap().lines() {
                 let Ok(parsed) = chematic_smiles::parse(input) else {
                     continue;
                 };
@@ -1638,31 +1658,76 @@ mod simple_six_order_tests {
                     b.add_bond(bond.atom1, bond.atom2, bond.order).unwrap();
                 }
                 let mol = b.build();
-                if !already_kekulized_in_bond_order(&mol)
-                    || crate::rdkit_model_hook::rdkit_model_may_disagree(&mol)
-                {
-                    continue;
-                }
-                let Some(actual) = two_aromatic_six_rings_orders(&mol) else {
-                    continue;
-                };
-                let model = assign_from_kekulized(&mol).unwrap();
-                for (idx, bond) in mol.bonds() {
-                    let expected = if model.is_bond_aromatic(idx)
-                        || (bond.order == BondOrder::Triple
-                            && model.is_atom_aromatic(bond.atom1)
-                            && model.is_atom_aromatic(bond.atom2))
-                    {
-                        BondOrder::Aromatic
-                    } else {
-                        bond.order
-                    };
-                    assert_eq!(actual[idx.0 as usize], expected, "{file} line {}", line + 1);
-                }
-                checked += 1;
+                checked += usize::from(check(&mol));
             }
         }
         assert!(checked > 50, "only {checked} applicable inputs");
+        let edges = [
+            (0, 1),
+            (0, 2),
+            (2, 3),
+            (3, 4),
+            (4, 5),
+            (5, 1),
+            (0, 6),
+            (6, 7),
+            (7, 8),
+            (8, 9),
+            (9, 1),
+        ];
+        let mut seed = 0x813bdc9eu64;
+        let mut synthetic_checked = 0;
+        for trial in 0..4096 {
+            let mut b = chematic_core::MoleculeBuilder::new();
+            for _ in 0..10 {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let element = match (seed >> 60) & 15 {
+                    0 => chematic_core::Element::N,
+                    1 => chematic_core::Element::O,
+                    2 => chematic_core::Element::S,
+                    _ => chematic_core::Element::C,
+                };
+                let mut atom = chematic_core::Atom::new(element);
+                if trial % 4 != 0 && seed & 31 == 0 {
+                    atom.charge = if seed & (1 << 57) != 0 { 1 } else { -1 };
+                }
+                b.add_atom(atom);
+            }
+            for (i, &(a, z)) in edges.iter().enumerate() {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let double = if trial % 4 == 0 {
+                    matches!(i, 1 | 3 | 5 | 7 | 9)
+                } else {
+                    seed >> 63 != 0
+                };
+                b.add_bond(
+                    AtomIdx(a),
+                    AtomIdx(z),
+                    if double {
+                        BondOrder::Double
+                    } else {
+                        BondOrder::Single
+                    },
+                )
+                .unwrap();
+            }
+            if trial % 3 == 0 {
+                let neighbor = b.add_atom(chematic_core::Atom::new(chematic_core::Element::O));
+                let order = if trial % 9 == 0 {
+                    BondOrder::Double
+                } else {
+                    BondOrder::Single
+                };
+                b.add_bond(AtomIdx((trial % 10) as u32), neighbor, order)
+                    .unwrap();
+            }
+            let mol = b.build();
+            synthetic_checked += usize::from(check(&mol));
+        }
+        assert!(
+            synthetic_checked > 20,
+            "only {synthetic_checked} applicable synthetic inputs"
+        );
     }
 
     #[test]
