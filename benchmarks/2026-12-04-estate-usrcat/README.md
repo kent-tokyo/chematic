@@ -920,3 +920,19 @@ tests matched, the change was reverted: the memory condition is unproven and
 both observed ChEMBL medians increased. See `rejected-singleton-huckel-direct.json`,
 `rejected-singleton-huckel-warm.json`, `rejected-singleton-huckel-full.json`
 and `rejected-singleton-huckel-memory-repeat.json`.
+
+A neutral carbon/nitrogen/oxygen fast path for the RDKit-model gate gave
+preliminary native VSA ratios 1.002x / 1.000x on ChEMBL / NCI. The
+checksum-only trial was reverted; see `rejected-neutral-cno-gate-native.json`.
+
+Keeping the tree/single-ring E-State accumulation in a local value gave
+native index ratios 0.988x / 1.022x, repeated at 0.995x / 1.014x on
+ChEMBL / NCI. Python 30-pair index ratios against `131cb994` were 0.985x /
+0.978x, and a 60-pair repeat gave 0.983x / 0.976x. USRCAT, whose source was
+unchanged, gave 0.987x / 0.971x and 0.982x / 0.974x in those runs. The
+cause is unproven. The trial was reverted; see `rejected-tree-local-direct.json`,
+`rejected-tree-local-indices-repeat.json` and `rejected-tree-local-usrcat-repeat.json`.
+
+Preventing inlining of the tree/single-ring E-State helper gave native index
+ratios 0.989x / 0.990x on ChEMBL / NCI. The checksum-only trial was reverted;
+see `rejected-noinline-tree-native.json`.
