@@ -422,3 +422,8 @@ A further 16-bit specialization for graphs of at most 16 atoms did not
 improve on `c539bb34`: twelve preliminary native pairs gave 0.993x on
 ChEMBL and 0.987x on NCI. The code was reverted; the raw ratios are in
 `rejected-u16-native.json`.
+
+An E-State sampling run with parsing excluded identified distance traversal
+and layer assignment as hot. A separate 32-bit bitset path for at most 32
+atoms gave preliminary native ratios 0.995x and 0.988x on ChEMBL and NCI
+against `c539bb34`. It was reverted; see `rejected-estate-u32-native.json`.
