@@ -1070,3 +1070,56 @@ fn quality_retry_continues_unfinished_without_increasing_energy() {
         }
     }
 }
+
+#[test]
+fn quality_diversity_prefers_distinct_shapes_and_fills_duplicate_slots() {
+    let mol = chematic_smiles::parse("CCCC").unwrap();
+    let coords = vec![[0., 0., 0.], [1., 0., 0.], [2., 1., 0.], [3., 1., 1.]];
+    let shifted: Vec<_> = coords
+        .iter()
+        .map(|p| [p[0] + 10., p[1] - 4., p[2] + 3.])
+        .collect();
+    let mut distinct = coords.clone();
+    distinct[3][2] += 2.;
+    let c = |energy, coords| RdkitMmffConformer {
+        energy,
+        coords,
+        status: 0,
+    };
+    let first = vec![c(0., coords.clone()), c(1., shifted.clone())];
+    let second = vec![c(2., distinct)];
+    let selected = select_quality_candidates_with_diversity(&mol, first.clone(), second, 2, 0.1);
+    assert_eq!(
+        selected.iter().map(|x| x.energy).collect::<Vec<_>>(),
+        [0., 2.]
+    );
+    let filled = select_quality_candidates_with_diversity(&mol, first.clone(), vec![], 2, 0.1);
+    assert_eq!(
+        filled.iter().map(|x| x.energy).collect::<Vec<_>>(),
+        [0., 1.]
+    );
+    let unchanged = select_quality_candidates_with_diversity(&mol, first.clone(), vec![], 2, 0.0);
+    assert_eq!(
+        unchanged.iter().map(|x| x.energy).collect::<Vec<_>>(),
+        [0., 1.]
+    );
+    let opts = RdkitEmbedOptions::default();
+    assert!(
+        etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+            &mol,
+            0,
+            &opts,
+            1,
+            0,
+            0,
+            f64::NAN
+        )
+        .is_err()
+    );
+    assert!(
+        etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+            &mol, 0, &opts, 1, 0, 0, -0.1
+        )
+        .is_err()
+    );
+}

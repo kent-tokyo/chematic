@@ -358,6 +358,19 @@ def test_etkdg_quality_retry_exposes_budget_and_preserves_default():
         4, max_mmff_iters=1, retry_max_iters=0, retry_candidates=4
     ) == before
 
+
+def test_quality_diversity_option_preserves_default_and_validates_threshold():
+    mol = chematic.from_smiles("C[C@H](O)CC").add_hydrogens()
+    default = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4, max_mmff_iters=1)
+    explicit = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4, max_mmff_iters=1, diversity_rmsd=0)
+    diverse = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4, max_mmff_iters=1, diversity_rmsd=0.1)
+    assert default == explicit
+    assert len(diverse) == len(default)
+    assert min(c[1] for c in diverse) <= min(c[1] for c in default) + 1e-9
+    for value in [-1.0, float("nan"), float("inf")]:
+        with pytest.raises(ValueError):
+            mol.etkdg_embed_multiple_confs_mmff_best_gradient(0, diversity_rmsd=value)
+
 def test_etkdg_torsion_search_exposes_bounded_quality_mode():
     mol = chematic.from_smiles("CCCO").add_hydrogens()
     baseline = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4)

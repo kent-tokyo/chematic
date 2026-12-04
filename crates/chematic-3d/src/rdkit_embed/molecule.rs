@@ -650,6 +650,16 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    etkdg_embed_multiple_confs_mmff_best_gradient_impl(mh, num_confs, o, max_iters, 0.0)
+}
+
+fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    diversity_rmsd: f64,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
     validate_options(mh, o)?;
     if num_confs == 0 {
         return Ok(Vec::new());
@@ -696,7 +706,13 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     };
     let selected = refine_unfinished_quality_minimum(
         mh,
-        select_quality_candidates(compatibility, alternative, num_confs),
+        select_quality_candidates_with_diversity(
+            mh,
+            compatibility,
+            alternative,
+            num_confs,
+            diversity_rmsd,
+        ),
         max_iters,
     );
     if gradient_differs
@@ -715,7 +731,13 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
         Ok(third) => {
             let selected = refine_unfinished_quality_minimum(
                 mh,
-                select_quality_candidates(selected, third, num_confs),
+                select_quality_candidates_with_diversity(
+                    mh,
+                    selected,
+                    third,
+                    num_confs,
+                    diversity_rmsd,
+                ),
                 max_iters,
             );
             let improved = before_third
@@ -736,7 +758,13 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
             match fourth {
                 Ok(fourth) => Ok(refine_unfinished_quality_minimum(
                     mh,
-                    select_quality_candidates(selected, fourth, num_confs),
+                    select_quality_candidates_with_diversity(
+                        mh,
+                        selected,
+                        fourth,
+                        num_confs,
+                        diversity_rmsd,
+                    ),
                     max_iters,
                 )),
                 Err(_) => Ok(selected),
@@ -763,6 +791,46 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_with_retry(
     retry_candidates: usize,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
     let candidates = etkdg_embed_multiple_confs_mmff_best_gradient(mh, num_confs, o, max_iters)?;
+    Ok(refine_unfinished_quality_candidates(
+        mh,
+        candidates,
+        retry_iters,
+        retry_candidates,
+    ))
+}
+
+/// Quality search with an optional fixed-index heavy-atom diversity preference.
+/// During candidate selection, prefer geometries at least `diversity_rmsd`
+/// angstrom apart after rigid alignment, then fill remaining slots with close
+/// candidates. The lowest finite-energy candidate is retained first. This is
+/// greedy, does not account for atom symmetry, and retry minimization can bring
+/// selected candidates close together again. A zero threshold preserves the
+/// legacy search. Negative and nonfinite thresholds are rejected.
+///
+/// The retry budget has the same acceptance and output-order semantics as
+/// [`etkdg_embed_multiple_confs_mmff_best_gradient_with_retry`].
+pub fn etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    retry_iters: u32,
+    retry_candidates: usize,
+    diversity_rmsd: f64,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    if !diversity_rmsd.is_finite() || diversity_rmsd < 0.0 {
+        return Err(RdkitEmbedError::Unsupported(
+            "diversity_rmsd must be finite and nonnegative".into(),
+        )
+        .into());
+    }
+    let candidates = etkdg_embed_multiple_confs_mmff_best_gradient_impl(
+        mh,
+        num_confs,
+        o,
+        max_iters,
+        diversity_rmsd,
+    )?;
     Ok(refine_unfinished_quality_candidates(
         mh,
         candidates,
@@ -864,6 +932,62 @@ fn select_quality_candidates(
     let mut selected = Vec::with_capacity(limit.min(candidates.len() + 1));
     selected.push(best);
     selected.extend(candidates.into_iter().take(limit.saturating_sub(1)));
+    selected
+}
+
+// The existing energy ranking supplies deterministic priority. Diversity is
+// greedy and uses fixed-index heavy atoms; duplicates fill any remaining slots.
+fn select_quality_candidates_with_diversity(
+    mol: &Molecule,
+    first: Vec<RdkitMmffConformer>,
+    second: Vec<RdkitMmffConformer>,
+    limit: usize,
+    threshold: f64,
+) -> Vec<RdkitMmffConformer> {
+    if threshold == 0.0 || limit == 0 {
+        return select_quality_candidates(first, second, limit);
+    }
+    let all = first.len().saturating_add(second.len());
+    let ranked = select_quality_candidates(first, second, all);
+    let indices: Vec<_> = mol
+        .atoms()
+        .filter_map(|(i, a)| (a.element.atomic_number() > 1).then_some(i.0 as usize))
+        .collect();
+    if indices.len() < 2 {
+        return ranked.into_iter().take(limit).collect();
+    }
+    let mut selected: Vec<RdkitMmffConformer> = Vec::new();
+    let mut refs: Vec<Vec<[f64; 3]>> = Vec::new();
+    let mut deferred = Vec::new();
+    for candidate in ranked {
+        if selected.len() >= limit {
+            break;
+        }
+        let valid = candidate.coords.len() == mol.atom_count()
+            && candidate.coords.iter().flatten().all(|x| x.is_finite());
+        let coords = valid.then(|| {
+            indices
+                .iter()
+                .map(|&i| candidate.coords[i])
+                .collect::<Vec<_>>()
+        });
+        let duplicate = coords.as_ref().is_some_and(|coords| {
+            refs.iter().any(|reference| {
+                let rmsd = crate::align::align_coords(reference, coords).rmsd;
+                rmsd.is_finite() && rmsd < threshold
+            })
+        });
+        if duplicate && !selected.is_empty() {
+            deferred.push(candidate);
+        } else {
+            if let Some(coords) = coords {
+                refs.push(coords);
+            }
+            selected.push(candidate);
+        }
+    }
+    let remaining = limit.saturating_sub(selected.len());
+    selected.extend(deferred.into_iter().take(remaining));
     selected
 }
 
