@@ -110,6 +110,26 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
             batch = mol.optimize_embedded_mmff_checked_report([stretched, normal], max_mmff_iters=iterations)
             self.assertEqual(batch['conformers'][1], solo['conformers'][0])
 
+    def test_generated_checked_ensembles_reject_enhanced_stereo_groups(self):
+        source = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
+        for kind, group_number in (('or', 1), ('and', 1), ('abs', 0)):
+            mol = source.with_stereo_groups([(kind, group_number, [1], [])])
+            methods = (
+                mol.etkdg_embed_multiple_confs_mixed_checked_report,
+                mol.etkdg_embed_multiple_confs_mixed_checked_diagnostics,
+                mol.etkdg_embed_multiple_confs_mixed_checked_with_fallback,
+                mol.etkdg_embed_multiple_confs_mmff_corrected_report,
+                mol.etkdg_embed_multiple_confs_mmff_corrected,
+                mol.etkdg_embed_multiple_confs_mmff_compatible_checked,
+                mol.etkdg_embed_multiple_confs_mmff_mixed_checked,
+                mol.etkdg_embed_multiple_confs_mmff_corrected_fallback,
+            )
+            for n in (0, 1):
+                for method in methods:
+                    with self.subTest(kind=kind, n=n, method=method.__name__):
+                        with self.assertRaisesRegex(ValueError, 'enhanced stereo groups'):
+                            method(n, max_mmff_iters=0)
+
     def test_relaxed_ring_nitrogen_binding(self):
         mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
         self.assertEqual(mol.etkdg_embed_corrected(et_version=4),

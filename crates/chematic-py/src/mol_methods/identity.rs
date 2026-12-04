@@ -453,6 +453,7 @@ impl Mol {
     /// Generate a stereo-checked corrected ensemble, falling back to the
     /// compatibility gradient only when no corrected candidates survive.
     /// The fallback can double the requested embedding and MMFF work.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn etkdg_embed_multiple_confs_mmff_corrected_fallback(

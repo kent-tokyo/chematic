@@ -1020,6 +1020,43 @@ fn preembedded_report_names_outcomes_and_rejects_invalid_ensembles() {
 }
 
 #[test]
+fn generated_checked_reports_reject_unverified_stereo_classes() {
+    let mut mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)F").unwrap());
+    mol.set_stereo_groups(vec![chematic_core::StereoGroup::new(
+        chematic_core::StereoGroupKind::Or(1),
+        vec![chematic_core::AtomIdx(1)],
+    )]);
+    for n in [1, 0] {
+        let opts = RdkitEmbedOptions::default();
+        let mixed =
+            etkdg_embed_multiple_confs_mixed_checked_report(&mol, n, &opts, 0, 0).unwrap_err();
+        assert!(
+            mixed.to_string().contains("enhanced stereo groups"),
+            "{mixed}"
+        );
+        let corrected =
+            etkdg_embed_multiple_confs_mmff_corrected_report(&mol, n, &opts, 0, 0).unwrap_err();
+        assert!(
+            corrected.to_string().contains("enhanced stereo groups"),
+            "{corrected}"
+        );
+        for error in [
+            etkdg_embed_multiple_confs_mmff_corrected_checked(&mol, n, &opts, 0).unwrap_err(),
+            etkdg_embed_multiple_confs_mmff_corrected_repair(&mol, n, &opts, 0, 0).unwrap_err(),
+            etkdg_embed_multiple_confs_mmff_compatible_checked(&mol, n, &opts, 0, 0).unwrap_err(),
+            etkdg_embed_multiple_confs_mmff_mixed_checked(&mol, n, &opts, 0, 0).unwrap_err(),
+            etkdg_embed_multiple_confs_mmff_corrected_fallback(&mol, n, &opts, 0, 0).unwrap_err(),
+            etkdg_embed_multiple_confs_mixed_checked_diagnostics(&mol, n, &opts, 0, 0).unwrap_err(),
+        ] {
+            assert!(
+                error.to_string().contains("enhanced stereo groups"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn preembedded_report_rejects_unverified_stereo_classes() {
     for smiles in ["CC=[C@AL1]=C(C)F", "Cl[Pt@SP1](Cl)(N)N"] {
         let mol = chematic_smiles::parse(smiles).unwrap();

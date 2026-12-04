@@ -562,12 +562,14 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected(
 /// coordinates with unfinished status when they satisfy all declared stereo;
 /// otherwise omit that candidate. Retained fallback energy is evaluated using
 /// the same prepared field as the minimization.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_corrected_checked(
     mh: &Molecule,
     num_confs: usize,
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = etkdg_embed_multiple_confs_corrected(mh, num_confs, o)?;
     optimize_checked_ensemble(mh, embedded, max_iters)
 }
@@ -606,6 +608,7 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_repair(
 
 /// Generate a compatibility-gradient ensemble with the same stereo, gradient,
 /// and optional near-linear nitrogen checks as the corrected profile.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     mh: &Molecule,
     num_confs: usize,
@@ -613,6 +616,7 @@ pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = embed_multiple_confs_with_mode(mh, num_confs, o, false)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
@@ -623,6 +627,7 @@ pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
 
 /// Split one ensemble between compatibility and corrected torsion gradients.
 /// Each attempt uses its original position in the reproducible seed schedule.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_mixed_checked(
     mh: &Molecule,
     num_confs: usize,
@@ -630,6 +635,7 @@ pub fn etkdg_embed_multiple_confs_mmff_mixed_checked(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = embed_mixed(mh, num_confs, o)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
