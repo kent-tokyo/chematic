@@ -542,3 +542,8 @@ Replacing the heap intrinsic-state buffer with a fixed 64-element stack
 buffer gave preliminary 30-pair native ratios of 1.003x / 1.005x on ChEMBL /
 NCI, with substantial run-to-run variation. The change was reverted; see
 `rejected-estate-fixed-stack-native.json`.
+
+A bit-parallel simultaneous BFS for all source atoms, restricted to 32
+atoms, was slower than the SIMD distance matrix. Thirty preliminary native
+pairs gave 0.719x / 0.718x on ChEMBL / NCI. The code was reverted; see
+`rejected-estate-parallel-bfs-native.json`.
