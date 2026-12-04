@@ -195,3 +195,22 @@ of 500 freshly parsed copies; parsing was outside the timer. The inputs were
 were 0.987x, 0.981x and 0.954x respectively. The native example
 `crates/chematic-chem/examples/estate_perf_probe.rs` supplies the measured
 operation; comparisons use release builds and a simple floating checksum.
+
+The sixteenth full-fixture run in `paired-sixteenth.json` compares the base
+against candidate commit ed66773e, wheel SHA-256
+895be4dcfd7814f472590c4cd8571e8d270e6c43eaa0fe72986b7df8edba5c20. All
+outputs and parse outcomes matched; none of the six cases met the 7x
+lower-bound criterion. Median whole-process peak RSS fell in all six.
+`paired-fused-h-direct.json` compares 25 paired processes to candidate
+`42c7e545`: E-State indices improved 1.026x and 1.044x on ChEMBL and NCI
+(lower bounds 1.013x and 1.018x), while E-State VSA improved 1.027x and
+1.017x (lower bounds 1.017x and 1.011x).
+
+`small-individual-sixteenth.json` records ten paired processes for each of
+the 12 small inputs and all three APIs. All output digests matched. The minimum
+median speedups were 1.287x, 1.139x and 1.390x for E-State indices, E-State
+VSA and USRCAT; the minimum bootstrap lower bounds were 1.263x, 1.098x and
+1.369x. This does not cover all small molecules. The independent 10,000-input
+E-State VSA check again produced the base digest
+`e6d1d4fe10a369105e4aaaed4bdf1a8ed210824dc3465758acc7878e0881e2bf`
+with no parse errors.
