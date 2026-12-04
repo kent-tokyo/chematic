@@ -528,3 +528,12 @@ variant was reverted; see `rejected-floyd64-native.json`.
 Reading E-State distance rows in place instead of copying and normalizing
 them gave preliminary native ratios of 0.979x / 0.996x on ChEMBL / NCI.
 The change was reverted; see `rejected-floyd-nocopy-native.json`.
+
+Sharing the two matrix-accumulation implementations was compared against
+`e428c484` in 30 alternating Python pairs. E-State index ratios were 1.000x /
+0.994x, VSA ratios 1.006x / 0.992x, and USRCAT ratios 0.987x / 0.996x on
+ChEMBL / NCI. The ChEMBL USRCAT lower bound was 0.983x. Although USRCAT source
+was unchanged, this wheel showed a measurable regression, so the refactoring
+was reverted; see `rejected-matrix-helper-direct.json`. The trial wheel was
+built from `998a473e` (SHA-256
+`932777cbeb5f1d89709f284a320ce58407ed1f14fc05438e8ea882ec6403037c`).
