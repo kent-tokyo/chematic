@@ -75,3 +75,9 @@ against candidate commit 821f2a1acace1e979a5bafcda407f07478d628ea, wheel
 SHA-256 37f9dbee37e01afef7b61cef3634a804f90305ef65b22953a646acc623207d9f.
 The host, Python version and 20-pair methodology are unchanged. All outputs
 matched; all six cases remained below the 7x target.
+
+The ninth full-fixture run in `paired-ninth.json` compares the same base
+against candidate commit ecaf6b4f23c9c6aee3e5ff583694af8c5f019e67, wheel
+SHA-256 60b27df0bb900b06c659a5eca14f427e53b68714423659ae72eda20f68c7389c.
+The host, Python version and 20-pair methodology are unchanged. All outputs
+matched; all six cases remained below the 7x target.
