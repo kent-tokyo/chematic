@@ -1242,3 +1242,9 @@ All three APIs matched base bit for bit on the independent 10,000-input
 RDKit.js corpus. USRCAT original-reference, graph-edit, explicit-hydrogen
 (including hydrogen at the end), boundary, clippy and wasm32 checks passed.
 Four 7x bounds remain unmet.
+
+Passing the atom reference directly into the USRCAT feature helper passed
+reference tests. Against the preliminary fused-scan native build before its
+large-graph guard adjustment, USRCAT ratios were 1.010x / 0.984x on ChEMBL /
+NCI. This checksum-only trial was reverted; see
+`rejected-usrcat-atom-reference-native.txt`.
