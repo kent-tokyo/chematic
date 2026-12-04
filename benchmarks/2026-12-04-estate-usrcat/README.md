@@ -231,3 +231,17 @@ API. The 12 tested small inputs matched, with minimum median speedups of
 1.498x, 1.278x and 1.391x and minimum bootstrap lower bounds of 1.488x,
 1.199x and 1.373x. Other small molecules remain untested. The independent
 10,000-input E-State VSA output check matched the base digest with no errors.
+
+The eighteenth full-fixture run in `paired-eighteenth.json` compares the base
+against candidate commit f6496df2, wheel SHA-256
+bfc84f006952902c14cfe4269269a8441fe518f4289e3e21348d3d67fe0a239f. All
+outputs and parse outcomes matched. ChEMBL USRCAT achieved 7.370x (bootstrap
+lower 95% bound 7.349x); the other five cases did not meet 7x. Median
+whole-process peak RSS fell in all six. `paired-unrolled-usrcat-direct.json`
+compares 30 pairs with candidate `173bfcc3`: USRCAT ratios were 1.039x and
+1.014x on ChEMBL and NCI (lower bounds 1.034x and 1.007x).
+
+`small-usrcat-individual-eighteenth.json` records ten paired processes per
+small input. The 12 outputs matched; the minimum median speedup was 1.362x
+and the minimum bootstrap lower bound was 1.333x. This does not cover every
+small molecule. E-State code is unchanged from the preceding candidate.
