@@ -1278,3 +1278,7 @@ probe performs Python method dispatch, float/list creation and result
 retention, but does not return correct descriptors and is not a mathematical
 lower bound. It was removed after measurement. Raw pairs are in
 `profile-python-usrcat-allocation.txt`.
+
+Inline small vectors for ring-detection DFS scratch storage passed the focused
+ring and parity tests, but native VSA ratios were 0.979x / 0.990x on ChEMBL /
+NCI. The checksum-only trial was reverted; see `rejected-ring-smallvec-native.txt`.
