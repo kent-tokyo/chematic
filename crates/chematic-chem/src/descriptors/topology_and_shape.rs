@@ -426,6 +426,93 @@ pub fn hall_kier_alpha(mol: &Molecule) -> f64 {
 // USRCAT — Ultrafast Shape Recognition + Pharmacophore Features (42 values)
 // ---------------------------------------------------------------------------
 
+// Fast Wiener sum for a connected tree or unicyclic simple graph.
+// Any other shape falls back to the general distance traversal.
+fn connected_tree_cycle_sum(mut adjacency: [u64; 64], n: usize, bonds: usize) -> Option<u64> {
+    if n == 0 || (bonds != n - 1 && bonds != n) {
+        return None;
+    }
+    let mut degree = [0u8; 64];
+    let mut weights = [1u64; 64];
+    let mut queue = [0u8; 64];
+    let mut len = 0usize;
+    let mut sum_degree = 0usize;
+    for i in 0..n {
+        if adjacency[i] & (1u64 << i) != 0 {
+            return None;
+        }
+        degree[i] = adjacency[i].count_ones() as u8;
+        sum_degree += degree[i] as usize;
+        if degree[i] == 1 {
+            queue[len] = i as u8;
+            len += 1;
+        }
+    }
+    if sum_degree != bonds * 2 {
+        return None;
+    }
+    let mut total = 0u64;
+    let mut head = 0;
+    while head < len {
+        let u = queue[head] as usize;
+        head += 1;
+        if degree[u] != 1 { continue; }
+        let v = adjacency[u].trailing_zeros() as usize;
+        total += weights[u] * (n as u64 - weights[u]);
+        weights[v] += weights[u];
+        degree[u] = 0;
+        degree[v] -= 1;
+        adjacency[v] &= !(1u64 << u);
+        if degree[v] == 1 {
+            if len == queue.len() { return None; }
+            queue[len] = v as u8;
+            len += 1;
+        }
+    }
+    if bonds == n - 1 {
+        return (weights.iter().take(n).any(|&size| size == n as u64)).then_some(total);
+    }
+    let mut start = None;
+    let mut core_size = 0usize;
+    let mut core_weight = 0u64;
+    for i in 0..n {
+        if degree[i] != 0 && degree[i] != 2 { return None; }
+        if degree[i] == 2 {
+            start = Some(i);
+            core_size += 1;
+            core_weight += weights[i];
+        }
+    }
+    if core_size < 3 || core_weight != n as u64 {
+        return None;
+    }
+    let start = start?;
+    let mut ring = [0u8; 64];
+    let mut count = 0usize;
+    let mut current = start;
+    let mut previous = usize::MAX;
+    loop {
+        if count == core_size { return None; }
+        ring[count] = current as u8;
+        count += 1;
+        let mut choices = adjacency[current];
+        if previous != usize::MAX { choices &= !(1u64 << previous); }
+        let next = choices.trailing_zeros() as usize;
+        if next == start { break; }
+        if next >= n { return None; }
+        previous = current;
+        current = next;
+    }
+    if count != core_size { return None; }
+    for i in 0..count {
+        for j in i + 1..count {
+            total += weights[ring[i] as usize] * weights[ring[j] as usize]
+                * (j - i).min(count - (j - i)) as u64;
+        }
+    }
+    Some(total)
+}
+
 /// Sum the original distance matrix, including its unreachable sentinel.
 fn usrcat_small_distance_sum(mol: &Molecule, n: usize) -> f64 {
     let mut adjacent = [0u64; 64];
@@ -433,6 +520,12 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize) -> f64 {
         for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
             *mask |= 1u64 << neighbor.0;
         }
+    }
+    let bonds = mol.bond_count();
+    if n > 0 && (bonds == n - 1 || bonds == n)
+        && let Some(sum) = connected_tree_cycle_sum(adjacent, n, bonds)
+    {
+        return sum as f64;
     }
     let mut seen = [0u64; 64];
     let mut frontier = [0u64; 64];
@@ -659,7 +752,7 @@ mod usrcat_distance_regression {
 
     #[test]
     fn shape_matches_original_distance_matrix_sum() {
-        for smiles in ["C", "CCCCCCCC", "c1ccccc1", "C1CCC2CCCCC2C1", "CC.CN"] {
+        for smiles in ["C", "C1CCCCC1.C", "C1CC1.C1CC1", "CCCCCCCC", "c1ccccc1", "C1CCC2CCCCC2C1", "CC.CN"] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let n = mol.atom_count();
             let matrix = topo_dist_usize(&mol);
