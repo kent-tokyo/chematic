@@ -4,6 +4,46 @@ const WATER_XYZ: &str =
     "3\nwater\nO 0.000 0.000 0.117\nH 0.000 0.757 -0.467\nH 0.000 -0.757 -0.467\n";
 
 #[test]
+fn sdf_preserves_dative_bond_direction_in_2d_and_3d() {
+    use chematic_core::BondOrder;
+    for smiles in ["[NH3]->[Pt]", "[Pt]<-[15NH3]", "[15NH3]->[Pt+2]"] {
+        for flat in [true, false] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let original_bond = mol.bonds().next().unwrap().1.clone();
+            let atoms: Vec<_> = mol
+                .atoms()
+                .map(|(_, atom)| (atom.element, atom.charge, atom.isotope))
+                .collect();
+            let mut s =
+                HubStructure::from_molecule(mol, Some(vec![[0., 0., 0.], [2., 0., 0.]]), "dative");
+            s.two_dimensional = flat;
+            let out = hub_write("sdf", &[s], &HubOptions::default()).unwrap();
+            assert!(out.contains("V3000"), "{out}");
+            let read = hub_read("sdf", &out, &HubOptions::default()).unwrap();
+            let graph = read[0].molecule.as_ref().unwrap();
+            let bond = graph.bonds().next().unwrap().1;
+            assert_eq!(
+                (bond.atom1, bond.atom2, bond.order),
+                (original_bond.atom1, original_bond.atom2, BondOrder::Dative)
+            );
+            assert_eq!(
+                atoms,
+                graph
+                    .atoms()
+                    .map(|(_, atom)| (atom.element, atom.charge, atom.isotope))
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+}
+
+#[test]
+fn sdf_without_dative_bonds_stays_v2000() {
+    let out = hub_convert("CCO\n", "smi", "sdf", &HubOptions::default()).unwrap();
+    assert!(out.contains("V2000"), "{out}");
+}
+
+#[test]
 fn registry_is_sorted_and_unique() {
     let ids: Vec<&str> = HUB_FORMATS.iter().map(|f| f.id).collect();
     let mut sorted = ids.clone();

@@ -38,6 +38,10 @@ total charge, multiplicity, energy, residue labels and properties.
 - **Writers.** 2D-capable writers (SMILES, SDF, MOL2, CML, CDXML, CJSON) lay out
   a structure without coordinates; 3D-only writers (XYZ, PDB, input decks)
   refuse it. Single-structure formats refuse multi-structure input.
+- **SDF dative bonds.** The hub writes V3000 when the graph contains a dative
+  bond, retaining its direction using bond type 9. Other SDF graphs use V2000.
+  This does not preserve S-groups or haptic `ENDPTS` / `ATTACH` annotations;
+  use the annotation-aware CTfile APIs when those fields are needed.
 
 ## Accuracy against Open Babel
 

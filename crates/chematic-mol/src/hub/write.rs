@@ -325,7 +325,16 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
             name: one_line(&s.title),
             ..crate::MolMetadata::default()
         };
-        let block = if flat {
+        // V2000 has no dative bond type; its writer projects these bonds to
+        // single bonds. V3000 type 9 preserves both the kind and direction.
+        let has_dative = m
+            .bonds()
+            .any(|(_, bond)| bond.order == chematic_core::BondOrder::Dative);
+        let block = if has_dative && flat {
+            crate::write_mol_v3000(&m, &meta, &tuples2(&p))
+        } else if has_dative {
+            crate::write_mol_v3000_with_conformer(&m, &meta, &coords3d(&p))
+        } else if flat {
             crate::write_mol_with_coords(&m, &meta, &tuples2(&p))
         } else {
             crate::write_mol_with_conformer(&m, &meta, &coords3d(&p))
