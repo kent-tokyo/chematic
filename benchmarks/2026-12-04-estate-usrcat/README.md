@@ -1202,3 +1202,8 @@ A lookup table for common intrinsic-value pairs and short distances passed
 22 E-State tests, including fixture comparisons, but gave native index ratios
 0.987x / 0.963x on ChEMBL / NCI. The checksum-only trial was reverted; see
 `rejected-estate-pair-table-native.txt`.
+
+Iterating contiguous Floyd rows directly when all atoms are heavy passed the
+original E-State reference tests. Native index ratios were 0.994x / 1.004x
+on ChEMBL / NCI. This checksum-only trial was reverted; see
+`rejected-contiguous-floyd-native.txt`.
