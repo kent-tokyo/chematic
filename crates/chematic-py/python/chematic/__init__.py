@@ -1,3 +1,5 @@
+from ._pharmacophore_records import PharmacophoreFingerprintRecord as PharmacophoreFingerprintRecord
+
 from ._pdb_models import (
     PdbModelFile as PdbModelFile,
     PdbModelSplit as PdbModelSplit,
