@@ -552,3 +552,33 @@ Skipping the Floyd-Warshall diagonal row update gave 0.947x / 0.961x on
 ChEMBL / NCI in 30 preliminary native pairs. The extra condition cost more
 than the avoided work and the change was reverted; see
 `rejected-floyd-diagonal-native.json`.
+
+The twenty-sixth run compares the base wheel with `ca3f3feb`, whose wheel
+SHA-256 is `ec833c7846e686ea9e5b4e027550e077653ac407521015bdc34589712cda5095`.
+Twenty alternating fresh-process pairs gave ChEMBL speedups of 6.735x, 3.897x,
+and 7.449x, and NCI speedups of 5.511x, 3.496x, and 5.797x, respectively,
+for E-State indices, E-State VSA and USRCAT. Lower 95% bounds were 6.699x,
+3.885x, 7.417x and 5.475x, 3.467x, 5.776x. All fixture output hashes and
+parse outcomes matched. Median peak RSS changes were -144, -32 and -1,392 KiB
+for ChEMBL and -176, -8,528 and -760 KiB for NCI. Whole-process memory
+measurements fluctuate, so the no-increase condition remains unproven. See
+`paired-twenty-sixth.json`.
+
+Thirty direct pairs against `e428c484` gave index ratios of 1.161x / 1.085x
+(lower bounds 1.159x / 1.083x), VSA ratios of 1.093x / 1.039x (lower bounds
+1.089x / 1.034x) and USRCAT ratios of 0.991x / 0.998x (lower bounds 0.987x /
+0.984x) on ChEMBL / NCI. The USRCAT confidence intervals include 1.0; see
+`paired-branchless-direct.json`.
+
+For 16 small inputs, ten pairs apiece found minimum median speedups of 1.495x,
+1.282x and 1.008x for indices, VSA and USRCAT, with minimum lower bounds of
+1.474x, 1.242x and 0.994x. The uncertain USRCAT result was an explicit-H
+fused ring: a separate 60-pair repeat gave 1.018x with lower bound 1.014x.
+See `small-*-individual-twenty-sixth.json` and
+`small-usrcat-explicit-h-repeat.json`. These inputs do not cover all small
+molecules.
+
+All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
+inputs, with the previously recorded digests and no parse errors. Rust
+reference, boundary, disconnected and self-bond tests, clippy and the wasm32
+compile check passed. Five of six 7x lower-bound requirements remain unmet.

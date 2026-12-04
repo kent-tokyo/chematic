@@ -13,10 +13,13 @@ parser.add_argument('--baseline', required=True)
 parser.add_argument('--candidate', required=True)
 parser.add_argument('--operation', choices=('estate_indices', 'estate_vsa', 'usrcat'), required=True)
 parser.add_argument('--pairs', type=int, default=10)
+parser.add_argument('--smiles', help='measure only this input')
 args = parser.parse_args()
 inputs = ['C', 'CC', 'CCO', 'C1CCCCC1', 'c1ccccc1', 'N', 'COC', 'CC(=O)O',
           'C1=CC=CC=C1', 'C.C', 'CC(C)O', 'C#N', 'N1CC2CCC1C2',
           'C1C2CC3CC1CC(C2)C3', 'c1ccc2ccccc2c1', '[H]C1=CC2=CC=CC=C2C=C1']
+if args.smiles is not None:
+    inputs = [args.smiles]
 worker = Path(__file__).with_name('bench_estate_usrcat_small_one.py')
 rng = random.Random(20261204)
 result = {}
