@@ -121,3 +121,8 @@ against candidate commit 9ef8ce11c6d1d9468b2726bf9b695066eb144b8e, wheel
 SHA-256 5102c45224a5935a4f20c078b887c7b0ce51e6272fe2b9ba765c2f88eccb6933.
 The host, Python version and 20-pair methodology are unchanged. All outputs
 matched; all six cases remained below the 7x target.
+
+`small-usrcat-individual-eleventh.json` repeats the per-molecule USRCAT
+comparison for the eleventh-run candidate. Each of the 12 inputs matched the
+base output; the smallest median speedup was 1.366x (bootstrap lower bound
+1.355x). The other two APIs are unchanged from the tenth-run candidate.
