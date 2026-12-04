@@ -27,7 +27,7 @@ pub fn isotope_layer(mol: &Molecule) -> Option<String> {
             let atom_idx = AtomIdx(canon_idx as u32);
             if let Some(&inchi_idx) = inchi_index.get(&atom_idx) {
                 let atom = mol.atom(atom_idx);
-                if let Some(mass) = atom.isotope {
+                if let Some(mass) = atom.isotope.filter(|&mass| mass != 0) {
                     return Some((inchi_idx, mass));
                 }
             }
@@ -58,6 +58,14 @@ mod tests {
     fn test_isotope_none() {
         let mol = parse("c1ccccc1").expect("benzene");
         assert_eq!(isotope_layer(&mol), None);
+    }
+
+    #[test]
+    fn zero_mass_number_is_unspecified() {
+        let mol = parse("[0CH4]").unwrap();
+        assert_eq!(isotope_layer(&mol), None);
+        let labeled = parse("[13CH4]").unwrap();
+        assert_eq!(isotope_layer(&labeled).as_deref(), Some("1+13"));
     }
 
     #[test]
