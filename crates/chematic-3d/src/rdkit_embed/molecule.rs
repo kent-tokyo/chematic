@@ -370,8 +370,8 @@ pub fn rdkit_embed_molecule_with_constraints(
 /// RDKit issue #8715: the sixth Fourier term uses coefficient/sign slot 6 and
 /// the exact derivative of `cos(6 phi)`. RDKit 2026.09.2 ships the same fix
 /// with a different evaluation order, so [`rdkit_embed_molecule`] now carries
-/// it too; this entry point only differs from RDKit by rounding when a
-/// non-zero sixth-order term participates.
+/// it too. The two evaluation orders can round differently even when
+/// the sixth-order coefficient is zero; embedding may amplify those differences.
 pub fn etkdg_embed_molecule_corrected(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -414,8 +414,8 @@ pub fn rdkit_embed_multiple_confs(
 /// Generate an ETKDG ensemble with the exact sixth-order experimental torsion
 /// gradient used by [`etkdg_embed_molecule_corrected`]. Seeds, candidate order,
 /// and failure handling match [`rdkit_embed_multiple_confs`]. This is an
-/// opt-in exact-gradient mode; its coordinates need not match RDKit 2026.09.1
-/// when a sixth-order torsion is present, and downstream MMFF energy can move
+/// opt-in gradient evaluation order; its coordinates can differ from the
+/// compatibility mode due to rounding, and downstream MMFF energy can move
 /// in either direction.
 pub fn etkdg_embed_multiple_confs_corrected(
     mh: &Molecule,
@@ -624,17 +624,21 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
 
 /// Quality-oriented ETKDG/MMFF94 profile: optimize both the RDKit-compatible
 /// and exact sixth-order-gradient ensembles when the molecule has a fifth- or
-/// sixth-order torsion coefficient. Otherwise both gradient modes are identical,
-/// so two additional ensembles use the next `2 * num_confs` seeds instead of
-/// repeating the same candidates. Keep the lowest finite-energy candidate across
-/// the ensembles, then fill the remaining slots with converged candidates before
+/// sixth-order torsion coefficient. Otherwise, the search uses subsequent seed
+/// batches instead of comparing both evaluation orders for the same seeds.
+/// This is a search heuristic: the two orders can differ by rounding even
+/// without fifth- or sixth-order terms. Keep the lowest finite-energy candidate
+/// across the ensembles, then fill the remaining slots with converged candidates before
 /// unfinished ones, ordered by energy. At most `num_confs` conformers are
 /// returned. The lowest finite-energy unfinished candidate gets an additional
 /// MMFF pass of at most twice `max_iters` steps after the first two ensembles,
-/// and again after the third and optional fourth ensembles when gradients
-/// match. Only a converged, non-higher-energy and stereo-safe retry is retained.
+/// and again after the third and optional fourth seed batches. Only a converged,
+/// non-higher-energy and stereo-safe retry is retained. The initial candidates
+/// are not checked for stereo after MMFF minimization; use a checked ensemble
+/// API when every returned geometry must preserve declared stereo.
 /// The profile spends roughly twice the embedding and MMFF work of the
-/// compatibility API when gradient modes differ. Otherwise it runs three
+/// compatibility API when comparing both evaluation orders. Otherwise it runs
+/// three
 /// seed batches and a fourth only when the third improves the best energy by
 /// more than 0.01 kcal/mol. Up to three optional MMFF retries follow.
 pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
@@ -654,8 +658,8 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     };
     let compatibility = embed_prepared_multiple_confs(&prepared, num_confs, 0, o, false)?;
     let compatibility = optimize_mmff_molecule(mh, compatibility, max_iters)?;
-    let gradient_differs = corrected_torsion_gradient_can_differ(&prepared);
-    if !gradient_differs
+    let compare_gradient_orders = has_fifth_or_sixth_order_torsion(&prepared);
+    if !compare_gradient_orders
         && num_confs
             .checked_mul(2)
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
@@ -670,15 +674,19 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     let alternative = embed_prepared_multiple_confs(
         &prepared,
         num_confs,
-        if gradient_differs { 0 } else { num_confs },
+        if compare_gradient_orders {
+            0
+        } else {
+            num_confs
+        },
         o,
-        gradient_differs,
+        compare_gradient_orders,
     )
     .map_err(RdkitEmbedMmffError::from)
     .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     let alternative = match alternative {
         Ok(conformers) => conformers,
-        Err(_) if !gradient_differs => {
+        Err(_) if !compare_gradient_orders => {
             return Ok(refine_unfinished_quality_minimum(
                 mh,
                 compatibility,
@@ -692,7 +700,7 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
         select_quality_candidates(compatibility, alternative, num_confs),
         max_iters,
     );
-    if gradient_differs
+    if compare_gradient_orders
         || num_confs
             .checked_mul(3)
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
@@ -833,7 +841,7 @@ fn select_quality_candidates(
     selected
 }
 
-fn corrected_torsion_gradient_can_differ(prepared: &[PreparedFragment]) -> bool {
+fn has_fifth_or_sixth_order_torsion(prepared: &[PreparedFragment]) -> bool {
     prepared.iter().any(|fragment| {
         fragment.details.as_ref().is_some_and(|details| {
             details

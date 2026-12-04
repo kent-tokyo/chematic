@@ -147,8 +147,9 @@ impl Mol {
     ///
     /// This uses the same bounds, torsion preferences, and initial coordinates
     /// as :meth:`rdkit_embed`, but differentiates ``cos(6*phi)`` exactly.
-    /// Results may intentionally differ from RDKit 2026.09.1 when a non-zero
-    /// sixth-order experimental torsion term participates.
+    /// RDKit 2026.09.2 and later include the same mathematical fix. Different
+    /// evaluation orders can round differently, even without a sixth-order
+    /// term, and the final coordinates can differ.
     #[pyo3(signature = (random_seed = 42, max_iterations = 0))]
     fn etkdg_embed_corrected(
         &self,

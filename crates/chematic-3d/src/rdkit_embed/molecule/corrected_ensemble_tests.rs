@@ -10,7 +10,7 @@ fn zero_seed_quality_profile_searches_new_batches() {
         ..Default::default()
     };
     let prepared = prepare_fragments(&molecule, &options).unwrap();
-    assert!(!corrected_torsion_gradient_can_differ(&prepared));
+    assert!(!has_fifth_or_sixth_order_torsion(&prepared));
     let mut batches = Vec::new();
     for offset in [0, 3, 6] {
         let coords = embed_prepared_multiple_confs(&prepared, 3, offset, &options, false).unwrap();
@@ -42,7 +42,7 @@ fn quality_profile_uses_new_seeds_when_gradients_match() {
     );
     let options = RdkitEmbedOptions::default();
     let prepared = prepare_fragments(&molecule, &options).unwrap();
-    assert!(!corrected_torsion_gradient_can_differ(&prepared));
+    assert!(!has_fifth_or_sixth_order_torsion(&prepared));
 
     let first = rdkit_embed_multiple_confs_mmff(&molecule, 4, &options, 200).unwrap();
     let next_coords = embed_prepared_multiple_confs(&prepared, 4, 4, &options, false).unwrap();
@@ -152,7 +152,7 @@ fn quality_profile_extends_search_after_third_batch_improves() {
     );
     let options = RdkitEmbedOptions::default();
     let prepared = prepare_fragments(&molecule, &options).unwrap();
-    assert!(!corrected_torsion_gradient_can_differ(&prepared));
+    assert!(!has_fifth_or_sixth_order_torsion(&prepared));
 
     let first_three = rdkit_embed_multiple_confs_mmff(&molecule, 24, &options, 1000).unwrap();
     let before = lowest_finite_energy(&first_three).unwrap();

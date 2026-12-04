@@ -1145,6 +1145,29 @@ mod numerical_contract_tests {
     }
 
     #[test]
+    fn gradient_orders_agree_numerically_without_high_order_terms() {
+        let field = Etk3dField {
+            contribs: vec![Contrib::Torsions(vec![Torsion {
+                idx: [0, 1, 2, 3],
+                fc: [1.0, 2.0, 3.0, 4.0, 0.0, 0.0],
+                signs: [1; 6],
+            }])],
+        };
+        for z in [0.186, 1.2, 2.821] {
+            let pos = [0.2, 1.1, -0.4, 0.0, 0.0, 0.0, 1.0, 0.1, 0.2, 1.5, -0.7, z];
+            let mut compatible = vec![0.0; pos.len()];
+            let mut corrected = vec![0.0; pos.len()];
+            field.grad(&pos, &mut compatible);
+            field.grad_corrected(&pos, &mut corrected);
+            for (a, b) in compatible.iter().zip(&corrected) {
+                close(*a, *b, 1e-12);
+            }
+            assert!(max_gradient_error(&field, &pos, false) < 2e-5);
+            assert!(max_gradient_error(&field, &pos, true) < 2e-5);
+        }
+    }
+
+    #[test]
     fn corrected_sixfold_torsion_gradient_matches_energy() {
         let field = Etk3dField {
             contribs: vec![Contrib::Torsions(vec![Torsion {
