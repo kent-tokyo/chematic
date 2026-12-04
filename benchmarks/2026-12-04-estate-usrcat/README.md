@@ -126,3 +126,11 @@ matched; all six cases remained below the 7x target.
 comparison for the eleventh-run candidate. Each of the 12 inputs matched the
 base output; the smallest median speedup was 1.366x (bootstrap lower bound
 1.355x). The other two APIs are unchanged from the tenth-run candidate.
+
+The twelfth full-fixture run in `paired-twelfth.json` compares the same base
+against candidate commit e2a60276014b3d1ddb5139f0d802878ebef68be4, wheel
+SHA-256 7afd097999d5a9dad1f117d9a369bb21780b3926172a80aeda78095a1fd0f3e9.
+The host, Python version and 20-pair methodology are unchanged. All outputs
+matched; all six cases remained below the 7x target. `paired-heavy-mask-direct.json`
+records 25 alternating fresh-process pairs against candidate `9ef8ce11` for
+E-State indices and E-State VSA; this isolates the heavy-atom-mask change.
