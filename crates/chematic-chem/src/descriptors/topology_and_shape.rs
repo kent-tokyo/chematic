@@ -554,24 +554,22 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
     let mut reachable_pairs = 0u64;
     let mut distance = 0u64;
     loop {
-        pending.fill(0);
-        for u in 0..n {
-            if frontier[u] == 0 {
-                continue;
-            }
-            let mut neighbors = adjacent[u];
-            while neighbors != 0 {
-                let v = neighbors.trailing_zeros() as usize;
-                neighbors &= neighbors - 1;
-                pending[v] |= frontier[u];
-            }
-        }
         let mut count = 0u64;
+        // Gather the previous frontier from each neighbor. Keeping the old
+        // frontier separate lets every vertex advance in the same layer.
         for v in 0..n {
-            frontier[v] = pending[v] & !seen[v];
-            seen[v] |= frontier[v];
-            count += frontier[v].count_ones() as u64;
+            let mut next = 0u64;
+            let mut neighbors = adjacent[v];
+            while neighbors != 0 {
+                let u = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                next |= frontier[u];
+            }
+            pending[v] = next & !seen[v];
+            seen[v] |= pending[v];
+            count += pending[v].count_ones() as u64;
         }
+        std::mem::swap(&mut frontier, &mut pending);
         if count == 0 {
             break;
         }
