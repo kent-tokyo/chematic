@@ -1596,6 +1596,44 @@ mod descriptor_bond_order_fast_tests {
     }
 
     #[test]
+    fn concurrent_deferred_parity_and_labute_agree() {
+        for smiles in ["C1=CC=CC=C1.C", "CC(=O)O", "C1CCC2=CC=CC=C2C1"] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let reference = mol.clone();
+            let expected_identity = chematic_perception::rdkit_parity_view_is_identity(&reference);
+            let expected = labute_asa_reference(&reference, true).0;
+            let mol = std::sync::Arc::new(mol.clone());
+            let barrier = std::sync::Arc::new(std::sync::Barrier::new(8));
+            let threads: Vec<_> = (0..8)
+                .map(|i| {
+                    let mol = mol.clone();
+                    let barrier = barrier.clone();
+                    std::thread::spawn(move || {
+                        barrier.wait();
+                        if i % 2 == 0 {
+                            (
+                                Some(chematic_perception::rdkit_parity_view_is_identity(&mol)),
+                                None,
+                            )
+                        } else {
+                            (None, Some(labute_asa_per_atom(&mol)))
+                        }
+                    })
+                })
+                .collect();
+            for thread in threads {
+                let (identity, values) = thread.join().unwrap();
+                if let Some(identity) = identity {
+                    assert_eq!(identity, expected_identity, "{smiles}");
+                }
+                if let Some(values) = values {
+                    assert_eq!(values, expected, "{smiles}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn cached_fast_orders_follow_mutation() {
         let mut mol = chematic_smiles::parse("C1=CC=CC=C1.C").unwrap();
         assert!(chematic_perception::rdkit_descriptor_bond_orders_fast(&mol).is_some());
@@ -1603,8 +1641,9 @@ mod descriptor_bond_order_fast_tests {
         assert_eq!(before, labute_asa_per_atom(&mol));
         mol.add_bond(AtomIdx(0), AtomIdx(6), BondOrder::Single)
             .unwrap();
-        let expected = labute_asa_reference(&mol, true).0;
+        let reference = mol.clone();
         let actual = labute_asa_per_atom(&mol);
+        let expected = labute_asa_reference(&reference, true).0;
         assert_eq!(expected, actual);
     }
 
@@ -1649,8 +1688,9 @@ mod descriptor_bond_order_fast_tests {
                     continue;
                 };
                 fast_count += 1;
-                assert!(
-                    !chematic_perception::rdkit_parity_view_is_identity(&reference),
+                assert_eq!(
+                    chematic_perception::rdkit_parity_view_is_identity(&mol),
+                    chematic_perception::rdkit_parity_view_is_identity(&reference),
                     "{file} line {}",
                     line + 1
                 );
@@ -1666,5 +1706,60 @@ mod descriptor_bond_order_fast_tests {
             }
         }
         assert!(fast_count > 100);
+    }
+
+    #[test]
+    fn deferred_fast_orders_match_synthetic_graphs() {
+        let mut seed = 0x9f48b1c3u64;
+        let mut checked = 0usize;
+        for _ in 0..4096 {
+            let mut b = chematic_core::MoleculeBuilder::new();
+            for _ in 0..6 {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                let element = match (seed >> 60) & 7 {
+                    0 => chematic_core::Element::N,
+                    1 => chematic_core::Element::O,
+                    2 => chematic_core::Element::S,
+                    _ => chematic_core::Element::C,
+                };
+                let mut atom = chematic_core::Atom::new(element);
+                if seed & 31 == 0 {
+                    atom.charge = if seed & (1 << 59) == 0 { 1 } else { -1 };
+                }
+                if seed & 127 == 1 {
+                    atom.hydrogen_count = Some(((seed >> 56) & 3) as u8);
+                }
+                b.add_atom(atom);
+            }
+            for a in 0..6 {
+                for z in (a + 1)..6 {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    if seed >> 63 == 0 {
+                        continue;
+                    }
+                    let order = match (seed >> 60) & 3 {
+                        0 => BondOrder::Double,
+                        1 => BondOrder::Triple,
+                        _ => BondOrder::Single,
+                    };
+                    b.add_bond(AtomIdx(a), AtomIdx(z), order).unwrap();
+                }
+            }
+            let mol = b.build();
+            let reference = mol.clone();
+            let Some(orders) = chematic_perception::rdkit_descriptor_bond_orders_fast(&mol) else {
+                continue;
+            };
+            assert_eq!(
+                chematic_perception::rdkit_parity_view_is_identity(&mol),
+                chematic_perception::rdkit_parity_view_is_identity(&reference),
+            );
+            let view = crate::descriptors::descriptor_aromaticity(&reference);
+            for (idx, _) in mol.bonds() {
+                assert_eq!(orders[idx.0 as usize], view.bond(idx).order, "bond {idx:?}");
+            }
+            checked += 1;
+        }
+        assert!(checked > 100, "only {checked} applicable synthetic inputs");
     }
 }
