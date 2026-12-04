@@ -524,3 +524,7 @@ Extending the vectorized distance matrix through 64 atoms showed no clear
 benefit in 12 preliminary native pairs: 1.002x / 1.003x on ChEMBL / NCI
 against `e428c484`. The additional matrix increases stack use, so this
 variant was reverted; see `rejected-floyd64-native.json`.
+
+Reading E-State distance rows in place instead of copying and normalizing
+them gave preliminary native ratios of 0.979x / 0.996x on ChEMBL / NCI.
+The change was reverted; see `rejected-floyd-nocopy-native.json`.
