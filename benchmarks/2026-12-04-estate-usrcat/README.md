@@ -582,3 +582,33 @@ All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
 inputs, with the previously recorded digests and no parse errors. Rust
 reference, boundary, disconnected and self-bond tests, clippy and the wasm32
 compile check passed. Five of six 7x lower-bound requirements remain unmet.
+
+The twenty-seventh run compares the base wheel with `2af64de8`, whose wheel
+SHA-256 is `16824846adaa646113a02209caf1aae073805e9e766621f3ab575142f89667af`.
+Twenty alternating fresh-process pairs gave ChEMBL speedups of 6.805x, 3.912x,
+and 7.479x, and NCI speedups of 5.607x, 3.480x, and 5.793x for E-State
+indices, E-State VSA and USRCAT. Lower 95% bounds were 6.775x, 3.905x,
+7.438x and 5.580x, 3.455x, 5.717x. All fixture output hashes and parse
+outcomes matched. Median peak RSS changes were -144, -48 and -1,304 KiB for
+ChEMBL and -184, -8,536 and -720 KiB for NCI. Whole-process memory
+measurements fluctuate, so the no-increase condition remains unproven. See
+`paired-twenty-seventh.json`.
+
+Thirty direct pairs against `ca3f3feb` gave index ratios 1.023x / 1.008x
+(lower bounds 1.016x / 1.007x), VSA ratios 1.006x / 0.996x (lower bounds
+1.003x / 0.991x), and USRCAT ratios 0.997x / 1.006x (lower bounds 0.993x /
+0.990x) on ChEMBL / NCI. NCI VSA and both USRCAT confidence intervals include
+1.0. Direct median RSS changes varied from -48 to +48 KiB; see
+`paired-branchless64-direct.json`.
+
+Ten pairs for 16 small inputs found minimum median ratios 1.544x, 1.183x and
+1.007x for indices, VSA and USRCAT, with minimum lower bounds 1.501x, 1.160x
+and 0.997x. For the uncertain explicit-H USRCAT case, a separate 60-pair repeat
+found 1.010x with a lower bound of 1.0007x. These cases do not cover every
+small molecule. See `small-*-individual-twenty-seventh.json` and
+`small-usrcat-explicit-h-repeat-64.json`.
+
+All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
+inputs, with previously recorded digests and no parse errors. Rust reference,
+boundary (including 63/64/65 atoms), disconnected and self-bond tests, clippy
+and wasm32 compile checks passed. Five of six 7x lower bounds remain unmet.
