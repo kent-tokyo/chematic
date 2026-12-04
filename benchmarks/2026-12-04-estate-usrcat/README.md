@@ -642,3 +642,9 @@ All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
 inputs, with previously recorded digests and no parse errors. Rust reference,
 15/16/17-atom and other boundary, disconnected and self-bond tests, clippy
 and the wasm32 compile check passed. Five of six 7x lower bounds remain unmet.
+
+Routing all trees and single rings through the matrix path gave preliminary
+native ratios of 0.993x / 1.026x on ChEMBL / NCI. Restricting that change
+to at most 24 atoms gave 0.998x / 1.006x against the accepted 16-atom routing.
+Both variants were reverted; see `rejected-estate-no-tree-native.json` and
+`rejected-tree24-native.json`.
