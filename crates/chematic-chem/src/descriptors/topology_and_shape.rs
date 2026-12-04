@@ -752,6 +752,7 @@ fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) 
 /// Returns array of 42 values:
 /// - [0..36): USR-like distance descriptors (centroid, atom pair, etc.)
 /// - [36..42): Pharmacophore feature counts (donor, acceptor, aromatic, hydrophobic, anion, cation)
+#[inline(never)]
 pub fn usrcat(mol: &Molecule) -> [f64; 42] {
     let mut result = [0.0; 42];
 
