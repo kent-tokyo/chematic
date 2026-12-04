@@ -127,7 +127,7 @@ fn explicit_graph(
 }
 
 /// Tetrahedral and double-bond stereo from non-flat coordinates.
-fn stereo_from_3d(mut m: Molecule, positions: &[[f64; 3]]) -> Molecule {
+pub(super) fn stereo_from_3d(mut m: Molecule, positions: &[[f64; 3]]) -> Molecule {
     if positions.iter().any(|p| p[2] != 0.0) {
         crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(
             &mut m,

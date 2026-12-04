@@ -103,6 +103,12 @@ Chematic's SDF output also carries tetrahedral stereo from the 3D coordinates
 where the source records set no stereo flags (42 vs 45 against Open Babel's
 stereo-free reading).
 
+ChemDoodle JSON (`cdjson`): Open Babel 3.1 writes atom labels as numbers and
+reads back 1 of 26 of its own files; chematic reads 24 (stereo from the 3D
+coordinates). Of 45 files each tool wrote, Open Babel reads 42 of chematic's
+and 2 of its own. MacroModel (`mmd`) is equal both ways (19/26, 37/45).
+
+
 The records both tools miss are zwitterions and nitro/oxime anions written to
 formats that carry no formal charges.
 

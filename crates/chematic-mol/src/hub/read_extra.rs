@@ -32,7 +32,7 @@ pub(super) fn read(
         "pcm" => pcmodel(text),
         "fasta" => fasta(text),
         "gzmat" => zmatrix(text),
-        _ => return None,
+        _ => return super::misc::read(id, text, o),
     })
 }
 

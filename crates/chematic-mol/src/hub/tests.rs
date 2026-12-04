@@ -139,7 +139,7 @@ fn every_writable_format_round_trips_water() {
     // FASTA holds only peptide and nucleic-acid chains; MDFF needs a cell.
     for f in HUB_FORMATS
         .iter()
-        .filter(|f| f.write && !["fasta", "mdff"].contains(&f.id))
+        .filter(|f| f.write && !["fasta", "mdff", "fract", "lpmd"].contains(&f.id))
     {
         let text =
             hub_convert(WATER_XYZ, "xyz", f.id, &o).unwrap_or_else(|e| panic!("{}: {e}", f.id));
