@@ -1265,6 +1265,9 @@ fn simple_carbon_six_ring_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
         return None;
     }
     let n = mol.atom_count();
+    if n <= 64 {
+        return simple_carbon_six_ring_orders_small(mol, &cyclic);
+    }
     let mut visited = vec![false; n];
     let mut stack = Vec::new();
     for i in 0..n {
@@ -1315,6 +1318,82 @@ fn simple_carbon_six_ring_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
     Some(mol.bonds().map(|(idx, bond)| {
         if cyclic[idx.0 as usize] { BondOrder::Aromatic } else { bond.order }
     }).collect())
+}
+
+fn simple_carbon_six_ring_orders_small(mol: &Molecule, cyclic: &[bool]) -> Option<Vec<BondOrder>> {
+    let mut visited = 0u64;
+    for root in 0..mol.atom_count() {
+        if visited & (1u64 << root) != 0
+            || !mol
+                .neighbors(AtomIdx(root as u32))
+                .any(|(_, b)| cyclic[b.0 as usize])
+        {
+            continue;
+        }
+        let mut current = root;
+        let mut previous = usize::MAX;
+        let mut size = 0;
+        loop {
+            if visited & (1u64 << current) != 0 {
+                return None;
+            }
+            visited |= 1u64 << current;
+            size += 1;
+            let idx = AtomIdx(current as u32);
+            let atom = mol.atom(idx);
+            if atom.element.atomic_number() != 6
+                || atom.wildcard
+                || atom.charge != 0
+                || atom.isotope.is_some()
+                || atom.hydrogen_count.is_some()
+                || !(2..=3).contains(&mol.degree(idx))
+            {
+                return None;
+            }
+            let mut ring_degree = 0;
+            let mut ring_double = 0;
+            let mut next = None;
+            for (neighbor, bidx) in mol.neighbors(idx) {
+                let order = mol.bond(bidx).order;
+                if cyclic[bidx.0 as usize] {
+                    ring_degree += 1;
+                    match order {
+                        BondOrder::Single => {}
+                        BondOrder::Double => ring_double += 1,
+                        _ => return None,
+                    }
+                    if neighbor.0 as usize != previous {
+                        next = Some(neighbor.0 as usize);
+                    }
+                } else if !matches!(order, BondOrder::Single | BondOrder::Up | BondOrder::Down) {
+                    return None;
+                }
+            }
+            if ring_degree != 2 || ring_double != 1 {
+                return None;
+            }
+            let next = next?;
+            if next == root {
+                break;
+            }
+            previous = current;
+            current = next;
+        }
+        if size != 6 {
+            return None;
+        }
+    }
+    Some(
+        mol.bonds()
+            .map(|(idx, bond)| {
+                if cyclic[idx.0 as usize] {
+                    BondOrder::Aromatic
+                } else {
+                    bond.order
+                }
+            })
+            .collect(),
+    )
 }
 
 // On the unchanged, Kekulized path, vertex-disjoint short cycles are their
@@ -1482,6 +1561,72 @@ mod component_packed_tests;
 #[cfg(test)]
 mod simple_six_order_tests {
     use super::*;
+
+    #[test]
+    fn small_six_cycle_check_matches_original_on_corpora() {
+        fn rebuilt(mol: &Molecule, pad: bool) -> Molecule {
+            let mut b = chematic_core::MoleculeBuilder::new();
+            for (_, atom) in mol.atoms() {
+                b.add_atom(atom.clone());
+            }
+            if pad {
+                for _ in mol.atom_count()..65 {
+                    b.add_atom(chematic_core::Atom::new(chematic_core::Element::HE));
+                }
+            }
+            for (_, bond) in mol.bonds() {
+                b.add_bond(bond.atom1, bond.atom2, bond.order).unwrap();
+            }
+            b.build()
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
+        for file in [
+            "chembl_accuracy_corpus_4999.smi",
+            "nci_first_5k_smiles_only.smi",
+        ] {
+            for (line, input) in std::fs::read_to_string(root.join(file))
+                .unwrap()
+                .lines()
+                .enumerate()
+            {
+                if let Ok(mol) = chematic_smiles::parse(input)
+                    && mol.atom_count() <= 64
+                {
+                    assert_eq!(
+                        simple_carbon_six_ring_orders(&rebuilt(&mol, false)),
+                        simple_carbon_six_ring_orders(&rebuilt(&mol, true)),
+                        "{file} line {}",
+                        line + 1
+                    );
+                }
+            }
+        }
+        let mut seed = 0x84528f41u64;
+        for _ in 0..4096 {
+            let mut b = chematic_core::MoleculeBuilder::new();
+            for _ in 0..6 {
+                b.add_atom(chematic_core::Atom::new(chematic_core::Element::C));
+            }
+            for i in 0..6 {
+                for j in (i + 1)..6 {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    if seed >> 63 != 0 {
+                        let order = if seed & (1 << 61) != 0 {
+                            BondOrder::Double
+                        } else {
+                            BondOrder::Single
+                        };
+                        b.add_bond(AtomIdx(i), AtomIdx(j), order).unwrap();
+                    }
+                }
+            }
+            let mol = b.build();
+            assert_eq!(
+                simple_carbon_six_ring_orders(&rebuilt(&mol, false)),
+                simple_carbon_six_ring_orders(&rebuilt(&mol, true))
+            );
+        }
+    }
 
     #[test]
     fn small_disjoint_rings_match_full_verdict() {
