@@ -23,6 +23,8 @@ use chematic_core::{Element, Molecule};
 
 #[path = "hub/detect.rs"]
 mod detect;
+#[path = "hub/dft.rs"]
+mod dft;
 #[path = "hub/graph.rs"]
 mod graph;
 #[path = "hub/legacy.rs"]
@@ -44,6 +46,8 @@ mod registry;
 #[cfg(test)]
 #[path = "hub/tests.rs"]
 mod tests;
+#[cfg(test)]
+mod tests_dft;
 #[cfg(test)]
 mod tests_extra;
 #[cfg(test)]
