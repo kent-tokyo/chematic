@@ -824,3 +824,12 @@ Ten pairs for each of 16 small inputs gave minimum median ratios 1.715x,
 APIs matched the base bit for bit on the 10,000-input RDKit.js corpus.
 Original-reference, boundary, clippy and wasm32 checks passed. The sample does
 not prove non-regression for all small inputs; four 7x bounds remain unmet.
+
+Gathering the nitrogen and oxygen hydrogen-count inputs while building the
+USRCAT adjacency masks gave native ratios 1.020x / 1.021x, repeated at
+1.020x / 1.023x on ChEMBL / NCI. Python 30-pair ratios against `755f223b`
+were 0.989x / 0.997x (lower bounds 0.984x / 0.993x); a 60-pair repeat gave
+0.994x / 1.003x (lower bounds 0.991x / 0.997x). Corpus and reference tests
+passed, but the trial was reverted because Python showed a ChEMBL regression
+and an uncertain NCI difference. See `rejected-fused-usrcat-hcount-direct.json`
+and `rejected-fused-usrcat-hcount-repeat.json`.
