@@ -87,3 +87,11 @@ against candidate commit 112830001b5bc16c4a654a00399cf44a7114946f, wheel
 SHA-256 6564c6cf6d50058764501994ddb83c247c816773eac594d58ca1ca0a2fad1f73.
 The host, Python version and 20-pair methodology are unchanged. All outputs
 matched; all six cases remained below the 7x target.
+
+A separate bitwise output check compares the base and tenth-run candidate
+wheels on all 10,000 records in `validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi`
+(fixture SHA-256 f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f).
+Both parsed all records with no errors and produced digest
+`e6d1d4fe10a369105e4aaaed4bdf1a8ed210824dc3465758acc7878e0881e2bf`.
+Run `scripts/benchmarks/check_estate_vsa_10k.py` with each extracted wheel on
+`PYTHONPATH` from the repository root to reproduce the output comparison.
