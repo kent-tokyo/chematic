@@ -11,9 +11,11 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 
 | Question | Best entry | Boundary |
 |---|---|---|
+| What bonds are inferred from the same neutral generated XYZ geometries? | [XYZ bond inference](2026-12-04-hub-xyz-bonds.md) | 200 RDKit-generated geometries; published chematic 1.2.13, Open Babel 3.2.1 and RDKit 2026.9.3 on macOS arm64 |
 | Did the current public Python artifacts pass chemistry gates? | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted chemistry jobs; pass/fail evidence, not a speed result or retained row packet |
 | Does seeded ETKDG reproduce RDKit 2026.9.3 coordinates, and how does the 3D slow tail compare on macrocycles and bridged, cage and small-ring molecules? | [ETKDG parity and 3D tail](2026-12-03-etkdg-parity.md) | One Linux x86-64 host; published 1.2.10/1.2.12, RDKit 2026.9.3, COSMolKit 0.6.5 and the RDKit 2026.09.3 port branch |
 | What CTfile information does the conversion hub retain on annotated, charged, isotopic and stereochemical fixtures? | [CTfile information retention](2026-12-04-hub-ctfile-loss.md) | Seven fixtures; published chematic 1.2.13, Open Babel 3.2.1 and RDKit 2026.9.3 on macOS arm64 |
+| How does negative-energy BFGS convergence compare with RDKit? | [BFGS convergence](2026-12-04-bfgs-negative-energy.md) · [case data](2026-12-04-bfgs-negative-energy.json) · [first-step data](2026-12-04-mmff-first-step.json) | Shared-coordinate MMFF94 comparison and seeded ETKDG on macOS arm64 |
 | Does the 3D V2000 writer retain explicit valence and hydrogen counts? | [3D V2000 valence](2026-12-04-v2000-3d-valence.md) | Charged fixture and 194 RDKit-generated structures, macOS arm64 |
 | Do Morgan fingerprint densities match RDKit for the tested ferrocene derivative? | [Ferrocene Morgan density](2026-12-04-morgan-density-ferrocene.md) | Targeted fingerprint checks and 10k descriptor differential on macOS arm64 |
 | How much faster are repeated SMARTS, library construction, replacement and several fingerprints on `main` than the 1.2.11 wheel? | [SMARTS, library, replacement](../docs/benchmarks/2026-12-02-speed-paired/README.md) · [pharmacophore, Bertz, MHFP](../docs/benchmarks/2026-12-02-three-fingerprints/README.md) · [MAP4, Layered, MACCS](../docs/benchmarks/2026-12-02-map4-layered-maccs/README.md) | 3,000-row ChEMBL and NCI samples, 20 paired fresh-process runs, CPython 3.12 macOS arm64, one thread; identical outputs, source candidates not published wheels |
@@ -37,6 +39,7 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 | Does a relaxed-comparator MCS query re-match every input? | [observed query alternatives](2026-10-25-rdkit-mcs-query-alternatives.md) · [Python/WASM SMARTS output](2026-10-25-rdkit-mcs-smarts-output.md) | Source API and focused round trips; charge/isotope/chirality constraints and broad FMCS parity remain open |
 | Did the v1.2.1 priority fixes survive unused data? | [priority follow-ups and holdout v2](2026-10-24-v121-priority-followups.md) · [machine summary](2026-10-24-v121-priority-followups.json) | MCS speed and Cleanup parity improved; frozen MCS/3D residuals remain explicit |
 | What is the current reaction/R-group boundary? | [workflow packet](2026-10-18-rdkit-workflows-followup.md) · [automatic columns](2026-10-22-rdkit-rgroup-auto-columns.md) | Bounded fixtures; symmetric-ring residuals remain |
+| Are checked-ensemble energies evaluated at the returned coordinates? | [Checked ensemble energy](2026-12-04-checked-ensemble-energy.md) | Focused regression and 54-molecule sample on macOS arm64; no general quality or speed claim |
 | What is the current 3D/MMFF boundary? | [ChEMBL torsion follow-up](2026-10-25-rdkit-torsion-ring-and-3d-audit.md) · [adaptive stereo follow-up](2026-10-25-rdkit-search-adaptive-stereo.md) · [holdout v2](2026-10-24-v121-priority-followups.md) · [MMFF94 atom typing](2026-10-24-mmff94-fullerene-typing-rdkit.md) · [torsion-search follow-up](2026-10-24-etkdg-torsion-search-rdkit.md) · [alignment and ETKDG follow-up](2026-10-24-3d-alignment-etkdg-followup.md) | v2 separates embedding success from coordinate parity; source MMFF94 types match RDKit on fixed corpora, while broad package and equal-compute claims remain open |
 | Do bridged, cage, small-ring and macrocycle ensembles match RDKit? | [3D by category](2026-11-29-3d-categories-v128.md) | 55 hand-picked molecules, published 1.2.8 versus RDKit 2026.09.2 on one host; RDKit as reference, not experimental structures |
 | Does core-constrained embedding (`coordMap`, `ConstrainedEmbed`) match RDKit? | [Core-constrained embedding](2026-11-30-coord-map-embed.md) | 12 molecule–core pairs, branch build versus RDKit 2026.09.2 on one host |
@@ -111,3 +114,5 @@ A retained historical record is not evidence about current source.
 - [Preview geometry diagnostics development comparison](2026-11-27-preview-geometry-development.md)
 
 - [Prepared embedding development comparison](2026-11-27-prepared-embedding-development.md)
+
+- [SDF source retention](2026-12-04-hub-sdf-source.md): seven CTfile fixtures and macOS wheel comparisons.

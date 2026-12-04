@@ -1,0 +1,4141 @@
+{
+ "platform": "macOS-27.0.1-arm64-arm-64bit",
+ "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+ "rdkit": "2026.09.3",
+ "rdkit_module": "/private/tmp/chematic-1213-review/rdkit-2026.9.3/rdkit/__init__.py",
+ "chematic": "1.2.13",
+ "chematic_module": "/private/tmp/chematic-1213-review/chematic-1.2.13/chematic/__init__.py",
+ "openbabel": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+ "mirror_archive_sha256": "8f3a242e76c996f8193de28a37b31319a36e3d58ef32e45130fcb8fb8cbc3a77",
+ "mirror_sdf_sha256": "fe2b57e4d0ac919e4d4153e9daa41847548bd9ccf0f5f2cdc9b8d7510167ff0a",
+ "split_sha256": "da9b171d80e2fb4c1da8b443dcbb886660050ce4834ad2ebb4c5a9996818b16b",
+ "split_original_sdf_sha256": "1f2385a3d1e77bd7416d5fa213f3a3705c8823a04dded5ea942063f2a255f92b",
+ "verification_sha256": "6449aff81b11bc2fd7b70997370f231756d395f8b93bd9724043570462085148",
+ "verification_rdkit": "2026.09.3",
+ "selection_seed": 71,
+ "target": 100,
+ "excluded": [
+  {
+   "index": 1394,
+   "name": "DEO_1ROS_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2593,
+   "name": "UDB_3U7L_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 61,
+   "name": "0K0_4DFL_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 325,
+   "name": "218_4MUU_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2327,
+   "name": "QZE_4UNR_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1975,
+   "name": "LY4_1UU3_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1833,
+   "name": "JP2_3PX8_X",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1024,
+   "name": "857_2QU6_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2450,
+   "name": "SKO_4UGI_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2083,
+   "name": "NC8_3T6I_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1278,
+   "name": "CB3_2FTO_X",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1331,
+   "name": "CTM_3FEJ_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1919,
+   "name": "L9L_3L9L_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 524,
+   "name": "38F_4TXE_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1656,
+   "name": "GVP_2UW9_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2534,
+   "name": "TL3_1Y5B_T",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1323,
+   "name": "CQW_3CQW_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1118,
+   "name": "ALR_1AZ1_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 684,
+   "name": "469_3ZSH_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2362,
+   "name": "RME_3RME_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1694,
+   "name": "HKY_4BVW_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 273,
+   "name": "1PL_2RDN_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 861,
+   "name": "5BC_3NOA_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2469,
+   "name": "STI_3PYY_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1493,
+   "name": "EPB_1Q5D_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 586,
+   "name": "3P5_3PI5_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1537,
+   "name": "FCF_3FCF_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2493,
+   "name": "T11_3D6U_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 589,
+   "name": "3PV_4RGA_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1315,
+   "name": "CPB_4O71_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1874,
+   "name": "KK3_4QAC_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1916,
+   "name": "L8G_4RN1_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1210,
+   "name": "BJG_4D1S_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2668,
+   "name": "W94_3VJL_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 130,
+   "name": "0WW_4GG9_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1497,
+   "name": "ERG_1ZHZ_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2448,
+   "name": "SKF_1HNN_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1333,
+   "name": "CVD_4AMJ_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1147,
+   "name": "AX4_3BMO_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 289,
+   "name": "1SF_4KPZ_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1782,
+   "name": "ITB_2NVD_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2195,
+   "name": "P48_2WIH_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1247,
+   "name": "BT5_1WQW_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 621,
+   "name": "3UJ_4WUY_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2028,
+   "name": "MMV_4DDR_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1404,
+   "name": "DGP_2JAO_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 197,
+   "name": "1BM_2HK5_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 608,
+   "name": "3SW_4RMD_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 332,
+   "name": "23C_2R9W_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1306,
+   "name": "CMF_2BRK_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2407,
+   "name": "S6L_5AJW_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1804,
+   "name": "J90_3MHI_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 951,
+   "name": "6IP_2OHP_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2778,
+   "name": "YDI_2YDI_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 396,
+   "name": "2FZ_4P6G_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1881,
+   "name": "KQ7_3KQ7_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2677,
+   "name": "WFE_3MVH_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2442,
+   "name": "SK2_2F6V_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 900,
+   "name": "5R1_2XK8_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2456,
+   "name": "SNH_2D41_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 518,
+   "name": "36A_3P8Z_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 131,
+   "name": "0WY_4GIY_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 834,
+   "name": "56H_5D1J_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 121,
+   "name": "0V4_4FR3_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 816,
+   "name": "528_2PIY_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1984,
+   "name": "LZC_2VTS_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2822,
+   "name": "ZAH_2BKL_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 139,
+   "name": "0Y4_4GUB_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1693,
+   "name": "HIS_4OHN_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2,
+   "name": "022_3QJ5_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1196,
+   "name": "BFX_3K1W_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1751,
+   "name": "IH4_2BJU_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1635,
+   "name": "GMF_4B0Q_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2622,
+   "name": "VDN_3B2R_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2170,
+   "name": "OOF_3OOF_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1111,
+   "name": "AJD_3JUQ_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1993,
+   "name": "M31_3RML_H",
+   "reason": "eligibility"
+  },
+  {
+   "index": 920,
+   "name": "5WZ_5FE6_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1600,
+   "name": "G9G_3KI2_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2332,
+   "name": "R37_1LF2_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2290,
+   "name": "Q16_4UGF_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2652,
+   "name": "VX6_2F4J_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1861,
+   "name": "K80_4JFU_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2284,
+   "name": "PYW_4BII_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 368,
+   "name": "29R_4CB6_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2667,
+   "name": "W8G_4CLH_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 984,
+   "name": "778_1S63_B",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2492,
+   "name": "T05_4HLC_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 971,
+   "name": "711_1QBO_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2597,
+   "name": "UHX_4CMG_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1818,
+   "name": "JDX_4CIF_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 653,
+   "name": "41G_4CB7_B",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1566,
+   "name": "FPM_3BFF_C",
+   "reason": "eligibility"
+  },
+  {
+   "index": 105,
+   "name": "0RF_4EKL_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2832,
+   "name": "ZPA_3WQ6_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2096,
+   "name": "NKG_4QHO_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2355,
+   "name": "RIE_2R4F_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2356,
+   "name": "RIO_3C3Z_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2673,
+   "name": "WCX_2XNP_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2819,
+   "name": "Z83_3LFF_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 547,
+   "name": "3EK_3KEK_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 935,
+   "name": "651_4EA0_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 443,
+   "name": "2Q8_4O04_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2098,
+   "name": "NKS_3KDU_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 620,
+   "name": "3UG_4WUQ_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2396,
+   "name": "S14_2FJP_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1141,
+   "name": "AU5_5AP0_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1461,
+   "name": "E20_4EY7_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2146,
+   "name": "OAG_3OAF_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 257,
+   "name": "1ML_4JMU_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1312,
+   "name": "COX_2AW1_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1250,
+   "name": "BU6_4BVD_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2418,
+   "name": "SB4_4LOP_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 10,
+   "name": "046_3UGC_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 615,
+   "name": "3U1_4WRS_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 1995,
+   "name": "M87_4CAM_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 777,
+   "name": "4UN_2H04_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 2206,
+   "name": "P9C_3G11_A",
+   "reason": "eligibility"
+  },
+  {
+   "index": 237,
+   "name": "1JS_4J3D_A",
+   "reason": "eligibility"
+  }
+ ],
+ "cases": [
+  {
+   "index": 1486,
+   "name": "EM6_5FJK_A",
+   "atoms": 25,
+   "xyz_sha256": "483bf257ea8556ab6ef0ab987169df89af3fe87a065d12c51baf7d872a295bf6",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 729,
+   "name": "4HV_4HVA_A",
+   "atoms": 52,
+   "xyz_sha256": "362a23fc6bceb89b8a9ba2b76a54e2b6ae61ccd74c70c0ce81b22589ea096b50",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 402,
+   "name": "2GY_4N4V_A",
+   "atoms": 62,
+   "xyz_sha256": "334b4d7d5f82350ed4d12bbe2b3a99cdc02ae5f923928c118150b5e8b161253f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 790,
+   "name": "4W6_5BWW_A",
+   "atoms": 42,
+   "xyz_sha256": "5e6bb4ca0e6f2b6b24e655887dd793013774b4e76261ac4effb3023d8e4a7954",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1981,
+   "name": "LZ5_2VTL_A",
+   "atoms": 23,
+   "xyz_sha256": "28a7e649739b0111620ae7e749e79181a17fef32f510cdbfe7bf9197815fc53f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1455,
+   "name": "DZO_3E7V_A",
+   "atoms": 38,
+   "xyz_sha256": "11cd4437a82ec5c52b99b1bbdc4bef02eb7db2116065b0ff42d7ce6b6c0e50b9",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 593,
+   "name": "3Q5_3QD3_A",
+   "atoms": 62,
+   "xyz_sha256": "39296929f5867e990316155655353f97a130e683e27843998076cb5fd35a430c",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 917,
+   "name": "5WU_5FE7_A",
+   "atoms": 28,
+   "xyz_sha256": "c452a65722daff64dd2dab5b06bbb351c825f85ff5a883e269138628e52de637",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2309,
+   "name": "QJ9_3QJ9_A",
+   "atoms": 58,
+   "xyz_sha256": "2978fe5b7880bd8403107fafe6a3e172056b1fac0c2e1e6d01fdeab55651fd87",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1884,
+   "name": "KR1_3LAK_A",
+   "atoms": 51,
+   "xyz_sha256": "57a3227305147131d72201e9f18a7531f0682eca4639fe4cb8f5dea8e964bd43",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [
+      [
+       3,
+       16,
+       "DOUBLE",
+       "SINGLE"
+      ]
+     ],
+     "connectivity_equal": true,
+     "bond_types_equal": false
+    }
+   }
+  },
+  {
+   "index": 1439,
+   "name": "DTC_4CET_A",
+   "atoms": 37,
+   "xyz_sha256": "1a4c36a0ea4294fdc0886f4f08a0ceb0eecd2bb8f1417cf9dafd2c41664e718b",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2780,
+   "name": "YDR_3QT9_A",
+   "atoms": 45,
+   "xyz_sha256": "3037630f291913e2b331cb656d81c68e716405f8144a800d6473ebcc943d5a19",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 787,
+   "name": "4VS_5BWT_A",
+   "atoms": 25,
+   "xyz_sha256": "7d6625ee81d1c88cc4e8a973aa517283f5a3281f10288abb520e23e99ec69c01",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 308,
+   "name": "1XO_4LI6_A",
+   "atoms": 50,
+   "xyz_sha256": "f135ecc8140a585d56de87223a26517c834dca75fedbdcfc0ef5d360cb544566",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1092,
+   "name": "AB4_2BZ5_A",
+   "atoms": 45,
+   "xyz_sha256": "4dd37d4a5584ca1b8b18f77e07c673ecef99fa90b830046f9c3f90c956f31ce8",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1010,
+   "name": "7X3_2VWV_A",
+   "atoms": 49,
+   "xyz_sha256": "2fedd24b9463e1f38fe25f23a57bf79ad015d101b568cd0b7e49531fc8392f74",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2576,
+   "name": "TZY_1ZZL_A",
+   "atoms": 39,
+   "xyz_sha256": "b925117e9f84667685accaeb5697a2496b0aa9e660489ccf8b7d0bd647f4874f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1523,
+   "name": "F69_3P10_A",
+   "atoms": 23,
+   "xyz_sha256": "ba9ffb41086fc7374ae1069deabfd53f8222477affd4df0e7c6f648e3e0bc3fa",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 369,
+   "name": "2A8_3ZYA_A",
+   "atoms": 42,
+   "xyz_sha256": "16fb4d952d7096885b5929b98f94cb3954a38677c33ff94452b7b5ec4ffff96f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [
+      [
+       1,
+       17,
+       "DOUBLE",
+       "SINGLE"
+      ]
+     ],
+     "connectivity_equal": true,
+     "bond_types_equal": false
+    }
+   }
+  },
+  {
+   "index": 2813,
+   "name": "Z3R_4AU8_A",
+   "atoms": 26,
+   "xyz_sha256": "12989798b1604360cb1a024ad3d3217d5f60a9b926df601c4fef8d46d4e4de73",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2650,
+   "name": "VX2_3BGQ_A",
+   "atoms": 44,
+   "xyz_sha256": "99c14dbce74df89659791d599a23f4a5c3861678cd74a6c87886224bf9c935f8",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 363,
+   "name": "28R_4MK9_A",
+   "atoms": 58,
+   "xyz_sha256": "a296478b7af6bac2e854bf0d8144091264dd8517fe119909c003dd41d636301e",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1674,
+   "name": "HAU_4BDI_A",
+   "atoms": 38,
+   "xyz_sha256": "573545d23b6d18ec8dcde8320334ef5b3424a92fed27a3369a54c3dd04ccca62",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 219,
+   "name": "1GR_4IV2_A",
+   "atoms": 42,
+   "xyz_sha256": "c915fec3206cca09857b6d582e222e43ff24aaa39cfc8fb04c76d17d8c3d90e5",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2627,
+   "name": "VGA_2W4I_B",
+   "atoms": 46,
+   "xyz_sha256": "ef65ec7e2e1e8cd60ef0e299c9301d8da259eda64ee1be9020be70ea430810bd",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 863,
+   "name": "5BJ_5DJP_F",
+   "atoms": 35,
+   "xyz_sha256": "b6483f5187904b0c2257161c3567c08fee69c11cf70547dfc0afa9ab965160d3",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 117,
+   "name": "0UJ_4FK6_A",
+   "atoms": 46,
+   "xyz_sha256": "5ef45df0f1f4ee335a63b1a7cdb0f041a0df34e463ea38439971614d7b858e78",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 747,
+   "name": "4MS_3D5M_A",
+   "atoms": 62,
+   "xyz_sha256": "6b96c0f12f7ecfbfb428aa6e603a2dc190c7f009919db426e8f459024b1629b6",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2501,
+   "name": "T75_3ZSG_A",
+   "atoms": 50,
+   "xyz_sha256": "4c6a0a8395a6006f0b63f938f792eed0720565c8a4903ff508341da0e21c350b",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 352,
+   "name": "26V_4MI6_A",
+   "atoms": 56,
+   "xyz_sha256": "2e0d6e3153f7a5ee59e88f57d5f646a99a4727f963b2395e2f78001dd793d178",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2031,
+   "name": "MO9_2G7Y_A",
+   "atoms": 52,
+   "xyz_sha256": "4025fb8f235b839b7c73896cefc8a3f8a354bd806b4625b3930804d9a526adfe",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1213,
+   "name": "BK4_3T3V_A",
+   "atoms": 44,
+   "xyz_sha256": "d803fdcab75556a831868cc61f28116fa4397b7777140aab018325dcd260e041",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 356,
+   "name": "27H_4MG7_A",
+   "atoms": 56,
+   "xyz_sha256": "2e6ae48673bca6f87640703ae5848246d26109b992811dcb0148c29be510c4ef",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1936,
+   "name": "LG7_2IHQ_A",
+   "atoms": 36,
+   "xyz_sha256": "8c45f6f15093f72e213a4184154958dfaae8e9aa3eaa424364542f56b7eb1e9a",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 616,
+   "name": "3U5_4WSY_A",
+   "atoms": 38,
+   "xyz_sha256": "a9f9259614ba8a86ef05bdd8c2dff5f40add52a4dc345d5ae3dfe98ae199a08c",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 250,
+   "name": "1M1_4JV8_B",
+   "atoms": 37,
+   "xyz_sha256": "53780d5a246ce97a7190441a21291529ef3d23e3ad2b3c804b5bc36cdf7ae30d",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1645,
+   "name": "GSK_2CJI_A",
+   "atoms": 55,
+   "xyz_sha256": "86ca1b5bd1d43bb8a3eae1ec96593171863544db09db2f6bda3fae74bcf9c5ef",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 578,
+   "name": "3MQ_3MQD_A",
+   "atoms": 19,
+   "xyz_sha256": "b68a5c393ac1f070393d6216b9cac1d11fd16213e27db4c6ff0f5e2de48692d3",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 209,
+   "name": "1EU_3FV5_A",
+   "atoms": 41,
+   "xyz_sha256": "fbe5fae1498ed25a2a8e4a1a99c02c2ae83774747788f3d8f41458ba607b8fbf",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1524,
+   "name": "F76_3WF8_A",
+   "atoms": 55,
+   "xyz_sha256": "c69095fee7c13fae7bc0fce55077ffa52b4b079c50a3f5d9e30acbd654b4e2eb",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1837,
+   "name": "JR9_4R3M_A",
+   "atoms": 47,
+   "xyz_sha256": "806199cab64ba1446d9fa3aac27f40996e5092c7af677a0e26b4ede4f4b0afeb",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2391,
+   "name": "S0A_3WK4_A",
+   "atoms": 31,
+   "xyz_sha256": "969d04fee3c0f77aa770f72207237108596b115460c4aeaf7cf6b52f02b11bfc",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 36,
+   "name": "0D2_3UVC_A",
+   "atoms": 40,
+   "xyz_sha256": "0ab6542da5fdb57ec67d67530ff35a7327cba9d5e82aa69b37b021329d9a194d",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 705,
+   "name": "4B2_4YBI_A",
+   "atoms": 36,
+   "xyz_sha256": "ab9b681c4c2629831e133a50cf7b73f5ec0bf7cb5cec746533f5bf03ab88fbf3",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2670,
+   "name": "WA1_3T4T_A",
+   "atoms": 23,
+   "xyz_sha256": "66ab652e80d553b9fef5a87423164952ca00e969819519cc7eefcd32eb215c43",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2725,
+   "name": "X6C_4BKS_C",
+   "atoms": 43,
+   "xyz_sha256": "c09f042c2f04d496264a6b9df85430571d019d3e9d74a5cb4944d69cd35b0b57",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1689,
+   "name": "HH6_4EEH_A",
+   "atoms": 27,
+   "xyz_sha256": "d83240b291292a42214499c33209e3d574e780882527d43fecec8feb441d5476",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 556,
+   "name": "3GS_4W1V_A",
+   "atoms": 38,
+   "xyz_sha256": "91a211e150aedfe1aff0036a891721174cf42141f5e0ccbc87c3f980e2d9b1e9",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2507,
+   "name": "TBQ_5EAC_A",
+   "atoms": 43,
+   "xyz_sha256": "e8e387efd54be68e2257b2d082067bce5854c55ff3fcd8d21780189dcc95870d",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 341,
+   "name": "25O_4MEQ_A",
+   "atoms": 28,
+   "xyz_sha256": "68863ab36a2633b3d0c4c470707f18d365e16d59dd16c12ded1b94c8ac553ab6",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1727,
+   "name": "I47_3HL7_A",
+   "atoms": 48,
+   "xyz_sha256": "13349e10a971631e9f6335b59ee18fed8058e6978bd483ea8e1b9d4f81bda973",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 200,
+   "name": "1BS_4I10_A",
+   "atoms": 57,
+   "xyz_sha256": "f5035464f1e9d01246030809f5c1a1982313b6df66461793349b261824388be8",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 965,
+   "name": "6TZ_5ALV_A",
+   "atoms": 19,
+   "xyz_sha256": "ad0d5d57c82376c0dcf8c0a6b33bd9be5248b04304032d497eb3844d4cdcf6f1",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 435,
+   "name": "2NS_4NW6_A",
+   "atoms": 51,
+   "xyz_sha256": "d3260e67f3389b436ed8b9d5f9764becbbbece76e54c48fb0c3772917ceca90a",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2283,
+   "name": "PYV_3OJI_A",
+   "atoms": 35,
+   "xyz_sha256": "466cce9516dd813b2052cf6e14879fc68ca135935dfc8ecd58b1d0a1d53f1247",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1842,
+   "name": "JXM_4UWH_A",
+   "atoms": 53,
+   "xyz_sha256": "9ba8ad89bde23ab0d8bdba598dfc4527b3c18038e914f6fe5711cbdd4abc5d80",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1889,
+   "name": "KSF_2ZM1_A",
+   "atoms": 36,
+   "xyz_sha256": "3875316b67ed6954f5b80fb64c596a7987d002e72bc5242377a47e050a589c90",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 668,
+   "name": "43P_1YC4_A",
+   "atoms": 34,
+   "xyz_sha256": "f83989c074521dd8d59da507411e867bfbc4347a31a1a9c880ccac2b8af27af7",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 451,
+   "name": "2RM_4O0Z_A",
+   "atoms": 46,
+   "xyz_sha256": "75b813d29dc77b987c7fcd6528c5300e0c856a18ea8c99dd2bee83ddf6362037",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 408,
+   "name": "2IW_4DVI_A",
+   "atoms": 53,
+   "xyz_sha256": "f68d6a55f450878bb0c5cb98e8dedf3d5009405203e5412c929999995b9b0612",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 740,
+   "name": "4LC_4Z2B_A",
+   "atoms": 62,
+   "xyz_sha256": "4e3250ce6ef425f94af51649f418e45fb0f70fffa252ed9580659ce0f6dd0ffb",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2000,
+   "name": "MC5_3B0Q_A",
+   "atoms": 43,
+   "xyz_sha256": "1f2ca70998cc09061ad12ce243157132faecb7fb60fc05b333408e358180dd7f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2573,
+   "name": "TZM_4G44_A",
+   "atoms": 23,
+   "xyz_sha256": "c4a2d4b5a923a2738b67a21f6533658d347d8fee968f9dac97ccad246326703b",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2760,
+   "name": "XZ8_4TS8_A",
+   "atoms": 32,
+   "xyz_sha256": "a9514d8e0b827a88bb9d92bb45d9a738e9a8d02de3c3c1f5e1c740da317a24a9",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2019,
+   "name": "MI1_3EYG_A",
+   "atoms": 43,
+   "xyz_sha256": "37a7d44884fb441f751443db1b9320b7bce38034ba18b2c7678fa62ba0fb2ba1",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 351,
+   "name": "26O_3NC4_A",
+   "atoms": 43,
+   "xyz_sha256": "dddbb9fadd6ecfb2b025f866ec3ebf6e8233b8b53fb7f0e03961424e30fdd716",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2214,
+   "name": "PBD_4MHY_A",
+   "atoms": 42,
+   "xyz_sha256": "0913192d0272dd116f755454921e38670d9c66a13f30e994421b39c40d3d3ef4",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 391,
+   "name": "2EY_4MYA_A",
+   "atoms": 41,
+   "xyz_sha256": "d9b21a40f49203dc80f92c888953c6d7570b53171d1fd0263275e352077fd699",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 847,
+   "name": "58K_5DAW_A",
+   "atoms": 37,
+   "xyz_sha256": "0fb610d13228878c2b684c85caa01220f5182aae2978d05786804f356dda8b99",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 514,
+   "name": "35F_3E7O_A",
+   "atoms": 42,
+   "xyz_sha256": "b137f01c2a87e41875f8272cbe7e03206706fd8a09840aa3afecc9bb3478ce1f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1946,
+   "name": "LKG_3CCN_A",
+   "atoms": 37,
+   "xyz_sha256": "8ddb697291ac683b06e2bc25f43e351b31e77d50f82b43978c71127d87c5e924",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2103,
+   "name": "NNL_3P0Q_A",
+   "atoms": 34,
+   "xyz_sha256": "6aa9e86c38e2532b5d6304872142569c6b8943d58fd5532096575d0d6f1384aa",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 576,
+   "name": "3LO_4RCF_A",
+   "atoms": 52,
+   "xyz_sha256": "fa72722da7779ba2e7ab1aefc0f2bd2c3467eaed299364670d2b340329c2be05",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1563,
+   "name": "FO1_4CDN_A",
+   "atoms": 43,
+   "xyz_sha256": "0450bbe67cbbe1ceba8b0d0ad58b255a8a99ba5b922481b4537a32734688b704",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [
+      [
+       0,
+       1,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       0,
+       16,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       1,
+       3,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       3,
+       4,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       4,
+       6,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       6,
+       7,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       6,
+       16,
+       "SINGLE",
+       "DOUBLE"
+      ],
+      [
+       7,
+       8,
+       "AROMATIC",
+       "DOUBLE"
+      ],
+      [
+       8,
+       9,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       8,
+       14,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       9,
+       10,
+       "AROMATIC",
+       "DOUBLE"
+      ],
+      [
+       10,
+       11,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       11,
+       13,
+       "AROMATIC",
+       "DOUBLE"
+      ],
+      [
+       13,
+       14,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       14,
+       15,
+       "AROMATIC",
+       "SINGLE"
+      ],
+      [
+       15,
+       16,
+       "AROMATIC",
+       "SINGLE"
+      ]
+     ],
+     "connectivity_equal": true,
+     "bond_types_equal": false
+    }
+   }
+  },
+  {
+   "index": 92,
+   "name": "0OK_4EH2_A",
+   "atoms": 27,
+   "xyz_sha256": "dee74fd682539d84ca38094e6f5e9540d086c3eaacb6142aad307890e9377107",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 481,
+   "name": "2X4_4PZW_A",
+   "atoms": 44,
+   "xyz_sha256": "68069a8fe11dea01ffbdc6f904db2b0fb8fadc44c9198eaddc232fc56a4222d5",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 487,
+   "name": "2YK_4PY1_A",
+   "atoms": 42,
+   "xyz_sha256": "1aba40c3fbb5652f057a8e40cba2c93f2d171e7d51550589ab3a7228ca13e90a",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1914,
+   "name": "L66_4GK2_A",
+   "atoms": 50,
+   "xyz_sha256": "1f38c61a5e48d48232edb7b2956062ca3504d5164c6918833af681de937c6ea0",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1055,
+   "name": "956_3L5T_A",
+   "atoms": 45,
+   "xyz_sha256": "6c2c249a045c30e4f07ab63739494b2f9eac8249ee26f97332448643832dd558",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 985,
+   "name": "786_3O64_B",
+   "atoms": 68,
+   "xyz_sha256": "d82e4e862c7eedcf147ffbf79731bcae21ba48c4b15ee878d83042de63b13277",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1961,
+   "name": "LS2_1KE6_A",
+   "atoms": 42,
+   "xyz_sha256": "9c680ca798de80c1d0a277d514c615e22fc3e6348a9c65c940e60fd03e99d826",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [
+      [
+       2,
+       10,
+       "DOUBLE",
+       "SINGLE"
+      ]
+     ],
+     "connectivity_equal": true,
+     "bond_types_equal": false
+    }
+   }
+  },
+  {
+   "index": 432,
+   "name": "2NJ_4PCI_A",
+   "atoms": 35,
+   "xyz_sha256": "f11e57357f4e1178cac74b0cd9f35b27b21f2aa02ed85f5444fdaf1931f8b954",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1079,
+   "name": "A21_3BZU_A",
+   "atoms": 33,
+   "xyz_sha256": "425a85d246a71b39655059aa368517ca4319295275eb5ca61abcee94babd3c0e",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1029,
+   "name": "88A_4AQC_A",
+   "atoms": 55,
+   "xyz_sha256": "db87809ccdd21406033337b3750fba2d09d9e626d1624054dfb931c985330017",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2773,
+   "name": "YAM_3BZ3_A",
+   "atoms": 55,
+   "xyz_sha256": "76ebdb77d3f4e53a072878d3789593663b14225858766a8b881b57eaa17da33f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 44,
+   "name": "0G1_3V5L_A",
+   "atoms": 56,
+   "xyz_sha256": "4057c9d2bfbdee19f28cbaa35b3534e13db7622ffaa199a2466e3895ee8e3294",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 8,
+   "name": "03X_3U6J_A",
+   "atoms": 64,
+   "xyz_sha256": "7ea9df1ff7e6eb9289279277e10ad2c2e8f79d9b2ec71cc449f835fedbc2a110",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2426,
+   "name": "SD1_3MNR_P",
+   "atoms": 66,
+   "xyz_sha256": "94cbf36d6a7a8d464d6b7879094f349641b3baa5f573d75a18311d7781931b37",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2062,
+   "name": "MZ8_2QI6_A",
+   "atoms": 69,
+   "xyz_sha256": "f594cf04189634d0235155a2898ec5ddcffa225645db108349e97b5daa726469",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1447,
+   "name": "DWB_4FRJ_A",
+   "atoms": 45,
+   "xyz_sha256": "5ee296579de0c7238caf0da77d6ecf6a859e379de87ea41abd37a4bae9b74f01",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 217,
+   "name": "1GK_3MPT_A",
+   "atoms": 39,
+   "xyz_sha256": "4d1a8a3e983c8af8c7b406bb0470e2cef1ee43a5ee4dc7cdc95377dc8d8c6757",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2395,
+   "name": "S0I_3WKB_A",
+   "atoms": 32,
+   "xyz_sha256": "0ea36c87a19baedcc875560448715e5285fbdf9dc45ee59b920e00eea35dd8c1",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 2160,
+   "name": "OFG_4CCB_A",
+   "atoms": 46,
+   "xyz_sha256": "c07372f91fb52cc0ddb6bec31c3a580252fa89d2fe0bea5188623eb7628e496f",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 228,
+   "name": "1J2_4IZY_A",
+   "atoms": 64,
+   "xyz_sha256": "279347c1926cb5b6606c0164c447519b35c117d6448bdd994b52daa32b6fb01d",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1971,
+   "name": "LWS_5AM0_A",
+   "atoms": 34,
+   "xyz_sha256": "f133567e8b2d839730c966be933661735aeab484055009332d10858cc060282a",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 290,
+   "name": "1SV_4KVI_A",
+   "atoms": 35,
+   "xyz_sha256": "c9d514cf0f705315d3ee550a3772d279c9ea477799a045cfbb0013de211fa84d",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [
+      [
+       2,
+       3,
+       "DOUBLE",
+       "SINGLE"
+      ]
+     ],
+     "connectivity_equal": true,
+     "bond_types_equal": false
+    }
+   }
+  },
+  {
+   "index": 2153,
+   "name": "OBG_3KZZ_A",
+   "atoms": 29,
+   "xyz_sha256": "a0469e341ed395108a4d63878852d2b5a901e00fecc1fd877b584a2c448e532a",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 387,
+   "name": "2DD_2BYI_A",
+   "atoms": 43,
+   "xyz_sha256": "047491e4f171485b1dda1e41bfdc6fc06947e7453713caf5aa059b1734e9edc8",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1626,
+   "name": "GIN_2HZ0_A",
+   "atoms": 53,
+   "xyz_sha256": "857d1e22e621ff3a762b8f244212a01ff6733ac91c2717932e364df26537ab68",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  },
+  {
+   "index": 1290,
+   "name": "CEI_4MRY_A",
+   "atoms": 52,
+   "xyz_sha256": "983ee678537678a40cc1ed2713d77549bccbc4c51a5d9b905d7f949ac7ff5b22",
+   "paths": {
+    "chematic": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    },
+    "openbabel": {
+     "status": "ok",
+     "atom_field_changes": {
+      "formal_charge": [],
+      "isotope": [],
+      "implicit_hydrogens": []
+     },
+     "missing_bonds": [],
+     "extra_bonds": [],
+     "changed_bond_types": [],
+     "connectivity_equal": true,
+     "bond_types_equal": true
+    }
+   }
+  }
+ ]
+}

@@ -33,10 +33,9 @@ pub fn scale_gradient(grad: &mut [f64]) -> f64 {
     grad_scale
 }
 
-/// RDKit's `BFGSOpt::minimize` (RDKit 2026.03, Numerical Recipes
-/// `dfpmin`) with `BFGSOpt::linearSearch`, constant for constant and
-/// operation for operation, so a port of an RDKit force field minimized
-/// with it follows RDKit's trajectory bit for bit.
+/// RDKit 2026.09.3 `BFGSOpt::minimize` (Numerical Recipes `dfpmin`)
+/// with `BFGSOpt::linearSearch`. Floating-point and platform differences can
+/// still affect the minimization trajectory.
 ///
 /// * `pos`: flat coordinates (`3 * n_atoms`), updated in place.
 /// * `grad_tol`: RDKit's `forceTol` (`ForceField::minimize` default 1e-4).
@@ -152,12 +151,31 @@ pub(crate) struct BfgsCachedOutcome {
 }
 
 fn gradient_test(pos: &[f64], energy: f64, grad: &[f64], grad_scale: f64) -> f64 {
-    let term = smax(energy * grad_scale, 1.0);
+    let term = smax(energy.abs() * grad_scale, 1.0);
     pos.iter()
         .zip(grad)
         .fold(0.0_f64, |test, (&coordinate, &component)| {
             smax(test, component.abs() * smax(coordinate.abs(), 1.0) / term)
         })
+}
+
+/// Match RDKit's reduction order while replacing the previous gradient by
+/// its change for the inverse-Hessian update.
+fn gradient_test_and_delta(
+    pos: &[f64],
+    energy: f64,
+    grad: &[f64],
+    old_grad: &mut [f64],
+    grad_scale: f64,
+) -> f64 {
+    let mut test = 0.0;
+    let term = smax(energy.abs() * grad_scale, 1.0);
+    for i in 0..pos.len() {
+        let temp = grad[i].abs() * smax(pos[i].abs(), 1.0);
+        test = smax(test, temp);
+        old_grad[i] = grad[i] - old_grad[i];
+    }
+    test / term
 }
 
 pub(crate) fn bfgs_minimize_detailed_with_cached_energy(
@@ -265,14 +283,7 @@ pub(crate) fn bfgs_minimize_controlled(
         if should_cancel() {
             return interrupted(iteration, Some(fp));
         }
-        test = 0.0;
-        let term = smax(func_val * grad_scale, 1.0);
-        for i in 0..dim {
-            let temp = grad[i].abs() * smax(pos[i].abs(), 1.0);
-            test = smax(test, temp);
-            dgrad[i] = grad[i] - dgrad[i];
-        }
-        test /= term;
+        test = gradient_test_and_delta(pos, func_val, &grad, &mut dgrad, grad_scale);
         final_gradient_test = Some(test);
         if test < grad_tol {
             return done(0, None, Some(fp), iteration, final_gradient_test);
@@ -788,6 +799,26 @@ mod tests {
             assert_eq!(actual, BfgsInterruptibleOutcome::Finished(expected));
             assert_eq!(original, controlled);
         }
+    }
+
+    #[test]
+    fn negative_energy_uses_absolute_value_for_gradient_convergence() {
+        let energy = |p: &[f64]| (p[0] - 1.0).powi(2) - 100.0;
+        let gradient = |p: &[f64], g: &mut [f64]| {
+            g[0] = 0.4 * (p[0] - 1.0);
+            0.2
+        };
+        let mut initial = [3.0];
+        let before =
+            bfgs_minimize_detailed_with_cached_energy(&mut initial, 0.1, 0, energy, gradient);
+        assert!((before.final_gradient_test.unwrap() - 0.125).abs() < 1e-12);
+        let mut pos = [3.0];
+        let result = bfgs_minimize_detailed_with_cached_energy(&mut pos, 0.1, 1, energy, gradient);
+        assert_eq!(result.outcome.status, 0);
+        assert_eq!(result.iterations, 1);
+        assert!((pos[0] - 2.2).abs() < 1e-12);
+        let expected = 0.48 * 2.2 / (98.56 * 0.2);
+        assert!((result.final_gradient_test.unwrap() - expected).abs() < 1e-12);
     }
 
     #[test]
