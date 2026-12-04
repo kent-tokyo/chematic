@@ -42,26 +42,15 @@ pub(super) fn optimize_checked_ensemble_tracked(
     let mut conformers = Vec::with_capacity(optimized.len());
     let mut rejected = RejectionCounts::default();
     let mut retained = Vec::with_capacity(conformers.capacity());
-    for (mut candidate, original) in optimized.into_iter().zip(embedded) {
-        let mut kept_original = false;
-        if !stereo_safe_retry(mh, &candidate.coords) {
-            if !stereo_safe_retry(mh, &original) {
-                count_rejected_original(mh, &original, &mut rejected);
-                continue;
-            }
-            let energy = field.energy(original.as_flattened());
-            if !energy.is_finite() {
-                continue;
-            }
-            candidate = RdkitMmffConformer {
-                coords: original,
-                status: 1,
-                energy,
-            };
-            kept_original = true;
+    for (candidate, original) in optimized.into_iter().zip(embedded) {
+        if let Some((candidate, kept_original)) =
+            select_checked_candidate(mh, candidate, original, &mut rejected, |coords| {
+                field.energy(coords.as_flattened())
+            })?
+        {
+            conformers.push(candidate);
+            retained.push(kept_original);
         }
-        conformers.push(candidate);
-        retained.push(kept_original);
     }
     for conformer in &mut conformers {
         if conformer.status != 0 {
@@ -93,6 +82,44 @@ pub(super) fn optimize_checked_ensemble_tracked(
     Ok((conformers, rejected, retained))
 }
 
+/// Select the optimized conformer or its stereo-safe original. A non-finite
+/// energy is an error for the entire batch: returning NaN or silently losing a
+/// conformer would make the report's denominator and energy unreliable.
+fn select_checked_candidate(
+    mh: &Molecule,
+    candidate: RdkitMmffConformer,
+    original: Vec<[f64; 3]>,
+    rejected: &mut RejectionCounts,
+    original_energy: impl FnOnce(&[[f64; 3]]) -> f64,
+) -> Result<Option<(RdkitMmffConformer, bool)>, RdkitEmbedMmffError> {
+    if !candidate.energy.is_finite() {
+        return Err(RdkitEmbedMmffError::ForceField(
+            "non-finite MMFF energy after optimization".into(),
+        ));
+    }
+    if stereo_safe_retry(mh, &candidate.coords) {
+        return Ok(Some((candidate, false)));
+    }
+    if !stereo_safe_retry(mh, &original) {
+        count_rejected_original(mh, &original, rejected);
+        return Ok(None);
+    }
+    let energy = original_energy(&original);
+    if !energy.is_finite() {
+        return Err(RdkitEmbedMmffError::ForceField(
+            "non-finite MMFF energy for retained embedding".into(),
+        ));
+    }
+    Ok(Some((
+        RdkitMmffConformer {
+            coords: original,
+            status: 1,
+            energy,
+        },
+        true,
+    )))
+}
+
 fn count_rejected_original(mh: &Molecule, coords: &[[f64; 3]], counts: &mut RejectionCounts) {
     use crate::coords::{Coords3D, Point3};
     use crate::stereo_constraints::verify_stereo;
@@ -117,6 +144,65 @@ fn count_rejected_original(mh: &Molecule, coords: &[[f64; 3]], counts: &mut Reje
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_selection_rejects_nonfinite_energies_in_both_paths() {
+        let mh = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)F").unwrap());
+        let original = etkdg_embed_multiple_confs_corrected(&mh, 1, &RdkitEmbedOptions::default())
+            .unwrap()
+            .remove(0);
+        let mirror: Vec<_> = original.iter().map(|&[x, y, z]| [-x, y, z]).collect();
+        assert!(stereo_safe_retry(&mh, &original));
+        assert!(!stereo_safe_retry(&mh, &mirror));
+        for energy in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let candidate = RdkitMmffConformer {
+                coords: original.clone(),
+                status: 1,
+                energy,
+            };
+            let err = select_checked_candidate(
+                &mh,
+                candidate,
+                original.clone(),
+                &mut RejectionCounts::default(),
+                |_| panic!("unexpected fallback"),
+            )
+            .unwrap_err();
+            assert!(err.to_string().contains("after optimization"), "{err}");
+
+            let candidate = RdkitMmffConformer {
+                coords: mirror.clone(),
+                status: 1,
+                energy: 1.0,
+            };
+            let err = select_checked_candidate(
+                &mh,
+                candidate,
+                original.clone(),
+                &mut RejectionCounts::default(),
+                |_| energy,
+            )
+            .unwrap_err();
+            assert!(err.to_string().contains("retained embedding"), "{err}");
+        }
+        let candidate = RdkitMmffConformer {
+            coords: mirror,
+            status: 1,
+            energy: 1.0,
+        };
+        let (kept, retained) = select_checked_candidate(
+            &mh,
+            candidate,
+            original.clone(),
+            &mut RejectionCounts::default(),
+            |_| -2.0,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(retained);
+        assert_eq!(kept.coords, original);
+        assert_eq!(kept.energy, -2.0);
+    }
 
     #[test]
     fn checked_mmff_reports_rejected_inverted_stereo_without_changing_output() {

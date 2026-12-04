@@ -29,7 +29,7 @@ pub enum CheckedConformerOutcome {
     /// above 0.01 kcal/mol/angstrom.
     Converged,
     /// Status 1: minimized, but convergence was not confirmed (iteration
-    /// limit, final-gradient check, or nonfinite energy or coordinates).
+    /// limit or final-gradient check).
     NotConverged,
     /// Status -1 with an energy: the minimizer's line search failed.
     LineSearchFailed,
@@ -226,7 +226,8 @@ pub(super) fn classify_minimized(status: i32, kept_original: bool) -> CheckedCon
 /// non-tetrahedral atom stereo are rejected because they are not verified.
 /// Invalid shapes, non-finite coordinates and coordinate components beyond
 /// [`crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE`] Angstrom are
-/// errors. A converged minimum is not a guarantee of experimental quality.
+/// errors. Non-finite MMFF energies also return an error for the batch. A
+/// converged minimum is not a guarantee of experimental quality.
 pub fn optimize_embedded_checked_report(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
