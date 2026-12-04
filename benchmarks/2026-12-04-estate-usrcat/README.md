@@ -377,3 +377,13 @@ existing reference corpus and boundary tests. A 12-pair native preliminary
 comparison, with three fresh batches per pair, gave ratios 0.780x and 0.846x
 on ChEMBL and NCI (`rejected-estate-targets-native.json`); the extra grouping
 work outweighed traversal savings and the change was reverted.
+
+A sliding-window weighted cycle-distance sum reduced the unicyclic part of
+USRCAT from quadratic to linear in ring size. It matched the original distance
+matrix for ring sizes 3 through 64 with varied attached leaves and passed the
+existing corpus regressions. Twelve native preliminary pairs indicated 1.009x
+and 1.014x for ChEMBL and NCI, but 30 alternating Python first-call pairs
+against `eaccd205` gave 0.997x and 0.978x (lower bounds 0.994x and 0.967x).
+The experiment was reverted. Python measurements are in
+`rejected-linear-ring.json`; the experimental wheel was built from `58518171`
+and its SHA-256 is `164b83864dd08c05644c36592e8f664c40b40589438c9e6a071d3a8a115ece9c`.
