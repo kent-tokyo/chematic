@@ -1111,3 +1111,36 @@ USRCAT ratios were 0.994x / 0.990x and 0.993x / 0.990x, respectively. The
 trial was reverted; see `rejected-estate-bond-sums-direct.json`,
 `rejected-estate-bond-sums-indices-repeat.json` and
 `rejected-estate-bond-sums-usrcat-repeat.json`.
+
+The thirty-eighth run compares base with `4fcbc7e1`, wheel SHA-256
+`0f6718f7985460d5172f64b2db71548e59fb3790894d5ae73dbcd801edc4ad6b`.
+The two-ring aromatic theta shortcut now accepts other short ring sizes when
+both rings pass the same donor and Huckel rules. Its test compares with the
+full aromaticity verdict, including more than ten non-six-ring fixture cases.
+Twenty alternating pairs gave ChEMBL speedups 7.972x, 4.249x and 7.738x,
+and NCI speedups 6.506x, 3.743x and 5.941x for indices, VSA and USRCAT.
+The lower 95% bounds were 7.932x, 4.192x, 7.699x and 6.466x, 3.727x,
+5.912x. Fixture outputs and parse outcomes matched. Median process peak RSS
+changes were -136, -112 and -1,472 KiB on ChEMBL and -136, -8,576 and -712
+KiB on NCI; prior fluctuations leave the no-increase condition unproven.
+See `paired-thirty-eighth.json`.
+
+Direct 30-pair VSA ratios against `68d85d6c` were 0.995x / 1.016x on
+ChEMBL / NCI; a second run gave 1.000x / 1.022x. ChEMBL USRCAT was 0.992x
+and 0.993x in those runs, so this small direct difference is retained as a
+limitation. The warmed VSA ratios were 1.012x / 1.006x, with the NCI interval
+including 1. See `paired-theta-general-*.json`. Ten pairs per each of 16
+small inputs gave minimum median ratios 1.731x, 1.346x and 1.372x, with lower
+bounds 1.655x, 1.330x and 1.349x versus base. These samples do not establish
+non-regression on every input. See `small-*-thirty-eighth.json`.
+
+All three APIs matched base bit for bit on the independent 10,000-input
+RDKit.js corpus. Six other descriptors and SMILES after VSA matched base on
+2,000 fixture inputs, hash `be9205401ac450591b93596a825e556ddf1fce8e5b9687a35aa5628bf87333c7`.
+Perception tests, clippy and the wasm32 check passed. Four 7x bounds remain
+unmet.
+
+Initializing the small USRCAT traversal directly from the first neighbor
+layer passed the distance reference test, but preliminary native ratios were
+only 1.002x / 1.003x on ChEMBL / NCI. The checksum-only trial was reverted;
+see `rejected-usrcat-initial-layer-native.txt`.
