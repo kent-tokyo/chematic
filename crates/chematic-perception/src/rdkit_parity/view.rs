@@ -1612,10 +1612,29 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
                     {
                         return None;
                     }
+                    let Some(orders) = compute_descriptor_orders(mol) else {
+                        return exact_parity_state(mol);
+                    };
+                    let unchanged = mol
+                        .bonds()
+                        .all(|(idx, bond)| orders[idx.0 as usize] == bond.order);
+                    // If the complete view is identical, keep the original
+                    // identity shortcut instead of retaining orders.
+                    let kind = if unchanged {
+                        let kind = compute_parity_shortcut(mol);
+                        if kind == ParityShortcut::Identity {
+                            return None;
+                        }
+                        kind as u8
+                    } else {
+                        0
+                    };
+                    let descriptor_orders = std::sync::OnceLock::new();
+                    let _ = descriptor_orders.set(Some(orders));
                     Some(Box::new(ParityShortcutMemo {
-                        kind: std::sync::atomic::AtomicU8::new(0),
+                        kind: std::sync::atomic::AtomicU8::new(kind),
                         descriptor_eligible: true,
-                        descriptor_orders: std::sync::OnceLock::new(),
+                        descriptor_orders,
                     }))
                 } else {
                     exact_parity_state(mol)
@@ -1641,32 +1660,34 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
     {
         return None;
     }
-    let computed = (|| {
-        if let Some(orders) = simple_carbon_six_ring_orders(mol)
-            .or_else(|| small_disjoint_ring_orders(mol))
-            .or_else(|| two_aromatic_six_rings_orders(mol))
-        {
-            return Some(std::sync::Arc::new(orders));
-        }
-        let model = assign_from_kekulized(mol).ok()?;
-        Some(std::sync::Arc::new(
-            mol.bonds()
-                .map(|(idx, bond)| {
-                    if model.is_bond_aromatic(idx)
-                        || (bond.order == BondOrder::Triple
-                            && model.is_atom_aromatic(bond.atom1)
-                            && model.is_atom_aromatic(bond.atom2))
-                    {
-                        BondOrder::Aromatic
-                    } else {
-                        bond.order
-                    }
-                })
-                .collect(),
-        ))
-    })();
+    let computed = compute_descriptor_orders(mol);
     let _ = descriptor_orders.set(computed.clone());
     computed
+}
+
+fn compute_descriptor_orders(mol: &Molecule) -> Option<std::sync::Arc<Vec<BondOrder>>> {
+    if let Some(orders) = simple_carbon_six_ring_orders(mol)
+        .or_else(|| small_disjoint_ring_orders(mol))
+        .or_else(|| two_aromatic_six_rings_orders(mol))
+    {
+        return Some(std::sync::Arc::new(orders));
+    }
+    let model = assign_from_kekulized(mol).ok()?;
+    Some(std::sync::Arc::new(
+        mol.bonds()
+            .map(|(idx, bond)| {
+                if model.is_bond_aromatic(idx)
+                    || (bond.order == BondOrder::Triple
+                        && model.is_atom_aromatic(bond.atom1)
+                        && model.is_atom_aromatic(bond.atom2))
+                {
+                    BondOrder::Aromatic
+                } else {
+                    bond.order
+                }
+            })
+            .collect(),
+    ))
 }
 
 fn already_kekulized_in_bond_order(mol: &Molecule) -> bool {

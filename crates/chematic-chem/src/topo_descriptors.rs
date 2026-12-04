@@ -1694,6 +1694,11 @@ mod descriptor_bond_order_fast_tests {
                     "{file} line {}",
                     line + 1
                 );
+                assert!(
+                    !chematic_perception::rdkit_parity_view_is_identity(&reference),
+                    "identity molecule retained fast orders: {file} line {}",
+                    line + 1
+                );
                 let view = crate::descriptors::descriptor_aromaticity(&reference);
                 for (idx, _) in mol.bonds() {
                     assert_eq!(
@@ -1712,37 +1717,52 @@ mod descriptor_bond_order_fast_tests {
     fn deferred_fast_orders_match_synthetic_graphs() {
         let mut seed = 0x9f48b1c3u64;
         let mut checked = 0usize;
-        for _ in 0..4096 {
+        for trial in 0..4096 {
             let mut b = chematic_core::MoleculeBuilder::new();
             for _ in 0..6 {
                 seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-                let element = match (seed >> 60) & 7 {
+                let element = match (seed >> 60) & if trial % 2 == 0 { 15 } else { 7 } {
                     0 => chematic_core::Element::N,
-                    1 => chematic_core::Element::O,
-                    2 => chematic_core::Element::S,
+                    1 if trial % 2 != 0 => chematic_core::Element::O,
+                    2 if trial % 2 != 0 => chematic_core::Element::S,
                     _ => chematic_core::Element::C,
                 };
                 let mut atom = chematic_core::Atom::new(element);
-                if seed & 31 == 0 {
+                if trial % 2 != 0 && seed & 31 == 0 {
                     atom.charge = if seed & (1 << 59) == 0 { 1 } else { -1 };
                 }
-                if seed & 127 == 1 {
+                if trial % 2 != 0 && seed & 127 == 1 {
                     atom.hydrogen_count = Some(((seed >> 56) & 3) as u8);
                 }
                 b.add_atom(atom);
             }
-            for a in 0..6 {
-                for z in (a + 1)..6 {
-                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-                    if seed >> 63 == 0 {
-                        continue;
+            if trial % 2 == 0 {
+                for i in 0..6 {
+                    b.add_bond(
+                        AtomIdx(i),
+                        AtomIdx((i + 1) % 6),
+                        if i % 2 == 0 {
+                            BondOrder::Double
+                        } else {
+                            BondOrder::Single
+                        },
+                    )
+                    .unwrap();
+                }
+            } else {
+                for a in 0..6 {
+                    for z in (a + 1)..6 {
+                        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                        if seed >> 63 == 0 {
+                            continue;
+                        }
+                        let order = match (seed >> 60) & 3 {
+                            0 => BondOrder::Double,
+                            1 => BondOrder::Triple,
+                            _ => BondOrder::Single,
+                        };
+                        b.add_bond(AtomIdx(a), AtomIdx(z), order).unwrap();
                     }
-                    let order = match (seed >> 60) & 3 {
-                        0 => BondOrder::Double,
-                        1 => BondOrder::Triple,
-                        _ => BondOrder::Single,
-                    };
-                    b.add_bond(AtomIdx(a), AtomIdx(z), order).unwrap();
                 }
             }
             let mol = b.build();
