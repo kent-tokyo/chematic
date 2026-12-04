@@ -492,3 +492,30 @@ The per-row conditional gave preliminary native ratios of 0.993x / 0.980x,
 and moving the conditional outside the loops gave 0.996x / 0.987x, on
 ChEMBL / NCI. Both were reverted; see `rejected-floyd-upper-native.json`
 and `rejected-floyd-unswitch-native.json`.
+
+The twenty-fifth run compares the base wheel with `e428c484`, whose wheel
+SHA-256 is `7dedbb9b6bc0685c216a495d5f6ef9e72a058890c200efeb16ea9e15184e825b`.
+Twenty alternating fresh-process pairs gave ChEMBL speedups of 5.690x, 3.538x,
+and 7.280x, and NCI speedups of 4.935x, 3.367x, and 5.721x, respectively,
+for E-State indices, E-State VSA and USRCAT. Lower 95% bounds were 5.673x,
+3.517x, 7.225x and 4.828x, 3.296x, 5.611x. All full-fixture output hashes and
+parse outcomes matched. Median peak RSS changes were -88, -56 and -1,376 KiB
+for ChEMBL and -112, -8,544 and -736 KiB for NCI. These whole-process values
+fluctuate and do not prove that memory never increases. See
+`paired-twenty-fifth.json`.
+
+Thirty direct pairs against `2e10929f` found index ratios 1.039x / 1.005x
+(lower bounds 1.030x / 0.991x), VSA ratios 1.027x / 0.996x (lower bounds
+1.015x / 0.990x), and USRCAT ratios 1.009x / 1.005x (lower bounds 1.002x /
+0.997x), on ChEMBL / NCI. Median peak RSS changes relative to that candidate
+were +64 / +56 KiB for indices and -48 / -24 KiB for VSA. The NCI direct
+speed differences and the memory differences remain uncertain. See the three
+`paired-simd48-*-direct.json` files.
+
+Ten pairs for each of 16 small inputs found minimum median ratios of 1.489x
+and 1.298x for indices and VSA, with minimum lower bounds of 1.383x and 1.238x;
+see `small-*-individual-twenty-fifth.json`. All three APIs matched the base
+bit for bit on the separate 10,000-input RDKit.js corpus with the previously
+recorded digests and no parse errors. Rust reference, boundary and self-bond
+tests, clippy, and the wasm32 compile check passed. Five of six 7x lower-bound
+requirements remain unmet.
