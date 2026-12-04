@@ -144,3 +144,30 @@ comparison for the twelfth-run candidate on E-State indices and E-State VSA.
 All 12 inputs matched the base output; the minimum median speedups were
 1.193x and 1.079x, with bootstrap lower 95% bounds 1.150x and 1.059x.
 USRCAT is unchanged from the eleventh-run candidate.
+
+The thirteenth full-fixture run in `paired-thirteenth.json` compares the base
+against candidate commit c59aed46, wheel SHA-256
+36ad7da7e070ee1a9a07a5b9deba215e399204f666f9bc5eebf3bba9a4c28a40. ChEMBL
+USRCAT was 7.124x (bootstrap lower 95% bound 7.096x); the five remaining
+cases did not reach 7x. Median whole-process peak RSS rose 24 KiB for ChEMBL
+E-State VSA; this does not distinguish noise from a real increase.
+
+The fourteenth full-fixture run in `paired-fourteenth.json` compares the base
+against candidate commit 17afdfeb, wheel SHA-256
+7f1c1f04a28165c2f8864514099f3121747f243c9c9dd07ae717e8d5c56bd651. All
+outputs and parse outcomes matched; no case met the 7x lower-bound criterion.
+Median whole-process peak RSS did not increase in the six cases. ChEMBL
+USRCAT was 6.975x (lower bound 6.706x), so the previous run alone does not
+establish a stable 7x result. `paired-medium-direct.json` compares 25 paired
+processes with the twelfth-run candidate: ChEMBL USRCAT improved 1.044x
+(lower 1.029x), NCI 1.011x (lower 0.994x).
+
+`small-usrcat-individual-fourteenth.json` compares the same 12 small inputs
+individually with the base on the fourteenth-run wheel, using ten alternating
+process pairs. All output digests matched; the minimum median speedup was
+1.385x and the minimum bootstrap lower bound was 1.325x. These inputs do not
+prove the absence of regressions for every small molecule. In separate native
+first-call experiments, synthetic long chains, a long bicyclic tail and a
+disconnected multi-cycle graph ran roughly 7–9% slower than the twelfth-run
+candidate, although the guarded shortcut avoids the much larger regression
+of an unguarded medium-graph traversal.
