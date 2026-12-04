@@ -318,7 +318,8 @@ pub fn mol_to_inchi_atoms(
             0,
         ];
 
-        if let Some(mass) = atom.isotope {
+        // As in RDKit, mass number zero denotes an unspecified isotope.
+        if let Some(mass) = atom.isotope.filter(|&mass| mass != 0) {
             ca.isotopic_mass = rdkit_isotopic_mass(atom.element, mass);
         }
         ca.charge = atom.charge;
