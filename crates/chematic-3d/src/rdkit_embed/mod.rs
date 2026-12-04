@@ -23,6 +23,7 @@ pub mod dg;
 pub mod embed;
 pub mod etk;
 pub mod gaussian_torsion;
+pub mod gaussian_torsion_patterns;
 mod molecule;
 mod rng;
 mod stdsort;

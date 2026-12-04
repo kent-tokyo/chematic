@@ -101,7 +101,7 @@ pub struct CrystalFfDetails {
     pub bounds_mat_force_scaling: f64,
 }
 
-fn excluded_fused_ring_bonds(view: &RdkitMolView) -> Vec<bool> {
+pub(super) fn excluded_fused_ring_bonds(view: &RdkitMolView) -> Vec<bool> {
     let mut excluded = vec![false; view.num_bonds()];
     for (i, first_ring) in view.bond_rings.iter().enumerate() {
         let mut first_membership = vec![false; view.num_bonds()];
@@ -134,7 +134,7 @@ fn mark_small_ring_bonds(ring: &[usize], excluded: &mut [bool]) {
     }
 }
 
-fn bond_ring_counts(view: &RdkitMolView) -> Vec<usize> {
+pub(super) fn bond_ring_counts(view: &RdkitMolView) -> Vec<usize> {
     let mut counts = vec![0; view.num_bonds()];
     for ring in &view.bond_rings {
         for &bond in ring {
