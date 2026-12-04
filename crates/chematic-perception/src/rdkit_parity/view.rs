@@ -207,9 +207,10 @@ fn complete_preperceived_aromaticity(mol: &Molecule) -> Option<Molecule> {
 
 /// How the RDKit-parity view of a molecule can be produced.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
 enum ParityShortcut {
     /// The view is the molecule itself (an exact copy).
-    Identity,
+    Identity = 1,
     /// The view is the molecule with every atom's aromatic flag cleared.
     ClearFlags,
     /// Kekulization and full re-perception are needed.
@@ -221,10 +222,22 @@ enum ParityShortcut {
 /// test ([`preperceived_kind_with`]), then the pre-kekulization test that the
 /// explicit representation is kept ([`unchanged_without_kekulization_with`]).
 struct ParityShortcutMemo {
-    // None postpones the full identity decision until another API needs it.
-    kind: Option<ParityShortcut>,
-    deferred_kind: std::sync::OnceLock<ParityShortcut>,
+    // Zero postpones the full identity decision until another API needs it.
+    kind: std::sync::atomic::AtomicU8,
+    descriptor_eligible: bool,
     descriptor_orders: std::sync::OnceLock<Option<std::sync::Arc<Vec<BondOrder>>>>,
+}
+
+impl ParityShortcutMemo {
+    fn kind(&self) -> Option<ParityShortcut> {
+        match self.kind.load(std::sync::atomic::Ordering::Acquire) {
+            0 => None,
+            1 => Some(ParityShortcut::Identity),
+            2 => Some(ParityShortcut::ClearFlags),
+            3 => Some(ParityShortcut::Full),
+            _ => unreachable!("invalid parity shortcut state"),
+        }
+    }
 }
 
 type ParityShortcutState = Option<Box<ParityShortcutMemo>>;
@@ -235,8 +248,8 @@ fn exact_parity_state(mol: &Molecule) -> ParityShortcutState {
         None
     } else {
         Some(Box::new(ParityShortcutMemo {
-            kind: Some(kind),
-            deferred_kind: std::sync::OnceLock::new(),
+            kind: std::sync::atomic::AtomicU8::new(kind as u8),
+            descriptor_eligible: false,
             descriptor_orders: std::sync::OnceLock::new(),
         }))
     }
@@ -252,12 +265,17 @@ fn parity_shortcut(mol: &Molecule) -> ParityShortcut {
     parity_shortcut_state(mol)
         .as_deref()
         .map_or(ParityShortcut::Identity, |state| {
-            if let Some(kind) = state.kind.or_else(|| state.deferred_kind.get().copied()) {
+            if let Some(kind) = state.kind() {
                 return kind;
             }
             let computed = compute_parity_shortcut(mol);
-            let _ = state.deferred_kind.set(computed);
-            computed
+            let _ = state.kind.compare_exchange(
+                0,
+                computed as u8,
+                std::sync::atomic::Ordering::AcqRel,
+                std::sync::atomic::Ordering::Acquire,
+            );
+            state.kind().expect("shortcut has been published")
         })
 }
 
@@ -1595,8 +1613,8 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
                         return None;
                     }
                     Some(Box::new(ParityShortcutMemo {
-                        kind: None,
-                        deferred_kind: std::sync::OnceLock::new(),
+                        kind: std::sync::atomic::AtomicU8::new(0),
+                        descriptor_eligible: true,
                         descriptor_orders: std::sync::OnceLock::new(),
                     }))
                 } else {
@@ -1608,8 +1626,7 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
         });
     let state = state.as_ref().as_deref()?;
     if state
-        .kind
-        .or_else(|| state.deferred_kind.get().copied())
+        .kind()
         .is_some_and(|kind| kind != ParityShortcut::Full)
     {
         return None;
@@ -1618,7 +1635,7 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
     if let Some(orders) = descriptor_orders.get() {
         return orders.clone();
     }
-    if state.kind.is_some()
+    if !state.descriptor_eligible
         && (!already_kekulized_in_bond_order(mol)
             || crate::rdkit_model_hook::rdkit_model_may_disagree(mol))
     {
