@@ -1050,6 +1050,72 @@ fn preembedded_report_rejects_unverified_stereo_classes() {
 }
 
 #[test]
+fn preembedded_checked_uses_each_conformers_nonbonded_pairs() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCC").unwrap());
+    let normal = etkdg_embed_multiple_confs_corrected(&mol, 1, &RdkitEmbedOptions::default())
+        .unwrap()
+        .remove(0);
+    let stretched: Vec<_> = normal.iter().map(|p| p.map(|v| v * 1000.0)).collect();
+    for max_iters in [0, 10] {
+        let single =
+            optimize_embedded_checked_report(&mol, vec![normal.clone()], max_iters, 0).unwrap();
+        let batch = optimize_embedded_checked_report(
+            &mol,
+            vec![stretched.clone(), normal.clone()],
+            max_iters,
+            0,
+        )
+        .unwrap();
+        assert_eq!(batch.diagnostics.conformers.len(), 2);
+        assert_eq!(
+            batch.diagnostics.conformers[1].energy,
+            single.diagnostics.conformers[0].energy
+        );
+        assert_eq!(
+            batch.diagnostics.conformers[1].coords,
+            single.diagnostics.conformers[0].coords
+        );
+        assert_eq!(batch.outcomes[1], single.outcomes[0]);
+        let batch_reversed = optimize_embedded_checked_report(
+            &mol,
+            vec![normal.clone(), stretched.clone()],
+            max_iters,
+            0,
+        )
+        .unwrap();
+        let single_stretched =
+            optimize_embedded_checked_report(&mol, vec![stretched.clone()], max_iters, 0).unwrap();
+        assert_eq!(
+            batch_reversed.diagnostics.conformers[0].energy,
+            single.diagnostics.conformers[0].energy
+        );
+        assert_eq!(
+            batch_reversed.diagnostics.conformers[1].energy,
+            single_stretched.diagnostics.conformers[0].energy
+        );
+        assert_eq!(
+            batch_reversed.diagnostics.conformers[1].coords,
+            single_stretched.diagnostics.conformers[0].coords
+        );
+    }
+    let inputs: Vec<_> = (0..17)
+        .map(|i| {
+            if i % 2 == 0 {
+                stretched.clone()
+            } else {
+                normal.clone()
+            }
+        })
+        .collect();
+    let batch = optimize_embedded_checked_report(&mol, inputs.clone(), 0, 0).unwrap();
+    assert_eq!(batch.diagnostics.conformers.len(), inputs.len());
+    for (input, actual) in inputs.into_iter().zip(&batch.diagnostics.conformers) {
+        let expected = optimize_embedded_checked_report(&mol, vec![input], 0, 0).unwrap();
+        assert_eq!(actual.energy, expected.diagnostics.conformers[0].energy);
+    }
+}
+
+#[test]
 fn preembedded_checked_rejects_nonfinite_actual_energy() {
     let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC").unwrap());
     let coords = vec![[0.0; 3]; mol.atom_count()];

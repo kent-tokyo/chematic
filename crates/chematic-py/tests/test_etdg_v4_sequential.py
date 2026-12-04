@@ -101,6 +101,15 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         self.assertIsNone(unavailable['conformers'][0]['energy'])
         self.assertEqual(unavailable['conformers'][0]['coordinates'], initial)
 
+    def test_preembedded_batch_uses_each_conformers_nonbonded_pairs(self):
+        mol = chematic.from_smiles('CCCC').add_hydrogens()
+        normal = mol.etkdg_embed_corrected()
+        stretched = [[1000.0 * value for value in point] for point in normal]
+        for iterations in (0, 10):
+            solo = mol.optimize_embedded_mmff_checked_report([normal], max_mmff_iters=iterations)
+            batch = mol.optimize_embedded_mmff_checked_report([stretched, normal], max_mmff_iters=iterations)
+            self.assertEqual(batch['conformers'][1], solo['conformers'][0])
+
     def test_relaxed_ring_nitrogen_binding(self):
         mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
         self.assertEqual(mol.etkdg_embed_corrected(et_version=4),
