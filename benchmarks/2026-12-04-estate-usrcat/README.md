@@ -1260,3 +1260,7 @@ Reusing a Python zero only within the six USRCAT feature slots matched the
 10,000-input digest, but 30-pair Python USRCAT ratios against `55af94b4` were
 0.960x / 0.959x on ChEMBL / NCI. The trial was reverted; see
 `rejected-python-feature-zero-direct.json`.
+
+A connected-tree traversal and reverse subtree aggregation passed USRCAT
+reference tests, but native ratios were 0.986x / 0.993x on ChEMBL / NCI.
+The checksum-only trial was reverted; see `rejected-usrcat-tree-dfs-native.txt`.
