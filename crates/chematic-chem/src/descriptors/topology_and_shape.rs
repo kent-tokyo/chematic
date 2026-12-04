@@ -560,6 +560,17 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
         for v in 0..n {
             let mut next = 0u64;
             let mut neighbors = adjacent[v];
+            // Unroll the first two neighbors while retaining arbitrary degree.
+            if neighbors != 0 {
+                let u = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                next |= frontier[u];
+                if neighbors != 0 {
+                    let u = neighbors.trailing_zeros() as usize;
+                    neighbors &= neighbors - 1;
+                    next |= frontier[u];
+                }
+            }
             while neighbors != 0 {
                 let u = neighbors.trailing_zeros() as usize;
                 neighbors &= neighbors - 1;
