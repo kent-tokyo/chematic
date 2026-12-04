@@ -201,6 +201,15 @@ pub(super) fn rdkit_reverse_cleanup(mol: &Molecule) -> Option<Molecule> {
 pub fn mol_to_inchi_atoms(
     mol: &Molecule,
 ) -> Result<(Vec<InchiAtom>, Vec<InchiStereo0D>), ConvertError> {
+    // RDKit's SMILES sanitization removes non-stereogenic tetrahedral tags
+    // before MolToInchi. Preserve the declared tags when its model cannot
+    // represent the input or cannot retain the original atom indices.
+    let legacy_tags = mol
+        .atoms()
+        .any(|(_, atom)| atom.chirality.is_tetrahedral())
+        .then(|| chematic_smiles::rdkit_legacy_stereo(mol))
+        .and_then(Result::ok)
+        .map(|stereo| stereo.atom_tagged);
     // Kekulize aromatic bonds.
     let kekulized_mol;
     let mol = if mol.bonds().any(|(_, b)| b.order == BondOrder::Aromatic) {
@@ -246,13 +255,17 @@ pub fn mol_to_inchi_atoms(
     let mut stereo_h: Vec<(AtomIdx, i16)> = Vec::new(); // ordered by heavy_order
 
     for &aidx in &heavy_order {
+        if legacy_tags
+            .as_ref()
+            .is_some_and(|tags| !tags[aidx.0 as usize])
+        {
+            continue;
+        }
         // The parity comes from the SMILES itself wherever the parser kept the
         // neighbour order: `@`/`@@` over the written neighbours, as RDKit
-        // passes it. The InChI library then decides which centres are
-        // stereogenic, so ring and cage centres that CIP cannot label (the
-        // two bridgeheads of a 1,4-disubstituted cyclohexane, adamantane
-        // substituents) keep their configuration instead of becoming `?` or
-        // disappearing. Without that order, R/S over CIP-ranked neighbours.
+        // passes it. Retained ring and cage centres need not have CIP labels:
+        // cis/trans bridgeheads, for example, can still define relative stereo.
+        // Without a stored order, use R/S over CIP-ranked neighbours.
         let Some((parity, sorted_nbrs)) = smiles_order_parity(mol, aidx).or_else(|| {
             tetrahedral_stereo_neighbors(mol, aidx)
                 .map(|(code, nbrs)| (if code == CipCode::R { 2i8 } else { 1i8 }, nbrs))
