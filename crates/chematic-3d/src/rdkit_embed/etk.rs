@@ -350,18 +350,18 @@ pub(crate) fn get_experimental_torsions_with_forced(
 
 // ---- force-field terms ------------------------------------------------------
 
-type P3 = [f64; 3];
+pub(super) type P3 = [f64; 3];
 
 #[inline]
 fn pt(pos: &[f64], i: usize) -> P3 {
     [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]]
 }
 #[inline]
-fn sub(a: P3, b: P3) -> P3 {
+pub(super) fn sub(a: P3, b: P3) -> P3 {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 #[inline]
-fn cross(a: P3, b: P3) -> P3 {
+pub(super) fn cross(a: P3, b: P3) -> P3 {
     [
         a[1] * b[2] - a[2] * b[1],
         -a[0] * b[2] + a[2] * b[0],
@@ -369,7 +369,7 @@ fn cross(a: P3, b: P3) -> P3 {
     ]
 }
 #[inline]
-fn dot(a: P3, b: P3) -> f64 {
+pub(super) fn dot(a: P3, b: P3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 #[inline]
@@ -377,11 +377,11 @@ fn len_sq(a: P3) -> f64 {
     a[0] * a[0] + a[1] * a[1] + a[2] * a[2]
 }
 #[inline]
-fn length(a: P3) -> f64 {
+pub(super) fn length(a: P3) -> f64 {
     len_sq(a).sqrt()
 }
 #[inline]
-fn div(a: P3, s: f64) -> P3 {
+pub(super) fn div(a: P3, s: f64) -> P3 {
     [a[0] / s, a[1] / s, a[2] / s]
 }
 #[inline]
@@ -430,7 +430,7 @@ pub(crate) struct Etk3dField {
     contribs: Vec<Contrib>,
 }
 
-fn torsion_cos_phi(i: P3, j: P3, k: P3, l: P3) -> f64 {
+pub(super) fn torsion_cos_phi(i: P3, j: P3, k: P3, l: P3) -> f64 {
     let r1 = sub(i, j);
     let r2 = sub(k, j);
     let r3 = sub(j, k);
@@ -800,7 +800,7 @@ fn angle_term(angle: f64, c: &AngleC) -> f64 {
 }
 
 /// `MMFF::Utils::calcTorsionGrad`.
-fn torsion_grad(
+pub(super) fn torsion_grad(
     r: &[P3; 4],
     t: &[P3; 2],
     d: &[f64; 2],
