@@ -112,3 +112,40 @@ fn agrees_with_existing_native_dense_tanimoto_including_empty_sets() {
         .collect();
     assert_eq!(matrix(&rows, Metric::Similarity).unwrap(), expected);
 }
+
+#[test]
+fn packed_and_sparse_inputs_agree_with_set_intersection() {
+    use std::collections::BTreeSet;
+
+    for offset in [0_u32, u32::MAX - 2048] {
+        let mut rows = vec![vec![], vec![]];
+        for seed in 0..32_u32 {
+            let mut row: Vec<_> = (0..512_u32)
+                .filter(|bit| (bit * 13 + seed * 7) % 17 < 4)
+                .map(|bit| bit + offset)
+                .collect();
+            row.reverse();
+            row.push(row[0]);
+            rows.push(row);
+        }
+        let values = matrix(&rows, Metric::Similarity).unwrap();
+        let sets: Vec<BTreeSet<u32>> = rows
+            .iter()
+            .map(|row| row.iter().copied().collect())
+            .collect();
+        let mut index = 0;
+        for i in 1..sets.len() {
+            for j in 0..i {
+                let common = sets[i].intersection(&sets[j]).count();
+                let union = sets[i].union(&sets[j]).count();
+                let expected = if union == 0 {
+                    1.0
+                } else {
+                    common as f64 / union as f64
+                };
+                assert_eq!(values[index], expected);
+                index += 1;
+            }
+        }
+    }
+}
