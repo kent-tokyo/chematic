@@ -1535,7 +1535,10 @@ fn small_disjoint_ring_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
     )
 }
 
-fn two_aromatic_six_rings_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
+// If both relevant theta rings independently pass the same donor and
+// Huckel checks, the singleton pass marks every cyclic bond aromatic.
+// The bounded theta helper excludes macrocycle-sensitive rings.
+fn two_aromatic_theta_rings_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
     let n = mol.atom_count();
     if n > 64 || mol.bond_count() != n + 1 {
         return None;
@@ -1563,7 +1566,7 @@ fn two_aromatic_six_rings_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
     if rings.len() != 2
         || rings
             .iter()
-            .any(|ring| ring.len() != 6 || !apply_huckel(mol, ring, &donor))
+            .any(|ring| !apply_huckel(mol, ring, &donor))
     {
         return None;
     }
@@ -1668,7 +1671,7 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
 fn compute_descriptor_orders(mol: &Molecule) -> Option<std::sync::Arc<Vec<BondOrder>>> {
     if let Some(orders) = simple_carbon_six_ring_orders(mol)
         .or_else(|| small_disjoint_ring_orders(mol))
-        .or_else(|| two_aromatic_six_rings_orders(mol))
+        .or_else(|| two_aromatic_theta_rings_orders(mol))
     {
         return Some(std::sync::Arc::new(orders));
     }
@@ -1709,14 +1712,14 @@ mod simple_six_order_tests {
     use super::*;
 
     #[test]
-    fn two_aromatic_six_rings_match_full_verdict() {
+    fn two_aromatic_theta_rings_match_full_verdict() {
         fn check(mol: &Molecule) -> bool {
             if !already_kekulized_in_bond_order(mol)
                 || crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
             {
                 return false;
             }
-            let Some(actual) = two_aromatic_six_rings_orders(mol) else {
+            let Some(actual) = two_aromatic_theta_rings_orders(mol) else {
                 return false;
             };
             let model = assign_from_kekulized(mol).unwrap();
@@ -1736,6 +1739,7 @@ mod simple_six_order_tests {
         }
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fixtures");
         let mut checked = 0;
+        let mut non_six_checked = 0;
         for file in [
             "chembl_accuracy_corpus_4999.smi",
             "nci_first_5k_smiles_only.smi",
@@ -1752,10 +1756,15 @@ mod simple_six_order_tests {
                     b.add_bond(bond.atom1, bond.atom2, bond.order).unwrap();
                 }
                 let mol = b.build();
-                checked += usize::from(check(&mol));
+                if check(&mol) {
+                    checked += 1;
+                    let rings = short_theta_parity_rings(&mol, &[true; 64][..mol.atom_count()]).unwrap();
+                    non_six_checked += usize::from(rings.iter().any(|ring| ring.len() != 6));
+                }
             }
         }
         assert!(checked > 50, "only {checked} applicable inputs");
+        assert!(non_six_checked > 10, "only {non_six_checked} non-six cases");
         let edges = [
             (0, 1),
             (0, 2),
