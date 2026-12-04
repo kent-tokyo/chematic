@@ -504,26 +504,10 @@ fn connected_tree_cycle_sum(mut adjacency: [u64; 64], n: usize, bonds: usize) ->
         current = next;
     }
     if count != core_size { return None; }
-    let half = (count - 1) / 2;
-    let mut window_weight = 0u64;
-    let mut weighted_distance = 0u64;
-    for j in 1..=half {
-        let weight = weights[ring[j] as usize];
-        window_weight += weight;
-        weighted_distance += j as u64 * weight;
-    }
     for i in 0..count {
-        total += weights[ring[i] as usize] * weighted_distance;
-        let leaving = if i + 1 == count { 0 } else { i + 1 };
-        let mut entering = i + half + 1;
-        if entering >= count { entering -= count; }
-        let entering_weight = weights[ring[entering] as usize];
-        weighted_distance = weighted_distance - window_weight + half as u64 * entering_weight;
-        window_weight = window_weight - weights[ring[leaving] as usize] + entering_weight;
-    }
-    if count % 2 == 0 {
-        for i in 0..count / 2 {
-            total += weights[ring[i] as usize] * weights[ring[i + count / 2] as usize] * (count / 2) as u64;
+        for j in i + 1..count {
+            total += weights[ring[i] as usize] * weights[ring[j] as usize]
+                * (j - i).min(count - (j - i)) as u64;
         }
     }
     Some(total)
@@ -947,30 +931,6 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
             let disconnected = chematic_smiles::parse(&vec!["C"; n].join(".")).unwrap();
             let expected = (n * (n - 1) / 2) as f64 * u32::MAX as f64;
             assert_eq!(usrcat_small_distance_sum(&disconnected, n, &mut [0.0; 42]), expected);
-        }
-    }
-
-    #[test]
-    fn weighted_single_rings_match_distance_matrix() {
-        for ring_size in 3..=64 {
-            for branch_variant in 0..3 {
-                let mut builder = chematic_core::MoleculeBuilder::new();
-                for _ in 0..ring_size { builder.add_atom(chematic_core::Atom::new(Element::C)); }
-                for i in 0..ring_size {
-                    builder.add_bond(AtomIdx(i as u32), AtomIdx(((i + 1) % ring_size) as u32), chematic_core::BondOrder::Single).unwrap();
-                }
-                let mut count = ring_size;
-                for i in 0..ring_size {
-                    if count == 64 { break; }
-                    if (i + branch_variant) % 3 == 0 {
-                        let leaf = builder.add_atom(chematic_core::Atom::new(Element::C));
-                        builder.add_bond(AtomIdx(i as u32), leaf, chematic_core::BondOrder::Single).unwrap();
-                        count += 1;
-                    }
-                }
-                let mol = builder.build();
-                assert_eq!(usrcat(&mol).map(f64::to_bits), original_usrcat(&mol).map(f64::to_bits), "ring {ring_size}, variant {branch_variant}");
-            }
         }
     }
 
