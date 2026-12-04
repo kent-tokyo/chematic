@@ -531,11 +531,14 @@ fn usrcat_atom_features(mol: &Molecule, i: usize, has_neighbor: bool, result: &m
 /// Sum the original distance matrix, including its unreachable sentinel.
 fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> f64 {
     let mut adjacent = [0u64; 64];
-    for (i, mask) in adjacent.iter_mut().enumerate().take(n) {
-        for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
-            *mask |= 1u64 << neighbor.0;
-        }
-        usrcat_atom_features(mol, i, *mask != 0, result);
+    for (_, bond) in mol.bonds() {
+        let a = bond.atom1.0 as usize;
+        let b = bond.atom2.0 as usize;
+        adjacent[a] |= 1u64 << b;
+        adjacent[b] |= 1u64 << a;
+    }
+    for (i, &mask) in adjacent.iter().enumerate().take(n) {
+        usrcat_atom_features(mol, i, mask != 0, result);
     }
     let bonds = mol.bond_count();
     if n > 0 && (bonds == n - 1 || bonds == n)
@@ -1017,6 +1020,23 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
     result
 }
 
+
+    #[test]
+    fn bond_adjacency_matches_reference_after_graph_edits() {
+        let mut mol = chematic_smiles::parse("CCO.CN").unwrap();
+        let check = |mol: &Molecule| {
+            assert_eq!(usrcat(mol).map(f64::to_bits), original_usrcat(mol).map(f64::to_bits));
+        };
+        check(&mol);
+        let self_bond = mol.add_bond(AtomIdx(0), AtomIdx(0), chematic_core::BondOrder::Single).unwrap();
+        check(&mol);
+        mol.add_bond(AtomIdx(1), AtomIdx(3), chematic_core::BondOrder::Single).unwrap();
+        check(&mol);
+        mol.remove_bond(self_bond);
+        check(&mol);
+        assert!(mol.add_bond(AtomIdx(1), AtomIdx(3), chematic_core::BondOrder::Single).is_err());
+        check(&mol);
+    }
 
     #[test]
     fn all_features_match_original_corpora() {
