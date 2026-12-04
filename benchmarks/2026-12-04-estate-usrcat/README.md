@@ -486,3 +486,9 @@ no parse errors. Focused Rust reference tests include fused, disconnected,
 explicit-hydrogen, self-bond and 31/32/33-atom boundary graphs; clippy and the
 wasm32 compile check passed. This remains an intermediate result: five of the
 six lower bounds are below the required 7x.
+
+Two variants skipped the upper 16 SIMD lanes for inputs of 16 atoms or fewer.
+The per-row conditional gave preliminary native ratios of 0.993x / 0.980x,
+and moving the conditional outside the loops gave 0.996x / 0.987x, on
+ChEMBL / NCI. Both were reverted; see `rejected-floyd-upper-native.json`
+and `rejected-floyd-unswitch-native.json`.
