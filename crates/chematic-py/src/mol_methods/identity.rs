@@ -397,8 +397,12 @@ impl Mol {
     /// so the lowest energy may no longer be first. Set `diversity_rmsd` to
     /// prefer distinct fixed-index heavy-atom geometries at selection time.
     /// It does not account for atom symmetry, and retries can merge basins.
+    /// Set `gradient_tolerance` to check status-0 results using a fresh MMFF
+    /// gradient before and after retries, demoting failures to status 1.
+    /// Initial candidate ranking itself is not gradient-checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
-                        max_mmff_iters = 200, retry_max_iters = 0, retry_candidates = 0, diversity_rmsd = 0.0))]
+                        max_mmff_iters = 200, retry_max_iters = 0, retry_candidates = 0, diversity_rmsd = 0.0, gradient_tolerance = None))]
+    #[allow(clippy::too_many_arguments)] // PyO3 exposes independent keyword-only controls.
     fn etkdg_embed_multiple_confs_mmff_best_gradient(
         &self,
         py: Python<'_>,
@@ -409,9 +413,11 @@ impl Mol {
         retry_max_iters: u32,
         retry_candidates: usize,
         diversity_rmsd: f64,
+        gradient_tolerance: Option<f64>,
     ) -> PyResult<Vec<PyRdkitMmffConformer>> {
         use chematic_3d::rdkit_embed::{
-            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry,
+            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry,
+            etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry,
         };
         let options = RdkitEmbedOptions {
             random_seed,
@@ -420,15 +426,28 @@ impl Mol {
         };
         let mol = self.inner.clone();
         py.detach(move || {
-            etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
-                &mol,
-                num_confs,
-                &options,
-                max_mmff_iters,
-                retry_max_iters,
-                retry_candidates,
-                diversity_rmsd,
-            )
+            if let Some(threshold) = gradient_tolerance {
+                etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+                    &mol,
+                    num_confs,
+                    &options,
+                    max_mmff_iters,
+                    retry_max_iters,
+                    retry_candidates,
+                    diversity_rmsd,
+                    threshold,
+                )
+            } else {
+                etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+                    &mol,
+                    num_confs,
+                    &options,
+                    max_mmff_iters,
+                    retry_max_iters,
+                    retry_candidates,
+                    diversity_rmsd,
+                )
+            }
         })
         .map(|conformers| {
             conformers

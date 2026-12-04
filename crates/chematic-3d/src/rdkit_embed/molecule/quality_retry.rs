@@ -196,6 +196,44 @@ pub(super) fn refine_unfinished_quality_candidates(
     candidates
 }
 
+/// Demote reported convergence when a fresh MMFF field gives a non-finite or
+/// excessive gradient at the actual returned coordinates. Failed field setup
+/// and invalid coordinates are also treated as unfinished, never converged.
+pub(super) fn check_quality_gradients(
+    mh: &Molecule,
+    candidates: &mut [RdkitMmffConformer],
+    max_gradient: f64,
+) {
+    for candidate in candidates.iter_mut().filter(|c| c.status == 0) {
+        if !candidate.energy.is_finite()
+            || candidate.coords.len() != mh.atom_count()
+            || candidate.coords.iter().flatten().any(|x| !x.is_finite())
+        {
+            candidate.status = 1;
+            continue;
+        }
+        let Ok(field) =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &candidate.coords, 100.0, true)
+        else {
+            candidate.status = 1;
+            continue;
+        };
+        let flat = candidate.coords.as_flattened();
+        if !field.energy(flat).is_finite() {
+            candidate.status = 1;
+            continue;
+        }
+        let mut gradient = vec![0.0; flat.len()];
+        field.gradient(flat, &mut gradient);
+        if gradient
+            .iter()
+            .any(|g| !g.is_finite() || g.abs() > max_gradient)
+        {
+            candidate.status = 1;
+        }
+    }
+}
+
 fn lowest_unfinished_index(candidates: &[RdkitMmffConformer]) -> Option<usize> {
     candidates
         .iter()
@@ -229,6 +267,53 @@ mod tests {
             &coords.map(|point| [point[0], point[1], 0.0])
         ));
         assert!(!stereo_safe_retry(&mol, &coords[..4]));
+    }
+
+    #[test]
+    fn gradient_check_demotes_reproduced_false_convergence() {
+        let json: serde_json::Value = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/rdkit-false-convergence.json"
+        )))
+        .unwrap();
+        let mol = chematic_chem::add_hydrogens(
+            &chematic_smiles::parse(json["smiles"].as_str().unwrap()).unwrap(),
+        );
+        let coords: Vec<[f64; 3]> = serde_json::from_value(json["coords"].clone()).unwrap();
+        let energy = json["chematic_energy"].as_f64().unwrap();
+        let mut candidates = vec![RdkitMmffConformer {
+            coords: coords.clone(),
+            status: 0,
+            energy,
+        }];
+        let field =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(&mol, &coords, 100.0, true).unwrap();
+        let mut gradient = vec![0.0; 3 * coords.len()];
+        field.gradient(coords.as_flattened(), &mut gradient);
+        assert!(gradient.iter().any(|g| g.abs() > 1000.0));
+        check_quality_gradients(&mol, &mut candidates, 0.01);
+        assert_eq!(candidates[0].status, 1);
+        assert_eq!(candidates[0].coords, coords);
+        assert_eq!(candidates[0].energy, energy);
+    }
+
+    #[test]
+    fn gradient_check_fails_closed_on_bad_coordinates() {
+        let mol = chematic_smiles::parse("CC").unwrap();
+        let mut candidates = vec![
+            RdkitMmffConformer {
+                coords: vec![],
+                status: 0,
+                energy: 0.0,
+            },
+            RdkitMmffConformer {
+                coords: vec![[f64::NAN, 0.0, 0.0]; 2],
+                status: 0,
+                energy: 0.0,
+            },
+        ];
+        check_quality_gradients(&mol, &mut candidates, 0.01);
+        assert!(candidates.iter().all(|c| c.status == 1));
     }
 
     #[test]

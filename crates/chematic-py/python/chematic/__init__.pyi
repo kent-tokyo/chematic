@@ -722,6 +722,7 @@ class Mol:
         retry_max_iters: int = 0,
         retry_candidates: int = 0,
         diversity_rmsd: float = 0.0,
+        gradient_tolerance: float | None = None,
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Keep the lowest-energy candidate, then converged conformers from
         ETKDG/MMFF94 runs. The second uses the corrected gradient when
@@ -738,6 +739,9 @@ class Mol:
         A positive diversity_rmsd prefers separated fixed-index heavy-atom
         geometries, filling unused slots with near-duplicates. This does not
         account for atom symmetry, and retries can converge to the same basin.
+        An explicit gradient_tolerance demotes status-0 conformers whose
+        fresh MMFF gradient exceeds it (in kcal/mol/Å), before and after retries.
+        Candidate ranking itself is not gradient-checked.
         """
         ...
 

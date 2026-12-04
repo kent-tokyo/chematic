@@ -25,8 +25,8 @@ use checked_optimization::optimize_checked_ensemble_with_field;
 
 mod quality_retry;
 use quality_retry::{
-    refine_unfinished_quality_candidates, refine_unfinished_quality_minimum,
-    repair_linear_nitrogen, stereo_safe_retry,
+    check_quality_gradients, refine_unfinished_quality_candidates,
+    refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry,
 };
 mod torsion_search;
 use torsion_search::{omit_identical_pool_candidates, refine_best_with_torsion_moves};
@@ -837,6 +837,50 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
         retry_iters,
         retry_candidates,
     ))
+}
+
+/// Quality search with fixed-index diversity, bounded retries and a fresh
+/// MMFF gradient check before and after retries. A status-0 result is demoted
+/// to status 1 when any gradient component exceeds `max_gradient` kcal/mol/Å,
+/// when coordinates or energy are invalid, or when a fresh field cannot be
+/// constructed. This check uses the actual returned coordinates and is not a
+/// guarantee of valid geometry, preserved stereo or a global minimum.
+/// Demoted candidates can use the normal retry budget. The search ranks its
+/// initial candidates before this final check; candidate selection itself is
+/// not gradient-checked. A nonfinite or negative threshold is rejected.
+#[allow(clippy::too_many_arguments)]
+pub fn etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    retry_iters: u32,
+    retry_candidates: usize,
+    diversity_rmsd: f64,
+    max_gradient: f64,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    if !diversity_rmsd.is_finite()
+        || diversity_rmsd < 0.0
+        || !max_gradient.is_finite()
+        || max_gradient < 0.0
+    {
+        return Err(RdkitEmbedError::Unsupported(
+            "diversity_rmsd and max_gradient must be finite and nonnegative".into(),
+        )
+        .into());
+    }
+    let mut candidates = etkdg_embed_multiple_confs_mmff_best_gradient_impl(
+        mh,
+        num_confs,
+        o,
+        max_iters,
+        diversity_rmsd,
+    )?;
+    check_quality_gradients(mh, &mut candidates, max_gradient);
+    let mut candidates =
+        refine_unfinished_quality_candidates(mh, candidates, retry_iters, retry_candidates);
+    check_quality_gradients(mh, &mut candidates, max_gradient);
+    Ok(candidates)
 }
 
 /// Accuracy-oriented follow-up to the quality profile. For the lowest

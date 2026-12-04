@@ -1123,3 +1123,37 @@ fn quality_diversity_prefers_distinct_shapes_and_fills_duplicate_slots() {
         .is_err()
     );
 }
+
+#[test]
+fn checked_quality_demotes_failing_gradients_without_changing_positions() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+    let opts = RdkitEmbedOptions::default();
+    let baseline = etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+        &mol, 4, &opts, 200, 0, 0, 0.0,
+    )
+    .unwrap();
+    let strict = etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+        &mol, 4, &opts, 200, 0, 0, 0.0, 0.0,
+    )
+    .unwrap();
+    assert_eq!(baseline.len(), strict.len());
+    assert!(
+        baseline
+            .iter()
+            .zip(&strict)
+            .any(|(a, b)| a.status == 0 && b.status == 1)
+    );
+    for (a, b) in baseline.iter().zip(&strict) {
+        assert_eq!(a.coords, b.coords);
+        assert_eq!(a.energy.to_bits(), b.energy.to_bits());
+        assert!(a.status == b.status || (a.status == 0 && b.status == 1));
+    }
+    for tolerance in [f64::NAN, f64::INFINITY, -1.0] {
+        assert!(
+            etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+                &mol, 0, &opts, 1, 0, 0, 0.0, tolerance,
+            )
+            .is_err()
+        );
+    }
+}

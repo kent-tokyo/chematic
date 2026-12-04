@@ -371,6 +371,27 @@ def test_quality_diversity_option_preserves_default_and_validates_threshold():
         with pytest.raises(ValueError):
             mol.etkdg_embed_multiple_confs_mmff_best_gradient(0, diversity_rmsd=value)
 
+
+def test_quality_gradient_check_is_opt_in_and_validates_threshold():
+    mol = chematic.from_smiles("CCO").add_hydrogens()
+    default = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4, max_mmff_iters=1)
+    explicit = mol.etkdg_embed_multiple_confs_mmff_best_gradient(
+        4, max_mmff_iters=1, gradient_tolerance=None
+    )
+    checked = mol.etkdg_embed_multiple_confs_mmff_best_gradient(
+        4, max_mmff_iters=1, retry_max_iters=400, retry_candidates=4,
+        diversity_rmsd=0.1, gradient_tolerance=0.01
+    )
+    assert default == explicit
+    assert len(checked) == len(default)
+    for status, energy, coords in checked:
+        if status == 0:
+            grad = mol.mmff_force_field(coords).gradient()
+            assert max(abs(v) for row in grad for v in row) <= 0.010001
+    for value in [-1.0, float("nan"), float("inf")]:
+        with pytest.raises(ValueError):
+            mol.etkdg_embed_multiple_confs_mmff_best_gradient(0, gradient_tolerance=value)
+
 def test_etkdg_torsion_search_exposes_bounded_quality_mode():
     mol = chematic.from_smiles("CCCO").add_hydrogens()
     baseline = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4)
