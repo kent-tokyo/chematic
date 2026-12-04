@@ -35,6 +35,32 @@ pub(crate) fn bitvec2048_to_bytes(fp: &chematic_fp::bitvec::BitVec2048) -> Vec<u
     fp.to_le_bytes().to_vec()
 }
 
+/// Fast extraction for ordinary Python lists of float triples. Other input
+/// shapes use PyO3's normal extractor and preserve its error behavior.
+pub(crate) fn extract_coordinate_rows(obj: &Bound<'_, PyAny>) -> PyResult<Vec<[f64; 3]>> {
+    use pyo3::types::{PyFloat, PyList};
+    let fast = || -> Option<Vec<[f64; 3]>> {
+        let outer = obj.cast_exact::<PyList>().ok()?;
+        let mut result = Vec::with_capacity(outer.len());
+        for row in outer.iter() {
+            let list = row.cast_exact::<PyList>().ok()?;
+            if list.len() != 3 {
+                return None;
+            }
+            let mut values = [0.0; 3];
+            for (i, item) in list.iter().enumerate() {
+                values[i] = item.cast_exact::<PyFloat>().ok()?.value();
+            }
+            result.push(values);
+        }
+        Some(result)
+    };
+    match fast() {
+        Some(values) => Ok(values),
+        None => obj.extract(),
+    }
+}
+
 pub(crate) fn flat_to_coords3d(coords: &[[f64; 3]]) -> chematic_3d::Coords3D {
     chematic_3d::Coords3D {
         points: coords
@@ -44,14 +70,14 @@ pub(crate) fn flat_to_coords3d(coords: &[[f64; 3]]) -> chematic_3d::Coords3D {
     }
 }
 
-/// Convert caller-provided coordinates after validating the public Python
-/// boundary. Most 3D kernels index coordinates by molecule atom index, so a
+/// Validate coordinates at the public Python boundary. Most 3D kernels index
+/// coordinates by molecule atom index, so a
 /// short vector would otherwise surface as a Rust panic instead of a Python
 /// input error.
-pub(crate) fn checked_coords3d(
+pub(crate) fn validate_coordinate_rows(
     mol: &chematic_core::Molecule,
     coords: &[[f64; 3]],
-) -> PyResult<chematic_3d::Coords3D> {
+) -> PyResult<()> {
     if coords.len() != mol.atom_count() {
         return Err(PyValueError::new_err(format!(
             "expected {} coordinates, got {}",
@@ -62,5 +88,13 @@ pub(crate) fn checked_coords3d(
     if coords.iter().flatten().any(|value| !value.is_finite()) {
         return Err(PyValueError::new_err("coordinates must all be finite"));
     }
+    Ok(())
+}
+
+pub(crate) fn checked_coords3d(
+    mol: &chematic_core::Molecule,
+    coords: &[[f64; 3]],
+) -> PyResult<chematic_3d::Coords3D> {
+    validate_coordinate_rows(mol, coords)?;
     Ok(flat_to_coords3d(coords))
 }

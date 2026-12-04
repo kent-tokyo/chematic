@@ -244,7 +244,10 @@ impl Mol {
     ///
     ///     coords = mol.generate_3d()
     ///     vec = mol.whim_getaway(coords)   # len 41
-    fn whim_getaway(&self, coords: Vec<[f64; 3]>) -> PyResult<Vec<f64>> {
+    fn whim_getaway(
+        &self,
+        #[pyo3(from_py_with = extract_coordinate_rows)] coords: Vec<[f64; 3]>,
+    ) -> PyResult<Vec<f64>> {
         let c3d = checked_coords3d(&self.inner, &coords)?;
         Ok(chematic_3d::whim_getaway_combined(&self.inner, &c3d))
     }
