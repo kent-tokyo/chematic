@@ -256,3 +256,21 @@ were 0.993x and 0.985x; the change was reverted.
 b29bb6ccb40932c4575a9294b72cf3c9e8d5ade48a10bea0b3efc6d6ce2970db).
 USRCAT ratios were 0.998x on ChEMBL and 1.001x on NCI; the added complexity
 was reverted. Both comparisons checked matching outputs.
+
+The nineteenth full-fixture run in `paired-nineteenth.json` compares the base
+against candidate commit b59af3e2, wheel SHA-256
+ed17e014ef52b0f47548e0b1afc6bde4f8206010d5d2aa3ca7e3630313150ab0. All
+outputs and parse outcomes matched. ChEMBL USRCAT achieved 7.281x (bootstrap
+lower 95% bound 7.230x); the other five cases did not meet 7x. Median
+whole-process peak RSS rose 64 KiB for ChEMBL E-State VSA and fell in the
+other five cases; noise has not been ruled out.
+`paired-small-six-ring-direct.json` compares 30 pairs with `f6496df2`: VSA
+ratios were 1.014x and 1.011x on ChEMBL and NCI (lower bounds 1.011x and
+1.007x).
+
+`small-vsa-individual-nineteenth.json` records ten paired processes per small
+input. The 12 outputs matched, with minimum median speedup 1.263x and minimum
+bootstrap lower bound 1.202x; it does not cover all small molecules. The
+independent 10,000-input E-State VSA output check matched the base digest. The
+new six-ring test compares the previous algorithm on the fixed corpora and
+4,096 deterministically generated small graphs.
