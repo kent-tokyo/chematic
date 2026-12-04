@@ -205,7 +205,10 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // r_ij = topological distance + 1 (Kier & Hall, 1991) — the "+1" is not
     // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
     let mut estate = intrinsic.clone();
-    if n <= 64 && simple_graph_estate(&heavy, &masks, &intrinsic, &mut estate) {
+    if n <= 64
+        && mol.bond_count() <= n
+        && simple_graph_estate(&heavy, &masks, &intrinsic, &mut estate)
+    {
         return estate;
     }
     if n <= 64 {
