@@ -171,3 +171,27 @@ first-call experiments, synthetic long chains, a long bicyclic tail and a
 disconnected multi-cycle graph ran roughly 7–9% slower than the twelfth-run
 candidate, although the guarded shortcut avoids the much larger regression
 of an unguarded medium-graph traversal.
+
+The fifteenth full-fixture run in `paired-fifteenth.json` compares the base
+against candidate commit 42c7e545, wheel SHA-256
+f4b9a66f8c091e4c8c80d1f1dc5b508b9cbfc35117f6c01eb440c2cd9f1381a7. All
+outputs and parse outcomes matched. ChEMBL USRCAT was 7.070x (bootstrap
+lower 95% bound 7.042x); the other five cases did not meet the 7x criterion.
+The preceding run fell below 7x, so repeated conditions still matter. Median
+whole-process peak RSS rose 16 KiB and 24 KiB for ChEMBL E-State indices and
+VSA, respectively, and fell for the other four; measurement noise has not been
+ruled out. `paired-degree-two-direct.json` compares 30 paired processes to
+the fourteenth candidate, with USRCAT speedups of 1.002x (lower 0.999x) and
+1.006x (lower 1.000x) on ChEMBL and NCI.
+
+`small-usrcat-individual-fifteenth.json` records ten paired processes per
+small input. All 12 matched the base output; the minimum median speedup was
+1.370x and the minimum bootstrap lower bound was 1.357x. This does not cover
+all small molecules. `synthetic-native-fifteenth.json` records 21 paired
+native first-call runs against the twelfth candidate, each with ten batches
+of 500 freshly parsed copies; parsing was outside the timer. The inputs were
+96-carbon chain, `C1CC2CCC1C2` followed by 89 carbons, and two disconnected
+`C1CC2CCC1C2` components followed by an 82-carbon chain. Their median ratios
+were 0.987x, 0.981x and 0.954x respectively. The native example
+`crates/chematic-chem/examples/estate_perf_probe.rs` supplies the measured
+operation; comparisons use release builds and a simple floating checksum.

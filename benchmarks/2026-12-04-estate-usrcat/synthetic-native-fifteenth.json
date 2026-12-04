@@ -1,0 +1,275 @@
+{
+  "chain96": {
+    "pairs": [
+      {
+        "baseline": 0.012665876,
+        "candidate": 0.011783541
+      },
+      {
+        "candidate": 0.011601083,
+        "baseline": 0.011606835
+      },
+      {
+        "baseline": 0.01235683,
+        "candidate": 0.011447916
+      },
+      {
+        "candidate": 0.011491958,
+        "baseline": 0.011804709
+      },
+      {
+        "baseline": 0.011172417,
+        "candidate": 0.011608791
+      },
+      {
+        "candidate": 0.012185209,
+        "baseline": 0.011743209
+      },
+      {
+        "baseline": 0.011831957,
+        "candidate": 0.011897585
+      },
+      {
+        "candidate": 0.011945126,
+        "baseline": 0.011198335
+      },
+      {
+        "baseline": 0.011478959,
+        "candidate": 0.011517708
+      },
+      {
+        "candidate": 0.011992956,
+        "baseline": 0.011506291
+      },
+      {
+        "baseline": 0.012136668,
+        "candidate": 0.011843583
+      },
+      {
+        "candidate": 0.011713168,
+        "baseline": 0.011514542
+      },
+      {
+        "baseline": 0.011665999,
+        "candidate": 0.012013293
+      },
+      {
+        "candidate": 0.011530625,
+        "baseline": 0.011773375
+      },
+      {
+        "baseline": 0.011492585,
+        "candidate": 0.011829208
+      },
+      {
+        "candidate": 0.01236475,
+        "baseline": 0.011766205
+      },
+      {
+        "baseline": 0.01150054,
+        "candidate": 0.011653457
+      },
+      {
+        "candidate": 0.012098583,
+        "baseline": 0.011522627
+      },
+      {
+        "baseline": 0.011576041,
+        "candidate": 0.011537999
+      },
+      {
+        "candidate": 0.01193346,
+        "baseline": 0.011945
+      },
+      {
+        "baseline": 0.011475874,
+        "candidate": 0.012108916
+      }
+    ],
+    "median_speedup": 0.986877971060433,
+    "bootstrap_lower_95": 0.9637265146621612,
+    "checksum": "14787499.999999998"
+  },
+  "long-tail": {
+    "pairs": [
+      {
+        "baseline": 0.016120042,
+        "candidate": 0.016338292
+      },
+      {
+        "candidate": 0.016199418,
+        "baseline": 0.016476333
+      },
+      {
+        "baseline": 0.015691083,
+        "candidate": 0.016700831
+      },
+      {
+        "candidate": 0.016607208,
+        "baseline": 0.015676791
+      },
+      {
+        "baseline": 0.016185206,
+        "candidate": 0.016164542
+      },
+      {
+        "candidate": 0.016239585,
+        "baseline": 0.015556583
+      },
+      {
+        "baseline": 0.016215417,
+        "candidate": 0.016304418
+      },
+      {
+        "candidate": 0.016105416,
+        "baseline": 0.01602721
+      },
+      {
+        "baseline": 0.018900833,
+        "candidate": 0.015895499
+      },
+      {
+        "candidate": 0.016490333,
+        "baseline": 0.015905586
+      },
+      {
+        "baseline": 0.015841667,
+        "candidate": 0.016252749
+      },
+      {
+        "candidate": 0.016138667,
+        "baseline": 0.015944708
+      },
+      {
+        "baseline": 0.016129501,
+        "candidate": 0.016342249
+      },
+      {
+        "candidate": 0.016081085,
+        "baseline": 0.015779457
+      },
+      {
+        "baseline": 0.016463,
+        "candidate": 0.01631125
+      },
+      {
+        "candidate": 0.016552293,
+        "baseline": 0.016072833
+      },
+      {
+        "baseline": 0.015988666,
+        "candidate": 0.016365917
+      },
+      {
+        "candidate": 0.016631043,
+        "baseline": 0.015735916
+      },
+      {
+        "baseline": 0.015780419,
+        "candidate": 0.016103084
+      },
+      {
+        "candidate": 0.016411498,
+        "baseline": 0.016199998
+      },
+      {
+        "baseline": 0.016197334,
+        "candidate": 0.01655625
+      }
+    ],
+    "median_speedup": 0.9812433054112955,
+    "bootstrap_lower_95": 0.9747069249638938,
+    "checksum": "14690557.56578722"
+  },
+  "disconnected-multi": {
+    "pairs": [
+      {
+        "baseline": 0.014896,
+        "candidate": 0.015156332
+      },
+      {
+        "candidate": 0.015686373,
+        "baseline": 0.014678876
+      },
+      {
+        "baseline": 0.014512831,
+        "candidate": 0.015348918
+      },
+      {
+        "candidate": 0.015416625,
+        "baseline": 0.014827041
+      },
+      {
+        "baseline": 0.014825999,
+        "candidate": 0.015069125
+      },
+      {
+        "candidate": 0.015394292,
+        "baseline": 0.014543166
+      },
+      {
+        "baseline": 0.014667706,
+        "candidate": 0.015078667
+      },
+      {
+        "candidate": 0.015154208,
+        "baseline": 0.014971583
+      },
+      {
+        "baseline": 0.014796791,
+        "candidate": 0.015473292
+      },
+      {
+        "candidate": 0.015298044,
+        "baseline": 0.01467754
+      },
+      {
+        "baseline": 0.014368001,
+        "candidate": 0.015170502
+      },
+      {
+        "candidate": 0.015475374,
+        "baseline": 0.014710123
+      },
+      {
+        "baseline": 0.014449291,
+        "candidate": 0.015431666
+      },
+      {
+        "candidate": 0.01522396,
+        "baseline": 0.014530167
+      },
+      {
+        "baseline": 0.014552875,
+        "candidate": 0.015408834
+      },
+      {
+        "candidate": 0.015419542,
+        "baseline": 0.014715832
+      },
+      {
+        "baseline": 0.014530875,
+        "candidate": 0.015391918
+      },
+      {
+        "candidate": 0.015147209,
+        "baseline": 0.014964956
+      },
+      {
+        "baseline": 0.014734332,
+        "candidate": 0.014892876
+      },
+      {
+        "candidate": 0.015586417,
+        "baseline": 0.014655625
+      },
+      {
+        "baseline": 0.014365542,
+        "candidate": 0.015676084
+      }
+    ],
+    "median_speedup": 0.9543624577176157,
+    "bootstrap_lower_95": 0.9447115853070736,
+    "checksum": "498887304262847.1"
+  }
+}
