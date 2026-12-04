@@ -473,3 +473,47 @@ fn every_writer_handles_odd_structures() {
         assert!(hub_write(f.id, &[], &o).is_err(), "{}", f.id);
     }
 }
+
+/// Every fixture through every reader: real files of the wrong format reach
+/// the readers' deeper refusal paths.
+#[test]
+fn every_reader_survives_every_fixture() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hub");
+    let mut texts: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| std::fs::read_to_string(e.ok()?.path()).ok())
+        .filter(|t| t.len() < 200_000)
+        .collect();
+    texts.sort();
+    let o = HubOptions {
+        frames: HubFrames::All,
+        ..HubOptions::default()
+    };
+    for f in HUB_FORMATS.iter().filter(|f| f.read) {
+        for t in &texts {
+            let _ = hub_read(f.id, t, &o);
+        }
+    }
+}
+
+#[test]
+fn writers_without_bond_perception_or_explicit_hydrogens() {
+    let options = [
+        HubOptions {
+            perceive_bonds: false,
+            ..HubOptions::default()
+        },
+        HubOptions {
+            smiles_implicit_hydrogens: false,
+            bond_tolerance: 0.1,
+            ..HubOptions::default()
+        },
+    ];
+    let xyz = data!("hub/ma.ob.xyz");
+    for o in &options {
+        let s = hub_read("xyz", xyz, o).unwrap();
+        for f in HUB_FORMATS.iter().filter(|f| f.write) {
+            let _ = hub_write(f.id, &s, o);
+        }
+    }
+}
