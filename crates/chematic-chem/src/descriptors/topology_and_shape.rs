@@ -598,7 +598,6 @@ fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) 
             return None;
         }
         degrees += mask.count_ones() as usize;
-        usrcat_atom_features(mol, i, *mask != 0, result);
     }
     if degrees != mol.bond_count() * 2 {
         return None;
@@ -626,6 +625,9 @@ fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) 
     }
     if seen_nodes.count_ones() as usize != n {
         return None;
+    }
+    for (i, mask) in adjacent.iter().enumerate().take(n) {
+        usrcat_atom_features(mol, i, *mask != 0, result);
     }
     let mut seen = [0u128; 128];
     let mut frontier = [0u128; 128];
@@ -685,11 +687,7 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
     // for explicit hydrogens and graphs too large for exact f64 integer sums.
     let mut fast = n <= 2048 && mol.atoms().all(|(_, atom)| atom.element != Element::H);
     let medium = if fast && (65..=128).contains(&n) && mol.bond_count() > n {
-        let sum = usrcat_medium_distance_sum(mol, n, &mut result);
-        if sum.is_none() {
-            result[36..].fill(0.0);
-        }
-        sum
+        usrcat_medium_distance_sum(mol, n, &mut result)
     } else {
         None
     };
