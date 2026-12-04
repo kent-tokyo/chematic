@@ -1037,3 +1037,37 @@ Ten pairs for each of 16 small inputs gave minimum median ratios 1.781x,
 APIs matched base bit for bit on the independent 10,000-input RDKit.js corpus.
 Reference, boundary, clippy and wasm32 checks passed. This sample does not
 prove non-regression for every small input; four 7x bounds remain unmet.
+
+The thirty-sixth run compares base with `0fdf36bf`, wheel SHA-256
+`1c014c1bd4346f7780cf955c606e48af81d9e8e3a47d7b6ffbe482b55873681a`.
+The explicit-hydrogen and 65–128-atom USRCAT traversals now also swap frontier
+references. Twenty alternating pairs gave ChEMBL speedups 8.066x, 4.212x
+and 7.721x and NCI speedups 6.543x, 3.650x and 5.902x for indices, VSA and
+USRCAT; lower 95% bounds were 7.996x, 4.204x, 7.663x and 6.488x, 3.624x,
+5.873x. Fixture outputs and parse outcomes matched. Median process peak RSS
+changes were -128, -80 and -1,392 KiB on ChEMBL and -136, -8,464 and -752
+KiB on NCI. Prior fluctuations mean the no-increase requirement is unproven.
+See `paired-thirty-sixth.json`.
+
+In ten paired processes for each of 16 small inputs against `9a28bb91`, the
+explicit-H fused-ring USRCAT case improved 1.057x (lower bound 1.040x). Two
+other cases had uncertain lower results and were repeated 60 times: benzene
+gave 0.995x (95% interval includes 1) and acetic acid gave 0.992x (95% interval
+approximately 0.989–0.997). Against base, the minimum median speedups across
+the 16 cases were 1.686x, 1.310x and 1.357x for indices, VSA and USRCAT;
+minimum lower bounds were 1.657x, 1.282x and 1.345x. These samples do not
+prove non-regression on every small input. See `small-other-frontiers-*.json`
+and `small-*-individual-thirty-sixth.json`.
+
+A native preliminary comparison gave 1.193x for `[H]C1=CC2=CC=CC=C2C=C1`,
+`[H]C1CC2CCC1C2`, `[2H]C1=NC=CC=C1` and `[H]C1CC2(CC1)CCC2O`, repeated 250
+times each, and 1.022x for 80 ChEMBL inputs of 65–128 atoms with
+more bonds than atoms, repeated six times. The generated input hashes were
+`1470c789de5b36edf976b3496cdcd9f814aa0ef39a7bfd5bbce3496686651d3e` and
+`e42cca93c28667cf70ebea77c133258bb86af8f99953a73ca9f6908ce611513b`;
+these checksum-only measurements do not establish general speed. Raw pairs are
+in `paired-other-frontiers-special-native.json`.
+
+All three APIs matched base bit for bit on the independent 10,000-input
+RDKit.js corpus. USRCAT reference, boundary, clippy and wasm32 checks passed;
+four 7x bounds remain unmet.
