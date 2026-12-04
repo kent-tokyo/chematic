@@ -442,3 +442,10 @@ Reusing the 64-byte distance array between roots, with explicit clearing of
 unreachable targets, passed the E-State reference and boundary tests but
 showed preliminary native ratios of 1.004x and 0.998x on ChEMBL and NCI.
 The change was reverted; see `rejected-estate-dists-reuse-native.json`.
+
+The USRCAT outputs of `c539bb34` also matched the baseline bit for bit on
+all 10,000 RDKit.js corpus inputs. Both wheels parsed all records with no
+errors and produced digest
+`dbd34ff217c9f0c8203fac3a40396e3124d8ddab609fea314e2a6b4572341650`.
+Run `scripts/benchmarks/check_usrcat_10k.py` with each extracted wheel on
+`PYTHONPATH` from the repository root to reproduce this check.
