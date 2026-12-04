@@ -236,7 +236,8 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         return intrinsic;
     }
     let mut estate = intrinsic.clone();
-    if n <= 64
+    if n > 16
+        && n <= 64
         && mol.bond_count() <= n
         && simple_graph_estate(&heavy, &masks, &intrinsic, &mut estate)
     {
@@ -883,7 +884,9 @@ mod comparison_with_original {
 
     #[test]
     fn preserves_values_across_bitset_boundary() {
-        for n in [31, 32, 33, 47, 48, 49, 63, 64, 65, 96, 127, 128, 129] {
+        for n in [
+            15, 16, 17, 31, 32, 33, 47, 48, 49, 63, 64, 65, 96, 127, 128, 129,
+        ] {
             for input in [
                 "C".repeat(n),
                 format!("[H]{}", "C".repeat(n - 1)),
