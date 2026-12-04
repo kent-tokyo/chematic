@@ -678,8 +678,11 @@ fn usrcat_explicit_h_distance_sum(mol: &Molecule) -> f64 {
         }
     }
     let mut seen = [0u64; 64];
-    let mut frontier = [0u64; 64];
-    let mut pending = [0u64; 64];
+    // Swap references after each layer instead of copying both arrays.
+    let mut frontier_storage = [0u64; 64];
+    let mut pending_storage = [0u64; 64];
+    let mut frontier = &mut frontier_storage;
+    let mut pending = &mut pending_storage;
     vertices = heavy_mask;
     while vertices != 0 {
         let i = vertices.trailing_zeros() as usize;
@@ -777,8 +780,11 @@ fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) 
         usrcat_atom_features(mol, i, *mask != 0, result);
     }
     let mut seen = [0u128; 128];
-    let mut frontier = [0u128; 128];
-    let mut pending = [0u128; 128];
+    // Swap references after each layer instead of copying both arrays.
+    let mut frontier_storage = [0u128; 128];
+    let mut pending_storage = [0u128; 128];
+    let mut frontier = &mut frontier_storage;
+    let mut pending = &mut pending_storage;
     for i in 0..n {
         seen[i] = 1u128 << i;
         frontier[i] = seen[i];
