@@ -287,7 +287,14 @@ fn tetrahedral_chirality_from_3d(
     else {
         return None;
     };
-    let volume = signed_volume3(p0, p1, p2, pivot);
+    let mut volume = signed_volume3(p0, p1, p2, pivot);
+    if volume.abs() <= RDKIT_ZERO_VOLUME_TOL {
+        // The first three neighbours are coplanar with the centre; RDKit
+        // then reads the volume with the fourth in place of the third.
+        if let Some(p3) = get(order[3]) {
+            volume = -signed_volume3(p0, p1, p3, pivot);
+        }
+    }
     (volume.abs() > RDKIT_ZERO_VOLUME_TOL).then_some(if volume < 0.0 {
         Chirality::Clockwise
     } else {
@@ -299,7 +306,7 @@ fn tetrahedral_chirality_from_3d(
 mod stereo3d_rdkit;
 #[path = "mol2000/stereo3d_ring.rs"]
 mod stereo3d_ring;
-use stereo3d_rdkit::perceive_rdkit_ring_centers_from_3d;
+use stereo3d_rdkit::perceive_rdkit_3d_centers;
 use stereo3d_ring::additional_3d_ring_centers;
 
 fn sulfur_lone_pair_3d_candidate(mol: &Molecule, idx: AtomIdx, neighbors: &[AtomIdx]) -> bool {
@@ -340,7 +347,13 @@ fn has_disallowed_3d_tetrahedral_bond(mol: &Molecule, idx: AtomIdx) -> bool {
 /// Recover unspecified tetrahedral stereo from a genuine 3D CTAB. Conflicting
 /// wedge/CFG assignments are corrected from geometry before this runs.
 pub(crate) fn perceive_tetrahedral_from_3d(mol: &mut Molecule, conformer: &Coords3D) {
+    let file_tagged: std::collections::HashSet<AtomIdx> = mol
+        .atoms()
+        .filter(|(_, atom)| atom.chirality != Chirality::None)
+        .map(|(idx, _)| idx)
+        .collect();
     perceive_tetrahedral_from_3d_with_mode(mol, conformer, false);
+    perceive_rdkit_3d_centers(mol, conformer, &file_tagged);
 }
 
 /// MOL2 has no parity declaration, so its full 3D atom inventory can carry
@@ -364,11 +377,6 @@ fn perceive_tetrahedral_from_3d_with_mode(
     }) {
         return;
     }
-    let file_tagged: std::collections::HashSet<AtomIdx> = mol
-        .atoms()
-        .filter(|(_, atom)| atom.chirality != Chirality::None)
-        .map(|(idx, _)| idx)
-        .collect();
     let mut previous_pass_centers = std::collections::HashSet::new();
     for pass in 0..2 {
         // CTAB keeps its original one-pass interpretation except for a ring
@@ -442,9 +450,6 @@ fn perceive_tetrahedral_from_3d_with_mode(
         if newly_assigned == 0 {
             break;
         }
-    }
-    if !mol2_extensions {
-        perceive_rdkit_ring_centers_from_3d(mol, conformer, &file_tagged);
     }
 }
 

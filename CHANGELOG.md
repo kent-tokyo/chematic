@@ -34,6 +34,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Structures whose bonds come from 3D coordinates no longer mark a
   three-coordinate nitrogen as a stereocentre (it inverts; RDKit agrees),
   except in a three-membered ring.
+- Reading a 3D V2000/V3000 CTAB without parity or wedge markers now
+  assigns stereo from the coordinates as RDKit 2026.09.3
+  `Chem.MolFromMolBlock` does. A centre's configuration comes from the
+  triple product of its first three neighbours in bond order (RDKit's
+  `assignChiralTypesFrom3D`, tolerance 0.1 Å³), so a distorted centre no
+  longer comes out as the other enantiomer. Ring and cage atoms that are
+  stereocentres only together (the bridgeheads of 1-substituted
+  adamantane, 1,4-disubstituted cyclohexanes) are tagged where RDKit's
+  perception keeps them. Ordinary ring amines are no longer given a
+  configuration (RDKit keeps a three-coordinate nitrogen only in a
+  three-membered ring or at a bridgehead). On 2,947 RDKit-embedded
+  molecules of the rdkit-js 10k and stress corpora, the CIP labels differ
+  from RDKit's for 24 (331 before).
+- The same reading now follows the rest of RDKit's
+  `assignChiralTypesFrom3D`. Four-, five- and six-coordinate centres of
+  phosphorus and heavier elements with trans pairs of neighbours get
+  square-planar, trigonal-bipyramidal or octahedral tags with RDKit's
+  permutation, instead of a tetrahedral tag. Lone-pair sulfur and selenium
+  centres and other tetrahedral centres with a double bond (ring sulfites,
+  sulfoxides, P=C) are tagged where RDKit's perception keeps them. A tag
+  RDKit would not give (a carbon that donates a dative bond) is dropped,
+  and when the first three neighbours are coplanar with the centre, the
+  fourth decides. CIP labels and non-tetrahedral tags differ from RDKit's
+  for 13 of 2,947 molecules, 7 of them next to a wildcard atom (30 before,
+  counting the V3000 blocks).
 
 ## [1.2.13] - 2026-12-04
 
@@ -185,19 +210,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- Reading a 3D V2000/V3000 CTAB without parity or wedge markers now
-  assigns stereo from the coordinates as RDKit 2026.09.3
-  `Chem.MolFromMolBlock` does. A centre's configuration comes from the
-  triple product of its first three neighbours in bond order (RDKit's
-  `assignChiralTypesFrom3D`, tolerance 0.1 Å³), so a distorted centre no
-  longer comes out as the other enantiomer. Ring and cage atoms that are
-  stereocentres only together (the bridgeheads of 1-substituted
-  adamantane, 1,4-disubstituted cyclohexanes) are tagged where RDKit's
-  perception keeps them. Ordinary ring amines are no longer given a
-  configuration (RDKit keeps a three-coordinate nitrogen only in a
-  three-membered ring or at a bridgehead). On 2,947 RDKit-embedded
-  molecules of the rdkit-js 10k and stress corpora, the CIP labels differ
-  from RDKit's for 24 (331 before).
 - Standard InChI writing passes hydrogen atoms of the molecule graph
   (`[2H]`, `[3H]`, `[1H]`, `[H]`) to the InChI library as atoms, as RDKit
   2026.09.3 `MolToInchi` does, instead of folding them into the hydrogen
