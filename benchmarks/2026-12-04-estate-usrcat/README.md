@@ -299,3 +299,31 @@ independent 10,000-input E-State VSA output check matched the base digest.
 The fused-ring fast path was checked against the full verdict on applicable
 fixed-corpus inputs and on applicable cases among 4,096 deterministic fused
 ring structures with varied elements, charges, bond orders and substituents.
+
+The twenty-first full-fixture run in `paired-twenty-first.json` compares the
+base against candidate commit 01a60643, wheel SHA-256
+c7b746819f97f239b611109a2c6c90a895d295c787d7e81a0e5ae516bcfc34b8. All
+outputs and parse outcomes matched. ChEMBL USRCAT achieved 7.311x (bootstrap
+lower 95% bound 7.291x); the other five cases did not meet 7x. Median
+whole-process peak RSS rose 80 KiB for ChEMBL E-State VSA and fell in the
+other five cases; noise has not been ruled out.
+
+`paired-deferred-parity-direct.json` records 30 alternating first-call pairs
+against `a0b0336e`: ChEMBL VSA was 0.987x (lower 0.984x), while NCI was
+1.136x (lower 1.132x). Median peak RSS was unchanged on ChEMBL and 136 KiB
+higher on NCI in this direct comparison; the full comparison against the base
+still showed NCI RSS 8,440 KiB lower. `paired-deferred-parity-warm.json`
+records 30 pairs after one VSA warm-up call per molecule: ChEMBL was 0.991x
+(lower 0.979x), NCI 1.033x (lower 1.022x). Reproduce warmed comparisons
+with `bench_estate_usrcat_full_paired.py --warm --operation estate_vsa`.
+
+`small-vsa-individual-twenty-first.json` records ten paired processes per
+small input. The 12 outputs matched, with minimum median speedup 1.280x and
+minimum bootstrap lower bound 1.258x; it does not cover every small molecule.
+The independent 10,000-input E-State VSA check matched the base digest.
+`check_descriptor_after_vsa.py` also compares the first 1,000 records from
+each fixture after VSA has populated caches, covering Labute ASA, RDKit TPSA,
+LogP, SlogP VSA, PEOE VSA and SMILES; both wheels produced digest
+`be9205401ac450591b93596a825e556ddf1fce8e5b9687a35aa5628bf87333c7`.
+Rust tests additionally check concurrent cold access, mutation invalidation,
+fixed-corpus bond-order equivalence and applicable deterministic small graphs.
