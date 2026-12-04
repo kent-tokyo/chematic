@@ -48,6 +48,9 @@ class NitrogenCheckedOracleTests(unittest.TestCase):
         assert original['proxy_agrees']
         assert original['observed_other_atom_cip'] == {'5': None}
         assert original['reconstructed_other_atom_cip'] == {'5': 's'}
+        statuses = lambda coordinates: {item['atom']: item['status'] for item in
+                                       molecule.stereo_3d_diagnostics(coordinates)['atom_stereo']}
+        assert statuses(conformer['coordinates']) == {2: 'satisfied', 5: 'satisfied'}
 
         # Reflect the tetrahedral carbon and its H about the plane of the three
         # other neighbors. This is a synthetic parity check, not a valid conformer.
@@ -62,6 +65,7 @@ class NitrogenCheckedOracleTests(unittest.TestCase):
         assert result['proxy_agrees']
         assert result['observed_other_atom_tags'] != result['expected_other_atom_tags']
         assert result['reconstructed_other_atom_cip'] == {'5': 'r'}
+        assert statuses(points.tolist()) == {2: 'satisfied', 5: 'violated'}
 
         # Mirror all coordinates: this flips local N and C parity, while the
         # relative pseudoasymmetric label stays s. Both checks must be retained.
@@ -71,3 +75,4 @@ class NitrogenCheckedOracleTests(unittest.TestCase):
         assert not result['proxy_agrees']
         assert result['observed_other_atom_tags'] != result['expected_other_atom_tags']
         assert result['reconstructed_other_atom_cip'] == {'5': 's'}
+        assert statuses(points.tolist()) == {2: 'violated', 5: 'violated'}
