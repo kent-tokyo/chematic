@@ -115,7 +115,10 @@ fn siesta_run_that_stopped_early_keeps_its_input_block() {
     let ang = FDF_RUN
         .replace("FORMAT", "ScaledCartesian")
         .replace("2.0 Bohr", "2.0 Ang");
-    assert_eq!(positions(&hub_read("siesta", &ang, &all()).unwrap()[0])[1][0], 1.0);
+    assert_eq!(
+        positions(&hub_read("siesta", &ang, &all()).unwrap()[0])[1][0],
+        1.0
+    );
     let unscaled = FDF_RUN
         .replace("FORMAT", "ScaledCartesian")
         .replace("LatticeConstant       2.0 Bohr   # comment\n", "");
