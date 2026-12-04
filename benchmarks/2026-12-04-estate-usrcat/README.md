@@ -427,3 +427,8 @@ An E-State sampling run with parsing excluded identified distance traversal
 and layer assignment as hot. A separate 32-bit bitset path for at most 32
 atoms gave preliminary native ratios 0.995x and 0.988x on ChEMBL and NCI
 against `c539bb34`. It was reverted; see `rejected-estate-u32-native.json`.
+
+An eight-atom lookup-table expansion for E-State BFS distance layers was
+slower despite reducing per-atom stores: preliminary 12-pair native ratios
+were 0.949x on ChEMBL and 0.968x on NCI against `c539bb34`. The code was
+reverted; see `rejected-estate-layer-bytes-native.json`.
