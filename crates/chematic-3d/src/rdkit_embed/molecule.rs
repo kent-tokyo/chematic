@@ -60,6 +60,8 @@ pub struct RdkitEmbedOptions {
     pub max_iterations: u32,
     pub use_exp_torsion_angle_prefs: bool,
     pub use_basic_knowledge: bool,
+    /// Experimental torsion parameter table version. Only 1 and 2 are supported;
+    /// other values return [`RdkitEmbedError::Unsupported`].
     pub et_version: u32,
     pub use_small_ring_torsions: bool,
     pub use_macrocycle_torsions: bool,
@@ -1186,6 +1188,12 @@ fn validate_options(mh: &Molecule, o: &RdkitEmbedOptions) -> Result<(), RdkitEmb
         return Err(RdkitEmbedError::RdkitException(
             "molecule has no atoms".into(),
         ));
+    }
+    if !matches!(o.et_version, 1 | 2) {
+        return Err(RdkitEmbedError::Unsupported(format!(
+            "ETversion {} is not supported; use 1 or 2",
+            o.et_version
+        )));
     }
     if o.use_exp_torsion_angle_prefs && !o.use_basic_knowledge {
         return Err(RdkitEmbedError::Unsupported(

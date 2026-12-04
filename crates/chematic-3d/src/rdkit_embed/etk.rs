@@ -279,7 +279,47 @@ fn add_basic_ring_torsions(
     }
 }
 
+/// An experimental torsion parameter table is unavailable in this port.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UnsupportedTorsionVersion(pub u32);
+
+impl std::fmt::Display for UnsupportedTorsionVersion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ETversion {} is not supported; use 1 or 2", self.0)
+    }
+}
+
+impl std::error::Error for UnsupportedTorsionVersion {}
+
+/// Return experimental torsions only when the requested table is implemented.
+///
+/// RDKit version 4 uses Gaussian terms and is not implemented by this port.
+pub fn try_get_experimental_torsions(
+    v: &RdkitMolView,
+    use_exp_torsions: bool,
+    use_small_ring_torsions: bool,
+    use_macrocycle_torsions: bool,
+    use_basic_knowledge: bool,
+    version: u32,
+) -> Result<CrystalFfDetails, UnsupportedTorsionVersion> {
+    if !matches!(version, 1 | 2) {
+        return Err(UnsupportedTorsionVersion(version));
+    }
+    Ok(get_experimental_torsions(
+        v,
+        use_exp_torsions,
+        use_small_ring_torsions,
+        use_macrocycle_torsions,
+        use_basic_knowledge,
+        version,
+    ))
+}
+
 /// `CrystalFF::getExperimentalTorsions` (no constrained atoms).
+///
+/// For backward compatibility this legacy helper maps every version except 1
+/// to table 2. Use [`try_get_experimental_torsions`] to reject unsupported
+/// versions; the molecule embedding APIs also reject them.
 pub fn get_experimental_torsions(
     v: &RdkitMolView,
     use_exp_torsions: bool,
@@ -1274,6 +1314,23 @@ mod numerical_contract_tests {
             field.energy(&[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0]),
             0.0
         );
+    }
+
+    #[test]
+    fn checked_torsion_helper_rejects_unavailable_versions() {
+        let molecule = chematic_smiles::parse("CCCCO").unwrap();
+        let view = chematic_smiles::rdkit_mol_view(&molecule).unwrap();
+        for version in [0, 3, 4, u32::MAX] {
+            let result = try_get_experimental_torsions(&view, true, false, false, true, version);
+            assert!(matches!(result, Err(UnsupportedTorsionVersion(v)) if v == version));
+        }
+        for version in [1, 2] {
+            let checked =
+                try_get_experimental_torsions(&view, true, false, false, true, version).unwrap();
+            let legacy = get_experimental_torsions(&view, true, false, false, true, version);
+            assert_eq!(checked.exp_torsion_atoms, legacy.exp_torsion_atoms);
+            assert_eq!(checked.exp_torsion_angles, legacy.exp_torsion_angles);
+        }
     }
 
     #[test]

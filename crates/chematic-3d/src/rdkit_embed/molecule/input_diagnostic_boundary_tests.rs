@@ -3,6 +3,67 @@
 use super::*;
 
 #[test]
+fn embedding_rejects_unsupported_experimental_torsion_versions() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
+    for version in [0, 3, 4, u32::MAX] {
+        let options = RdkitEmbedOptions {
+            et_version: version,
+            ..RdkitEmbedOptions::default()
+        };
+        let error = rdkit_embed_molecule(&molecule, &options).unwrap_err();
+        assert!(
+            matches!(error, RdkitEmbedError::Unsupported(_)),
+            "{version}: {error}"
+        );
+        assert!(error.to_string().contains("ETversion"));
+        assert!(matches!(
+            rdkit_embed_multiple_confs(&molecule, 0, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            etkdg_embed_molecule_corrected(&molecule, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            PreparedCorrectedEmbedding::new(&molecule, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            rdkit_embed_molecule_with_coord_map(&molecule, &options, &[]),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            rdkit_embed_molecule_with_constraints(
+                &molecule,
+                &options,
+                &InternalCoordinateConstraints::default()
+            ),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+    }
+    for version in [1, 2] {
+        let options = RdkitEmbedOptions {
+            et_version: version,
+            ..RdkitEmbedOptions::default()
+        };
+        assert!(
+            rdkit_embed_molecule(&molecule, &options).is_ok(),
+            "{version}"
+        );
+    }
+    let distance_only = RdkitEmbedOptions {
+        et_version: 4,
+        use_exp_torsion_angle_prefs: false,
+        use_basic_knowledge: false,
+        ..RdkitEmbedOptions::default()
+    };
+    assert!(matches!(
+        rdkit_embed_molecule(&molecule, &distance_only),
+        Err(RdkitEmbedError::Unsupported(_))
+    ));
+}
+
+#[test]
 fn embedding_rejects_empty_graphs_and_unsupported_modes_with_context() {
     let empty = chematic_core::MoleculeBuilder::new().build();
     let error = rdkit_embed_molecule(&empty, &RdkitEmbedOptions::default()).unwrap_err();
