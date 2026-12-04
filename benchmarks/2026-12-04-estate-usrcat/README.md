@@ -134,3 +134,7 @@ The host, Python version and 20-pair methodology are unchanged. All outputs
 matched; all six cases remained below the 7x target. `paired-heavy-mask-direct.json`
 records 25 alternating fresh-process pairs against candidate `9ef8ce11` for
 E-State indices and E-State VSA; this isolates the heavy-atom-mask change.
+
+The same independent 10,000-input E-State VSA comparison was repeated for the
+twelfth-run candidate `e2a60276` against the base. All 10,000 parsed with no
+errors and produced the same digest shown above.
