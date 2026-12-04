@@ -537,3 +537,8 @@ was unchanged, this wheel showed a measurable regression, so the refactoring
 was reverted; see `rejected-matrix-helper-direct.json`. The trial wheel was
 built from `998a473e` (SHA-256
 `932777cbeb5f1d89709f284a320ce58407ed1f14fc05438e8ea882ec6403037c`).
+
+Replacing the heap intrinsic-state buffer with a fixed 64-element stack
+buffer gave preliminary 30-pair native ratios of 1.003x / 1.005x on ChEMBL /
+NCI, with substantial run-to-run variation. The change was reverted; see
+`rejected-estate-fixed-stack-native.json`.
