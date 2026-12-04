@@ -62,7 +62,7 @@ fn tree_distance(
 
 fn simple_graph_estate(
     heavy: &[usize],
-    adjacency: &[smallvec::SmallVec<[usize; 4]>],
+    adjacency: &[u64; 64],
     intrinsic: &[f64],
     estate: &mut [f64],
 ) -> bool {
@@ -86,7 +86,10 @@ fn simple_graph_estate(
         label += 1;
         stack.push(root);
         while let Some(u) = stack.pop() {
-            for &v in &adjacency[u] {
+            let mut neighbors = adjacency[u];
+            while neighbors != 0 {
+                let v = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
                 if !seen[v] {
                     seen[v] = true;
                     parent[v] = u;
@@ -151,14 +154,28 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     for &i in &heavy {
         is_heavy[i] = true;
     }
-    let mut adjacency = smallvec::SmallVec::<[smallvec::SmallVec<[usize; 4]>; 64]>::new();
-    adjacency.resize_with(n, smallvec::SmallVec::new);
-    for &i in &heavy {
-        adjacency[i] = mol
-            .neighbors(AtomIdx(i as u32))
-            .map(|(nb, _)| nb.0 as usize)
-            .filter(|&j| is_heavy[j])
-            .collect();
+    let mut masks = [0u64; 64];
+    let mut degrees = [0usize; 64];
+    let mut adjacency = Vec::<smallvec::SmallVec<[usize; 4]>>::new();
+    if n <= 64 {
+        for &i in &heavy {
+            for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+                let j = neighbor.0 as usize;
+                if is_heavy[j] {
+                    masks[i] |= 1u64 << j;
+                    degrees[i] += 1;
+                }
+            }
+        }
+    } else {
+        adjacency.resize_with(n, smallvec::SmallVec::new);
+        for &i in &heavy {
+            adjacency[i] = mol
+                .neighbors(AtomIdx(i as u32))
+                .map(|(nb, _)| nb.0 as usize)
+                .filter(|&j| is_heavy[j])
+                .collect();
+        }
     }
 
     // ── Intrinsic state I_i ──────────────────────────────────────────────────
@@ -173,7 +190,11 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         let zv = valence_electrons(z) as f64;
         let h_total = implicit_hcount(mol, idx) as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
         let delta_v = (zv - h_total).max(0.0);
-        let delta = adjacency[i].len() as f64;
+        let delta = if n <= 64 {
+            degrees[i]
+        } else {
+            adjacency[i].len()
+        } as f64;
 
         let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
         intrinsic[i] = if delta > 0.0 { base / delta } else { base };
@@ -184,22 +205,16 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     // r_ij = topological distance + 1 (Kier & Hall, 1991) — the "+1" is not
     // an off-by-one, it's part of the definition (adjacent atoms get r_ij=2).
     let mut estate = intrinsic.clone();
-    if n <= 64 && simple_graph_estate(&heavy, &adjacency, &intrinsic, &mut estate) {
+    if n <= 64 && simple_graph_estate(&heavy, &masks, &intrinsic, &mut estate) {
         return estate;
     }
-    if n <= 20 {
-        let mut masks = [0u64; 20];
-        for &i in &heavy {
-            for &j in &adjacency[i] {
-                masks[i] |= 1u64 << j;
-            }
-        }
+    if n <= 64 {
         let heavy_mask = heavy.iter().fold(0u64, |mask, &j| mask | (1u64 << j));
         for (position, &i) in heavy.iter().enumerate() {
             if position + 1 == heavy.len() {
                 break;
             }
-            let mut dists = [0u8; 20];
+            let mut dists = [0u8; 64];
             let mut seen = 1u64 << i;
             let targets = heavy_mask & (u64::MAX << (i + 1));
             let mut frontier = seen;
@@ -261,64 +276,6 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
                     estate[i] += contribution;
                     estate[*j] -= contribution;
                 }
-            }
-        }
-    } else if n <= 64 {
-        // Track up to 64 search origins at every vertex at once.
-        // Zero denotes both an unreached vertex and the origin.
-        let mut distances = smallvec::SmallVec::<[u8; 1024]>::new();
-        distances.resize(n * n, 0);
-        let mut seen = [0u64; 64];
-        let mut frontier = [0u64; 64];
-        let mut pending = [0u64; 64];
-        for &i in &heavy {
-            seen[i] = 1u64 << i;
-            frontier[i] = seen[i];
-        }
-        let mut depth = 0u8;
-        loop {
-            pending.fill(0);
-            for &u in &heavy {
-                let origins = frontier[u];
-                if origins != 0 {
-                    for &v in &adjacency[u] {
-                        pending[v] |= origins;
-                    }
-                }
-            }
-            depth += 1;
-            let mut any = false;
-            for &v in &heavy {
-                let reached = pending[v] & !seen[v];
-                frontier[v] = reached;
-                seen[v] |= reached;
-                any |= reached != 0;
-                // Only upper-triangle distances are needed for accumulation.
-                let mut remaining = reached & ((1u64 << v) - 1);
-                while remaining != 0 {
-                    let source = remaining.trailing_zeros() as usize;
-                    remaining &= remaining - 1;
-                    distances[source * n + v] = depth;
-                }
-            }
-            if !any {
-                break;
-            }
-        }
-        // Visiting pairs in this order adds each atom's terms in the same
-        // ascending-index order as the original per-atom loop. Intrinsic
-        // values are finite and positive, and reversing a pair negates its
-        // contribution.
-        for (position, &i) in heavy.iter().enumerate() {
-            for &j in &heavy[position + 1..] {
-                let r = distances[i * n + j];
-                if r == 0 {
-                    continue;
-                }
-                let rij = (r as usize + 1) as f64;
-                let contribution = (intrinsic[i] - intrinsic[j]) / (rij * rij);
-                estate[i] += contribution;
-                estate[j] -= contribution;
             }
         }
     } else {
