@@ -344,7 +344,7 @@ fn find_loop_by_category(tokens: &[String], category: &str) -> Option<(Vec<Strin
 /// Scan `tokens` for bare (non-loop) `_cell.*`/`_symmetry.*` singleton
 /// tag/value pairs. Mirrors [`crate::cif::scan_cell`]'s shape for the
 /// dot-tag convention.
-fn scan_cell_and_symmetry(tokens: &[String]) -> (Option<UnitCell>, Option<String>) {
+fn scan_cell_and_symmetry<T: AsRef<str>>(tokens: &[T]) -> (Option<UnitCell>, Option<String>) {
     let mut cell = UnitCell::default();
     let (mut a, mut b, mut c, mut alpha, mut beta, mut gamma) =
         (false, false, false, false, false, false);
@@ -352,42 +352,42 @@ fn scan_cell_and_symmetry(tokens: &[String]) -> (Option<UnitCell>, Option<String
 
     let mut i = 0;
     while i + 1 < tokens.len() {
-        if let Some((cat, field)) = split_tag(&tokens[i]) {
+        if let Some((cat, field)) = split_tag(tokens[i].as_ref()) {
             let field_lc = field.to_ascii_lowercase();
             if cat.eq_ignore_ascii_case("cell") {
                 match field_lc.as_str() {
                     "length_a" => {
-                        if let Some(v) = parse_esd(&tokens[i + 1]) {
+                        if let Some(v) = parse_esd(tokens[i + 1].as_ref()) {
                             cell.a = v;
                             a = true;
                         }
                     }
                     "length_b" => {
-                        if let Some(v) = parse_esd(&tokens[i + 1]) {
+                        if let Some(v) = parse_esd(tokens[i + 1].as_ref()) {
                             cell.b = v;
                             b = true;
                         }
                     }
                     "length_c" => {
-                        if let Some(v) = parse_esd(&tokens[i + 1]) {
+                        if let Some(v) = parse_esd(tokens[i + 1].as_ref()) {
                             cell.c = v;
                             c = true;
                         }
                     }
                     "angle_alpha" => {
-                        if let Some(v) = parse_esd(&tokens[i + 1]) {
+                        if let Some(v) = parse_esd(tokens[i + 1].as_ref()) {
                             cell.alpha = v;
                             alpha = true;
                         }
                     }
                     "angle_beta" => {
-                        if let Some(v) = parse_esd(&tokens[i + 1]) {
+                        if let Some(v) = parse_esd(tokens[i + 1].as_ref()) {
                             cell.beta = v;
                             beta = true;
                         }
                     }
                     "angle_gamma" => {
-                        if let Some(v) = parse_esd(&tokens[i + 1]) {
+                        if let Some(v) = parse_esd(tokens[i + 1].as_ref()) {
                             cell.gamma = v;
                             gamma = true;
                         }
@@ -395,7 +395,7 @@ fn scan_cell_and_symmetry(tokens: &[String]) -> (Option<UnitCell>, Option<String
                     _ => {}
                 }
             } else if cat.eq_ignore_ascii_case("symmetry") && field_lc == "space_group_name_h-m" {
-                space_group = Some(tokens[i + 1].clone());
+                space_group = Some(tokens[i + 1].as_ref().to_owned());
             }
         }
         i += 1;
@@ -568,8 +568,8 @@ impl MmcifColumns {
         .collect()
     }
 
-    fn get<'a>(&self, row: &'a [String], column: Option<usize>) -> Option<&'a str> {
-        column.map(|index| row[index].as_str())
+    fn get<'a, T: AsRef<str>>(&self, row: &'a [T], column: Option<usize>) -> Option<&'a str> {
+        column.map(|index| row[index].as_ref())
     }
 }
 
@@ -622,8 +622,8 @@ fn optional_mmcif_float(
         .map(|value| value.unwrap_or(fallback))
 }
 
-fn parse_mmcif_atom(
-    row: &[String],
+fn parse_mmcif_atom<T: AsRef<str>>(
+    row: &[T],
     row_index: usize,
     columns: &MmcifColumns,
 ) -> Result<MmcifAtomRecord, MmcifError> {
@@ -631,8 +631,8 @@ fn parse_mmcif_atom(
     parse_mmcif_atom_with_author_sequence(row, row_index, columns, author_sequence)
 }
 
-fn parse_mmcif_atom_with_author_sequence(
-    row: &[String],
+fn parse_mmcif_atom_with_author_sequence<T: AsRef<str>>(
+    row: &[T],
     row_index: usize,
     columns: &MmcifColumns,
     auth_seq_id: Option<i64>,
@@ -645,7 +645,7 @@ fn parse_mmcif_atom_with_author_sequence(
             .map(|value| parse_int(value, "id"))
             .transpose()?
             .unwrap_or(row_index as i64 + 1),
-        element: resolve_atom_site_element(&row[columns.type_symbol])?,
+        element: resolve_atom_site_element(row[columns.type_symbol].as_ref())?,
         atom_name: pick(get(columns.auth_atom_id), get(columns.label_atom_id)),
         alt_loc: get(columns.alt_id).and_then(opt_char),
         res_name: pick(get(columns.auth_comp_id), get(columns.label_comp_id)),
@@ -653,9 +653,9 @@ fn parse_mmcif_atom_with_author_sequence(
         res_seq: auth_seq_id.or(label_seq_id).unwrap_or(0),
         label_seq_id,
         icode: get(columns.ins_code).and_then(opt_char),
-        x: parse_finite(&row[columns.x], "Cartn_x")?,
-        y: parse_finite(&row[columns.y], "Cartn_y")?,
-        z: parse_finite(&row[columns.z], "Cartn_z")?,
+        x: parse_finite(row[columns.x].as_ref(), "Cartn_x")?,
+        y: parse_finite(row[columns.y].as_ref(), "Cartn_y")?,
+        z: parse_finite(row[columns.z].as_ref(), "Cartn_z")?,
         occupancy: optional_mmcif_float(get(columns.occupancy), "occupancy", 1.0)?,
         b_iso: optional_mmcif_float(get(columns.b_iso), "B_iso_or_equiv", 0.0)?,
         formal_charge: optional_mmcif_int(get(columns.charge), "pdbx_formal_charge")?
