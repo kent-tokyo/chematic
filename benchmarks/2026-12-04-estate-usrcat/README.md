@@ -327,3 +327,31 @@ LogP, SlogP VSA, PEOE VSA and SMILES; both wheels produced digest
 `be9205401ac450591b93596a825e556ddf1fce8e5b9687a35aa5628bf87333c7`.
 Rust tests additionally check concurrent cold access, mutation invalidation,
 fixed-corpus bond-order equivalence and applicable deterministic small graphs.
+
+The twenty-second full-fixture run in `paired-twenty-second.json` compares the
+base against candidate commit eaccd205, wheel SHA-256
+39f33dc4bbcf678e13d0455f1b0ef277f1c8de9ada64d398fc84116c6ebe5531. All
+outputs and parse outcomes matched. ChEMBL USRCAT achieved 7.305x (bootstrap
+lower 95% bound 7.278x); the other five cases did not meet 7x. Median
+whole-process peak RSS rose 8 KiB for ChEMBL E-State VSA and fell in the
+other five cases. In a separate 60-pair repeat (`paired-identity-memory-repeat.json`),
+median RSS was 8 KiB lower for ChEMBL VSA and 8,480 KiB lower for NCI VSA.
+These small ChEMBL differences do not establish whether memory increased.
+
+`paired-identity-cache-vs-previous.json` compares 30 first-call pairs against
+`a0b0336e`: VSA ratios were 0.984x on ChEMBL and 1.127x on NCI (lower bounds
+0.969x and 1.114x). `paired-identity-cache-warm.json` records 30 pairs after
+one VSA warm-up: ChEMBL was 1.002x (lower 0.993x), NCI 1.031x (lower 0.983x).
+`paired-identity-cache-direct.json` compares 30 first-call pairs against the
+compact-cache candidate `6a336cf1`: VSA ratios were 0.988x on ChEMBL and
+0.983x on NCI, while median RSS was 80 KiB lower on ChEMBL and 24 KiB higher
+on NCI. The full comparison against base showed NCI RSS 8,528 KiB lower.
+`paired-atomic-cache-direct.json` compares the compact-cache candidate with
+`01a60643`; the preceding 60-pair repeat for that version is in
+`paired-deferred-memory-repeat.json`.
+
+`small-vsa-individual-twenty-second.json` records ten pairs per small input.
+The 12 outputs matched, with minimum median speedup 1.274x and minimum lower
+bound 1.251x; other small molecules remain untested. The independent
+10,000-input E-State VSA output check and the 2,000-input post-VSA descriptor
+check both matched the base digests recorded above.
