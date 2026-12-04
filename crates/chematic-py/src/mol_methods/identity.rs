@@ -180,6 +180,30 @@ impl Mol {
             .map_err(map_rdkit_embed_error)
     }
 
+    /// Experimental corrected embedding with widened bounds for ring-junction
+    /// SP2 nitrogen. Heuristic only; one connected component is required.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2))]
+    fn etkdg_embed_corrected_relaxed_ring_nitrogen(
+        &self,
+        py: Python<'_>,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+    ) -> PyResult<Vec<[f64; 3]>> {
+        use chematic_3d::rdkit_embed::{
+            RdkitEmbedOptions, etkdg_embed_corrected_relaxed_ring_nitrogen,
+        };
+        let opts = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        py.detach(move || etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &opts))
+            .map_err(map_rdkit_embed_error)
+    }
+
     /// Generate a corrected-gradient conformer using at most ``max_seeds``
     /// deterministic seeds. Returns ``None`` when all attempts fail, or a
     /// dictionary with ``coords``, the actual ``seed``, and ``attempts``.

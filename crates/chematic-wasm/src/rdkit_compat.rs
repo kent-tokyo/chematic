@@ -725,6 +725,35 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
+    /// Experimental corrected embedding with widened ring-junction nitrogen
+    /// bounds. Requires one connected component; not a geometry guarantee.
+    pub fn etkdg_embed_corrected_relaxed_ring_nitrogen_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error(
+                "etkdg_embed_limit",
+                format!("max_iterations must not exceed {MAX_ALIGNMENT_ITERATIONS}"),
+            ));
+        }
+        let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let coords = chematic_3d::rdkit_embed::etkdg_embed_corrected_relaxed_ring_nitrogen(
+            &self.inner,
+            &options,
+        )
+        .map_err(chemistry_error)?;
+        bounded_json_string(&coords)
+    }
+
     /// Bounded corrected-gradient retries. Returns JSON `null` on exhaustion,
     /// otherwise `{coords, seed, attempts}`. Each seed may consume a complete
     /// embedding budget; returned coordinates need not match the first seed.

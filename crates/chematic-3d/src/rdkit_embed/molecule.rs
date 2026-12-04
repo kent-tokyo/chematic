@@ -46,7 +46,7 @@ use rayon::prelude::*;
 
 use super::bounds::{
     BoundsInvariant, ForcedTorsion, collect_bonds_and_angles, init_bounds_mat, set_topol_bounds,
-    set_topol_bounds_with_forced_torsions,
+    set_topol_bounds_with_policy,
 };
 use super::constraints::{InternalCoordinateConstraintError, InternalCoordinateConstraints};
 use super::dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
@@ -284,18 +284,20 @@ fn setup_initial_bounds(
     o: &RdkitEmbedOptions,
     constraints: Option<&InternalCoordinateConstraints>,
     coord_map: Option<&CoordMap>,
+    relax_ring_nitrogen: bool,
 ) -> Result<Option<(BoundsMatrix, Vec<ForcedTorsion>)>, RdkitEmbedError> {
     let tol = if coord_map.is_some() { 0.05 } else { 0.0 };
     let n = v.num_atoms();
     let mut m = BoundsMatrix::new(n);
     init_bounds_mat(&mut m);
-    let forced_torsions = set_topol_bounds_with_forced_torsions(
+    let forced_torsions = set_topol_bounds_with_policy(
         v,
         labels,
         &mut m,
         true,
         o.use_macrocycle14config,
         o.force_trans_amides,
+        relax_ring_nitrogen,
     )?;
     if let Some(constraints) = constraints {
         constraints.apply(&mut m)?;
@@ -305,13 +307,14 @@ fn setup_initial_bounds(
     }
     if !triangle_smooth_bounds(&mut m, tol) {
         init_bounds_mat(&mut m);
-        set_topol_bounds(
+        set_topol_bounds_with_policy(
             v,
             labels,
             &mut m,
             false,
             o.use_macrocycle14config,
             o.force_trans_amides,
+            relax_ring_nitrogen,
         )?;
         if let Some(constraints) = constraints {
             constraints.apply(&mut m)?;
@@ -322,13 +325,14 @@ fn setup_initial_bounds(
         if !triangle_smooth_bounds(&mut m, tol) {
             if o.ignore_smoothing_failures {
                 init_bounds_mat(&mut m);
-                set_topol_bounds(
+                set_topol_bounds_with_policy(
                     v,
                     labels,
                     &mut m,
                     false,
                     o.use_macrocycle14config,
                     o.force_trans_amides,
+                    relax_ring_nitrogen,
                 )?;
                 if let Some(constraints) = constraints {
                     constraints.apply(&mut m)?;
@@ -393,6 +397,37 @@ pub fn rdkit_embed_initial_molecule(
     validate_options(mh, o)?;
     let prepared = prepare_fragments(mh, o)?;
     embed_prepared_fragments_with(&prepared, o, o.random_seed, true, false)
+}
+
+/// Experimental corrected-gradient embedding with wider 1–3 bounds at
+/// three-coordinate SP2 nitrogen shared by a four-membered and another ring.
+/// The unassigned angle uses a 120° model with a 100–165° distance interval;
+/// this is a heuristic, not a geometry or stereo guarantee. The RDKit-
+/// compatible APIs retain their original bounds. This opt-in path accepts a
+/// single connected component, and may return a different conformer.
+pub fn etkdg_embed_corrected_relaxed_ring_nitrogen(
+    mh: &Molecule,
+    o: &RdkitEmbedOptions,
+) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
+    validate_options(mh, o)?;
+    let view = chematic_smiles::rdkit_mol_view(mh)
+        .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
+    if view.fragments().len() != 1 {
+        return Err(RdkitEmbedError::Unsupported(
+            "relaxed ring-nitrogen embedding requires one component".into(),
+        ));
+    }
+    let labels = chematic_ff::rdkit_uff::rdkit_uff_atom_labels(mh);
+    let prepared = prepare_fragment(
+        (0..view.num_atoms()).collect(),
+        view,
+        labels,
+        o,
+        None,
+        None,
+        true,
+    )?;
+    embed_prepared_fragment(&prepared, o, o.random_seed, false, true)
 }
 
 /// `AllChem.EmbedMultipleConfs(mh, numConfs=..., params=...)` on an
@@ -1239,6 +1274,7 @@ fn prepare_fragments_with_constraints(
             o,
             constraints,
             coord_map,
+            false,
         )?]);
     }
     if coord_map.is_some() {
@@ -1263,6 +1299,7 @@ fn prepare_fragments_with_constraints(
                 o,
                 local_constraints.as_ref(),
                 None,
+                false,
             )
         })
         .collect()
@@ -1275,6 +1312,7 @@ fn prepare_fragment(
     o: &RdkitEmbedOptions,
     constraints: Option<&InternalCoordinateConstraints>,
     coord_map: Option<&CoordMap>,
+    relax_ring_nitrogen: bool,
 ) -> Result<PreparedFragment, RdkitEmbedError> {
     if o.et_version == 4 && (constraints.is_some() || coord_map.is_some()) {
         return Err(RdkitEmbedError::Unsupported(
@@ -1282,8 +1320,14 @@ fn prepare_fragment(
         ));
     }
     let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
-    let Some((bounds, forced_torsions)) =
-        setup_initial_bounds(&view, &labels, o, constraints, coord_map)?
+    let Some((bounds, forced_torsions)) = setup_initial_bounds(
+        &view,
+        &labels,
+        o,
+        constraints,
+        coord_map,
+        relax_ring_nitrogen,
+    )?
     else {
         return Err(RdkitEmbedError::Failed);
     };
@@ -1526,3 +1570,67 @@ mod corrected_ensemble_tests;
 #[cfg(test)]
 #[path = "molecule/input_diagnostic_boundary_tests.rs"]
 mod input_diagnostic_boundary_tests;
+
+#[cfg(test)]
+mod relaxed_ring_nitrogen_tests {
+    use super::*;
+
+    fn molecule(smiles: &str) -> Molecule {
+        chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn unaffected_molecules_and_invalid_inputs_preserve_contract() {
+        let mol = molecule("C[C@H](O)F");
+        for et_version in [2, 4] {
+            let options = RdkitEmbedOptions {
+                et_version,
+                ..Default::default()
+            };
+            assert_eq!(
+                etkdg_embed_molecule_corrected(&mol, &options).unwrap(),
+                etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &options).unwrap()
+            );
+        }
+        let multi = molecule("C.C");
+        assert!(matches!(
+            etkdg_embed_corrected_relaxed_ring_nitrogen(&multi, &Default::default()),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        let invalid = RdkitEmbedOptions {
+            et_version: 3,
+            ..Default::default()
+        };
+        assert!(etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &invalid).is_err());
+    }
+
+    #[test]
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    fn fused_beta_lactam_seed_42_has_less_extreme_angle() {
+        let mol = molecule("C[C@@H](O)[C@H]1C(=O)N2C(C(=O)[O-])=C([C@H]3CCCO3)S[C@H]12");
+        let options = RdkitEmbedOptions {
+            et_version: 4,
+            ..Default::default()
+        };
+        let original = etkdg_embed_molecule_corrected(&mol, &options).unwrap();
+        let relaxed = etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &options).unwrap();
+        fn angle(coords: &[[f64; 3]]) -> f64 {
+            let u = std::array::from_fn::<_, 3, _>(|i| coords[4][i] - coords[6][i]);
+            let v = std::array::from_fn::<_, 3, _>(|i| coords[7][i] - coords[6][i]);
+            let dot = (0..3).map(|i| u[i] * v[i]).sum::<f64>();
+            let norm = (u.iter().map(|x| x * x).sum::<f64>()
+                * v.iter().map(|x| x * x).sum::<f64>())
+            .sqrt();
+            (dot / norm).clamp(-1.0, 1.0).acos().to_degrees()
+        }
+        assert!(angle(&original) > 155.0);
+        assert!((140.0..150.0).contains(&angle(&relaxed)));
+        let coords = chematic_core::Coords3D {
+            points: relaxed
+                .iter()
+                .map(|p| chematic_core::Point3::new(p[0], p[1], p[2]))
+                .collect(),
+        };
+        assert!(crate::stereo_constraints::verify_stereo(&mol, &coords).is_fully_satisfied());
+    }
+}

@@ -479,6 +479,15 @@ class Mol:
         """Seeded corrected-gradient embedding; version 4 is sequential."""
         ...
 
+    def etkdg_embed_corrected_relaxed_ring_nitrogen(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+    ) -> list[list[float]]:
+        """Experimental widened ring-junction nitrogen bounds; one component only.
+
+        This heuristic can change coordinates and does not guarantee geometry or stereo.
+        """
+        ...
+
     def etkdg_embed_corrected_retry(
         self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
         max_seeds: int = 2,

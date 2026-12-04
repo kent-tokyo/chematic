@@ -86,6 +86,7 @@ def main():
     p.add_argument('--rdkit-wheel', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--include-checked', action='store_true', help='also run the checked retry API')
+    p.add_argument('--include-relaxed-ring-nitrogen', action='store_true', help='also run the experimental relaxed bounds API')
     args = p.parse_args()
     if sha(args.archive) != ARCHIVE_HASH or sha(args.split) != SPLIT_HASH:
         p.error('archive or split differs from the pinned development inputs')
@@ -102,7 +103,8 @@ def main():
               'script_sha256': sha(__file__),
               'geometry_script_sha256': sha(ROOT / 'scripts/benchmarks/platinum_geometry.py'),
               'stereo_script_sha256': sha(ROOT / 'scripts/validation/etdg_v4_sequential_differential.py'),
-              'seed': 42, 'max_seeds': 2, 'include_checked': args.include_checked, 'rows': []}
+              'seed': 42, 'max_seeds': 2, 'include_checked': args.include_checked,
+              'include_relaxed_ring_nitrogen': args.include_relaxed_ring_nitrogen, 'rows': []}
     RDLogger.DisableLog('rdApp.*')
     exposure = json.loads(EXPOSURE.read_text())['molecules']
     with gzip.open(args.archive, 'rb') as stream:
@@ -157,7 +159,7 @@ def main():
                                               'angles': len(checks[1]),
                                               'angle_total': sum(a.GetDegree() * (a.GetDegree()-1)//2 for a in mol.GetAtoms())})
                 first_coords = None
-                arms = ('rdkit', 'corrected', 'retry', 'checked') if args.include_checked else ('rdkit', 'corrected', 'retry')
+                arms = ('rdkit', 'corrected', 'retry') + (('checked',) if args.include_checked else ()) + (('relaxed_ring_nitrogen',) if args.include_relaxed_ring_nitrogen else ())
                 for arm in arms:
                     try:
                         if arm == 'rdkit':
@@ -178,6 +180,9 @@ def main():
                                 raise RuntimeError('seed budget exhausted')
                             coords = result['coords']
                             metadata = {'seed': result['seed'], 'attempts': result['attempts']}
+                        elif arm == 'relaxed_ring_nitrogen':
+                            coords = other.etkdg_embed_corrected_relaxed_ring_nitrogen(random_seed=42, et_version=4)
+                            metadata = {'seed': 42, 'attempts': 1}
                         else:
                             result = other.etkdg_embed_corrected_checked(random_seed=42, et_version=4, max_seeds=2)
                             metadata = {k: result[k] for k in ('seed', 'attempts', 'embedding_failures',
@@ -190,6 +195,8 @@ def main():
                             first_coords = coords
                         if arm == 'retry' and metadata['attempts'] == 1 and coords != first_coords:
                             raise ValueError('first-seed retry coordinates differ from single call')
+                        if arm == 'relaxed_ring_nitrogen':
+                            metadata['matches_corrected_coordinates'] = coords == first_coords
                         row[arm] = {'status': 'ok', **metadata, **score(mol, graph, reference, coords, checks, expected)}
                     except Exception as error:
                         row[arm] = {'status': 'error', 'error': f'{type(error).__name__}: {error}'}
@@ -201,7 +208,7 @@ def main():
     if all('input_error' in row for row in output['rows']):
         raise ValueError('no development inputs passed identity checks')
     args.output.write_text(json.dumps(output, indent=1, allow_nan=False) + '\n')
-    arms = ('rdkit', 'corrected', 'retry', 'checked') if args.include_checked else ('rdkit', 'corrected', 'retry')
+    arms = ('rdkit', 'corrected', 'retry') + (('checked',) if args.include_checked else ()) + (('relaxed_ring_nitrogen',) if args.include_relaxed_ring_nitrogen else ())
     print('records', len(output['rows']), 'input errors', sum('input_error' in r for r in output['rows']),
           'engine failures', {arm: sum(r.get(arm, {}).get('status') != 'ok' for r in output['rows'])
                               for arm in arms})

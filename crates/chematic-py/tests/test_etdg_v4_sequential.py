@@ -61,6 +61,15 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mol.etkdg_embed_multiple_confs_mmff_corrected(1, et_version=3)
 
+    def test_relaxed_ring_nitrogen_binding(self):
+        mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
+        self.assertEqual(mol.etkdg_embed_corrected(et_version=4),
+                         mol.etkdg_embed_corrected_relaxed_ring_nitrogen(et_version=4))
+        with self.assertRaises(ValueError):
+            chematic.from_smiles('C.C').etkdg_embed_corrected_relaxed_ring_nitrogen()
+        with self.assertRaises(ValueError):
+            mol.etkdg_embed_corrected_relaxed_ring_nitrogen(et_version=3)
+
     @unittest.skipUnless(platform.system() == 'Darwin' and platform.machine() == 'arm64',
                          'fixed seed geometry is verified on macOS arm64')
     def test_v4_checked_mmff_reduces_flagged_ring_angle(self):
