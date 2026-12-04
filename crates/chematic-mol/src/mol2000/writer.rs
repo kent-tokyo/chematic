@@ -549,7 +549,11 @@ fn write_bond_rows(
             .as_ref()
             .and_then(|orders| orders.get(&bond_idx).copied())
             .unwrap_or(bond.order);
-        let (atom1, atom2, stereo) = v2000_bond_stereo(bond_idx, bond, depiction, either);
+        let (atom1, atom2, stereo) = if mol.bond_stereo_is_unspecified(bond_idx) {
+            (bond.atom1.0 + 1, bond.atom2.0 + 1, 3)
+        } else {
+            v2000_bond_stereo(bond_idx, bond, depiction, either)
+        };
         push_right_aligned_u32(out, atom1, 3);
         push_right_aligned_u32(out, atom2, 3);
         push_right_aligned_u32(out, v2000_bond_type(order), 3);
@@ -618,11 +622,13 @@ fn write_v2000_reporting(
 /// support -- round-tripping this output back through the reader reproduces
 /// [`CoordinateDimension::ThreeD`] and never manufactures a fresh
 /// [`Stereo3DDiagnostic::WedgeVs3DParityConflict`] on its own output: no
-/// wedge/hash stereo field is ever emitted here (always `0`), matching the
+/// wedge/hash stereo field is emitted here, matching the
 /// fact that a real 3D geometry makes a 2D wedge symbol redundant at best,
 /// contradictory at worst -- see [`write_mol_with_coords`] (unchanged, still
 /// the 2D writer) for the wedge-preserving counterpart. Atoms beyond
 /// `conformer.atom_count()` receive `(0.0, 0.0, 0.0)`.
+/// Explicitly unspecified double-bond stereo is emitted as V2000 code 3 so
+/// a reader does not turn an arbitrary 3D geometry into a specified isomer.
 ///
 /// **Does not validate `Chirality::SquarePlanar` stereo against
 /// `conformer`** -- it writes whatever coordinates it is given, trusting the
@@ -660,6 +666,7 @@ pub fn write_mol_with_conformer(
         let charge_code = encode_charge(atom.charge);
         let mass_difference = encode_mass_difference(atom.element, atom.isotope).unwrap_or(0);
         let atom_map = atom.atom_map.unwrap_or(0);
+        let valence = valence_field(mol, idx, atom);
         let p = conformer
             .points
             .get(idx.0 as usize)
@@ -669,8 +676,8 @@ pub fn write_mol_with_conformer(
         push_fixed4(&mut out, p.y, 10);
         push_fixed4(&mut out, p.z, 10);
         out.push_str(&format!(
-            " {:<3}{:>2}{:>3}  0  0  0  0  0  0  0{:>3}  0\n",
-            sym, mass_difference, charge_code, atom_map,
+            " {:<3}{:>2}{:>3}  0  0  0{:>3}  0  0  0{:>3}  0\n",
+            sym, mass_difference, charge_code, valence, atom_map,
         ));
     }
 
@@ -693,8 +700,12 @@ pub fn write_mol_with_conformer(
             BondOrder::QueryAny | BondOrder::Zero => 8,
             BondOrder::Quadruple => 4,
         };
-        // Stereo field is always 0 -- see doc comment above.
-        out.push_str(&format!("{:>3}{:>3}{:>3}{:>3}\n", a1, a2, btype, 0));
+        let stereo = if mol.bond_stereo_is_unspecified(bond_idx) {
+            3
+        } else {
+            0
+        };
+        out.push_str(&format!("{:>3}{:>3}{:>3}{:>3}\n", a1, a2, btype, stereo));
     }
 
     write_v2000_rgroups(&mut out, mol);
