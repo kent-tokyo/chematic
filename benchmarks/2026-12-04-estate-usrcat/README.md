@@ -727,3 +727,14 @@ All three APIs matched the base bit for bit on all 10,000 RDKit.js corpus
 inputs, with previously recorded digests and no parse errors. Focused Rust
 reference tests, clippy and the wasm32 compile check passed. Four of six 7x
 lower bounds remain unmet.
+
+Three experimental VSA routes attempted to obtain descriptor bond orders
+directly from the RDKit-compatible model. Retaining parity computation gave
+preliminary native ratios 1.016x / 1.002x; dropping it without sufficient
+safety guards gave 1.032x / 1.057x. A guarded version, limited to the standard
+hook and a fully modeled graph with an observable correction, gave 0.981x /
+1.023x on ChEMBL / NCI. All experimental code was reverted: the speed benefit
+was limited or uncertain after guarding, and custom hooks and exceptional
+parity failures must retain their existing behavior. Raw ratios are in
+`rejected-direct-model-native.json`, `rejected-direct-model-noparity-native.json`
+and `rejected-guarded-model-native.json`.
