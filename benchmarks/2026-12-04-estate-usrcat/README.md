@@ -1161,3 +1161,13 @@ passed its focused full-verdict corpus test, but native VSA ratios were
 Skipping the diagonal row updates in the small Floyd matrices gave native
 E-State ratios 0.954x / 0.982x on ChEMBL / NCI. This checksum-only trial was
 reverted; see `rejected-estate-skip-diagonal-native.txt`.
+
+A shortcut for small fused systems whose short relevant rings all pass Hückel
+was tested against `4fcbc7e1`. The full-verdict corpus test and 10,000 VSA
+outputs matched. Python 30-pair VSA ratios were 0.992x / 1.024x on ChEMBL /
+NCI, and 0.988x / 1.008x on repeat. Baseline 20-pair median RSS did not
+increase in any of the six cases, but these observations do not prove the
+memory condition. Restricting the shortcut to three-cycle graphs still gave
+native ChEMBL ratios 0.996x and 0.992x and NCI 1.016x and 1.010x. Both
+variants were reverted because of the ChEMBL slowdown and limited NCI gain;
+see `rejected-multiring-*.json` and `rejected-multiring-rank3-native*.txt`.
