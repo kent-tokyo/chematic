@@ -728,6 +728,12 @@ inputs, with previously recorded digests and no parse errors. Focused Rust
 reference tests, clippy and the wasm32 compile check passed. Four of six 7x
 lower bounds remain unmet.
 
+Reusing the same explicit-valence sum across two aromaticity candidate checks
+gave preliminary native VSA ratios of 0.996x / 1.007x on ChEMBL / NCI;
+a second 30-pair run gave 0.995x / 1.005x. The change was reverted because
+the ChEMBL result was consistently slower and the NCI gain was small. See
+`rejected-shared-valence-native.json`.
+
 Three experimental VSA routes attempted to obtain descriptor bond orders
 directly from the RDKit-compatible model. Retaining parity computation gave
 preliminary native ratios 1.016x / 1.002x; dropping it without sufficient
@@ -773,3 +779,11 @@ APIs matched the base bit for bit on the independent 10,000-input RDKit.js
 corpus, with the previously recorded digests. Rust original-reference and
 boundary tests, clippy and the wasm32 compile check passed. Four of six 7x
 lower bounds remain unmet.
+
+Replacing the small-graph USRCAT bitset traversal with a SIMD distance matrix
+gave preliminary native ratios 1.022x / 1.028x on ChEMBL / NCI, but Python
+30-pair ratios against `bb9c2074` were 0.989x / 1.004x (lower bounds 0.984x /
+0.996x). A 60-pair repeat gave 0.995x / 1.007x (lower bounds 0.992x /
+1.000x). Corpus, disconnected-graph and boundary tests passed, but the trial
+was reverted due to the ChEMBL regression and uncertain NCI gain. See
+`rejected-usrcat-simd-direct.json` and `rejected-usrcat-simd-repeat.json`.
