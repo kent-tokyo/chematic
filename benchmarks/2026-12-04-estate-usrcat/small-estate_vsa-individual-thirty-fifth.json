@@ -1,0 +1,754 @@
+{
+  "C": {
+    "pairs": [
+      {
+        "baseline": 328.6458333333333,
+        "candidate": 254.8625
+      },
+      {
+        "candidate": 256.6,
+        "baseline": 325.8666666666667
+      },
+      {
+        "baseline": 337.325,
+        "candidate": 263.0208333333333
+      },
+      {
+        "candidate": 270.4875,
+        "baseline": 332.8125
+      },
+      {
+        "baseline": 326.0416666666667,
+        "candidate": 252.95416666666668
+      },
+      {
+        "candidate": 257.8125,
+        "baseline": 339.75416666666666
+      },
+      {
+        "baseline": 326.9125,
+        "candidate": 253.475
+      },
+      {
+        "candidate": 251.04166666666666,
+        "baseline": 349.82916666666665
+      },
+      {
+        "baseline": 322.56666666666666,
+        "candidate": 251.5625
+      },
+      {
+        "candidate": 249.65,
+        "baseline": 328.29583333333335
+      }
+    ],
+    "median_speedup": 1.2892191260821164,
+    "bootstrap_95_low": 1.279437993430201,
+    "sha256": "f06a44bf2ddfd7a70998c99913f4ce8f848a66e45848dd7c78a5c15d2e7df708"
+  },
+  "CC": {
+    "pairs": [
+      {
+        "baseline": 404.34166666666664,
+        "candidate": 263.3666666666667
+      },
+      {
+        "candidate": 264.5833333333333,
+        "baseline": 411.4583333333333
+      },
+      {
+        "baseline": 407.9875,
+        "candidate": 263.0208333333333
+      },
+      {
+        "candidate": 266.49583333333334,
+        "baseline": 413.5416666666667
+      },
+      {
+        "baseline": 403.6458333333333,
+        "candidate": 277.43333333333334
+      },
+      {
+        "candidate": 272.05,
+        "baseline": 430.03333333333336
+      },
+      {
+        "baseline": 409.025,
+        "candidate": 270.65833333333336
+      },
+      {
+        "candidate": 260.0708333333333,
+        "baseline": 411.1125
+      },
+      {
+        "baseline": 418.0541666666667,
+        "candidate": 259.375
+      },
+      {
+        "candidate": 268.2291666666667,
+        "baseline": 410.2416666666667
+      }
+    ],
+    "median_speedup": 1.551467876063549,
+    "bootstrap_95_low": 1.5232514902125631,
+    "sha256": "33ae7ff789b3a247114ffd4327faa1bbb2ec959865501449dbc811af8e32172c"
+  },
+  "CCO": {
+    "pairs": [
+      {
+        "baseline": 533.3333333333334,
+        "candidate": 318.2291666666667
+      },
+      {
+        "candidate": 316.6666666666667,
+        "baseline": 529.6875
+      },
+      {
+        "baseline": 534.375,
+        "candidate": 316.3208333333333
+      },
+      {
+        "candidate": 314.7583333333333,
+        "baseline": 525.6916666666667
+      },
+      {
+        "baseline": 522.9166666666666,
+        "candidate": 308.8541666666667
+      },
+      {
+        "candidate": 315.1041666666667,
+        "baseline": 529.6875
+      },
+      {
+        "baseline": 532.6375,
+        "candidate": 326.9125
+      },
+      {
+        "candidate": 316.3208333333333,
+        "baseline": 517.7083333333334
+      },
+      {
+        "baseline": 537.675,
+        "candidate": 318.2291666666667
+      },
+      {
+        "candidate": 315.8,
+        "baseline": 530.2083333333334
+      }
+    ],
+    "median_speedup": 1.6774390855911276,
+    "bootstrap_95_low": 1.6546765949551552,
+    "sha256": "2ba31e6a00173fc9d4e555c51fb22f5551eb9172b7c328ba64b0c92ceb8e3109"
+  },
+  "C1CCCCC1": {
+    "pairs": [
+      {
+        "baseline": 1094.0958333333333,
+        "candidate": 350.35
+      },
+      {
+        "candidate": 331.9458333333333,
+        "baseline": 1078.125
+      },
+      {
+        "baseline": 1090.8,
+        "candidate": 345.65833333333336
+      },
+      {
+        "candidate": 352.0833333333333,
+        "baseline": 1094.4458333333334
+      },
+      {
+        "baseline": 1088.0208333333333,
+        "candidate": 337.15416666666664
+      },
+      {
+        "candidate": 353.6458333333333,
+        "baseline": 1089.5833333333333
+      },
+      {
+        "baseline": 1118.4041666666667,
+        "candidate": 345.8333333333333
+      },
+      {
+        "candidate": 348.2625,
+        "baseline": 1088.8875
+      },
+      {
+        "baseline": 1106.075,
+        "candidate": 350.6958333333333
+      },
+      {
+        "candidate": 362.5,
+        "baseline": 1088.8875
+      }
+    ],
+    "median_speedup": 3.1402862827144906,
+    "bootstrap_95_low": 3.1019333513810685,
+    "sha256": "50edb654003e37181398380bef88716a28f651e3bbdd7e927a9ee95bb15c9427"
+  },
+  "c1ccccc1": {
+    "pairs": [
+      {
+        "baseline": 1259.0291666666667,
+        "candidate": 545.4833333333333
+      },
+      {
+        "candidate": 543.0541666666667,
+        "baseline": 1297.5708333333334
+      },
+      {
+        "baseline": 1265.275,
+        "candidate": 531.25
+      },
+      {
+        "candidate": 546.0041666666667,
+        "baseline": 1287.6708333333333
+      },
+      {
+        "baseline": 1302.6041666666667,
+        "candidate": 529.5166666666667
+      },
+      {
+        "candidate": 527.4291666666667,
+        "baseline": 1281.25
+      },
+      {
+        "baseline": 1282.6416666666667,
+        "candidate": 558.3333333333334
+      },
+      {
+        "candidate": 538.7166666666667,
+        "baseline": 1284.8958333333333
+      },
+      {
+        "baseline": 1283.5083333333334,
+        "candidate": 531.9416666666667
+      },
+      {
+        "candidate": 535.0708333333333,
+        "baseline": 1300.175
+      }
+    ],
+    "median_speedup": 2.3872499456773943,
+    "bootstrap_95_low": 2.3448962201177945,
+    "sha256": "d78fb78e8a9a3cf44949add3fb987ea6b04791a7887554b91e5578463714a860"
+  },
+  "N": {
+    "pairs": [
+      {
+        "baseline": 339.9291666666667,
+        "candidate": 253.47083333333333
+      },
+      {
+        "candidate": 260.0708333333333,
+        "baseline": 328.6458333333333
+      },
+      {
+        "baseline": 325.5208333333333,
+        "candidate": 259.725
+      },
+      {
+        "candidate": 253.475,
+        "baseline": 342.0125
+      },
+      {
+        "baseline": 327.95,
+        "candidate": 265.45416666666665
+      },
+      {
+        "candidate": 257.64166666666665,
+        "baseline": 336.80833333333334
+      },
+      {
+        "baseline": 323.78333333333336,
+        "candidate": 256.075
+      },
+      {
+        "candidate": 257.46666666666664,
+        "baseline": 341.49583333333334
+      },
+      {
+        "baseline": 323.6125,
+        "candidate": 256.59583333333336
+      },
+      {
+        "candidate": 242.5375,
+        "baseline": 325.34583333333336
+      }
+    ],
+    "median_speedup": 1.2858412644205943,
+    "bootstrap_95_low": 1.258868527571115,
+    "sha256": "912e66a2fdbae1d404c32e40f4641a130f2a15984a06628f0b471175641128ca"
+  },
+  "COC": {
+    "pairs": [
+      {
+        "baseline": 530.7291666666666,
+        "candidate": 324.82916666666665
+      },
+      {
+        "candidate": 323.4375,
+        "baseline": 1451.7333333333333
+      },
+      {
+        "baseline": 1405.5541666666666,
+        "candidate": 361.28333333333336
+      },
+      {
+        "candidate": 318.0541666666667,
+        "baseline": 543.0583333333333
+      },
+      {
+        "baseline": 538.1958333333333,
+        "candidate": 315.1041666666667
+      },
+      {
+        "candidate": 313.37083333333334,
+        "baseline": 531.425
+      },
+      {
+        "baseline": 525.8666666666667,
+        "candidate": 321.0083333333333
+      },
+      {
+        "candidate": 313.7125,
+        "baseline": 534.725
+      },
+      {
+        "baseline": 540.975,
+        "candidate": 323.2625
+      },
+      {
+        "candidate": 315.625,
+        "baseline": 534.2
+      }
+    ],
+    "median_speedup": 1.7001703949380573,
+    "bootstrap_95_low": 1.6653431192603958,
+    "sha256": "c1c53d50c1cf919146e314b3909920f77e3cb797bf7f98daf8b68cde7d337b7d"
+  },
+  "CC(=O)O": {
+    "pairs": [
+      {
+        "baseline": 647.3958333333334,
+        "candidate": 351.0416666666667
+      },
+      {
+        "candidate": 357.8125,
+        "baseline": 649.1291666666667
+      },
+      {
+        "baseline": 639.2333333333333,
+        "candidate": 352.95416666666665
+      },
+      {
+        "candidate": 348.9583333333333,
+        "baseline": 638.7125
+      },
+      {
+        "baseline": 647.5708333333333,
+        "candidate": 356.07916666666665
+      },
+      {
+        "candidate": 352.0833333333333,
+        "baseline": 640.45
+      },
+      {
+        "baseline": 647.3958333333334,
+        "candidate": 368.575
+      },
+      {
+        "candidate": 339.93333333333334,
+        "baseline": 639.4083333333333
+      },
+      {
+        "baseline": 650.0,
+        "candidate": 363.89166666666665
+      },
+      {
+        "candidate": 363.5416666666667,
+        "baseline": 638.7125
+      }
+    ],
+    "median_speedup": 1.8163874453922788,
+    "bootstrap_95_low": 1.7840056791088696,
+    "sha256": "64e3910bccc8fc58efa1ec58f41173b822be8c5d01d2e2323192a083a8252dea"
+  },
+  "C1=CC=CC=C1": {
+    "pairs": [
+      {
+        "baseline": 3955.7291666666665,
+        "candidate": 583.1625
+      },
+      {
+        "candidate": 566.4916666666667,
+        "baseline": 3931.945833333333
+      },
+      {
+        "baseline": 3970.4875,
+        "candidate": 575.8708333333333
+      },
+      {
+        "candidate": 568.75,
+        "baseline": 3902.429166666667
+      },
+      {
+        "baseline": 3947.2208333333333,
+        "candidate": 551.5625
+      },
+      {
+        "candidate": 568.4,
+        "baseline": 3952.6041666666665
+      },
+      {
+        "baseline": 4094.445833333333,
+        "candidate": 567.1875
+      },
+      {
+        "candidate": 568.925,
+        "baseline": 3968.925
+      },
+      {
+        "baseline": 3966.1458333333335,
+        "candidate": 572.05
+      },
+      {
+        "candidate": 566.3208333333333,
+        "baseline": 3963.366666666667
+      }
+    ],
+    "median_speedup": 6.9473922381615125,
+    "bootstrap_95_low": 6.89475359781201,
+    "sha256": "d78fb78e8a9a3cf44949add3fb987ea6b04791a7887554b91e5578463714a860"
+  },
+  "C.C": {
+    "pairs": [
+      {
+        "baseline": 389.5833333333333,
+        "candidate": 254.8625
+      },
+      {
+        "candidate": 271.875,
+        "baseline": 404.34166666666664
+      },
+      {
+        "baseline": 385.2416666666667,
+        "candidate": 257.2916666666667
+      },
+      {
+        "candidate": 263.1958333333333,
+        "baseline": 413.0208333333333
+      },
+      {
+        "baseline": 387.675,
+        "candidate": 257.1166666666667
+      },
+      {
+        "candidate": 251.5625,
+        "baseline": 385.2416666666667
+      },
+      {
+        "baseline": 381.6,
+        "candidate": 269.4458333333333
+      },
+      {
+        "candidate": 278.6458333333333,
+        "baseline": 403.125
+      },
+      {
+        "baseline": 384.72083333333336,
+        "candidate": 258.5083333333333
+      },
+      {
+        "candidate": 259.025,
+        "baseline": 390.975
+      }
+    ],
+    "median_speedup": 1.5025370582991227,
+    "bootstrap_95_low": 1.4674813745406716,
+    "sha256": "b657462cf7393902207e00fe5d472894ef0d525c1d6e36465537de5bfa270bea"
+  },
+  "CC(C)O": {
+    "pairs": [
+      {
+        "baseline": 645.6625,
+        "candidate": 369.96666666666664
+      },
+      {
+        "candidate": 344.6166666666667,
+        "baseline": 641.1458333333334
+      },
+      {
+        "baseline": 639.2375,
+        "candidate": 351.3875
+      },
+      {
+        "candidate": 355.03333333333336,
+        "baseline": 640.2791666666667
+      },
+      {
+        "baseline": 639.7583333333333,
+        "candidate": 352.2583333333333
+      },
+      {
+        "candidate": 351.7375,
+        "baseline": 647.3958333333334
+      },
+      {
+        "baseline": 643.75,
+        "candidate": 342.8833333333333
+      },
+      {
+        "candidate": 347.22083333333336,
+        "baseline": 661.1125
+      },
+      {
+        "baseline": 642.5333333333333,
+        "candidate": 352.4291666666667
+      },
+      {
+        "candidate": 349.65416666666664,
+        "baseline": 648.9583333333334
+      }
+    ],
+    "median_speedup": 1.8318606211530155,
+    "bootstrap_95_low": 1.8113075266732426,
+    "sha256": "42ab4b857edb1362fb70beff52055de4a8115e741cd2d323f1851c3782b38337"
+  },
+  "C#N": {
+    "pairs": [
+      {
+        "baseline": 411.6333333333333,
+        "candidate": 281.9458333333333
+      },
+      {
+        "candidate": 282.9875,
+        "baseline": 423.4375
+      },
+      {
+        "baseline": 415.1041666666667,
+        "candidate": 286.28333333333336
+      },
+      {
+        "candidate": 289.2375,
+        "baseline": 412.5
+      },
+      {
+        "baseline": 415.8,
+        "candidate": 293.75
+      },
+      {
+        "candidate": 311.6333333333333,
+        "baseline": 400.175
+      },
+      {
+        "baseline": 415.975,
+        "candidate": 289.2375
+      },
+      {
+        "candidate": 295.1375,
+        "baseline": 403.6458333333333
+      },
+      {
+        "baseline": 423.26666666666665,
+        "candidate": 292.7083333333333
+      },
+      {
+        "candidate": 306.425,
+        "baseline": 418.2291666666667
+      }
+    ],
+    "median_speedup": 1.4321707938977484,
+    "bootstrap_95_low": 1.3676534948399757,
+    "sha256": "efaaff02280445c919251ea4f9c80734c3efabbced65ac5de95d06874843a9f4"
+  },
+  "N1CC2CCC1C2": {
+    "pairs": [
+      {
+        "baseline": 1355.0333333333333,
+        "candidate": 475.0
+      },
+      {
+        "candidate": 475.8666666666667,
+        "baseline": 1369.4416666666666
+      },
+      {
+        "baseline": 1360.0708333333334,
+        "candidate": 469.9625
+      },
+      {
+        "candidate": 458.15833333333336,
+        "baseline": 1364.9291666666666
+      },
+      {
+        "baseline": 1348.6125,
+        "candidate": 470.65833333333336
+      },
+      {
+        "candidate": 476.5625,
+        "baseline": 1345.4875
+      },
+      {
+        "baseline": 1356.0791666666667,
+        "candidate": 482.46666666666664
+      },
+      {
+        "candidate": 485.4166666666667,
+        "baseline": 1378.3
+      },
+      {
+        "baseline": 1344.1,
+        "candidate": 483.15833333333336
+      },
+      {
+        "candidate": 526.5625,
+        "baseline": 1343.925
+      }
+    ],
+    "median_speedup": 2.8460590316994203,
+    "bootstrap_95_low": 2.8026109127697163,
+    "sha256": "53ca3b42bce3e0acc9cf6c2c04da3f4cd07a0aba4543b313ca691b59916af2f7"
+  },
+  "C1C2CC3CC1CC(C2)C3": {
+    "pairs": [
+      {
+        "baseline": 2274.825,
+        "candidate": 561.1083333333333
+      },
+      {
+        "candidate": 570.6625,
+        "baseline": 2201.0416666666665
+      },
+      {
+        "baseline": 2234.375,
+        "candidate": 564.2333333333333
+      },
+      {
+        "candidate": 576.3875,
+        "baseline": 2162.15
+      },
+      {
+        "baseline": 2276.391666666667,
+        "candidate": 571.1791666666667
+      },
+      {
+        "candidate": 570.3125,
+        "baseline": 2186.2875
+      },
+      {
+        "baseline": 2229.8625,
+        "candidate": 576.7333333333333
+      },
+      {
+        "candidate": 594.2708333333334,
+        "baseline": 2205.7291666666665
+      },
+      {
+        "baseline": 2194.2708333333335,
+        "candidate": 561.1083333333333
+      },
+      {
+        "candidate": 570.4833333333333,
+        "baseline": 2180.7291666666665
+      }
+    ],
+    "median_speedup": 3.86168015193047,
+    "bootstrap_95_low": 3.792349725008415,
+    "sha256": "9f21a5360a304bafa910806e2b77d80deea4c5047db9399412c62024fa6447f6"
+  },
+  "c1ccc2ccccc2c1": {
+    "pairs": [
+      {
+        "baseline": 2379.3375,
+        "candidate": 814.9333333333333
+      },
+      {
+        "candidate": 793.0541666666667,
+        "baseline": 2359.2
+      },
+      {
+        "baseline": 2401.2166666666667,
+        "candidate": 816.1458333333334
+      },
+      {
+        "candidate": 802.775,
+        "baseline": 2377.775
+      },
+      {
+        "baseline": 2355.2083333333335,
+        "candidate": 785.7625
+      },
+      {
+        "candidate": 800.1708333333333,
+        "baseline": 2385.9375
+      },
+      {
+        "baseline": 2393.4041666666667,
+        "candidate": 791.6666666666666
+      },
+      {
+        "candidate": 802.4333333333333,
+        "baseline": 2365.2791666666667
+      },
+      {
+        "baseline": 2357.6375,
+        "candidate": 780.9041666666667
+      },
+      {
+        "candidate": 872.5666666666667,
+        "baseline": 2372.9166666666665
+      }
+    ],
+    "median_speedup": 2.968386416096628,
+    "bootstrap_95_low": 2.933652291909563,
+    "sha256": "1bce13d52e47126e1f02cd411a66aae250603fc06a5c93fabbd7454bfa59211f"
+  },
+  "[H]C1=CC2=CC=CC=C2C=C1": {
+    "pairs": [
+      {
+        "baseline": 6867.1875,
+        "candidate": 1592.0166666666667
+      },
+      {
+        "candidate": 1561.1125,
+        "baseline": 6790.275
+      },
+      {
+        "baseline": 6953.820833333333,
+        "candidate": 1621.3541666666667
+      },
+      {
+        "candidate": 1588.8875,
+        "baseline": 6920.6625
+      },
+      {
+        "baseline": 6844.441666666667,
+        "candidate": 1603.9916666666666
+      },
+      {
+        "candidate": 1578.6458333333333,
+        "baseline": 6832.291666666667
+      },
+      {
+        "baseline": 6842.1875,
+        "candidate": 1619.4416666666666
+      },
+      {
+        "candidate": 1608.6833333333334,
+        "baseline": 6796.354166666667
+      },
+      {
+        "baseline": 6856.075,
+        "candidate": 1609.0291666666667
+      },
+      {
+        "candidate": 1591.8416666666667,
+        "baseline": 6798.958333333333
+      }
+    ],
+    "median_speedup": 4.280012071147128,
+    "bootstrap_95_low": 4.246079564037343,
+    "sha256": "fae8b679d1d21488013822870f27e74d273944f0c39173bda899c3cbce923384"
+  }
+}

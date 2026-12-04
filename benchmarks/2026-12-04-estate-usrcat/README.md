@@ -1012,3 +1012,28 @@ Replacing the small-graph USRCAT simultaneous traversal with a separate
 bitset BFS from each source gave preliminary native ratios 0.717x / 0.778x on
 ChEMBL / NCI. The checksum-only trial was reverted; see
 `rejected-usrcat-per-source-native.json`.
+
+The thirty-fifth run compares base with `9a28bb91`, wheel SHA-256
+`fd133b012830f7cc055ccbea9a12b4efb8fd2e00e4f3a8a25ceebbfdf2100b4c`.
+USRCAT swaps references to its frontier buffers between layers, rather than
+copying the arrays. Twenty alternating pairs gave ChEMBL speedups of 7.747x,
+4.196x and 7.658x, and NCI speedups of 6.484x, 3.641x and 5.858x for indices,
+VSA and USRCAT. Lower 95% bounds were 7.635x, 4.154x, 7.587x and 6.427x,
+3.632x, 5.841x. All fixture outputs and parse outcomes matched. Median process
+peak RSS changes were -176, -96 and -1,464 KiB on ChEMBL, and -144, -8,496
+and -760 KiB on NCI. Whole-process measurements fluctuate, so the no-increase
+condition remains unproven; see `paired-thirty-fifth.json`.
+
+Thirty direct pairs versus `42f4973b` gave USRCAT ratios 1.024x / 1.012x on
+ChEMBL / NCI (lower bounds 1.017x / 1.004x); a 60-pair repeat gave 1.019x /
+1.010x (lower bounds 1.016x / 1.006x). NCI VSA ratios were 1.000x in the
+30-pair run, 0.996x in one 60-pair repeat (95% interval below 1), and 1.001x
+in another 60-pair repeat (interval includes 1). The data do not establish
+whether a small VSA regression exists. Raw comparisons are in
+`paired-frontier-reference-*.json`.
+
+Ten pairs for each of 16 small inputs gave minimum median ratios 1.781x,
+1.286x and 1.367x with lower bounds 1.734x, 1.259x and 1.354x. All three
+APIs matched base bit for bit on the independent 10,000-input RDKit.js corpus.
+Reference, boundary, clippy and wasm32 checks passed. This sample does not
+prove non-regression for every small input; four 7x bounds remain unmet.
