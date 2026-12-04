@@ -1,15 +1,30 @@
-import chematic, hashlib, struct, json
-h=hashlib.sha256(); count=errors=0
-with open('validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi') as f:
- for line in f:
-  if not line.strip(): continue
-  source=line.split()[0]
-  try:
-   mol=chematic.from_smiles(source)
-   vals=mol.estate_vsa()
-   h.update(b'V'); h.update(struct.pack('<I',len(vals)))
-   for v in vals: h.update(struct.pack('<d',v))
-   count+=1
-  except Exception as e:
-   h.update(b'E'); h.update(type(e).__name__.encode()); h.update(str(e).encode()); errors+=1
-print(json.dumps({'sha256':h.hexdigest(),'parsed':count,'errors':errors}))
+"""Digest first-call E-State VSA results for the fixed RDKit.js corpus."""
+
+import hashlib
+import json
+import struct
+from pathlib import Path
+
+import chematic
+
+corpus = Path(__file__).resolve().parents[2] / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
+digest = hashlib.sha256()
+parsed = 0
+errors = 0
+for line in corpus.read_text().splitlines():
+    if not line.strip():
+        continue
+    try:
+        mol = chematic.from_smiles(line.split()[0])
+        values = mol.estate_vsa()
+        digest.update(b"V")
+        digest.update(struct.pack("<I", len(values)))
+        for value in values:
+            digest.update(struct.pack("<d", value))
+        parsed += 1
+    except Exception as error:
+        digest.update(b"E")
+        digest.update(type(error).__name__.encode())
+        digest.update(str(error).encode())
+        errors += 1
+print(json.dumps({"sha256": digest.hexdigest(), "parsed": parsed, "errors": errors}))
