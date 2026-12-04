@@ -242,6 +242,82 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     {
         return estate;
     }
+    if n <= 32 {
+        // Floyd-Warshall over 16 distances per SIMD vector. A real path has
+        // at most 31 edges; 127 denotes unreachable and additions stay <256.
+        let mut distances = [[127u8; 32]; 32];
+        for &i in &heavy {
+            distances[i][i] = 0;
+            let mut neighbors = masks[i];
+            while neighbors != 0 {
+                let j = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                if i != j {
+                    distances[i][j] = 1;
+                }
+            }
+        }
+        for &k in &heavy {
+            let row = distances[k];
+            let lower = wide::u8x16::new(row[..16].try_into().unwrap());
+            let upper = wide::u8x16::new(row[16..].try_into().unwrap());
+            for &i in &heavy {
+                let d = distances[i][k];
+                if d == 127 {
+                    continue;
+                }
+                let offset = wide::u8x16::splat(d);
+                let a = wide::u8x16::new(distances[i][..16].try_into().unwrap());
+                let b = wide::u8x16::new(distances[i][16..].try_into().unwrap());
+                distances[i][..16].copy_from_slice(&(a.min(lower + offset)).to_array());
+                distances[i][16..].copy_from_slice(&(b.min(upper + offset)).to_array());
+            }
+        }
+        for (position, &i) in heavy.iter().enumerate() {
+            let mut dists = distances[i];
+            for d in &mut dists {
+                if *d == 127 {
+                    *d = 0;
+                }
+            }
+            let remaining = &heavy[position + 1..];
+            let (pairs, remainder) = remaining.as_chunks::<2>();
+            for pair in pairs {
+                let (j, k) = (pair[0], pair[1]);
+                let (rj, rk) = (dists[j], dists[k]);
+                if rj != 0 && rk != 0 {
+                    let (dj, dk) = ((rj as usize + 1) as f64, (rk as usize + 1) as f64);
+                    let numerator = wide::f64x2::splat(intrinsic[i])
+                        - wide::f64x2::new([intrinsic[j], intrinsic[k]]);
+                    let values = (numerator / wide::f64x2::new([dj * dj, dk * dk])).to_array();
+                    estate[i] += values[0];
+                    estate[j] -= values[0];
+                    estate[i] += values[1];
+                    estate[k] -= values[1];
+                } else {
+                    for &v in pair {
+                        let r = dists[v];
+                        if r != 0 {
+                            let rij = (r as usize + 1) as f64;
+                            let contribution = (intrinsic[i] - intrinsic[v]) / (rij * rij);
+                            estate[i] += contribution;
+                            estate[v] -= contribution;
+                        }
+                    }
+                }
+            }
+            if let [j] = remainder {
+                let r = dists[*j];
+                if r != 0 {
+                    let rij = (r as usize + 1) as f64;
+                    let contribution = (intrinsic[i] - intrinsic[*j]) / (rij * rij);
+                    estate[i] += contribution;
+                    estate[*j] -= contribution;
+                }
+            }
+        }
+        return estate;
+    }
     if n <= 64 {
         for (position, &i) in heavy.iter().enumerate() {
             if position + 1 == heavy.len() {
@@ -719,7 +795,7 @@ mod comparison_with_original {
 
     #[test]
     fn preserves_values_across_bitset_boundary() {
-        for n in [63, 64, 65, 96, 127, 128, 129] {
+        for n in [31, 32, 33, 63, 64, 65, 96, 127, 128, 129] {
             for input in [
                 "C".repeat(n),
                 format!("[H]{}", "C".repeat(n - 1)),
@@ -734,6 +810,47 @@ mod comparison_with_original {
                 assert_eq!(old, new, "{input}");
             }
         }
+    }
+
+    #[test]
+    fn preserves_fused_graphs_and_disconnected_components_near_32_atoms() {
+        for n in [15, 16, 17, 30, 31, 32, 33] {
+            for tail in ["", ".O", ".[H]"] {
+                let input = format!("N1CC2CCC1C2{}{}", "C".repeat(n - 7), tail);
+                let mol = chematic_smiles::parse(&input).unwrap();
+                let expected: Vec<_> = reference_estate_indices(&mol)
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .collect();
+                let actual: Vec<_> = estate_indices(&mol).iter().map(|v| v.to_bits()).collect();
+                assert_eq!(expected, actual, "{input}");
+            }
+        }
+    }
+
+    #[test]
+    fn preserves_polycyclic_graph_with_self_bond() {
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        for element in [
+            chematic_core::Element::C,
+            chematic_core::Element::N,
+            chematic_core::Element::C,
+            chematic_core::Element::O,
+        ] {
+            builder.add_atom(chematic_core::Atom::new(element));
+        }
+        for (a, b) in [(0, 0), (0, 1), (1, 2), (2, 0), (1, 3)] {
+            builder
+                .add_bond(AtomIdx(a), AtomIdx(b), chematic_core::BondOrder::Single)
+                .unwrap();
+        }
+        let mol = builder.build();
+        let expected: Vec<_> = reference_estate_indices(&mol)
+            .iter()
+            .map(|v| v.to_bits())
+            .collect();
+        let actual: Vec<_> = estate_indices(&mol).iter().map(|v| v.to_bits()).collect();
+        assert_eq!(expected, actual);
     }
 
     #[test]
