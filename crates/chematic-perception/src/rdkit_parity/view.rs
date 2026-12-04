@@ -229,18 +229,22 @@ struct ParityShortcutMemo {
 
 type ParityShortcutState = Option<Box<ParityShortcutMemo>>;
 
+fn exact_parity_state(mol: &Molecule) -> ParityShortcutState {
+    let kind = compute_parity_shortcut(mol);
+    if kind == ParityShortcut::Identity {
+        None
+    } else {
+        Some(Box::new(ParityShortcutMemo {
+            kind: Some(kind),
+            deferred_kind: std::sync::OnceLock::new(),
+            descriptor_orders: std::sync::OnceLock::new(),
+        }))
+    }
+}
+
 fn parity_shortcut_state(mol: &Molecule) -> std::sync::Arc<ParityShortcutState> {
     mol.derived(chematic_core::DerivedSlot::RdkitParityShortcut, || {
-        let kind = compute_parity_shortcut(mol);
-        if kind == ParityShortcut::Identity {
-            None
-        } else {
-            Some(Box::new(ParityShortcutMemo {
-                kind: Some(kind),
-                deferred_kind: std::sync::OnceLock::new(),
-                descriptor_orders: std::sync::OnceLock::new(),
-            }))
-        }
+        exact_parity_state(mol)
     })
 }
 
@@ -1566,33 +1570,19 @@ fn two_aromatic_six_rings_orders(mol: &Molecule) -> Option<Vec<BondOrder>> {
 /// Returns None when the complete descriptor view is required.
 #[doc(hidden)]
 pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Arc<Vec<BondOrder>>> {
-    if let Some(cached) = mol
-        .derived_if_computed::<ParityShortcutState>(chematic_core::DerivedSlot::RdkitParityShortcut)
-    {
-        let state = cached.as_ref().as_deref()?;
-        if state
-            .kind
-            .or_else(|| state.deferred_kind.get().copied())
-            .is_some_and(|kind| kind != ParityShortcut::Full)
-        {
-            return None;
-        }
-        if let Some(orders) = state.descriptor_orders.get() {
-            return orders.clone();
-        }
-    }
-    if !already_kekulized_in_bond_order(mol)
-        || crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
-    {
-        return None;
-    }
     let state: std::sync::Arc<ParityShortcutState> =
         mol.derived(chematic_core::DerivedSlot::RdkitParityShortcut, || {
-            Some(Box::new(ParityShortcutMemo {
-                kind: None,
-                deferred_kind: std::sync::OnceLock::new(),
-                descriptor_orders: std::sync::OnceLock::new(),
-            }))
+            if already_kekulized_in_bond_order(mol)
+                && !crate::rdkit_model_hook::rdkit_model_may_disagree(mol)
+            {
+                Some(Box::new(ParityShortcutMemo {
+                    kind: None,
+                    deferred_kind: std::sync::OnceLock::new(),
+                    descriptor_orders: std::sync::OnceLock::new(),
+                }))
+            } else {
+                exact_parity_state(mol)
+            }
         });
     let state = state.as_ref().as_deref()?;
     if state
@@ -1605,6 +1595,12 @@ pub fn rdkit_descriptor_bond_orders_fast(mol: &Molecule) -> Option<std::sync::Ar
     let descriptor_orders = &state.descriptor_orders;
     if let Some(orders) = descriptor_orders.get() {
         return orders.clone();
+    }
+    if state.kind.is_some()
+        && (!already_kekulized_in_bond_order(mol)
+            || crate::rdkit_model_hook::rdkit_model_may_disagree(mol))
+    {
+        return None;
     }
     let computed = (|| {
         if mol
