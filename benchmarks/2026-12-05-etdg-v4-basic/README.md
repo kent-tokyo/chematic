@@ -1,5 +1,7 @@
 # Sequential ETversion 4 with basic knowledge
 
+This records the original candidate before correcting duplicate force-field terms. Its numerical results are historical; see the [corrected candidate](../2026-12-05-etdg-v4-dedup/README.md).
+
 This extends the earlier sequential Gaussian ETDG path with forced cis/trans terms, planar 4–6 membered sp2 ring torsions, improper terms and the planarity acceptance check. Forced terms do not reserve a central bond against subsequent experimental pattern matching, matching the pinned RDKit source. Experimental torsions and basic knowledge can each be enabled independently. Coordinate maps and internal constraints remain unsupported; the all-in-one ETKDGv4 minimizer is not implemented.
 
 ## Local wheel comparison

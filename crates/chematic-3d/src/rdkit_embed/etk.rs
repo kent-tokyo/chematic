@@ -374,6 +374,21 @@ pub(super) fn prepare_gaussian_v4_terms(
             }
         }
     }
+    // RDKit can collect both forced and experimental candidates for the
+    // same bond, but its force-field builder adds only the first candidate.
+    // Only the retained term's end pair is excluded from distance restraints.
+    let mut applied = vec![false; view.num_bonds()];
+    terms.retain(|term| {
+        let bond = view
+            .bond_between(term.atoms[1], term.atoms[2])
+            .expect("torsion central bond");
+        if applied[bond] {
+            false
+        } else {
+            applied[bond] = true;
+            true
+        }
+    });
     let exclusions = terms.iter().map(|term| term.atoms).collect();
     let field = GaussianTorsionField::new(view.num_atoms(), terms).map_err(|e| e.to_string())?;
     Ok((field, exclusions))
@@ -1365,20 +1380,27 @@ mod numerical_contract_tests {
         let amide = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC(=O)NC").unwrap());
         let view = chematic_smiles::rdkit_mol_view(&amide).unwrap();
         let forced = ForcedTorsion {
-            atoms: [2, 1, 3, 4],
+            atoms: [0, 1, 3, 4],
             cis: false,
         };
         let (_, terms) =
             prepare_gaussian_v4_terms(&view, &[forced], false, true, false, false).unwrap();
         assert_eq!(terms, vec![forced.atoms]);
+        let experimental = super::super::gaussian_torsion_patterns::match_v4_experimental_torsions(
+            &view, false, false,
+        )
+        .unwrap();
+        assert!(experimental.iter().any(|term| term.atoms == [2, 1, 3, 4]));
         let (_, with_experimental) =
             prepare_gaussian_v4_terms(&view, &[forced], true, true, false, false).unwrap();
-        assert_eq!(with_experimental[0], forced.atoms);
-        assert!(
-            with_experimental[1..].iter().any(|atoms| {
-                (atoms[1] == 1 && atoms[2] == 3) || (atoms[1] == 3 && atoms[2] == 1)
-            })
-        );
+        assert_eq!(with_experimental, terms);
+        let second = ForcedTorsion {
+            atoms: [2, 1, 3, 4],
+            cis: true,
+        };
+        let (_, repeated_forced) =
+            prepare_gaussian_v4_terms(&view, &[forced, second], false, true, false, false).unwrap();
+        assert_eq!(repeated_forced, terms);
     }
 
     fn close(actual: f64, expected: f64, tolerance: f64) {
