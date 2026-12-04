@@ -7,6 +7,21 @@ We compared the published CPython 3.12 wheels of chematic 1.2.13 and RDKit 2026.
 
 Chematic generated all 492 conformers. Coordinates matched within 0.01 Å without alignment for 206 and differed for 286. For each molecule we also compared raw and triangle-smoothed distance bounds with and without the macrocycle 1–4 configuration. All 492 matrices in each configuration differed by less than 1e-12 Å. The following numbers describe the macrocycle configuration used by ETKDGv3. The standard configuration gave the same aggregate values on this sample.
 
+## Alignment and specified stereochemistry
+
+An independent rerun of the same 500-row sample used these published wheels and seed 42. Six multi-fragment inputs were excluded and RDKit failed to embed two; both tools generated a conformer for all 492 remaining inputs. Atomic numbers and undirected connectivity agreed at every corresponding atom index. The same 206 cases met the unaligned 0.01 Å criterion as in the earlier run.
+
+For each pair, a fixed-index Kabsch fit uses a proper rotation and translation, with no reflection or symmetry-related atom permutation. Heavy-atom fitting and all-atom fitting are independent. The heavy-atom RMSD median, 95th percentile and maximum were 0.0030, 0.2648 and 2.9803 Å; 331/492 were below 0.01 Å and 454/492 below 0.1 Å. For all atoms, the corresponding values were 0.0072, 0.4383 and 3.1192 Å. Fixed-index RMSD can overstate differences for symmetry-equivalent atoms; it is not a conformational energy or quality metric.
+
+The RDKit molecular graph provides the input CIP labels and the 3D stereo oracle for both coordinate sets. Across 70 molecules with specified labels, 167 atom labels and 31 double-bond labels were checked. Both tools preserved all 198 labels in their generated 3D coordinates: no checked label was inverted or unassigned. The remaining molecules do not contribute to that stereo count. Unspecified stereo, other stereochemical classes and chemically valid geometry are outside this check. [Per-case data](2026-12-04-etkdg-wheel-quality/cases.json) retain exclusions, labels, RMSDs and outcomes. The 3D-label oracle was checked with a reflected tetrahedral example and an E/Z bond rotation; the RMSD implementation was checked with rigid rotation and reflection.
+
+Reproduce with both specified wheels and NumPy installed:
+
+```sh
+python scripts/benchmarks/etkdg_wheel_quality_differential.py --output quality.json
+python -m unittest discover -s scripts/benchmarks/tests -p test_etkdg_wheel_quality_differential.py
+```
+
 | Coordinate outcome | Count | Raw bounds exactly equal | Largest raw difference (Å) | Smoothed bounds exactly equal | Largest smoothed difference (Å) |
 |---|---:|---:|---:|---:|---:|
 | Match | 206 | 7 | 1.78e-15 | 7 | 3.55e-15 |
