@@ -1,0 +1,2026 @@
+{
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "chematic": "1.2.13",
+  "chematic_module": "/private/tmp/chematic-v2000-unknown-site/chematic/__init__.py",
+  "rdkit": "2026.09.3",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "sample_seed": 7,
+  "embed_seed": 42,
+  "excluded": [
+    {
+      "index": 16,
+      "smiles": "CC[C@H](C)[C@H](NC(=O)CNC(=O)[C@H](C)NC(=O)[C@H](C)NC(=O)[C@H](Cc1c[nH]cn1)NC(=O)[C@H](CC(N)=O)NC(=O)CNC(=O)[C@H](CO)NC(=O)[C@H](C)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)CNC(=O)[C@H](C)NC(=O)[C@H](CC(C)C)NC(=O)CN)C(=O)N[C@@H](CC(C)C)C(=O)N[C@H](C(=O)N[C@@H](CCSC)C(=O)O)[C@@H](C)O",
+      "reason": "atom_limit"
+    },
+    {
+      "index": 40,
+      "smiles": "CCCCCCCCCCCC[N+](C)(C)C.[O-]S(=O)(=O)C1=CC=CC=C1",
+      "reason": "parse_or_fragments"
+    },
+    {
+      "index": 46,
+      "smiles": "NC1=NC(=NC(=N1)C2=CC=CC=C2)NC(O)C(Cl)(Cl)Cl.OC(NC3=NC(=NC(=N3)NC(O)C(Cl)(Cl)Cl)C4=CC=CC=C4)C(Cl)(Cl)Cl",
+      "reason": "parse_or_fragments"
+    },
+    {
+      "index": 74,
+      "smiles": "CCCOc1cc(C(=O)N[C@@H]2C(=O)N[C@H](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C",
+      "reason": "atom_limit"
+    },
+    {
+      "index": 166,
+      "smiles": "NC1=NC(=C(O)C(=N1)O)N.OS(O)(=O)=O",
+      "reason": "parse_or_fragments"
+    },
+    {
+      "index": 168,
+      "smiles": "CC[C@@H]1/C=C(\\C)C[C@H](C)C[C@H](OC)[C@H]2O[C@@](O)(C(=O)C(=O)N3CCCC[C@H]3C(=O)O[C@H](/C(C)=C/[C@@H]3CC[C@@H](Oc4ccccc4)[C@H](O)C3)[C@H](C)[C@@H](O)CC1=O)[C@H](C)C[C@@H]2OC",
+      "reason": "atom_limit"
+    }
+  ],
+  "cases": [
+    {
+      "id": "ion_fixture",
+      "source_sha256": "bbd8709056f24092009dd2c38b8d4df23c84cf5e3b1a46106659778df8dd98fa",
+      "atom_count_equal": true,
+      "atom_differences": [
+        {
+          "atom": 0,
+          "source": [
+            8,
+            -1,
+            0,
+            0
+          ],
+          "output": [
+            8,
+            -1,
+            0,
+            1
+          ]
+        }
+      ],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": false,
+      "source_smiles": "[H+].[H+].[O-]",
+      "output_smiles": "[H+].[H+].[OH-]"
+    },
+    {
+      "id": "0",
+      "source_sha256": "88e412b0f303d9772177857d13d79850221f07909b33989abc5233ad2105793e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c(Br)c([H])c(C([H])([H])[H])c([H])c1N([H])C(=O)C([H])([H])[H]",
+      "output_smiles": "[H]c1c(Br)c([H])c(C([H])([H])[H])c([H])c1N([H])C(=O)C([H])([H])[H]"
+    },
+    {
+      "id": "1",
+      "source_sha256": "034c09b22855afa933a9917f3196cb2ca4fef17994822782c4d791503c016631",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C1=C([H])C(C([H])([H])[H])(C([H])([H])[H])c2c(c([H])c([H])c3c2O[C@@]2([H])C([H])([H])Oc4c([H])c(OC([H])([H])[H])c(OC([H])([H])[H])c([H])c4[C@]2([H])C3=O)O1",
+      "output_smiles": "[H]C1=C([H])C(C([H])([H])[H])(C([H])([H])[H])c2c(c([H])c([H])c3c2O[C@@]2([H])C([H])([H])Oc4c([H])c(OC([H])([H])[H])c(OC([H])([H])[H])c([H])c4[C@]2([H])C3=O)O1"
+    },
+    {
+      "id": "2",
+      "source_sha256": "a0462ad74a58b1e08eb3bbdea78deb93840b4c7c1a3d04d44f325e41b281559b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(Cl)c(N([H])[H])c([H])c1Cl",
+      "output_smiles": "[H]c1c([H])c(Cl)c(N([H])[H])c([H])c1Cl"
+    },
+    {
+      "id": "3",
+      "source_sha256": "09f6ddb25d142890a9515219132df587c961126e5e9fce513bde90660a4766c8",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc2c([H])c(Cl)c([H])c([H])c2nc1N1C([H])([H])C([H])([H])N([H])C([H])([H])C1([H])[H]",
+      "output_smiles": "[H]c1nc2c([H])c(Cl)c([H])c([H])c2nc1N1C([H])([H])C([H])([H])N([H])C([H])([H])C1([H])[H]"
+    },
+    {
+      "id": "4",
+      "source_sha256": "0398277c364b92d1f69a9308fab2e8286fc099dc56ea90a6c14d6f222fb64c21",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(N2C(N([H])[H])=NC(N([H])[H])=NC2(C([H])([H])[H])C([H])([H])[H])c([H])c([H])c1I",
+      "output_smiles": "[H]c1c([H])c(N2C(N([H])[H])=NC(N([H])[H])=NC2(C([H])([H])[H])C([H])([H])[H])c([H])c([H])c1I"
+    },
+    {
+      "id": "5",
+      "source_sha256": "f4496d1bcc4b3f3c801783e6902cc5de2ddbbe5df3c7398b865a75557eaa0ac3",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])C([H])([H])c1c([H])n([H])c2c([H])c([H])c([H])c([H])c12",
+      "output_smiles": "[H]OC([H])([H])C([H])([H])c1c([H])n([H])c2c([H])c([H])c([H])c([H])c12"
+    },
+    {
+      "id": "6",
+      "source_sha256": "b4eb988b2f0cce0e632a63a6ae72cdd9e56191461764fe27a96c161aec49aac4",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@]([H])(C([H])([H])OC(=O)c1c([H])c([H])c([H])c([H])c1F)C([H])([H])N([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]O[C@]([H])(C([H])([H])OC(=O)c1c([H])c([H])c([H])c([H])c1F)C([H])([H])N([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "7",
+      "source_sha256": "6a77c4c23af893154367bd61fa67c77a193e2ad125b478b8f23a6cd3a6eb10c2",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])N(C([H])([H])C(=O)O[H])C([H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]OC(=O)C([H])([H])N(C([H])([H])C(=O)O[H])C([H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "8",
+      "source_sha256": "ae85fcf71de929769e7ee39c44d1ce74292d4f826c99dab8087fe122c59c9260",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])=C([H])C([H])([H])OC(=O)C(=C([H])[H])C([H])([H])C(=O)OC([H])([H])C([H])=C([H])[H]",
+      "output_smiles": "[H]C([H])=C([H])C([H])([H])OC(=O)C(=C([H])[H])C([H])([H])C(=O)OC([H])([H])C([H])=C([H])[H]"
+    },
+    {
+      "id": "9",
+      "source_sha256": "2cd239878d8d628de34a0adc92513aee052e8d7b26748596ea80ca5e9424be61",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(OC(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c([H])c([C@@]([H])(C([H])([H])[H])C([H])([H])C([H])([H])n2oc(=O)n([H])c2=O)c1[H]",
+      "output_smiles": "[H]c1c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(OC(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c([H])c([C@@]([H])(C([H])([H])[H])C([H])([H])C([H])([H])n2oc(=O)n([H])c2=O)c1[H]"
+    },
+    {
+      "id": "10",
+      "source_sha256": "3c8b84e1a3d18d65a1cb069abd34572884f5b8c98907be05c01198f41f090fad",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N=C(N([H])[H])N([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]N=C(N([H])[H])N([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "11",
+      "source_sha256": "55c6228d9a08049ba6a83e3f1b991a01fc61689c69549c9978cf3020d01e3dce",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@@]([H])(c1c([H])c([H])c([H])c(OC([H])([H])c2c([H])c([H])c([H])c(C([H])([H])C(=O)OC([H])([H])[H])c2[H])c1[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]O[C@@]([H])(c1c([H])c([H])c([H])c(OC([H])([H])c2c([H])c([H])c([H])c(C([H])([H])C(=O)OC([H])([H])[H])c2[H])c1[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "12",
+      "source_sha256": "29d39998831804e5191680e86714d4bdd24c7c5e66c3112dad5484068ae4dda1",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(-c2nnc(Cl)c(C(=O)N([H])[H])c2[H])c([H])c([H])c1Br",
+      "output_smiles": "[H]c1c([H])c(-c2nnc(Cl)c(C(=O)N([H])[H])c2[H])c([H])c([H])c1Br"
+    },
+    {
+      "id": "13",
+      "source_sha256": "968801488b47e3f58f9657077d543733f43e2a25c2c11f4e87654912bc8599ff",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@@]([H])(N([H])C(=O)[C@@]([H])(N([H])C(=O)[C@@]([H])(N([H])C(=O)N([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])SC([H])([H])[H])C([H])([H])C([H])(C([H])([H])[H])C([H])([H])[H])C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]OC(=O)[C@@]([H])(N([H])C(=O)[C@@]([H])(N([H])C(=O)[C@@]([H])(N([H])C(=O)N([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])SC([H])([H])[H])C([H])([H])C([H])(C([H])([H])[H])C([H])([H])[H])C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "14",
+      "source_sha256": "ab54c6dc5a6b09c3d119378460d398bfa4c424b09ed786bdf0ff6b4e42f9137e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(OC(=O)C([H])([H])[H])c(OC(=O)C([H])([H])[H])c([H])c1OC(=O)C([H])([H])[H]",
+      "output_smiles": "[H]c1c([H])c(OC(=O)C([H])([H])[H])c(OC(=O)C([H])([H])[H])c([H])c1OC(=O)C([H])([H])[H]"
+    },
+    {
+      "id": "15",
+      "source_sha256": "9e030cb0472bc56fb9693455978c35e93a262fea3b49bafa11650c6a143ad643",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)c1c([H])c([H])c([H])c(-c2c([H])c([H])c([H])c([H])c2[H])c1O[H]",
+      "output_smiles": "[H]OC(=O)c1c([H])c([H])c([H])c(-c2c([H])c([H])c([H])c([H])c2[H])c1O[H]"
+    },
+    {
+      "id": "17",
+      "source_sha256": "323aeebdeb26ed1da5f38364ffb2f964808e218d3f6e940e65449baec82d54c3",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc([H])n(-c2c([H])c([H])c(C3=C(C([H])([H])C([H])([H])[H])C(=O)N([H])C3([H])[H])c([H])c2[H])c1[H]",
+      "output_smiles": "[H]c1nc([H])n(-c2c([H])c([H])c(C3=C(C([H])([H])C([H])([H])[H])C(=O)N([H])C3([H])[H])c([H])c2[H])c1[H]"
+    },
+    {
+      "id": "18",
+      "source_sha256": "8918302330948e25ab5604972807b3c086ab6fd48fbd3808440da2046fd37973",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c([H])c([H])c1C(=O)OC([H])([H])[C@@]([H])(O[H])C([H])([H])N([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c([H])c([H])c1C(=O)OC([H])([H])[C@@]([H])(O[H])C([H])([H])N([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "19",
+      "source_sha256": "da53930a7398ec5622a877e1d64dc0c6a4aa89087cda8e41c640a791c7c32a27",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(N([H])[H])c(C(=O)OC([H])([H])C([H])([H])[H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(N([H])[H])c(C(=O)OC([H])([H])C([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "20",
+      "source_sha256": "6e4d172ba2a2ee2d2d858f0f397c82498903dfee106a57d98d6b3e7fdd1c45d9",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c(C([H])([H])[H])c([H])c([H])[n+]([Co]([S]C#N)([S]C#N)([n+]2c([H])c([H])c(C([H])([H])[H])c([H])c2[H])([n+]2c([H])c([H])c(C([H])([H])[H])c([H])c2[H])[n+]2c([H])c([H])c(C([H])([H])[H])c([H])c2[H])c1[H]",
+      "output_smiles": "[H]c1c(C([H])([H])[H])c([H])c([H])[n+]([Co]([S]C#N)([S]C#N)([n+]2c([H])c([H])c(C([H])([H])[H])c([H])c2[H])([n+]2c([H])c([H])c(C([H])([H])[H])c([H])c2[H])[n+]2c([H])c([H])c(C([H])([H])[H])c([H])c2[H])c1[H]"
+    },
+    {
+      "id": "21",
+      "source_sha256": "c82ece8d4dde41d38166e1e5c2b9fad6735f6e7e3ded601bec4c9b9754886cfa",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(C([H])([H])c2c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])oc3c([H])c([H])c([H])c([H])c23)c1[H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O",
+      "output_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(C([H])([H])c2c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])oc3c([H])c([H])c([H])c([H])c23)c1[H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O"
+    },
+    {
+      "id": "22",
+      "source_sha256": "1764d71a66b65447007e0e347146b04ade9351a761d4238e262cfea406658463",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])(OC(=O)O[C@@]([H])(C(=O)OC1([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1([H])[H])C([H])([H])[H])C([H])([H])OC([H])([H])C([H])([H])OC(=O)O[C@]([H])(C(=O)OC1([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]C([H])(OC(=O)O[C@@]([H])(C(=O)OC1([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1([H])[H])C([H])([H])[H])C([H])([H])OC([H])([H])C([H])([H])OC(=O)O[C@]([H])(C(=O)OC1([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "23",
+      "source_sha256": "e988bfeceba3cfcc96660443a8f13baee42d1fed73cc59b97fa1fe82bfacf512",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc(N(C([H])([H])[H])C([H])([H])[H])c2nc([H])n(C([H])(c3c([H])c([H])c([H])c([H])c3[H])c3c([H])c([H])c([H])c([H])c3[H])c2n1",
+      "output_smiles": "[H]c1nc(N(C([H])([H])[H])C([H])([H])[H])c2nc([H])n(C([H])(c3c([H])c([H])c([H])c([H])c3[H])c3c([H])c([H])c([H])c([H])c3[H])c2n1"
+    },
+    {
+      "id": "24",
+      "source_sha256": "662824e9cf64b351c5a5e17897f5e9569b93639f66ff2a528f178573c1d97567",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(OS(=O)(=O)c2c([H])c([H])c(-c3nc4c(=O)n(C([H])([H])C([H])([H])C([H])([H])[H])c(=O)n([H])c4n3[H])c([H])c2[H])c([H])c([N+](=O)[O-])c1[H]",
+      "output_smiles": "[H]c1c([H])c(OS(=O)(=O)c2c([H])c([H])c(-c3nc4c(=O)n(C([H])([H])C([H])([H])C([H])([H])[H])c(=O)n([H])c4n3[H])c([H])c2[H])c([H])c([N+](=O)[O-])c1[H]"
+    },
+    {
+      "id": "25",
+      "source_sha256": "6f1a75a7f54a7cef8a157306b825b52b9e088e12cf029c504bee2defefa6eb75",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(c1[H])c1c([H])c([N+](=O)[O-])c([H])c([H])c1n2N=O",
+      "output_smiles": "[H]c1c([H])c([H])c2c(c1[H])c1c([H])c([N+](=O)[O-])c([H])c([H])c1n2N=O"
+    },
+    {
+      "id": "26",
+      "source_sha256": "e4934e6bf17f909c300c4ab228d92574342e652760e621841856d950b81c2740",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(Br)c([H])c(N2C(N([H])[H])=NC(N([H])[H])=NC2(C([H])([H])[H])C([H])([H])[H])c1[H]",
+      "output_smiles": "[H]c1c([H])c(Br)c([H])c(N2C(N([H])[H])=NC(N([H])[H])=NC2(C([H])([H])[H])C([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "27",
+      "source_sha256": "0e1249925b061d005a73cd126bea88d8345bb1993a0a8037fddefa2e71d7aa92",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C(C([H])([H])[H])(C([H])([H])[H])[C]([H])([H])[Hg][Cl]",
+      "output_smiles": "[H]C([H])([H])C(C([H])([H])[H])(C([H])([H])[H])[C]([H])([H])[Hg][Cl]"
+    },
+    {
+      "id": "28",
+      "source_sha256": "d3c81570a935fe9ac90a2c86a701e54b5d6d4b65581508c458b3c0ffe6a6d4bb",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(N2C(=O)SC([H])([H])C2=O)c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(N2C(=O)SC([H])([H])C2=O)c([H])c1[H]"
+    },
+    {
+      "id": "29",
+      "source_sha256": "0341efc455cad21a938f5097fbea59c8b2be29645124231698a1a2ee54f61f2f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N=C(N([H])N=C([H])c1c([H])c([H])c(O[H])c([H])c1[H])N([H])N(O[H])O[H]",
+      "output_smiles": "[H]N=C(N([H])N=C([H])c1c([H])c([H])c(O[H])c([H])c1[H])N([H])N(O[H])O[H]"
+    },
+    {
+      "id": "30",
+      "source_sha256": "b04d55d3818e6d1bfec6f830fec16df8838f1ba01d7417f3eaa0013d3e0725ac",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N([H])c1nnc(S(=O)(=O)N([H])[H])s1",
+      "output_smiles": "[H]N([H])c1nnc(S(=O)(=O)N([H])[H])s1"
+    },
+    {
+      "id": "31",
+      "source_sha256": "eb3123e7974c3fef9e65683c61984d038d2690b29c6b036112a5a29e86c48275",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(-c2c(C([H])([H])C#N)c(C([H])([H])[H])nn2-c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(-c2c(C([H])([H])C#N)c(C([H])([H])[H])nn2-c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "32",
+      "source_sha256": "6c4c6d091917053a8c0bb4952baeb615fc6946c5a319a69d661b5a0e17c2d156",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc2c([H])c([N+](=O)[O-])c([H])c([H])c2nc1N1C([H])([H])C([H])([H])N([H])C([H])([H])C1([H])[H]",
+      "output_smiles": "[H]c1nc2c([H])c([N+](=O)[O-])c([H])c([H])c2nc1N1C([H])([H])C([H])([H])N([H])C([H])([H])C1([H])[H]"
+    },
+    {
+      "id": "33",
+      "source_sha256": "8cb052d5a3127ac76730e173f9a82037835c7e649accfba1ab6fa37d5e218755",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c(N([H])[H])c(Cl)c([H])c1Cl",
+      "output_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c(N([H])[H])c(Cl)c([H])c1Cl"
+    },
+    {
+      "id": "34",
+      "source_sha256": "b84d78a3013cb4a55ae7a5f82e9bfd634ef0bf361c82139c916204734ff43f35",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N=C(c1c([H])c([H])c(C([H])([H])N([H])C(=O)[C@@]2([H])N(C(=O)[C@]([H])(N([H])S(=O)(=O)C([H])([H])[H])C([H])([H])C3([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])C([H])([H])C([H])([H])C2([H])[H])c([H])c1[H])N([H])[H]",
+      "output_smiles": "[H]N=C(c1c([H])c([H])c(C([H])([H])N([H])C(=O)[C@@]2([H])N(C(=O)[C@]([H])(N([H])S(=O)(=O)C([H])([H])[H])C([H])([H])C3([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])C([H])([H])C([H])([H])C2([H])[H])c([H])c1[H])N([H])[H]"
+    },
+    {
+      "id": "35",
+      "source_sha256": "e13208c43e3473e47ec7e1bd324b41247a2de3e439b29e529a219116e961eebb",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(N([H])P(=O)(OC([H])([H])[H])OC([H])([H])[H])c([H])c([H])c1N([H])c1c2c([H])c([H])c([H])c([H])c2nc2c([H])c(C([H])([H])[H])c([H])c([H])c12",
+      "output_smiles": "[H]c1c([H])c(N([H])P(=O)(OC([H])([H])[H])OC([H])([H])[H])c([H])c([H])c1N([H])c1c2c([H])c([H])c([H])c([H])c2nc2c([H])c(C([H])([H])[H])c([H])c([H])c12"
+    },
+    {
+      "id": "36",
+      "source_sha256": "7ae1b0f090881e27a88b4a480d5e8e86084ae238f27f9e8724c851164cfac8b0",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])C([H])([H])SC([H])([H])[H]",
+      "output_smiles": "[H]OC([H])([H])C([H])([H])SC([H])([H])[H]"
+    },
+    {
+      "id": "37",
+      "source_sha256": "77e4a008efe2e14571f4f300c36efd15368a1e0fe0c37619da9f07377617b45b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc(N([H])C(=O)[C@@]2(C([H])([H])N([H])S(=O)(=O)C([H])([H])C(F)(F)F)ON=C(c3c([H])c([H])c(Cl)c(N([H])[H])c3[H])C2([H])[H])c([H])c([H])c1-c1c([H])c([H])c([H])c([H])c1S(=O)(=O)N([H])[H]",
+      "output_smiles": "[H]c1nc(N([H])C(=O)[C@@]2(C([H])([H])N([H])S(=O)(=O)C([H])([H])C(F)(F)F)ON=C(c3c([H])c([H])c(Cl)c(N([H])[H])c3[H])C2([H])[H])c([H])c([H])c1-c1c([H])c([H])c([H])c([H])c1S(=O)(=O)N([H])[H]"
+    },
+    {
+      "id": "38",
+      "source_sha256": "423f639fe625550564d428317e40015549cb3cbe0fe01f5a47df6b91613a85a2",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])[C@@]([H])(C(=O)O[H])N([H])[H]",
+      "output_smiles": "[H]OC(=O)C([H])([H])[C@@]([H])(C(=O)O[H])N([H])[H]"
+    },
+    {
+      "id": "39",
+      "source_sha256": "eef98472d6aaa1342db619e8284dc11445aefe8e70ccfa5e03994bb867ee16c4",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c2c(c1C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])C([H])([H])C([H])([H])O2",
+      "output_smiles": "[H]Oc1c([H])c([H])c2c(c1C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])C([H])([H])C([H])([H])O2"
+    },
+    {
+      "id": "41",
+      "source_sha256": "c0087249ec3767c18956cb93b8a8a677656c16b7d1e3a29a8ea8f2298126021c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C([H])([H])S(=O)C([H])([H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C([H])([H])S(=O)C([H])([H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "42",
+      "source_sha256": "dc465d2868bb56bc01e815d9dd5e5c3e72b6c8b242b74083fa81ad4dee87952c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C(OC([H])([H])C([H])([H])[N+](C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])(OC([H])([H])C([H])([H])[N+](C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C(OC([H])([H])C([H])([H])[N+](C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])(OC([H])([H])C([H])([H])[N+](C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "43",
+      "source_sha256": "af08d37e1f904bc4d0d2b45f1ff0c2ca0e9d37d9145b80b6ca95a28fd8a1bf90",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(c1[H])c(C1=NC([H])([H])[C@]3(O1)C([H])([H])C([H])([H])N1C([H])([H])C([H])([H])C([H])([H])[C@@]3([H])C1([H])[H])c([H])n2C([H])([H])[H]",
+      "output_smiles": "[H]c1c([H])c([H])c2c(c1[H])c(C1=NC([H])([H])[C@]3(O1)C([H])([H])C([H])([H])N1C([H])([H])C([H])([H])C([H])([H])[C@@]3([H])C1([H])[H])c([H])n2C([H])([H])[H]"
+    },
+    {
+      "id": "44",
+      "source_sha256": "11e9fa7aea8557f6cf612b684c1a55cd3e1bd70604464f5746ce4e4d3f8a3d04",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(C([H])([H])[C@@]2([H])C([H])([H])c3c(N([H])[H])nc(N([H])[H])nc3C([H])([H])C2([H])[H])c([H])c(Cl)c1Cl",
+      "output_smiles": "[H]c1c([H])c(C([H])([H])[C@@]2([H])C([H])([H])c3c(N([H])[H])nc(N([H])[H])nc3C([H])([H])C2([H])[H])c([H])c(Cl)c1Cl"
+    },
+    {
+      "id": "45",
+      "source_sha256": "cbd03d99484f558863ed7113957b3906289515a74c346027c4dfc397d90211a9",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(SC#N)c(C([H])([H])[H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(SC#N)c(C([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "47",
+      "source_sha256": "828a63d46ff5ef4a84e8f5fb22f9ccba01f9accf03cf7cc2840dd20ef9c6c838",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])=C1C(=O)O[C@]2(C1([H])[H])C(C([H])([H])[H])(C([H])([H])[H])[C@@]1([H])C([H])([H])C([H])([H])[C@]2([H])C1([H])[H]",
+      "output_smiles": "[H]C([H])=C1C(=O)O[C@]2(C1([H])[H])C(C([H])([H])[H])(C([H])([H])[H])[C@@]1([H])C([H])([H])C([H])([H])[C@]2([H])C1([H])[H]"
+    },
+    {
+      "id": "48",
+      "source_sha256": "04989de6448b2a5b3cf773a8bff77f399f5add3327f94cdcf0fea7f5f70f6ccc",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c(Cl)c([H])c([N+](=O)[O-])c([H])c1N([H])[H]",
+      "output_smiles": "[H]c1c(Cl)c([H])c([N+](=O)[O-])c([H])c1N([H])[H]"
+    },
+    {
+      "id": "49",
+      "source_sha256": "9eb0558d01f69adae64f2a5d0043467c1a75f8763ac09aeecc9f1ebff5203c1f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@@]1([H])c2c(c3c(c4c(C([H])([H])C([H])([H])C([H])([H])[H])c([H])c(=O)oc24)OC(C([H])([H])[H])(C([H])([H])[H])C([H])=C3[H])O[C@]([H])(C([H])([H])C([H])([H])[H])[C@]1([H])C([H])([H])[H]",
+      "output_smiles": "[H]O[C@@]1([H])c2c(c3c(c4c(C([H])([H])C([H])([H])C([H])([H])[H])c([H])c(=O)oc24)OC(C([H])([H])[H])(C([H])([H])[H])C([H])=C3[H])O[C@]([H])(C([H])([H])C([H])([H])[H])[C@]1([H])C([H])([H])[H]"
+    },
+    {
+      "id": "50",
+      "source_sha256": "df9ec721a4d44907a234f1b113b477c4652f32f9d6f11343721d45c92f5d11f0",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])OC([H])([H])C([H])([H])C#N",
+      "output_smiles": "[H]C([H])([H])OC([H])([H])C([H])([H])C#N"
+    },
+    {
+      "id": "51",
+      "source_sha256": "ac04eab7a4ad391f805221a86fe8924b58b515e5754adbaa2477a64261926569",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(=C(/c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(C(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O",
+      "output_smiles": "[H]/C(=C(/c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(C(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O"
+    },
+    {
+      "id": "52",
+      "source_sha256": "909c3c58705a2ac29771e721317162683ae93fed4ff85d43022d5580b849c004",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@@]([H])(c1c([H])c(-c2c([H])c([H])c(Cl)c([H])c2[H])nc2c([H])c([H])c(OC([H])([H])[H])c([H])c12)C([H])([H])N(C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]O[C@@]([H])(c1c([H])c(-c2c([H])c([H])c(Cl)c([H])c2[H])nc2c([H])c([H])c(OC([H])([H])[H])c([H])c12)C([H])([H])N(C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "53",
+      "source_sha256": "4960edda9feab331a62c870e1b9c2055d9db3a76e543fbedcf349cde6eb0dcce",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1nc(N([H])C(=O)C([H])([H])[H])nc2c([H])c([H])c(S(=O)(=O)c3c([H])c([H])c4c([H])c([H])c([H])c([H])c4c3[H])c([H])c12",
+      "output_smiles": "[H]Oc1nc(N([H])C(=O)C([H])([H])[H])nc2c([H])c([H])c(S(=O)(=O)c3c([H])c([H])c4c([H])c([H])c([H])c([H])c4c3[H])c([H])c12"
+    },
+    {
+      "id": "54",
+      "source_sha256": "18c1bdeba72865e63311598a399da3c41a9d7339e9e98c2a9d408d47ff982716",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C([H])([H])Oc2c([H])c([H])c([H])c(C(=O)C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C([H])([H])Oc2c([H])c([H])c([H])c(C(=O)C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "55",
+      "source_sha256": "5e0a37317c6b43382cbae60beffab19364ca0f5bf6a6df09cba7c3b8bfbfa05d",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C1=[N+](C([H])([H])[H])[Cu]2([O]c3c([H])c([H])c([H])c([H])c31)[O]c1c([H])c([H])c([H])c([H])c1C([H])=[N+]2C([H])([H])[H]",
+      "output_smiles": "[H]C1=[N+](C([H])([H])[H])[Cu]2([O]c3c([H])c([H])c([H])c([H])c31)[O]c1c([H])c([H])c([H])c([H])c1C([H])=[N+]2C([H])([H])[H]"
+    },
+    {
+      "id": "56",
+      "source_sha256": "5a0b462d88b9eb5eddc54a01805c0431199473d3d05dcbd9c025cec7b0e68c56",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)c1c([H])c([H])c(N([H])N([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]OC(=O)c1c([H])c([H])c(N([H])N([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "57",
+      "source_sha256": "fe6156da1446f2e0bfcf4f562e41e8b68a40bc3d0fc71c081fd37c5c6333bd19",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[Se]C#N",
+      "output_smiles": "[H]C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[Se]C#N"
+    },
+    {
+      "id": "58",
+      "source_sha256": "5f8bc6623f17581f19e5732a5f7ee8ff5fec1f69a4ea2ad190dba9a88bcb57ac",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OS(=O)(=O)c1c([H])c([H])c([H])c([H])c1N([H])[H]",
+      "output_smiles": "[H]OS(=O)(=O)c1c([H])c([H])c([H])c([H])c1N([H])[H]"
+    },
+    {
+      "id": "59",
+      "source_sha256": "7d65d456e7d910c94de10479e3ef60106f7a2babbbf0ac2b0addc387d50f0093",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(c1[H])C(=O)N(C([H])([H])C([H])([H])Br)C2=O",
+      "output_smiles": "[H]c1c([H])c([H])c2c(c1[H])C(=O)N(C([H])([H])C([H])([H])Br)C2=O"
+    },
+    {
+      "id": "60",
+      "source_sha256": "79b7d4d40fbc3de9025e8ea5e9548883da885ce6110f60b34551f8f8a0414dd3",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C(=O)c1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl",
+      "output_smiles": "[H]C(=O)c1c(Cl)c(Cl)c(Cl)c(Cl)c1Cl"
+    },
+    {
+      "id": "61",
+      "source_sha256": "3e6edfddc778c08085fad772136e84284f48b27f7b1d4a31b3498c74caed508a",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])OC(=O)[C@]([H])(C([H])([H])[H])C([H])([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]C([H])([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])OC(=O)[C@]([H])(C([H])([H])[H])C([H])([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "62",
+      "source_sha256": "2756bd8dffad32c0aee4ed627326bf1bddbf056108a92acaba525a26a5023a8e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C([H])([H])C([H])([H])[C@@]23C([H])([H])O[C@]2([H])[C@@]2([H])Oc4c(OC([H])([H])[H])c([H])c([H])c5c4[C@]24C([H])([H])C([H])([H])N(C([H])([H])C2([H])C([H])([H])C([H])([H])C2([H])[H])[C@@]([H])(C5([H])[H])[C@]4([H])C3([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C([H])([H])C([H])([H])[C@@]23C([H])([H])O[C@]2([H])[C@@]2([H])Oc4c(OC([H])([H])[H])c([H])c([H])c5c4[C@]24C([H])([H])C([H])([H])N(C([H])([H])C2([H])C([H])([H])C([H])([H])C2([H])[H])[C@@]([H])(C5([H])[H])[C@]4([H])C3([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "63",
+      "source_sha256": "83928cb60fc38774806c22e1a1f94f58368e38ed16b7b8ade5f65b528de8c818",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@]1([H])[C@@]([H])(c2c([H])c([H])c(OC([H])([H])[H])c([H])c2[H])N(C(=O)N([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])[C@@]1([H])c1c([H])c([H])c2c(c1[H])OC([H])([H])O2",
+      "output_smiles": "[H]OC(=O)[C@]1([H])[C@@]([H])(c2c([H])c([H])c(OC([H])([H])[H])c([H])c2[H])N(C(=O)N([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])[C@@]1([H])c1c([H])c([H])c2c(c1[H])OC([H])([H])O2"
+    },
+    {
+      "id": "64",
+      "source_sha256": "21522db25f397d00556ea841cb9c578d4f30f1acdef84139424b088e038acf2a",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c([H])c2c1c(=O)c1c(N([H])C([H])([H])C([H])([H])N(C([H])([H])[H])C([H])([H])[H])c([H])c([H])c3c(C([H])([H])N([H])C([H])([H])C([H])([H])[H])nn2c31",
+      "output_smiles": "[H]Oc1c([H])c([H])c([H])c2c1c(=O)c1c(N([H])C([H])([H])C([H])([H])N(C([H])([H])[H])C([H])([H])[H])c([H])c([H])c3c(C([H])([H])N([H])C([H])([H])C([H])([H])[H])nn2c31"
+    },
+    {
+      "id": "65",
+      "source_sha256": "9232d92597e3e91ad1314082423be4058b9af6a7281595067b13ef29ec331f50",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(=C(/[H])c1c([H])c([H])c(N([H])C(=O)C([H])([H])[H])c([H])c1[H])c1c([H])c([H])c(Br)c([H])c1[H]",
+      "output_smiles": "[H]/C(=C(/[H])c1c([H])c([H])c(N([H])C(=O)C([H])([H])[H])c([H])c1[H])c1c([H])c([H])c(Br)c([H])c1[H]"
+    },
+    {
+      "id": "66",
+      "source_sha256": "47715dbc56ff2c9d7143678c325c63c50386ad525655bb739c8c99f49b24c467",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1nc(N([H])[H])nc2c1nc([H])n2C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[P@](=O)(O[H])C([H])([H])P(=O)(O[H])O[H]",
+      "output_smiles": "[H]Oc1nc(N([H])[H])nc2c1nc([H])n2C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[P@](=O)(O[H])C([H])([H])P(=O)(O[H])O[H]"
+    },
+    {
+      "id": "67",
+      "source_sha256": "a9fc206972c3da7d5832790450d96114702e3508df6a12a33d914dfe9e4b8450",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C1=C([H])[C@]2([H])C([H])([H])C([H])([H])[C@@]1([H])[C@]1([H])C(=O)OC(=O)[C@@]12[H]",
+      "output_smiles": "[H]C1=C([H])[C@]2([H])C([H])([H])C([H])([H])[C@@]1([H])[C@]1([H])C(=O)OC(=O)[C@@]12[H]"
+    },
+    {
+      "id": "68",
+      "source_sha256": "7cfe6929014f1a2b4bf5c88775265480848bace6d7db53361687fe7ec852c941",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(C([H])([H])c2c([H])c([H])c(N([H])C3=NC([H])([H])C([H])([H])N3[H])c([H])c2[H])c([H])c([H])c1OC([H])([H])C1([H])C([H])([H])C([H])([H])OC([H])([H])C1([H])[H]",
+      "output_smiles": "[H]c1c([H])c(C([H])([H])c2c([H])c([H])c(N([H])C3=NC([H])([H])C([H])([H])N3[H])c([H])c2[H])c([H])c([H])c1OC([H])([H])C1([H])C([H])([H])C([H])([H])OC([H])([H])C1([H])[H]"
+    },
+    {
+      "id": "69",
+      "source_sha256": "dfc611a3ffff4ffacdc85eff54b3a7d39ab5f2b0676bb1a50beb6003dd22e743",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])OC(=O)C([H])([H])C([H])([H])Br",
+      "output_smiles": "[H]C([H])([H])OC(=O)C([H])([H])C([H])([H])Br"
+    },
+    {
+      "id": "70",
+      "source_sha256": "7684d1c5917eb5aedd67b2c10a19ae3cd7bc13786942111d333f7d188b867793",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c(C(=O)N([H])[H])oc([N+](=O)[O-])c1[H]",
+      "output_smiles": "[H]c1c(C(=O)N([H])[H])oc([N+](=O)[O-])c1[H]"
+    },
+    {
+      "id": "71",
+      "source_sha256": "14b44d91f1cf08ba78d388f59b006f6d23c6f3c635ef343fe25db7496bcdc89e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(OC([H])([H])[C@@]3([H])OC3([H])[H])c([H])c([H])c([H])c2c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c2c(OC([H])([H])[C@@]3([H])OC3([H])[H])c([H])c([H])c([H])c2c1[H]"
+    },
+    {
+      "id": "72",
+      "source_sha256": "a1a646328ffe48048ca5b44e05a08a041c9045b6537ed2cf7a04853b4cc9bf98",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c(C([H])([H])[H])c([H])c([H])c1C([H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c(C([H])([H])[H])c([H])c([H])c1C([H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "73",
+      "source_sha256": "e0b29f18ce9047539cfc50134b6942b50012e1ebcf149cdc07079c94b64becc3",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])[C@@]1(C([H])([H])C([H])([H])C([H])([H])C([H])([H])c2c([H])c([H])c([H])c([H])c2[H])C([H])([H])[C@]2([H])[C@]34c5c(c(OC([H])([H])[H])c([H])c([H])c5C([H])([H])[C@@]2([H])N(C([H])([H])[H])C([H])([H])C3([H])[H])O[C@@]4([H])[C@]1([H])O[H]",
+      "output_smiles": "[H]OC([H])([H])[C@@]1(C([H])([H])C([H])([H])C([H])([H])C([H])([H])c2c([H])c([H])c([H])c([H])c2[H])C([H])([H])[C@]2([H])[C@]34c5c(c(OC([H])([H])[H])c([H])c([H])c5C([H])([H])[C@@]2([H])N(C([H])([H])[H])C([H])([H])C3([H])[H])O[C@@]4([H])[C@]1([H])O[H]"
+    },
+    {
+      "id": "75",
+      "source_sha256": "7c10b4f72f55fa5937c28684a6294275ddc0499076c6f3a72adb935523e4eccf",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(nc(N([H])C3([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])c3nnc(C([H])([H])[H])n32)c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c2c(nc(N([H])C3([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])c3nnc(C([H])([H])[H])n32)c1[H]"
+    },
+    {
+      "id": "76",
+      "source_sha256": "dd395789f85e32c0b5e8c9ec36635774c7ea8c4b7ade77f7ba1994cff818a913",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@]([H])(N([H])C(=O)c1c([H])c([H])c([H])c([H])c1Br)C([H])([H])O[H]",
+      "output_smiles": "[H]OC(=O)[C@]([H])(N([H])C(=O)c1c([H])c([H])c([H])c([H])c1Br)C([H])([H])O[H]"
+    },
+    {
+      "id": "77",
+      "source_sha256": "5e49619fe581358bc3348bcd49f37d0eaa94853d15d99b944da89a89468bc60f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(C([H])([H])C([H])([H])N2C([H])([H])C([H])([H])C([H])([H])C([H])([H])C2([H])[H])c([H])c([H])c1[N+](=O)[O-]",
+      "output_smiles": "[H]c1c([H])c(C([H])([H])C([H])([H])N2C([H])([H])C([H])([H])C([H])([H])C([H])([H])C2([H])[H])c([H])c([H])c1[N+](=O)[O-]"
+    },
+    {
+      "id": "78",
+      "source_sha256": "73afeaa0b36cff3dcc1ae33e51aa6e61c34309a3135298dba061cd340b1fa6cb",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)c1c([H])c(-c2c([H])c([H])c([H])c([H])c2[H])c([H])c([H])c1O[H]",
+      "output_smiles": "[H]OC(=O)c1c([H])c(-c2c([H])c([H])c([H])c([H])c2[H])c([H])c([H])c1O[H]"
+    },
+    {
+      "id": "79",
+      "source_sha256": "26e1d556461216d99adf2aa67c3956b4a91726c602b52242f22a6c012ea3d724",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@@]([H])(/C([H])=C(\\C([H])([H])[H])C([H])([H])[C@]([H])(C(=O)O[H])N([H])[H])N([H])[H]",
+      "output_smiles": "[H]OC(=O)[C@@]([H])(/C([H])=C(\\C([H])([H])[H])C([H])([H])[C@]([H])(C(=O)O[H])N([H])[H])N([H])[H]"
+    },
+    {
+      "id": "80",
+      "source_sha256": "4b3e1314e97aef7c13dab6b4f07bbba58561308fba85ef3b6fd7404980f25fbd",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)c1c([H])c([H])c([H])c(OC([H])([H])[H])c1[N+](=O)[O-]",
+      "output_smiles": "[H]OC(=O)c1c([H])c([H])c([H])c(OC([H])([H])[H])c1[N+](=O)[O-]"
+    },
+    {
+      "id": "81",
+      "source_sha256": "45f96303f801f70725327f4bc157514d0815fc87920d11e22e7ec96e8baf4049",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(N([H])c2c([H])c3c(c([H])c2N([H])c2c([H])c([H])c(O[H])c([H])c2[H])C(=O)N([H])C3=O)c([H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(N([H])c2c([H])c3c(c([H])c2N([H])c2c([H])c([H])c(O[H])c([H])c2[H])C(=O)N([H])C3=O)c([H])c1[H]"
+    },
+    {
+      "id": "82",
+      "source_sha256": "c95c76610665053dbb767b065d1f621bd9120e7af5574185151087073a295381",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[C@@]1([H])N([H])C(=O)N([H])[C@]1([H])C([H])([H])[H]",
+      "output_smiles": "[H]OC(=O)C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[C@@]1([H])N([H])C(=O)N([H])[C@]1([H])C([H])([H])[H]"
+    },
+    {
+      "id": "83",
+      "source_sha256": "90efd94c0c6615db8c9b0b64ba5e85ba8efa8ecd7d9f745ec8d69b986bb20a38",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])[C@@]([H])(O[H])[C@@]([H])(O[H])[C@]([H])(O[H])[C@]([H])(O[H])C([H])([H])O[H]",
+      "output_smiles": "[H]OC([H])([H])[C@@]([H])(O[H])[C@@]([H])(O[H])[C@]([H])(O[H])[C@]([H])(O[H])C([H])([H])O[H]"
+    },
+    {
+      "id": "84",
+      "source_sha256": "bc705d8f076662d533736f6e00ee6a5cdbee3728b4c13cd0dfa77862f53bc373",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(Cl)c2c(c1[H])N([H])C(=O)C21OC([H])([H])C([H])([H])O1",
+      "output_smiles": "[H]c1c([H])c(Cl)c2c(c1[H])N([H])C(=O)C21OC([H])([H])C([H])([H])O1"
+    },
+    {
+      "id": "85",
+      "source_sha256": "6f36b9e90e8cd190db8896349635be8c8538c2f98b69af0f3787d35d649e1fa6",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c([H])c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])[H])C([H])([H])[C@]1([H])OC(=O)N([H])C1=O",
+      "output_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c([H])c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])[H])C([H])([H])[C@]1([H])OC(=O)N([H])C1=O"
+    },
+    {
+      "id": "86",
+      "source_sha256": "daef4e6381e21db5819044264174792983e86b930ec6bc4ff2017f23da8173aa",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)c1c([H])c([H])c([H])c([H])c1N([H])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]OC(=O)c1c([H])c([H])c([H])c([H])c1N([H])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "87",
+      "source_sha256": "48b30194995bbedcde69630388bd05eb1cdf76eeff486a445bdbb913e4394905",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])[C@@]([H])(C(Cl)(Cl)Cl)[C@]([H])(Br)C([H])([H])[H]",
+      "output_smiles": "[H]C([H])([H])[C@@]([H])(C(Cl)(Cl)Cl)[C@]([H])(Br)C([H])([H])[H]"
+    },
+    {
+      "id": "88",
+      "source_sha256": "856b734028979217b67989f18286c67c952e31c9343ae84fdbdabe775dfc94dc",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])Br",
+      "output_smiles": "[H]OC(=O)C([H])([H])Br"
+    },
+    {
+      "id": "89",
+      "source_sha256": "4283ca0033385c8996936b0accb6f48cc1c2202c2a2ddbcbb373a6ef01c7166a",
+      "atom_count_equal": true,
+      "atom_differences": [
+        {
+          "atom": 0,
+          "source": [
+            53,
+            0,
+            0,
+            0
+          ],
+          "output": [
+            53,
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": false,
+      "source_smiles": "[H]c1c([H])c([H])c2c(c1[H])[I]c1c([H])c([H])c([H])c([H])c1-2",
+      "output_smiles": "[H]c1c([H])c([H])c2c(c1[H])[IH]c1c([H])c([H])c([H])c([H])c1-2"
+    },
+    {
+      "id": "90",
+      "source_sha256": "23d4a3921019892c5b570077cefb1b60c1737aec8b70d1f7ba48c31d6557e538",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N([H])C(=O)OC([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]N([H])C(=O)OC([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "91",
+      "source_sha256": "33fa8b2dcf8d561c38837ef9366eb7621d565371db2a6700077cdfd7bbfc2527",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C(=O)Oc2c([H])c([H])c([H])c(OC(=O)c3c([H])c([H])c([H])c([H])c3[H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C(=O)Oc2c([H])c([H])c([H])c(OC(=O)c3c([H])c([H])c([H])c([H])c3[H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "92",
+      "source_sha256": "4d0ced4c50360fd79670bbbdbcadefb55fa3fec2386e8b917632cca149b64b0f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(S(=O)(=O)C([H])([H])Cl)c([H])c([H])c1Cl",
+      "output_smiles": "[H]c1c([H])c(S(=O)(=O)C([H])([H])Cl)c([H])c([H])c1Cl"
+    },
+    {
+      "id": "93",
+      "source_sha256": "e50ca4734feeef0bbf117341889a7983980a294e1021879b3762df2255cbe3b8",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C1=[O+][Co]2([O+]=C(C([H])([H])[H])C1([H])[H])[O+]=C(C([H])([H])[H])C([H])([H])C(C([H])([H])[H])=[O+]2",
+      "output_smiles": "[H]C([H])([H])C1=[O+][Co]2([O+]=C(C([H])([H])[H])C1([H])[H])[O+]=C(C([H])([H])[H])C([H])([H])C(C([H])([H])[H])=[O+]2"
+    },
+    {
+      "id": "94",
+      "source_sha256": "4db62df6fd91e70ba2327b62afe1409fc574d89bc84170b2cd559f2d56f8dfcf",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@@]([H])(N([H])[H])C([H])([H])SC([H])([H])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]OC(=O)[C@@]([H])(N([H])[H])C([H])([H])SC([H])([H])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "95",
+      "source_sha256": "296c7e465f24fc62cdbab97b94ec3c0d49e0f0c31a7d15e76654b3cab161784f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(C([H])([H])C([H])([H])C(=O)N([H])c2c([H])c([H])c3nc(N([H])[H])nc(N([H])[H])c3c2[H])c([H])c([H])c1Cl",
+      "output_smiles": "[H]c1c([H])c(C([H])([H])C([H])([H])C(=O)N([H])c2c([H])c([H])c3nc(N([H])[H])nc(N([H])[H])c3c2[H])c([H])c([H])c1Cl"
+    },
+    {
+      "id": "96",
+      "source_sha256": "ffc268a581a8ac5f2034245e11844825ddacb29d460cd9e02eb0ea58f73bfae6",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(N2C([H])([H])C([H])([H])N(C(=O)c3c([H])c4c([H])c([H])c([H])c([H])c4n3[H])C([H])([H])C2([H])[H])c(N([H])C([H])(C([H])([H])[H])C([H])([H])[H])c([H])c1F",
+      "output_smiles": "[H]c1c([H])c(N2C([H])([H])C([H])([H])N(C(=O)c3c([H])c4c([H])c([H])c([H])c([H])c4n3[H])C([H])([H])C2([H])[H])c(N([H])C([H])(C([H])([H])[H])C([H])([H])[H])c([H])c1F"
+    },
+    {
+      "id": "97",
+      "source_sha256": "b28fb6868fd73fb2e03702bc1cd86b7f40d3d530291bdfa8f410559e23d71168",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@@]([H])(c1c([H])c([H])c(N([H])S(=O)(=O)C([H])([H])[H])c([H])c1[H])C([H])([H])N([H])C([H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]O[C@@]([H])(c1c([H])c([H])c(N([H])S(=O)(=O)C([H])([H])[H])c([H])c1[H])C([H])([H])N([H])C([H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "98",
+      "source_sha256": "7f4274ce1f83f5a75f60f6f66fcd59eca89760ba451d44c3225ff7ce64ff172b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(C(=O)c2c([H])c([H])c(O[H])c([H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(C(=O)c2c([H])c([H])c(O[H])c([H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "99",
+      "source_sha256": "2b30cec3728216fb10a9556d0757afa06b011a73f6c908aef3bb20255459785c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(OC(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])[H])C([H])([H])c1nnnn1[H]",
+      "output_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(OC(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])[H])C([H])([H])c1nnnn1[H]"
+    },
+    {
+      "id": "100",
+      "source_sha256": "528fe65c85b7778d7cf60652a01e1aee3fe7485062c855ff9ff60f4521449f67",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(C(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O",
+      "output_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(OC([H])([H])c2nc(-c3c([H])c([H])c(C(F)(F)F)c([H])c3[H])oc2C([H])([H])[H])c1[H])C([H])([H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O"
+    },
+    {
+      "id": "101",
+      "source_sha256": "db6f8dcd5991587194a0e29173504798920121f998bf538a25e70f6cb385e929",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@@]([H])(c1c([H])c([H])c([H])c([H])c1[H])[C@]([H])(c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])[H]",
+      "output_smiles": "[H]OC(=O)[C@@]([H])(c1c([H])c([H])c([H])c([H])c1[H])[C@]([H])(c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])[H]"
+    },
+    {
+      "id": "102",
+      "source_sha256": "23d08d7d45303a6ab1f21de9510081208bcbe7185508e40195275f5446effb22",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C(=O)C([H])(C(=O)OC([H])([H])C([H])([H])[H])C(=O)OC([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]C([H])([H])C(=O)C([H])(C(=O)OC([H])([H])C([H])([H])[H])C(=O)OC([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "103",
+      "source_sha256": "da86e494770dc8031de513fde3518d26573ead0be00b5f66826654ebdb359c83",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c([H])c(Cl)c([H])c1C([H])([H])[H]",
+      "output_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c([H])c(Cl)c([H])c1C([H])([H])[H]"
+    },
+    {
+      "id": "104",
+      "source_sha256": "9e700ceb7cc9ec2c32c605f6a0555c16b18f8b5d1ccdf0f5ee0809fe46ec236e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(C([H])([H])[H])c([H])c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])nc2c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c2c(C([H])([H])[H])c([H])c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])nc2c1[H]"
+    },
+    {
+      "id": "105",
+      "source_sha256": "f6118875b1bd000e075736be843e11920761fa263b0afc2bc0b8665564174829",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C(=C(C#N)C#N)c1c([H])c([H])c2c(c1[H])OC([H])([H])O2",
+      "output_smiles": "[H]C(=C(C#N)C#N)c1c([H])c([H])c2c(c1[H])OC([H])([H])O2"
+    },
+    {
+      "id": "106",
+      "source_sha256": "d1ec24ad10b52b6a48797e6c67b8e941d3a8f878d02e06f5d4837f73c1e51f66",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C(=NN([H])C(=S)N([H])N([H])[H])c1c([H])c([H])c([N+](=O)[O-])c([H])c1[H]",
+      "output_smiles": "[H]C(=NN([H])C(=S)N([H])N([H])[H])c1c([H])c([H])c([N+](=O)[O-])c([H])c1[H]"
+    },
+    {
+      "id": "107",
+      "source_sha256": "0733257680eec23aba053ff4acc231e4682befac863e58233298afe7173cc893",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc(N([H])S(=O)(=O)c2c([H])c([H])c([H])c3c(N(C([H])([H])[H])C([H])([H])[H])c([H])c([H])c([H])c23)c(OC([H])([H])[H])nc1Cl",
+      "output_smiles": "[H]c1nc(N([H])S(=O)(=O)c2c([H])c([H])c([H])c3c(N(C([H])([H])[H])C([H])([H])[H])c([H])c([H])c([H])c23)c(OC([H])([H])[H])nc1Cl"
+    },
+    {
+      "id": "108",
+      "source_sha256": "1adfcd1f8b53211951e370734fe4a6a855705effe9f2d640770b6d4a3c91dad8",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(N([H])c2c([H])c([H])c([H])c3c([H])c([H])c([H])c([H])c23)c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(N([H])c2c([H])c([H])c([H])c3c([H])c([H])c([H])c([H])c23)c([H])c1[H]"
+    },
+    {
+      "id": "109",
+      "source_sha256": "133061d8ef0966eaf84c95025a21e4cc60dc75e421141f1d788b93138147818b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C1=C([H])c2c([H])c([H])c([H])c([H])c2C1=C([H])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]C1=C([H])c2c([H])c([H])c([H])c([H])c2C1=C([H])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "110",
+      "source_sha256": "e60be35960f0c80e360fd75fb7692087864f924ad319ad1d62e5005738523007",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])=C([H])C([H])([H])[C@]1([H])Oc2c([H])c([H])c([H])c(OC([H])([H])c3c([H])c([H])c([H])c([H])c3[H])c2-c2c([H])c([H])c3c(c21)C(C([H])([H])[H])=C([H])C(C([H])([H])[H])(C([H])([H])[H])N3[H]",
+      "output_smiles": "[H]C([H])=C([H])C([H])([H])[C@]1([H])Oc2c([H])c([H])c([H])c(OC([H])([H])c3c([H])c([H])c([H])c([H])c3[H])c2-c2c([H])c([H])c3c(c21)C(C([H])([H])[H])=C([H])C(C([H])([H])[H])(C([H])([H])[H])N3[H]"
+    },
+    {
+      "id": "111",
+      "source_sha256": "5fe8884d4ac1cafd6a7d187b3328467edbd98b901b3af8ea03bed1ed3f008058",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc2c(c([H])c1[H])C(=O)N([H])[C@@]([H])(c1c([H])c([H])c(N([H])[H])c([H])c1[H])N2[H]",
+      "output_smiles": "[H]c1nc2c(c([H])c1[H])C(=O)N([H])[C@@]([H])(c1c([H])c([H])c(N([H])[H])c([H])c1[H])N2[H]"
+    },
+    {
+      "id": "112",
+      "source_sha256": "cb6898f615d8979f1318c25f5153c148bcb9a75a0ccbd69e8d7820f0fc714ac3",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@]([H])(N([H])C([H])=O)C([H])([H])C([H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]OC(=O)[C@]([H])(N([H])C([H])=O)C([H])([H])C([H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "113",
+      "source_sha256": "845c998885854a960d54bd761da220e04402997c3e114bd98e0f24de44bdec0c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])n1c(=O)on(C([H])([H])/C([H])=C(\\c2c([H])c([H])c([H])c([H])c2[H])c2c([H])c([H])c([H])c(OC([H])([H])c3nc(-c4c([H])c([H])c(C(F)(F)F)c([H])c4[H])oc3C([H])([H])[H])c2[H])c1=O",
+      "output_smiles": "[H]OC(=O)C([H])([H])n1c(=O)on(C([H])([H])/C([H])=C(\\c2c([H])c([H])c([H])c([H])c2[H])c2c([H])c([H])c([H])c(OC([H])([H])c3nc(-c4c([H])c([H])c(C(F)(F)F)c([H])c4[H])oc3C([H])([H])[H])c2[H])c1=O"
+    },
+    {
+      "id": "114",
+      "source_sha256": "07790c11377cbd9b5673da26ef54bb672037e40173b26940769103e568ba80c6",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C1=C(N([H])[H])C(=O)c2c(-c3nc(C(=O)N([H])[H])c([H])s3)c([H])n(C([H])([H])[H])c2C1=O",
+      "output_smiles": "[H]C1=C(N([H])[H])C(=O)c2c(-c3nc(C(=O)N([H])[H])c([H])s3)c([H])n(C([H])([H])[H])c2C1=O"
+    },
+    {
+      "id": "115",
+      "source_sha256": "8f2c8dd7b0e83af5797df27211488c3e8bc618399e672a57b8be910cb355b54a",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)c1c([H])c([H])c(/N=N/N(C([H])([H])[H])C([H])([H])C([H])=C([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]OC(=O)c1c([H])c([H])c(/N=N/N(C([H])([H])[H])C([H])([H])C([H])=C([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "116",
+      "source_sha256": "d28eccd26eb829da5b7e9df528ccfcec07f951aeb59b2f9a3babae64abe2618b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(S(=O)(=O)N([H])C(=O)C([H])([H])[H])c([H])c([H])c1N([H])[H]",
+      "output_smiles": "[H]c1c([H])c(S(=O)(=O)N([H])C(=O)C([H])([H])[H])c([H])c([H])c1N([H])[H]"
+    },
+    {
+      "id": "117",
+      "source_sha256": "d382e182113796da392af8e95f2a5f0fb28eea203affc325b421ab21629a2704",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(O[H])c2c1C(=O)C([H])=C([C@]([H])(OC(=O)/C([H])=C(\\[H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])=C(C([H])([H])[H])C([H])([H])[H])C2=O",
+      "output_smiles": "[H]Oc1c([H])c([H])c(O[H])c2c1C(=O)C([H])=C([C@]([H])(OC(=O)/C([H])=C(\\[H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])=C(C([H])([H])[H])C([H])([H])[H])C2=O"
+    },
+    {
+      "id": "118",
+      "source_sha256": "5e3804309d466e93e8db78d45de8fd556e1867c9657cd3830d7525014de0c670",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(N([H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(N([H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "119",
+      "source_sha256": "bb3d105ed260b90907b0eb36e6a33fa81c1b7ff193d31ebc59cacba197813a89",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc(N([H])c2c([H])c([H])c([H])c([H])c2C([H])([H])[H])c2c([H])nn(-c3c([H])c([H])c([H])c([H])c3[H])c2n1",
+      "output_smiles": "[H]c1nc(N([H])c2c([H])c([H])c([H])c([H])c2C([H])([H])[H])c2c([H])nn(-c3c([H])c([H])c([H])c([H])c3[H])c2n1"
+    },
+    {
+      "id": "120",
+      "source_sha256": "dcdca6d56214ef3bc51246d6d58a5177607281abefcc9f66a2d79a1a0f8bab2b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]S[C@@]1([H])C([H])([H])[C@@]2([H])C([H])([H])C([H])([H])[C@]1(C([H])([H])[H])C2(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]S[C@@]1([H])C([H])([H])[C@@]2([H])C([H])([H])C([H])([H])[C@]1(C([H])([H])[H])C2(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "121",
+      "source_sha256": "3c29279e22ae76611df0b6c7b6e79791c8ab31e6be0f4ecec1393ba56f3202e7",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(nc(N([H])C3([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])c3nnc(C([H])([H])C([H])([H])[H])n32)c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c2c(nc(N([H])C3([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])c3nnc(C([H])([H])C([H])([H])[H])n32)c1[H]"
+    },
+    {
+      "id": "122",
+      "source_sha256": "e73fc61f1ed4b4bd287358ff487e2f873037d360229a5287a3c75189632332bf",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@]1([H])C([H])([H])C(=O)O[C@]([H])(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])[C@]([H])(C([H])([H])[H])C(=O)O[C@@]([H])([C@]([H])(C([H])([H])[H])C([H])([H])C([H])([H])[H])C(=O)N(C([H])([H])[H])[C@@]1([H])C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]O[C@]1([H])C([H])([H])C(=O)O[C@]([H])(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])[C@]([H])(C([H])([H])[H])C(=O)O[C@@]([H])([C@]([H])(C([H])([H])[H])C([H])([H])C([H])([H])[H])C(=O)N(C([H])([H])[H])[C@@]1([H])C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "123",
+      "source_sha256": "d9d338128fa19b7fba60c8a93be2d341ae8035e37675646513b9692f898768fd",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@]([H])(C([H])([H])[H])C([H])([H])OC([H])([H])[H]",
+      "output_smiles": "[H]O[C@]([H])(C([H])([H])[H])C([H])([H])OC([H])([H])[H]"
+    },
+    {
+      "id": "124",
+      "source_sha256": "858485dc09f3f131dad3a9084c82a7b6bb6594b6dddee31fa18d67ef0c460ea6",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C(=NN([H])C(=O)N([H])[H])c1c([H])c([H])c(OC([H])([H])[H])c(OC([H])([H])[H])c1[H]",
+      "output_smiles": "[H]C(=NN([H])C(=O)N([H])[H])c1c([H])c([H])c(OC([H])([H])[H])c(OC([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "125",
+      "source_sha256": "20ed743bed828050fac3b8d0077c8504fe2fabf44e42ddeda93f620d2a8e2a9d",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N1N=C(C([H])([H])[H])C([H])([H])C1=O",
+      "output_smiles": "[H]N1N=C(C([H])([H])[H])C([H])([H])C1=O"
+    },
+    {
+      "id": "126",
+      "source_sha256": "0ed900b62932f85771c6339c3c36ae7d348a9ab8f8a5eb2479515d6b95b6823e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(C2=Nc3c(N([H])[H])nc(N([H])C(=O)OC([H])([H])C([H])([H])[H])c([H])c3N([H])C2([H])[H])c(Cl)c([H])c1Cl",
+      "output_smiles": "[H]c1c([H])c(C2=Nc3c(N([H])[H])nc(N([H])C(=O)OC([H])([H])C([H])([H])[H])c([H])c3N([H])C2([H])[H])c(Cl)c([H])c1Cl"
+    },
+    {
+      "id": "127",
+      "source_sha256": "ecd9e5b2e6a18194e067f56299e3be287f0129c9f3e9fb7353fd0d80c28565be",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc(N(C([H])([H])[H])C([H])([H])[H])c2nc([H])n(C([H])([H])c3c([H])c([H])c(C#N)c([H])c3[H])c2n1",
+      "output_smiles": "[H]c1nc(N(C([H])([H])[H])C([H])([H])[H])c2nc([H])n(C([H])([H])c3c([H])c([H])c(C#N)c([H])c3[H])c2n1"
+    },
+    {
+      "id": "128",
+      "source_sha256": "d4fe651cdf4f2ec72d57818535884ba7fa6adb14eba2868ac730a9d830cd181c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N([H])C(=O)N([H])N([H])C(=O)N([H])N([H])[H]",
+      "output_smiles": "[H]N([H])C(=O)N([H])N([H])C(=O)N([H])N([H])[H]"
+    },
+    {
+      "id": "129",
+      "source_sha256": "1b2d9a4353e5a02b515dc01cdda50cb809e9c382f9ca1e16c037d9300429e67c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@]([H])(C(=O)OC([H])([H])C([H])([H])OC([H])([H])C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]O[C@]([H])(C(=O)OC([H])([H])C([H])([H])OC([H])([H])C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "130",
+      "source_sha256": "73ce2172d9eef8acb6bfd60657cba27a6a91ede0dd0c2242a4c9187c092b09e5",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C([H])(OC([H])([H])C2([H])C([H])([H])C([H])([H])N(C([H])([H])[H])C([H])([H])C2([H])[H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C([H])(OC([H])([H])C2([H])C([H])([H])C([H])([H])N(C([H])([H])[H])C([H])([H])C2([H])[H])c2c([H])c([H])c([H])c([H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "131",
+      "source_sha256": "e5dd47f21cec748d1c1ab8158750d767f3076fae93957b95749aa4b980228630",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(N([H])C(=O)N([H])[H])c([H])c([H])c1OC([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]c1c([H])c(N([H])C(=O)N([H])[H])c([H])c([H])c1OC([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "132",
+      "source_sha256": "39dac3cde4fff7344848e111001bdb7261405439ba87a41b9cbfa93a4ba226ba",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C(C#N)(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]C([H])([H])C(C#N)(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "133",
+      "source_sha256": "7206304a7905b37a779dbc66140e4ec65814a9f7c957e1808ee9e2ddbb101309",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1=[O+][Cr]([Cl])([Cl])[O][Cr]([Cl])([Cl])[O]1",
+      "output_smiles": "[H]C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1=[O+][Cr]([Cl])([Cl])[O][Cr]([Cl])([Cl])[O]1"
+    },
+    {
+      "id": "134",
+      "source_sha256": "924c3c824b5927bd4baf1ae25d62977d86414da3fc818f56b20dc1bebbcc2e2d",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])=C=C([H])C([H])([H])N(C([H])([H])[H])[C@@]([H])(C([H])([H])[H])C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]C([H])=C=C([H])C([H])([H])N(C([H])([H])[H])[C@@]([H])(C([H])([H])[H])C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "135",
+      "source_sha256": "64fa61630f79ef96d00ccc5aad51bf01b2be02f36ccebc3224ac8e3f60e8acac",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c(OC([H])([H])[H])c([H])c2c(C([H])([H])C([H])([H])N([H])C(=O)C([H])([H])[H])c([H])n([H])c2c1[H]",
+      "output_smiles": "[H]c1c(OC([H])([H])[H])c([H])c2c(C([H])([H])C([H])([H])N([H])C(=O)C([H])([H])[H])c([H])n([H])c2c1[H]"
+    },
+    {
+      "id": "136",
+      "source_sha256": "f5f4612fc76c7c9e09e0184fbd67f80789eae66e0ab800d4abd8a41399a7bdd7",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@]([H])(C([H])([H])OC(=O)c1c([H])c([H])c2c(c1[H])OC([H])([H])O2)C([H])([H])N([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]O[C@]([H])(C([H])([H])OC(=O)c1c([H])c([H])c2c(c1[H])OC([H])([H])O2)C([H])([H])N([H])C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "137",
+      "source_sha256": "6886e9802c5449921a6836adea1d8487d44341720cd1d2b027598317ac852b6b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1nc(N([H])[H])nc2c1nc(N([H])[H])n2C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]Oc1nc(N([H])[H])nc2c1nc(N([H])[H])n2C([H])([H])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "138",
+      "source_sha256": "617af39000f806a324aeded3b0cc2765230794fc1c0f12a47eeab15cbf103928",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc(N([H])C(=O)[C@@]2(C([H])([H])N([H])S(=O)(=O)c3c([H])sc([H])c3[H])ON=C(c3c([H])c([H])c(Cl)c(N([H])[H])c3[H])C2([H])[H])c([H])c([H])c1-c1c([H])c([H])c([H])c([H])c1S(=O)(=O)N([H])[H]",
+      "output_smiles": "[H]c1nc(N([H])C(=O)[C@@]2(C([H])([H])N([H])S(=O)(=O)c3c([H])sc([H])c3[H])ON=C(c3c([H])c([H])c(Cl)c(N([H])[H])c3[H])C2([H])[H])c([H])c([H])c1-c1c([H])c([H])c([H])c([H])c1S(=O)(=O)N([H])[H]"
+    },
+    {
+      "id": "139",
+      "source_sha256": "4908697479b4ed4a4ace5fcd61987db101ad62310d6923a3cf70d7364efbd524",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1nc2c([H])c([H])c([H])c([H])c2c2c([H])c(C(=O)OC([H])([H])C([H])([H])[H])nn12",
+      "output_smiles": "[H]Oc1nc2c([H])c([H])c([H])c([H])c2c2c([H])c(C(=O)OC([H])([H])C([H])([H])[H])nn12"
+    },
+    {
+      "id": "140",
+      "source_sha256": "2880e85a9c3ae554203008d2990b82003839dd46c18c9329755b8b8059117218",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c(C(=O)N([H])C([H])([H])[C@@]2([H])N(C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])C2([H])[H])c(OC([H])([H])[H])c(Cl)c([H])c1C([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]Oc1c(C(=O)N([H])C([H])([H])[C@@]2([H])N(C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])C2([H])[H])c(OC([H])([H])[H])c(Cl)c([H])c1C([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "141",
+      "source_sha256": "2ae2a9b7459cb729c665bf99ce657d9b4419b0934c09c80285b54ce4938c8ad1",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])C([H])([H])n1c([H])c(C2=C(c3c([H])n(C([H])([H])[H])c4c([H])c([H])c([H])c([H])c34)C(=O)N([H])C2=O)c2c([H])c([H])c([H])c([H])c21",
+      "output_smiles": "[H]OC([H])([H])C([H])([H])n1c([H])c(C2=C(c3c([H])n(C([H])([H])[H])c4c([H])c([H])c([H])c([H])c34)C(=O)N([H])C2=O)c2c([H])c([H])c([H])c([H])c21"
+    },
+    {
+      "id": "142",
+      "source_sha256": "539cd9c87396e013827a8963586938ea46563140f9db7fe91caf90a878fa19c7",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C2([H])C([H])([H])C2([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C2([H])C([H])([H])C2([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "143",
+      "source_sha256": "17d4de087ebc093a208b32081b62df18db176b468a5b15e379f9f4de9dd31e80",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N=C([H])c1c([H])c([H])c(C([H])([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]N=C([H])c1c([H])c([H])c(C([H])([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "144",
+      "source_sha256": "136fda2de64beb71e9206f27ce8bab8c480100e11d7ad210f036140c6083ab74",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(N2N=C(N([H])[H])C([H])([H])C2([H])[H])c([H])c(C(F)(F)F)c1[H]",
+      "output_smiles": "[H]c1c([H])c(N2N=C(N([H])[H])C([H])([H])C2([H])[H])c([H])c(C(F)(F)F)c1[H]"
+    },
+    {
+      "id": "145",
+      "source_sha256": "8e59c3d2cbeb140ded9bf4a0c9483a54bec8bfac26d7a8782cc081d919e4ec8c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C(=C(c1c([H])c([H])c([H])c([H])c1[H])c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])N([H])C(=O)c1c([H])c([H])c(Cl)c([H])c1[H]",
+      "output_smiles": "[H]C(=C(c1c([H])c([H])c([H])c([H])c1[H])c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])N([H])C(=O)c1c([H])c([H])c(Cl)c([H])c1[H]"
+    },
+    {
+      "id": "146",
+      "source_sha256": "12fe7a6a24765eecf6cbe43a1d41aeb6af33064fa366cf1a268d6b97065a9afa",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(O[P@](=O)(OC([H])([H])[C@]2([H])O[C@]([H])(n3c([H])c(C([H])([H])[H])c(=O)n([H])c3=O)C([H])([H])[C@@]2([H])N=[N+]=[N-])N([H])C([H])([H])C([H])([H])C(=O)OC([H])([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(O[P@](=O)(OC([H])([H])[C@]2([H])O[C@]([H])(n3c([H])c(C([H])([H])[H])c(=O)n([H])c3=O)C([H])([H])[C@@]2([H])N=[N+]=[N-])N([H])C([H])([H])C([H])([H])C(=O)OC([H])([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "147",
+      "source_sha256": "441db66e4767559ce661bbc88d1d63521b7f9d1b26812c21ab2f5efde819f857",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(C(=O)N1C([H])([H])C([H])([H])N(c2nc(N([H])[H])c3c([H])c(OC([H])([H])[H])c(OC([H])([H])[H])c([H])c3n2)C([H])([H])C1([H])[H])=C(/[H])c1c([H])c([H])c(Br)c([H])c1[H]",
+      "output_smiles": "[H]/C(C(=O)N1C([H])([H])C([H])([H])N(c2nc(N([H])[H])c3c([H])c(OC([H])([H])[H])c(OC([H])([H])[H])c([H])c3n2)C([H])([H])C1([H])[H])=C(/[H])c1c([H])c([H])c(Br)c([H])c1[H]"
+    },
+    {
+      "id": "148",
+      "source_sha256": "97820d0bfbc1caec89cf4461687b13065cc5cb013e32aac8a3c8579c64e1434b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nn(C([H])([H])[C@]2(C(=O)N([H])c3nc([H])c(-c4c([H])c([H])c([H])c([H])c4S(=O)(=O)N([H])[H])c([H])c3[H])ON=C(c3c([H])c([H])c(Cl)c(N([H])[H])c3[H])C2([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]c1nn(C([H])([H])[C@]2(C(=O)N([H])c3nc([H])c(-c4c([H])c([H])c([H])c([H])c4S(=O)(=O)N([H])[H])c([H])c3[H])ON=C(c3c([H])c([H])c(Cl)c(N([H])[H])c3[H])C2([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "149",
+      "source_sha256": "c28226c77e85501a6b4c782f68f271161b65d0f51ed1a9e80fba7486847e2e65",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N1C(=O)C([H])([H])SC1=S",
+      "output_smiles": "[H]N1C(=O)C([H])([H])SC1=S"
+    },
+    {
+      "id": "150",
+      "source_sha256": "f19efd2fa785a68bcb60f3538b32f6a5dff9b5ad0413e13ab49d0e5d6163f8e8",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C(=NN([H])c1c([H])c([H])c([N+](=O)[O-])c([H])c1[N+](=O)[O-])c1c([H])c([H])c([H])c([H])c1[H]",
+      "output_smiles": "[H]C(=NN([H])c1c([H])c([H])c([N+](=O)[O-])c([H])c1[N+](=O)[O-])c1c([H])c([H])c([H])c([H])c1[H]"
+    },
+    {
+      "id": "151",
+      "source_sha256": "a52a792ddc37df45ec47498c3040bfd223e169eb1af33244ca396333721ebb60",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c(OC([H])([H])[H])c([H])c2c(N([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])N3C([H])([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])c3c([H])c([H])c(Cl)c([H])c3nc2c1[H]",
+      "output_smiles": "[H]c1c(OC([H])([H])[H])c([H])c2c(N([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])N3C([H])([H])C([H])([H])C([H])([H])C([H])([H])C3([H])[H])c3c([H])c([H])c(Cl)c([H])c3nc2c1[H]"
+    },
+    {
+      "id": "152",
+      "source_sha256": "b80664ca1a983ef09475824f06c56a1530e62bfd69e65142d131471e8cdef3d2",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])C([H])([H])C([H])([H])N([H])C(=O)c1c([H])nn(-c2nc(-c3c([H])c([H])c([H])c(C(F)(F)F)c3[H])c([H])s2)c1C([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]OC([H])([H])C([H])([H])C([H])([H])N([H])C(=O)c1c([H])nn(-c2nc(-c3c([H])c([H])c([H])c(C(F)(F)F)c3[H])c([H])s2)c1C([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "153",
+      "source_sha256": "27543d76a121c3b40c854fcb09f33af94661b81d2aa3d21be3f5fb7f75740a75",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N([H])c1nc(N([H])[H])nc(N(C([H])([H])[H])C([H])([H])[H])n1",
+      "output_smiles": "[H]N([H])c1nc(N([H])[H])nc(N(C([H])([H])[H])C([H])([H])[H])n1"
+    },
+    {
+      "id": "154",
+      "source_sha256": "e0b88cd717806fb2cac16f3efb5788e70ada1b76b6fe1508264dd3831b823413",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N=C(SC([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])Cl",
+      "output_smiles": "[H]N=C(SC([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])Cl"
+    },
+    {
+      "id": "155",
+      "source_sha256": "845d65ced200732334e0512f8376b391275745370822c0d29e73070fb84dcc0e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])nnc2nc3c([H])c([H])c([H])c([H])c3n12",
+      "output_smiles": "[H]Oc1c([H])nnc2nc3c([H])c([H])c([H])c([H])c3n12"
+    },
+    {
+      "id": "156",
+      "source_sha256": "4f1a5777905f3b64c6d7d658a8c6f2c9769159b111d27cfce5c47f56bef11b71",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(S(=O)(=O)N(C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(S(=O)(=O)N(C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "157",
+      "source_sha256": "bbb4d92513565b1993fa2278af0ad8f82d15d018836c323752587a805f766a78",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]O[C@]([H])(C([H])([H])Oc1c([H])c([H])c(C([H])([H])C([H])([H])OC([H])([H])C2([H])C([H])([H])C([H])([H])C2([H])[H])c([H])c1[H])C([H])([H])N([H])[C@@]([H])(C([H])([H])[H])C([H])([H])C([H])([H])c1c([H])c([H])c(F)c([H])c1[H]",
+      "output_smiles": "[H]O[C@]([H])(C([H])([H])Oc1c([H])c([H])c(C([H])([H])C([H])([H])OC([H])([H])C2([H])C([H])([H])C([H])([H])C2([H])[H])c([H])c1[H])C([H])([H])N([H])[C@@]([H])(C([H])([H])[H])C([H])([H])C([H])([H])c1c([H])c([H])c(F)c([H])c1[H]"
+    },
+    {
+      "id": "158",
+      "source_sha256": "a43ee9efffb28077f4283bc50eb7c0f28f02bbe0df1805ff59b9c51711e09273",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C(=O)C([H])([H])[n+]2c([H])c([H])c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c([H])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C(=O)C([H])([H])[n+]2c([H])c([H])c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c([H])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "159",
+      "source_sha256": "12dea69e7f166121fd02f8c273e9b7fe7d6f0c4cb9557f8797e0c61fc36c8182",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]ON=C(C([H])=C([H])c1c([H])c([H])c(OC([H])([H])[H])c([H])c1[H])C([H])([H])[C@]([H])(c1c([H])c([H])c(OC([H])([H])[H])c([H])c1[H])N([H])O[H]",
+      "output_smiles": "[H]ON=C(C([H])=C([H])c1c([H])c([H])c(OC([H])([H])[H])c([H])c1[H])C([H])([H])[C@]([H])(c1c([H])c([H])c(OC([H])([H])[H])c([H])c1[H])N([H])O[H]"
+    },
+    {
+      "id": "160",
+      "source_sha256": "81fc9865f58f63fb3832c58bdd5a688d8ea02a7acb4058152a3fa29a25b5f19e",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc(N([H])c2c([H])c([H])c([H])c(Cl)c2[H])c2c([H])nn(C([H])([H])[H])c2n1",
+      "output_smiles": "[H]c1nc(N([H])c2c([H])c([H])c([H])c(Cl)c2[H])c2c([H])nn(C([H])([H])[H])c2n1"
+    },
+    {
+      "id": "161",
+      "source_sha256": "da0fbbdd666a6d856f5eb7e579b6fd85e87b6dce039351813a34cf14b8c1cd45",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(N([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(N([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "162",
+      "source_sha256": "2b08b0de0c398ea9509b0a46d6301cb184b0d50eed89c3a66e98e22205b878ff",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(N=C([H])c2c([H])c([H])c([H])c([N+](=O)[O-])c2[H])c([H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(N=C([H])c2c([H])c([H])c([H])c([N+](=O)[O-])c2[H])c([H])c1[H]"
+    },
+    {
+      "id": "163",
+      "source_sha256": "eb3f5d7c4be000915268212e1c55f97700f561cd3c240e62a65770a71f78c8af",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])SC#N",
+      "output_smiles": "[H]C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])SC#N"
+    },
+    {
+      "id": "164",
+      "source_sha256": "b10104fcf3b6b2ee2a3d3b419a3c7b47525308eae064f35fe9b45eb50731e88c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C(=O)N([H])C([H])([H])C([H])([H])c2c([H])n([H])c3c([H])c([H])c([H])c([H])c23)c(Br)c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C(=O)N([H])C([H])([H])C([H])([H])c2c([H])n([H])c3c([H])c([H])c([H])c([H])c23)c(Br)c1[H]"
+    },
+    {
+      "id": "165",
+      "source_sha256": "943503326cad9f4d0544863e84462ee206d77777099c759d95ef88fc4eaad7cb",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C([H])=C(c1c([H])c([H])c2c(c1[H])[C@]([H])(OC(=O)c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])[C@@]1([H])[C@]2(C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])[C@@]1(C([H])([H])[H])C([H])([H])OC(=O)c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])[H]",
+      "output_smiles": "[H]C([H])=C(c1c([H])c([H])c2c(c1[H])[C@]([H])(OC(=O)c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])[C@@]1([H])[C@]2(C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])[C@@]1(C([H])([H])[H])C([H])([H])OC(=O)c1c([H])c([H])c([H])c([H])c1[H])C([H])([H])[H]"
+    },
+    {
+      "id": "167",
+      "source_sha256": "d0015420f2a452046705b415560f3cb86bb03438668ecc2da7b9376f53f34d3a",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(C([H])([H])C(=O)N([H])c2c([H])c([H])c3nc(N([H])[H])nc(N([H])[H])c3c2C([H])([H])[H])c([H])c([H])c1Br",
+      "output_smiles": "[H]c1c([H])c(C([H])([H])C(=O)N([H])c2c([H])c([H])c3nc(N([H])[H])nc(N([H])[H])c3c2C([H])([H])[H])c([H])c([H])c1Br"
+    },
+    {
+      "id": "169",
+      "source_sha256": "c7ba96b3635e53d0964a7675e0960195b4f1a2c7f1e4139a8708b65cd40348d6",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(C([H])([H])Oc2c([H])c(C(F)(F)F)c([H])c(C(F)(F)F)c2[H])c1[H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O",
+      "output_smiles": "[H]/C(=C(\\c1c([H])c([H])c([H])c(C([H])([H])Oc2c([H])c(C(F)(F)F)c([H])c(C(F)(F)F)c2[H])c1[H])C([H])([H])[H])C([H])([H])n1oc(=O)n([H])c1=O"
+    },
+    {
+      "id": "170",
+      "source_sha256": "775511bbececdf8e3c79c71fa29cedfc87354f815d289002af839224183a4be0",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c(C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])c([H])c(/C([H])=C(\\[H])c2c([H])c([H])c([H])[n+]([O-])c2[H])c([H])c1C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]Oc1c(C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H])c([H])c(/C([H])=C(\\[H])c2c([H])c([H])c([H])[n+]([O-])c2[H])c([H])c1C(C([H])([H])[H])(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "171",
+      "source_sha256": "347502df6f833ae7412d2cc66bee9f38de56ea60d766584c2ffb57cdf2887b83",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c(C([H])([H])[H])c([H])c(C([H])([H])[H])c1C([H])([H])[H]",
+      "output_smiles": "[H]OC(=O)C([H])([H])Oc1c([H])c(C([H])([H])[H])c([H])c(C([H])([H])[H])c1C([H])([H])[H]"
+    },
+    {
+      "id": "172",
+      "source_sha256": "2e1805c0fa7121bb0d1fbde6092418681c7d439bc9dbad00a608932a46c34336",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C#C[C@]1([H])N=C(N([H])[H])c2c(sc([H])c2[H])C1([H])[H]",
+      "output_smiles": "[H]C#C[C@]1([H])N=C(N([H])[H])c2c(sc([H])c2[H])C1([H])[H]"
+    },
+    {
+      "id": "173",
+      "source_sha256": "44e107e612e6200c8d9dbdd9a4176253fdb3e72ca48a51740834b1518cc9f585",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C1=C([H])C(C([H])([H])[H])(C([H])([H])[H])Oc2c1c1c(c3oc(=O)c([H])c(C([H])([H])C([H])([H])C([H])([H])[H])c23)C(=O)[C@]([H])(C([H])([H])[H])[C@@]([H])(C([H])([H])C([H])([H])[H])O1",
+      "output_smiles": "[H]C1=C([H])C(C([H])([H])[H])(C([H])([H])[H])Oc2c1c1c(c3oc(=O)c([H])c(C([H])([H])C([H])([H])C([H])([H])[H])c23)C(=O)[C@]([H])(C([H])([H])[H])[C@@]([H])(C([H])([H])C([H])([H])[H])O1"
+    },
+    {
+      "id": "174",
+      "source_sha256": "c45ef3961f1409abf58403464659653c7cec56e526bc2c532783839713dae22b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])N(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]OC([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])N(C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "175",
+      "source_sha256": "db9f25e2b508ee17b68f5618b2a5d2c3ca5e6098f37f77156858c9b1672fecb1",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c(C(=C2C([H])=C([H])C(=[N+](C([H])([H])c3c([H])c([H])c([H])c([H])c3[H])C([H])([H])C([H])([H])[H])C([H])=C2[H])c2c([H])c([H])c(N(C([H])([H])c3c([H])c([H])c([H])c([H])c3[H])C([H])([H])C([H])([H])[H])c([H])c2[H])c(S(=O)(=O)[O-])c([H])c1S(=O)(=O)O[H]",
+      "output_smiles": "[H]Oc1c([H])c(C(=C2C([H])=C([H])C(=[N+](C([H])([H])c3c([H])c([H])c([H])c([H])c3[H])C([H])([H])C([H])([H])[H])C([H])=C2[H])c2c([H])c([H])c(N(C([H])([H])c3c([H])c([H])c([H])c([H])c3[H])C([H])([H])C([H])([H])[H])c([H])c2[H])c(S(=O)(=O)[O-])c([H])c1S(=O)(=O)O[H]"
+    },
+    {
+      "id": "176",
+      "source_sha256": "9bf234201e29cadfa1b77f05558d2965c85b47b0f57a39da845c925f325284cf",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(N2C(N([H])[H])=NC(N([H])[H])=NC2(C([H])([H])[H])C([H])([H])[H])c([H])c(C([H])([H])[H])c1[H]",
+      "output_smiles": "[H]c1c([H])c(N2C(N([H])[H])=NC(N([H])[H])=NC2(C([H])([H])[H])C([H])([H])[H])c([H])c(C([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "177",
+      "source_sha256": "b6102d8e1b623ffc5c5ef6f83f01df19ebe8bd9786cd02d79f83de4f4c7195a7",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc([H])c(C(=O)N2C([H])([H])C([H])([H])N(c3nc([H])c([H])c([H])c3N([H])C([H])([H])C([H])([H])[H])C([H])([H])C2([H])[H])nc1[H]",
+      "output_smiles": "[H]c1nc([H])c(C(=O)N2C([H])([H])C([H])([H])N(c3nc([H])c([H])c([H])c3N([H])C([H])([H])C([H])([H])[H])C([H])([H])C2([H])[H])nc1[H]"
+    },
+    {
+      "id": "178",
+      "source_sha256": "2f0a3be4976f3ce8c342e956ecbbaa05a4b71437a6da85d270061383349c362f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(-n2nc([H])c(=O)n([H])c2=O)c([H])c([H])c1C(=O)c1c([H])c([H])c(C([H])([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c(-n2nc([H])c(=O)n([H])c2=O)c([H])c([H])c1C(=O)c1c([H])c([H])c(C([H])([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "179",
+      "source_sha256": "f843259c00447feefa0c99ef088eab8a73799bd37fbce1e7b9a320407b5860bc",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]N([H])c1nc(N([H])[H])nc(C([H])(C([H])([H])[H])C([H])([H])[H])n1",
+      "output_smiles": "[H]N([H])c1nc(N([H])[H])nc(C([H])(C([H])([H])[H])C([H])([H])[H])n1"
+    },
+    {
+      "id": "180",
+      "source_sha256": "482bd0d9073fa460557d09beb71a140ebc8255135affd64fe2c85658fd25acb8",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(c1[H])SC1=[S+][Cu@TB3]3([S+]=C4Sc5c([H])c([H])c([H])c([H])c5[N]43)[N]12",
+      "output_smiles": "[H]c1c([H])c([H])c2c(c1[H])SC1=[S+][Cu@TB3]3([S+]=C4Sc5c([H])c([H])c([H])c([H])c5[N]43)[N]12"
+    },
+    {
+      "id": "181",
+      "source_sha256": "2997ca2345dea501cc85087c2eb9c2faa672fe8edef3a1605483ba8c1ca39447",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c2c(c1[H])c([H])c(C(=O)c1c([H])c3c([H])c(OC([H])([H])C4([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C4([H])[H])c([H])c([H])c3n1[H])n2[H]",
+      "output_smiles": "[H]c1c([H])c([H])c2c(c1[H])c([H])c(C(=O)c1c([H])c3c([H])c(OC([H])([H])C4([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C4([H])[H])c([H])c([H])c3n1[H])n2[H]"
+    },
+    {
+      "id": "182",
+      "source_sha256": "0e62f19a1cb410fce005900602d67de4f0da0ddc7ded59a8e8fa23ddb444bcca",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1nc([H])c([H])c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c1[H]",
+      "output_smiles": "[H]c1nc([H])c([H])c(C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "183",
+      "source_sha256": "8a2771022d8c9ff0aafb4348b80dd07dfd1e6cdd910b6da7e7aa29f62140c0ee",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([C@@]2([H])c3c([H])c([H])c([N+](=O)[O-])c([H])c3[C@@]3([H])N(C([H])([H])C([H])([H])N(C([H])([H])[H])C3([H])[H])C2([H])[H])c([H])c([H])c1[N+](=O)[O-]",
+      "output_smiles": "[H]c1c([H])c([C@@]2([H])c3c([H])c([H])c([N+](=O)[O-])c([H])c3[C@@]3([H])N(C([H])([H])C([H])([H])N(C([H])([H])[H])C3([H])[H])C2([H])[H])c([H])c([H])c1[N+](=O)[O-]"
+    },
+    {
+      "id": "184",
+      "source_sha256": "4022ea2d1254e0bb57cd90544a17328b786ae62be228ac81c2fecd6ae791b8ea",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(C(F)(F)F)c([H])c(C([H])([H])C(=O)N([H])c2c([H])c([H])c3nc(N([H])[H])nc(N([H])[H])c3c2C([H])([H])[H])c1[H]",
+      "output_smiles": "[H]c1c([H])c(C(F)(F)F)c([H])c(C([H])([H])C(=O)N([H])c2c([H])c([H])c3nc(N([H])[H])nc(N([H])[H])c3c2C([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "185",
+      "source_sha256": "f204275f80a19d8e80f1610741c34ec1022440ff026aa2be5ed61d5ae34bd47a",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(OC([H])([H])c2nc3c([H])c([H])c([H])c([H])c3c([H])c2[H])c([H])c(C(=O)C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c1[H]",
+      "output_smiles": "[H]c1c([H])c(OC([H])([H])c2nc3c([H])c([H])c([H])c([H])c3c([H])c2[H])c([H])c(C(=O)C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H])c1[H]"
+    },
+    {
+      "id": "186",
+      "source_sha256": "4918065311c2f2f08a0a841af45f65c34620c3425b3b14f2478d921a3c1d6a4f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C1(O[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1([H])[H]",
+      "output_smiles": "[H]OC(=O)C1(O[H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C1([H])[H]"
+    },
+    {
+      "id": "187",
+      "source_sha256": "7e1cb25ad0a6ec30ed5e5c3820e47f05d7547f872d991a4ad9cd33796432cd57",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1oc2c([H])c(OC([H])([H])[H])c([H])c(OC([H])([H])[H])c2c(=O)c1-c1c([H])c([H])c([H])c(Cl)c1[H]",
+      "output_smiles": "[H]c1oc2c([H])c(OC([H])([H])[H])c([H])c(OC([H])([H])[H])c2c(=O)c1-c1c([H])c([H])c([H])c(Cl)c1[H]"
+    },
+    {
+      "id": "188",
+      "source_sha256": "729cd8bab1e087acc168e82531a0f62508cca5e6bdad3c65552b19e4ad2b76b2",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)[C@]1([H])[C@@]([H])(c2c([H])c([H])c(OC([H])([H])[H])c([H])c2[H])N(C([H])([H])c2c([H])c([H])c(F)c([H])c2[H])C([H])([H])[C@@]1([H])c1c([H])c([H])c2c(c1[H])OC([H])([H])O2",
+      "output_smiles": "[H]OC(=O)[C@]1([H])[C@@]([H])(c2c([H])c([H])c(OC([H])([H])[H])c([H])c2[H])N(C([H])([H])c2c([H])c([H])c(F)c([H])c2[H])C([H])([H])[C@@]1([H])c1c([H])c([H])c2c(c1[H])OC([H])([H])O2"
+    },
+    {
+      "id": "189",
+      "source_sha256": "d0dcbadb08f2d44c3ee316f3a690dad1bb1375f6a2c1a22493f3e1d918e97a61",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]C(=NN([H])C(=S)N([H])N([H])[H])c1sc([H])c([H])c1[H]",
+      "output_smiles": "[H]C(=NN([H])C(=S)N([H])N([H])[H])c1sc([H])c([H])c1[H]"
+    },
+    {
+      "id": "190",
+      "source_sha256": "95d94a84d7d4e5d6ff4c24b5093d74b7d3ed3456c7abd42057c5322f37b47a8a",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(-c2c([H])c([H])c(N=NN(C([H])([H])[H])C([H])([H])[H])c([H])c2[H])c([H])c([H])c1N=NN(C([H])([H])[H])C([H])([H])[H]",
+      "output_smiles": "[H]c1c([H])c(-c2c([H])c([H])c(N=NN(C([H])([H])[H])C([H])([H])[H])c([H])c2[H])c([H])c([H])c1N=NN(C([H])([H])[H])C([H])([H])[H]"
+    },
+    {
+      "id": "191",
+      "source_sha256": "a319c716abccc29067259168e6d60281ede864eb6c122d935bb7a90a95534165",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(Cl)c(S[C@@]2([H])O[C@]([H])(C([H])([H])OC(=O)C([H])([H])[H])[C@@]([H])(OC(=O)C([H])([H])[H])[C@]([H])(OC(=O)C([H])([H])[H])[C@@]2([H])OC(=O)C([H])([H])[H])c([H])c1Cl",
+      "output_smiles": "[H]c1c([H])c(Cl)c(S[C@@]2([H])O[C@]([H])(C([H])([H])OC(=O)C([H])([H])[H])[C@@]([H])(OC(=O)C([H])([H])[H])[C@]([H])(OC(=O)C([H])([H])[H])[C@@]2([H])OC(=O)C([H])([H])[H])c([H])c1Cl"
+    },
+    {
+      "id": "192",
+      "source_sha256": "8fb8dae1ead2626f66cb6066b72feddf0242835610724589d92871e3b6f4fc8c",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(C(=O)c2c([H])c([H])c([H])c([H])c2O[H])c([H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(C(=O)c2c([H])c([H])c([H])c([H])c2O[H])c([H])c1[H]"
+    },
+    {
+      "id": "193",
+      "source_sha256": "4caf11fb0f019c4151a585e9c4924a4a83b2830fc2a5d1b641c2ffc91762838f",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c(C([H])([H])[H])oc(=O)c1C(=O)C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]Oc1c([H])c(C([H])([H])[H])oc(=O)c1C(=O)C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])C([H])([H])[H]"
+    },
+    {
+      "id": "194",
+      "source_sha256": "e1e76076424d40e4b745c33a0252b48e189f1bf56754ca52edb9072b7759bffd",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC(=O)C([H])([H])C([H])([H])[C@]([H])(C(=O)O[H])N([H])C(=O)N([H])C([H])([H])[C@]([H])(C(=O)O[H])N([H])C(=O)c1c([H])c([H])c(N(C([H])([H])[H])C([H])([H])c2nc3c(N([H])[H])nc(N([H])[H])nc3nc2[H])c([H])c1[H]",
+      "output_smiles": "[H]OC(=O)C([H])([H])C([H])([H])[C@]([H])(C(=O)O[H])N([H])C(=O)N([H])C([H])([H])[C@]([H])(C(=O)O[H])N([H])C(=O)c1c([H])c([H])c(N(C([H])([H])[H])C([H])([H])c2nc3c(N([H])[H])nc(N([H])[H])nc3nc2[H])c([H])c1[H]"
+    },
+    {
+      "id": "195",
+      "source_sha256": "852181854b1ac908edbe4aef411dbb454a01d2ca8322ce378c9a9aa85bd3fca5",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]Oc1c([H])c([H])c(C(=C(c2c([H])c([H])c(O[H])c([H])c2[H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]Oc1c([H])c([H])c(C(=C(c2c([H])c([H])c(O[H])c([H])c2[H])C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "196",
+      "source_sha256": "8abbd53af0fc3edb3b03945396649478c789f3ff916710b804011e9c0a84f4a5",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]OC([H])([H])C([N+](=O)[O-])([N+](=O)[O-])C([H])([H])O[H]",
+      "output_smiles": "[H]OC([H])([H])C([N+](=O)[O-])([N+](=O)[O-])C([H])([H])O[H]"
+    },
+    {
+      "id": "197",
+      "source_sha256": "dce0718353cd7d1a9dc0cdff5b788bcf717b922b26b327c176e63416f2bbf95b",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(N([H])N=C(C(=O)N([H])[H])C(=O)C([H])([H])[H])c([H])c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(N([H])N=C(C(=O)N([H])[H])C(=O)C([H])([H])[H])c([H])c1[H]"
+    },
+    {
+      "id": "198",
+      "source_sha256": "9ee0e0cbbb801edeac11d7fd48438e22737f6be032b5f5a68e45008c772b6756",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c([H])c(C([H])([H])C([H])([H])OC(=O)C([H])([H])[H])c(C#N)c1[H]",
+      "output_smiles": "[H]c1c([H])c([H])c(C([H])([H])C([H])([H])OC(=O)C([H])([H])[H])c(C#N)c1[H]"
+    },
+    {
+      "id": "199",
+      "source_sha256": "ac3cbdee4905aa414af0c695c62c54ccbdb13e248c11bdc983e5a5c9b797ecc9",
+      "atom_count_equal": true,
+      "atom_differences": [],
+      "bonds_equal": true,
+      "isomeric_smiles_equal": true,
+      "source_smiles": "[H]c1c([H])c(S(=O)(=O)N(C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])[H])c([H])c([H])c1C(=O)OC([H])([H])C([H])([H])[H]",
+      "output_smiles": "[H]c1c([H])c(S(=O)(=O)N(C([H])([H])C([H])([H])[H])C([H])([H])C([H])([H])[H])c([H])c([H])c1C(=O)OC([H])([H])C([H])([H])[H]"
+    }
+  ]
+}
