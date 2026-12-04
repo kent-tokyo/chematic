@@ -986,6 +986,30 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
             usrcat(&compact).map(f64::to_bits),
             original_usrcat(&compact).map(f64::to_bits)
         );
+        // A compact graph can also have a long run of degree-two atom IDs;
+        // the heuristic must safely fall back rather than assume a chain.
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        for _ in 0..65 {
+            builder.add_atom(chematic_core::Atom::new(Element::C));
+        }
+        for i in 0..65 {
+            builder
+                .add_bond(
+                    AtomIdx(i),
+                    AtomIdx((i + 1) % 65),
+                    chematic_core::BondOrder::Single,
+                )
+                .unwrap();
+        }
+        builder
+            .add_bond(AtomIdx(0), AtomIdx(32), chematic_core::BondOrder::Single)
+            .unwrap();
+        let compact_ring = builder.build();
+        assert!(usrcat_medium_distance_sum(&compact_ring, 65, &mut [0.0; 42]).is_none());
+        assert_eq!(
+            usrcat(&compact_ring).map(f64::to_bits),
+            original_usrcat(&compact_ring).map(f64::to_bits)
+        );
         for input in [
             format!("C1CC2CCC1C2{}", "C".repeat(89)),
             format!("C1CC2CCC1C2.C1CC2CCC1C2.{}", "C".repeat(82)),
