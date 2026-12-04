@@ -457,3 +457,32 @@ E-State VSA (digest
 `e6d1d4fe10a369105e4aaaed4bdf1a8ed210824dc3465758acc7878e0881e2bf`).
 Both wheels parsed all records with no errors. The reproducible workers are
 `check_estate_indices_10k.py` and `check_estate_vsa_10k.py`.
+
+The twenty-fourth run compares the base wheel with `2e10929f`, whose wheel
+SHA-256 is `d237cbf98540be58808d6504704c857d5b8abf01a3b42b2942cd4f0db1f6ca62`.
+Twenty alternating fresh-process pairs gave ChEMBL speedups of 5.594x, 3.510x,
+and 7.367x, and NCI speedups of 4.802x, 3.340x, and 5.578x, respectively,
+for E-State indices, E-State VSA and USRCAT. Lower 95% bounds were 5.527x,
+3.483x, 7.302x and 4.763x, 3.320x, 5.509x. All full-fixture hashes and parse
+outcomes matched. Median peak RSS changes were -160, +8 and -1,368 KiB for
+ChEMBL and -248, -8,536 and -784 KiB for NCI. A 60-pair VSA repeat gave -16
+and -8,552 KiB on ChEMBL and NCI. These fluctuations do not prove the memory
+condition is met; see `paired-twenty-fourth.json` and
+`paired-simd-vsa-memory-repeat.json`.
+
+Thirty direct pairs against `c539bb34` found E-State index ratios of 1.074x /
+1.049x (lower bounds 1.070x / 1.038x) and VSA ratios of 1.037x / 1.019x
+(lower bounds 1.025x / 1.017x), on ChEMBL / NCI. USRCAT ratios were 0.989x /
+0.987x (lower bounds 0.982x / 0.977x), even though its source was unchanged.
+See the three `paired-simd-*-direct.json` files. Ten pairs for each of 16 small
+inputs found minimum median ratios of 1.589x and 1.274x for indices and VSA,
+with minimum lower bounds of 1.528x and 1.208x. The four additional inputs
+exercise fused rings. Individual data are in `small-*-individual-twenty-fourth.json`; the paired
+runner is `scripts/benchmarks/bench_estate_usrcat_small_paired.py`.
+
+All three APIs from `2e10929f` matched the baseline bit for bit on all 10,000
+RDKit.js corpus inputs, with the same digests as the previous validation and
+no parse errors. Focused Rust reference tests include fused, disconnected,
+explicit-hydrogen, self-bond and 31/32/33-atom boundary graphs; clippy and the
+wasm32 compile check passed. This remains an intermediate result: five of the
+six lower bounds are below the required 7x.
