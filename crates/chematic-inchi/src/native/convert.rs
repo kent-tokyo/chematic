@@ -192,6 +192,53 @@ pub(super) fn rdkit_reverse_cleanup(mol: &Molecule) -> Option<Molecule> {
     out
 }
 
+/// Apply RDKit's halogen-oxo sanitization on a private copy before its
+/// InChI-specific reverse cleanup. The input molecule is not modified.
+pub(super) fn rdkit_halogen_oxo_cleanup(mol: &Molecule) -> Option<Molecule> {
+    let mut out: Option<Molecule> = None;
+    for (idx, atom) in mol.atoms() {
+        if !matches!(atom.element.atomic_number(), 17 | 35 | 53) || atom.charge != 0 {
+            continue;
+        }
+        let neighbors: Vec<_> = mol.neighbors(idx).collect();
+        if !neighbors
+            .iter()
+            .all(|&(other, _)| mol.atom(other).element.atomic_number() == 8)
+        {
+            continue;
+        }
+        let valence = neighbors.iter().try_fold(
+            i32::from(atom.hydrogen_count.unwrap_or(0)),
+            |sum, &(_, bond)| {
+                let order = match mol.bond(bond).order {
+                    BondOrder::Single | BondOrder::Up | BondOrder::Down => 1,
+                    BondOrder::Double => 2,
+                    BondOrder::Triple => 3,
+                    _ => return None,
+                };
+                Some(sum + order)
+            },
+        );
+        if !matches!(valence, Some(3 | 5 | 7)) {
+            continue;
+        }
+        let double_bonds: Vec<_> = neighbors
+            .into_iter()
+            .filter(|&(_, bond)| mol.bond(bond).order == BondOrder::Double)
+            .collect();
+        if double_bonds.is_empty() {
+            continue;
+        }
+        let m = out.get_or_insert_with(|| mol.clone());
+        for &(oxygen, bond) in &double_bonds {
+            m.set_bond_order(bond, BondOrder::Single);
+            m.set_charge(oxygen, -1);
+        }
+        m.set_charge(idx, double_bonds.len() as i8);
+    }
+    out
+}
+
 /// Convert a `Molecule` into the atom + stereo lists required by the IUPAC InChI C API.
 ///
 /// Aromatic bonds are Kekulized first. Tetrahedral stereo is derived from CIP R/S codes:
@@ -504,6 +551,15 @@ fn rdkit_isotopic_mass(element: chematic_core::Element, mass: u16) -> i16 {
 mod tests {
     use super::mol_to_inchi_atoms;
     use chematic_smiles::parse;
+
+    #[test]
+    fn halogen_oxo_cleanup_is_limited_to_neutral_oxygen_only_centres() {
+        assert!(super::rdkit_halogen_oxo_cleanup(&parse("OCl=O").unwrap()).is_some());
+        for smiles in ["OCl", "[Cl+](=O)O", "Cl(=O)C", "O[Cl](O)O"] {
+            let mol = parse(smiles).unwrap();
+            assert!(super::rdkit_halogen_oxo_cleanup(&mol).is_none(), "{smiles}");
+        }
+    }
 
     fn element(atom: &super::InchiAtom) -> char {
         atom.elname[0] as u8 as char
