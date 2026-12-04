@@ -21,7 +21,7 @@ def test_xyz_to_sdf_perceives_bonds():
 
 def test_3d_sdf_keeps_explicit_unknown_double_bond():
     root = Path(__file__).resolve().parents[3]
-    source = (root / "crates/chematic-mol/tests/fixtures/rdkit_unknown_alkene_3d_v2000.mol").read_text()
+    source = (root / "crates/chematic-mol/tests/fixtures/rdkit_unknown_alkene_3d_v2000.mol").read_text(encoding="utf-8")
     converted = chematic.convert(source, "sdf", "sdf")
     assert "  2  3  2  3" in converted.splitlines()
 
