@@ -1024,11 +1024,17 @@ fn preembedded_report_rejects_unverified_stereo_classes() {
     for smiles in ["CC=[C@AL1]=C(C)F", "Cl[Pt@SP1](Cl)(N)N"] {
         let mol = chematic_smiles::parse(smiles).unwrap();
         let coords = vec![[0.0; 3]; mol.atom_count()];
-        let err = optimize_embedded_checked_report(&mol, vec![coords], 1, 0).unwrap_err();
+        let err = optimize_embedded_checked_report(&mol, vec![coords.clone()], 1, 0).unwrap_err();
         assert!(
             err.to_string().contains("cannot verify atom stereo"),
             "{smiles}: {err}"
         );
+        let err = optimize_embedded_checked_diagnostics(&mol, vec![coords], 1, 0).unwrap_err();
+        assert!(
+            err.to_string().contains("cannot verify atom stereo"),
+            "{smiles}: {err}"
+        );
+        assert!(optimize_embedded_checked_diagnostics(&mol, Vec::new(), 1, 0).is_err());
     }
     let mut mol = chematic_smiles::parse("C[C@H](O)F").unwrap();
     mol.set_stereo_groups(vec![chematic_core::StereoGroup::new(
@@ -1036,6 +1042,32 @@ fn preembedded_report_rejects_unverified_stereo_classes() {
         vec![chematic_core::AtomIdx(1)],
     )]);
     let coords = vec![[0.0; 3]; mol.atom_count()];
-    let err = optimize_embedded_checked_report(&mol, vec![coords], 1, 0).unwrap_err();
+    let err = optimize_embedded_checked_report(&mol, vec![coords.clone()], 1, 0).unwrap_err();
+    assert!(err.to_string().contains("enhanced stereo groups"), "{err}");
+    let err = optimize_embedded_checked_diagnostics(&mol, vec![coords], 1, 0).unwrap_err();
+    assert!(err.to_string().contains("enhanced stereo groups"), "{err}");
+    assert!(optimize_embedded_checked_diagnostics(&mol, Vec::new(), 1, 0).is_err());
+}
+
+#[test]
+fn preembedded_diagnostics_rejects_valid_geometry_with_enhanced_stereo() {
+    // A geometrically valid conformer must not be returned as stereo checked
+    // when enhanced group semantics have not been evaluated.
+    let mut valid = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)F").unwrap());
+    let embedded =
+        etkdg_embed_multiple_confs_corrected(&valid, 1, &RdkitEmbedOptions::default()).unwrap();
+    assert_eq!(embedded.len(), 1);
+    assert_eq!(
+        optimize_embedded_checked_diagnostics(&valid, embedded.clone(), 0, 0)
+            .unwrap()
+            .conformers
+            .len(),
+        1
+    );
+    valid.set_stereo_groups(vec![chematic_core::StereoGroup::new(
+        chematic_core::StereoGroupKind::Or(1),
+        vec![chematic_core::AtomIdx(1)],
+    )]);
+    let err = optimize_embedded_checked_diagnostics(&valid, embedded, 0, 0).unwrap_err();
     assert!(err.to_string().contains("enhanced stereo groups"), "{err}");
 }

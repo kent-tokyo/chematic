@@ -200,14 +200,15 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_report(
 }
 
 /// Optimize previously embedded coordinates with the checked MMFF fallback.
-/// Rejects invalid dimensions or nonfinite coordinates before field creation.
+/// Applies the same stereo support and coordinate validation as
+/// [`optimize_embedded_checked_report`].
 pub fn optimize_embedded_checked_diagnostics(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleDiagnostics, RdkitEmbedMmffError> {
-    Ok(optimize_embedded_checked_report_impl(mh, embedded, max_iters, retry_iters)?.diagnostics)
+    Ok(optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)?.diagnostics)
 }
 
 /// Outcome of a conformer for which MMFF94 setup succeeded.
