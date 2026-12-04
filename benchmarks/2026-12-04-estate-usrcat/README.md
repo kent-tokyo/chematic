@@ -1171,3 +1171,8 @@ memory condition. Restricting the shortcut to three-cycle graphs still gave
 native ChEMBL ratios 0.996x and 0.992x and NCI 1.016x and 1.010x. Both
 variants were reverted because of the ChEMBL slowdown and limited NCI gain;
 see `rejected-multiring-*.json` and `rejected-multiring-rank3-native*.txt`.
+
+Replacing the small-cycle degree array with bit masks passed the cycle-set
+and Hückel reference tests, but native VSA ratios were 0.987x / 1.003x on
+ChEMBL / NCI. A simplified mask variant gave 0.991x / 0.997x. These
+checksum-only trials were reverted; see `rejected-cycle-degree-*-native.txt`.
