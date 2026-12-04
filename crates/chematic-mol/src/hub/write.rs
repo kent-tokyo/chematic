@@ -11,6 +11,7 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
     match id {
         "smi" | "can" => smiles(all, o, id == "can"),
         "sdf" => sdf(all, o),
+        "inchi" | "inchikey" => super::inchi::write(all, o, id == "inchikey"),
         "mol2" => each(all, |s| {
             let m = graph(s, o)?;
             let (p, _) = positions_or_layout(s, &m)?;

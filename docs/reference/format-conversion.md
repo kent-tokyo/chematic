@@ -129,6 +129,20 @@ the elements of one and does not convert Bohr in another). GULP output
 interatomic distances agree for both tools in 4; Open Babel writes `*` for
 every element of the fifth. Cores are atoms and shells are not.
 
+InChI (`inchi` read and write, `inchikey` write): one structure per
+`InChI=` line, text after it is the title (written after a tab, which Open
+Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses
+chematic's own InChI parser and works in every build; writing gives standard
+InChI and InChIKey from the vendored IUPAC library, so it needs the
+`native-inchi` feature (on by default in the CLI and in the Python wheels;
+not in WASM). For 3D input the coordinates go to the library as well, as
+RDKit and Open Babel pass them. Against RDKit 2026.09.3 on 1,000 molecules
+of the rdkit-js 10k corpus: InChI read back to SMILES 1,000 vs 1,000 for
+Open Babel 3.1; 2D SDF to InChI and InChIKey 997 vs 997; RDKit-embedded 3D
+SDF 399 vs 399; the same 399 as bare XYZ (bonds and charges perceived from
+coordinates) 381 vs 359, and every XYZ that chematic misses Open Babel
+misses too.
+
 
 The records both tools miss are zwitterions and nitro/oxime anions written to
 formats that carry no formal charges.

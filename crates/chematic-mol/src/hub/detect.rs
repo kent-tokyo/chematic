@@ -97,6 +97,9 @@ fn sniff(text: &str) -> Option<&'static str> {
     if head.contains("\"chemicalJson\"") || head.contains("\"chemical json\"") {
         return Some("cjson");
     }
+    if head.trim_start().starts_with("InChI=") {
+        return Some("inchi");
+    }
     if head.starts_with("$coord") {
         return Some("tmol");
     }

@@ -27,6 +27,8 @@ mod detect;
 mod dft;
 #[path = "hub/graph.rs"]
 mod graph;
+#[path = "hub/inchi.rs"]
+mod inchi;
 #[path = "hub/legacy.rs"]
 mod legacy;
 #[path = "hub/misc.rs"]
@@ -52,6 +54,8 @@ mod tests_dft;
 mod tests_extra;
 #[cfg(test)]
 mod tests_fixtures;
+#[cfg(test)]
+mod tests_inchi;
 #[cfg(test)]
 mod tests_legacy;
 #[cfg(test)]

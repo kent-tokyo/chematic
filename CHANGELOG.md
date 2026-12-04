@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: InChI read (`inchi`, chematic's own parser, every build)
+  and standard InChI / InChIKey write (`inchi`, `inchikey`) through the
+  vendored IUPAC library behind the new `chematic-mol` feature
+  `native-inchi`, on by default in the CLI and enabled with the Python
+  `native-inchi` build. 3D coordinates go to the library as RDKit and Open
+  Babel pass them (new `chematic_inchi::standard_inchi_with_positions`).
+  Against RDKit 2026.09.3 on 1,000 corpus molecules chematic ties Open Babel
+  3.1 on InChI read (1,000), 2D SDF (997) and 3D SDF (399/399), and is ahead
+  on bare XYZ to InChI (381 vs 359 of 399).
 - Conversion hub: SIESTA output (`siesta`: every `outcoor` block in Å,
   Bohr or fractional with the nearest `outcell` cell, else the initial Bohr
   echo or the echoed fdf coordinate block; floating-orbital and ghost sites

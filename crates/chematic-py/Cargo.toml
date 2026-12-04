@@ -18,7 +18,7 @@ default = ["extension-module"]
 extension-module = ["pyo3/extension-module"]
 # Enables standard_inchi / standard_inchikey via the vendored IUPAC InChI C library.
 # Requires a C compiler; not available for WASM targets.
-native-inchi = ["chematic-inchi/native-inchi"]
+native-inchi = ["chematic-inchi/native-inchi", "chematic-mol/native-inchi"]
 
 [lib]
 name = "chematic"

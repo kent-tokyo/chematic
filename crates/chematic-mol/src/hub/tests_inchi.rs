@@ -1,0 +1,79 @@
+//! InChI and InChIKey in the hub.
+
+use super::*;
+
+const ALANINE: &str = "InChI=1S/C3H7NO2/c1-2(4)3(5)6/h2H,4H2,1H3,(H,5,6)/t2-/m0/s1";
+
+fn all() -> HubOptions {
+    HubOptions {
+        frames: HubFrames::All,
+        ..HubOptions::default()
+    }
+}
+
+#[test]
+fn inchi_lines_titles_and_companion_lines() {
+    let text = format!(
+        "{ALANINE}\tL-alanine\nAuxInfo=1/1/N:1,2,3,4,5,6\nInChIKey=QNAYBMKLOCPYGJ-REOHCLBHSA-N\n\n  InChI=1S/CH4/h1H4\nInChI=1S/ClH.Na/h1H;/q;+1/p-1\n"
+    );
+    let s = hub_read("inchi", &text, &all()).unwrap();
+    assert_eq!(s.len(), 3);
+    assert_eq!(s[0].title, "L-alanine");
+    assert_eq!(s[1].title, "");
+    // Hydrogen counts the valence rules give are not bracketed.
+    let smi = hub_write("smi", &s, &all()).unwrap();
+    assert!(smi.starts_with("C[C@H](N)C(=O)O\tL-alanine\n"), "{smi}");
+    assert_eq!(smi.lines().nth(1), Some("C"));
+    assert_eq!(smi.lines().nth(2), Some("[Cl-].[Na+]"));
+    assert_eq!(hub_detect_format(None, &text), Some("inchi"));
+    assert_eq!(hub_detect_format(Some("x.inchi"), ""), Some("inchi"));
+    for (bad, why) in [
+        ("", "empty"),
+        ("AuxInfo=1/1/N:1\n", "only companion lines"),
+        ("CCO\n", "not InChI"),
+        ("InChI=1S/C3H7NO2/c1-2(4)3(5\n", "malformed"),
+    ] {
+        assert!(hub_read("inchi", bad, &all()).is_err(), "{why}");
+    }
+}
+
+#[cfg(feature = "native-inchi")]
+#[test]
+fn inchi_and_inchikey_output() {
+    let s = hub_read("smi", "N[C@@H](C)C(=O)O L-alanine\nCC\n", &all()).unwrap();
+    assert_eq!(
+        hub_write("inchi", &s, &all()).unwrap(),
+        format!("{ALANINE}\tL-alanine\nInChI=1S/C2H6/c1-2/h1-2H3\n")
+    );
+    assert_eq!(
+        hub_write("inchikey", &s[..1], &all()).unwrap(),
+        "QNAYBMKLOCPYGJ-REOHCLBHSA-N\n"
+    );
+    // The InChI read back is the one written.
+    let back = hub_convert(ALANINE, "inchi", "inchi", &all()).unwrap();
+    assert_eq!(back.trim(), ALANINE);
+    // 3D coordinates reach the library: E-but-2-ene from bare XYZ.
+    let xyz = "12\n\nC 1.914632 -0.162951 0.113704\nC 0.461701 -0.045660 0.453121\n\
+C -0.460718 -0.003563 -0.502956\nC -1.903677 0.114492 -0.108941\n\
+H 2.175730 0.396226 -0.790133\nH 2.434715 0.374094 0.958407\n\
+H 2.250140 -1.204109 0.119228\nH 0.191059 0.003454 1.503149\n\
+H -0.223251 -0.050407 -1.562010\nH -2.033030 0.478672 0.925169\n\
+H -2.345864 0.904560 -0.779459\nH -2.461437 -0.804807 -0.329277\n";
+    assert_eq!(
+        hub_convert(xyz, "xyz", "inchi", &all()).unwrap().trim(),
+        "InChI=1S/C4H8/c1-3-4-2/h3-4H,1-2H3/b4-3+"
+    );
+    // Errors name the structure when there are several.
+    let bad = hub_read("smi", "CC\nc1cccc1\n", &all()).unwrap();
+    let e = hub_write("inchikey", &bad, &all()).unwrap_err().to_string();
+    assert!(e.contains("structure 2"), "{e}");
+    assert!(hub_write("inchi", &bad[1..], &all()).is_err());
+}
+
+#[cfg(not(feature = "native-inchi"))]
+#[test]
+fn inchi_output_needs_the_native_library() {
+    let s = hub_read("smi", "CC\n", &all()).unwrap();
+    let e = hub_write("inchi", &s, &all()).unwrap_err().to_string();
+    assert!(e.contains("native-inchi"), "{e}");
+}

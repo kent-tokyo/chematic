@@ -31,6 +31,10 @@ macro_rules! rw {
     ($($t:tt)*) => { fmt!(true, true, $($t)*) };
 }
 
+macro_rules! w {
+    ($($t:tt)*) => { fmt!(false, true, $($t)*) };
+}
+
 macro_rules! r {
     ($($t:tt)*) => { fmt!(true, false, $($t)*) };
 }
@@ -81,6 +85,8 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("gzmat", &[], "Gaussian Z-matrix input"),
     rw!("hin", &[], "HyperChem HIN"),
     r!("history", &[], "DL_POLY HISTORY trajectory"),
+    rw!("inchi", &[], "InChI"),
+    w!("inchikey", &[], "InChIKey"),
     r!("ins", &["res"], "SHELX instruction / result file"),
     rw!("jin", &[], "Jaguar input"),
     r!("jout", &[], "Jaguar output"),
