@@ -1282,3 +1282,11 @@ lower bound. It was removed after measurement. Raw pairs are in
 Inline small vectors for ring-detection DFS scratch storage passed the focused
 ring and parity tests, but native VSA ratios were 0.979x / 0.990x on ChEMBL /
 NCI. The checksum-only trial was reverted; see `rejected-ring-smallvec-native.txt`.
+
+Reusing a static heavy-atom index slice for molecules without explicit
+hydrogen passed the original E-State tests and the 10,000-input digest.
+Native index ratios were 1.027x / 1.023x on ChEMBL / NCI, repeated at
+1.025x / 1.021x. Python 30-pair index ratios against `55af94b4` were 0.998x /
+0.986x and a 60-pair repeat gave 0.992x / 0.983x. NCI USRCAT was 0.966x
+and 0.983x in the respective runs despite unchanged source; the cause is
+unproven. The trial was reverted; see `rejected-static-heavy-*.json`.
