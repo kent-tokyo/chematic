@@ -63,3 +63,25 @@ The mirror archive SHA-256 is `8f3a242e76c996f8193de28a37b31319a36e3d58ef32e4513
 Using the source-level Rust tolerance probe on the same inputs, **all five values from 0.20 through 0.40 Å matched connectivity and bond types on all 100**. The source 0.40 Å results matched the published wheel's per-case comparison fields. [Per-case published-wheel comparisons](2026-12-04-hub-xyz-bonds/platinum-development.json) and [tolerance results](2026-12-04-hub-xyz-bonds/platinum-development-tolerances.json) retain index, name, hashes and differences; the third-party coordinates and reference MolBlocks are not redistributed here. The tolerance data record the SHA-256 of the locally generated temporary probe input. These development results do not establish holdout performance, general bond inference accuracy, metal or charged-species handling, or independent molecular graph correctness. They do not justify changing the default tolerance.
 
 Reproduce with the exact archive, split and pinned environments. First run `verify_platinum_development.py --source /path/to/archive.sdf.gz --split validation/results/platinum-diverse-scaffold-split-audited-2026-11-21.json --output /tmp/verified.json` in the emulated Linux RDKit environment. On macOS run `platinum_xyz_bond_differential.py` with those `--source`, `--split` and `--verification` paths, plus `--output /tmp/platinum-results.json --probe-input /tmp/platinum-input.json`. Pass the latter file to the tolerance-probe commands above. The temporary input contains third-party structure data and is not part of this repository.
+
+## Specified stereochemistry in XYZ-to-SDF conversion
+
+The same two generated sets were rerun with an RDKit 2026.9.3 stereochemical read-back check. Across 400 inputs, 48 molecules had 90 specified CIP labels in their source SMILES: 62 atom labels and 28 double-bond labels. After independently assigning stereo from the rounded input XYZ coordinates, RDKit recovered all 90 labels; none was inverted or unassigned. The remaining molecules had no specified CIP labels and do not contribute to these counts.
+
+For each converted SDF, RDKit first read and sanitized the graph. We checked the specified labels only where atom order, connectivity and bond types matched the source; graph mismatches are retained as separate outcomes. The scored labels are not the same denominator for the two tools:
+
+| Set | Source labels | chematic: labels matched / scored | Open Babel: labels matched / scored |
+|---|---:|---:|---:|
+| First 200 | 50 | 47/47 | 43/43 |
+| Second 200 | 40 | 34/34 | 34/34 |
+
+Neither tool had an inversion or unassigned label among its scored labels. Across all 400 inputs, graph mismatches excluded three chematic cases and 27 Open Babel cases from label comparison, including cases with no specified labels. No reference or conversion exceptions occurred. [Per-case stereo results](2026-12-04-hub-xyz-bonds/stereo.json) retain source labels, 3D source checks, graph mismatches and read-back outcomes.
+
+RDKit may infer stereochemistry from SDF's three-dimensional coordinates when reading it. This is therefore a **3D read-back result**, not proof that specific wedge, atom-parity or bond-stereo fields were serialized, nor a guarantee for unspecified stereochemistry, non-tetrahedral stereochemistry or all other formats. The source labels and 3D oracle both come from RDKit, and the second set is graph-disjoint but not scaffold-disjoint. Tests reflect a tetrahedral geometry and rotate one end of a double bond to check that the oracle detects inversions. Reproduce with the pinned wheels, NumPy and Open Babel:
+
+```sh
+python scripts/validation/xyz_stereo_differential.py \
+  benchmarks/2026-12-04-hub-xyz-bonds/cases.json \
+  benchmarks/2026-12-04-hub-xyz-bonds/holdout-cases.json --obabel /path/to/obabel --output stereo.json
+python -m unittest discover -s scripts/validation/tests -p test_xyz_stereo_differential.py
+```
