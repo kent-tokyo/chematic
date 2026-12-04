@@ -86,21 +86,22 @@ impl Mol {
     }
 
     /// RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
-    /// (ETKDGv3 defaults), bit for bit: the 3D coordinates of every atom,
-    /// one ``[x, y, z]`` per atom in this molecule's atom order.
+    /// (ETKDGv3 defaults): the 3D coordinates of every atom,
+    /// one ``[x, y, z]`` per atom in this molecule's atom order. Seeded
+    /// coordinates may differ across implementations and platforms.
     ///
     /// Call it on the explicit-hydrogen molecule, as RDKit is called on
     /// ``Chem.AddHs(m)``::
     ///
     ///     mh = chematic.from_smiles("CCO").add_hydrogens()
     ///     xyz = mh.rdkit_embed(random_seed=42)
-    ///     # == Chem.AddHs(Chem.MolFromSmiles("CCO")) embedded with
+    ///     # Compare with the same molecule embedded by RDKit using
     ///     #    AllChem.EmbedMolecule(mh, randomSeed=42)
     ///
     /// The keyword arguments are ``EmbedMolecule``'s (``maxAttempts`` =
     /// ``max_iterations``, 0: RDKit's default of 10 x atoms). Raises
-    /// ``RuntimeError`` when RDKit's embedding fails (``EmbedMolecule``
-    /// returns -1) and ``ValueError`` for inputs the port does not model
+    /// ``RuntimeError`` when embedding fails and ``ValueError`` for inputs
+    /// the port does not model
     /// (e.g. ``random_seed=-1``) or that make RDKit raise. Molecules with
     /// several fragments are embedded fragment by fragment, as RDKit does.
     /// chematic's own 3D methods are unchanged.
@@ -617,9 +618,10 @@ impl Mol {
     }
 
     /// RDKit 2026.09.3's ``rdDistGeom.GetMoleculeBoundsMatrix(mol, ...)``
-    /// (``scaleVDW=False``), bit for bit: the distance-geometry bounds
+    /// (``scaleVDW=False``): the distance-geometry bounds
     /// matrix as a list of rows, upper bounds above the diagonal and lower
-    /// bounds below it. Call it on the explicit-hydrogen molecule, as RDKit
+    /// bounds below it. Floating-point results can differ by platform.
+    /// Call it on the explicit-hydrogen molecule, as RDKit
     /// is called on ``Chem.AddHs(m)``::
     ///
     ///     bm = chematic.from_smiles("CCO").add_hydrogens().rdkit_bounds_matrix()

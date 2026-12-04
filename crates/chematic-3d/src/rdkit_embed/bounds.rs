@@ -218,9 +218,8 @@ fn check_and_set_bounds(
 /// aarch64 (macOS and Linux arm64 wheels) the compilers contract them into
 /// one fused multiply-add; the x86-64 wheels are built for the baseline ISA,
 /// which has no FMA instruction, so every product is rounded before the sum.
-/// Matching that per target keeps the bounds matrix bit-identical to the
-/// RDKit wheel of the same platform; one fixed choice leaves last-bit
-/// differences that ETKDG's minimizations amplify into different conformers.
+/// This choice can reduce rounding differences, but does not guarantee
+/// bit-identical bounds or coordinates across builds and platforms.
 #[inline]
 fn madd(a: f64, b: f64, c: f64) -> f64 {
     if cfg!(target_arch = "aarch64") {
