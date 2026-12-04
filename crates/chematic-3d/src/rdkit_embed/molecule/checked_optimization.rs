@@ -59,6 +59,10 @@ pub(super) fn optimize_checked_ensemble_tracked(
                 energy,
             };
             kept_original = true;
+        } else {
+            // The compatibility optimizer may report RDKit's stale-distance
+            // cache value; checked outputs describe their returned coordinates.
+            candidate.energy = field.energy(candidate.coords.as_flattened());
         }
         conformers.push(candidate);
         retained.push(kept_original);
