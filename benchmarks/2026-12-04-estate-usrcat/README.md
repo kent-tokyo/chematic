@@ -1097,3 +1097,17 @@ All three APIs matched base bit for bit on the independent 10,000-input
 RDKit.js corpus. Reference tests include self-bond and graph edits; clippy and
 the wasm32 check passed. The small sample does not prove non-regression for
 all inputs; four 7x bounds remain unmet.
+
+Building 32-bit adjacency masks directly for small multicyclic USRCAT graphs
+gave preliminary native ratios 0.987x / 0.984x on ChEMBL / NCI against the
+bond-pass implementation. The checksum-only trial was reverted; see
+`rejected-usrcat-direct-u32-native.json`.
+
+Building the small E-State graph masks, degrees and valence sums in one bond
+pass passed reference tests on the fixtures and 512 generated graphs including
+self-bonds and dative bonds. Python 30-pair index ratios against `68d85d6c`
+were 1.005x / 0.985x on ChEMBL / NCI; a 60-pair repeat gave 1.000x / 0.996x.
+USRCAT ratios were 0.994x / 0.990x and 0.993x / 0.990x, respectively. The
+trial was reverted; see `rejected-estate-bond-sums-direct.json`,
+`rejected-estate-bond-sums-indices-repeat.json` and
+`rejected-estate-bond-sums-usrcat-repeat.json`.
