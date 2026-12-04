@@ -1188,3 +1188,8 @@ Thirty Python pairs against `4fcbc7e1` gave USRCAT ratios 1.006x / 1.003x
 on ChEMBL / NCI (NCI interval includes 1). A 60-pair repeat gave 1.000x /
 0.994x, with NCI lower bound 0.990x. It was reverted; see
 `rejected-sparse-cycle-direct.json` and `rejected-sparse-cycle-repeat.json`.
+
+Avoiding temporary combination vectors for singleton Hückel subsets passed
+41 parity tests. Native VSA ratios were 1.001x / 0.992x on ChEMBL / NCI,
+and 0.991x / 1.004x in a repeat. The checksum-only trial was reverted; see
+`rejected-singleton-allocation-native*.txt`.
