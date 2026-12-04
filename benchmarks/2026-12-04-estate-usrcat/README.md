@@ -1176,3 +1176,8 @@ Replacing the small-cycle degree array with bit masks passed the cycle-set
 and Hückel reference tests, but native VSA ratios were 0.987x / 1.003x on
 ChEMBL / NCI. A simplified mask variant gave 0.991x / 0.997x. These
 checksum-only trials were reverted; see `rejected-cycle-degree-*-native.txt`.
+
+Moving selected small-cycle rings instead of cloning them passed cycle-set
+and Hückel reference tests, but gave native VSA ratios 0.993x / 0.999x on
+ChEMBL / NCI. This checksum-only trial was reverted; see
+`rejected-cycle-move-native.txt`.
