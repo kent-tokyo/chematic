@@ -652,6 +652,68 @@ fn usrcat_small_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -
     total as f64
 }
 
+// The original matrix omits explicit hydrogens, even though the final
+// normalization still uses the total atom count. Retain that behavior while
+// avoiding a materialized matrix for small molecules.
+fn usrcat_explicit_h_distance_sum(mol: &Molecule) -> f64 {
+    let mut heavy_mask = 0u64;
+    for (idx, atom) in mol.atoms() {
+        if atom.element != Element::H { heavy_mask |= 1u64 << idx.0; }
+    }
+    let count = heavy_mask.count_ones() as usize;
+    if count < 2 { return 0.0; }
+    let mut adjacent = [0u64; 64];
+    let mut vertices = heavy_mask;
+    while vertices != 0 {
+        let i = vertices.trailing_zeros() as usize;
+        vertices &= vertices - 1;
+        for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+            adjacent[i] |= (1u64 << neighbor.0) & heavy_mask;
+        }
+    }
+    let mut seen = [0u64; 64];
+    let mut frontier = [0u64; 64];
+    let mut pending = [0u64; 64];
+    vertices = heavy_mask;
+    while vertices != 0 {
+        let i = vertices.trailing_zeros() as usize;
+        vertices &= vertices - 1;
+        seen[i] = 1u64 << i;
+        frontier[i] = seen[i];
+    }
+    let mut total = 0u64;
+    let mut unreachable_pairs = (count * (count - 1) / 2) as u64;
+    let mut distance = 0u64;
+    loop {
+        let mut reached = 0u64;
+        vertices = heavy_mask;
+        while vertices != 0 {
+            let v = vertices.trailing_zeros() as usize;
+            vertices &= vertices - 1;
+            let mut neighbors = adjacent[v];
+            let mut next = 0u64;
+            while neighbors != 0 {
+                let u = neighbors.trailing_zeros() as usize;
+                neighbors &= neighbors - 1;
+                next |= frontier[u];
+            }
+            pending[v] = next & !seen[v];
+            seen[v] |= pending[v];
+            reached += pending[v].count_ones() as u64;
+        }
+        std::mem::swap(&mut frontier, &mut pending);
+        if reached == 0 { break; }
+        distance += 1;
+        unreachable_pairs -= reached / 2;
+        total += distance * (reached / 2);
+        if unreachable_pairs == 0 { break; }
+    }
+    total += unreachable_pairs * u32::MAX as u64;
+    // At most 2,016 pairs each contribute at most u32::MAX, so the
+    // integer sum is exactly representable in f64, as in the original loop.
+    total as f64
+}
+
 // The same bit-parallel distance sum for 65..=128 atoms. All pairwise
 // distance totals, including unreachable sentinels, are exact integers in f64.
 fn usrcat_medium_distance_sum(mol: &Molecule, n: usize, result: &mut [f64; 42]) -> Option<f64> {
@@ -820,6 +882,8 @@ pub fn usrcat(mol: &Molecule) -> [f64; 42] {
         // size every intermediate sum is an exactly representable integer.
         crate::topo_descriptors::wiener_index(mol)
             + (unreachable_pairs as f64) * (u32::MAX as f64)
+    } else if n <= 64 {
+        usrcat_explicit_h_distance_sum(mol)
     } else {
         let dist_matrix = topo_dist_usize(mol);
         let mut sum = 0.0;
@@ -987,6 +1051,44 @@ fn original_usrcat(mol: &Molecule) -> [f64; 42] {
             let disconnected = chematic_smiles::parse(&vec!["C"; n].join(".")).unwrap();
             let expected = (n * (n - 1) / 2) as f64 * u32::MAX as f64;
             assert_eq!(usrcat_small_distance_sum(&disconnected, n, &mut [0.0; 42]), expected);
+        }
+    }
+
+    #[test]
+    fn explicit_hydrogen_small_graphs_match_original() {
+        for input in [
+            "[H]C1=CC2=CC=CC=C2C=C1", "C([H])CO", "[H]C([H])([H])C",
+            "[H].[H]", "[H].C.O", "[H]C1CC2CCC1C2", "[2H]C([3H])N",
+        ] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            assert_eq!(usrcat(&mol).map(f64::to_bits), original_usrcat(&mol).map(f64::to_bits), "{input}");
+        }
+        let input = format!("[H].{}", vec!["C"; 63].join("."));
+        let mol = chematic_smiles::parse(&input).unwrap();
+        assert_eq!(usrcat(&mol).map(f64::to_bits), original_usrcat(&mol).map(f64::to_bits));
+        let mut builder = chematic_core::MoleculeBuilder::new();
+        let carbon = builder.add_atom(chematic_core::Atom::new(Element::C));
+        let hydrogen = builder.add_atom(chematic_core::Atom::new(Element::H));
+        let nitrogen = builder.add_atom(chematic_core::Atom::new(Element::N));
+        builder.add_bond(carbon, hydrogen, chematic_core::BondOrder::Single).unwrap();
+        builder.add_bond(hydrogen, nitrogen, chematic_core::BondOrder::Single).unwrap();
+        let mol = builder.build();
+        assert_eq!(usrcat(&mol).map(f64::to_bits), original_usrcat(&mol).map(f64::to_bits));
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi");
+        for input in std::fs::read_to_string(path).unwrap().lines() {
+            if let Some(smiles) = input.split_whitespace().next()
+                && let Ok(mol) = chematic_smiles::parse(smiles)
+                && mol.atom_count() <= 64
+                && mol.atoms().any(|(_, atom)| atom.element == Element::H)
+            {
+                assert_eq!(usrcat(&mol).map(f64::to_bits), original_usrcat(&mol).map(f64::to_bits), "{smiles}");
+            }
+        }
+        for n in [31, 32, 33, 63, 64, 65] {
+            let input = format!("[H]{}", "C".repeat(n - 1));
+            let mol = chematic_smiles::parse(&input).unwrap();
+            assert_eq!(usrcat(&mol).map(f64::to_bits), original_usrcat(&mol).map(f64::to_bits), "{input}");
         }
     }
 
