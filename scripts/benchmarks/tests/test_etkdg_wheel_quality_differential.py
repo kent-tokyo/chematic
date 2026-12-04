@@ -24,6 +24,35 @@ class QualityProbeTests(unittest.TestCase):
         self.assertLess(probe.rmsd(a, a @ rotation + [4., 5., 6.]), 1e-12)
         self.assertGreater(probe.rmsd(a, a * [-1., 1., 1.]), 0.1)
 
+    def test_symmetric_atom_permutation_and_truncation(self):
+        mol = Chem.MolFromSmiles('CC(C)C')
+        ref = np.array([[1., 0., 0.], [0., 0., 0.], [0., 2., 0.], [0., 0., 3.]])
+        trial = ref[[2, 1, 0, 3]]
+        self.assertGreater(probe.rmsd(ref, trial), 0.1)
+        value, count, truncated = probe.symmetry_rmsd(mol, ref, trial)
+        self.assertLess(value, 1e-7)
+        self.assertEqual(count, 6)
+        self.assertFalse(truncated)
+        value, count, truncated = probe.symmetry_rmsd(mol, ref, trial, max_matches=1)
+        self.assertTrue(truncated)
+        self.assertGreaterEqual(value + 1e-7, probe.symmetry_rmsd(mol, ref, trial)[0])
+
+    def test_symmetry_preserves_isotopes(self):
+        mol = Chem.MolFromSmiles('[13CH3]CC')
+        ref = np.array([[1., 0., 0.], [0., 0., 0.], [0., 2., 0.]])
+        trial = ref[[2, 1, 0]]
+        value, count, truncated = probe.symmetry_rmsd(mol, ref, trial)
+        self.assertEqual(count, 1)
+        self.assertFalse(truncated)
+        self.assertGreater(value, 0.1)
+
+    def test_symmetry_alignment_does_not_allow_stereo_reflection(self):
+        mol = Chem.MolFromSmiles('C[C@H](F)O')
+        ref = np.array([[1., 0., 0.], [0., 0., 0.], [0., 2., 0.], [0., 0., 3.]])
+        value, _, truncated = probe.symmetry_rmsd(mol, ref, ref * [-1., 1., 1.])
+        self.assertFalse(truncated)
+        self.assertGreater(value, 0.1)
+
     def test_reflection_inverts_tetrahedral_stereo(self):
         m = Chem.AddHs(Chem.MolFromSmiles('C[C@H](O)F'))
         self.assertEqual(AllChem.EmbedMolecule(m, randomSeed=42), 0)

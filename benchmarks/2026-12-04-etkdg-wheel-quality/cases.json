@@ -9,6 +9,7 @@
  "sample_seed": 7,
  "embed_seed": 42,
  "sample_size": 500,
+ "symmetry_max_matches": 10000,
  "cases": [
   {
    "index": 0,
@@ -22,6 +23,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.829741939715859e-09,
+   "rmsd_heavy_symmetry_A": 3.4412757706023796e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.3559990546695407e-09,
    "rmsd_heavy_A": 1.971406375131103e-09,
    "chematic_stereo": {
@@ -43,6 +47,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 6.1851119365180605,
+   "rmsd_heavy_symmetry_A": 0.8097132809519488,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.2320068434822808,
    "rmsd_heavy_A": 0.8097132809519488,
    "chematic_stereo": {
@@ -64,6 +71,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.170253114528123e-12,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.1742091829347813e-12,
    "rmsd_heavy_A": 2.703255662797674e-12,
    "chematic_stereo": {
@@ -85,6 +95,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00043347741785876304,
+   "rmsd_heavy_symmetry_A": 0.00014265739019239174,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00024480341294508804,
    "rmsd_heavy_A": 0.0001426574428656636,
    "chematic_stereo": {
@@ -106,6 +119,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.5624496918000856e-05,
+   "rmsd_heavy_symmetry_A": 1.6494929410049568e-05,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.276857014201037e-05,
    "rmsd_heavy_A": 1.6495179973981627e-05,
    "chematic_stereo": {
@@ -127,6 +143,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.676731420374722e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 8.425917869953269e-09,
    "rmsd_heavy_A": 4.2439737956276264e-09,
    "chematic_stereo": {
@@ -148,6 +167,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.7961720848806946,
+   "rmsd_heavy_symmetry_A": 0.14201551243006666,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.27170903966733617,
    "rmsd_heavy_A": 0.14201551239816543,
    "chematic_stereo": {
@@ -169,6 +191,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.004491170158223756,
+   "rmsd_heavy_symmetry_A": 0.0024381528584579053,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.002431716492114216,
    "rmsd_heavy_A": 0.0024381528543918193,
    "chematic_stereo": {
@@ -190,6 +215,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.4349846046471544,
+   "rmsd_heavy_symmetry_A": 0.014820669432519137,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.026104123813816476,
    "rmsd_heavy_A": 0.014820669429335834,
    "chematic_stereo": {
@@ -211,6 +239,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.4564256647372404,
+   "rmsd_heavy_symmetry_A": 0.053875021771044404,
+   "symmetry_mappings": 12,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.4351103614024125,
    "rmsd_heavy_A": 0.05387502177145114,
    "chematic_stereo": {
@@ -232,6 +263,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.017572579955181133,
+   "rmsd_heavy_symmetry_A": 0.0010985154911204594,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007225797557776756,
    "rmsd_heavy_A": 0.001098515274560797,
    "chematic_stereo": {
@@ -253,6 +287,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05656800104479265,
+   "rmsd_heavy_symmetry_A": 0.015615929958021761,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.021892018862880953,
    "rmsd_heavy_A": 0.015615929958504226,
    "chematic_stereo": {
@@ -274,6 +311,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0017080589971540938,
+   "rmsd_heavy_symmetry_A": 0.0005436526931917892,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0007322949782162051,
    "rmsd_heavy_A": 0.0005436526811744358,
    "chematic_stereo": {
@@ -299,6 +339,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.6903030605806504,
+   "rmsd_heavy_symmetry_A": 0.2348785107405218,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.276385039326557,
    "rmsd_heavy_A": 0.23487851056419917,
    "chematic_stereo": {
@@ -320,6 +363,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03887708172929738,
+   "rmsd_heavy_symmetry_A": 0.007330060542748945,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.017777357986002773,
    "rmsd_heavy_A": 0.007330060516297383,
    "chematic_stereo": {
@@ -341,6 +387,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.001893854946304785,
+   "rmsd_heavy_symmetry_A": 0.0007777962190100716,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0010762411748627642,
    "rmsd_heavy_A": 0.0007777962206073524,
    "chematic_stereo": {
@@ -362,6 +411,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06615256557145921,
+   "rmsd_heavy_symmetry_A": 0.006799562546963157,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.024654588109381224,
    "rmsd_heavy_A": 0.006799562547996642,
    "chematic_stereo": {
@@ -383,6 +435,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.009473750283533366,
+   "rmsd_heavy_symmetry_A": 0.0020116011953952334,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004965583192474599,
    "rmsd_heavy_A": 0.0020116012011279485,
    "chematic_stereo": {
@@ -404,6 +459,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.0478773404543062e-07,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.964493004140885e-08,
    "rmsd_heavy_A": 2.1412389779420526e-08,
    "chematic_stereo": {
@@ -425,6 +483,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.17643387648218756,
+   "rmsd_heavy_symmetry_A": 0.01493345654545205,
+   "symmetry_mappings": 768,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0252835063200072,
    "rmsd_heavy_A": 0.014933455782130881,
    "chematic_stereo": {
@@ -448,6 +509,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06804787246364263,
+   "rmsd_heavy_symmetry_A": 0.023885759911430614,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.029897237319277205,
    "rmsd_heavy_A": 0.023885759381269956,
    "chematic_stereo": {
@@ -469,6 +533,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.0367263318531204,
+   "rmsd_heavy_symmetry_A": 0.05836619238649045,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.2305262970673165,
    "rmsd_heavy_A": 0.058366192387088234,
    "chematic_stereo": {
@@ -490,6 +557,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.021038703388782,
+   "rmsd_heavy_symmetry_A": 0.003960966743233067,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007357052771241949,
    "rmsd_heavy_A": 0.003960966742646827,
    "chematic_stereo": {
@@ -511,6 +581,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10550483503151398,
+   "rmsd_heavy_symmetry_A": 0.026211456094879897,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.04332762294791427,
    "rmsd_heavy_A": 0.026211456030188898,
    "chematic_stereo": {
@@ -532,6 +605,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.536322842507161e-10,
+   "rmsd_heavy_symmetry_A": 7.947285970052083e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.619312070627126e-10,
    "rmsd_heavy_A": 2.067088792066997e-10,
    "chematic_stereo": {
@@ -553,6 +629,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01559727893447671,
+   "rmsd_heavy_symmetry_A": 0.004592620867006958,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007287868833799734,
    "rmsd_heavy_A": 0.004592620866766898,
    "chematic_stereo": {
@@ -574,6 +653,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.151574556881087e-10,
+   "rmsd_heavy_symmetry_A": 3.1860022772839593e-08,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.2912842523983206e-10,
    "rmsd_heavy_A": 1.3869603410704363e-10,
    "chematic_stereo": {
@@ -595,6 +677,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0020683628737111492,
+   "rmsd_heavy_symmetry_A": 0.001031387605343467,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0010445847672661886,
    "rmsd_heavy_A": 0.001031387603388822,
    "chematic_stereo": {
@@ -616,6 +701,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.959766805406058e-06,
+   "rmsd_heavy_symmetry_A": 1.2566547776644238e-06,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.744971130545675e-06,
    "rmsd_heavy_A": 1.259409563929975e-06,
    "chematic_stereo": {
@@ -637,6 +725,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 8.500368848340933e-05,
+   "rmsd_heavy_symmetry_A": 5.67697241596234e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 6.0318403033560784e-05,
    "rmsd_heavy_A": 5.6769767497782686e-05,
    "chematic_stereo": {
@@ -658,6 +749,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0036640424667229166,
+   "rmsd_heavy_symmetry_A": 0.0007206719854949776,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.001438679604958085,
    "rmsd_heavy_A": 0.0007206718096141143,
    "chematic_stereo": {
@@ -679,6 +773,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.026224294824006122,
+   "rmsd_heavy_symmetry_A": 0.008019386920075538,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.012974178349899619,
    "rmsd_heavy_A": 0.008019386875540673,
    "chematic_stereo": {
@@ -700,6 +797,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 6.546618138703053e-07,
+   "rmsd_heavy_symmetry_A": 2.3628025268676636e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.081176646294359e-07,
    "rmsd_heavy_A": 2.349645341036513e-07,
    "chematic_stereo": {
@@ -724,6 +824,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.093210549068502,
+   "rmsd_heavy_symmetry_A": 0.5042555826625813,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.8415708778078632,
    "rmsd_heavy_A": 0.5042555826607252,
    "chematic_stereo": {
@@ -745,6 +848,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2724435391360345,
+   "rmsd_heavy_symmetry_A": 0.05200936987267544,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.08173813333992626,
    "rmsd_heavy_A": 0.052009369866139445,
    "chematic_stereo": {
@@ -766,6 +872,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.1569856184223681e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.711083191114716e-12,
    "rmsd_heavy_A": 1.6859323861043753e-12,
    "chematic_stereo": {
@@ -787,6 +896,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04668480472298553,
+   "rmsd_heavy_symmetry_A": 0.015932832519707615,
+   "symmetry_mappings": 24,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.020186549343334605,
    "rmsd_heavy_A": 0.015932832520979087,
    "chematic_stereo": {
@@ -808,6 +920,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.039144735288545e-07,
+   "rmsd_heavy_symmetry_A": 6.882551541204759e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.117552723426745e-08,
    "rmsd_heavy_A": 5.0473763484205266e-08,
    "chematic_stereo": {
@@ -829,6 +944,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0076579760146515685,
+   "rmsd_heavy_symmetry_A": 0.00018738902159308639,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.002342141830907907,
    "rmsd_heavy_A": 0.0001873890739035852,
    "chematic_stereo": {
@@ -850,6 +968,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.005794087850524932,
+   "rmsd_heavy_symmetry_A": 0.0017990519983168102,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0022941371150086336,
    "rmsd_heavy_A": 0.0017990519739623414,
    "chematic_stereo": {
@@ -871,6 +992,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01341699047168099,
+   "rmsd_heavy_symmetry_A": 0.0033502070812278196,
+   "symmetry_mappings": 576,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.006212972002069199,
    "rmsd_heavy_A": 0.0033502070855676463,
    "chematic_stereo": {
@@ -892,6 +1016,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01687797685658632,
+   "rmsd_heavy_symmetry_A": 0.0032972504083466363,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007103187501397254,
    "rmsd_heavy_A": 0.003297250410707956,
    "chematic_stereo": {
@@ -913,6 +1040,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.018469739789208184,
+   "rmsd_heavy_symmetry_A": 0.006167010643821878,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00948754659499852,
    "rmsd_heavy_A": 0.0061670106369869524,
    "chematic_stereo": {
@@ -934,6 +1064,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 7.878444119313599e-09,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.6117593266687167e-09,
    "rmsd_heavy_A": 3.6230033646133162e-09,
    "chematic_stereo": {
@@ -955,6 +1088,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.014646445139868902,
+   "rmsd_heavy_symmetry_A": 0.0036486731800185333,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0074009781427948835,
    "rmsd_heavy_A": 0.0036486731810279737,
    "chematic_stereo": {
@@ -976,6 +1112,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.310980296016396e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.6489221052292146e-10,
    "rmsd_heavy_A": 1.241585395449819e-10,
    "chematic_stereo": {
@@ -1001,6 +1140,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.1513104153729814,
+   "rmsd_heavy_symmetry_A": 0.02464909208538848,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.04773441014908289,
    "rmsd_heavy_A": 0.024649091957054926,
    "chematic_stereo": {
@@ -1022,6 +1164,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.4229802530740798e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 8.155681810748706e-09,
    "rmsd_heavy_A": 2.8967498077086193e-09,
    "chematic_stereo": {
@@ -1045,6 +1190,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06574433834916293,
+   "rmsd_heavy_symmetry_A": 0.017199709939244086,
+   "symmetry_mappings": 12,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02250993408767814,
    "rmsd_heavy_A": 0.017199709940084212,
    "chematic_stereo": {
@@ -1066,6 +1214,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05335793376975895,
+   "rmsd_heavy_symmetry_A": 0.01842141198319821,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02738680850140841,
    "rmsd_heavy_A": 0.018421411826520434,
    "chematic_stereo": {
@@ -1087,6 +1238,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01029981153330034,
+   "rmsd_heavy_symmetry_A": 0.0019817770528998925,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0035253621350075943,
    "rmsd_heavy_A": 0.001981777054184071,
    "chematic_stereo": {
@@ -1108,6 +1262,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02318372562205484,
+   "rmsd_heavy_symmetry_A": 0.006622315879871471,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.009436171411422325,
    "rmsd_heavy_A": 0.006622315878111793,
    "chematic_stereo": {
@@ -1129,6 +1286,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.017134272445590515,
+   "rmsd_heavy_symmetry_A": 6.689927090347344e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0066499175457119765,
    "rmsd_heavy_A": 6.689943393975374e-05,
    "chematic_stereo": {
@@ -1150,6 +1310,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.569323503427313e-09,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.054322590510461e-09,
    "rmsd_heavy_A": 1.6828192789360423e-09,
    "chematic_stereo": {
@@ -1171,6 +1334,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.548211242208275e-06,
+   "rmsd_heavy_symmetry_A": 3.2282028216663837e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.767307616526776e-07,
    "rmsd_heavy_A": 3.3111545170709244e-07,
    "chematic_stereo": {
@@ -1192,6 +1358,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.030930783078702e-09,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.616277868599456e-09,
    "rmsd_heavy_A": 2.8145769798986172e-09,
    "chematic_stereo": {
@@ -1213,6 +1382,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.0724764468349477e-05,
+   "rmsd_heavy_symmetry_A": 8.155107908917839e-06,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.1915783531063295e-05,
    "rmsd_heavy_A": 8.155650423316518e-06,
    "chematic_stereo": {
@@ -1234,6 +1406,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.782907817168507e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 6.150778428958995e-10,
    "rmsd_heavy_A": 6.330063910111611e-10,
    "chematic_stereo": {
@@ -1255,6 +1430,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0062645470040959845,
+   "rmsd_heavy_symmetry_A": 0.000344224662402513,
+   "symmetry_mappings": 36,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.003363217025436969,
    "rmsd_heavy_A": 0.00034422468574844443,
    "chematic_stereo": {
@@ -1279,6 +1457,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.638488593173816,
+   "rmsd_heavy_symmetry_A": 0.486510415673284,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.7005918428914656,
    "rmsd_heavy_A": 0.48651041562688296,
    "chematic_stereo": {
@@ -1304,6 +1485,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.1633746085188718,
+   "rmsd_heavy_symmetry_A": 0.046643779179370314,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.056815668038866896,
    "rmsd_heavy_A": 0.04664377917991563,
    "chematic_stereo": {
@@ -1325,6 +1509,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05901519442132752,
+   "rmsd_heavy_symmetry_A": 0.012190809683488813,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.019825700561251818,
    "rmsd_heavy_A": 0.012190809683463918,
    "chematic_stereo": {
@@ -1348,6 +1535,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.008213348975636414,
+   "rmsd_heavy_symmetry_A": 0.0016440717312429882,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00323452364043414,
    "rmsd_heavy_A": 0.0016440717326276252,
    "chematic_stereo": {
@@ -1369,6 +1559,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03159133085528332,
+   "rmsd_heavy_symmetry_A": 0.011679619377892352,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.015871039393731214,
    "rmsd_heavy_A": 0.01167961937387917,
    "chematic_stereo": {
@@ -1390,6 +1583,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.230053183287616e-05,
+   "rmsd_heavy_symmetry_A": 4.799391188404717e-06,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.6568923970749214e-06,
    "rmsd_heavy_A": 4.799575634047284e-06,
    "chematic_stereo": {
@@ -1411,6 +1607,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.39109774006794357,
+   "rmsd_heavy_symmetry_A": 0.10668886312254543,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.14060766695812993,
    "rmsd_heavy_A": 0.10668886312259034,
    "chematic_stereo": {
@@ -1432,6 +1631,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.4439563140485916e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.6960008563282798e-11,
    "rmsd_heavy_A": 1.8558684575815334e-11,
    "chematic_stereo": {
@@ -1453,6 +1655,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00016382036789130971,
+   "rmsd_heavy_symmetry_A": 2.4759294883353427e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.077344229631646e-05,
    "rmsd_heavy_A": 2.4759458948990975e-05,
    "chematic_stereo": {
@@ -1474,6 +1679,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.506945449651468e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.704931867150082e-08,
    "rmsd_heavy_A": 5.803548801653504e-09,
    "chematic_stereo": {
@@ -1495,6 +1703,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.025656927660838713,
+   "rmsd_heavy_symmetry_A": 0.00713698457937302,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013245824787840484,
    "rmsd_heavy_A": 0.007136984580212225,
    "chematic_stereo": {
@@ -1519,6 +1730,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.6806667993080688,
+   "rmsd_heavy_symmetry_A": 0.030889926243413537,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.08005903276093408,
    "rmsd_heavy_A": 0.0308899261768256,
    "chematic_stereo": {
@@ -1551,6 +1765,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.6690604008079815,
+   "rmsd_heavy_symmetry_A": 2.4826173559287184,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.88773815902338,
    "rmsd_heavy_A": 2.482617355928725,
    "chematic_stereo": {
@@ -1572,6 +1789,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00853217646587967,
+   "rmsd_heavy_symmetry_A": 0.00035439147834251134,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0028725966570063723,
    "rmsd_heavy_A": 0.0003543914420658821,
    "chematic_stereo": {
@@ -1595,6 +1815,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0006592868637906868,
+   "rmsd_heavy_symmetry_A": 0.0003056758061531351,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.000360547790899644,
    "rmsd_heavy_A": 0.0003056758302831178,
    "chematic_stereo": {
@@ -1616,6 +1839,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0006907407889595873,
+   "rmsd_heavy_symmetry_A": 0.00021481860309271344,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00040496645567999925,
    "rmsd_heavy_A": 0.00021481864984887903,
    "chematic_stereo": {
@@ -1637,6 +1863,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.3022242934620536e-05,
+   "rmsd_heavy_symmetry_A": 1.0547833026992629e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.5948420518294964e-05,
    "rmsd_heavy_A": 1.0547603015595608e-05,
    "chematic_stereo": {
@@ -1660,6 +1889,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0009038275382367011,
+   "rmsd_heavy_symmetry_A": 8.103513336995653e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0002454793283289197,
    "rmsd_heavy_A": 8.10351825762867e-05,
    "chematic_stereo": {
@@ -1681,6 +1913,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.6951823278432698e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.0561597520335611e-10,
    "rmsd_heavy_A": 8.474459993179766e-11,
    "chematic_stereo": {
@@ -1702,6 +1937,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.015517840869035737,
+   "rmsd_heavy_symmetry_A": 0.003435323982936214,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00645122753762512,
    "rmsd_heavy_A": 0.0034353239764982274,
    "chematic_stereo": {
@@ -1723,6 +1961,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.003411342160394959,
+   "rmsd_heavy_symmetry_A": 7.277509891507674e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.001251499192207733,
    "rmsd_heavy_A": 7.277492762167436e-05,
    "chematic_stereo": {
@@ -1744,6 +1985,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.003128218056613452,
+   "rmsd_heavy_symmetry_A": 0.0004609045002332746,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0010428645528582667,
    "rmsd_heavy_A": 0.00046090450678935754,
    "chematic_stereo": {
@@ -1765,6 +2009,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.8588062151714269e-06,
+   "rmsd_heavy_symmetry_A": 6.637292340791251e-07,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.897719662035343e-07,
    "rmsd_heavy_A": 6.697894629962489e-07,
    "chematic_stereo": {
@@ -1788,6 +2035,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0917807931756287,
+   "rmsd_heavy_symmetry_A": 0.011345019367649069,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02068823038451068,
    "rmsd_heavy_A": 0.011345019368650237,
    "chematic_stereo": {
@@ -1809,6 +2059,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0013730180715918472,
+   "rmsd_heavy_symmetry_A": 0.00022610163301543953,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0006060853157224915,
    "rmsd_heavy_A": 0.00022610164988940895,
    "chematic_stereo": {
@@ -1830,6 +2083,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.9307229106671e-11,
+   "rmsd_heavy_symmetry_A": 2.8097899007262688e-08,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 6.625786782138063e-11,
    "rmsd_heavy_A": 5.548578626684069e-11,
    "chematic_stereo": {
@@ -1851,6 +2107,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.7127965712404603e-12,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 8.52719611607043e-13,
    "rmsd_heavy_A": 3.415487560153862e-13,
    "chematic_stereo": {
@@ -1872,6 +2131,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08970801120881644,
+   "rmsd_heavy_symmetry_A": 0.000602491922270271,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.027813269462576312,
    "rmsd_heavy_A": 0.0006024919214383404,
    "chematic_stereo": {
@@ -1893,6 +2155,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.1261486732603316e-09,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.4554113133991892e-09,
    "rmsd_heavy_A": 3.688426108302216e-10,
    "chematic_stereo": {
@@ -1914,6 +2179,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10657780472004674,
+   "rmsd_heavy_symmetry_A": 0.038598874007528004,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.04896983726010415,
    "rmsd_heavy_A": 0.038598874007249005,
    "chematic_stereo": {
@@ -1935,6 +2203,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.1747588568589151e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.992176886024259e-09,
    "rmsd_heavy_A": 5.024757735770796e-09,
    "chematic_stereo": {
@@ -1956,6 +2227,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.024325315599095454,
+   "rmsd_heavy_symmetry_A": 0.001529687601544036,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.008625891163006797,
    "rmsd_heavy_A": 0.0015296876054492607,
    "chematic_stereo": {
@@ -1977,6 +2251,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.000714020177454644,
+   "rmsd_heavy_symmetry_A": 0.000211206028886149,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00031350596667714713,
    "rmsd_heavy_A": 0.00021120605500344423,
    "chematic_stereo": {
@@ -1998,6 +2275,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04131519783860593,
+   "rmsd_heavy_symmetry_A": 0.017733080678145805,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.020518517506443016,
    "rmsd_heavy_A": 0.017733080678792194,
    "chematic_stereo": {
@@ -2019,6 +2299,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04507210659801952,
+   "rmsd_heavy_symmetry_A": 0.014791725285944643,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.016950675363766505,
    "rmsd_heavy_A": 0.014791725286493763,
    "chematic_stereo": {
@@ -2040,6 +2323,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.09333620521671654,
+   "rmsd_heavy_symmetry_A": 0.008940794083983444,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01915091770618409,
    "rmsd_heavy_A": 0.008940793942680717,
    "chematic_stereo": {
@@ -2061,6 +2347,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 7.371007804124474e-09,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.195008992652881e-09,
    "rmsd_heavy_A": 4.974251392722646e-09,
    "chematic_stereo": {
@@ -2084,6 +2373,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.85063863053238,
+   "rmsd_heavy_symmetry_A": 1.7986865477714338,
+   "symmetry_mappings": 12,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.216040920234695,
    "rmsd_heavy_A": 1.9299933080172016,
    "chematic_stereo": {
@@ -2107,6 +2399,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2812480963895836,
+   "rmsd_heavy_symmetry_A": 0.0728477648746987,
+   "symmetry_mappings": 12,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.05947128823588152,
    "rmsd_heavy_A": 0.07284776487494433,
    "chematic_stereo": {
@@ -2128,6 +2423,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.028243057045345132,
+   "rmsd_heavy_symmetry_A": 0.0023873863830885956,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.009614516027177056,
    "rmsd_heavy_A": 0.0023873861537823324,
    "chematic_stereo": {
@@ -2149,6 +2447,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05792420919463592,
+   "rmsd_heavy_symmetry_A": 0.013800654909767512,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02070499874361927,
    "rmsd_heavy_A": 0.013800654908311253,
    "chematic_stereo": {
@@ -2170,6 +2471,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0008628980603239134,
+   "rmsd_heavy_symmetry_A": 0.0004971949934695844,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0005305437886160536,
    "rmsd_heavy_A": 0.0004971949372436743,
    "chematic_stereo": {
@@ -2191,6 +2495,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05395968359680392,
+   "rmsd_heavy_symmetry_A": 0.009156402804944447,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.017149170644110916,
    "rmsd_heavy_A": 0.009156402791025899,
    "chematic_stereo": {
@@ -2212,6 +2519,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.003151874914297359,
+   "rmsd_heavy_symmetry_A": 0.0005298249115886194,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0012839914070986377,
    "rmsd_heavy_A": 0.0005298249203168337,
    "chematic_stereo": {
@@ -2233,6 +2543,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.018547738551257353,
+   "rmsd_heavy_symmetry_A": 0.00501167727715166,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005534306588070647,
    "rmsd_heavy_A": 0.005011677274147422,
    "chematic_stereo": {
@@ -2254,6 +2567,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.8716834545934224,
+   "rmsd_heavy_symmetry_A": 0.054703839388765406,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.21438112992227373,
    "rmsd_heavy_A": 0.05470383565009529,
    "chematic_stereo": {
@@ -2275,6 +2591,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0004405123102526609,
+   "rmsd_heavy_symmetry_A": 0.00014502917287908518,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0002002376558162341,
    "rmsd_heavy_A": 0.00014502919977100556,
    "chematic_stereo": {
@@ -2296,6 +2615,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.1290084744627364e-06,
+   "rmsd_heavy_symmetry_A": 2.4266484958913663e-06,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.5482334570368363e-06,
    "rmsd_heavy_A": 2.4263632794808425e-06,
    "chematic_stereo": {
@@ -2317,6 +2639,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.1695560480629084,
+   "rmsd_heavy_symmetry_A": 0.3004995172633776,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.5795261882564833,
    "rmsd_heavy_A": 0.3004995172633817,
    "chematic_stereo": {
@@ -2338,6 +2663,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.039284648536354716,
+   "rmsd_heavy_symmetry_A": 0.005821518599787314,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013559987286453799,
    "rmsd_heavy_A": 0.005821518599483008,
    "chematic_stereo": {
@@ -2359,6 +2687,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.46169535224473346,
+   "rmsd_heavy_symmetry_A": 0.01918435309996603,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.08884269880828281,
    "rmsd_heavy_A": 0.01918435309992091,
    "chematic_stereo": {
@@ -2382,6 +2713,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.09232143476848811,
+   "rmsd_heavy_symmetry_A": 0.010005580085017061,
+   "symmetry_mappings": 24,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.026649688180118675,
    "rmsd_heavy_A": 0.010005580085210481,
    "chematic_stereo": {
@@ -2403,6 +2737,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.011517906602581895,
+   "rmsd_heavy_symmetry_A": 0.002499151918904549,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004784610674530828,
    "rmsd_heavy_A": 0.0024991519175271257,
    "chematic_stereo": {
@@ -2426,6 +2763,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.597542707010291e-07,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.5651535170167816e-08,
    "rmsd_heavy_A": 3.214786583516667e-08,
    "chematic_stereo": {
@@ -2447,6 +2787,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.745899569360887e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.614605267522651e-09,
    "rmsd_heavy_A": 7.525636429590334e-09,
    "chematic_stereo": {
@@ -2471,6 +2814,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01934497778071087,
+   "rmsd_heavy_symmetry_A": 0.004287925709005781,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.006434755392075433,
    "rmsd_heavy_A": 0.004287925696798734,
    "chematic_stereo": {
@@ -2492,6 +2838,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.025553924839018194,
+   "rmsd_heavy_symmetry_A": 0.00019043465067677156,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007124734542605235,
    "rmsd_heavy_A": 0.00019043463825654195,
    "chematic_stereo": {
@@ -2513,6 +2862,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00046910722711768216,
+   "rmsd_heavy_symmetry_A": 0.0001467905371127748,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00021974859560438238,
    "rmsd_heavy_A": 0.00014679067983487817,
    "chematic_stereo": {
@@ -2534,6 +2886,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.0005203758822745e-06,
+   "rmsd_heavy_symmetry_A": 3.5490822561898697e-07,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.062776449155156e-07,
    "rmsd_heavy_A": 3.544278319348994e-07,
    "chematic_stereo": {
@@ -2555,6 +2910,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.15711532985292864,
+   "rmsd_heavy_symmetry_A": 0.018554587960693977,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03934306865257842,
    "rmsd_heavy_A": 0.01855458792107158,
    "chematic_stereo": {
@@ -2582,6 +2940,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2528542871418096,
+   "rmsd_heavy_symmetry_A": 0.013563109086591923,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.046858240382092305,
    "rmsd_heavy_A": 0.013563109085599823,
    "chematic_stereo": {
@@ -2603,6 +2964,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.978448764347831e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.6114012593424366e-10,
    "rmsd_heavy_A": 7.210951444343086e-11,
    "chematic_stereo": {
@@ -2624,6 +2988,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.9647860557350556,
+   "rmsd_heavy_symmetry_A": 0.09689528258303555,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.3457317040863001,
    "rmsd_heavy_A": 0.09689528258308006,
    "chematic_stereo": {
@@ -2645,6 +3012,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.460565002275871e-11,
+   "rmsd_heavy_symmetry_A": 2.2528438151432705e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.102869217546765e-11,
    "rmsd_heavy_A": 4.9656808683661605e-12,
    "chematic_stereo": {
@@ -2666,6 +3036,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0125180474946478,
+   "rmsd_heavy_symmetry_A": 0.003941651212126992,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.006783355929515211,
    "rmsd_heavy_A": 0.003941651213238972,
    "chematic_stereo": {
@@ -2687,6 +3060,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06249665083629169,
+   "rmsd_heavy_symmetry_A": 0.01146482578631018,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.022791520853193838,
    "rmsd_heavy_A": 0.011464825786985171,
    "chematic_stereo": {
@@ -2708,6 +3084,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.4464841735334584,
+   "rmsd_heavy_symmetry_A": 0.022357135438419284,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.13518239147529054,
    "rmsd_heavy_A": 0.022357135438585366,
    "chematic_stereo": {
@@ -2729,6 +3108,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0007360424659701437,
+   "rmsd_heavy_symmetry_A": 0.00021634420615876529,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0004514350099276208,
    "rmsd_heavy_A": 0.00021634423588971042,
    "chematic_stereo": {
@@ -2750,6 +3132,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.019307898726496298,
+   "rmsd_heavy_symmetry_A": 0.004139862231868209,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007944114087540885,
    "rmsd_heavy_A": 0.004139862232152509,
    "chematic_stereo": {
@@ -2771,6 +3156,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.001452383874002816,
+   "rmsd_heavy_symmetry_A": 0.00016684166543037168,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0006074463636865306,
    "rmsd_heavy_A": 0.00016684171188503558,
    "chematic_stereo": {
@@ -2792,6 +3180,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.859579322806894e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.811954999951715e-11,
    "rmsd_heavy_A": 1.7463728246494744e-11,
    "chematic_stereo": {
@@ -2813,6 +3204,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.053300246522598016,
+   "rmsd_heavy_symmetry_A": 0.010632320291599155,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01770019443056784,
    "rmsd_heavy_A": 0.010632320291084392,
    "chematic_stereo": {
@@ -2834,6 +3228,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.035948570538456015,
+   "rmsd_heavy_symmetry_A": 0.013459806885209943,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.021730147739440007,
    "rmsd_heavy_A": 0.013459806885572743,
    "chematic_stereo": {
@@ -2855,6 +3252,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0009014676004831523,
+   "rmsd_heavy_symmetry_A": 0.00014266164428704552,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00032946965185204753,
    "rmsd_heavy_A": 0.00014266164291440163,
    "chematic_stereo": {
@@ -2876,6 +3276,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.020217973303000215,
+   "rmsd_heavy_symmetry_A": 0.003189203132259751,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010187032759733866,
    "rmsd_heavy_A": 0.0031892031337855883,
    "chematic_stereo": {
@@ -2897,6 +3300,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0034164964017162625,
+   "rmsd_heavy_symmetry_A": 0.0013308614139744138,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0019779261941102796,
    "rmsd_heavy_A": 0.0013308614163630341,
    "chematic_stereo": {
@@ -2918,6 +3324,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0893807432833491,
+   "rmsd_heavy_symmetry_A": 0.02331332195096275,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.032930296450982076,
    "rmsd_heavy_A": 0.023313321950571054,
    "chematic_stereo": {
@@ -2939,6 +3348,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.000438947260889222,
+   "rmsd_heavy_symmetry_A": 0.00018038910039620064,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00023019001384807776,
    "rmsd_heavy_A": 0.00018038912799381464,
    "chematic_stereo": {
@@ -2962,6 +3374,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03895387041955841,
+   "rmsd_heavy_symmetry_A": 0.011402432080798905,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01655794602281464,
    "rmsd_heavy_A": 0.011402431970260132,
    "chematic_stereo": {
@@ -2983,6 +3398,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.1079769606676341,
+   "rmsd_heavy_symmetry_A": 0.012132720999428158,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03323485006921594,
    "rmsd_heavy_A": 0.012132719922224396,
    "chematic_stereo": {
@@ -3004,6 +3422,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00406232205932211,
+   "rmsd_heavy_symmetry_A": 0.000647159366611236,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0023540007237369447,
    "rmsd_heavy_A": 0.0006471593676118019,
    "chematic_stereo": {
@@ -3025,6 +3446,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.3665686927086824e-07,
+   "rmsd_heavy_symmetry_A": 1.2565762441032646e-07,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.016981655560984e-07,
    "rmsd_heavy_A": 1.3296422717881154e-07,
    "chematic_stereo": {
@@ -3046,6 +3470,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.024889318273370264,
+   "rmsd_heavy_symmetry_A": 0.0066746648669787495,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.009536218330112823,
    "rmsd_heavy_A": 0.006674664853613951,
    "chematic_stereo": {
@@ -3067,6 +3494,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.1013111682240746,
+   "rmsd_heavy_symmetry_A": 0.0018738800135193526,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.027402195625128887,
    "rmsd_heavy_A": 0.0018738798335902142,
    "chematic_stereo": {
@@ -3088,6 +3518,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.7174469798012126,
+   "rmsd_heavy_symmetry_A": 0.20421568454491085,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.24011210074404674,
    "rmsd_heavy_A": 0.20421568454482175,
    "chematic_stereo": {
@@ -3111,6 +3544,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10170424905411257,
+   "rmsd_heavy_symmetry_A": 0.038523568237279496,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.04755890527814351,
    "rmsd_heavy_A": 0.03852356822891098,
    "chematic_stereo": {
@@ -3132,6 +3568,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.17799537731463033,
+   "rmsd_heavy_symmetry_A": 0.03780714636788496,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.05443763366645748,
    "rmsd_heavy_A": 0.037807146361330084,
    "chematic_stereo": {
@@ -3153,6 +3592,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0004743290262876343,
+   "rmsd_heavy_symmetry_A": 0.00019503610039412774,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0002979718460495396,
    "rmsd_heavy_A": 0.00019503610328505035,
    "chematic_stereo": {
@@ -3174,6 +3616,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.012408606216099294,
+   "rmsd_heavy_symmetry_A": 0.004832207792111415,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005775921673840461,
    "rmsd_heavy_A": 0.004832207794437574,
    "chematic_stereo": {
@@ -3195,6 +3640,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.11987928183063934,
+   "rmsd_heavy_symmetry_A": 0.0066502090064257165,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01775987341115677,
    "rmsd_heavy_A": 0.006650209008854839,
    "chematic_stereo": {
@@ -3216,6 +3664,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.1983115786937536,
+   "rmsd_heavy_symmetry_A": 0.05947147931392784,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0735198982505127,
    "rmsd_heavy_A": 0.059471479313644895,
    "chematic_stereo": {
@@ -3237,6 +3688,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.334666542897935e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.007789772796239e-08,
    "rmsd_heavy_A": 6.683578676135926e-09,
    "chematic_stereo": {
@@ -3258,6 +3712,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.760825458889229e-07,
+   "rmsd_heavy_symmetry_A": 2.715120786173433e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.595181987396e-07,
    "rmsd_heavy_A": 2.6985565541281874e-07,
    "chematic_stereo": {
@@ -3279,6 +3736,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.9722195709892532e-07,
+   "rmsd_heavy_symmetry_A": 1.388746196057123e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.5565783408837945e-07,
    "rmsd_heavy_A": 1.4468711708287927e-07,
    "chematic_stereo": {
@@ -3300,6 +3760,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.13634089779357583,
+   "rmsd_heavy_symmetry_A": 0.010731732319057777,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.04026254188321375,
    "rmsd_heavy_A": 0.010731732319433267,
    "chematic_stereo": {
@@ -3321,6 +3784,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0884019084313783,
+   "rmsd_heavy_symmetry_A": 0.0013633734110788456,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.018980079862883435,
    "rmsd_heavy_A": 0.001363373395321619,
    "chematic_stereo": {
@@ -3342,6 +3808,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01935857013721254,
+   "rmsd_heavy_symmetry_A": 0.003506115416695114,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007875525815047111,
    "rmsd_heavy_A": 0.0035061154214910263,
    "chematic_stereo": {
@@ -3363,6 +3832,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01721554270630854,
+   "rmsd_heavy_symmetry_A": 0.001880914374408909,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004568535034141681,
    "rmsd_heavy_A": 0.0018809143789238906,
    "chematic_stereo": {
@@ -3384,6 +3856,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00021653835017082512,
+   "rmsd_heavy_symmetry_A": 9.566162350272095e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00012127517609579954,
    "rmsd_heavy_A": 9.566170231022669e-05,
    "chematic_stereo": {
@@ -3405,6 +3880,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.1903367180821078e-11,
+   "rmsd_heavy_symmetry_A": 4.712160915387242e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.149693952505235e-12,
    "rmsd_heavy_A": 7.198584764680308e-12,
    "chematic_stereo": {
@@ -3426,6 +3904,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0018339776765174953,
+   "rmsd_heavy_symmetry_A": 0.0007836730203340723,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.001073066837685032,
    "rmsd_heavy_A": 0.0007836730328480401,
    "chematic_stereo": {
@@ -3447,6 +3928,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.010635624813314593,
+   "rmsd_heavy_symmetry_A": 0.003254858009331597,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0035741940340053495,
    "rmsd_heavy_A": 0.0032548580082598874,
    "chematic_stereo": {
@@ -3468,6 +3952,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.005668224170521041,
+   "rmsd_heavy_symmetry_A": 0.0013066073517710444,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0028241337163470537,
    "rmsd_heavy_A": 0.0013066073612069027,
    "chematic_stereo": {
@@ -3489,6 +3976,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06665906989644688,
+   "rmsd_heavy_symmetry_A": 0.018786048559516513,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02144129113637803,
    "rmsd_heavy_A": 0.018786048520482095,
    "chematic_stereo": {
@@ -3510,6 +4000,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.029860290148946866,
+   "rmsd_heavy_symmetry_A": 0.00959048029492702,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013057363281893941,
    "rmsd_heavy_A": 0.009590480295335121,
    "chematic_stereo": {
@@ -3548,6 +4041,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.7652950792379182,
+   "rmsd_heavy_symmetry_A": 0.21756942508915092,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.2510801662275358,
    "rmsd_heavy_A": 0.21756942508911897,
    "chematic_stereo": {
@@ -3571,6 +4067,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04426866042004329,
+   "rmsd_heavy_symmetry_A": 0.01170170742805299,
+   "symmetry_mappings": 72,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.009832985653114116,
    "rmsd_heavy_A": 0.011701703668999735,
    "chematic_stereo": {
@@ -3594,6 +4093,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02903401411638326,
+   "rmsd_heavy_symmetry_A": 0.005942240576102702,
+   "symmetry_mappings": 72,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.012212369562922673,
    "rmsd_heavy_A": 0.005942240576281835,
    "chematic_stereo": {
@@ -3615,6 +4117,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.461272582873988e-05,
+   "rmsd_heavy_symmetry_A": 3.500021805405511e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.903018355128262e-05,
    "rmsd_heavy_A": 3.500039901202093e-05,
    "chematic_stereo": {
@@ -3636,6 +4141,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.711552952230136e-07,
+   "rmsd_heavy_symmetry_A": 1.500017332091083e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.6819175311461423e-07,
    "rmsd_heavy_A": 1.4666853818794017e-07,
    "chematic_stereo": {
@@ -3660,6 +4168,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0521483516751986,
+   "rmsd_heavy_symmetry_A": 0.0050634253142215774,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.017028342101672676,
    "rmsd_heavy_A": 0.00506342531458201,
    "chematic_stereo": {
@@ -3681,6 +4192,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04777194824163278,
+   "rmsd_heavy_symmetry_A": 0.002580521273029386,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.011218036023769206,
    "rmsd_heavy_A": 0.002580521271218379,
    "chematic_stereo": {
@@ -3702,6 +4216,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.178777872978742,
+   "rmsd_heavy_symmetry_A": 0.009395188656992995,
+   "symmetry_mappings": 64,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.14024924629225913,
    "rmsd_heavy_A": 0.009395188643710927,
    "chematic_stereo": {
@@ -3723,6 +4240,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.564087103808845e-06,
+   "rmsd_heavy_symmetry_A": 1.5956975878630879e-06,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.625262533823108e-06,
    "rmsd_heavy_A": 1.5964401042437658e-06,
    "chematic_stereo": {
@@ -3744,6 +4264,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.024929043432399,
+   "rmsd_heavy_symmetry_A": 0.8481152469879887,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.0074332223164253,
    "rmsd_heavy_A": 0.8481152469856842,
    "chematic_stereo": {
@@ -3765,6 +4288,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.12249473078371337,
+   "rmsd_heavy_symmetry_A": 0.0327341750309963,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.04602628058927186,
    "rmsd_heavy_A": 0.032734175031008055,
    "chematic_stereo": {
@@ -3786,6 +4312,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.1184361223826045e-05,
+   "rmsd_heavy_symmetry_A": 6.951500953830245e-06,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 6.610412990323053e-06,
    "rmsd_heavy_A": 6.9516555184515944e-06,
    "chematic_stereo": {
@@ -3807,6 +4336,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.20427911204770877,
+   "rmsd_heavy_symmetry_A": 0.01368694677403904,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.015503893714896083,
    "rmsd_heavy_A": 0.013686946630895015,
    "chematic_stereo": {
@@ -3828,6 +4360,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.14420733237164773,
+   "rmsd_heavy_symmetry_A": 0.02519345474050922,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03973297761662767,
    "rmsd_heavy_A": 0.025193454668797053,
    "chematic_stereo": {
@@ -3849,6 +4384,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.010048237704963991,
+   "rmsd_heavy_symmetry_A": 0.0014444089634564486,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.003580410529746082,
    "rmsd_heavy_A": 0.0014444089651213037,
    "chematic_stereo": {
@@ -3870,6 +4408,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.09205354502106011,
+   "rmsd_heavy_symmetry_A": 0.025210366190523366,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03076115417547659,
    "rmsd_heavy_A": 0.025210365961003657,
    "chematic_stereo": {
@@ -3891,6 +4432,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.015161767435412976,
+   "rmsd_heavy_symmetry_A": 0.00341536550477529,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0037996319925987423,
    "rmsd_heavy_A": 0.003415365508359482,
    "chematic_stereo": {
@@ -3912,6 +4456,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.07771894376553068,
+   "rmsd_heavy_symmetry_A": 0.025480948479474727,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03238422351142014,
    "rmsd_heavy_A": 0.025480945095414417,
    "chematic_stereo": {
@@ -3933,6 +4480,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.557985017721421e-10,
+   "rmsd_heavy_symmetry_A": 3.769728732309794e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.6239364744627776e-10,
    "rmsd_heavy_A": 1.4914009829004076e-10,
    "chematic_stereo": {
@@ -3954,6 +4504,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.013997903789620736,
+   "rmsd_heavy_symmetry_A": 0.0045752333983851085,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004443251662358025,
    "rmsd_heavy_A": 0.004575233401364496,
    "chematic_stereo": {
@@ -3979,6 +4532,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.056055724322847666,
+   "rmsd_heavy_symmetry_A": 0.009464573459904294,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.020346072797050387,
    "rmsd_heavy_A": 0.009464573342584943,
    "chematic_stereo": {
@@ -4000,6 +4556,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.728910990652423e-06,
+   "rmsd_heavy_symmetry_A": 1.534361408258106e-06,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.107717306559962e-06,
    "rmsd_heavy_A": 1.533999666098875e-06,
    "chematic_stereo": {
@@ -4021,6 +4580,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.07938540000670091,
+   "rmsd_heavy_symmetry_A": 0.030767180234629474,
+   "symmetry_mappings": 32,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.042559597188678085,
    "rmsd_heavy_A": 0.030767180234101528,
    "chematic_stereo": {
@@ -4042,6 +4604,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.013715630638534648,
+   "rmsd_heavy_symmetry_A": 0.0033296106028825124,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004945991158662881,
    "rmsd_heavy_A": 0.0033296106044763824,
    "chematic_stereo": {
@@ -4063,6 +4628,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0014245069718583636,
+   "rmsd_heavy_symmetry_A": 9.540630643481477e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00033164787042439344,
    "rmsd_heavy_A": 9.540637983892171e-05,
    "chematic_stereo": {
@@ -4084,6 +4652,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.023563873967356354,
+   "rmsd_heavy_symmetry_A": 0.010115959762466268,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013573270368114778,
    "rmsd_heavy_A": 0.010115959762367876,
    "chematic_stereo": {
@@ -4105,6 +4676,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.7502830097091955,
+   "rmsd_heavy_symmetry_A": 0.08597390281494109,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.11608293469279576,
    "rmsd_heavy_A": 0.08597390215250954,
    "chematic_stereo": {
@@ -4126,6 +4700,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.42224141177625385,
+   "rmsd_heavy_symmetry_A": 0.013104915986559305,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.11079558585033365,
    "rmsd_heavy_A": 0.01310491598628059,
    "chematic_stereo": {
@@ -4147,6 +4724,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 8.766802839232923e-10,
+   "rmsd_heavy_symmetry_A": 2.541550592846995e-08,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 6.573278435051588e-10,
    "rmsd_heavy_A": 6.165320243028588e-10,
    "chematic_stereo": {
@@ -4168,6 +4748,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.1004431660642808e-07,
+   "rmsd_heavy_symmetry_A": 8.705815593483704e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.495871460500259e-08,
    "rmsd_heavy_A": 6.01487596859979e-08,
    "chematic_stereo": {
@@ -4189,6 +4772,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.025086908233262428,
+   "rmsd_heavy_symmetry_A": 0.005569448225362905,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.008964661456890032,
    "rmsd_heavy_A": 0.005569448224559959,
    "chematic_stereo": {
@@ -4210,6 +4796,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.12940380666890938,
+   "rmsd_heavy_symmetry_A": 0.017568593762658704,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.05191092041949765,
    "rmsd_heavy_A": 0.017568593734101204,
    "chematic_stereo": {
@@ -4231,6 +4820,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.021687213202907896,
+   "rmsd_heavy_symmetry_A": 0.004769740637964971,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010483986729073911,
    "rmsd_heavy_A": 0.004769740639366924,
    "chematic_stereo": {
@@ -4252,6 +4844,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00579368594607832,
+   "rmsd_heavy_symmetry_A": 0.0011310888826232073,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.002083024929210021,
    "rmsd_heavy_A": 0.0011310888355904154,
    "chematic_stereo": {
@@ -4277,6 +4872,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03469808666873986,
+   "rmsd_heavy_symmetry_A": 0.001986175124673673,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010901919658306338,
    "rmsd_heavy_A": 0.0019861751164138653,
    "chematic_stereo": {
@@ -4298,6 +4896,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 8.508568560827712e-08,
+   "rmsd_heavy_symmetry_A": 4.6169559314339364e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.2224236834541796e-08,
    "rmsd_heavy_A": 4.4624880864753564e-08,
    "chematic_stereo": {
@@ -4319,6 +4920,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.11773644795023053,
+   "rmsd_heavy_symmetry_A": 0.052594249688929215,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.06813129100752831,
    "rmsd_heavy_A": 0.052594249688950045,
    "chematic_stereo": {
@@ -4340,6 +4944,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00308196871436639,
+   "rmsd_heavy_symmetry_A": 0.0011099646316081225,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0015102940610518575,
    "rmsd_heavy_A": 0.0011099646428874756,
    "chematic_stereo": {
@@ -4361,6 +4968,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.010276090826019324,
+   "rmsd_heavy_symmetry_A": 0.0025580734730525087,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004985908374322248,
    "rmsd_heavy_A": 0.0025580734730087777,
    "chematic_stereo": {
@@ -4382,6 +4992,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 6.208102540107264,
+   "rmsd_heavy_symmetry_A": 1.0596179766824043,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.1192154892992274,
    "rmsd_heavy_A": 2.9803317982755075,
    "chematic_stereo": {
@@ -4403,6 +5016,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10329368177688103,
+   "rmsd_heavy_symmetry_A": 0.007178062785646793,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.031140699342841156,
    "rmsd_heavy_A": 0.007178062784895612,
    "chematic_stereo": {
@@ -4426,6 +5042,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.41199238235715857,
+   "rmsd_heavy_symmetry_A": 0.029070515126917305,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.09849348158169738,
    "rmsd_heavy_A": 0.02907051511584795,
    "chematic_stereo": {
@@ -4447,6 +5066,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.006498088896953913,
+   "rmsd_heavy_symmetry_A": 0.0013509423522624579,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0026592050705058837,
    "rmsd_heavy_A": 0.0013509423504622531,
    "chematic_stereo": {
@@ -4468,6 +5090,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.016166269977066938,
+   "rmsd_heavy_symmetry_A": 0.0035953864369598423,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005905094802480727,
    "rmsd_heavy_A": 0.0035953864382023675,
    "chematic_stereo": {
@@ -4489,6 +5114,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00854179305615338,
+   "rmsd_heavy_symmetry_A": 0.001723653919627896,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.003537936222872968,
    "rmsd_heavy_A": 0.0017236539238019678,
    "chematic_stereo": {
@@ -4510,6 +5138,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.726043334457586e-09,
+   "rmsd_heavy_symmetry_A": 5.469697329296154e-08,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.1679583756101486e-09,
    "rmsd_heavy_A": 1.8063134446597439e-09,
    "chematic_stereo": {
@@ -4533,6 +5164,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.6406011976189845,
+   "rmsd_heavy_symmetry_A": 0.35892566157437134,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.6587904125115587,
    "rmsd_heavy_A": 0.35892566154541244,
    "chematic_stereo": {
@@ -4554,6 +5188,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04344484978212737,
+   "rmsd_heavy_symmetry_A": 0.005151963559061194,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013243821325199447,
    "rmsd_heavy_A": 0.00515196355847633,
    "chematic_stereo": {
@@ -4575,6 +5212,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0110574455215523,
+   "rmsd_heavy_symmetry_A": 0.002021646397439862,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005625727905188465,
    "rmsd_heavy_A": 0.002021646400042159,
    "chematic_stereo": {
@@ -4596,6 +5236,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.715239531397429,
+   "rmsd_heavy_symmetry_A": 0.635923492588681,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.2623645402960222,
    "rmsd_heavy_A": 0.818566493761574,
    "chematic_stereo": {
@@ -4617,6 +5260,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.15426952371457991,
+   "rmsd_heavy_symmetry_A": 0.007304428864572166,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.033038859426783584,
    "rmsd_heavy_A": 0.0073044288587852104,
    "chematic_stereo": {
@@ -4638,6 +5284,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.004715166738286e-05,
+   "rmsd_heavy_symmetry_A": 1.3272443446842937e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.373314307731521e-05,
    "rmsd_heavy_A": 1.3273021934219762e-05,
    "chematic_stereo": {
@@ -4659,6 +5308,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.029277702690519547,
+   "rmsd_heavy_symmetry_A": 0.003962548970567255,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.009400196486936718,
    "rmsd_heavy_A": 0.003962548970834398,
    "chematic_stereo": {
@@ -4680,6 +5332,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.766853578530572e-12,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.5106350886588282e-12,
    "rmsd_heavy_A": 2.504049463296795e-12,
    "chematic_stereo": {
@@ -4701,6 +5356,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05783591867078508,
+   "rmsd_heavy_symmetry_A": 0.017474272934111173,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02051379814188265,
    "rmsd_heavy_A": 0.017474272934641242,
    "chematic_stereo": {
@@ -4722,6 +5380,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.7463088308744545e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.2671718418887405e-09,
    "rmsd_heavy_A": 3.341766053941606e-09,
    "chematic_stereo": {
@@ -4743,6 +5404,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00022106173493302572,
+   "rmsd_heavy_symmetry_A": 9.989567757470365e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00013601825800707657,
    "rmsd_heavy_A": 9.98957234066217e-05,
    "chematic_stereo": {
@@ -4764,6 +5428,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.30630622955076525,
+   "rmsd_heavy_symmetry_A": 0.05484307764708569,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.09442474822281519,
    "rmsd_heavy_A": 0.0548430776472317,
    "chematic_stereo": {
@@ -4785,6 +5452,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.187750063915473e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.1399144293473654e-11,
    "rmsd_heavy_A": 1.5347676634954718e-11,
    "chematic_stereo": {
@@ -4806,6 +5476,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.362475439252279e-07,
+   "rmsd_heavy_symmetry_A": 1.1151007970493857e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.8641847962110987e-07,
    "rmsd_heavy_A": 9.091573086878492e-08,
    "chematic_stereo": {
@@ -4827,6 +5500,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0006809489645396294,
+   "rmsd_heavy_symmetry_A": 0.00035961468959601106,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0004445278623137733,
    "rmsd_heavy_A": 0.0003596146969419551,
    "chematic_stereo": {
@@ -4861,6 +5537,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.42640352788817415,
+   "rmsd_heavy_symmetry_A": 0.03549481595272428,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.12491296464656462,
    "rmsd_heavy_A": 0.03549481580903319,
    "chematic_stereo": {
@@ -4882,6 +5561,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.1272114236747797e-08,
+   "rmsd_heavy_symmetry_A": 4.402094756817796e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.2990724133731736e-08,
    "rmsd_heavy_A": 8.58932713794133e-09,
    "chematic_stereo": {
@@ -4907,6 +5589,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.163202857373974,
+   "rmsd_heavy_symmetry_A": 0.2991999590912168,
+   "symmetry_mappings": 24,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.4166271632129256,
    "rmsd_heavy_A": 0.29919995909061575,
    "chematic_stereo": {
@@ -4930,6 +5615,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.1529277326093132,
+   "rmsd_heavy_symmetry_A": 0.9662422869336241,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.289685618905126,
    "rmsd_heavy_A": 0.9662422869336205,
    "chematic_stereo": {
@@ -4951,6 +5639,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.030576908918224177,
+   "rmsd_heavy_symmetry_A": 0.0012468002565893526,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005398509348600849,
    "rmsd_heavy_A": 0.0012468002847691498,
    "chematic_stereo": {
@@ -4972,6 +5663,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.959552511489586,
+   "rmsd_heavy_symmetry_A": 2.0981332259780086,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.3260642421432434,
    "rmsd_heavy_A": 2.098133225978036,
    "chematic_stereo": {
@@ -4993,6 +5687,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01015692903132659,
+   "rmsd_heavy_symmetry_A": 0.00016991784411200572,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004481841373560296,
    "rmsd_heavy_A": 0.00016991788381205214,
    "chematic_stereo": {
@@ -5014,6 +5711,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 6.896663544206256,
+   "rmsd_heavy_symmetry_A": 2.313629681465729,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.5324251375913716,
    "rmsd_heavy_A": 2.313629681465735,
    "chematic_stereo": {
@@ -5037,6 +5737,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2553284079843827,
+   "rmsd_heavy_symmetry_A": 0.027094007751376385,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.05661000762844125,
    "rmsd_heavy_A": 0.027094007468209023,
    "chematic_stereo": {
@@ -5058,6 +5761,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0033285942363661114,
+   "rmsd_heavy_symmetry_A": 0.0008618798427333148,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0014614362320178038,
    "rmsd_heavy_A": 0.0008618798481721705,
    "chematic_stereo": {
@@ -5079,6 +5785,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.4402681402623494,
+   "rmsd_heavy_symmetry_A": 0.02389849107948674,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.12514324099877663,
    "rmsd_heavy_A": 0.023898491079838036,
    "chematic_stereo": {
@@ -5100,6 +5809,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03206747243291175,
+   "rmsd_heavy_symmetry_A": 0.007443039269939457,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01278415889922316,
    "rmsd_heavy_A": 0.007443033522958625,
    "chematic_stereo": {
@@ -5121,6 +5833,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05902260778960167,
+   "rmsd_heavy_symmetry_A": 0.011028044091304366,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02267767064700478,
    "rmsd_heavy_A": 0.011028044050320417,
    "chematic_stereo": {
@@ -5142,6 +5857,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.045420217283854925,
+   "rmsd_heavy_symmetry_A": 0.007924469580064835,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.014587542557132235,
    "rmsd_heavy_A": 0.007924469572845419,
    "chematic_stereo": {
@@ -5163,6 +5881,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03942558536268703,
+   "rmsd_heavy_symmetry_A": 0.014335566267253257,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02258023826052153,
    "rmsd_heavy_A": 0.014335566060110338,
    "chematic_stereo": {
@@ -5184,6 +5905,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.015553471284163067,
+   "rmsd_heavy_symmetry_A": 0.002113489873999237,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0066477884873427,
    "rmsd_heavy_A": 0.0021134898818222676,
    "chematic_stereo": {
@@ -5205,6 +5929,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03032019683130205,
+   "rmsd_heavy_symmetry_A": 0.0033682693525316607,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.008600417455178627,
    "rmsd_heavy_A": 0.0033682693553851533,
    "chematic_stereo": {
@@ -5226,6 +5953,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.004315276390251199,
+   "rmsd_heavy_symmetry_A": 0.000571471150297552,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0014194573042297257,
    "rmsd_heavy_A": 0.0005714711513730992,
    "chematic_stereo": {
@@ -5247,6 +5977,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.242320038960523,
+   "rmsd_heavy_symmetry_A": 0.018149495798537692,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.27107738844392776,
    "rmsd_heavy_A": 0.01814949265267382,
    "chematic_stereo": {
@@ -5268,6 +6001,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10773432863910704,
+   "rmsd_heavy_symmetry_A": 0.023072830575248383,
+   "symmetry_mappings": 256,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.037447203908884265,
    "rmsd_heavy_A": 0.023072830575001858,
    "chematic_stereo": {
@@ -5291,6 +6027,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.004734973715267099,
+   "rmsd_heavy_symmetry_A": 0.0014329719467144747,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0022244381551740806,
    "rmsd_heavy_A": 0.0014329719461765764,
    "chematic_stereo": {
@@ -5312,6 +6051,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.016529711772556688,
+   "rmsd_heavy_symmetry_A": 0.0017284939774001777,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.006588874909472376,
    "rmsd_heavy_A": 0.0017284939798393752,
    "chematic_stereo": {
@@ -5333,6 +6075,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.003328032366922251,
+   "rmsd_heavy_symmetry_A": 0.000414340738187703,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0014874041600182813,
    "rmsd_heavy_A": 0.00041434073347864617,
    "chematic_stereo": {
@@ -5354,6 +6099,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.037577345322522326,
+   "rmsd_heavy_symmetry_A": 0.010937720064321288,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.016951919843858073,
    "rmsd_heavy_A": 0.010937720065962461,
    "chematic_stereo": {
@@ -5375,6 +6123,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.537969834293108e-12,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.607464951213382e-12,
    "rmsd_heavy_A": 1.6578466214657488e-12,
    "chematic_stereo": {
@@ -5398,6 +6149,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.26671856982593845,
+   "rmsd_heavy_symmetry_A": 0.09795835055152885,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.11760594899609811,
    "rmsd_heavy_A": 0.09795835045882245,
    "chematic_stereo": {
@@ -5419,6 +6173,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.3365311092823786,
+   "rmsd_heavy_symmetry_A": 0.047453622723405274,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.4647903156424445,
    "rmsd_heavy_A": 0.047453622723541096,
    "chematic_stereo": {
@@ -5446,6 +6203,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.18202354550708955,
+   "rmsd_heavy_symmetry_A": 0.03900673761788909,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.07567129594486367,
    "rmsd_heavy_A": 0.03900673761528565,
    "chematic_stereo": {
@@ -5467,6 +6227,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.07660703452995743,
+   "rmsd_heavy_symmetry_A": 0.021622404618730853,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.028187855676063866,
    "rmsd_heavy_A": 0.02162240461915537,
    "chematic_stereo": {
@@ -5488,6 +6251,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 8.445886248154011e-07,
+   "rmsd_heavy_symmetry_A": 3.5762786865234375e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.186843609027997e-07,
    "rmsd_heavy_A": 3.686962266767054e-07,
    "chematic_stereo": {
@@ -5509,6 +6275,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.042758128264268e-09,
+   "rmsd_heavy_symmetry_A": 4.8666988666518094e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.3354883896757969e-09,
    "rmsd_heavy_A": 6.131187714939245e-10,
    "chematic_stereo": {
@@ -5530,6 +6299,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.012001750553160884,
+   "rmsd_heavy_symmetry_A": 0.002279444892437143,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004481266092715968,
    "rmsd_heavy_A": 0.0022794448783827357,
    "chematic_stereo": {
@@ -5551,6 +6323,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.2242725404008479,
+   "rmsd_heavy_symmetry_A": 0.29484452979521886,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.44213420269791087,
    "rmsd_heavy_A": 0.294844529567706,
    "chematic_stereo": {
@@ -5572,6 +6347,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.325684017590035e-08,
+   "rmsd_heavy_symmetry_A": 3.1860022772839593e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.542053737415768e-08,
    "rmsd_heavy_A": 1.045390761777231e-08,
    "chematic_stereo": {
@@ -5593,6 +6371,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.013636533127708628,
+   "rmsd_heavy_symmetry_A": 0.004704759165312426,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004725875920045042,
    "rmsd_heavy_A": 0.004704759166585463,
    "chematic_stereo": {
@@ -5614,6 +6395,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.738702988482117e-08,
+   "rmsd_heavy_symmetry_A": 5.331201499700045e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.8281776839496144e-08,
    "rmsd_heavy_A": 5.3185582192549974e-08,
    "chematic_stereo": {
@@ -5635,6 +6419,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.7473790676377803e-07,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.7931709019978063e-07,
    "rmsd_heavy_A": 7.945851231338975e-08,
    "chematic_stereo": {
@@ -5656,6 +6443,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.276343228884258e-07,
+   "rmsd_heavy_symmetry_A": 8.804189513635592e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 6.929915138533936e-08,
    "rmsd_heavy_A": 5.348426569545657e-08,
    "chematic_stereo": {
@@ -5677,6 +6467,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0027785282485102147,
+   "rmsd_heavy_symmetry_A": 0.0002838451251732859,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.001268337243838065,
    "rmsd_heavy_A": 0.0002838450819681154,
    "chematic_stereo": {
@@ -5698,6 +6491,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04043920823202063,
+   "rmsd_heavy_symmetry_A": 0.01465233673046037,
+   "symmetry_mappings": 24,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.017716223112415202,
    "rmsd_heavy_A": 0.014652336695225057,
    "chematic_stereo": {
@@ -5719,6 +6515,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.1343765805047497e-08,
+   "rmsd_heavy_symmetry_A": 4.8666988666518094e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.528654101664106e-08,
    "rmsd_heavy_A": 1.2253958495705976e-08,
    "chematic_stereo": {
@@ -5740,6 +6539,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.3136933540991436e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.659849311097248e-09,
    "rmsd_heavy_A": 2.9739333840453306e-09,
    "chematic_stereo": {
@@ -5761,6 +6563,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02195061586402325,
+   "rmsd_heavy_symmetry_A": 0.0043028104005432685,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.009750281916043206,
    "rmsd_heavy_A": 0.004302810346704516,
    "chematic_stereo": {
@@ -5782,6 +6587,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0034579096313533952,
+   "rmsd_heavy_symmetry_A": 0.0008513718964237373,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0013392374106186132,
    "rmsd_heavy_A": 0.0008513718975647416,
    "chematic_stereo": {
@@ -5803,6 +6611,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.12192096112386652,
+   "rmsd_heavy_symmetry_A": 0.0011114056755535204,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.023075523302154354,
    "rmsd_heavy_A": 0.0011114056793789043,
    "chematic_stereo": {
@@ -5837,6 +6648,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.7404710264358636,
+   "rmsd_heavy_symmetry_A": 0.38689624746628115,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.48636192686352286,
    "rmsd_heavy_A": 0.3868962474661982,
    "chematic_stereo": {
@@ -5858,6 +6672,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.012755250841015142,
+   "rmsd_heavy_symmetry_A": 0.0026965302076274625,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00451781162013394,
    "rmsd_heavy_A": 0.0026965302029407314,
    "chematic_stereo": {
@@ -5879,6 +6696,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.7599612071672248,
+   "rmsd_heavy_symmetry_A": 0.008005800489148838,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.4887667286494777,
    "rmsd_heavy_A": 0.008005800489307262,
    "chematic_stereo": {
@@ -5900,6 +6720,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05663216264403381,
+   "rmsd_heavy_symmetry_A": 0.005971383614508569,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02174524654585763,
    "rmsd_heavy_A": 0.005971383613493716,
    "chematic_stereo": {
@@ -5921,6 +6744,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.066297216136604e-14,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.7672822209110096e-14,
    "rmsd_heavy_A": 1.809123893503314e-14,
    "chematic_stereo": {
@@ -5942,6 +6768,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.5351503431257925e-06,
+   "rmsd_heavy_symmetry_A": 1.2672121301573098e-06,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.5759609541029548e-06,
    "rmsd_heavy_A": 1.2701061360897395e-06,
    "chematic_stereo": {
@@ -5963,6 +6792,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.004188137258532176,
+   "rmsd_heavy_symmetry_A": 0.0010860651076220894,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0020370962299109388,
    "rmsd_heavy_A": 0.001086065118416855,
    "chematic_stereo": {
@@ -5984,6 +6816,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.776156883731235e-06,
+   "rmsd_heavy_symmetry_A": 3.6824582996721002e-06,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.400624841978095e-06,
    "rmsd_heavy_A": 3.6852860912997693e-06,
    "chematic_stereo": {
@@ -6005,6 +6840,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08174893020435858,
+   "rmsd_heavy_symmetry_A": 0.014737330683493704,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.019875696307225597,
    "rmsd_heavy_A": 0.014737330682458687,
    "chematic_stereo": {
@@ -6026,6 +6864,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.6018060061971937e-07,
+   "rmsd_heavy_symmetry_A": 1.066240299940009e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.9278379783458973e-07,
    "rmsd_heavy_A": 1.1431274424911875e-07,
    "chematic_stereo": {
@@ -6047,6 +6888,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.011499916623525341,
+   "rmsd_heavy_symmetry_A": 0.0028240023370601527,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004417542778587894,
    "rmsd_heavy_A": 0.002824002336001828,
    "chematic_stereo": {
@@ -6068,6 +6912,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.3585624679615307,
+   "rmsd_heavy_symmetry_A": 0.04388239694923314,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.07076469595425781,
    "rmsd_heavy_A": 0.04388239694952133,
    "chematic_stereo": {
@@ -6089,6 +6936,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00010580328076804923,
+   "rmsd_heavy_symmetry_A": 4.772099388814506e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.5458840112389855e-05,
    "rmsd_heavy_A": 4.772122488910247e-05,
    "chematic_stereo": {
@@ -6115,6 +6965,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.1630819821535947,
+   "rmsd_heavy_symmetry_A": 0.26209185016433617,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.3610729191708312,
    "rmsd_heavy_A": 0.26209185016443554,
    "chematic_stereo": {
@@ -6136,6 +6989,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0418263699066177,
+   "rmsd_heavy_symmetry_A": 0.0057208430084554965,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01524426265300851,
    "rmsd_heavy_A": 0.005720843008092955,
    "chematic_stereo": {
@@ -6157,6 +7013,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02631803634746399,
+   "rmsd_heavy_symmetry_A": 0.0006263272005869334,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007606548808957063,
    "rmsd_heavy_A": 0.0006263264443449657,
    "chematic_stereo": {
@@ -6178,6 +7037,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0012644380386186427,
+   "rmsd_heavy_symmetry_A": 9.286073738459051e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0004648214685958853,
    "rmsd_heavy_A": 9.28607748222602e-05,
    "chematic_stereo": {
@@ -6199,6 +7061,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00014068407355405377,
+   "rmsd_heavy_symmetry_A": 5.317530764810062e-05,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 6.759945356586613e-05,
    "rmsd_heavy_A": 5.317549118931603e-05,
    "chematic_stereo": {
@@ -6220,6 +7085,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04563347504885762,
+   "rmsd_heavy_symmetry_A": 0.01060414860704978,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01708892509732778,
    "rmsd_heavy_A": 0.010604148609562205,
    "chematic_stereo": {
@@ -6241,6 +7109,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00548800356742829,
+   "rmsd_heavy_symmetry_A": 0.0001293995210898864,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0028401636477961676,
    "rmsd_heavy_A": 0.0001293993191244289,
    "chematic_stereo": {
@@ -6264,6 +7135,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2224391365502354,
+   "rmsd_heavy_symmetry_A": 0.025066583325532642,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03777025118642945,
    "rmsd_heavy_A": 0.02506658331692018,
    "chematic_stereo": {
@@ -6285,6 +7159,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.041376766862970316,
+   "rmsd_heavy_symmetry_A": 0.004259944260952549,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01515803950288403,
    "rmsd_heavy_A": 0.004259936176302783,
    "chematic_stereo": {
@@ -6306,6 +7183,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.11471583381763129,
+   "rmsd_heavy_symmetry_A": 0.04332726672972872,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.05959753197460792,
    "rmsd_heavy_A": 0.043327266728484276,
    "chematic_stereo": {
@@ -6331,6 +7211,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.11797440106647761,
+   "rmsd_heavy_symmetry_A": 0.010080126007140321,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02500982398563097,
    "rmsd_heavy_A": 0.010080125965523056,
    "chematic_stereo": {
@@ -6352,6 +7235,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06603342978430549,
+   "rmsd_heavy_symmetry_A": 0.0063955928438843585,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.014132887106598517,
    "rmsd_heavy_A": 0.006395592845693879,
    "chematic_stereo": {
@@ -6376,6 +7262,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.7728903196520425,
+   "rmsd_heavy_symmetry_A": 0.17800891532456917,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.23113005103462853,
    "rmsd_heavy_A": 0.17800891532462493,
    "chematic_stereo": {
@@ -6397,6 +7286,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.004713015600987358,
+   "rmsd_heavy_symmetry_A": 0.0020274726492830026,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.002839626106335259,
    "rmsd_heavy_A": 0.0020274726548597704,
    "chematic_stereo": {
@@ -6424,6 +7316,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2543835615480248,
+   "rmsd_heavy_symmetry_A": 0.035344936421426526,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.07573506756130642,
    "rmsd_heavy_A": 0.03534493642139434,
    "chematic_stereo": {
@@ -6445,6 +7340,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03296052826014728,
+   "rmsd_heavy_symmetry_A": 0.008018926824945902,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0127871631230794,
    "rmsd_heavy_A": 0.00801892523819361,
    "chematic_stereo": {
@@ -6466,6 +7364,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.003018839172481247,
+   "rmsd_heavy_symmetry_A": 0.0003482074791878577,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0008263639545469054,
    "rmsd_heavy_A": 0.0003482075034901708,
    "chematic_stereo": {
@@ -6487,6 +7388,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03878101564164238,
+   "rmsd_heavy_symmetry_A": 0.010201980788108737,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.011890496927248253,
    "rmsd_heavy_A": 0.010201980787814416,
    "chematic_stereo": {
@@ -6508,6 +7412,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0405426156107227,
+   "rmsd_heavy_symmetry_A": 0.012176215196658183,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.018740850003081334,
    "rmsd_heavy_A": 0.012176215068635778,
    "chematic_stereo": {
@@ -6529,6 +7436,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.8096912857146208e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.98987755659896e-12,
    "rmsd_heavy_A": 6.678734386732352e-12,
    "chematic_stereo": {
@@ -6555,6 +7465,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.3440358960630001,
+   "rmsd_heavy_symmetry_A": 0.2680606803771266,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.3214599350573839,
    "rmsd_heavy_A": 0.26806068037714503,
    "chematic_stereo": {
@@ -6576,6 +7489,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.40630787183489364,
+   "rmsd_heavy_symmetry_A": 0.02958441020658834,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.09779975510387712,
    "rmsd_heavy_A": 0.029584410180595083,
    "chematic_stereo": {
@@ -6597,6 +7513,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.19245534514843587,
+   "rmsd_heavy_symmetry_A": 0.07684335813822717,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.09141841434700582,
    "rmsd_heavy_A": 0.07684335813458108,
    "chematic_stereo": {
@@ -6618,6 +7537,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05422463661923897,
+   "rmsd_heavy_symmetry_A": 0.008477554012336411,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013695891147332825,
    "rmsd_heavy_A": 0.008477553960049991,
    "chematic_stereo": {
@@ -6639,6 +7561,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0027450303624081407,
+   "rmsd_heavy_symmetry_A": 0.000567411862479751,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.001116744272613177,
    "rmsd_heavy_A": 0.0005674118719530765,
    "chematic_stereo": {
@@ -6660,6 +7585,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02693516689824893,
+   "rmsd_heavy_symmetry_A": 0.0037344404907597877,
+   "symmetry_mappings": 32,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.009510451813674548,
    "rmsd_heavy_A": 0.00373444049478214,
    "chematic_stereo": {
@@ -6681,6 +7609,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0009212321250828825,
+   "rmsd_heavy_symmetry_A": 0.0001861891066177734,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.000462533362075911,
    "rmsd_heavy_A": 0.00018618912529153782,
    "chematic_stereo": {
@@ -6702,6 +7633,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0012484453426313546,
+   "rmsd_heavy_symmetry_A": 9.187923267883257e-05,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00037374243138457887,
    "rmsd_heavy_A": 9.187934281871832e-05,
    "chematic_stereo": {
@@ -6723,6 +7657,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.3300824534638767,
+   "rmsd_heavy_symmetry_A": 0.17606567696027287,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.34705382377455846,
    "rmsd_heavy_A": 0.17606567696035758,
    "chematic_stereo": {
@@ -6744,6 +7681,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.002626320608555721,
+   "rmsd_heavy_symmetry_A": 0.0007379386056391673,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0010682422325607867,
    "rmsd_heavy_A": 0.0007379386085234541,
    "chematic_stereo": {
@@ -6765,6 +7705,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.011620215625566921,
+   "rmsd_heavy_symmetry_A": 0.00380362498079861,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005128492550856237,
    "rmsd_heavy_A": 0.0038036249821695903,
    "chematic_stereo": {
@@ -6786,6 +7729,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08374006464018746,
+   "rmsd_heavy_symmetry_A": 0.002744919111872639,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.017934306411577755,
    "rmsd_heavy_A": 0.002744901134994908,
    "chematic_stereo": {
@@ -6807,6 +7753,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01239771854843652,
+   "rmsd_heavy_symmetry_A": 0.0008145598678429971,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.003919672251733825,
    "rmsd_heavy_A": 0.0008145598726005434,
    "chematic_stereo": {
@@ -6828,6 +7777,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2904221434923764,
+   "rmsd_heavy_symmetry_A": 0.02401785772631587,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02871222468736086,
    "rmsd_heavy_A": 0.024017857727388476,
    "chematic_stereo": {
@@ -6849,6 +7801,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00010149766486655665,
+   "rmsd_heavy_symmetry_A": 3.545898874761143e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.141235502673266e-05,
    "rmsd_heavy_A": 3.545911631737397e-05,
    "chematic_stereo": {
@@ -6872,6 +7827,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.07148369509677654,
+   "rmsd_heavy_symmetry_A": 0.020833464087944637,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.023564971904244954,
    "rmsd_heavy_A": 0.020833464088730484,
    "chematic_stereo": {
@@ -6895,6 +7853,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.008351166344477523,
+   "rmsd_heavy_symmetry_A": 0.0013895536634085544,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.002255063588914881,
    "rmsd_heavy_A": 0.0013895536604881208,
    "chematic_stereo": {
@@ -6916,6 +7877,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08656779659801084,
+   "rmsd_heavy_symmetry_A": 0.026732489617549586,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.038851277271474007,
    "rmsd_heavy_A": 0.026732489617423638,
    "chematic_stereo": {
@@ -6937,6 +7901,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0037493553987271167,
+   "rmsd_heavy_symmetry_A": 0.00023404038572960137,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0010903249191964557,
    "rmsd_heavy_A": 0.0002340403927329609,
    "chematic_stereo": {
@@ -6958,6 +7925,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.018530589373281003,
+   "rmsd_heavy_symmetry_A": 0.005982190542711162,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007885097555731217,
    "rmsd_heavy_A": 0.005982190543557628,
    "chematic_stereo": {
@@ -6981,6 +7951,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0020337775440217865,
+   "rmsd_heavy_symmetry_A": 0.0006571432843707752,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0009170699380937651,
    "rmsd_heavy_A": 0.0006571433017495198,
    "chematic_stereo": {
@@ -7002,6 +7975,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0003365063915241606,
+   "rmsd_heavy_symmetry_A": 1.2449810937468419e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00011900261085391428,
    "rmsd_heavy_A": 1.2449873695129847e-05,
    "chematic_stereo": {
@@ -7023,6 +7999,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.11489687051502195,
+   "rmsd_heavy_symmetry_A": 0.006210119216938608,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02536518080035338,
    "rmsd_heavy_A": 0.006210119213800278,
    "chematic_stereo": {
@@ -7044,6 +8023,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.21826075683407e-08,
+   "rmsd_heavy_symmetry_A": 6.529361695112778e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.3750683145496527e-08,
    "rmsd_heavy_A": 9.918926674005504e-09,
    "chematic_stereo": {
@@ -7065,6 +8047,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.034083820170697,
+   "rmsd_heavy_symmetry_A": 0.010110403813850826,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.014351323282522623,
    "rmsd_heavy_A": 0.010110403811600261,
    "chematic_stereo": {
@@ -7086,6 +8071,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.765082206090952e-06,
+   "rmsd_heavy_symmetry_A": 9.285069660781163e-07,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.5519886049710393e-06,
    "rmsd_heavy_A": 9.302670592445733e-07,
    "chematic_stereo": {
@@ -7107,6 +8095,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05827211594779147,
+   "rmsd_heavy_symmetry_A": 0.007352423639841849,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.016898418807138438,
    "rmsd_heavy_A": 0.0073524235362931074,
    "chematic_stereo": {
@@ -7128,6 +8119,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0011648322315969128,
+   "rmsd_heavy_symmetry_A": 0.0004231303035042714,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0005305601651355889,
    "rmsd_heavy_A": 0.0004231303190217526,
    "chematic_stereo": {
@@ -7149,6 +8143,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08726314817549419,
+   "rmsd_heavy_symmetry_A": 0.03987929541367077,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.05352711167330896,
    "rmsd_heavy_A": 0.03987929493336886,
    "chematic_stereo": {
@@ -7170,6 +8167,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.1659589488580656,
+   "rmsd_heavy_symmetry_A": 0.012422243450017563,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.030428990723245383,
    "rmsd_heavy_A": 0.012422241025852128,
    "chematic_stereo": {
@@ -7195,6 +8195,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.4243928278543696,
+   "rmsd_heavy_symmetry_A": 0.46837369852113764,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.5116504567701476,
    "rmsd_heavy_A": 0.4683736985209883,
    "chematic_stereo": {
@@ -7216,6 +8219,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 7.817702041279517e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.238487042488809e-11,
    "rmsd_heavy_A": 3.374097856847532e-11,
    "chematic_stereo": {
@@ -7241,6 +8247,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.49638648318666756,
+   "rmsd_heavy_symmetry_A": 0.07666297414539996,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.129772300419457,
    "rmsd_heavy_A": 0.07666297414543582,
    "chematic_stereo": {
@@ -7262,6 +8271,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.030720617409234485,
+   "rmsd_heavy_symmetry_A": 0.009384986276453216,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010258042842947393,
    "rmsd_heavy_A": 0.009384986279091439,
    "chematic_stereo": {
@@ -7289,6 +8301,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.1324479132213128e-09,
+   "rmsd_heavy_symmetry_A": 4.8666988666518094e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 8.468438396256014e-10,
    "rmsd_heavy_A": 8.532554615190846e-10,
    "chematic_stereo": {
@@ -7319,6 +8334,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.6266611630268786,
+   "rmsd_heavy_symmetry_A": 1.860938208650823,
+   "symmetry_mappings": 24,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.0494257354281435,
    "rmsd_heavy_A": 1.8609382086505857,
    "chematic_stereo": {
@@ -7340,6 +8358,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.047651408341745416,
+   "rmsd_heavy_symmetry_A": 0.0037611472947512766,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010389961727736608,
    "rmsd_heavy_A": 0.003761147294963604,
    "chematic_stereo": {
@@ -7361,6 +8382,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.4384760877183e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.09136349369699e-10,
    "rmsd_heavy_A": 7.545675245239994e-11,
    "chematic_stereo": {
@@ -7382,6 +8406,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.19072302189487317,
+   "rmsd_heavy_symmetry_A": 0.06666077157616523,
+   "symmetry_mappings": 64,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.07527054676830237,
    "rmsd_heavy_A": 0.06666077157648556,
    "chematic_stereo": {
@@ -7403,6 +8430,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05862522162447448,
+   "rmsd_heavy_symmetry_A": 0.017263461802284663,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02369494968185309,
    "rmsd_heavy_A": 0.017263461800346384,
    "chematic_stereo": {
@@ -7424,6 +8454,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.458717489252422e-07,
+   "rmsd_heavy_symmetry_A": 3.2208576407685986e-07,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.353788109817223e-07,
    "rmsd_heavy_A": 3.279431047701516e-07,
    "chematic_stereo": {
@@ -7445,6 +8478,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05148769962256061,
+   "rmsd_heavy_symmetry_A": 0.007765807188801634,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.017466008856394617,
    "rmsd_heavy_A": 0.007765807190258335,
    "chematic_stereo": {
@@ -7466,6 +8502,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.047256819851615006,
+   "rmsd_heavy_symmetry_A": 0.0010868707691318754,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.008880811139758263,
    "rmsd_heavy_A": 0.0010868708213363342,
    "chematic_stereo": {
@@ -7487,6 +8526,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04373414685602839,
+   "rmsd_heavy_symmetry_A": 0.023321910724526104,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.032163654817549056,
    "rmsd_heavy_A": 0.023321910723527704,
    "chematic_stereo": {
@@ -7508,6 +8550,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.034275053437341e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.5255504387955518e-10,
    "rmsd_heavy_A": 1.4883325750844125e-10,
    "chematic_stereo": {
@@ -7531,6 +8576,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04871831648071279,
+   "rmsd_heavy_symmetry_A": 0.0020698785649482378,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010213526704848264,
    "rmsd_heavy_A": 0.0020698785694707447,
    "chematic_stereo": {
@@ -7552,6 +8600,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.040608984496881495,
+   "rmsd_heavy_symmetry_A": 0.020014567758167488,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.024612966551492536,
    "rmsd_heavy_A": 0.020014567758075332,
    "chematic_stereo": {
@@ -7577,6 +8628,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.2805691915100432,
+   "rmsd_heavy_symmetry_A": 0.0974049038794453,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.254612570324106,
    "rmsd_heavy_A": 0.09740489970148859,
    "chematic_stereo": {
@@ -7605,6 +8659,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.212883483508004,
+   "rmsd_heavy_symmetry_A": 0.6716878019658974,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.6100809856837759,
    "rmsd_heavy_A": 0.671687801965883,
    "chematic_stereo": {
@@ -7626,6 +8683,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06615636340884734,
+   "rmsd_heavy_symmetry_A": 0.0005909856964122207,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007247232171606148,
    "rmsd_heavy_A": 0.0005909809747255782,
    "chematic_stereo": {
@@ -7647,6 +8707,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.010215122018247147,
+   "rmsd_heavy_symmetry_A": 0.00263253790611331,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005244401223058378,
    "rmsd_heavy_A": 0.0026325379079480352,
    "chematic_stereo": {
@@ -7668,6 +8731,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.869409848089589e-08,
+   "rmsd_heavy_symmetry_A": 5.1619136559035694e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.6605678904919364e-08,
    "rmsd_heavy_A": 2.8720042788714674e-08,
    "chematic_stereo": {
@@ -7689,6 +8755,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02478035844869453,
+   "rmsd_heavy_symmetry_A": 0.006217082909509098,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.008807807538523539,
    "rmsd_heavy_A": 0.0062170829115310074,
    "chematic_stereo": {
@@ -7710,6 +8779,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05302080205834503,
+   "rmsd_heavy_symmetry_A": 0.014803798821370125,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.024270459201374574,
    "rmsd_heavy_A": 0.014803798816431235,
    "chematic_stereo": {
@@ -7731,6 +8803,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.009639835984607742,
+   "rmsd_heavy_symmetry_A": 0.000286731807651595,
+   "symmetry_mappings": 36,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0008704893946636179,
    "rmsd_heavy_A": 0.0002867288925177672,
    "chematic_stereo": {
@@ -7756,6 +8831,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.25585425089928826,
+   "rmsd_heavy_symmetry_A": 0.05088149435252079,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.08158982264295134,
    "rmsd_heavy_A": 0.05088149409725435,
    "chematic_stereo": {
@@ -7777,6 +8855,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.638512210585759e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.4246252592756814e-11,
    "rmsd_heavy_A": 1.279255112659113e-11,
    "chematic_stereo": {
@@ -7815,6 +8896,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.1827197129168012,
+   "rmsd_heavy_symmetry_A": 0.16680821110051014,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.3857576850474134,
    "rmsd_heavy_A": 0.166808211074663,
    "chematic_stereo": {
@@ -7836,6 +8920,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.4604910397121142,
+   "rmsd_heavy_symmetry_A": 1.2274447197148435,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.5528793348323158,
    "rmsd_heavy_A": 1.2274447197146683,
    "chematic_stereo": {
@@ -7857,6 +8944,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2606589760840543,
+   "rmsd_heavy_symmetry_A": 0.05398653757416161,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.06873504492932561,
    "rmsd_heavy_A": 0.05398653757438468,
    "chematic_stereo": {
@@ -7878,6 +8968,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00831939437624507,
+   "rmsd_heavy_symmetry_A": 0.002688960089647378,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004690928731591136,
    "rmsd_heavy_A": 0.002688960092838916,
    "chematic_stereo": {
@@ -7899,6 +8992,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02227363531960247,
+   "rmsd_heavy_symmetry_A": 0.002147052483281457,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007887987925781966,
    "rmsd_heavy_A": 0.0021470524911592287,
    "chematic_stereo": {
@@ -7920,6 +9016,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.469143223216008e-10,
+   "rmsd_heavy_symmetry_A": 2.2528438151432705e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.6265897153933956e-10,
    "rmsd_heavy_A": 6.648013147621128e-11,
    "chematic_stereo": {
@@ -7941,6 +9040,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.1820301121522334e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.532663671538715e-11,
    "rmsd_heavy_A": 1.2208389016397041e-11,
    "chematic_stereo": {
@@ -7962,6 +9064,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.031119264599534624,
+   "rmsd_heavy_symmetry_A": 0.0066330955986367264,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01157472736332097,
    "rmsd_heavy_A": 0.00663309560153144,
    "chematic_stereo": {
@@ -7983,6 +9088,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.001887542605998993,
+   "rmsd_heavy_symmetry_A": 0.00029101110873361064,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0008853005345731587,
    "rmsd_heavy_A": 0.00029101098838556927,
    "chematic_stereo": {
@@ -8004,6 +9112,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10045335588611434,
+   "rmsd_heavy_symmetry_A": 0.03408738972179618,
+   "symmetry_mappings": 32,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03926724364435892,
    "rmsd_heavy_A": 0.03408738972210547,
    "chematic_stereo": {
@@ -8025,6 +9136,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.011364139766261716,
+   "rmsd_heavy_symmetry_A": 0.0008792663401252849,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.002884452220744244,
    "rmsd_heavy_A": 0.0008792663639294944,
    "chematic_stereo": {
@@ -8046,6 +9160,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0231217490723008,
+   "rmsd_heavy_symmetry_A": 0.002006059918692241,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.006543871631356064,
    "rmsd_heavy_A": 0.002006058797409601,
    "chematic_stereo": {
@@ -8069,6 +9186,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0014615367282190261,
+   "rmsd_heavy_symmetry_A": 0.0004784101796125759,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0007111360071376152,
    "rmsd_heavy_A": 0.00047841021338441086,
    "chematic_stereo": {
@@ -8090,6 +9210,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.2926726251731031,
+   "rmsd_heavy_symmetry_A": 0.08331971695790777,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.09698301908047012,
    "rmsd_heavy_A": 0.08331971695793638,
    "chematic_stereo": {
@@ -8111,6 +9234,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01194253828859182,
+   "rmsd_heavy_symmetry_A": 0.003779471436780976,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004646580556560087,
    "rmsd_heavy_A": 0.003779471400517338,
    "chematic_stereo": {
@@ -8132,6 +9258,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08118454798230079,
+   "rmsd_heavy_symmetry_A": 0.017761765272458204,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.027347829815884673,
    "rmsd_heavy_A": 0.01776176429827797,
    "chematic_stereo": {
@@ -8153,6 +9282,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02167826123346206,
+   "rmsd_heavy_symmetry_A": 0.003997257624188355,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.007944091882255533,
    "rmsd_heavy_A": 0.003997257625022839,
    "chematic_stereo": {
@@ -8174,6 +9306,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.1340388585863188,
+   "rmsd_heavy_symmetry_A": 0.015325495766115579,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03446096320955505,
    "rmsd_heavy_A": 0.015325495767122598,
    "chematic_stereo": {
@@ -8195,6 +9330,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04255557297443158,
+   "rmsd_heavy_symmetry_A": 0.009620004127926783,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.018326007023684508,
    "rmsd_heavy_A": 0.009620004128115834,
    "chematic_stereo": {
@@ -8216,6 +9354,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.015609196326268213,
+   "rmsd_heavy_symmetry_A": 0.0007032446566803305,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.006872057819293954,
    "rmsd_heavy_A": 0.0007032429301713823,
    "chematic_stereo": {
@@ -8237,6 +9378,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.4461343104613148,
+   "rmsd_heavy_symmetry_A": 0.00410057487491408,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.11036987335461526,
    "rmsd_heavy_A": 0.0041005655102823455,
    "chematic_stereo": {
@@ -8258,6 +9402,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.3219433938556633e-05,
+   "rmsd_heavy_symmetry_A": 6.342412218325543e-06,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.335260087560004e-06,
    "rmsd_heavy_A": 6.343379626310315e-06,
    "chematic_stereo": {
@@ -8279,6 +9426,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.4171314361684656,
+   "rmsd_heavy_symmetry_A": 0.020217271589377882,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.06747448680881162,
    "rmsd_heavy_A": 0.020217271584147482,
    "chematic_stereo": {
@@ -8300,6 +9450,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.6254290936802688,
+   "rmsd_heavy_symmetry_A": 0.049001078577552315,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.17826973040467936,
    "rmsd_heavy_A": 0.04900107857767283,
    "chematic_stereo": {
@@ -8321,6 +9474,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 8.060219158778636e-14,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.847526068746887e-14,
    "rmsd_heavy_A": 3.714632259460342e-14,
    "chematic_stereo": {
@@ -8342,6 +9498,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0009502406831254362,
+   "rmsd_heavy_symmetry_A": 0.0005948819504245898,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0006900362733258411,
    "rmsd_heavy_A": 0.0005948819559068778,
    "chematic_stereo": {
@@ -8363,6 +9522,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0013957024007535956,
+   "rmsd_heavy_symmetry_A": 0.00047834124061280726,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0006930459059986999,
    "rmsd_heavy_A": 0.00047834125415266725,
    "chematic_stereo": {
@@ -8384,6 +9546,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.7336749530704196e-10,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.329527098837487e-10,
    "rmsd_heavy_A": 6.232960447454025e-11,
    "chematic_stereo": {
@@ -8405,6 +9570,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.30593322214645e-13,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.6919942454238986e-13,
    "rmsd_heavy_A": 1.3728915375742951e-13,
    "chematic_stereo": {
@@ -8426,6 +9594,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.017870065735604623,
+   "rmsd_heavy_symmetry_A": 0.004267686031379172,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.008056541293822621,
    "rmsd_heavy_A": 0.004267686035515812,
    "chematic_stereo": {
@@ -8447,6 +9618,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.177857811285321e-11,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 8.822157072443749e-12,
    "rmsd_heavy_A": 4.2319060232850636e-12,
    "chematic_stereo": {
@@ -8468,6 +9642,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0001637863824182073,
+   "rmsd_heavy_symmetry_A": 7.719343747187382e-05,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.341425633888672e-05,
    "rmsd_heavy_A": 7.719348429687275e-05,
    "chematic_stereo": {
@@ -8489,6 +9666,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.010531562170144282,
+   "rmsd_heavy_symmetry_A": 0.002277159470064309,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004100833443718766,
    "rmsd_heavy_A": 0.0022771594724236384,
    "chematic_stereo": {
@@ -8510,6 +9690,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.014747199736093508,
+   "rmsd_heavy_symmetry_A": 0.004988337286481744,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.006762493392861506,
    "rmsd_heavy_A": 0.004988337289090927,
    "chematic_stereo": {
@@ -8533,6 +9716,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08318247537539702,
+   "rmsd_heavy_symmetry_A": 0.01623801965042381,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02807023616381421,
    "rmsd_heavy_A": 0.01623801964955646,
    "chematic_stereo": {
@@ -8554,6 +9740,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.328022302184763e-07,
+   "rmsd_heavy_symmetry_A": 1.2407696243918733e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.764681960065678e-07,
    "rmsd_heavy_A": 1.3009274646868382e-07,
    "chematic_stereo": {
@@ -8575,6 +9764,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0020868587493776403,
+   "rmsd_heavy_symmetry_A": 0.0005851255360546818,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0006998650800648822,
    "rmsd_heavy_A": 0.0005851255480316247,
    "chematic_stereo": {
@@ -8596,6 +9788,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.5868540300927083,
+   "rmsd_heavy_symmetry_A": 0.21858855347961234,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.41976449231495927,
    "rmsd_heavy_A": 0.21858855347954112,
    "chematic_stereo": {
@@ -8617,6 +9812,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.006068507454389915,
+   "rmsd_heavy_symmetry_A": 0.0013181990025650035,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.002707445538852718,
    "rmsd_heavy_A": 0.0013181990071002305,
    "chematic_stereo": {
@@ -8638,6 +9836,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.000178792965176644,
+   "rmsd_heavy_symmetry_A": 1.822322377399347e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.761793425772162e-05,
    "rmsd_heavy_A": 1.822341094864527e-05,
    "chematic_stereo": {
@@ -8659,6 +9860,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.1111822573184327e-10,
+   "rmsd_heavy_symmetry_A": 3.769728732309794e-08,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.308898296548954e-11,
    "rmsd_heavy_A": 4.023488000042687e-11,
    "chematic_stereo": {
@@ -8680,6 +9884,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.011980091836269191,
+   "rmsd_heavy_symmetry_A": 0.001596014027951844,
+   "symmetry_mappings": 32,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.005955865828717892,
    "rmsd_heavy_A": 0.001596014028111789,
    "chematic_stereo": {
@@ -8701,6 +9908,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.0348871981591401e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 5.135535011810833e-09,
    "rmsd_heavy_A": 4.237780802081371e-09,
    "chematic_stereo": {
@@ -8722,6 +9932,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.11537469978916359,
+   "rmsd_heavy_symmetry_A": 0.026313028524608983,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.038699660668911375,
    "rmsd_heavy_A": 0.02631302850802809,
    "chematic_stereo": {
@@ -8743,6 +9956,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.5782457097246083,
+   "rmsd_heavy_symmetry_A": 0.04258520900139352,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.11664777468861867,
    "rmsd_heavy_A": 0.04258520880459534,
    "chematic_stereo": {
@@ -8764,6 +9980,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05691153965302531,
+   "rmsd_heavy_symmetry_A": 0.006398539528052675,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01901534308407019,
    "rmsd_heavy_A": 0.00639853952820066,
    "chematic_stereo": {
@@ -8785,6 +10004,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 6.948710627552313e-05,
+   "rmsd_heavy_symmetry_A": 2.49632642634533e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.512652867022138e-05,
    "rmsd_heavy_A": 2.4963447242383513e-05,
    "chematic_stereo": {
@@ -8806,6 +10028,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.34472783968759346,
+   "rmsd_heavy_symmetry_A": 0.13515439113401895,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.16018476877659782,
    "rmsd_heavy_A": 0.13515438166702176,
    "chematic_stereo": {
@@ -8827,6 +10052,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.12744074291426655,
+   "rmsd_heavy_symmetry_A": 0.015001595467899276,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.020203741385269085,
    "rmsd_heavy_A": 0.015001595435794539,
    "chematic_stereo": {
@@ -8851,6 +10079,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.24429546227001e-05,
+   "rmsd_heavy_symmetry_A": 1.924898674416686e-05,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.1509291816178376e-05,
    "rmsd_heavy_A": 1.9249276830057726e-05,
    "chematic_stereo": {
@@ -8872,6 +10103,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.13260655652558206,
+   "rmsd_heavy_symmetry_A": 0.037655352502151546,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.045328968793788324,
    "rmsd_heavy_A": 0.037655352503474196,
    "chematic_stereo": {
@@ -8895,6 +10129,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.23059237195317994,
+   "rmsd_heavy_symmetry_A": 0.0586705015124751,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0933289422175,
    "rmsd_heavy_A": 0.058670501512582116,
    "chematic_stereo": {
@@ -8916,6 +10153,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.02765623910890813,
+   "rmsd_heavy_symmetry_A": 0.00935187173355531,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.011832956898702878,
    "rmsd_heavy_A": 0.009351871735013968,
    "chematic_stereo": {
@@ -8937,6 +10177,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.005931756892657347,
+   "rmsd_heavy_symmetry_A": 0.0015200065063694604,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.003091382280837471,
    "rmsd_heavy_A": 0.0015200065008552318,
    "chematic_stereo": {
@@ -8958,6 +10201,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.031714356647244424,
+   "rmsd_heavy_symmetry_A": 0.01077775057933866,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01502340911775305,
    "rmsd_heavy_A": 0.010777750579911649,
    "chematic_stereo": {
@@ -8979,6 +10225,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.18734368412728,
+   "rmsd_heavy_symmetry_A": 0.009964872247392582,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.05042055251708295,
    "rmsd_heavy_A": 0.009964872229087287,
    "chematic_stereo": {
@@ -9000,6 +10249,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 6.863628998488025e-09,
+   "rmsd_heavy_symmetry_A": 4.8666988666518094e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.9415922153921357e-09,
    "rmsd_heavy_A": 2.1500774677731365e-09,
    "chematic_stereo": {
@@ -9024,6 +10276,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.006074335643643458,
+   "rmsd_heavy_symmetry_A": 0.00204721033190409,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0020722525371564987,
    "rmsd_heavy_A": 0.002047210337175722,
    "chematic_stereo": {
@@ -9045,6 +10300,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0015837879287401435,
+   "rmsd_heavy_symmetry_A": 0.00024167385583160743,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0004974704277346092,
    "rmsd_heavy_A": 0.0002416738704970195,
    "chematic_stereo": {
@@ -9066,6 +10324,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.005756014372208684,
+   "rmsd_heavy_symmetry_A": 0.0007807285207125772,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0018152644896429523,
    "rmsd_heavy_A": 0.0007807284360995321,
    "chematic_stereo": {
@@ -9087,6 +10348,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.907531203635074e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.617268769055177e-08,
    "rmsd_heavy_A": 5.567783012862728e-09,
    "chematic_stereo": {
@@ -9108,6 +10372,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01313484434858761,
+   "rmsd_heavy_symmetry_A": 0.00018529200148964688,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0033612392751987538,
    "rmsd_heavy_A": 0.0001852920752920353,
    "chematic_stereo": {
@@ -9129,6 +10396,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.826729765345817e-09,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.468531155649094e-09,
    "rmsd_heavy_A": 2.9232471350128845e-09,
    "chematic_stereo": {
@@ -9150,6 +10420,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03666557112008895,
+   "rmsd_heavy_symmetry_A": 0.006000279620951121,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013846614788518357,
    "rmsd_heavy_A": 0.006000278991052058,
    "chematic_stereo": {
@@ -9171,6 +10444,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08075193999860453,
+   "rmsd_heavy_symmetry_A": 0.01571892023810077,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03223907176199539,
    "rmsd_heavy_A": 0.015718920236983076,
    "chematic_stereo": {
@@ -9192,6 +10468,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.14049409653419276,
+   "rmsd_heavy_symmetry_A": 0.03521184126359959,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.044121915792553736,
    "rmsd_heavy_A": 0.03521184126354864,
    "chematic_stereo": {
@@ -9213,6 +10492,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0038258850167003366,
+   "rmsd_heavy_symmetry_A": 0.0005649932186189134,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.001175566448116613,
    "rmsd_heavy_A": 0.0005649932436795582,
    "chematic_stereo": {
@@ -9234,6 +10516,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0628835943664261,
+   "rmsd_heavy_symmetry_A": 0.009765769958737175,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02143961631307783,
    "rmsd_heavy_A": 0.00976576913919234,
    "chematic_stereo": {
@@ -9255,6 +10540,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.1397107136399427e-13,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.980736690992347e-13,
    "rmsd_heavy_A": 1.8370694891185384e-13,
    "chematic_stereo": {
@@ -9278,6 +10566,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00015620675334901413,
+   "rmsd_heavy_symmetry_A": 8.182899370972737e-05,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.968791748973277e-05,
    "rmsd_heavy_A": 8.182905407835829e-05,
    "chematic_stereo": {
@@ -9299,6 +10590,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0005151985994968911,
+   "rmsd_heavy_symmetry_A": 0.00026136376701505555,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0003179022758794194,
    "rmsd_heavy_A": 0.0002613637810360815,
    "chematic_stereo": {
@@ -9320,6 +10614,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.024537986644553644,
+   "rmsd_heavy_symmetry_A": 0.007538946330159156,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.011248392513237556,
    "rmsd_heavy_A": 0.007538946331143104,
    "chematic_stereo": {
@@ -9341,6 +10638,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.013258888611989223,
+   "rmsd_heavy_symmetry_A": 0.00035921132489202226,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00397945068029242,
    "rmsd_heavy_A": 0.00035921133004311574,
    "chematic_stereo": {
@@ -9362,6 +10662,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03719973570731431,
+   "rmsd_heavy_symmetry_A": 0.014011173731269654,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.013728624260432663,
    "rmsd_heavy_A": 0.01401117373223979,
    "chematic_stereo": {
@@ -9383,6 +10686,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0788038677038192,
+   "rmsd_heavy_symmetry_A": 0.02543667930383495,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.036515880761675265,
    "rmsd_heavy_A": 0.0254366793019072,
    "chematic_stereo": {
@@ -9408,6 +10714,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.30146014298447454,
+   "rmsd_heavy_symmetry_A": 0.042406543418793206,
+   "symmetry_mappings": 24,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0866520518726457,
    "rmsd_heavy_A": 0.042406543419475334,
    "chematic_stereo": {
@@ -9432,6 +10741,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.20015422887895817,
+   "rmsd_heavy_symmetry_A": 0.055370522847110804,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.06997863052618593,
    "rmsd_heavy_A": 0.05537052284425637,
    "chematic_stereo": {
@@ -9453,6 +10765,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 9.749662032376705e-06,
+   "rmsd_heavy_symmetry_A": 4.166573579268539e-06,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.786756700245106e-06,
    "rmsd_heavy_A": 4.1684729443355395e-06,
    "chematic_stereo": {
@@ -9476,6 +10791,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.7816083545166679,
+   "rmsd_heavy_symmetry_A": 0.1431711796496915,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.1733988029131464,
    "rmsd_heavy_A": 0.1431711796496785,
    "chematic_stereo": {
@@ -9497,6 +10815,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.009803731529684612,
+   "rmsd_heavy_symmetry_A": 0.0006769382526604426,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0032738159638548863,
    "rmsd_heavy_A": 0.0006769381544251856,
    "chematic_stereo": {
@@ -9518,6 +10839,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0063102463862882985,
+   "rmsd_heavy_symmetry_A": 0.0018704080672290759,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0027182678461439274,
    "rmsd_heavy_A": 0.001870408077188826,
    "chematic_stereo": {
@@ -9539,6 +10863,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0009369543740991304,
+   "rmsd_heavy_symmetry_A": 0.00038938274468958644,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0005316302671113276,
    "rmsd_heavy_A": 0.00038938275861813464,
    "chematic_stereo": {
@@ -9560,6 +10887,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.3740272919449126e-08,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 7.052304261923765e-09,
    "rmsd_heavy_A": 4.745541802130874e-09,
    "chematic_stereo": {
@@ -9581,6 +10911,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10424255176232039,
+   "rmsd_heavy_symmetry_A": 0.013953209623481825,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.025486055397723868,
    "rmsd_heavy_A": 0.01395320959094053,
    "chematic_stereo": {
@@ -9602,6 +10935,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.03182275985228156,
+   "rmsd_heavy_symmetry_A": 0.006899699328527582,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.011835621579309615,
    "rmsd_heavy_A": 0.006899699327141595,
    "chematic_stereo": {
@@ -9623,6 +10959,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06511714643223154,
+   "rmsd_heavy_symmetry_A": 0.01013758984516609,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01938532882994647,
    "rmsd_heavy_A": 0.010137589828354353,
    "chematic_stereo": {
@@ -9644,6 +10983,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.3995572595293382e-06,
+   "rmsd_heavy_symmetry_A": 5.809542146211245e-07,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 8.084500364552134e-07,
    "rmsd_heavy_A": 5.932270921648207e-07,
    "chematic_stereo": {
@@ -9667,6 +11009,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.45288273625884234,
+   "rmsd_heavy_symmetry_A": 0.10427547459302895,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.17665386028362726,
    "rmsd_heavy_A": 0.10427547459312009,
    "chematic_stereo": {
@@ -9688,6 +11033,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 3.313158600626309e-05,
+   "rmsd_heavy_symmetry_A": 1.2269690591637545e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.643425842728911e-05,
    "rmsd_heavy_A": 1.2270357789502921e-05,
    "chematic_stereo": {
@@ -9709,6 +11057,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0396088464276696,
+   "rmsd_heavy_symmetry_A": 0.0037029807029287237,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0101898866434511,
    "rmsd_heavy_A": 0.003702980691328091,
    "chematic_stereo": {
@@ -9730,6 +11081,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.01991244712325102,
+   "rmsd_heavy_symmetry_A": 0.007454644819451561,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010491919918853464,
    "rmsd_heavy_A": 0.007454644818798379,
    "chematic_stereo": {
@@ -9751,6 +11105,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.479317789005763,
+   "rmsd_heavy_symmetry_A": 1.1737427868740602,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.7757883628973263,
    "rmsd_heavy_A": 1.307369916782228,
    "chematic_stereo": {
@@ -9774,6 +11131,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.8623418304439183,
+   "rmsd_heavy_symmetry_A": 0.14547449151982866,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.1783372285759344,
    "rmsd_heavy_A": 0.7897135774414864,
    "chematic_stereo": {
@@ -9795,6 +11155,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0007874175270765615,
+   "rmsd_heavy_symmetry_A": 0.00024208650826573711,
+   "symmetry_mappings": 6,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0004943417450594899,
    "rmsd_heavy_A": 0.00024208652121370682,
    "chematic_stereo": {
@@ -9818,6 +11181,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0712402790632728,
+   "rmsd_heavy_symmetry_A": 0.00834680329836405,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.020571428827624225,
    "rmsd_heavy_A": 0.008346803253671934,
    "chematic_stereo": {
@@ -9839,6 +11205,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10367537905025848,
+   "rmsd_heavy_symmetry_A": 0.004099367771310606,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.018726983479127813,
    "rmsd_heavy_A": 0.004099367771388723,
    "chematic_stereo": {
@@ -9862,6 +11231,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.07385076129651247,
+   "rmsd_heavy_symmetry_A": 0.015182041506241204,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.021012000962565846,
    "rmsd_heavy_A": 0.015182041505904043,
    "chematic_stereo": {
@@ -9883,6 +11255,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.981683307479166e-07,
+   "rmsd_heavy_symmetry_A": 1.2644054553268208e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.4848441998418024e-07,
    "rmsd_heavy_A": 1.1654917896818996e-07,
    "chematic_stereo": {
@@ -9904,6 +11279,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0007590407870065041,
+   "rmsd_heavy_symmetry_A": 0.00015455999807308248,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00040722710243955865,
    "rmsd_heavy_A": 0.0001545600018393851,
    "chematic_stereo": {
@@ -9925,6 +11303,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.009509648995961406,
+   "rmsd_heavy_symmetry_A": 0.0023987577098407813,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00422339832262163,
    "rmsd_heavy_A": 0.0023987577101504814,
    "chematic_stereo": {
@@ -9946,6 +11327,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.14475063086189222,
+   "rmsd_heavy_symmetry_A": 0.0244864250959047,
+   "symmetry_mappings": 16,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.03561247263746385,
    "rmsd_heavy_A": 0.02448642509666549,
    "chematic_stereo": {
@@ -9967,6 +11351,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.6301865228006704e-06,
+   "rmsd_heavy_symmetry_A": 6.771535366103106e-07,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.1436933700820833e-06,
    "rmsd_heavy_A": 6.792222626735558e-07,
    "chematic_stereo": {
@@ -9988,6 +11375,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.003001604920170209,
+   "rmsd_heavy_symmetry_A": 0.0005816870194040176,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00132270275329093,
    "rmsd_heavy_A": 0.0005816870310951039,
    "chematic_stereo": {
@@ -10009,6 +11399,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.019158542601170225,
+   "rmsd_heavy_symmetry_A": 0.00611614856673642,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00803111155151843,
    "rmsd_heavy_A": 0.006116148567430234,
    "chematic_stereo": {
@@ -10032,6 +11425,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.06808025405030194,
+   "rmsd_heavy_symmetry_A": 0.010845171385661377,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02387721150568675,
    "rmsd_heavy_A": 0.010845171384934387,
    "chematic_stereo": {
@@ -10053,6 +11449,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.04648849282795409,
+   "rmsd_heavy_symmetry_A": 0.004082167759645699,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.012659935359927701,
    "rmsd_heavy_A": 0.00408216448478609,
    "chematic_stereo": {
@@ -10074,6 +11473,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08168299086784314,
+   "rmsd_heavy_symmetry_A": 0.02289859263531239,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.031491601502686706,
    "rmsd_heavy_A": 0.022898592109487578,
    "chematic_stereo": {
@@ -10095,6 +11497,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0014708006481587432,
+   "rmsd_heavy_symmetry_A": 0.0004340296222868593,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0006905241203702667,
    "rmsd_heavy_A": 0.00043402963230970996,
    "chematic_stereo": {
@@ -10116,6 +11521,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.10000622427582784,
+   "rmsd_heavy_symmetry_A": 0.00897090708250598,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.029292910027846775,
    "rmsd_heavy_A": 0.008970907081422846,
    "chematic_stereo": {
@@ -10137,6 +11545,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0007021518013572425,
+   "rmsd_heavy_symmetry_A": 6.76558667357574e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.000220278833068292,
    "rmsd_heavy_A": 6.765593402726649e-05,
    "chematic_stereo": {
@@ -10158,6 +11569,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.21189110190989,
+   "rmsd_heavy_symmetry_A": 1.8108406692590893,
+   "symmetry_mappings": 64,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.0020528553508434,
    "rmsd_heavy_A": 1.8108406692398602,
    "chematic_stereo": {
@@ -10179,6 +11593,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.328525159247152,
+   "rmsd_heavy_symmetry_A": 0.0007008860927052847,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.023577937907118453,
    "rmsd_heavy_A": 0.00070088214527571,
    "chematic_stereo": {
@@ -10202,6 +11619,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.000312719449006682,
+   "rmsd_heavy_symmetry_A": 0.00010616225628433663,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.00014142404552952418,
    "rmsd_heavy_A": 0.0001061623492068848,
    "chematic_stereo": {
@@ -10223,6 +11643,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.622968674539152e-13,
+   "rmsd_heavy_symmetry_A": 0.0,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.8982437269942283e-13,
    "rmsd_heavy_A": 2.6606203490793534e-13,
    "chematic_stereo": {
@@ -10244,6 +11667,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 1.600424676118095e-08,
+   "rmsd_heavy_symmetry_A": 4.2146848510894035e-08,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 9.229016989691525e-09,
    "rmsd_heavy_A": 6.1516743201935035e-09,
    "chematic_stereo": {
@@ -10265,6 +11691,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.05402961670823547,
+   "rmsd_heavy_symmetry_A": 0.008847614188303963,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.01728845615147476,
    "rmsd_heavy_A": 0.008847614188526495,
    "chematic_stereo": {
@@ -10286,6 +11715,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0008881301720485846,
+   "rmsd_heavy_symmetry_A": 0.00038099092608775086,
+   "symmetry_mappings": 48,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0005040899302051187,
    "rmsd_heavy_A": 0.00038099096424756704,
    "chematic_stereo": {
@@ -10307,6 +11739,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 4.4859424120691216e-05,
+   "rmsd_heavy_symmetry_A": 1.4132947136190831e-05,
+   "symmetry_mappings": 8,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 2.508478237479391e-05,
    "rmsd_heavy_A": 1.4132996815376643e-05,
    "chematic_stereo": {
@@ -10328,6 +11763,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.08514209452024546,
+   "rmsd_heavy_symmetry_A": 0.004813925282553072,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.018809330773009888,
    "rmsd_heavy_A": 0.004813925284773147,
    "chematic_stereo": {
@@ -10349,6 +11787,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.20985395103877108,
+   "rmsd_heavy_symmetry_A": 0.027987064617943487,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0455276002909522,
    "rmsd_heavy_A": 0.027987064546697197,
    "chematic_stereo": {
@@ -10370,6 +11811,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.008162992034730365,
+   "rmsd_heavy_symmetry_A": 0.0027050903980007255,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0032987649776387287,
    "rmsd_heavy_A": 0.002705090398977455,
    "chematic_stereo": {
@@ -10391,6 +11835,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.09231732964964046,
+   "rmsd_heavy_symmetry_A": 0.018932626392952095,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.024144546504952295,
    "rmsd_heavy_A": 0.018932626393237412,
    "chematic_stereo": {
@@ -10412,6 +11859,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.21367068784757004,
+   "rmsd_heavy_symmetry_A": 0.05361093673315592,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.07674116391605718,
    "rmsd_heavy_A": 0.05361093673076286,
    "chematic_stereo": {
@@ -10433,6 +11883,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 7.5004312727333655e-06,
+   "rmsd_heavy_symmetry_A": 1.962206270859423e-06,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 4.331234769782277e-06,
    "rmsd_heavy_A": 1.9634110282361624e-06,
    "chematic_stereo": {
@@ -10454,6 +11907,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0003237443172727783,
+   "rmsd_heavy_symmetry_A": 0.0001577489821793724,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0001785759844495785,
    "rmsd_heavy_A": 0.00015774902538445137,
    "chematic_stereo": {
@@ -10475,6 +11931,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.00932612138223754,
+   "rmsd_heavy_symmetry_A": 0.002791815008187238,
+   "symmetry_mappings": 4,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.004866049809094595,
    "rmsd_heavy_A": 0.002791815001562773,
    "chematic_stereo": {
@@ -10496,6 +11955,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.030726567403212002,
+   "rmsd_heavy_symmetry_A": 0.004050440703270012,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.010159487567810259,
    "rmsd_heavy_A": 0.004050440703550926,
    "chematic_stereo": {
@@ -10517,6 +11979,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0022631904455030494,
+   "rmsd_heavy_symmetry_A": 0.0004991223934894389,
+   "symmetry_mappings": 1,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0009044307203058238,
    "rmsd_heavy_A": 0.0004991223931331559,
    "chematic_stereo": {
@@ -10538,6 +12003,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 2.57024505319107,
+   "rmsd_heavy_symmetry_A": 1.1078451427634317,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 1.394593885836072,
    "rmsd_heavy_A": 1.1078451427634528,
    "chematic_stereo": {
@@ -10559,6 +12027,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 5.7971340611473465e-05,
+   "rmsd_heavy_symmetry_A": 3.376872355030924e-05,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 3.958139496510217e-05,
    "rmsd_heavy_A": 3.3768901339983694e-05,
    "chematic_stereo": {
@@ -10580,6 +12051,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.07158009917370767,
+   "rmsd_heavy_symmetry_A": 0.011251988109280475,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.02829414069048641,
    "rmsd_heavy_A": 0.01125198699651605,
    "chematic_stereo": {
@@ -10601,6 +12075,9 @@
    },
    "status": "ok",
    "max_unaligned_delta_A": 0.0014576915940727186,
+   "rmsd_heavy_symmetry_A": 0.0002696394412873069,
+   "symmetry_mappings": 2,
+   "symmetry_mappings_truncated": false,
    "rmsd_all_A": 0.0004920602084998464,
    "rmsd_heavy_A": 0.0002696394836859245,
    "chematic_stereo": {
