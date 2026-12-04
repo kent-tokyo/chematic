@@ -7,6 +7,12 @@ pub(crate) struct Token<'a> {
     pub value: &'a str,
     pub bare: bool,
 }
+impl AsRef<str> for Token<'_> {
+    fn as_ref(&self) -> &str {
+        self.value
+    }
+}
+
 impl Token<'_> {
     pub fn keyword(&self, value: &str) -> bool {
         self.bare && self.value.eq_ignore_ascii_case(value)
@@ -15,16 +21,26 @@ impl Token<'_> {
         self.bare && self.value.starts_with('_')
     }
     pub fn control(&self) -> bool {
-        self.tag()
-            || self.keyword("loop_")
-            || self.keyword("stop_")
-            || self.keyword("global_")
-            || (self.bare
-                && ["data_", "save_"].iter().any(|prefix| {
-                    self.value
-                        .get(..prefix.len())
-                        .is_some_and(|s| s.eq_ignore_ascii_case(prefix))
-                }))
+        if !self.bare {
+            return false;
+        }
+        match self.value.as_bytes().first().map(u8::to_ascii_lowercase) {
+            Some(b'_') => true,
+            Some(b'l') => self.keyword("loop_"),
+            Some(b's') => {
+                self.keyword("stop_")
+                    || self
+                        .value
+                        .get(..5)
+                        .is_some_and(|s| s.eq_ignore_ascii_case("save_"))
+            }
+            Some(b'g') => self.keyword("global_"),
+            Some(b'd') => self
+                .value
+                .get(..5)
+                .is_some_and(|s| s.eq_ignore_ascii_case("data_")),
+            _ => false,
+        }
     }
 }
 fn quoted_end(bytes: &[u8], start: usize, quote: u8) -> Result<usize, CcdError> {
@@ -95,4 +111,36 @@ pub(crate) fn tokenize<'a>(
         });
     }
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Token;
+
+    #[test]
+    fn controls_require_bare_tokens_and_follow_cif_keyword_rules() {
+        for value in [
+            "_tag",
+            "LOOP_",
+            "sToP_",
+            "GLOBAL_",
+            "DATA_name",
+            "SAVE_name",
+        ] {
+            assert!(Token { value, bare: true }.control(), "{value}");
+            assert!(!Token { value, bare: false }.control(), "{value}");
+        }
+        for value in [
+            "loop",
+            "loop_extra",
+            "stop_extra",
+            "global_x",
+            "dat",
+            "sav",
+            "12",
+            "é",
+        ] {
+            assert!(!Token { value, bare: true }.control(), "{value}");
+        }
+    }
 }

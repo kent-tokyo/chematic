@@ -772,8 +772,63 @@ pub(crate) fn mol_to_random_smiles(
     Ok(out)
 }
 
+/// RDKit 2026.09 `MolFragmentToSmiles`: a double bond in play whose stereo
+/// atom at one end is outside the fragment keeps its stereo through
+/// another in-play neighbour of that end (the configuration flips), and
+/// loses it when there is none.
+/// Only isomeric SMILES check this.
+fn fragment_double_bond_stereo(
+    tmol: &mut Mol,
+    atoms_in_play: &[bool],
+    bonds_in_play: &[bool],
+    isomeric: bool,
+) {
+    if !isomeric {
+        return;
+    }
+    for b in 0..tmol.bonds.len() {
+        let bond = &tmol.bonds[b];
+        if !bonds_in_play[b]
+            || bond.bt != BondType::Double
+            || bond.stereo == BondStereo::None
+            || bond.stereo_atoms.len() != 2
+        {
+            continue;
+        }
+        for side in 0..2 {
+            let bond = &tmol.bonds[b];
+            let stereo_atom = bond.stereo_atoms[side];
+            if atoms_in_play[stereo_atom] {
+                continue;
+            }
+            let bond_atom = if side == 0 { bond.begin } else { bond.end };
+            let replacement = if tmol.degree(bond_atom) > 2 {
+                tmol.nbrs(bond_atom)
+                    .find(|&nbr| nbr != stereo_atom && atoms_in_play[nbr])
+            } else {
+                None
+            };
+            let bond = &mut tmol.bonds[b];
+            match replacement {
+                Some(nbr) => {
+                    bond.stereo_atoms[side] = nbr;
+                    bond.stereo = match bond.stereo {
+                        BondStereo::Z => BondStereo::E,
+                        BondStereo::E => BondStereo::Z,
+                        other => other,
+                    };
+                }
+                None => {
+                    bond.stereo = BondStereo::None;
+                    break;
+                }
+            }
+        }
+    }
+}
+
 /// `MolFragmentToSmiles(mol, params, atomsToUse, bondsToUse)` (RDKit
-/// 2026.03.1, no atom or bond symbols) on a molecule as `MolFromSmiles`
+/// 2026.09.3, no atom or bond symbols) on a molecule as `MolFromSmiles`
 /// leaves it.
 pub(crate) fn mol_fragment_to_smiles(
     mut tmol: Mol,
@@ -830,6 +885,7 @@ pub(crate) fn mol_fragment_to_smiles(
         }
     }
     tmol.update_property_cache(false)?;
+    fragment_double_bond_stereo(&mut tmol, &atoms_in_play, &bonds_in_play, p.isomeric);
     let ranks: Vec<u32> = if p.canonical {
         rank_fragment_atoms(&tmol, &atoms_in_play, &bonds_in_play, p.isomeric)
     } else {

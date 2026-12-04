@@ -46,6 +46,11 @@ impl MmcifCoordinateSet<'_> {
                 if right.coordinates[0] - x > cutoff_angstrom {
                     break;
                 }
+                if (left.coordinates[1] - right.coordinates[1]).abs() > cutoff_angstrom
+                    || (left.coordinates[2] - right.coordinates[2]).abs() > cutoff_angstrom
+                {
+                    continue;
+                }
                 let distance = distance_between(left.coordinates, right.coordinates);
                 if distance > cutoff_angstrom {
                     continue;

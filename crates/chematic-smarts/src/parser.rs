@@ -140,8 +140,138 @@ pub fn parse_smarts_with_config(
         pos: 0,
         recursion_depth: 0,
         max_recursion_depth: max_depth,
+        ring_counts: None,
     };
     parser.parse()
+}
+
+/// Parse SMARTS that may use RDKit's bond ring-count query `@{n}`, `@{n-}`,
+/// `@{-n}` or `@{n-m}` (next RDKit release). Each such term must be an AND
+/// term of its bond expression (`C-@{2}C`, `C=;@{1-}C`) and outside
+/// recursive SMARTS; under `!` or `,` it is an error. The returned query
+/// has `@` (`!@` for `@{0}`, `~` for a range that includes 0) in its place,
+/// and the exact counts come back per bond, to be checked after matching.
+pub(crate) fn parse_smarts_with_ring_counts(
+    smarts: &str,
+) -> Result<(QueryMolecule, Vec<crate::cx::BondRingCount>), SmartsError> {
+    let mut parser = Parser {
+        src: smarts.as_bytes(),
+        pos: 0,
+        recursion_depth: 0,
+        max_recursion_depth: DEFAULT_MAX_RECURSIVE_SMARTS_DEPTH,
+        ring_counts: Some(Vec::new()),
+    };
+    let mut mol = parser.parse()?;
+    let terms = parser.ring_counts.unwrap_or_default();
+    let mut counts = Vec::new();
+    let mut used = vec![false; terms.len()];
+    for (bond, qb) in mol.bonds.iter_mut().enumerate() {
+        let mut range: Option<(u8, Option<u8>)> = None;
+        let query = std::mem::replace(&mut qb.query, BondQuery::Any);
+        qb.query = take_ring_count_terms(query, &terms, &mut used, &mut range)?;
+        if let Some((min, max)) = range {
+            counts.push(crate::cx::BondRingCount { bond, min, max });
+        }
+    }
+    Ok((mol, counts))
+}
+
+/// One `@{...}` term: its count range and its position in the pattern.
+struct RingCountTerm {
+    lo: u8,
+    hi: Option<u8>,
+    pos: usize,
+}
+
+/// The placeholder for ring-count term `index`: `Not(Any)` wrapped in
+/// `index` further `Not`s. The parser never puts the implicit bond `Any`
+/// inside `Not`, so this cannot collide with a parsed query. A negated term
+/// (`!@{2}`) reads as a larger index; since every index must be read exactly
+/// once, that always ends in an unused or repeated index, which is an error.
+fn ring_count_marker(index: usize) -> BondQuery {
+    let mut q = BondQuery::Not(Box::new(BondQuery::Any));
+    for _ in 0..index {
+        q = BondQuery::Not(Box::new(q));
+    }
+    q
+}
+
+/// The term index of a [`ring_count_marker`], if `q` is one.
+fn ring_count_marker_index(q: &BondQuery) -> Option<usize> {
+    let mut depth = 0;
+    let mut q = q;
+    while let BondQuery::Not(inner) = q {
+        if matches!(**inner, BondQuery::Any) {
+            return Some(depth);
+        }
+        depth += 1;
+        q = inner;
+    }
+    None
+}
+
+fn contains_ring_count_marker(q: &BondQuery) -> Option<usize> {
+    if let Some(i) = ring_count_marker_index(q) {
+        return Some(i);
+    }
+    match q {
+        BondQuery::And(a, b) | BondQuery::Or(a, b) => {
+            contains_ring_count_marker(a).or_else(|| contains_ring_count_marker(b))
+        }
+        BondQuery::Not(a) => contains_ring_count_marker(a),
+        _ => None,
+    }
+}
+
+/// Replace the ring-count markers among the AND terms of `q` by plain ring
+/// queries, intersecting their ranges into `range`.
+fn take_ring_count_terms(
+    q: BondQuery,
+    terms: &[RingCountTerm],
+    used: &mut [bool],
+    range: &mut Option<(u8, Option<u8>)>,
+) -> Result<BondQuery, SmartsError> {
+    let misuse = |i: usize| {
+        let pos = terms.get(i).or(terms.last()).map_or(0, |t| t.pos);
+        SmartsError::UnexpectedChar('@', pos)
+    };
+    if let Some(i) = ring_count_marker_index(&q) {
+        if i >= terms.len() || used[i] {
+            return Err(misuse(i));
+        }
+        used[i] = true;
+        let t = &terms[i];
+        let (lo, hi) = match *range {
+            None => (t.lo, t.hi),
+            Some((lo, hi)) => (
+                lo.max(t.lo),
+                match (hi, t.hi) {
+                    (Some(a), Some(b)) => Some(a.min(b)),
+                    (a, b) => a.or(b),
+                },
+            ),
+        };
+        *range = Some((lo, hi));
+        let ring = BondQuery::Primitive(BondPrimitive::Ring);
+        return Ok(match t.hi {
+            Some(hi) if t.lo > hi => {
+                BondQuery::Not(Box::new(BondQuery::Primitive(BondPrimitive::Any)))
+            }
+            Some(0) => BondQuery::Not(Box::new(ring)),
+            _ if t.lo >= 1 => ring,
+            _ => BondQuery::Primitive(BondPrimitive::Any),
+        });
+    }
+    match q {
+        BondQuery::And(a, b) => Ok(BondQuery::And(
+            Box::new(take_ring_count_terms(*a, terms, used, range)?),
+            Box::new(take_ring_count_terms(*b, terms, used, range)?),
+        )),
+        other => match contains_ring_count_marker(&other) {
+            Some(i) => Err(misuse(i)),
+            None => Ok(other),
+        },
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -155,6 +285,8 @@ struct Parser<'a> {
     recursion_depth: usize,
     /// Maximum allowed recursive SMARTS depth.
     max_recursion_depth: usize,
+    /// `Some` when `@{...}` bond ring-count terms are accepted; collects them.
+    ring_counts: Option<Vec<RingCountTerm>>,
 }
 
 impl<'a> Parser<'a> {
@@ -407,12 +539,53 @@ impl<'a> Parser<'a> {
                     None
                 }
             }
+            b'@' if self.ring_counts.is_some() && self.src.get(self.pos + 1) == Some(&b'{') => {
+                self.advance(); // consume '@'
+                Some(
+                    self.try_parse_bond_ring_count()
+                        .unwrap_or(BondQuery::Primitive(BondPrimitive::Ring)),
+                )
+            }
             c if self.is_bond_token_at(self.pos, c) => {
                 let prim = self.consume_bond_prim()?;
                 Some(BondQuery::Primitive(prim))
             }
             _ => None,
         }
+    }
+
+    /// The `{n}`, `{n-}`, `{-n}` or `{n-m}` suffix of a bond ring-count query
+    /// `@{...}` (RDKit extension), with `@` already consumed and `{` next. On malformed
+    /// input nothing is consumed and `None` is returned, so the caller falls
+    /// back to a plain `@` and the stray `{` is reported by the atom parser.
+    fn try_parse_bond_ring_count(&mut self) -> Option<BondQuery> {
+        let start = self.pos;
+        let at = start - 1;
+        let fail = |p: &mut Self| {
+            p.pos = start;
+            None
+        };
+        self.advance(); // consume '{' (the caller checked it)
+        let lo = self.parse_count_number();
+        let (lo, hi) = match self.peek() {
+            Some(b'}') => match lo {
+                Some(n) => (n, Some(n)),
+                None => return fail(self),
+            },
+            Some(b'-') => {
+                self.advance(); // consume '-'
+                let hi = self.parse_count_number();
+                if self.peek() != Some(b'}') || (lo.is_none() && hi.is_none()) {
+                    return fail(self);
+                }
+                (lo.unwrap_or(0), hi)
+            }
+            _ => return fail(self),
+        };
+        self.advance(); // consume '}'
+        let terms = self.ring_counts.as_mut()?;
+        terms.push(RingCountTerm { lo, hi, pos: at });
+        Some(ring_count_marker(terms.len() - 1))
     }
 
     /// Consume a single bond primitive character (caller must verify `peek` is a bond token).
@@ -812,6 +985,7 @@ impl<'a> Parser<'a> {
             pos: 0,
             recursion_depth: self.recursion_depth + 1,
             max_recursion_depth: self.max_recursion_depth,
+            ring_counts: None,
         }
         .parse()?;
         self.pos = end + 1;

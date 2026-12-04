@@ -125,7 +125,7 @@ fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
     let mut ion_x = vec![0.0f64; n];
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let mode = match chematic_smarts::rdkit_hybridization(view, idx) {
+        let mode = match rdkit_gasteiger_hybridization(view, idx) {
             Some(3) => Mode::Sp3,
             Some(2) => Mode::Sp2,
             Some(1) => Mode::Sp,
@@ -184,6 +184,26 @@ fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
         damp *= DAMP_SCALE;
     }
     Some(charges)
+}
+
+/// RDKit `setHybridization` as Gasteiger reads it: a square-planar,
+/// trigonal-bipyramidal or octahedral stereo tag that fits the coordination
+/// sets SP2D/SP3D/SP3D2 (`None` here: no Gasteiger mode), a tetrahedral tag
+/// on a four-coordinate atom sets SP3; otherwise the orbital model.
+fn rdkit_gasteiger_hybridization(view: &Molecule, idx: AtomIdx) -> Option<u8> {
+    use chematic_core::Chirality;
+    let degree = view.degree(idx) + usize::from(implicit_hcount(view, idx));
+    match view.atom(idx).chirality {
+        Chirality::CounterClockwise | Chirality::Clockwise if degree == 4 => Some(3),
+        Chirality::SquarePlanar(_) | Chirality::SquarePlanarUnnumbered
+            if (2..=4).contains(&degree) =>
+        {
+            None
+        }
+        Chirality::TrigonalBipyramidal(_) if (2..=5).contains(&degree) => None,
+        Chirality::Octahedral(_) if (2..=6).contains(&degree) => None,
+        _ => chematic_smarts::rdkit_hybridization(view, idx),
+    }
 }
 
 /// RDKit `Gasteiger::splitChargeConjugated`: a formal charge on an atom is

@@ -1,0 +1,101 @@
+{
+ "set": "categories",
+ "host": {
+  "platform": "Linux-6.18.44-fc-v1157-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4
+ },
+ "protocol": {
+  "attempts": 20,
+  "budget_s": 60.0,
+  "seed_schedule": "42*(k+1)",
+  "mmff_iters": 200,
+  "jobs": 2,
+  "thresholds_A": [
+   1.0,
+   1.5,
+   2.0
+  ],
+  "budgets_s": [
+   1,
+   5,
+   15,
+   30,
+   60
+  ]
+ },
+ "arms": {
+  "rdkit-2026.9.3": "2026.09.3",
+  "chematic-dev": "1.2.12"
+ },
+ "summary": {
+  "rdkit-2026.9.3": {
+   "molecules": 55,
+   "conformers": 1100,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 183,
+   "seconds_per_conformer": {
+    "n": 1100,
+    "median": 0.00968271,
+    "p90": 0.060469983,
+    "p95": 0.116373775,
+    "p99": 0.332592482,
+    "max": 0.600010107
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.22401199900000002,
+    "p90": 1.006380505,
+    "p95": 1.9764637199999997,
+    "p99": 2.5564989849999997,
+    "max": 7.272398084000001
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "max": 0.0
+   }
+  },
+  "chematic-dev": {
+   "molecules": 55,
+   "conformers": 1100,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 183,
+   "seconds_per_conformer": {
+    "n": 1100,
+    "median": 0.0062625585,
+    "p90": 0.044658189,
+    "p95": 0.089706376,
+    "p99": 0.251634676,
+    "max": 0.390328681
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.119559322,
+    "p90": 0.7851130170000001,
+    "p95": 1.5409411840000002,
+    "p99": 1.9212925529999998,
+    "max": 5.384153343000001
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "max": 0.0
+   }
+  }
+ }
+}

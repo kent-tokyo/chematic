@@ -13,47 +13,12 @@ pub enum ConvertError {
     KekulizationFailed(String),
 }
 
-/// Where a manufactured "H" InChI atom (added only so a tetrahedral stereocentre's
-/// hydrogen substituent has an index `Stereo0D` can reference -- `heavy_order`/
-/// `inchi_idx` never include H, so it has no index of its own otherwise) traces
-/// back to the source molecule.
-///
-/// * `Sentinel` -- bracket-H notation (`[C@H]`, `[C@@H]`, ...): the H is not a
-///   graph atom at all, just an implicit count on the bracket atom, so it is
-///   always isotopically ordinary.
-/// * `Explicit(AtomIdx)` -- a real graph H atom (`[H]`, `[2H]`, `[3H]`, ...)
-///   that IS present in `mol`; its isotope (if any) must be forwarded onto the
-///   manufactured atom so the `/i` layer is correct.
-#[derive(Clone, Copy)]
-enum StereoHSource {
-    Sentinel,
-    Explicit(AtomIdx),
-}
-
-/// Isotope of an explicit hydrogen atom -> the `num_iso_h[]` bucket it tallies
-/// into (`inchi_api.h`: `[0]` ordinary, `[1]` explicit 1H/protium, `[2]` 2H/D,
-/// `[3]` 3H/T). Anything other than 1/2/3 is not a real H isotope; fall back to
-/// ordinary rather than panicking or silently mis-bucketing.
-fn h_isotope_bucket(isotope: Option<u16>) -> usize {
-    match isotope {
-        Some(1) => 1,
-        Some(2) => 2,
-        Some(3) => 3,
-        _ => 0,
-    }
-}
-
 /// True if `mol` contains a tetrahedral stereocentre with 2 or more H-like
 /// substituents (the bracket-H sentinel, or an explicit graph H/D/T atom).
 ///
-/// This is exactly the shape [`mol_to_inchi_atoms`] cannot represent (see the
-/// `two_h_like_substituents_on_one_centre_drops_stereo_not_corrupts_it` /
-/// `bracket_h_plus_explicit_isotope_h_drops_stereo_not_corrupts_it` tests
-/// below): its single-manufactured-atom-per-centre mechanism registers at
-/// most one H-like substituent, so a second one silently drops the whole
-/// stereo descriptor rather than corrupting it. A non-empty
-/// [`super::standard_inchi`] string is therefore NOT sufficient evidence
-/// that a comparison based on it is trustworthy for such a centre --
+/// [`mol_to_inchi_atoms`] once dropped such centres. It now passes graph
+/// hydrogens as atoms, as RDKit does, and keeps them (`[2H][C@]([3H])(F)Cl`),
+/// but identity verification has not been revalidated on them, so
 /// callers that need a verified identity comparison
 /// (`crate::dedup::IdentityPolicy`) must check this FIRST and fail closed,
 /// never trust the string just because generation "succeeded".
@@ -142,25 +107,89 @@ fn smiles_order_parity(mol: &Molecule, aidx: AtomIdx) -> Option<(i8, [AtomIdx; 4
         Chirality::Clockwise => 2i8,
         _ => return None,
     };
-    let order = mol.stereo_neighbor_order(aidx)?;
-    if order.len() != 4 {
+    let mut order = mol.stereo_neighbor_order(aidx)?.to_vec();
+    if order.len() == 3 && !order.contains(&chematic_core::STEREO_H_SENTINEL) {
+        // A lone pair (`C[S@](=O)c1ccccc1`) counts as the second neighbour,
+        // also when the centre is written first (`[S@](=O)(C)c1ccccc1`), as
+        // RDKit reads it. InChI takes the centre itself in its place.
+        order.insert(1, aidx.0);
+    } else if order.len() != 4 {
         return None;
+    }
+    // With a second, isotopic hydrogen (`C[C@H]([2H])O`) the implicit one
+    // also becomes the centre, leaving one hydrogen atom to pass.
+    let explicit_h = order.iter().any(|&n| {
+        n < chematic_core::STEREO_VACANT_SENTINEL
+            && mol.atom(AtomIdx(n)).element == chematic_core::Element::H
+    });
+    if explicit_h {
+        for n in &mut order {
+            if *n == chematic_core::STEREO_H_SENTINEL {
+                *n = aidx.0;
+            }
+        }
     }
     // The recorded order must still be this atom's neighbour set.
     let neighbours: Vec<u32> = mol.neighbors(aidx).map(|(n, _)| n.0).collect();
     let real: Vec<u32> = order
         .iter()
         .copied()
-        .filter(|&n| n != chematic_core::STEREO_H_SENTINEL)
+        .filter(|&n| n != chematic_core::STEREO_H_SENTINEL && n != aidx.0)
         .collect();
     if real.len() != neighbours.len() || real.iter().any(|n| !neighbours.contains(n)) {
         return None;
     }
     let mut arr = [AtomIdx(0); 4];
-    for (slot, &n) in arr.iter_mut().zip(order) {
+    for (slot, &n) in arr.iter_mut().zip(&order) {
         *slot = AtomIdx(n);
     }
     Some((parity, arr))
+}
+
+/// RDKit's `rCleanUp` before `MolToInchi`: a perchlorate RDKit's sanitizer
+/// wrote charge-separated (`[O-][Cl+3]([O-])([O-])O`) goes back to
+/// `O=Cl(=O)(=O)O` (or `O=Cl(=O)(=O)[O-]`), which the InChI library treats
+/// as one mobile-H group. `None` when there is nothing to change.
+pub(super) fn rdkit_reverse_cleanup(mol: &Molecule) -> Option<Molecule> {
+    let mut out: Option<Molecule> = None;
+    for (cl, atom) in mol.atoms() {
+        if atom.element.atomic_number() != 17 || atom.charge != 3 {
+            continue;
+        }
+        let oxygens: Vec<(AtomIdx, chematic_core::BondIdx)> = mol
+            .neighbors(cl)
+            .filter(|&(o, b)| {
+                mol.atom(o).element.atomic_number() == 8 && mol.bond(b).order == BondOrder::Single
+            })
+            .collect();
+        let charged = oxygens
+            .iter()
+            .filter(|&&(o, _)| mol.atom(o).charge == -1)
+            .count();
+        let neutral = oxygens
+            .iter()
+            .filter(|&&(o, _)| mol.atom(o).charge == 0)
+            .count();
+        if oxygens.len() != 4 || charged < 3 || charged + neutral != 4 {
+            continue;
+        }
+        let m = out.get_or_insert_with(|| mol.clone());
+        // With four O-, RDKit leaves the first one single and charged.
+        let mut keep_one = neutral == 0;
+        for &(o, b) in &oxygens {
+            if mol.atom(o).charge != -1 {
+                continue;
+            }
+            if keep_one {
+                keep_one = false;
+                continue;
+            }
+            m.set_bond_order(b, BondOrder::Double);
+            m.set_charge(o, 0);
+        }
+        m.set_charge(cl, 0);
+    }
+    out
 }
 
 /// Convert a `Molecule` into the atom + stereo lists required by the IUPAC InChI C API.
@@ -190,12 +219,15 @@ pub fn mol_to_inchi_atoms(
     let mut heavy_order: Vec<AtomIdx> = Vec::new();
     let mut inchi_idx: HashMap<AtomIdx, i16> = HashMap::new();
 
-    for (aidx, atom) in mol.atoms() {
-        if atom.element.atomic_number() != 1 {
-            let idx = heavy_order.len() as i16;
-            inchi_idx.insert(aidx, idx);
-            heavy_order.push(aidx);
-        }
+    // Every graph atom is an InChI atom, hydrogens included: RDKit passes
+    // the hydrogens its SMILES reader keeps (`[2H]`, `[3H]`, a lone `[H]`)
+    // as atoms, and the InChI library both folds them into the hydrogen
+    // layer and uses them as stereo neighbours (`[2H]/C=C/[2H]`,
+    // `[2H][C@]([3H])(F)Cl`).
+    for (aidx, _) in mol.atoms() {
+        let idx = heavy_order.len() as i16;
+        inchi_idx.insert(aidx, idx);
+        heavy_order.push(aidx);
     }
 
     // --- Phase 2: gather stereo info & find centres that need explicit H -----
@@ -211,7 +243,7 @@ pub fn mol_to_inchi_atoms(
     // stereo_data: (center_aidx, CipCode, [p4, p3, p2, p1])
     // stereo_h: (center_aidx, InChI index of the manufactured H atom, its source)
     let mut stereo_data: Vec<(AtomIdx, i8, [AtomIdx; 4])> = Vec::new();
-    let mut stereo_h: Vec<(AtomIdx, i16, StereoHSource)> = Vec::new(); // ordered by heavy_order
+    let mut stereo_h: Vec<(AtomIdx, i16)> = Vec::new(); // ordered by heavy_order
 
     for &aidx in &heavy_order {
         // The parity comes from the SMILES itself wherever the parser kept the
@@ -227,54 +259,17 @@ pub fn mol_to_inchi_atoms(
         }) else {
             continue;
         };
-        // Usually at most one substituent is hydrogen (bracket-H or a real
-        // graph H atom), since a tetrahedral stereocentre needs 4 CIP-distinct
-        // groups and two *ordinary* hydrogens would tie. But two isotopically
-        // distinct hydrogens (e.g. a centre bearing both `[2H]` and `[3H]`, or
-        // bracket-H plus an explicit `[2H]`) DO rank differently under CIP
-        // rule 2 (mass) and are a legitimate stereocentre -- confirmed
-        // reachable and RDKit-stereogenic (see `two_h_like_substituents_*`
-        // tests below). This mechanism only has ONE manufactured-atom slot
-        // per centre, so it cannot represent two independently-indexed H
-        // substituents; register at most one (`h_subs.len() == 1`) and leave
-        // multi-H centres unregistered so Phase 5's existing "no mapping ->
-        // ok=false -> drop the descriptor" path applies -- safe (same
-        // behaviour as any other unsupported case in this file) rather than
-        // silently emitting a corrupted Stereo0D with a duplicated index.
-        let mut h_subs = sorted_nbrs
-            .iter()
-            .copied()
-            .filter(|&nb| nb.0 == u32::MAX || mol.atom(nb).element.atomic_number() == 1);
-        let first = h_subs.next();
-        let is_single = first.is_some() && h_subs.next().is_none();
-        if is_single {
-            let nb = first.unwrap();
-            // Index = number of heavy atoms + number of H atoms added so far.
+        // A bracket hydrogen (`[C@H]`, the sentinel) is no graph atom, so it
+        // gets a manufactured InChI atom; a graph hydrogen is already one.
+        if sorted_nbrs.iter().any(|nb| nb.0 == u32::MAX) {
+            // Index = number of graph atoms + number of H atoms added so far.
             let h_idx = (heavy_order.len() + stereo_h.len()) as i16;
-            let source = if nb.0 == u32::MAX {
-                StereoHSource::Sentinel
-            } else {
-                StereoHSource::Explicit(nb)
-            };
-            stereo_h.push((aidx, h_idx, source));
+            stereo_h.push((aidx, h_idx));
         }
         stereo_data.push((aidx, parity, sorted_nbrs));
     }
 
-    // Build lookups: center_aidx → manufactured-H InChI index, and
-    // center_aidx → which num_iso_h[] bucket that manufactured H "steals"
-    // from (so it isn't ALSO tallied via the count-based H-layer below).
-    let h_idx_for: HashMap<AtomIdx, i16> = stereo_h.iter().map(|&(c, i, _)| (c, i)).collect();
-    let h_bucket_for: HashMap<AtomIdx, usize> = stereo_h
-        .iter()
-        .map(|&(c, _, source)| {
-            let bucket = match source {
-                StereoHSource::Sentinel => 0,
-                StereoHSource::Explicit(h_aidx) => h_isotope_bucket(mol.atom(h_aidx).isotope),
-            };
-            (c, bucket)
-        })
-        .collect();
+    let h_idx_for: HashMap<AtomIdx, i16> = stereo_h.iter().copied().collect();
 
     // --- Phase 3: build InchiAtom list (heavy atoms) -------------------------
     let mut c_atoms: Vec<InchiAtom> = Vec::with_capacity(heavy_order.len() + stereo_h.len());
@@ -288,15 +283,10 @@ pub fn mol_to_inchi_atoms(
         }
 
         // Half-adjacency bonds (only list j when j < self).
-        let self_ni = *inchi_idx.get(&aidx).unwrap();
+        let self_ni = inchi_idx[&aidx];
         let mut nb = 0i16;
         for (neigh_idx, bond_idx) in mol.neighbors(aidx) {
-            if mol.atom(neigh_idx).element.atomic_number() == 1 {
-                continue;
-            }
-            let Some(&ni) = inchi_idx.get(&neigh_idx) else {
-                continue;
-            };
+            let ni = inchi_idx[&neigh_idx];
             if ni >= self_ni || nb as usize >= MAXVAL {
                 continue;
             }
@@ -312,34 +302,24 @@ pub fn mol_to_inchi_atoms(
         }
         ca.num_bonds = nb;
 
-        // H count: implicit + explicit-in-graph H, bucketed by isotope.
-        // num_iso_h[0]=ordinary (no isotope tag), [1]=explicit 1H(protium),
-        // [2]=explicit 2H(D), [3]=explicit 3H(T) -- see inchi_api.h. Implicit
-        // H is never isotope-tagged (isotopes must be written explicitly in
-        // the source graph), so it always tallies into bucket 0.
-        let mut iso_h = [0u8; 4];
-        for (nb, _) in mol.neighbors(aidx) {
-            if mol.atom(nb).element.atomic_number() != 1 {
-                continue;
-            }
-            let bucket = h_isotope_bucket(mol.atom(nb).isotope);
-            iso_h[bucket] = iso_h[bucket].saturating_add(1);
-        }
-        iso_h[0] = iso_h[0].saturating_add(mol.implicit_hydrogen_count(aidx));
-        // If this centre's stereo H-substituent is represented by a manufactured
-        // InChI atom instead (Phase 4), don't ALSO count it here.
-        if let Some(&bucket) = h_bucket_for.get(&aidx) {
-            iso_h[bucket] = iso_h[bucket].saturating_sub(1);
-        }
+        // Graph hydrogens are atoms of their own; only implicit ones (never
+        // isotopic) are counted here, as RDKit counts them.
+        let implicit_h = mol.implicit_hydrogen_count(aidx);
+        let plain = if rdkit_library_adds_hydrogens(mol, aidx, implicit_h) {
+            -1
+        } else {
+            implicit_h as i8
+        };
+        // A bracket hydrogen passed as a stereo atom is not counted twice.
         ca.num_iso_h = [
-            iso_h[0] as i8,
-            iso_h[1] as i8,
-            iso_h[2] as i8,
-            iso_h[3] as i8,
+            plain - i8::from(plain > 0 && h_idx_for.contains_key(&aidx)),
+            0,
+            0,
+            0,
         ];
 
         if let Some(mass) = atom.isotope {
-            ca.isotopic_mass = mass as i16;
+            ca.isotopic_mass = rdkit_isotopic_mass(atom.element, mass);
         }
         ca.charge = atom.charge;
 
@@ -348,7 +328,7 @@ pub fn mol_to_inchi_atoms(
 
     // --- Phase 4: add explicit H atoms in the same order as stereo_h ---------
     // Iterate in stereo_h order (which matches heavy_order) to guarantee indices.
-    for &(center_aidx, h_inchi_idx, source) in &stereo_h {
+    for &(center_aidx, h_inchi_idx) in &stereo_h {
         debug_assert_eq!(h_inchi_idx as usize, c_atoms.len());
         let center_inchi = *inchi_idx.get(&center_aidx).unwrap();
         let mut h_atom = InchiAtom::default();
@@ -357,14 +337,6 @@ pub fn mol_to_inchi_atoms(
         h_atom.num_bonds = 1;
         h_atom.neighbor[0] = center_inchi;
         h_atom.bond_type[0] = 1;
-        // A real graph H atom (not the bracket-H sentinel) may itself carry an
-        // isotope (`[2H]`, `[3H]`) -- forward it onto the manufactured atom,
-        // same as the heavy-atom isotope path below (`ca.isotopic_mass`).
-        if let StereoHSource::Explicit(h_aidx) = source
-            && let Some(mass) = mol.atom(h_aidx).isotope
-        {
-            h_atom.isotopic_mass = mass as i16;
-        }
         c_atoms.push(h_atom);
     }
 
@@ -375,39 +347,16 @@ pub fn mol_to_inchi_atoms(
     let mut stereo: Vec<InchiStereo0D> = Vec::new();
 
     for (center_aidx, parity, sorted_nbrs) in &stereo_data {
-        let Some(&center_ni) = inchi_idx.get(center_aidx) else {
-            continue;
-        };
-
-        let mut ok = true;
-        let mut arr = [0i16; 4];
-        for (i, &nb) in sorted_nbrs.iter().enumerate() {
-            // Sentinel (bracket-H) or a real graph H atom: neither has an
-            // entry in `inchi_idx` (H is never a heavy atom), so both route
-            // through the manufactured stand-in atom from Phase 4 instead.
-            let is_h = nb.0 == u32::MAX || mol.atom(nb).element.atomic_number() == 1;
-            arr[i] = if is_h {
-                match h_idx_for.get(center_aidx) {
-                    Some(&h) => h,
-                    None => {
-                        ok = false;
-                        break;
-                    }
-                }
+        let center_ni = inchi_idx[center_aidx];
+        // The bracket-H sentinel routes through its manufactured atom from
+        // Phase 4; every graph atom has its own index.
+        let arr = sorted_nbrs.map(|nb| {
+            if nb.0 == u32::MAX {
+                h_idx_for[center_aidx]
             } else {
-                match inchi_idx.get(&nb) {
-                    Some(&ni) => ni,
-                    None => {
-                        ok = false;
-                        break;
-                    }
-                }
-            };
-        }
-        if !ok {
-            continue;
-        }
-
+                inchi_idx[&nb]
+            }
+        });
         stereo.push(InchiStereo0D {
             neighbor: arr,
             central_atom: center_ni,
@@ -440,24 +389,19 @@ pub fn mol_to_inchi_atoms(
     // is fed in, so any one determinate substituent per end is sufficient
     // -- see `inchi_api.h`'s 0D stereo notes.)
     let find_stereo_sub = |alkene_end: AtomIdx, other: AtomIdx| -> Option<(i16, bool)> {
-        for (nb, _) in mol.neighbors(alkene_end) {
+        for (nb, bond_idx) in mol.neighbors(alkene_end) {
             if nb == other {
                 continue;
             }
-            if mol.atom(nb).element.atomic_number() == 1 {
-                continue;
-            }
-            let Some((bond_idx, nb_bond)) = mol.bond_between(alkene_end, nb) else {
-                continue;
-            };
+            let nb_bond = mol.bond(bond_idx);
             let effective_order = mol.bond_direction(bond_idx).unwrap_or(nb_bond.order);
             let is_up = match effective_order {
                 BondOrder::Up => Some(nb_bond.atom1 == alkene_end),
                 BondOrder::Down => Some(nb_bond.atom1 == nb),
                 _ => None,
             };
-            if let (Some(up), Some(&ni)) = (is_up, inchi_idx.get(&nb)) {
-                return Some((ni, up));
+            if let Some(up) = is_up {
+                return Some((inchi_idx[&nb], up));
             }
         }
         None
@@ -469,9 +413,7 @@ pub fn mol_to_inchi_atoms(
         }
         let a = bond.atom1;
         let b = bond.atom2;
-        let (Some(&a_ni), Some(&b_ni)) = (inchi_idx.get(&a), inchi_idx.get(&b)) else {
-            continue;
-        };
+        let (a_ni, b_ni) = (inchi_idx[&a], inchi_idx[&b]);
 
         let Some((x_ni, x_up)) = find_stereo_sub(a, b) else {
             continue;
@@ -493,182 +435,181 @@ pub fn mol_to_inchi_atoms(
     Ok((c_atoms, stereo))
 }
 
+/// Whether RDKit's `MolToInchi` lets the InChI library add this atom's
+/// hydrogens (`num_iso_H[0] = -1`): C, N, O and the halogens without
+/// unpaired electrons. Other atoms, and radicals, get their hydrogen count.
+fn rdkit_library_adds_hydrogens(mol: &Molecule, aidx: AtomIdx, implicit_h: u8) -> bool {
+    let atom = mol.atom(aidx);
+    let n_outer = match atom.element.atomic_number() {
+        6 => 4,
+        7 => 5,
+        8 => 6,
+        9 | 17 | 35 | 53 => 7,
+        _ => return false,
+    };
+    // RDKit's `assignRadicals`, after Kekulization (the bond orders here
+    // are already Kekulé).
+    let bonds: i32 = mol
+        .neighbors(aidx)
+        .map(|(_, b)| match mol.bond(b).order {
+            BondOrder::Double => 2,
+            BondOrder::Triple => 3,
+            BondOrder::Dative | BondOrder::Zero => 0,
+            _ => 1,
+        })
+        .sum();
+    let total_valence = bonds + i32::from(implicit_h);
+    let charge = i32::from(atom.charge);
+    let mut radicals = 8 - n_outer - total_valence + charge;
+    if radicals < 0 {
+        // RDKit's higher valences: Cl and Br 7, I 3, 5 and 7. An atom past
+        // every valence is one RDKit refuses; keep its count as given.
+        let valences: &[i32] = match atom.element.atomic_number() {
+            17 | 35 => &[1, 7],
+            53 => &[1, 3, 5, 7],
+            _ => &[],
+        };
+        match valences
+            .iter()
+            .map(|v| v - total_valence + charge)
+            .find(|&r| r >= 0)
+        {
+            Some(r) => radicals = r,
+            None => return false,
+        }
+    }
+    let radicals = match n_outer - total_valence - charge {
+        r if r >= 0 => radicals.min(r),
+        _ => radicals,
+    };
+    radicals == 0
+}
+
+/// The InChI library's `ISOTOPIC_SHIFT_FLAG` (`inchi_api.h`).
+const ISOTOPIC_SHIFT_FLAG: i32 = 10_000;
+
+/// `isotopic_mass` for a heavy atom with mass number `mass`, as RDKit's
+/// `MolToInchi` passes it: the shift from the rounded average atomic weight
+/// plus `ISOTOPIC_SHIFT_FLAG`. The library prints shifts within 100 as they
+/// are and wraps larger ones into a byte (`[200C]` is `-63`), so the written
+/// InChI matches RDKit's for every mass number.
+fn rdkit_isotopic_mass(element: chematic_core::Element, mass: u16) -> i16 {
+    let reference =
+        (chematic_core::atomic_weight::rdkit_average_atomic_weight(element) + 0.5).floor() as i32;
+    (ISOTOPIC_SHIFT_FLAG + i32::from(mass) - reference) as i16
+}
+
 #[cfg(test)]
 mod tests {
     use super::mol_to_inchi_atoms;
     use chematic_smiles::parse;
 
-    /// Structural check (not just final-string matching): a real explicit
-    /// graph H atom that is a stereocentre's substituent must NOT be folded
-    /// into the heavy-atom numbering. The only correct way to give it a
-    /// Stereo0D-referenceable index is via a manufactured extra atom appended
-    /// AFTER all heavy atoms (Phase 4) -- so `c_atoms.len()` must be exactly
-    /// `heavy_atom_count + 1`, and that manufactured atom must be the last
-    /// entry, elname "H".
+    fn element(atom: &super::InchiAtom) -> char {
+        atom.elname[0] as u8 as char
+    }
+
+    /// A graph hydrogen is an InChI atom in its own place, as RDKit passes
+    /// it, and the stereo descriptor names it directly.
     #[test]
-    fn explicit_h_stereo_substituent_is_manufactured_not_folded_into_heavy_atoms() {
-        // [C@](Br)(Cl)(F)[H]: 4 heavy atoms (C, Br, Cl, F) + 1 manufactured H.
+    fn graph_hydrogen_is_its_own_atom_and_stereo_neighbour() {
         let mol = parse("[C@](Br)(Cl)(F)[H]").unwrap();
         let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
-        assert_eq!(
-            atoms.len(),
-            5,
-            "expected 4 heavy atoms + 1 manufactured H atom, got {}",
-            atoms.len()
-        );
-        let last = atoms.last().unwrap();
-        assert_eq!(last.elname[0] as u8 as char, 'H');
-        assert_eq!(
-            last.num_bonds, 1,
-            "manufactured H atom must have exactly 1 bond (back to its centre)"
-        );
-        // Stereo0D must reference the manufactured atom (index 4), not any
-        // heavy-atom index or the sentinel value itself.
+        assert_eq!(atoms.len(), 5, "C, Br, Cl, F and H; nothing manufactured");
+        assert_eq!(element(&atoms[4]), 'H');
+        assert_eq!(atoms[4].num_bonds, 1);
         assert_eq!(stereo.len(), 1);
-        assert!(
-            stereo[0].neighbor.contains(&4),
-            "Stereo0D neighbor list must reference the manufactured H atom's index (4): {:?}",
-            stereo[0].neighbor
-        );
+        assert_eq!(stereo[0].neighbor, [1, 2, 3, 4]);
     }
 
-    /// Same structural check for an isotopically-labeled explicit H substituent:
-    /// the manufactured atom must carry the isotope (D=2), not the centre atom's
-    /// own isotopic_mass field, and must still not be folded into heavy atoms.
+    /// A deuterium keeps its isotope on its own atom (RDKit's shift
+    /// convention) and is not counted on the carbon as well.
     #[test]
-    fn explicit_deuterium_stereo_substituent_isotope_on_manufactured_atom() {
+    fn deuterium_carries_its_isotope_on_its_own_atom() {
         let mol = parse("[C@](Br)(Cl)(F)[2H]").unwrap();
-        let (atoms, _stereo) = mol_to_inchi_atoms(&mol).unwrap();
+        let (atoms, _) = mol_to_inchi_atoms(&mol).unwrap();
         assert_eq!(atoms.len(), 5);
-        let centre = &atoms[0];
-        assert_eq!(
-            centre.isotopic_mass, 0,
-            "the heavy stereocentre atom itself must not carry the H's isotope"
-        );
-        assert_eq!(
-            centre.num_iso_h,
-            [0, 0, 0, 0],
-            "the D substituent must be represented via the manufactured atom, not double-counted in num_iso_h"
-        );
-        let manufactured = atoms.last().unwrap();
-        assert_eq!(manufactured.elname[0] as u8 as char, 'H');
-        assert_eq!(
-            manufactured.isotopic_mass, 2,
-            "manufactured atom must carry the D isotope mass"
-        );
+        assert_eq!(atoms[0].isotopic_mass, 0);
+        assert_eq!(atoms[0].num_iso_h, [-1, 0, 0, 0]);
+        assert_eq!(element(&atoms[4]), 'H');
+        assert_eq!(atoms[4].isotopic_mass, 10_001);
     }
 
-    /// Two independent stereocentres, each with its own explicit-graph-H
-    /// substituent (D and T respectively): two manufactured atoms must be
-    /// appended, with distinct indices, each carrying its own isotope, and
-    /// each Stereo0D descriptor must reference its OWN manufactured atom
-    /// (not the other centre's).
+    /// Methane-d4: four deuterium atoms around a carbon the library fills.
     #[test]
-    fn two_stereocenters_each_get_their_own_manufactured_atom() {
-        let mol = parse("[C@](Br)(Cl)([2H])[C@@]([3H])(F)I").unwrap();
-        let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
-        // 6 heavy atoms (C,Br,Cl,C,F,I) + 2 manufactured H atoms.
-        assert_eq!(
-            atoms.len(),
-            8,
-            "expected 6 heavy atoms + 2 manufactured H atoms"
-        );
-        let manufactured = &atoms[6..8];
-        let masses: Vec<i16> = manufactured.iter().map(|a| a.isotopic_mass).collect();
-        assert_eq!(
-            masses,
-            vec![2, 3],
-            "manufactured atoms must carry D then T in stereo_h/heavy_order traversal order"
-        );
-        assert_eq!(stereo.len(), 2);
-        // Each descriptor must reference exactly one manufactured index (6 or 7),
-        // and the two descriptors must reference DIFFERENT indices.
-        let referenced: Vec<i16> = stereo
-            .iter()
-            .map(|s| {
-                let hits: Vec<i16> = s
-                    .neighbor
-                    .iter()
-                    .copied()
-                    .filter(|&n| n == 6 || n == 7)
-                    .collect();
-                assert_eq!(
-                    hits.len(),
-                    1,
-                    "each stereocentre must reference exactly one manufactured atom: {:?}",
-                    s.neighbor
-                );
-                hits[0]
-            })
-            .collect();
-        assert_ne!(
-            referenced[0], referenced[1],
-            "the two centres must reference DIFFERENT manufactured atoms, not cross-talk"
-        );
-    }
-
-    /// Non-stereo explicit isotopic H (bug 1 in isolation, no stereocentre
-    /// involved at all): methane-d4 must tally 4 deuteriums into num_iso_h[2],
-    /// not num_iso_h[0], and must not manufacture any extra atom (no stereo).
-    #[test]
-    fn methane_d4_isotope_tally_no_stereo() {
+    fn methane_d4_passes_four_deuterium_atoms() {
         let mol = parse("[2H]C([2H])([2H])[2H]").unwrap();
         let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
-        assert_eq!(atoms.len(), 1, "no stereocentre => no manufactured atom");
+        assert_eq!(atoms.len(), 5);
         assert!(stereo.is_empty());
-        assert_eq!(
-            atoms[0].num_iso_h,
-            [0, 0, 4, 0],
-            "4 explicit D atoms must tally into bucket 2 (D), not bucket 0 (ordinary)"
+        assert_eq!(atoms[1].num_iso_h, [-1, 0, 0, 0]);
+        assert!(
+            atoms
+                .iter()
+                .filter(|a| element(a) == 'H')
+                .all(|a| a.isotopic_mass == 10_001)
         );
     }
 
-    /// A stereocentre with TWO isotopically-distinct H-like substituents
-    /// (here D and T, which DO rank differently under CIP rule 2 and so form
-    /// a real stereocentre -- confirmed reachable and RDKit-stereogenic) has
-    /// no single manufactured-atom slot that can hold both. Must NOT emit a
-    /// Stereo0D with a duplicated neighbor index (that would be silently
-    /// wrong); must instead safely drop the descriptor while keeping the
-    /// isotope counts on the heavy atom itself fully correct.
+    /// D and T on one centre: both are atoms, so the descriptor names two
+    /// distinct indices and the configuration is kept
+    /// (RDKit 2026.09.3: `.../i1TD/t1-/m0/s1`).
     #[test]
-    fn two_h_like_substituents_on_one_centre_drops_stereo_not_corrupts_it() {
+    fn deuterium_and_tritium_on_one_centre_keep_stereo() {
         let mol = parse("[C@](Br)(F)([2H])[3H]").unwrap();
         let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
-        assert_eq!(
-            atoms.len(),
-            3,
-            "no manufactured atom for either H: 3 heavy atoms only (C, Br, F)"
-        );
-        assert!(
-            stereo.is_empty(),
-            "ambiguous double-H-slot centre must be dropped, not emitted with a duplicated index"
-        );
-        // The D and T themselves must still be correctly isotope-tallied on
-        // the heavy carbon -- only the stereo *descriptor* is unsupported.
-        assert_eq!(
-            atoms[0].num_iso_h,
-            [0, 0, 1, 1],
-            "D and T must still tally correctly even though stereo is dropped"
-        );
+        assert_eq!(atoms.len(), 5);
+        assert_eq!(stereo.len(), 1);
+        let mut nbrs = stereo[0].neighbor.to_vec();
+        nbrs.sort_unstable();
+        nbrs.dedup();
+        assert_eq!(nbrs, vec![1, 2, 3, 4]);
     }
 
-    /// Same guard, but for bracket-H (sentinel) + an explicit isotopic H on
-    /// the same centre -- also two H-like substituents, also must drop
-    /// cleanly rather than duplicate an index.
+    /// Bracket-H plus a deuterium: the implicit H is passed as the centre
+    /// itself (InChI's convention for three neighbours), the D is its own
+    /// atom (RDKit 2026.09.3: `InChI=1S/CH2BrF/c2-1-3/h1H2/i1D/t1-/m1/s1`).
     #[test]
-    fn bracket_h_plus_explicit_isotope_h_drops_stereo_not_corrupts_it() {
+    fn bracket_h_plus_explicit_isotope_h_keeps_stereo() {
         let mol = parse("[C@H](Br)([2H])F").unwrap();
         let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
-        assert_eq!(
-            atoms.len(),
-            3,
-            "no manufactured atom: 3 heavy atoms (C, Br, F)"
-        );
-        assert!(stereo.is_empty(), "must be dropped, not corrupted");
-        assert_eq!(
-            atoms[0].num_iso_h,
-            [1, 0, 1, 0],
-            "bracket-H implicit count (bucket 0 = 1) + explicit D (bucket 2 = 1)"
-        );
+        assert_eq!(atoms.len(), 4, "C, Br, D and F");
+        assert_eq!(stereo.len(), 1);
+        assert!(stereo[0].neighbor.contains(&stereo[0].central_atom));
+        assert_eq!(atoms[0].num_iso_h, [-1, 0, 0, 0]);
+    }
+
+    /// A bracket-H stereocentre still gets one manufactured hydrogen, and a
+    /// carbon the library does not fill does not count it twice.
+    #[test]
+    fn bracket_h_gets_one_manufactured_atom() {
+        let mol = parse("C[C@H](N)O").unwrap();
+        let (atoms, stereo) = mol_to_inchi_atoms(&mol).unwrap();
+        assert_eq!(atoms.len(), 5);
+        assert_eq!(element(&atoms[4]), 'H');
+        assert_eq!(stereo.len(), 1);
+        assert!(stereo[0].neighbor.contains(&4));
+    }
+
+    /// A chlorine(+3) with only two O- is no perchlorate, and a cation past
+    /// chlorine's octet keeps its radical, so the library adds no hydrogens.
+    #[test]
+    fn cleanup_and_radical_edge_cases() {
+        let acid = parse("[O-][Cl+3]([O-])(O)O").unwrap();
+        assert!(super::rdkit_reverse_cleanup(&acid).is_none());
+        let cation = parse("F[Cl+](F)(F)(F)(F)(F)F").unwrap();
+        let centre = chematic_core::AtomIdx(1);
+        assert!(!super::rdkit_library_adds_hydrogens(&cation, centre, 0));
+    }
+
+    /// E/Z on a deuterium-substituted double bond names the deuterium
+    /// atoms (RDKit 2026.09.3: `InChI=1S/C2H4/c1-2/h1-2H2/i1D,2D/b2-1+`).
+    #[test]
+    fn deuterium_double_bond_keeps_its_configuration() {
+        let mol = parse("[2H]/C=C/[2H]").unwrap();
+        let (_, stereo) = mol_to_inchi_atoms(&mol).unwrap();
+        assert_eq!(stereo.len(), 1);
+        assert_eq!(stereo[0].stereo_type, 1);
+        assert_eq!(stereo[0].neighbor, [0, 1, 2, 3]);
+        assert_eq!(stereo[0].parity, 2);
     }
 }

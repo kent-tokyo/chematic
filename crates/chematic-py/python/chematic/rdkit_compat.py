@@ -95,6 +95,10 @@ _MISSING = object()
 # ExplicitBitVect — RDKit-compatible bit vector
 # ---------------------------------------------------------------------------
 
+_BYTE_ON_BITS = tuple(tuple(i for i in range(8) if byte & (1 << i)) for byte in range(256))
+_BYTE_BIT_STRINGS = tuple("".join("1" if byte & (1 << i) else "0" for i in range(8)) for byte in range(256))
+
+
 class ExplicitBitVect:
     """RDKit-compatible bit vector backed by a bytearray (LSB-first)."""
 
@@ -124,10 +128,19 @@ class ExplicitBitVect:
         self._bits[i >> 3] |= 1 << (i & 7)
 
     def GetOnBits(self) -> list:
-        return [i for i in range(self._nbits) if self.GetBit(i)]
+        if type(self) is not ExplicitBitVect or len(self._bits) * 8 < self._nbits:
+            return [i for i in range(self._nbits) if self.GetBit(i)]
+        return [
+            byte_index * 8 + bit
+            for byte_index, value in enumerate(self._bits)
+            for bit in _BYTE_ON_BITS[value]
+            if byte_index * 8 + bit < self._nbits
+        ]
 
     def ToBitString(self) -> str:
-        return "".join("1" if self.GetBit(i) else "0" for i in range(self._nbits))
+        if type(self) is not ExplicitBitVect or len(self._bits) * 8 < self._nbits:
+            return "".join("1" if self.GetBit(i) else "0" for i in range(self._nbits))
+        return "".join(_BYTE_BIT_STRINGS[value] for value in self._bits)[:max(0, self._nbits)]
 
     def _to_bytes(self) -> bytes:
         return bytes(self._bits)

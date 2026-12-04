@@ -32,6 +32,8 @@ serde_json          = { version = "1.0", optional = true }
 [features]
 serde = ["dep:serde", "dep:serde_json"]
 trained-solubility-mlp = []
+# Build in RDKit's SA score fragment table (2.9 MB) for `rdkit_sa_score`.
+rdkit-sa-score-table = []
 # Retained as a no-op compatibility feature. The abandoned compressed-table
 # prototype was never wired into production, but downstream manifests may
 # still name the feature.
