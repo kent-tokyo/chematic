@@ -31,6 +31,56 @@ fn distance_heavy_atoms(mol: &Molecule) -> Vec<AtomIdx> {
         .collect()
 }
 
+fn for_each_nearby_pair(
+    mol: &Molecule,
+    heavy: &[AtomIdx],
+    mut visit: impl FnMut(usize, usize, usize),
+) {
+    let n = heavy.len();
+    let mut positions = vec![usize::MAX; mol.atom_count()];
+    for (i, atom) in heavy.iter().enumerate() {
+        positions[atom.0 as usize] = i;
+    }
+    let adjacency: Vec<Vec<usize>> = heavy
+        .iter()
+        .map(|&atom| {
+            mol.neighbors(atom)
+                .filter_map(|(neighbor, _)| {
+                    let p = positions[neighbor.0 as usize];
+                    (p != usize::MAX).then_some(p)
+                })
+                .collect()
+        })
+        .collect();
+    let mut dist = vec![usize::MAX; n];
+    let mut queue = Vec::with_capacity(n);
+    for i in 0..n {
+        dist.fill(usize::MAX);
+        queue.clear();
+        dist[i] = 0;
+        queue.push(i);
+        let mut head = 0;
+        while head < queue.len() {
+            let current = queue[head];
+            head += 1;
+            if dist[current] == 7 {
+                continue;
+            }
+            for &next in &adjacency[current] {
+                if dist[next] == usize::MAX {
+                    dist[next] = dist[current] + 1;
+                    queue.push(next);
+                }
+            }
+        }
+        for (j, &d) in dist.iter().enumerate().skip(i + 1) {
+            if d <= 7 {
+                visit(i, j, d - 1);
+            }
+        }
+    }
+}
+
 /// Compute AutoCorr2D descriptor (topological distance-based).
 ///
 /// Moreau-Broto self-correlation: for each lag k (1..=7),
@@ -42,8 +92,16 @@ pub fn autocorr_2d(mol: &Molecule) -> Vec<f64> {
     if mol.atom_count() < 2 {
         return vec![0.0; 7];
     }
-    let dist = topo_dist_usize(mol);
-    autocorr_2d_with_dist(mol, &dist)
+    let heavy = distance_heavy_atoms(mol);
+    let values: Vec<f64> = heavy
+        .iter()
+        .map(|&atom| atomic_valence(mol, atom))
+        .collect();
+    let mut result = vec![0.0; 7];
+    for_each_nearby_pair(mol, &heavy, |i, j, lag| {
+        result[lag] += values[i] * values[j]
+    });
+    result
 }
 
 fn autocorr_2d_with_dist(mol: &Molecule, dist: &[Vec<usize>]) -> Vec<f64> {
@@ -85,8 +143,32 @@ pub fn moran_autocorr(mol: &Molecule) -> Vec<f64> {
     if mol.atom_count() < 2 {
         return vec![0.0; 7];
     }
-    let dist = topo_dist_usize(mol);
-    moran_autocorr_with_dist(mol, &dist)
+    let heavy = distance_heavy_atoms(mol);
+    let n = heavy.len();
+    let values: Vec<f64> = heavy
+        .iter()
+        .map(|&atom| atomic_valence(mol, atom))
+        .collect();
+    let mean = values.iter().sum::<f64>() / n as f64;
+    let denom: f64 = values.iter().map(|&v| (v - mean).powi(2)).sum();
+    if denom == 0.0 {
+        return vec![0.0; 7];
+    }
+    let mut sums = [0.0; 7];
+    let mut count = [0usize; 7];
+    for_each_nearby_pair(mol, &heavy, |i, j, lag| {
+        sums[lag] += (values[i] - mean) * (values[j] - mean);
+        count[lag] += 1;
+    });
+    (0..7)
+        .map(|lag| {
+            if count[lag] == 0 {
+                0.0
+            } else {
+                (n as f64 / count[lag] as f64) * sums[lag] / denom
+            }
+        })
+        .collect()
 }
 
 fn moran_autocorr_with_dist(mol: &Molecule, dist: &[Vec<usize>]) -> Vec<f64> {
@@ -130,8 +212,32 @@ pub fn geary_autocorr(mol: &Molecule) -> Vec<f64> {
     if mol.atom_count() < 2 {
         return vec![1.0; 7];
     }
-    let dist = topo_dist_usize(mol);
-    geary_autocorr_with_dist(mol, &dist)
+    let heavy = distance_heavy_atoms(mol);
+    let n = heavy.len();
+    let values: Vec<f64> = heavy
+        .iter()
+        .map(|&atom| atomic_valence(mol, atom))
+        .collect();
+    let mean = values.iter().sum::<f64>() / n as f64;
+    let denom: f64 = values.iter().map(|&v| (v - mean).powi(2)).sum();
+    if denom == 0.0 {
+        return vec![1.0; 7];
+    }
+    let mut sums = [0.0; 7];
+    let mut count = [0usize; 7];
+    for_each_nearby_pair(mol, &heavy, |i, j, lag| {
+        sums[lag] += (values[i] - values[j]).powi(2);
+        count[lag] += 1;
+    });
+    (0..7)
+        .map(|lag| {
+            if count[lag] == 0 {
+                1.0
+            } else {
+                ((n - 1) as f64 / (2.0 * count[lag] as f64)) * sums[lag] / denom
+            }
+        })
+        .collect()
 }
 
 fn geary_autocorr_with_dist(mol: &Molecule, dist: &[Vec<usize>]) -> Vec<f64> {
