@@ -30,3 +30,5 @@ python verify_production.py initial.jsonl production.txt ./shared-input-referenc
 ```
 
 The generated `initial.jsonl` SHA-256 was `0d663c529c83c15abf50d04db97a7e15637f53ea0001d37ff21ab9ed0a105aff` in this environment. The commands above assume the probe scripts and the two JSONL files are in the working directory and the Cargo command is run with the checkout manifest available. Paths can instead be absolute.
+
+A subsequent [line-search experiment](line-search/README.md) follows the same inputs for one and two minimization iterations and tests fused trial-coordinate arithmetic. It does not resolve the full ETKDG discrepancy.

@@ -1,0 +1,11 @@
+--- a/crates/chematic-ff/src/rdkit_bfgs.rs
++++ b/crates/chematic-ff/src/rdkit_bfgs.rs
+@@ -537,7 +537,7 @@
+             return Some((1, new_val, trial));
+         }
+         for i in 0..dim {
+-            new_pt[i] = old_pt[i] + lambda * dir[i];
++            new_pt[i] = lambda.mul_add(dir[i], old_pt[i]);
+         }
+         new_val = func(new_pt);
+         if new_val - old_val <= FUNCTOL * lambda * slope {
