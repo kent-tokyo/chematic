@@ -371,3 +371,9 @@ Specializing Labute per-atom output to omit the unused molecular summary gave
 1.010x and 0.999x for E-State VSA; see `rejected-labute-summary-native.json`.
 These exploratory runs compared checksums, not individual bitwise values, and
 did not establish a useful cross-corpus gain. Both changes were reverted.
+
+Excluding equal-intrinsic atoms from E-State BFS targets preserved all
+existing reference corpus and boundary tests. A 12-pair native preliminary
+comparison, with three fresh batches per pair, gave ratios 0.780x and 0.846x
+on ChEMBL and NCI (`rejected-estate-targets-native.json`); the extra grouping
+work outweighed traversal savings and the change was reverted.
