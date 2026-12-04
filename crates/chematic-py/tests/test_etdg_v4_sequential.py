@@ -27,6 +27,11 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         corrected = mol.etkdg_embed_corrected(et_version=4, random_seed=42)
         self.assertEqual(len(corrected), len(mol.atom_table))
         self.assertEqual(corrected, mol.etkdg_embed_corrected(et_version=4, random_seed=42))
+        checked = mol.etkdg_embed_corrected_checked(et_version=4, max_seeds=2)
+        self.assertEqual((checked['seed'], checked['attempts']), (42, 1))
+        self.assertEqual(checked['coords'], corrected)
+        with self.assertRaises(ValueError):
+            chematic.from_smiles('[Na+]').etkdg_embed_corrected_checked()
 
     @unittest.skipUnless(platform.system() == 'Darwin' and platform.machine() == 'arm64',
                          'fixed attempts are verified on macOS arm64')
@@ -41,6 +46,19 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         self.assertEqual(result['coords'], mol.etkdg_embed_corrected(random_seed=84, max_iterations=1, et_version=4))
         with self.assertRaises(ValueError):
             mol.etkdg_embed_corrected_retry(max_seeds=17)
+
+    @unittest.skipUnless(platform.system() == 'Darwin' and platform.machine() == 'arm64',
+                         'fixed attempts are verified on macOS arm64')
+    def test_checked_retry_rejects_contact_and_reports_seed(self):
+        mol = chematic.from_smiles(
+            'O=C([O-])CN1C(=O)c2c(c(C(=O)[O-])cc3ccccc23)S1(=O)=O'
+        ).add_hydrogens()
+        first = mol.etkdg_embed_corrected_checked(random_seed=42, et_version=4, max_seeds=1)
+        self.assertIsNone(first['coords'])
+        self.assertEqual((first['attempts'], first['geometry_rejections']), (1, 1))
+        second = mol.etkdg_embed_corrected_checked(random_seed=42, et_version=4, max_seeds=2)
+        self.assertEqual((second['seed'], second['attempts'], second['geometry_rejections']), (84, 2, 1))
+        self.assertEqual(second['coords'], mol.etkdg_embed_corrected(random_seed=84, et_version=4))
 
 
 if __name__ == '__main__':

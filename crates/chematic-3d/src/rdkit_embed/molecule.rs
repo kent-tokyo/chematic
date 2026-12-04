@@ -24,6 +24,8 @@ mod checked_optimization;
 use checked_optimization::optimize_checked_ensemble_with_field;
 
 mod corrected_retry;
+mod geometry_checked_retry;
+pub use geometry_checked_retry::{CheckedCorrectedEmbedding, etkdg_embed_corrected_checked};
 mod quality_retry;
 pub use corrected_retry::{CorrectedEmbedding, etkdg_embed_corrected_with_retries};
 use quality_retry::{refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry};

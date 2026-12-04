@@ -330,6 +330,15 @@ class _CorrectedEmbeddingResult(TypedDict):
     seed: int
     attempts: int
 
+class _CheckedCorrectedEmbeddingResult(TypedDict):
+    coords: list[list[float]] | None
+    seed: int | None
+    attempts: int
+    embedding_failures: int
+    geometry_rejections: int
+    stereo_rejections: int
+    unevaluable_stereo: int
+
 class Mol:
     @property
     def atom_count(self) -> int:
@@ -475,6 +484,13 @@ class Mol:
         max_seeds: int = 2,
     ) -> _CorrectedEmbeddingResult | None:
         """Try up to 16 seeds and report the actual seed and attempt count."""
+        ...
+
+    def etkdg_embed_corrected_checked(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+        max_seeds: int = 2,
+    ) -> _CheckedCorrectedEmbeddingResult:
+        """Return a screened conformer or exhaustion and rejection counts."""
         ...
 
     def rdkit_embed_multiple_confs(

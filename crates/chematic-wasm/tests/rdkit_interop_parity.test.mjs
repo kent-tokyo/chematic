@@ -100,6 +100,10 @@ const gaussianRetry = JSON.parse(ethanolH.etkdg_embed_corrected_retry_json(42, 0
 assert.deepEqual(gaussianRetry.coords, gaussianCorrected);
 assert.equal(gaussianRetry.seed, 42);
 assert.equal(gaussianRetry.attempts, 1);
+const gaussianChecked = JSON.parse(ethanolH.etkdg_embed_corrected_checked_json(42, 0, 4, 2));
+assert.equal(gaussianChecked.attempts, 1);
+assert.equal(gaussianChecked.seed, 42);
+assert.deepEqual(gaussianChecked.coords, gaussianCorrected);
 for (const smiles of ["CCCCO", "C1CCCCCCCCCCC1"]) {
   const explicitH = wasm.add_hydrogens(wasm.parse_smiles(smiles));
   for (const [small, macro] of [[false, false], [true, false], [false, true], [true, true]]) {

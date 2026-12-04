@@ -85,6 +85,7 @@ def main():
     p.add_argument('--candidate-wheel', type=Path, required=True)
     p.add_argument('--rdkit-wheel', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--include-checked', action='store_true', help='also run the checked retry API')
     args = p.parse_args()
     if sha(args.archive) != ARCHIVE_HASH or sha(args.split) != SPLIT_HASH:
         p.error('archive or split differs from the pinned development inputs')
@@ -101,7 +102,7 @@ def main():
               'script_sha256': sha(__file__),
               'geometry_script_sha256': sha(ROOT / 'scripts/benchmarks/platinum_geometry.py'),
               'stereo_script_sha256': sha(ROOT / 'scripts/validation/etdg_v4_sequential_differential.py'),
-              'seed': 42, 'max_seeds': 2, 'rows': []}
+              'seed': 42, 'max_seeds': 2, 'include_checked': args.include_checked, 'rows': []}
     RDLogger.DisableLog('rdApp.*')
     exposure = json.loads(EXPOSURE.read_text())['molecules']
     with gzip.open(args.archive, 'rb') as stream:
@@ -156,7 +157,8 @@ def main():
                                               'angles': len(checks[1]),
                                               'angle_total': sum(a.GetDegree() * (a.GetDegree()-1)//2 for a in mol.GetAtoms())})
                 first_coords = None
-                for arm in ('rdkit', 'corrected', 'retry'):
+                arms = ('rdkit', 'corrected', 'retry', 'checked') if args.include_checked else ('rdkit', 'corrected', 'retry')
+                for arm in arms:
                     try:
                         if arm == 'rdkit':
                             candidate = Chem.Mol(mol)
@@ -170,12 +172,20 @@ def main():
                         elif arm == 'corrected':
                             coords = other.etkdg_embed_corrected(random_seed=42, et_version=4)
                             metadata = {'seed': 42, 'attempts': 1}
-                        else:
+                        elif arm == 'retry':
                             result = other.etkdg_embed_corrected_retry(random_seed=42, et_version=4, max_seeds=2)
                             if result is None:
                                 raise RuntimeError('seed budget exhausted')
                             coords = result['coords']
                             metadata = {'seed': result['seed'], 'attempts': result['attempts']}
+                        else:
+                            result = other.etkdg_embed_corrected_checked(random_seed=42, et_version=4, max_seeds=2)
+                            metadata = {k: result[k] for k in ('seed', 'attempts', 'embedding_failures',
+                                        'geometry_rejections', 'stereo_rejections', 'unevaluable_stereo')}
+                            if result['coords'] is None:
+                                row[arm] = {'status': 'exhausted', **metadata}
+                                continue
+                            coords = result['coords']
                         if arm == 'corrected':
                             first_coords = coords
                         if arm == 'retry' and metadata['attempts'] == 1 and coords != first_coords:
@@ -191,9 +201,10 @@ def main():
     if all('input_error' in row for row in output['rows']):
         raise ValueError('no development inputs passed identity checks')
     args.output.write_text(json.dumps(output, indent=1, allow_nan=False) + '\n')
+    arms = ('rdkit', 'corrected', 'retry', 'checked') if args.include_checked else ('rdkit', 'corrected', 'retry')
     print('records', len(output['rows']), 'input errors', sum('input_error' in r for r in output['rows']),
           'engine failures', {arm: sum(r.get(arm, {}).get('status') != 'ok' for r in output['rows'])
-                              for arm in ('rdkit', 'corrected', 'retry')})
+                              for arm in arms})
 
 
 if __name__ == '__main__':
