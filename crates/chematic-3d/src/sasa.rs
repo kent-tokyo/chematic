@@ -11,9 +11,10 @@
 //!
 //! Default parameters: probe_radius=1.4 Å (water), sphere_points=100 (speed/accuracy trade-off)
 
-#[allow(unused_imports)]
 use crate::fmath::DetMath;
 use chematic_core::{AtomIdx, Molecule};
+#[allow(unused_imports)]
+use wide::{CmpGt, CmpLt, f32x4};
 
 use crate::coords::{Coords3D, Point3};
 use crate::dg::generate_coords;
@@ -275,15 +276,21 @@ impl SasaProximity {
     }
 }
 
-/// Count exposed sphere points for a given atom.
-fn count_exposed_points(
+// Keep indices for the rare exact fallback instead of copying positions.
+type Occluder = (usize, f32, f32, f32, f32, f32, f64);
+type Occluders = smallvec::SmallVec<[Occluder; 32]>;
+type OccluderPack = (f32x4, f32x4, f32x4, f32x4, f32x4, usize, usize);
+
+/// Neighbors that may occlude points of `atom_idx`, with conservative
+/// float bounds; the two most likely occluders come first.
+fn likely_occluders(
     atoms: &[(Point3, f64)],
     atom_pos: Point3,
     atom_idx: usize,
     atom_radius: f64,
     directions: &[Point3],
     proximity: Option<&SasaProximity>,
-) -> usize {
+) -> Occluders {
     // A shared bound is conservative for every retained neighbor: its center
     // distance is at most the largest proximity limit. Non-finite bounds
     // force the exact distance check below.
@@ -298,8 +305,6 @@ fn count_exposed_points(
         let extra = (coefficients + 2.0 * cutoff + 2.0 * margin + 1.0) * 1e-5;
         (margin, extra, p.finite)
     });
-    // Keep indices for the rare exact fallback instead of copying positions.
-    type Occluder = (usize, f32, f32, f32, f32, f32, f64);
     let mut remaining = proximity.map(|p| p.masks[atom_idx]);
     let mut cursor = 0;
     let candidates = std::iter::from_fn(|| {
@@ -318,27 +323,13 @@ fn count_exposed_points(
                 continue;
             }
             let (pos, radius) = atoms[j];
-            let coordinate_scale = atom_pos
-                .x
-                .abs()
-                .max(atom_pos.y.abs())
-                .max(atom_pos.z.abs())
-                .max(pos.x.abs())
-                .max(pos.y.abs())
-                .max(pos.z.abs());
-            let limit =
-                atom_radius.abs() + radius.abs() + 1e-5 + coordinate_scale * (8.0 * f64::EPSILON);
-            let dx = atom_pos.x - pos.x;
-            let dy = atom_pos.y - pos.y;
-            let dz = atom_pos.z - pos.z;
-            let d2 = dx * dx + dy * dy + dz * dz;
-            if !limit.is_finite() || !d2.is_finite() || d2 <= limit * limit {
+            if may_touch(atom_pos, atom_radius, pos, radius) {
                 return Some((j, (pos, radius)));
             }
         }
         None
     });
-    let mut neighbors: smallvec::SmallVec<[Occluder; 32]> = candidates
+    let mut neighbors: Occluders = candidates
         .map(|(j, (pos, radius))| {
             let threshold = radius - 1e-6;
             let dx = atom_pos.x - pos.x;
@@ -400,9 +391,30 @@ fn count_exposed_points(
     } else {
         neighbors.sort_unstable_by(|a, b| b.6.total_cmp(&a.6));
     }
+    neighbors
+}
 
-    use wide::{CmpGt, CmpLt, f32x4};
-    let packs: smallvec::SmallVec<[_; 8]> = neighbors
+/// Whether two spheres may overlap; non-finite values say yes.
+fn may_touch(atom_pos: Point3, atom_radius: f64, pos: Point3, radius: f64) -> bool {
+    let coordinate_scale = atom_pos
+        .x
+        .abs()
+        .max(atom_pos.y.abs())
+        .max(atom_pos.z.abs())
+        .max(pos.x.abs())
+        .max(pos.y.abs())
+        .max(pos.z.abs());
+    let limit = atom_radius.abs() + radius.abs() + 1e-5 + coordinate_scale * (8.0 * f64::EPSILON);
+    let dx = atom_pos.x - pos.x;
+    let dy = atom_pos.y - pos.y;
+    let dz = atom_pos.z - pos.z;
+    let d2 = dx * dx + dy * dy + dz * dz;
+    !limit.is_finite() || !d2.is_finite() || d2 <= limit * limit
+}
+
+/// Occluder bounds packed four lanes at a time.
+fn pack_occluders(neighbors: &[Occluder]) -> smallvec::SmallVec<[OccluderPack; 8]> {
+    neighbors
         .chunks(4)
         .enumerate()
         .map(|(pack_idx, chunk)| {
@@ -428,7 +440,27 @@ fn count_exposed_points(
                 chunk.len(),
             )
         })
-        .collect();
+        .collect()
+}
+
+/// Count exposed sphere points for a given atom.
+fn count_exposed_points(
+    atoms: &[(Point3, f64)],
+    atom_pos: Point3,
+    atom_idx: usize,
+    atom_radius: f64,
+    directions: &[Point3],
+    proximity: Option<&SasaProximity>,
+) -> usize {
+    let neighbors = likely_occluders(
+        atoms,
+        atom_pos,
+        atom_idx,
+        atom_radius,
+        directions,
+        proximity,
+    );
+    let packs = pack_occluders(&neighbors);
     let mut exposed_count = 0;
     for (index, &direction) in directions.iter().enumerate() {
         let mut is_exposed = true;
