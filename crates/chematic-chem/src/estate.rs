@@ -156,15 +156,38 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
     }
     let mut masks = [0u64; 64];
     let mut degrees = [0usize; 64];
+    let mut carbon_h = [0u8; 64];
     let mut adjacency = Vec::<smallvec::SmallVec<[usize; 4]>>::new();
     if n <= 64 {
         for &i in &heavy {
-            for (neighbor, _) in mol.neighbors(AtomIdx(i as u32)) {
+            let idx = AtomIdx(i as u32);
+            let atom = mol.atom(idx);
+            let neutral_carbon = atom.element.atomic_number() == 6
+                && atom.charge == 0
+                && !atom.wildcard
+                && atom.hydrogen_count.is_none();
+            let mut aromatic_bonds = 0usize;
+            let mut other_order = 0usize;
+            for (neighbor, bond_id) in mol.neighbors(idx) {
                 let j = neighbor.0 as usize;
                 if is_heavy[j] {
                     masks[i] |= 1u64 << j;
                     degrees[i] += 1;
                 }
+                if neutral_carbon {
+                    let bond = mol.bond(bond_id);
+                    if bond.order == chematic_core::BondOrder::Aromatic {
+                        aromatic_bonds += 1;
+                    } else if bond.order != chematic_core::BondOrder::Dative || bond.atom1 != idx {
+                        other_order += bond.order.order_int() as usize;
+                    }
+                }
+            }
+            if neutral_carbon {
+                // Neutral unbracketed carbon has the single normal valence 4.
+                // Reuse this traversal, including explicit H and dative bonds,
+                // for the same valence calculation as implicit_hcount.
+                carbon_h[i] = 4usize.saturating_sub(other_order + aromatic_bonds * 3 / 2) as u8;
             }
         }
     } else {
@@ -188,7 +211,17 @@ pub fn estate_indices(mol: &Molecule) -> Vec<f64> {
         let z = atom.element.atomic_number();
         let pqn = principal_quantum_number(z);
         let zv = valence_electrons(z) as f64;
-        let h_total = implicit_hcount(mol, idx) as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
+        let h = if n <= 64
+            && z == 6
+            && atom.charge == 0
+            && !atom.wildcard
+            && atom.hydrogen_count.is_none()
+        {
+            carbon_h[i]
+        } else {
+            implicit_hcount(mol, idx)
+        };
+        let h_total = h as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
         let delta_v = (zv - h_total).max(0.0);
         let delta = if n <= 64 {
             degrees[i]
@@ -597,6 +630,31 @@ mod comparison_with_original {
         }
 
         estate
+    }
+
+    #[test]
+    fn neutral_carbon_valence_matches_original() {
+        for input in [
+            "C",
+            "CC",
+            "C=C",
+            "C#C",
+            "c1ccccc1",
+            "Cc1ccccc1",
+            "[H]C([H])([H])C",
+            "C->[Pt]",
+            "[Pt]->C",
+            "C(=O)(O)N",
+            "[13CH4]",
+        ] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            let expected: Vec<_> = reference_estate_indices(&mol)
+                .iter()
+                .map(|v| v.to_bits())
+                .collect();
+            let actual: Vec<_> = estate_indices(&mol).iter().map(|v| v.to_bits()).collect();
+            assert_eq!(expected, actual, "{input}");
+        }
     }
 
     #[test]
