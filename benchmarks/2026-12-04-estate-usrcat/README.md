@@ -245,3 +245,14 @@ compares 30 pairs with candidate `173bfcc3`: USRCAT ratios were 1.039x and
 small input. The 12 outputs matched; the minimum median speedup was 1.362x
 and the minimum bootstrap lower bound was 1.333x. This does not cover every
 small molecule. E-State code is unchanged from the preceding candidate.
+
+Two later experiments were reverted. `rejected-quantum-factors.json` compares
+30 pairs of `f6496df2` and `4ab222f2` (wheel SHA-256
+444b273254d87ea446d254ac8a6878bcc5291b953f01f1c2f507f33fae25d478).
+ChEMBL and NCI E-State VSA improved 1.012x and 1.007x, but E-State indices
+were 0.993x and 0.985x; the change was reverted.
+`rejected-paired-frontiers.json` compares 30 pairs of `f6496df2` and
+`958b2fa4` (wheel SHA-256
+b29bb6ccb40932c4575a9294b72cf3c9e8d5ade48a10bea0b3efc6d6ce2970db).
+USRCAT ratios were 0.998x on ChEMBL and 1.001x on NCI; the added complexity
+was reverted. Both comparisons checked matching outputs.
