@@ -748,3 +748,28 @@ additional corpus, generated-metal, custom-hook and concurrent-call tests
 passed. The NCI warmed regression and the limited first-call gain did not
 justify the extra cache API and complexity, so this trial was reverted. See
 `rejected-cached-model-direct.json` and `rejected-cached-model-warm.json`.
+
+The thirty-first run compares the base wheel with `bb9c2074`, whose wheel
+SHA-256 is `721f07fc83b2af74534e5b11cf1e83ffc624e24a0ff70becba61207076f2a8b4`.
+For molecules with at most 16 atoms it uses a 16-by-16 distance matrix, while
+preserving the pair accumulation order. Twenty alternating fresh-process
+pairs gave ChEMBL speedups of 7.511x, 4.077x and 7.374x and NCI speedups of
+6.009x, 3.562x and 5.634x for E-State indices, E-State VSA and USRCAT.
+The respective lower 95% bounds were 7.489x, 4.064x, 7.339x and 5.973x,
+3.548x, 5.574x. All fixture output hashes and parse outcomes matched. Median
+peak RSS changes were -160, -32 and -1,424 KiB for ChEMBL and -280, -8,512
+and -808 KiB for NCI. Whole-process measurements fluctuate and do not prove
+the no-increase requirement; see `paired-thirty-first.json`.
+
+Thirty direct pairs against `b9822f52` gave index ratios 1.036x / 1.039x,
+VSA ratios 1.008x / 0.999x and USRCAT ratios 1.000x / 1.008x on ChEMBL /
+NCI; the respective lower bounds were 1.027x / 1.035x, 1.002x / 0.995x
+and 0.997x / 1.005x. See `paired-matrix16-direct.json`.
+
+Ten pairs for each of 16 small inputs gave minimum median ratios 1.710x,
+1.317x and 1.370x, with minimum lower bounds 1.660x, 1.251x and 1.345x.
+These samples do not prove the condition for every small input. All three
+APIs matched the base bit for bit on the independent 10,000-input RDKit.js
+corpus, with the previously recorded digests. Rust original-reference and
+boundary tests, clippy and the wasm32 compile check passed. Four of six 7x
+lower bounds remain unmet.
