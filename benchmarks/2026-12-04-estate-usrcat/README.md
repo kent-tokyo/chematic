@@ -108,3 +108,10 @@ chains. Twenty alternating pairs gave median speedups of 1.912x, 2.008x and
 1.957x for E-State indices, E-State VSA and USRCAT, with matching outputs.
 The aggregate does not rule out a regression for an individual input. The
 worker is `scripts/benchmarks/bench_estate_usrcat_small_mixed.py`.
+
+`small-individual-tenth.json` measures the same 12 small inputs separately,
+using ten alternating fresh-process pairs for each input and API. All output
+digests matched. The minimum median speedups were 1.178x, 1.071x and 1.370x;
+the minimum bootstrap lower 95% bounds were 1.156x, 1.029x and 1.336x.
+This covers these 12 inputs, not all small molecules. The worker is
+`scripts/benchmarks/bench_estate_usrcat_small_one.py`.
