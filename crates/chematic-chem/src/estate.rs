@@ -6,8 +6,7 @@
 
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
 
-// ─── Atom-level helpers ──────────────────────────────────────────────────────
-
+#[cfg(test)]
 fn principal_quantum_number(z: u8) -> f64 {
     if z <= 2 {
         1.0
@@ -21,6 +20,24 @@ fn principal_quantum_number(z: u8) -> f64 {
         5.0
     } else {
         6.0
+    }
+}
+
+// ─── Atom-level helpers ──────────────────────────────────────────────────────
+
+fn intrinsic_quantum_factor(z: u8) -> f64 {
+    if z <= 2 {
+        4.0
+    } else if z <= 10 {
+        1.0
+    } else if z <= 18 {
+        (2.0f64 / 3.0) * (2.0f64 / 3.0)
+    } else if z <= 36 {
+        0.25
+    } else if z <= 54 {
+        (2.0f64 / 5.0) * (2.0f64 / 5.0)
+    } else {
+        (2.0f64 / 6.0) * (2.0f64 / 6.0)
     }
 }
 
@@ -46,12 +63,11 @@ fn valence_electrons(z: u8) -> u8 {
 
 fn intrinsic_value(atom: &chematic_core::Atom, degree: usize, hcount: u8) -> f64 {
     let z = atom.element.atomic_number();
-    let pqn = principal_quantum_number(z);
     let zv = valence_electrons(z) as f64;
     let h_total = hcount as f64 + atom.hydrogen_count.unwrap_or(0) as f64;
     let delta_v = (zv - h_total).max(0.0);
     let delta = degree as f64;
-    let base = (2.0 / pqn).powi(2) * delta_v + 1.0;
+    let base = intrinsic_quantum_factor(z) * delta_v + 1.0;
     if delta > 0.0 { base / delta } else { base }
 }
 
@@ -441,6 +457,18 @@ pub fn estate_all(mol: &Molecule) -> (f64, f64, f64) {
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn quantum_factors_match_original_for_all_elements() {
+        for z in 0..=118 {
+            let expected = (2.0 / principal_quantum_number(z)).powi(2);
+            assert_eq!(
+                intrinsic_quantum_factor(z).to_bits(),
+                expected.to_bits(),
+                "{z}"
+            );
+        }
+    }
 
     #[test]
     fn fused_hydrogen_count_matches_existing_calculation() {
