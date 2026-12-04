@@ -389,6 +389,35 @@ fn isotope_mass_difference_round_trips_through_v2000_and_sdf() {
 }
 
 #[test]
+fn v2000_3d_valence_field_matches_2d_and_retains_explicit_hydrogens() {
+    for smiles in ["[O-]", "[OH-]", "[13CH4]", "[I]", "[SH2]", "[NH4+]"] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let metadata = MolMetadata::default();
+        let two_d = write_mol(&mol, &metadata);
+        let three_d = write_mol_with_conformer(&mol, &metadata, &Coords3D::new_zeroed(1));
+        let line2 = two_d.lines().nth(4).unwrap();
+        let line3 = three_d.lines().nth(4).unwrap();
+        assert_eq!(&line2[48..51], &line3[48..51], "{smiles}");
+        let (read, _) = parse_mol(&three_d).unwrap();
+        assert_eq!(
+            read.atom(AtomIdx(0)).charge,
+            mol.atom(AtomIdx(0)).charge,
+            "{smiles}"
+        );
+        assert_eq!(
+            read.atom(AtomIdx(0)).isotope,
+            mol.atom(AtomIdx(0)).isotope,
+            "{smiles}"
+        );
+        assert_eq!(
+            read.implicit_hydrogen_count(AtomIdx(0)),
+            mol.implicit_hydrogen_count(AtomIdx(0)),
+            "{smiles}"
+        );
+    }
+}
+
+#[test]
 fn atom_map_round_trips_through_v2000() {
     let mol = chematic_smiles::parse("[CH3:7]").expect("mapped SMILES");
     let written = write_mol(&mol, &MolMetadata::default());
