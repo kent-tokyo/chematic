@@ -1308,6 +1308,82 @@ impl PySmilesWriter {
     }
 }
 
+/// Parse a single SMILES-table record, retaining its original header.
+#[pyfunction]
+fn _supplier_smiles_record(
+    py: Python<'_>,
+    bytes: Vec<u8>,
+    delimiter: String,
+    smiles_column: usize,
+    name_column: i64,
+    title_line: bool,
+) -> PyResult<Py<PyAny>> {
+    let options = chematic_mol::SmilesReaderOptions {
+        delimiter: parse_delimiter(&delimiter)?,
+        smiles_column,
+        name_column: if name_column < 0 {
+            None
+        } else {
+            Some(name_column as usize)
+        },
+        title_line,
+        strict_parsing: false,
+        ..Default::default()
+    };
+    let mut reader = chematic_mol::SmilesRecordReader::new(std::io::Cursor::new(bytes), options);
+    match reader.next() {
+        Some(Ok(record)) => supplier_record_to_python(py, record),
+        Some(Err(chematic_mol::SmilesTableError::Io(message))) => {
+            Err(pyo3::exceptions::PyIOError::new_err(message))
+        }
+        _ => Ok(py.None()),
+    }
+}
+
+/// Parse a single TDT record with the streaming reader's settings.
+#[pyfunction]
+fn _supplier_tdt_record(
+    py: Python<'_>,
+    bytes: Vec<u8>,
+    name_record: String,
+) -> PyResult<Py<PyAny>> {
+    let options = chematic_mol::TdtReaderOptions {
+        name_tag: (!name_record.is_empty()).then_some(name_record),
+        read_2d: false,
+        read_3d: false,
+        strict_parsing: false,
+        ..Default::default()
+    };
+    let mut reader = chematic_mol::TdtRecordReader::new(std::io::Cursor::new(bytes), options);
+    match reader.next() {
+        Some(Ok(record)) => supplier_record_to_python(py, record),
+        Some(Err(chematic_mol::TdtError::Io(message))) => {
+            Err(pyo3::exceptions::PyIOError::new_err(message))
+        }
+        _ => Ok(py.None()),
+    }
+}
+
+fn supplier_record_to_python(
+    py: Python<'_>,
+    record: chematic_mol::MoleculeRecord,
+) -> PyResult<Py<PyAny>> {
+    let mut props: std::collections::HashMap<String, String> =
+        record.properties.into_iter().collect();
+    if !record.name.is_empty() {
+        props.insert("_Name".to_owned(), record.name);
+    }
+    Ok(Py::new(
+        py,
+        Mol {
+            num_rings_cache: Default::default(),
+            inner: Arc::new(record.mol),
+            props: props.into(),
+        },
+    )?
+    .into_any())
+}
+
 // ---------------------------------------------------------------------------
 // Register
 // ---------------------------------------------------------------------------
@@ -1338,6 +1414,8 @@ fn register_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 fn register_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(_supplier_smiles_record, m)?)?;
+    m.add_function(wrap_pyfunction!(_supplier_tdt_record, m)?)?;
     m.add_function(wrap_pyfunction!(iter_sdf, m)?)?;
     m.add_function(wrap_pyfunction!(iter_sdf_checked, m)?)?;
     m.add_function(wrap_pyfunction!(iter_sdf_str, m)?)?;

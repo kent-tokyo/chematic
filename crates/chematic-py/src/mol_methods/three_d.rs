@@ -914,9 +914,17 @@ impl Mol {
     ///     per_atom = mol.sasa_per_atom_3d(coords)
     ///     for i, sa in enumerate(per_atom):
     ///         print(f"atom {i}: {sa:.2f} Å²")
-    fn sasa_per_atom_3d(&self, coords: Vec<[f64; 3]>) -> PyResult<Vec<f64>> {
-        let c3d = checked_coords3d(&self.inner, &coords)?;
-        Ok(chematic_3d::sasa_per_atom(&self.inner, &c3d, 1.4, 100))
+    fn sasa_per_atom_3d(
+        &self,
+        #[pyo3(from_py_with = extract_coordinate_rows)] coords: Vec<[f64; 3]>,
+    ) -> PyResult<Vec<f64>> {
+        validate_coordinate_rows(&self.inner, &coords)?;
+        Ok(chematic_3d::sasa::sasa_per_atom_arrays(
+            &self.inner,
+            &coords,
+            1.4,
+            100,
+        ))
     }
 
     /// Per-element SASA breakdown — dict mapping element symbol to SASA (Å²).

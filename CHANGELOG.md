@@ -18,6 +18,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   wrote as ChemDoodle JSON, chematic reads 24 back and Open Babel 1; of 45
   written by each tool and read by Open Babel, 42 vs 2. MacroModel: 19 vs 19
   and 37 vs 37.
+- BigSMILES for linear polymers (Rust `chematic_mol::{parse_bigsmiles,
+  read_bigsmiles, write_bigsmiles}`, Python `AnnotatedMol.from_bigsmiles` /
+  `to_bigsmiles`). A homopolymer with end groups converts to and from a
+  molecule with one CTfile `SRU` S-group (the MOL/SDF, CDXML and RDKit
+  `Sg:n` polymer representation); copolymers are parsed but not converted.
+  RDKit 2026.09.3 reads the resulting SRU MOL blocks with the same repeat
+  unit and crossing bonds ([guide](docs/reference/bigsmiles.md)).
 - Any-to-any format conversion hub (`chematic convert -i auto`, `chematic formats`,
   Python `convert` / `read_structures` / `formats` / `detect_format`, WASM
   `convert_formats`, Rust `hub_convert`): Open Babel format IDs and aliases,

@@ -90,6 +90,40 @@ impl PySdfDataset {
             .ok_or_else(|| pyo3::exceptions::PyIndexError::new_err("SDF record index out of range"))
     }
 
+    /// Parse a single record using the same fast path as SDMolSupplier.
+    fn _supplier_record(&self, py: Python<'_>, index: isize) -> PyResult<Py<PyAny>> {
+        let index = dataset_index(index, self.inner.len())?;
+        let text = self
+            .inner
+            .record_text(index)
+            .map_err(sdf_dataset_error)?
+            .ok_or_else(|| {
+                pyo3::exceptions::PyIndexError::new_err("SDF record index out of range")
+            })?;
+        let mut reader = chematic_mol::SdfFileReader::fast(std::io::Cursor::new(text.as_bytes()));
+        match reader.next() {
+            Some(Ok(record)) => {
+                let mut props = record.properties;
+                if !record.meta.name.is_empty() {
+                    props.insert("_Name".to_string(), record.meta.name);
+                }
+                Ok(Py::new(
+                    py,
+                    crate::Mol {
+                        num_rings_cache: Default::default(),
+                        inner: Arc::new(record.mol),
+                        props: props.into(),
+                    },
+                )?
+                .into_any())
+            }
+            Some(Err(chematic_mol::MolParseError::Io(message))) => {
+                Err(pyo3::exceptions::PyIOError::new_err(message))
+            }
+            _ => Ok(py.None()),
+        }
+    }
+
     /// Read one raw record without the terminating ``$$$$`` line.
     fn raw_record(&self, index: isize) -> PyResult<String> {
         let index = dataset_index(index, self.inner.len())?;

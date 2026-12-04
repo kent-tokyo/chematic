@@ -55,7 +55,6 @@
 //!   replicating a line-number-as-name fallback was judged a low-value,
 //!   surprising RDKit implementation detail not worth reproducing.
 
-use std::collections::HashSet;
 use std::io::{BufRead, Write};
 
 use chematic_core::Molecule;
@@ -479,12 +478,8 @@ impl<R: BufRead> Iterator for SmilesRecordReader<R> {
             .cloned()
             .unwrap_or_default();
 
-        let skip: HashSet<usize> = [self.options.smiles_column]
-            .into_iter()
-            .chain(self.options.name_column)
-            .collect();
         for (col, val) in tokens.iter().enumerate() {
-            if skip.contains(&col) {
+            if col == self.options.smiles_column || Some(col) == self.options.name_column {
                 continue;
             }
             record
