@@ -67,3 +67,16 @@ Across the 60 pairs, RDKit attempted a median of 6 embeddings and returned a med
 RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_retry_equal_time_development.py \
     --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json --limit 20 --repeat 3
 ```
+
+### Duplicate conformers and a larger-pool prototype
+
+The quality profile ranks by energy and can return multiple geometries from the same basin. On the same 20 mirrored development records with four outputs, [this probe](../scripts/benchmarks/quality_diversity_development.py) used RDKit's symmetry-aware heavy-atom `GetBestRMS` (up to 100,000 atom matches) for all six pairs within each ensemble. At least one pair was closer than 0.1 Å for 14/20 molecules before the additional retry, 16/20 after it, and 5/20 for the four-output RDKit arm. The total number of such pairs was 28, 34 and 10 respectively. These are small fixed-seed samples; a close pair is not a claim about chemical identity under all automorphisms, and symmetry matching may reach its cap.
+
+The same probe tried a **research prototype**: run the four-output retry profile and an additional eight-output retry profile, merge them, order converged entries before unfinished and then by energy, and greedily keep at most four whose symmetry-aware RMSD is at least 0.5 Å from every previously kept entry. It does not promise to preserve the lowest unfinished-energy candidate. All 20 comparisons completed. The prototype removed all pairs below 0.1 Å, but returned fewer than four conformers for 8 molecules (three returned 3, three returned 2, two returned 1). The number of molecules with any result within 1.0 / 1.5 / 2.0 Å of the reference stayed at 7 / 12 / 14; best RMSD improved for 6, worsened for 5, and changed by at most 1e-6 Å for 9. No checked stereo mismatches were observed. Median total prototype/baseline elapsed time was 2.99, based on one fixed-order timing per molecule and including the baseline call and greedy symmetry comparisons. The prototype is **not adopted**: it reduces duplicates but does not improve the threshold recovery counts on this sample and incurs more work. It is not an equal-time comparison with RDKit or evidence about an unseen holdout.
+
+[Per-case results](2026-12-05-quality-retry/platinum-development-diversity.json) include pairwise distances, timings, energies, returned counts, stereo checks and input hashes. The mirror provenance and heavy-atom reference limitations above apply. Reproduce with the same local candidate wheel and mirror:
+
+```sh
+RAYON_NUM_THREADS=1 python scripts/benchmarks/quality_diversity_development.py \
+    --sdf-gz /path/to/mirrored-platinum.sdf.gz --output result.json --limit 20
+```
