@@ -43,6 +43,13 @@ total charge, multiplicity, energy, residue labels and properties.
 - **Writers.** 2D-capable writers (SMILES, SDF, MOL2, CML, CDXML, CJSON) lay out
   a structure without coordinates; 3D-only writers (XYZ, PDB, input decks)
   refuse it. Single-structure formats refuse multi-structure input.
+- **SDF to SDF.** `convert`/`hub_convert` first validates the source with the
+  hub reader, then retains its records and annotations as written. A final
+  MOL record without an SDF delimiter gets one appended. This is source
+  retention, not validation or interpretation of every annotation. The
+  separate `hub_read` → `hub_write` graph projection and conversions to other
+  formats do not provide this preservation guarantee; use the annotation-aware
+  CTfile APIs when inspecting or editing S-groups and haptic annotations.
 
 ## Accuracy against Open Babel
 
