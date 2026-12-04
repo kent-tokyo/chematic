@@ -1197,3 +1197,8 @@ and 0.991x / 1.004x in a repeat. The checksum-only trial was reverted; see
 An allocation-free fused-subset connectivity check passed the 41 parity
 tests, but native VSA ratios were 1.004x / 1.000x on ChEMBL / NCI. This
 checksum-only trial was reverted; see `rejected-subset-connect-native.txt`.
+
+A lookup table for common intrinsic-value pairs and short distances passed
+22 E-State tests, including fixture comparisons, but gave native index ratios
+0.987x / 0.963x on ChEMBL / NCI. The checksum-only trial was reverted; see
+`rejected-estate-pair-table-native.txt`.
