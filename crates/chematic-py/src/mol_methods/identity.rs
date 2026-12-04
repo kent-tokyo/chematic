@@ -180,6 +180,40 @@ impl Mol {
             .map_err(map_rdkit_embed_error)
     }
 
+    /// Generate a corrected-gradient conformer using at most ``max_seeds``
+    /// deterministic seeds. Returns ``None`` when all attempts fail, or a
+    /// dictionary with ``coords``, the actual ``seed``, and ``attempts``.
+    /// Retries can change the conformer and multiply the embedding work.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2, max_seeds = 2))]
+    fn etkdg_embed_corrected_retry<'py>(
+        &self,
+        py: Python<'py>,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+        max_seeds: usize,
+    ) -> PyResult<Option<Bound<'py, PyDict>>> {
+        use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_corrected_with_retries};
+        let opts = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        let result = py
+            .detach(move || etkdg_embed_corrected_with_retries(&mol, &opts, max_seeds))
+            .map_err(map_rdkit_embed_error)?;
+        let Some(result) = result else {
+            return Ok(None);
+        };
+        let dict = PyDict::new(py);
+        dict.set_item("coords", result.coordinates)?;
+        dict.set_item("seed", result.seed)?;
+        dict.set_item("attempts", result.attempts)?;
+        Ok(Some(dict))
+    }
+
     /// Seeded metric-matrix coordinates before DG/ETKDG minimization,
     /// matching RDKit 2026.09.3's ``onlyInitialEmbedding=True`` boundary.
     #[pyo3(signature = (random_seed = 42, max_iterations = 0))]

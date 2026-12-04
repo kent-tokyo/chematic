@@ -13,7 +13,7 @@ Quick start::
 """
 
 from __future__ import annotations
-from typing import Protocol, SupportsIndex
+from typing import Protocol, SupportsIndex, TypedDict
 
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
@@ -325,6 +325,11 @@ class MolecularForceField:
 # Mol
 # ---------------------------------------------------------------------------
 
+class _CorrectedEmbeddingResult(TypedDict):
+    coords: list[list[float]]
+    seed: int
+    attempts: int
+
 class Mol:
     @property
     def atom_count(self) -> int:
@@ -457,6 +462,19 @@ class Mol:
         uses sequential Gaussian torsions; it is not the all-in-one ETKDGv4 preset.
         Raises ``RuntimeError`` when embedding fails and ``ValueError`` for
         unsupported inputs."""
+        ...
+
+    def etkdg_embed_corrected(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+    ) -> list[list[float]]:
+        """Seeded corrected-gradient embedding; version 4 is sequential."""
+        ...
+
+    def etkdg_embed_corrected_retry(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+        max_seeds: int = 2,
+    ) -> _CorrectedEmbeddingResult | None:
+        """Try up to 16 seeds and report the actual seed and attempt count."""
         ...
 
     def rdkit_embed_multiple_confs(

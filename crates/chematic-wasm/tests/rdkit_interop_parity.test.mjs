@@ -96,6 +96,10 @@ assert.ok(gaussianBasic.flat().every(Number.isFinite));
 const gaussianCorrected = JSON.parse(ethanolH.etkdg_embed_corrected_version_json(42, 0, 4));
 assert.equal(gaussianCorrected.length, ethanolH.atom_count());
 assert.ok(gaussianCorrected.flat().every(Number.isFinite));
+const gaussianRetry = JSON.parse(ethanolH.etkdg_embed_corrected_retry_json(42, 0, 4, 2));
+assert.deepEqual(gaussianRetry.coords, gaussianCorrected);
+assert.equal(gaussianRetry.seed, 42);
+assert.equal(gaussianRetry.attempts, 1);
 for (const smiles of ["CCCCO", "C1CCCCCCCCCCC1"]) {
   const explicitH = wasm.add_hydrogens(wasm.parse_smiles(smiles));
   for (const [small, macro] of [[false, false], [true, false], [false, true], [true, true]]) {

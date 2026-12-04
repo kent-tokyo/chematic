@@ -1,5 +1,6 @@
 """Restricted Gaussian ETDG Python binding and pinned reference examples."""
 import json
+import platform
 import unittest
 from pathlib import Path
 
@@ -26,6 +27,20 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         corrected = mol.etkdg_embed_corrected(et_version=4, random_seed=42)
         self.assertEqual(len(corrected), len(mol.atom_table))
         self.assertEqual(corrected, mol.etkdg_embed_corrected(et_version=4, random_seed=42))
+
+    @unittest.skipUnless(platform.system() == 'Darwin' and platform.machine() == 'arm64',
+                         'fixed attempts are verified on macOS arm64')
+    def test_corrected_retry_reports_recovered_seed(self):
+        mol = chematic.from_smiles(
+            'COc1cc2c(cc1OC)C1C(=O)c3ccc4c(c3OC1CO2)C(C)(C)C=CO4'
+        ).add_hydrogens()
+        kwargs = dict(random_seed=42, max_iterations=1, et_version=4)
+        self.assertIsNone(mol.etkdg_embed_corrected_retry(**kwargs, max_seeds=1))
+        result = mol.etkdg_embed_corrected_retry(**kwargs, max_seeds=2)
+        self.assertEqual((result['seed'], result['attempts']), (84, 2))
+        self.assertEqual(result['coords'], mol.etkdg_embed_corrected(random_seed=84, max_iterations=1, et_version=4))
+        with self.assertRaises(ValueError):
+            mol.etkdg_embed_corrected_retry(max_seeds=17)
 
 
 if __name__ == '__main__':

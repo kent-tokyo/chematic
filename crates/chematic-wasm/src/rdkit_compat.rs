@@ -725,6 +725,43 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
+    /// Bounded corrected-gradient retries. Returns JSON `null` on exhaustion,
+    /// otherwise `{coords, seed, attempts}`. Each seed may consume a complete
+    /// embedding budget; returned coordinates need not match the first seed.
+    pub fn etkdg_embed_corrected_retry_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+        max_seeds: u32,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error(
+                "etkdg_embed_limit",
+                format!("max_iterations must not exceed {MAX_ALIGNMENT_ITERATIONS}"),
+            ));
+        }
+        let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let result = chematic_3d::rdkit_embed::etkdg_embed_corrected_with_retries(
+            &self.inner,
+            &options,
+            max_seeds as usize,
+        )
+        .map_err(chemistry_error)?;
+        let result = result.map(|r| {
+            serde_json::json!({
+                "coords": r.coordinates, "seed": r.seed, "attempts": r.attempts
+            })
+        });
+        bounded_json_string(&result)
+    }
+
     /// RDKit distance-geometry bounds matrix JSON. Row and column `i`
     /// refer to zero-based molecule atom `i`; upper bounds are above the
     /// diagonal and lower bounds below it. At most 512 atoms are accepted.
