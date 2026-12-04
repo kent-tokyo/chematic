@@ -64,3 +64,42 @@ fn a_ring_amine_gets_no_configuration() {
     assert_ne!(mol.atom(AtomIdx(5)).chirality, Chirality::None);
     assert_eq!(rdkit_smiles_of(&mol), "CN1CCC[C@H]1CN1CCN(Cc2ccncc2)CC1");
 }
+
+/// A ring sulfite's sulfur is a lone-pair centre RDKit reads from the
+/// coordinates (RDKit: `C[C@H]1CO[S@@](=O)O1`).
+#[test]
+fn a_ring_sulfite_sulfur_is_read_from_coordinates() {
+    let mol = read(include_str!("fixtures/rdkit_3d_stereo/cyclic_sulfite.mol"));
+    assert!(mol.atom(AtomIdx(1)).chirality.is_tetrahedral());
+    assert_eq!(rdkit_smiles_of(&mol), "C[C@H]1CO[S@@](=O)O1");
+}
+
+/// Square-planar, trigonal-bipyramidal and octahedral centres get RDKit's
+/// non-tetrahedral tags from trans pairs of neighbours, with the
+/// permutation RDKit gives the same block (neighbours in bond order).
+#[test]
+fn metal_centres_get_rdkit_non_tetrahedral_tags() {
+    for (fixture, expected) in [
+        (
+            include_str!("fixtures/rdkit_3d_stereo/square_planar_pt.mol"),
+            Chirality::SquarePlanar(chematic_core::SquarePlanarPermutation::SP1),
+        ),
+        (
+            include_str!("fixtures/rdkit_3d_stereo/trigonal_bipyramidal_pt.mol"),
+            Chirality::TrigonalBipyramidal(1),
+        ),
+        (
+            include_str!("fixtures/rdkit_3d_stereo/octahedral_fe.mol"),
+            Chirality::Octahedral(2),
+        ),
+    ] {
+        let mol = read(fixture);
+        let metal = AtomIdx(1);
+        assert_eq!(mol.atom(metal).chirality, expected);
+        let bond_order: Vec<u32> = mol.neighbors(metal).map(|(n, _)| n.0).collect();
+        assert_eq!(
+            mol.stereo_neighbor_order(metal),
+            Some(bond_order.as_slice())
+        );
+    }
+}

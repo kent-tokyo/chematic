@@ -38,6 +38,13 @@ total charge, multiplicity, energy, residue labels and properties.
 - **Writers.** 2D-capable writers (SMILES, SDF, MOL2, CML, CDXML, CJSON) lay out
   a structure without coordinates; 3D-only writers (XYZ, PDB, input decks)
   refuse it. Single-structure formats refuse multi-structure input.
+- **SDF to SDF.** `convert`/`hub_convert` first validates the source with the
+  hub reader, then retains its records and annotations as written. A final
+  MOL record without an SDF delimiter gets one appended. This is source
+  retention, not validation or interpretation of every annotation. The
+  separate `hub_read` → `hub_write` graph projection and conversions to other
+  formats do not provide this preservation guarantee; use the annotation-aware
+  CTfile APIs when inspecting or editing S-groups and haptic annotations.
 
 ## Accuracy against Open Babel
 
@@ -119,6 +126,15 @@ ABINIT output (`abinit`): of 28 ABINIT tutorial outputs chematic reads every
 dataset of all 28 and Open Babel 25; on the 15 ASE 3.30 can read, positions
 agree with ASE for chematic in 15 and Open Babel in 13. Cells are `acell`
 times `rprim` (Open Babel and ASE leave out `acell`).
+
+SIESTA output (`siesta`): of the 133 reference outputs in the SIESTA 5 test
+suite chematic reads 132 (the remaining one is a TBtrans run with no
+structure) and keeps every geometry step; Open Babel 3.1 gives a structure
+for 19, 12 of them right (it counts floating-orbital sites as atoms, loses
+the elements of one and does not convert Bohr in another). GULP output
+(`got`): of 5 published outputs (pymatgen, PDielec and sisl test files) the
+interatomic distances agree for both tools in 4; Open Babel writes `*` for
+every element of the fifth. Cores are atoms and shells are not.
 
 
 The records both tools miss are zwitterions and nitro/oxime anions written to

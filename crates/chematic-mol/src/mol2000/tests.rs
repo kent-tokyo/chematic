@@ -1,6 +1,13 @@
 use super::*;
 
 #[test]
+fn fast_v2000_parser_keeps_explicit_unknown_double_bond() {
+    let input = include_str!("../../tests/fixtures/rdkit_unknown_alkene_3d_v2000.mol");
+    let (mol, _) = parse_mol_fast(input).unwrap();
+    assert!(mol.bond_stereo_is_unspecified(BondIdx(1)));
+}
+
+#[test]
 fn unmarked_3d_ring_ch_and_quaternary_partner_keep_relative_stereo() {
     // RDKit 2025.09.3 generated these unmarked coordinates from
     // OC1CCC(F)(Cl)CC1 (EmbedMolecule seed 4). The two ring arms at either
@@ -384,6 +391,35 @@ fn isotope_mass_difference_round_trips_through_v2000_and_sdf() {
         assert_eq!(
             records[0].0.atom(AtomIdx(0)).isotope,
             mol.atom(AtomIdx(0)).isotope
+        );
+    }
+}
+
+#[test]
+fn v2000_3d_valence_field_matches_2d_and_retains_explicit_hydrogens() {
+    for smiles in ["[O-]", "[OH-]", "[13CH4]", "[I]", "[SH2]", "[NH4+]"] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let metadata = MolMetadata::default();
+        let two_d = write_mol(&mol, &metadata);
+        let three_d = write_mol_with_conformer(&mol, &metadata, &Coords3D::new_zeroed(1));
+        let line2 = two_d.lines().nth(4).unwrap();
+        let line3 = three_d.lines().nth(4).unwrap();
+        assert_eq!(&line2[48..51], &line3[48..51], "{smiles}");
+        let (read, _) = parse_mol(&three_d).unwrap();
+        assert_eq!(
+            read.atom(AtomIdx(0)).charge,
+            mol.atom(AtomIdx(0)).charge,
+            "{smiles}"
+        );
+        assert_eq!(
+            read.atom(AtomIdx(0)).isotope,
+            mol.atom(AtomIdx(0)).isotope,
+            "{smiles}"
+        );
+        assert_eq!(
+            read.implicit_hydrogen_count(AtomIdx(0)),
+            mol.implicit_hydrogen_count(AtomIdx(0)),
+            "{smiles}"
         );
     }
 }
