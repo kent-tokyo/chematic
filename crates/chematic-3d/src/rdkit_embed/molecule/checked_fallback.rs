@@ -11,6 +11,8 @@ pub struct CheckedConformer {
     /// a force-field error and no energy. The `_report` functions return a
     /// [`CheckedConformerOutcome`] that separates every case.
     pub status: i32,
+    /// MMFF94 energy evaluated at `coords` with the prepared field, or
+    /// `None` when MMFF94 parameters are unavailable.
     pub energy: Option<f64>,
     pub force_field_error: Option<String>,
 }
@@ -177,7 +179,7 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_report(
 }
 
 /// Corrected-gradient ensemble with the same embedding, stereo, final-gradient
-/// and near-linear nitrogen checks as
+/// and near-linear center checks as
 /// [`etkdg_embed_multiple_confs_mmff_corrected_repair`], except that MMFF94
 /// setup failure (for example an atom MMFF94 cannot type, such as Co, B, Hg or
 /// Zn) does not raise. Embedded coordinates that pass the declared-stereo gate
@@ -356,7 +358,7 @@ fn optimize_embedded_checked_report_impl(
             mh, embedded, max_iters, &field,
         )?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     // The nitrogen repair only replaces a conformer with a converged minimum,
     // so classify after it.

@@ -265,7 +265,8 @@ impl Mol {
     /// returned with status 1 when their stereo is evaluable and correct.
     /// Candidates whose embedded and optimized stereo both fail are omitted.
     /// Enhanced stereo groups raise ValueError because group semantics are not checked.
-    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen.
+    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen
+    /// and supported aromatic carbon centers.
     /// When MMFF94 cannot be set up (for example Co, B, Hg or Zn), the default
     /// `mmff_unavailable="coordinates"` returns the stereo-checked embedded
     /// coordinates with status -1 and NaN energy and emits a `RuntimeWarning`

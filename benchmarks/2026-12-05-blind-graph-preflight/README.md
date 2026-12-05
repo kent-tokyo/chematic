@@ -1,0 +1,24 @@
+# Coordinate-blind graph preflight: synthetic self-check
+
+This is preparation for a possible future overlap audit; it does **not** evaluate the PoseBusters archive or attest its independence. The [draft manifest](../../validation/manifests/posebusters-conformer-preflight-v1.json) records a candidate wheel, comparator wheel and hashes for 12 known prior inputs. The inventory is explicitly incomplete, source use and identifier overlap are unverified, and `sealed_evaluation_ready` is false. No candidate-source archive was downloaded or parsed for this work.
+
+`scripts/validation/blind_sdf_graph.py` supplies a deliberately limited building block. For a V2000 record, it drops the three header fields, replaces each 30-byte coordinate field before decoding the atom's graph fields, and discards all SD properties before passing the sanitized block to RDKit. Only fixed-schema charge, isotope and radical CTAB property lines are accepted; other text-bearing extensions, V3000 and malformed inputs are refused. Isotopic, wildcard, query, radical, multicomponent and unsupported-element graphs, or incomplete tautomer enumerations, are refused at key generation. Non-stereo exact, neutralized canonical-tautomer and scaffold keys are hashed; hashes are identifiers, not a privacy guarantee. RDKit `MolHash` also supplies a coarser Murcko hash that can flag possible overlap, but it is not interchangeable with the ordinary Murcko scaffold and cannot clear a nonmatch when the ordinary scaffold is unavailable. Empty scaffolds and unavailable scaffold calculations are distinct and never treated as evidence of no overlap. The classifier can exclude a detected match even when prior coverage is incomplete, but returns `unverified` for nonmatches if coverage or scaffold computation is incomplete. A graph nonmatch in supplied sources still does not attest source independence or identifier-level non-overlap.
+
+With the pinned local macOS arm64 CPython 3.12 RDKit 2026.09.3 wheel, the synthetic self-check loaded library files whose hashes matched the wheel. Direct `MurckoScaffoldSmiles` calls on ethanol, benzene, ethylpyridine and benzoic acid each raised `RuntimeError: bad any cast`. For the three ring-containing inputs, the graph-key helper therefore reports `scaffold_status=unavailable`, not a unique scaffold. Ethanol is classified as having an empty scaffold by a separate no-rings check; it is still ineligible for a no-overlap conclusion. These observations are limited to this host, wheel and synthetic inputs.
+
+A separately installed RDKit 2026.03.3 macOS arm64 wheel is a candidate screening backend: [12 synthetic controls](control-2026.03.3.json), including exocyclic double bonds, fused and spiro rings, and reversed atom ordering, passed. The control script checks 474 Python and native package files against the wheel; its wheel SHA-256 `179d528fa88dd9fbbab31c4c0536546010db970fd784fbdf5e2379c36254dfb5` matched PyPI metadata on 2026-12-05. This is limited control evidence, not an exhaustive validation. If adopted, both prior and candidate graphs must be processed with the same pinned backend in a separate process; its version must not be confused with the 2026.09.3 conformer comparator. No actual source or exposure data were screened in this control.
+
+The separate [known exposure index](exposure-index.md) processes the 12 draft inventory sources with this screening backend. It records 1,106 refusals among 28,306 input rows; incomplete coverage and these refusals prevent it from establishing candidate-source independence.
+
+Run `python scripts/validation/blind_graph_control_backend.py --wheel RDKIT_2026_03_3.whl --output /tmp/blind-control.json` with the extracted 2026.03.3 wheel and NumPy on `PYTHONPATH`.
+
+The eight unit tests use only generated synthetic data and verify coordinate/header/property removal before parsing, charge and tautomer normalization, malformed/unsupported inputs, unavailable-scaffold handling, incomplete coverage, and manifest/hash refusal. The self-check hashes and results are in [selfcheck.json](selfcheck.json). Reproduce with the pinned extracted candidate and RDKit wheels, setting `PYTHONPATH` for both and NumPy, then run:
+
+```sh
+python scripts/validation/blind_graph_backend_selfcheck.py \
+  --candidate-wheel CANDIDATE.whl --rdkit-wheel RDKIT.whl \
+  --draft validation/manifests/posebusters-conformer-preflight-v1.json \
+  --output /tmp/blind-selfcheck.json
+```
+
+This code is not yet an end-to-end archive, PDB-ID, prior-source-coverage or sealed-evaluation runner. The candidate source's archive SHA-256, unused-source attestation, complete exposure inventory and candidate source-to-wheel attestation remain absent. See the [preflight plan](../../docs/plans/posebusters-conformer-preflight.md) before accessing reference structures or reporting any independent evaluation.

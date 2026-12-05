@@ -11,7 +11,7 @@ class PlainEtdgTests(unittest.TestCase):
     def test_selected_rdkit_coordinates_and_multiple_entrypoint(self):
         fixture = (Path(__file__).resolve().parents[2] / 'chematic-3d/tests/fixtures/plain-etdg/'
                    'rdkit-macos-arm64-2026.09.3.json')
-        for row in json.loads(fixture.read_text()):
+        for row in json.loads(fixture.read_text(encoding="utf-8")):
             with self.subTest(smiles=row['smiles']):
                 mol = chematic.from_smiles(row['smiles']).add_hydrogens()
                 kwargs = dict(random_seed=42, use_exp_torsion_angle_prefs=True,

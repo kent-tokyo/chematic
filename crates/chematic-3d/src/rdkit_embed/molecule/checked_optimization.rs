@@ -116,19 +116,23 @@ pub(super) fn optimize_checked_ensemble_tracked(
         for (local_index, ((candidate, original), field)) in
             optimized.into_iter().zip(chunk).zip(fields).enumerate()
         {
-            if let Some((candidate, kept_original)) = select_checked_candidate(
+            if let Some((mut candidate, kept_original)) = select_checked_candidate(
                 mh,
                 candidate,
                 original.clone(),
                 &mut rejected,
                 |coords| field.energy(coords.as_flattened()),
             )? {
-                if !field.energy(candidate.coords.as_flattened()).is_finite() {
+                let actual_energy = field.energy(candidate.coords.as_flattened());
+                if !actual_energy.is_finite() {
                     let index = offset + local_index;
                     return Err(RdkitEmbedMmffError::ForceField(format!(
                         "non-finite MMFF energy for returned conformer {index}"
                     )));
                 }
+                // Evaluate with this conformer's prepared nonbonded pairs,
+                // not the optimizer's possibly stale trial-distance cache.
+                candidate.energy = actual_energy;
                 conformers.push(candidate);
                 retained.push(kept_original);
             }

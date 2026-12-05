@@ -29,7 +29,9 @@ mod geometry_checked_retry;
 pub use geometry_checked_retry::{CheckedCorrectedEmbedding, etkdg_embed_corrected_checked};
 mod quality_retry;
 pub use corrected_retry::{CorrectedEmbedding, etkdg_embed_corrected_with_retries};
-use quality_retry::{refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry};
+use quality_retry::{
+    refine_unfinished_quality_minimum, repair_near_linear_centers, stereo_safe_retry,
+};
 mod torsion_search;
 use torsion_search::refine_best_with_torsion_moves;
 mod coord_map;
@@ -587,7 +589,7 @@ fn optimize_checked_ensemble(
     optimize_checked_ensemble_with_field(mh, embedded, max_iters, &field)
 }
 
-/// Generate a checked ensemble and optionally retry near-linear nitrogen
+/// Generate a checked ensemble and optionally retry near-linear nitrogen or aromatic carbon
 /// geometries for up to `retry_iters` additional MMFF94 iterations each.
 /// A retry is retained only when it converges, lowers energy, passes the final
 /// gradient check and preserves all declared stereochemistry.
@@ -601,13 +603,13 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_repair(
     let mut conformers =
         etkdg_embed_multiple_confs_mmff_corrected_checked(mh, num_confs, o, max_iters)?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }
 
 /// Generate a compatibility-gradient ensemble with the same stereo, gradient,
-/// and optional near-linear nitrogen checks as the corrected profile.
+/// and optional near-linear center checks as the corrected profile.
 /// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     mh: &Molecule,
@@ -620,7 +622,7 @@ pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     let embedded = embed_multiple_confs_with_mode(mh, num_confs, o, false)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }
@@ -639,7 +641,7 @@ pub fn etkdg_embed_multiple_confs_mmff_mixed_checked(
     let embedded = embed_mixed(mh, num_confs, o)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }
@@ -663,7 +665,7 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
         conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     }
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }

@@ -12,7 +12,7 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
     def test_selected_coordinates_and_ensemble(self):
         path = (Path(__file__).resolve().parents[2] / 'chematic-3d/tests/fixtures/'
                 'etdg-v4-sequential/rdkit-macos-arm64-2026.09.3.json')
-        for row in json.loads(path.read_text()):
+        for row in json.loads(path.read_text(encoding="utf-8")):
             with self.subTest(smiles=row['smiles']):
                 mol = chematic.from_smiles(row['smiles']).add_hydrogens()
                 opts = dict(et_version=4, use_basic_knowledge=False, random_seed=42)
@@ -100,6 +100,24 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         self.assertEqual(unavailable['conformers'][0]['outcome'], 'mmff_unavailable')
         self.assertIsNone(unavailable['conformers'][0]['energy'])
         self.assertEqual(unavailable['conformers'][0]['coordinates'], initial)
+
+    def test_checked_retry_repairs_near_linear_aromatic_carbon(self):
+        path = (Path(__file__).resolve().parents[2] /
+                'chematic-3d/tests/fixtures/mmff-checked-stale-energy.json')
+        case = json.loads(path.read_text(encoding='utf-8'))
+        mol = chematic.from_smiles(case['smiles']).add_hydrogens()
+        args = dict(max_mmff_iters=500)
+        before = mol.optimize_embedded_mmff_checked_report([case['coords']], **args)
+        after = mol.optimize_embedded_mmff_checked_report(
+            [case['coords']], repair_mmff_iters=500, **args)
+        a, b = before['conformers'][0], after['conformers'][0]
+        self.assertLessEqual(b['energy'], a['energy'])
+        field = mol.mmff_force_field(b['coordinates'])
+        self.assertAlmostEqual(b['energy'], field.energy(), places=8)
+        if platform.system() == 'Darwin' and platform.machine() == 'arm64':
+            self.assertEqual((a['outcome'], b['outcome']), ('not_converged', 'converged'))
+            self.assertLess(b['energy'], a['energy'] - 10.0)
+            self.assertLessEqual(max(abs(v) for xyz in field.gradient() for v in xyz), 0.01)
 
     def test_preembedded_batch_uses_each_conformers_nonbonded_pairs(self):
         mol = chematic.from_smiles('CCCC').add_hydrogens()
