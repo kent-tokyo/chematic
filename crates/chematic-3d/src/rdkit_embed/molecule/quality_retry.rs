@@ -23,6 +23,23 @@ pub(super) fn stereo_safe_retry(mh: &Molecule, coords: &[[f64; 3]]) -> bool {
     stereo.n_violations() == 0 && stereo.n_unevaluable() == 0
 }
 
+// Use the third ligand to define a direction that rotates with the molecule.
+// With three collinear ligands no stable intrinsic direction is available.
+fn aromatic_retry_direction(u: [f64; 3], w: [f64; 3]) -> Option<[f64; 3]> {
+    let u2: f64 = u.iter().map(|x| x * x).sum();
+    let w2: f64 = w.iter().map(|x| x * x).sum();
+    if !u2.is_finite() || !w2.is_finite() || u2 == 0.0 || w2 == 0.0 {
+        return None;
+    }
+    let projection = u.iter().zip(w).map(|(x, y)| x * y).sum::<f64>() / u2;
+    let perpendicular = core::array::from_fn::<_, 3, _>(|i| w[i] - projection * u[i]);
+    let length = perpendicular.iter().map(|x| x * x).sum::<f64>().sqrt();
+    if !length.is_finite() || length <= 1e-8 * w2.sqrt() {
+        return None;
+    }
+    Some(perpendicular.map(|x| x / length))
+}
+
 /// Escape near-linear three-coordinate nitrogen or supported aromatic carbon
 /// geometries with one bounded minimization. Retain the original on failure.
 pub(super) fn repair_near_linear_centers(
@@ -82,20 +99,32 @@ pub(super) fn repair_near_linear_centers(
                 if cosine >= -0.9999 {
                     continue;
                 }
-                let axis = (0..3)
-                    .min_by(|&x, &y| u[x].abs().total_cmp(&u[y].abs()))
-                    .unwrap();
-                let mut basis = [0.0; 3];
-                basis[axis] = 1.0;
-                let cross = [
-                    u[1] * basis[2] - u[2] * basis[1],
-                    u[2] * basis[0] - u[0] * basis[2],
-                    u[0] * basis[1] - u[1] * basis[0],
-                ];
-                let length = cross.iter().map(|x| x * x).sum::<f64>().sqrt();
+                let displacement = if aromatic_carbon {
+                    let third = neighbors[3 - a - b];
+                    let w = core::array::from_fn(|d| {
+                        candidate.coords[third][d] - candidate.coords[j][d]
+                    });
+                    let Some(direction) = aromatic_retry_direction(u, w) else {
+                        continue;
+                    };
+                    direction.map(|component| 0.02 * component)
+                } else {
+                    let axis = (0..3)
+                        .min_by(|&x, &y| u[x].abs().total_cmp(&u[y].abs()))
+                        .unwrap();
+                    let mut basis = [0.0; 3];
+                    basis[axis] = 1.0;
+                    let cross = [
+                        u[1] * basis[2] - u[2] * basis[1],
+                        u[2] * basis[0] - u[0] * basis[2],
+                        u[0] * basis[1] - u[1] * basis[0],
+                    ];
+                    let length = cross.iter().map(|x| x * x).sum::<f64>().sqrt();
+                    cross.map(|x| 0.02 * x / length)
+                };
                 let mut coords = candidate.coords.clone();
                 for d in 0..3 {
-                    coords[j][d] += 0.02 * cross[d] / length;
+                    coords[j][d] += displacement[d];
                 }
                 let Ok(field) =
                     chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &coords, 100.0, true)
@@ -172,6 +201,16 @@ fn lowest_unfinished_index(candidates: &[RdkitMmffConformer]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn aromatic_retry_direction_rotates_and_rejects_collinearity() {
+        let direction = aromatic_retry_direction([2.0, 0.0, 0.0], [1.0, 3.0, 0.0]).unwrap();
+        assert_eq!(direction, [0.0, 1.0, 0.0]);
+        let rotated = aromatic_retry_direction([0.0, 2.0, 0.0], [-3.0, 1.0, 0.0]).unwrap();
+        assert_eq!(rotated, [-1.0, 0.0, 0.0]);
+        assert!(aromatic_retry_direction([2.0, 0.0, 0.0], [3.0, 1e-10, 0.0]).is_none());
+        assert!(aromatic_retry_direction([0.0; 3], [1.0, 0.0, 0.0]).is_none());
+    }
 
     #[test]
     fn adaptive_retry_rejects_mirrored_and_planar_stereo() {

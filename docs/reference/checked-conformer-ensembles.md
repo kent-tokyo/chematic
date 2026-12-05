@@ -292,7 +292,9 @@ The verifier also supports a [limited neutral selenium class](neutral-selenium-s
 `repair_mmff_iters` defaults to zero. A positive value allows that many extra
 MMFF iterations when attempting to repair a near-linear three-coordinate
 nitrogen or neutral aromatic carbon with two aromatic and one single bond.
-A repair is retained only if its checks pass. The example uses 400
+For aromatic carbon, the displacement direction follows the third ligand;
+if all three ligands are nearly collinear, no stable direction is chosen and
+the original result is retained. A repair is retained only if its checks pass. The example uses 400
 to match the ongoing evaluation, not as a universally optimal setting.
 The [evaluation protocol](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-platinum-holdout-protocol.md)
 and [macrocycle evaluation](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-macrocycle-pdb-evaluation.md)

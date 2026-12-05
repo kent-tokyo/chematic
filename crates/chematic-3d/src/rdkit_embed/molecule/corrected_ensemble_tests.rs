@@ -1268,3 +1268,64 @@ fn near_linear_nonaromatic_carbon_does_not_trigger_checked_retry() {
         (b.status, b.energy, &b.coords)
     );
 }
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn aromatic_repair_remains_stable_across_rigid_rotations() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/mmff-checked-stale-energy.json"
+    )))
+    .unwrap();
+    let mh = chematic_chem::add_hydrogens(
+        &chematic_smiles::parse(fixture["smiles"].as_str().unwrap()).unwrap(),
+    );
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let permutations = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let mut reference_energy: Option<f64> = None;
+    let mut count = 0;
+    for perm in permutations {
+        let inversions = usize::from(perm[0] > perm[1])
+            + usize::from(perm[0] > perm[2])
+            + usize::from(perm[1] > perm[2]);
+        for sx in [-1.0, 1.0] {
+            for sy in [-1.0, 1.0] {
+                for sz in [-1.0, 1.0] {
+                    let parity = if inversions % 2 == 0 { 1.0 } else { -1.0 };
+                    if parity * sx * sy * sz != 1.0 {
+                        continue;
+                    }
+                    let signs = [sx, sy, sz];
+                    let translation = [11.0, -7.0, 4.0];
+                    let rotated: Vec<_> = coords
+                        .iter()
+                        .map(|p| core::array::from_fn(|i| signs[i] * p[perm[i]] + translation[i]))
+                        .collect();
+                    let report =
+                        optimize_embedded_checked_report(&mh, vec![rotated], 500, 500).unwrap();
+                    assert_eq!(report.diagnostics.conformers.len(), 1);
+                    let result = &report.diagnostics.conformers[0];
+                    assert_eq!(result.status, 0);
+                    let energy = result.energy.unwrap();
+                    if let Some(reference) = reference_energy {
+                        assert!(
+                            (energy - reference).abs() < 1e-4,
+                            "energy {energy}, reference {reference}"
+                        );
+                    } else {
+                        reference_energy = Some(energy);
+                    }
+                    count += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(count, 24);
+}
