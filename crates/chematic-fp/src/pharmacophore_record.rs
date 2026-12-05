@@ -203,6 +203,7 @@ impl PharmacophoreFingerprintIndex {
     }
 
     /// Exact top-k Tanimoto search with an inclusive threshold in `[0, 1]`.
+    /// Two all-zero fingerprints score 1.0, matching chematic's byte API.
     /// Invalid query metadata or threshold is rejected, even when `k` is zero.
     pub fn search(
         &self,
@@ -451,5 +452,16 @@ mod tests {
         for value in [f64::NAN, f64::INFINITY, -0.1, 1.1] {
             assert!(index.search(&query, 0, value).is_err());
         }
+        let empty = make(
+            &[0; 256],
+            PharmacophoreDimension::TwoD,
+            PharmacophoreFpVersion::V2,
+        );
+        let mut empty_index = PharmacophoreFingerprintIndex::new(
+            PharmacophoreDimension::TwoD,
+            PharmacophoreFpVersion::V2,
+        );
+        empty_index.push(empty.clone()).unwrap();
+        assert_eq!(empty_index.search(&empty, 1, 1.0).unwrap(), vec![(0, 1.0)]);
     }
 }

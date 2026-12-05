@@ -865,7 +865,8 @@ impl PharmacophoreFingerprintIndex {
     }
 
     /// Search with an inclusive threshold; returns JSON `[index, score]` rows
-    /// sorted by descending score and then ascending insertion index.
+    /// sorted by descending score and then ascending insertion index. Two
+    /// all-zero fingerprints score 1.0, matching chematic's byte API.
     pub fn search_json(
         &self,
         query_json: &str,

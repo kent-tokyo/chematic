@@ -1,0 +1,1 @@
+| How does version-checked pharmacophore index search compare with RDKit on the same bits? | [Pharmacophore index search](../2026-12-05-pharmacophore-index-search.md) | 2,994 exposed inputs, local macOS arm64 source wheel; RDKit bulk similarity plus Python top-k |

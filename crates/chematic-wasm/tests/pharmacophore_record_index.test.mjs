@@ -20,6 +20,7 @@ assert.throws(() => index.extend_json(JSON.stringify([b, wrong])), /dimensions a
 assert.equal(index.len(), 2);
 index.extend_json(JSON.stringify([record(1, "2d", 2, "other"), record(0)]));
 assert.deepEqual(JSON.parse(index.search_json(JSON.stringify(a), 10, 0)), [[1, 1], [0, 0.5], [2, 0.5], [3, 0]]);
+assert.deepEqual(JSON.parse(index.search_json(JSON.stringify(record(0)), 1, 1)), [[3, 1]]);
 assert.deepEqual(JSON.parse(index.search_json(JSON.stringify(a), 4294967296, 0)), [[1, 1], [0, 0.5], [2, 0.5], [3, 0]]);
 assert.deepEqual(JSON.parse(index.search_json(JSON.stringify(a), 2, 0.5)), [[1, 1], [0, 0.5]]);
 assert.deepEqual(JSON.parse(index.search_json(JSON.stringify(a), 10, 0.5000000000000001)), [[1, 1]]);

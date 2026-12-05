@@ -74,6 +74,10 @@ WASM index holds at most 1,024 records. In all three APIs, thresholds are
 inclusive and ties follow insertion order. Store molecule identifiers and
 records separately: these in-memory indexes do not persist them. Metadata
 checks cannot authenticate bytes or prove parity across generator versions.
+Two all-zero fingerprints score 1.0 in chematic's record and index APIs. For
+comparison, RDKit 2026.09.3's bit-vector Tanimoto returns 0.0 for two all-zero
+vectors; applications migrating zero-feature fingerprints should account for
+this difference when validating search results.
 
 ## Preserve old CIP results
 

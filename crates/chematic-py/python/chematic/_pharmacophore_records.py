@@ -87,7 +87,10 @@ class PharmacophoreFingerprintRecord:
         return cls(bits, value["dimension"], value["layout_version"], value["generator_version"])
 
     def tanimoto(self, other: PharmacophoreFingerprintRecord) -> float:
-        """Compare compatible layouts; generator_version is provenance only."""
+        """Compare compatible layouts; two all-zero records score 1.0.
+
+        ``generator_version`` is provenance only.
+        """
         if not isinstance(other, PharmacophoreFingerprintRecord):
             raise TypeError("other must be a PharmacophoreFingerprintRecord")
         if self.dimension != other.dimension or self.layout_version != other.layout_version:
@@ -103,6 +106,7 @@ class PharmacophoreFingerprintIndex:
     Metadata is caller supplied and is not authenticated. Results are
     ``(insertion_index, similarity)`` pairs ordered by decreasing similarity,
     then insertion index. An inclusive threshold of 0 includes zero scores.
+    Two all-zero fingerprints score 1.0, matching chematic's byte API.
     """
 
     def __init__(self, dimension: str, layout_version: int, records: Iterable[PharmacophoreFingerprintRecord] = ()) -> None:
