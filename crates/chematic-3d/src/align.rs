@@ -1,12 +1,11 @@
 //! Standalone 3D coordinate alignment using the Kabsch algorithm.
 //!
 //! [`align_coords`] finds the rotation and translation that minimises the RMSD
-//! between two sets of paired 3D coordinates.  The implementation reuses the
-//! Jacobi eigensolver from [`crate::shape_descriptors`].
+//! between two sets of paired 3D coordinates. The implementation uses
+//! a symmetric quaternion eigenproblem to retain accuracy for nearly planar
+//! or linear point clouds.
 //!
 //! [`rmsd_no_align`] computes the raw RMSD without any superposition.
-
-use crate::shape_descriptors::jacobi3;
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -112,96 +111,99 @@ fn center(coords: &[[f64; 3]], centroid: [f64; 3]) -> Vec<[f64; 3]> {
         .collect()
 }
 
-fn multiply_transpose(left: [[f64; 3]; 3], right: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
-    let mut product = [[0.0; 3]; 3];
-    for row in 0..3 {
-        for column in 0..3 {
-            for inner in 0..3 {
-                product[row][column] += left[row][inner] * right[column][inner];
-            }
-        }
-    }
-    product
-}
-
+// The largest eigenvector of Horn's symmetric quaternion matrix gives the
+// optimal *proper* rotation. Unlike diagonalizing C^T C, this does not square
+// the covariance condition number. Scaling keeps the eigensolver's stopping
+// criterion meaningful for small or large coordinate units.
 fn kabsch_rotation(reference: &[[f64; 3]], mobile: &[[f64; 3]]) -> [[f64; 3]; 3] {
-    let mut covariance = [[0.0; 3]; 3];
+    let mut h = [[0.0; 3]; 3];
     for (reference, mobile) in reference.iter().zip(mobile) {
-        for row in 0..3 {
-            for column in 0..3 {
-                covariance[row][column] += reference[row] * mobile[column];
+        for i in 0..3 {
+            for j in 0..3 {
+                h[i][j] += mobile[i] * reference[j];
             }
         }
     }
-    let mut square = [[0.0; 3]; 3];
-    for row in 0..3 {
-        for column in 0..3 {
-            for inner in 0..3 {
-                square[row][column] += covariance[inner][row] * covariance[inner][column];
-            }
-        }
-    }
-    let (values, right) = jacobi3(square);
-    let mut left = [[0.0; 3]; 3];
-    for column in 0..3 {
-        let sigma = values[column].max(0.0).sqrt();
-        for row in 0..3 {
-            let projected = (0..3)
-                .map(|inner| covariance[row][inner] * right[inner][column])
-                .sum::<f64>();
-            left[row][column] = if sigma > 1e-10 {
-                projected / sigma
-            } else {
-                0.0
-            };
-        }
-    }
-    // An exactly planar or linear cloud has one or two zero singular values.
-    // The corresponding projected left columns above are zero: using them
-    // directly produces a projection matrix, not a rigid-body rotation.
-    let rank = values
-        .iter()
-        .filter(|&&value| value.max(0.0).sqrt() > 1e-10)
-        .count();
-    if rank == 0 {
+    let scale = h.iter().flatten().fold(0.0_f64, |m, x| m.max(x.abs()));
+    if scale == 0.0 {
         return [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     }
-    if rank < 3 {
-        let dominant = [left[0][2], left[1][2], left[2][2]];
-        let dominant = normalize3(dominant);
-        for axis in 0..3 {
-            left[axis][2] = dominant[axis];
-        }
-        let second = if rank == 2 {
-            normalize3([left[0][1], left[1][1], left[2][1]])
-        } else {
-            // Choose a deterministic axis furthest from the dominant one.
-            let axis = dominant
-                .iter()
-                .enumerate()
-                .min_by(|(_, a), (_, b)| a.abs().total_cmp(&b.abs()))
-                .map(|(index, _)| index)
-                .unwrap();
-            let mut basis = [0.0; 3];
-            basis[axis] = 1.0;
-            normalize3(cross3(dominant, basis))
-        };
-        for axis in 0..3 {
-            left[axis][1] = second[axis];
-        }
-        let first = cross3(second, dominant);
-        for axis in 0..3 {
-            left[axis][0] = first[axis];
+    for row in &mut h {
+        for x in row {
+            *x /= scale;
         }
     }
-    let mut rotation = multiply_transpose(left, right);
-    if det3(rotation) < 0.0 {
-        for row in &mut left {
-            row[0] *= -1.0;
-        }
-        rotation = multiply_transpose(left, right);
+    let [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = h;
+    let mut a = [
+        [xx + yy + zz, yz - zy, zx - xz, xy - yx],
+        [yz - zy, xx - yy - zz, xy + yx, zx + xz],
+        [zx - xz, xy + yx, -xx + yy - zz, yz + zy],
+        [xy - yx, zx + xz, yz + zy, -xx - yy + zz],
+    ];
+    let mut v = [[0.0; 4]; 4];
+    for (i, row) in v.iter_mut().enumerate() {
+        row[i] = 1.0;
     }
-    rotation
+    for _ in 0..100 {
+        let mut p = 0;
+        let mut q = 1;
+        let mut largest = 0.0_f64;
+        for (i, row) in a.iter().enumerate() {
+            for (j, value) in row.iter().enumerate().skip(i + 1) {
+                if value.abs() > largest {
+                    p = i;
+                    q = j;
+                    largest = value.abs();
+                }
+            }
+        }
+        if largest <= 4.0 * f64::EPSILON {
+            break;
+        }
+        let tau = (a[q][q] - a[p][p]) / (2.0 * a[p][q]);
+        let t = tau.signum() / (tau.abs() + (1.0 + tau * tau).sqrt());
+        let t = if tau == 0.0 { 1.0 } else { t };
+        let c = 1.0 / (1.0 + t * t).sqrt();
+        let sn = t * c;
+        let apq = a[p][q];
+        a[p][p] -= t * apq;
+        a[q][q] += t * apq;
+        a[p][q] = 0.0;
+        a[q][p] = 0.0;
+        for r in 0..4 {
+            if r != p && r != q {
+                let rp = a[r][p];
+                let rq = a[r][q];
+                a[r][p] = c * rp - sn * rq;
+                a[p][r] = a[r][p];
+                a[r][q] = sn * rp + c * rq;
+                a[q][r] = a[r][q];
+            }
+            let vp = v[r][p];
+            let vq = v[r][q];
+            v[r][p] = c * vp - sn * vq;
+            v[r][q] = sn * vp + c * vq;
+        }
+    }
+    let best = (0..4).max_by(|&i, &j| a[i][i].total_cmp(&a[j][j])).unwrap();
+    let [w, x, y, z] = std::array::from_fn(|i| v[i][best]);
+    [
+        [
+            1.0 - 2.0 * (y * y + z * z),
+            2.0 * (x * y - z * w),
+            2.0 * (x * z + y * w),
+        ],
+        [
+            2.0 * (x * y + z * w),
+            1.0 - 2.0 * (x * x + z * z),
+            2.0 * (y * z - x * w),
+        ],
+        [
+            2.0 * (x * z - y * w),
+            2.0 * (y * z + x * w),
+            1.0 - 2.0 * (x * x + y * y),
+        ],
+    ]
 }
 
 fn aligned_rmsd(reference: &[[f64; 3]], mobile: &[[f64; 3]], rotation: [[f64; 3]; 3]) -> f64 {
@@ -239,19 +241,7 @@ pub fn apply_alignment(mobile: &[[f64; 3]], result: &AlignResult) -> Vec<[f64; 3
         .collect()
 }
 
-fn cross3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-fn normalize3(v: [f64; 3]) -> [f64; 3] {
-    let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-    v.map(|x| x / norm)
-}
-
+#[cfg(test)]
 fn det3(m: [[f64; 3]; 3]) -> f64 {
     m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
         - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
@@ -413,6 +403,111 @@ mod tests {
             "a chiral point set can't be superposed onto its mirror image by any rotation, rmsd={}",
             result.rmsd
         );
+    }
+
+    #[test]
+    fn nearly_planar_alignment_remains_a_rigid_rotation() {
+        // These two eight-point clouds differ only by a rotation and translation.
+        // Their small third singular value used to produce a non-orthogonal fit.
+        let reference = [
+            [
+                0.4597984602629162,
+                1.0200895826750387,
+                2.236366085957157e-05,
+            ],
+            [
+                0.17310956564346355,
+                0.4228729658677022,
+                6.925732569739006e-05,
+            ],
+            [
+                0.6950560440081718,
+                0.6984756274360432,
+                0.00017026229417692486,
+            ],
+            [
+                0.7989898562248662,
+                -1.3063201633725379,
+                -8.9834870681782e-05,
+            ],
+            [
+                0.7423273821003491,
+                -1.1071005308722,
+                -0.00016713918239114053,
+            ],
+            [
+                0.8490011199070333,
+                0.6190999052308637,
+                -3.1362856497475735e-05,
+            ],
+            [
+                -0.3932196991717369,
+                0.0179827175768506,
+                -8.480193019352838e-05,
+            ],
+            [
+                -0.6884839168869207,
+                -1.080005076156884,
+                -0.0001438476938080425,
+            ],
+        ];
+        let mobile = [
+            [1.3714236880486952, -1.3558389116738485, -0.7115199100446283],
+            [0.8895550378253031, -1.2006101768065698, -0.2842438216763107],
+            [1.4550502692619336, -1.09847045508831, -0.41903100212247196],
+            [0.7766788853232662, -0.10239741736780361, 1.1864780251942886],
+            [0.8033120235006179, -0.22211023862008528, 1.0195690071572658],
+            [1.560198468840313, -0.9923928384028631, -0.3313324976565344],
+            [0.23533186101869846, -1.261312428990405, -0.0540868218038521],
+            [-0.4463895767324664, -0.8727034864645323, 0.7687115301858941],
+        ];
+        let fit = align_coords(&reference, &mobile);
+        assert!(fit.rmsd < 1e-9, "near-planar rigid fit: {}", fit.rmsd);
+        assert!((det3(fit.rotation) - 1.0).abs() < 1e-10);
+        for i in 0..3 {
+            for j in 0..3 {
+                let dot: f64 = (0..3)
+                    .map(|k| fit.rotation[k][i] * fit.rotation[k][j])
+                    .sum();
+                let expected = if i == j { 1.0 } else { 0.0 };
+                assert!(
+                    (dot - expected).abs() < 1e-10,
+                    "rotation is not orthonormal"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn near_linear_and_small_scale_fits_are_accurate() {
+        let points = [
+            [-2.0, 1.0, 0.4],
+            [-1.0, -0.7, 1.0],
+            [-0.2, 0.3, -1.2],
+            [0.3, -1.2, -0.6],
+            [1.0, 0.8, 0.2],
+            [2.0, -0.2, 0.8],
+        ];
+        for scales in [[1.0, 1e-5, 1e-8], [1e-6, 1e-6, 1e-6]] {
+            let reference: Vec<[f64; 3]> = points
+                .iter()
+                .map(|point| std::array::from_fn(|i| point[i] * scales[i]))
+                .collect();
+            // A proper, non-axis-aligned rotation followed by translation.
+            let mobile: Vec<[f64; 3]> = reference
+                .iter()
+                .map(|p| {
+                    [
+                        0.36 * p[0] - 0.48 * p[1] + 0.8 * p[2] + 1.0,
+                        0.8 * p[0] + 0.60 * p[1] - 2.0,
+                        -0.48 * p[0] + 0.64 * p[1] + 0.60 * p[2] + 3.0,
+                    ]
+                })
+                .collect();
+            let fit = align_coords(&reference, &mobile);
+            assert!(fit.rmsd < 1e-10, "scale {scales:?}: {}", fit.rmsd);
+            assert!((det3(fit.rotation) - 1.0).abs() < 1e-10);
+        }
     }
 
     #[test]

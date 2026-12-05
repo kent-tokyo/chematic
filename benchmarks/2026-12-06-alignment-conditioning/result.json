@@ -1,0 +1,69 @@
+{
+  "extension_sha256": "748a2132a835b9ef95c7c80265cd7129ee817cd07de343d080ff4db501d9c1c2",
+  "groups": {
+    "independent": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 1.4210854715202004e-14,
+      "max_rms_error": 3.774758283725532e-15,
+      "pairs": 3000
+    },
+    "near_line": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 5.329070518200751e-15,
+      "max_rms_error": 6.48567442695504e-11,
+      "pairs": 3000
+    },
+    "reflected": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 1.0658141036401503e-14,
+      "max_rms_error": 3.1086244689504383e-15,
+      "pairs": 3000
+    },
+    "rigid_thickness_0.0": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 1.4210854715202004e-14,
+      "max_rms_error": 4.993837218062874e-15,
+      "pairs": 1000
+    },
+    "rigid_thickness_0.0001": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 1.1546319456101628e-14,
+      "max_rms_error": 3.188027602768985e-15,
+      "pairs": 1000
+    },
+    "rigid_thickness_0.01": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 1.1546319456101628e-14,
+      "max_rms_error": 4.180067705676073e-15,
+      "pairs": 1000
+    },
+    "rigid_thickness_1.0": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 9.769962616701378e-15,
+      "max_rms_error": 4.9211198060577345e-15,
+      "pairs": 1000
+    },
+    "rigid_thickness_1e-06": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 1.2434497875801753e-14,
+      "max_rms_error": 4.279642781210464e-15,
+      "pairs": 1000
+    },
+    "rigid_thickness_1e-08": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 8.881784197001252e-15,
+      "max_rms_error": 2.686313039731725e-15,
+      "pairs": 1000
+    },
+    "small_scale": {
+      "errors_over_1e_6": 0,
+      "max_distance_distortion": 9.62899854658637e-16,
+      "max_rms_error": 1.3004779036954802e-21,
+      "pairs": 3000
+    }
+  },
+  "numpy": "2.5.3",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "script_sha256": "5b217bf0a25bc565acfe96f3541be2d86d6f7fc3f6322f8ba06efe361b76cb17"
+}

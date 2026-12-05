@@ -1,0 +1,30 @@
+{
+  "baseline": "3e3095a3f5e1dac80a232dc0483c1ea7e3de9cfc",
+  "median_ns_per_fit": {
+    "baseline": 362.34,
+    "candidate": 586.967
+  },
+  "ns_per_fit": {
+    "baseline": [
+      518.631,
+      366.892,
+      362.212,
+      362.196,
+      362.34
+    ],
+    "candidate": [
+      748.77,
+      586.967,
+      587.115,
+      586.539,
+      586.695
+    ]
+  },
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "script_sha256": "35b9355cf2df7bf2e31bed0e87d487b81d542923f24e2551f04b715dc9694b62",
+  "source_sha256": {
+    "baseline": "7c6672e028427adbad90e89f7b92762941033f80be47cea26c7464ba3b5b126f",
+    "candidate": "d088edc579174bf7f706c1c3aed19032fd6167060c40155a38fc9d51a8507caf"
+  }
+}
