@@ -1,6 +1,7 @@
 //! Checked Ghemical gpr 100, one coordinate set, explicit S/D/T/C bonds.
 //! Raw nm coordinate and partial-charge decimals remain authoritative strings.
 //! No bond/charge perception, implicit H inference or molecular projection.
+use crate::numeric_token::{is_plain_decimal, underflowed_to_zero};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 mod reader;
@@ -175,46 +176,12 @@ pub fn gpr_nominal_value(token: &str) -> Result<f64, GprError> {
     real(token)
 }
 fn real(token: &str) -> Result<f64, GprError> {
-    if token.len() > 256 || !decimal(token) {
+    if token.len() > 256 || !is_plain_decimal(token) {
         return Err(error(0, "invalid decimal or token exceeds 256 bytes"));
     }
     let value: f64 = token.parse().map_err(|_| error(0, "invalid real value"))?;
-    let mantissa = token.split(['e', 'E']).next().unwrap_or("");
-    if !value.is_finite() || (value == 0. && mantissa.bytes().any(|b| matches!(b, b'1'..=b'9'))) {
+    if !value.is_finite() || underflowed_to_zero(token, value) {
         return Err(error(0, "non-finite or underflowed decimal"));
     }
     Ok(value)
-}
-fn decimal(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    let mut i = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
-    let mut digits = 0;
-    while bytes.get(i).is_some_and(u8::is_ascii_digit) {
-        i += 1;
-        digits += 1;
-    }
-    if bytes.get(i) == Some(&b'.') {
-        i += 1;
-        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
-            i += 1;
-            digits += 1;
-        }
-    }
-    if digits == 0 {
-        return false;
-    }
-    if matches!(bytes.get(i), Some(b'e' | b'E')) {
-        i += 1;
-        if matches!(bytes.get(i), Some(b'+' | b'-')) {
-            i += 1;
-        }
-        let start = i;
-        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
-            i += 1;
-        }
-        if i == start {
-            return false;
-        }
-    }
-    i == bytes.len()
 }

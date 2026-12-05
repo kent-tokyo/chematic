@@ -16,13 +16,8 @@ pub(super) fn parse_biosym_car<'py>(
 
 /// Write a record from `parse_biosym_car`.
 #[pyfunction]
-pub(super) fn write_biosym_car(py: Python<'_>, record: &Bound<'_, PyDict>) -> PyResult<String> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+pub(super) fn write_biosym_car(record: &Bound<'_, PyDict>) -> PyResult<String> {
+    let json = json_dumps_strict(record.as_any())?;
     let record = chematic_mol::BiosymCarRecord::from_json(&json).map_err(failure)?;
     chematic_mol::write_biosym_car(&record).map_err(failure)
 }

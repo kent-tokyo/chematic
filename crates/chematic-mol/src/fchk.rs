@@ -30,6 +30,7 @@
 //! `A12`; arrays five `A12` per line), `L` logical (scalar `L1`; arrays 72
 //! per line). Hollerith (`H`) sections are refused.
 
+use crate::numeric_token::underflowed_to_zero;
 use serde::{Deserialize, Serialize};
 
 use chematic_core::Element;
@@ -304,8 +305,7 @@ pub(crate) fn real_value(token: &str, line: usize) -> Result<f64, FchkError> {
     } else {
         return Err(error(line, format!("invalid real '{token}'")));
     };
-    let mantissa = normalized.split(['e', 'E']).next().unwrap_or("");
-    if !value.is_finite() || (value == 0.0 && mantissa.bytes().any(|b| matches!(b, b'1'..=b'9'))) {
+    if !value.is_finite() || underflowed_to_zero(&normalized, value) {
         return Err(error(
             line,
             format!("non-finite or underflowed real '{token}'"),

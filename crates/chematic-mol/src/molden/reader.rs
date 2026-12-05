@@ -139,14 +139,11 @@ fn section_header(line: &str, line_no: usize) -> Result<(String, &str), MoldenEr
     Ok((key, arg))
 }
 fn number(token: &str, line: usize) -> Result<f64, MoldenError> {
-    let v: f64 = token
-        .replace(['D', 'd'], "e")
-        .parse()
-        .map_err(|_| error(line, "invalid number"))?;
-    if !v.is_finite() {
-        return Err(error(line, "non-finite number"));
-    }
-    Ok(v)
+    use crate::numeric_token::{FortranRealError, parse_fortran_real};
+    parse_fortran_real(token).map_err(|e| match e {
+        FortranRealError::Invalid => error(line, "invalid number"),
+        FortranRealError::NonFinite => error(line, "non-finite number"),
+    })
 }
 fn vector(fields: &[&str], line: usize) -> Result<[f64; 3], MoldenError> {
     if fields.len() != 3 {

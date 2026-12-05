@@ -883,6 +883,17 @@ pub(super) fn json_loads<'py>(py: Python<'py>, text: &str) -> PyResult<Bound<'py
         .cloned()
 }
 
+/// `json.dumps(value, allow_nan=False)`: edited records are re-serialized
+/// strictly so NaN/Infinity never reach the Rust writers as JSON extensions.
+pub(super) fn json_dumps_strict(value: &Bound<'_, PyAny>) -> PyResult<String> {
+    let py = value.py();
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("allow_nan", false)?;
+    py.import("json")?
+        .call_method("dumps", (value,), Some(&kwargs))?
+        .extract()
+}
+
 /// `json.dumps` a dict, first stripping the `"mol"`/`"coords"` convenience
 /// keys the `parse_*` functions in this section add (see section docs).
 pub(super) fn json_dumps_stripped(d: &Bound<PyDict>) -> PyResult<String> {
