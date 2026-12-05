@@ -61,6 +61,27 @@ total charge, multiplicity, energy, residue labels and properties.
   formats do not provide this preservation guarantee; use the annotation-aware
   CTfile APIs when inspecting or editing S-groups and haptic annotations.
 
+## Adjusting coordinate-based bond inference
+
+Python `convert` and `read_structures` accept `bond_tolerance` as a finite
+number in Å, added to each pair's covalent-radius sum. `None` or omission
+uses the existing 0.40 Å default. A negative value tightens the cutoff;
+NaN and infinities raise `ValueError`. The setting applies only when a graph
+must be inferred from coordinates and bond perception is enabled. It does not
+change a graph already supplied by the input format.
+
+```python
+sdf = chematic.convert(xyz_text, "xyz", "sdf", bond_tolerance=0.35)
+records = chematic.read_structures(xyz_text, "xyz", bond_tolerance=0.35)
+```
+
+WASM provides `convert_formats_with_tolerance` and
+`read_structures_json_with_tolerance` for the same setting; the existing
+functions continue to use the default. Nonfinite values are rejected. Rust
+callers can set `HubOptions::bond_tolerance` directly. Distance inference is
+ambiguous, so compare the resulting graph with a trusted source where possible;
+a single cutoff does not ensure correctness for every input.
+
 ## PDB explicit connectivity
 
 Use `pdb_explicit_connectivity=True` with Python `convert` or `read_structures`,
