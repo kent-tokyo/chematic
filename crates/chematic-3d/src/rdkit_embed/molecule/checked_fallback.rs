@@ -11,6 +11,8 @@ pub struct CheckedConformer {
     /// a force-field error and no energy. The `_report` functions return a
     /// [`CheckedConformerOutcome`] that separates every case.
     pub status: i32,
+    /// MMFF94 energy evaluated at `coords` with the prepared field, or
+    /// `None` when MMFF94 parameters are unavailable.
     pub energy: Option<f64>,
     pub force_field_error: Option<String>,
 }
@@ -29,7 +31,7 @@ pub enum CheckedConformerOutcome {
     /// above 0.01 kcal/mol/angstrom.
     Converged,
     /// Status 1: minimized, but convergence was not confirmed (iteration
-    /// limit, final-gradient check, or nonfinite energy or coordinates).
+    /// limit or final-gradient check).
     NotConverged,
     /// Status -1 with an energy: the minimizer's line search failed.
     LineSearchFailed,
@@ -163,7 +165,7 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_report(
 }
 
 /// Corrected-gradient ensemble with the same embedding, stereo, final-gradient
-/// and near-linear nitrogen checks as
+/// and near-linear center checks as
 /// [`etkdg_embed_multiple_confs_mmff_corrected_repair`], except that MMFF94
 /// setup failure (for example an atom MMFF94 cannot type, such as Co, B, Hg or
 /// Zn) does not raise. Embedded coordinates that pass the declared-stereo gate
@@ -200,14 +202,15 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_report(
 }
 
 /// Optimize previously embedded coordinates with the checked MMFF fallback.
-/// Rejects invalid dimensions or nonfinite coordinates before field creation.
+/// Applies the same stereo support and coordinate validation as
+/// [`optimize_embedded_checked_report`].
 pub fn optimize_embedded_checked_diagnostics(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleDiagnostics, RdkitEmbedMmffError> {
-    Ok(optimize_embedded_checked_report_impl(mh, embedded, max_iters, retry_iters)?.diagnostics)
+    Ok(optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)?.diagnostics)
 }
 
 /// Outcome of a conformer for which MMFF94 setup succeeded.
@@ -223,8 +226,10 @@ pub(super) fn classify_minimized(status: i32, kept_original: bool) -> CheckedCon
 /// Minimize atom-ordered coordinates with MMFF94 while checking declared
 /// tetrahedral and double-bond stereo. Enhanced groups, allenes and other
 /// non-tetrahedral atom stereo are rejected because they are not verified.
-/// Invalid shapes and non-finite coordinates are errors. A converged minimum
-/// is not a guarantee of experimental conformer quality.
+/// Invalid shapes, non-finite coordinates and coordinate components beyond
+/// [`crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE`] Angstrom are
+/// errors. Non-finite MMFF energies also return an error for the batch. A
+/// converged minimum is not a guarantee of experimental quality.
 pub fn optimize_embedded_checked_report(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
@@ -263,11 +268,14 @@ fn optimize_embedded_checked_report_impl(
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
     if (!embedded.is_empty() && mh.atom_count() == 0)
         || embedded.iter().any(|coords| {
-            coords.len() != mh.atom_count() || coords.iter().flatten().any(|v| !v.is_finite())
+            coords.len() != mh.atom_count()
+                || coords.iter().flatten().any(|v| {
+                    !v.is_finite() || v.abs() > crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE
+                })
         })
     {
         return Err(RdkitEmbedError::Unsupported(
-            "invalid embedded coordinate shape or nonfinite coordinate".into(),
+            "invalid embedded coordinate shape or nonfinite or out-of-range coordinate".into(),
         )
         .into());
     }
@@ -339,7 +347,7 @@ fn optimize_embedded_checked_report_impl(
             mh, embedded, max_iters, &field,
         )?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     // The nitrogen repair only replaces a conformer with a converged minimum,
     // so classify after it.
