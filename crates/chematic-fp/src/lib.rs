@@ -132,7 +132,8 @@ pub use pharmacophore_fp::{
     pharmacophore_fp_2d_with_version, pharmacophore_pair_index, tanimoto_pharmacophore_2d,
 };
 pub use pharmacophore_record::{
-    PharmacophoreDimension, PharmacophoreFingerprintRecord, PharmacophoreRecordError,
+    PharmacophoreDimension, PharmacophoreFingerprintIndex, PharmacophoreFingerprintRecord,
+    PharmacophoreRecordError,
 };
 pub use rdkit_morgan_config::{
     RdkitMorganConfig, RdkitMorganFingerprint, RdkitMorganFpSize, RdkitMorganRadius,

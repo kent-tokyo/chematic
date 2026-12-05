@@ -126,6 +126,113 @@ impl PharmacophoreFingerprintRecord {
     }
 }
 
+/// An in-memory exact-search index with one declared dimension and layout.
+///
+/// Record metadata is caller-supplied; this type checks consistency but does
+/// not authenticate the source of the fingerprints. Search results contain
+/// insertion indices and scores, ordered by descending score then index.
+#[derive(Debug, Clone)]
+pub struct PharmacophoreFingerprintIndex {
+    dimension: PharmacophoreDimension,
+    layout_version: PharmacophoreFpVersion,
+    records: Vec<PharmacophoreFingerprintRecord>,
+}
+
+impl PharmacophoreFingerprintIndex {
+    /// Create an empty index with an explicit dimension and layout.
+    pub fn new(dimension: PharmacophoreDimension, layout_version: PharmacophoreFpVersion) -> Self {
+        Self {
+            dimension,
+            layout_version,
+            records: Vec::new(),
+        }
+    }
+
+    fn validate(
+        &self,
+        record: &PharmacophoreFingerprintRecord,
+    ) -> Result<(), PharmacophoreRecordError> {
+        if record.dimension != self.dimension || record.layout_version != self.layout_version {
+            return Err(PharmacophoreRecordError(
+                "pharmacophore fingerprint dimensions and layout versions must match",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Append one compatible record and return its zero-based insertion index.
+    /// A rejected record leaves the index unchanged.
+    pub fn push(
+        &mut self,
+        record: PharmacophoreFingerprintRecord,
+    ) -> Result<usize, PharmacophoreRecordError> {
+        self.validate(&record)?;
+        let index = self.records.len();
+        self.records.push(record);
+        Ok(index)
+    }
+
+    /// Append a batch atomically: a mismatch leaves the index unchanged.
+    pub fn extend(
+        &mut self,
+        records: impl IntoIterator<Item = PharmacophoreFingerprintRecord>,
+    ) -> Result<(), PharmacophoreRecordError> {
+        let pending: Vec<_> = records.into_iter().collect();
+        for record in &pending {
+            self.validate(record)?;
+        }
+        self.records.extend(pending);
+        Ok(())
+    }
+
+    /// Number of indexed records.
+    pub fn len(&self) -> usize {
+        self.records.len()
+    }
+    /// Whether no records are indexed.
+    pub fn is_empty(&self) -> bool {
+        self.records.is_empty()
+    }
+    /// The index's encoded distance dimensionality.
+    pub fn dimension(&self) -> PharmacophoreDimension {
+        self.dimension
+    }
+    /// The index's bit-layout version.
+    pub fn layout_version(&self) -> PharmacophoreFpVersion {
+        self.layout_version
+    }
+
+    /// Exact top-k Tanimoto search with an inclusive threshold in `[0, 1]`.
+    /// Two all-zero fingerprints score 1.0, matching chematic's byte API.
+    /// Invalid query metadata or threshold is rejected, even when `k` is zero.
+    pub fn search(
+        &self,
+        query: &PharmacophoreFingerprintRecord,
+        k: usize,
+        threshold: f64,
+    ) -> Result<Vec<(usize, f64)>, PharmacophoreRecordError> {
+        self.validate(query)?;
+        if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+            return Err(PharmacophoreRecordError(
+                "threshold must be finite and between 0 and 1",
+            ));
+        }
+        if k == 0 {
+            return Ok(Vec::new());
+        }
+        let mut scores = Vec::new();
+        for (index, record) in self.records.iter().enumerate() {
+            let score = query.tanimoto(record)?;
+            if score >= threshold {
+                scores.push((index, score));
+            }
+        }
+        scores.sort_unstable_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        scores.truncate(k);
+        Ok(scores)
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WireRecord {
@@ -304,5 +411,57 @@ mod tests {
         assert_eq!(a.tanimoto(&a).unwrap(), 1.0);
         assert_eq!(a.tanimoto(&b).unwrap(), 0.0);
         assert_eq!(b.tanimoto(&b).unwrap(), 1.0);
+    }
+
+    #[test]
+    fn index_validates_mutations_and_matches_exhaustive_scores() {
+        let mut a = [0u8; 256];
+        a[0] = 3;
+        let mut b = [0u8; 256];
+        b[0] = 1;
+        let make = |bytes: &[u8], dim, version| {
+            PharmacophoreFingerprintRecord::new(bytes, dim, version, None).unwrap()
+        };
+        let query = make(&a, PharmacophoreDimension::TwoD, PharmacophoreFpVersion::V2);
+        let half = make(&b, PharmacophoreDimension::TwoD, PharmacophoreFpVersion::V2);
+        let wrong = make(
+            &a,
+            PharmacophoreDimension::ThreeD,
+            PharmacophoreFpVersion::V2,
+        );
+        let wrong_version = make(&a, PharmacophoreDimension::TwoD, PharmacophoreFpVersion::V1);
+        let mut index = PharmacophoreFingerprintIndex::new(
+            PharmacophoreDimension::TwoD,
+            PharmacophoreFpVersion::V2,
+        );
+        assert!(index.is_empty());
+        assert_eq!(index.push(half.clone()).unwrap(), 0);
+        assert_eq!(index.push(query.clone()).unwrap(), 1);
+        assert!(index.extend([half.clone(), wrong.clone()]).is_err());
+        assert_eq!(index.len(), 2);
+        assert!(index.push(wrong_version.clone()).is_err());
+        assert_eq!(index.len(), 2);
+        index.push(half.clone()).unwrap();
+        assert_eq!(
+            index.search(&query, 10, 0.5).unwrap(),
+            vec![(1, 1.0), (0, 0.5), (2, 0.5)]
+        );
+        assert_eq!(index.search(&query, 1, 0.0).unwrap(), vec![(1, 1.0)]);
+        assert!(index.search(&wrong, 0, 0.0).is_err());
+        assert!(index.search(&wrong_version, 1, 0.0).is_err());
+        for value in [f64::NAN, f64::INFINITY, -0.1, 1.1] {
+            assert!(index.search(&query, 0, value).is_err());
+        }
+        let empty = make(
+            &[0; 256],
+            PharmacophoreDimension::TwoD,
+            PharmacophoreFpVersion::V2,
+        );
+        let mut empty_index = PharmacophoreFingerprintIndex::new(
+            PharmacophoreDimension::TwoD,
+            PharmacophoreFpVersion::V2,
+        );
+        empty_index.push(empty.clone()).unwrap();
+        assert_eq!(empty_index.search(&empty, 1, 1.0).unwrap(), vec![(0, 1.0)]);
     }
 }
