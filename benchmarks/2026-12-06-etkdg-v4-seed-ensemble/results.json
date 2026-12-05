@@ -1,0 +1,52 @@
+{
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "extension_sha256": "d279262ae11b0d3ab55c510aa50b39b8a0f151d6274cccb74d9d2066b8fddecc",
+  "manifest_sha256": "a33d167bdf8843294a5c74b5a2bd86d6c3a631f5d2083fca60bec283176a2c7f",
+  "script_sha256": "217090057a2aac032bc5855220da670de9748c90636bc14f610889f2011c5223",
+  "sample_seed": 13,
+  "indices": [
+    135,
+    151,
+    355,
+    472,
+    416,
+    440,
+    462,
+    98
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+  ],
+  "max_iterations": 5,
+  "warmup_seconds": {
+    "single": 15.082766582956538,
+    "batch": 13.546999790938571
+  },
+  "runs_seconds": [
+    {
+      "single": 15.115805791923776,
+      "batch": 13.554074084153399
+    },
+    {
+      "batch": 13.551042540930212,
+      "single": 15.113940542098135
+    },
+    {
+      "single": 15.133844582829624,
+      "batch": 13.556014459114522
+    }
+  ],
+  "all_results_identical": true,
+  "success_count": 55,
+  "result_sha256": "303229f0f73c8822990ff85c6cae92f96d08daad0c58186b7350613078ee61d8",
+  "median_single_seconds": 15.115805791923776,
+  "median_batch_seconds": 13.554074084153399
+}

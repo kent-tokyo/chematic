@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Energy-ranked selection</title><pre id="result">running</pre>
+<script type="module">
+import init, {parse_smiles, add_hydrogens} from './chematic_wasm.js';
+try {
+  await init();
+  const m = add_hydrogens(parse_smiles('CCCC'));
+  const a = JSON.parse(m.etkdg_v4_aio_embed_json(42, 0, false));
+  const b = a.map(([x,y,z]) => [-y+3,x-1,z+2]);
+  const c = a.map(p => [...p]); c[0][0] += 4;
+  const result = JSON.parse(m.select_energy_ranked_diverse_json(JSON.stringify([a,b,c]), JSON.stringify([3,-1,0]), 3, .01, true));
+  if (JSON.stringify(result) !== '[1,2]') throw Error(JSON.stringify(result));
+  document.getElementById('result').textContent = 'PASS';
+} catch (e) { document.getElementById('result').textContent = 'FAIL: ' + e; }
+</script>
