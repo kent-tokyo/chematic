@@ -396,6 +396,13 @@ mod tests {
         assert!(!aromatic_fallback_preserves_graph(&axial, &axial));
         let with_h = mol("[H]c1ccccc1");
         assert!(!aromatic_fallback_preserves_graph(&with_h, &with_h));
+        // A sanitized model may aromatize an explicitly single ring bond.
+        // The fallback must reject it independently of whether a future core
+        // Kekulé matcher can handle the source graph without falling back.
+        let explicit_single = mol("c1cc-ncc1");
+        chematic_smiles::with_rdkit_model_molecule(&explicit_single, |model| {
+            assert!(!aromatic_fallback_preserves_graph(&explicit_single, model));
+        });
     }
 
     /// `standard_inchi_no_stereo` must produce a string with no `/b`, `/t`,
