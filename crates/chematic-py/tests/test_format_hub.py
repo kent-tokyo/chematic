@@ -35,3 +35,21 @@ def test_refusals_raise():
         chematic.convert(WATER, "xyz", "orca")
     with pytest.raises(ValueError):
         chematic.convert("CCO\n", "smi", "xyz")
+
+
+def test_pdb_formal_charges_survive_hub_conversion():
+    pdb = (
+        "HETATM   10  CA  SO4 A   1       0.000   0.000   0.000  1.00  0.00           S  \n"
+        "HETATM   20  CA  SO4 A   1       1.400   0.000   0.000  1.00  0.00           O1-\n"
+        "HETATM   30  CA  SO4 A   1      -1.400   0.000   0.000  1.00  0.00           O1-\n"
+        "END\n"
+    )
+    for perceive in (False, True):
+        [source] = chematic.read_structures(pdb, "pdb", perceive_bonds=perceive)
+        assert source["formal_charges"] == [None, -1, -1]
+        assert [atom[2] for atom in source["mol"].atom_table][1:] == [-1, -1]
+        sdf = chematic.convert(pdb, "pdb", "sdf", perceive_bonds=perceive)
+        [result] = chematic.read_structures(sdf, "sdf")
+        assert [atom[2] for atom in result["mol"].atom_table][1:] == [-1, -1]
+    with pytest.raises(ValueError):
+        chematic.read_structures(pdb.replace(" O1-", " O+1", 1), "pdb")
