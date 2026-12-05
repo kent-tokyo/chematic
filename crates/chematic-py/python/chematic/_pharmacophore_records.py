@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Iterable, Mapping, Optional, Sequence
 
 _RECORD_FORMAT = "chematic.pharmacophore"
 _RECORD_SCHEMA = 1
@@ -95,3 +95,83 @@ class PharmacophoreFingerprintRecord:
         from .chematic import tanimoto
 
         return tanimoto(self.bits, other.bits)
+
+
+class PharmacophoreFingerprintIndex:
+    """In-memory exact search over records of one dimension and layout.
+
+    Metadata is caller supplied and is not authenticated. Results are
+    ``(insertion_index, similarity)`` pairs ordered by decreasing similarity,
+    then insertion index. An inclusive threshold of 0 includes zero scores.
+    """
+
+    def __init__(self, dimension: str, layout_version: int, records: Iterable[PharmacophoreFingerprintRecord] = ()) -> None:
+        if type(dimension) is not str or dimension not in ("2d", "3d"):
+            raise ValueError("dimension must be '2d' or '3d'")
+        if type(layout_version) is not int or layout_version not in (1, 2):
+            raise ValueError("layout_version must be 1 or 2")
+        self._dimension = dimension
+        self._layout_version = layout_version
+        self._records: list[PharmacophoreFingerprintRecord] = []
+        self.extend(records)
+
+    @property
+    def dimension(self) -> str:
+        return self._dimension
+
+    @property
+    def layout_version(self) -> int:
+        return self._layout_version
+
+    @property
+    def records(self) -> tuple[PharmacophoreFingerprintRecord, ...]:
+        """Records in insertion order, for explicit storage or migration."""
+        return tuple(self._records)
+
+    def __len__(self) -> int:
+        return len(self._records)
+
+    def _validate(self, record: PharmacophoreFingerprintRecord) -> None:
+        if not isinstance(record, PharmacophoreFingerprintRecord):
+            raise TypeError("record must be a PharmacophoreFingerprintRecord")
+        if record.dimension != self._dimension or record.layout_version != self._layout_version:
+            raise ValueError("pharmacophore fingerprint dimensions and layout versions must match")
+
+    def add(self, record: PharmacophoreFingerprintRecord) -> int:
+        """Append one record and return its zero-based insertion index."""
+        self._validate(record)
+        index = len(self._records)
+        self._records.append(record)
+        return index
+
+    def extend(self, records: Iterable[PharmacophoreFingerprintRecord]) -> None:
+        """Append compatible records atomically; a mismatch changes nothing."""
+        pending = list(records)
+        for record in pending:
+            self._validate(record)
+        self._records.extend(pending)
+
+    def search(
+        self, query: PharmacophoreFingerprintRecord, *, k: int = 10, threshold: float = 0.0
+    ) -> list[tuple[int, float]]:
+        """Search compatible records with an inclusive threshold in [0, 1]."""
+        import math
+        import numbers
+
+        self._validate(query)
+        if type(k) is not int or k < 0:
+            raise ValueError("k must be a nonnegative integer")
+        if isinstance(threshold, bool) or not isinstance(threshold, numbers.Real):
+            raise ValueError("threshold must be finite and between 0 and 1")
+        try:
+            valid_threshold = math.isfinite(threshold) and 0.0 <= threshold <= 1.0
+        except OverflowError:
+            valid_threshold = False
+        if not valid_threshold:
+            raise ValueError("threshold must be finite and between 0 and 1")
+        if k == 0 or not self._records:
+            return []
+        from .chematic import nearest_neighbors_from_fp
+
+        hits = nearest_neighbors_from_fp(query.bits, [record.bits for record in self._records], k=min(k, len(self._records)))
+        return [(index, score) for index, score in hits if score >= threshold]

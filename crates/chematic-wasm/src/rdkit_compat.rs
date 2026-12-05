@@ -795,6 +795,114 @@ pub fn pharmacophore_record_tanimoto_json(left: &str, right: &str) -> Result<f64
     a.tanimoto(&b).map_err(chemistry_error)
 }
 
+/// Exact in-memory pharmacophore index with a fixed dimension and layout.
+/// Record metadata is caller-supplied and is not authenticated. The index
+/// retains up to 1,024 records and does not store molecule identifiers.
+#[wasm_bindgen]
+pub struct PharmacophoreFingerprintIndex {
+    inner: chematic_fp::PharmacophoreFingerprintIndex,
+}
+
+#[wasm_bindgen]
+impl PharmacophoreFingerprintIndex {
+    /// Create an empty index for `2d` or `3d` records and layout 1 or 2.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        dimension: &str,
+        #[wasm_bindgen(unchecked_param_type = "number")] layout_version: JsValue,
+    ) -> Result<PharmacophoreFingerprintIndex, JsValue> {
+        let dimension = match dimension {
+            "2d" => chematic_fp::PharmacophoreDimension::TwoD,
+            "3d" => chematic_fp::PharmacophoreDimension::ThreeD,
+            _ => {
+                return Err(js_error(
+                    "pharmacophore_index_dimension",
+                    "dimension must be 2d or 3d",
+                ));
+            }
+        };
+        Ok(Self {
+            inner: chematic_fp::PharmacophoreFingerprintIndex::new(
+                dimension,
+                checked_pharmacophore_record_version(&layout_version)?,
+            ),
+        })
+    }
+
+    /// Append a schema-1 JSON record and return its zero-based insertion index.
+    pub fn add(&mut self, record_json: &str) -> Result<usize, JsValue> {
+        if self.inner.len() >= crate::WASM_MAX_BATCH_ITEMS {
+            return Err(js_error(
+                "pharmacophore_index_limit",
+                "index exceeds 1,024 records",
+            ));
+        }
+        let record = parse_json(record_json, "record_json")?;
+        self.inner.push(record).map_err(chemistry_error)
+    }
+
+    /// Append a JSON array of schema-1 records atomically.
+    pub fn extend_json(&mut self, records_json: &str) -> Result<(), JsValue> {
+        let records: Vec<chematic_fp::PharmacophoreFingerprintRecord> =
+            parse_json(records_json, "records_json")?;
+        if records.len() > crate::WASM_MAX_BATCH_ITEMS.saturating_sub(self.inner.len()) {
+            return Err(js_error(
+                "pharmacophore_index_limit",
+                "index exceeds 1,024 records",
+            ));
+        }
+        self.inner.extend(records).map_err(chemistry_error)
+    }
+
+    /// Number of records currently in the index.
+    pub fn len(&self) -> usize {
+        self.inner.len()
+    }
+
+    /// Whether the index contains no records.
+    pub fn is_empty(&self) -> bool {
+        self.inner.is_empty()
+    }
+
+    /// Search with an inclusive threshold; returns JSON `[index, score]` rows
+    /// sorted by descending score and then ascending insertion index.
+    pub fn search_json(
+        &self,
+        query_json: &str,
+        #[wasm_bindgen(unchecked_param_type = "number")] k: JsValue,
+        #[wasm_bindgen(unchecked_param_type = "number")] threshold: JsValue,
+    ) -> Result<String, JsValue> {
+        let query = parse_json(query_json, "query_json")?;
+        let k = match k.as_f64() {
+            Some(n)
+                if n.is_finite()
+                    && n >= 0.0
+                    && n.fract() == 0.0
+                    && n <= 9_007_199_254_740_991.0 =>
+            {
+                n.min(self.inner.len() as f64) as usize
+            }
+            _ => {
+                return Err(js_error(
+                    "pharmacophore_index_k",
+                    "k must be a nonnegative safe integer",
+                ));
+            }
+        };
+        let threshold = threshold.as_f64().ok_or_else(|| {
+            js_error(
+                "pharmacophore_index_threshold",
+                "threshold must be finite and between 0 and 1",
+            )
+        })?;
+        let results = self
+            .inner
+            .search(&query, k, threshold)
+            .map_err(chemistry_error)?;
+        bounded_json_string(&results)
+    }
+}
+
 /// RDKit-compatible `MolFromPDBBlock` with molecule and coordinates.
 #[wasm_bindgen]
 pub fn rdkit_from_pdb_block(

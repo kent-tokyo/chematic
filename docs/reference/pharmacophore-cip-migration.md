@@ -54,6 +54,27 @@ Neither wrapper can infer or authenticate metadata for existing bytes.
 
 Raw-byte APIs and existing indexes are unchanged. Comparisons made through them do not acquire version checking automatically. Use the record method for checked comparisons, and enforce matching metadata at any index boundary that accepts raw bytes.
 
+For an in-memory index that enforces the boundary, create a
+`PharmacophoreFingerprintIndex` with the known dimension and layout. It
+rejects incompatible inserts and queries; `extend` validates a whole batch
+before inserting any of it. In Python:
+
+```python
+index = chematic.PharmacophoreFingerprintIndex("2d", 2)
+index.extend(records)  # records contain the known layout and dimension
+hits = index.search(query_record, k=10, threshold=0.5)
+# hits contain (zero-based insertion index, Tanimoto score)
+```
+
+Rust exposes the same named type in `chematic_fp`; its `push`, `extend`, and
+`search` methods return errors for incompatible records. WASM exposes
+`new PharmacophoreFingerprintIndex("2d", 2)`, `add(recordJson)`,
+`extend_json(recordsJson)`, and `search_json(queryJson, k, threshold)`; the
+WASM index holds at most 1,024 records. In all three APIs, thresholds are
+inclusive and ties follow insertion order. Store molecule identifiers and
+records separately: these in-memory indexes do not persist them. Metadata
+checks cannot authenticate bytes or prove parity across generator versions.
+
 ## Preserve old CIP results
 
 `mol.cip_stereo()` defaults to `mode="accurate"` starting in 1.2.13. To request the legacy algorithm explicitly, use `mol.cip_stereo(mode="legacy")`. Store the chematic version and mode with saved labels, and retain the source molecule and atom ordering. Atom indices refer to that molecule's ordering. Before replacing labels in an existing dataset, compute both modes on the retained inputs and review changed labels.
