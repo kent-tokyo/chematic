@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: VASP POSCAR / CONTCAR read and write (`vasp`,
+  `poscar`, `contcar`; detected from `POSCAR*`/`CONTCAR*` file names).
+  VASP 4 and 5, wrapped species lines, volume and per-axis scale factors,
+  selective dynamics and CONTCAR velocities. On 81 pymatgen test files,
+  agreement with ASE 3.30: read 81 vs Open Babel 3.1's 80, written and
+  read back 81 vs 79.
 - Conversion hub: InChI read (`inchi`, chematic's own parser, every build)
   and standard InChI / InChIKey write (`inchi`, `inchikey`) through the
   vendored IUPAC library behind the new `chematic-mol` feature

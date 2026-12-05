@@ -132,6 +132,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("tmol", &["coord"], "Turbomole coord"),
     r!("txyz", &[], "Tinker XYZ"),
     rw!("unixyz", &[], "UniChem XYZ"),
+    rw!("vasp", &["poscar", "contcar"], "VASP POSCAR / CONTCAR"),
     rw!("vmol", &[], "ViewMol"),
     rw!("xsf", &["axsf"], "XCrySDen structure"),
     r!("xtbout", &[], "xtb output"),

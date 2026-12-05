@@ -20,6 +20,7 @@ pub(super) fn writer(id: &str) -> Option<Writer> {
         "pcm" => pcmodel,
         "lmpdat" => lammps,
         "mdff" => mdff,
+        "vasp" => super::vasp::write,
         "fasta" => fasta,
         _ => return super::misc::writer(id),
     })

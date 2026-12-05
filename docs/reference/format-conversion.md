@@ -129,6 +129,18 @@ the elements of one and does not convert Bohr in another). GULP output
 interatomic distances agree for both tools in 4; Open Babel writes `*` for
 every element of the fifth. Cores are atoms and shells are not.
 
+VASP POSCAR / CONTCAR (`vasp`, aliases `poscar`, `contcar`; files named
+`POSCAR*` or `CONTCAR*` are detected): VASP 5 species lines (also wrapped
+over several lines, and `Fe_pv` or `Fe/hash` labels), VASP 4 files with the
+species on the comment line (words or a formula) or after each coordinate
+row, single, negative-volume or per-axis scale factors, selective dynamics
+and CONTCAR velocity blocks. Written as VASP 5 with Cartesian coordinates,
+atoms grouped by element. Of the 81 POSCAR/CONTCAR files in
+pymatgen-test-files that ASE 3.30 reads, element order and positions agree
+with ASE for chematic in 81 and Open Babel 3.1 in 80 (it misses a VASP 4
+file whose comment line is a formula); written back and read by ASE, 81 vs
+79. chematic also reads the wrapped species file ASE refuses.
+
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
 Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses

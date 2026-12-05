@@ -60,6 +60,10 @@ mod tests_inchi;
 mod tests_legacy;
 #[cfg(test)]
 mod tests_misc;
+#[cfg(test)]
+mod tests_vasp;
+#[path = "hub/vasp.rs"]
+mod vasp;
 #[path = "hub/write.rs"]
 mod write;
 #[path = "hub/write_extra.rs"]

@@ -42,7 +42,10 @@ fn plain_hydrogens(m: &mut Molecule) {
 
 /// `None` when `id` is not one of these formats.
 pub(super) fn read(id: &str, text: &str) -> Option<Result<Vec<HubStructure>, String>> {
-    (id == "inchi").then(|| read_inchi(text))
+    if id == "inchi" {
+        return Some(read_inchi(text));
+    }
+    super::vasp::read(id, text)
 }
 
 /// One structure per `InChI=` line; text after the identifier is its title.

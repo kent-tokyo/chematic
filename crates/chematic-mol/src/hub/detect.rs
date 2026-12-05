@@ -62,6 +62,10 @@ pub fn hub_detect_format(file_name: Option<&str>, text: &str) -> Option<&'static
             "config" | "revcon" => return Some("config"),
             _ => {}
         }
+        // POSCAR, CONTCAR and their numbered or suffixed copies.
+        if ["poscar", "contcar"].iter().any(|p| lower.starts_with(p)) {
+            return Some("vasp");
+        }
         if let Some((_, ext)) = lower.rsplit_once('.') {
             if let Some(f) = hub_format(ext)
                 && f.id != "log"
