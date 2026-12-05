@@ -1,6 +1,17 @@
 # Experimental torsion parameter versions
 
-`RdkitEmbedOptions::et_version` selects experimental torsion parameters for the RDKit-compatible embedding APIs. Versions 1 and 2 use cosine-series parameters. Version 4 uses sequential Gaussian torsions and supports experimental torsions and basic knowledge independently. The sequential path corresponds to RDKit's `useLegacyImplementation=True` and is **not** RDKit's all-in-one `ETKDGv4` preset. Nonempty coordinate maps and internal-coordinate constraints are rejected for version 4. The all-in-one minimizer is not implemented.
+`RdkitEmbedOptions::et_version` selects experimental torsion parameters for the RDKit-compatible embedding APIs. Versions 1 and 2 use cosine-series parameters. Version 4 uses sequential Gaussian torsions and supports experimental torsions and basic knowledge independently. The sequential path corresponds to RDKit's `useLegacyImplementation=True` and is **not** RDKit's all-in-one `ETKDGv4` preset. Nonempty coordinate maps and internal-coordinate constraints are rejected for version 4. A separate experimental all-in-one path is available for one explicit-hydrogen fragment and one conformer; coordinate maps, internal constraints and ensembles are not supported by that path.
+
+
+The all-in-one experiment is exposed as `etkdg_v4_aio_embed_molecule` in Rust,
+`mol.etkdg_v4_aio_embed()` in Python, and
+`mol.etkdg_v4_aio_embed_json(seed, max_iterations, corrected_gradient)` in WASM.
+It generates seeded initial coordinates, applies the all-in-one field and
+checks the resulting geometry. The default gradient follows the compatibility
+mode; the energy-derived base gradient is opt-in. Success and coordinates may
+vary by platform. These names are separate from the sequential APIs, and the
+[fixed-corpus measurement](../../benchmarks/2026-12-06-etkdg-v4-python-wasm/README.md)
+does not establish general parity or conformer quality.
 
 The opt-in `etkdg_embed_molecule_corrected` path uses a more stable inversion gradient for nearly collinear bonds and can therefore return different coordinates or fail on a seed that the compatibility path embeds. Python exposes this with `mol.etkdg_embed_corrected(et_version=4)`, and WASM with `etkdg_embed_corrected_version_json(seed, max_iterations, 4)`. See the [numerical and embedding measurements](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-near-linear-inversion/README.md) before choosing it.
 

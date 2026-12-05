@@ -24,6 +24,12 @@ print(chematic.tanimoto(mol.ecfp4(), chematic.from_smiles("CCO").ecfp4()))
 svg = mol.to_svg()
 ```
 
+
+For experimental single-conformer ETKDGv4 all-in-one embedding, call
+`mol.add_hydrogens().etkdg_v4_aio_embed(random_seed=42)` on a molecule with
+one fragment. The API does not yet support coordinate maps or ensembles, and
+coordinates can vary across platforms.
+
 See the [Python notebook guide](https://kent-tokyo.github.io/chematic/use-cases/python-notebook/)
 for descriptors and batch analysis and the
 [API reference](https://kent-tokyo.github.io/chematic/api/chematic/) for molecule

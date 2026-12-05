@@ -702,6 +702,48 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
+    /// Experimental seeded ETKDGv4 all-in-one coordinates as JSON. Call on
+    /// an explicit-hydrogen, single-fragment molecule (at most 512 atoms).
+    /// Coordinates and success may vary by platform. This does not support
+    /// coordinate maps, internal constraints or multiple conformers.
+    pub fn etkdg_v4_aio_embed_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        corrected_gradient: bool,
+    ) -> Result<String, JsValue> {
+        use chematic_3d::rdkit_embed::aio_base_field::AioGradientMode;
+        validate_3d_size(self)?;
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error(
+                "rdkit_embed_limit",
+                format!("max_iterations must not exceed {MAX_ALIGNMENT_ITERATIONS}"),
+            ));
+        }
+        let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version: 4,
+            use_small_ring_torsions: true,
+            ..Default::default()
+        };
+        let mode = if corrected_gradient {
+            AioGradientMode::Corrected
+        } else {
+            AioGradientMode::RdkitCompatible
+        };
+        let result =
+            chematic_3d::rdkit_embed::etkdg_v4_aio_embed_molecule(&self.inner, &options, mode)
+                .map_err(chemistry_error)?;
+        let coords = result.coordinates.ok_or_else(|| {
+            js_error(
+                "etkdg_v4_aio_failed",
+                "ETKDGv4 all-in-one embedding failed: attempt limit exhausted",
+            )
+        })?;
+        bounded_json_string(&coords)
+    }
+
     /// Sequential Gaussian ETDG (ETversion 4) without basic knowledge.
     /// This is not the all-in-one ETKDGv4 preset. Call on an explicit-H
     /// molecule; at most 512 atoms are accepted.

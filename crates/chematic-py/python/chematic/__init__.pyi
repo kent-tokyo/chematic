@@ -453,6 +453,23 @@ class Mol:
         :attr:`rdkit_smiles`."""
         ...
 
+    def etkdg_v4_aio_embed(
+        self,
+        *,
+        random_seed: int = 42,
+        max_iterations: int = 0,
+        use_small_ring_torsions: bool = True,
+        use_macrocycle_torsions: bool = True,
+        enforce_chirality: bool = True,
+        corrected_gradient: bool = False,
+    ) -> list[list[float]]:
+        """Experimental seeded single-fragment all-in-one ETKDGv4 embedding.
+
+        Use an explicit-hydrogen molecule. Coordinates may vary by platform;
+        coordinate maps, internal constraints and ensembles are unsupported.
+        """
+        ...
+
     def rdkit_embed(
         self,
         *,
