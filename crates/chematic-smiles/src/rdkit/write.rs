@@ -663,6 +663,10 @@ fn hash_cx_extensions(mol: &Mol, atoms: &[usize], bonds: &[usize], skip_radicals
         }
         res.push_str(block);
     };
+    append(
+        &mut res,
+        &super::atropisomer::atropisomer_wedge_block(mol, atoms, bonds),
+    );
     // `get_ringbond_cistrans_block`: STEREOANY ring double bonds in rings of
     // at least `minRingSizeForDoubleBondStereo` (8).
     if let Some(ri) = &mol.rings {

@@ -100,6 +100,8 @@ impl Mol {
     ///     # Plain ETDG uses experimental torsions without basic knowledge:
     ///     etdg_xyz = mh.rdkit_embed(use_exp_torsion_angle_prefs=True,
     ///                               use_basic_knowledge=False)
+    ///     # Sequential Gaussian torsions (not the all-in-one ETKDGv4 preset):
+    ///     gaussian_xyz = mh.rdkit_embed(et_version=4)
     ///
     /// The keyword arguments are ``EmbedMolecule``'s (``maxAttempts`` =
     /// ``max_iterations``, 0: RDKit's default of 10 x atoms). Raises
@@ -109,6 +111,8 @@ impl Mol {
     /// several fragments are embedded fragment by fragment, as RDKit does.
     /// Floating-point differences can lead to different coordinates across
     /// builds or platforms even when the seed and options match.
+    /// ETversion 4 uses the sequential minimizer, and currently rejects
+    /// nonempty coordinate maps and internal constraints.
     /// chematic's own 3D methods are unchanged.
     #[pyo3(signature = (*, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,
@@ -154,23 +158,121 @@ impl Mol {
     /// This uses the same bounds, torsion preferences, and initial coordinates
     /// as :meth:`rdkit_embed`, but differentiates ``cos(6*phi)`` exactly.
     /// Results may intentionally differ from RDKit 2026.09.1 when a non-zero
-    /// sixth-order experimental torsion term participates.
-    #[pyo3(signature = (random_seed = 42, max_iterations = 0))]
+    /// sixth-order experimental torsion term participates. Near-collinear
+    /// inversion gradients use a numerically stable expression. Version 4
+    /// uses sequential Gaussian torsions, not the all-in-one preset.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2))]
     fn etkdg_embed_corrected(
         &self,
         py: Python<'_>,
         random_seed: i32,
         max_iterations: u32,
+        et_version: u32,
     ) -> PyResult<Vec<[f64; 3]>> {
         use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_molecule_corrected};
         let opts = RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let mol = self.inner.clone();
         py.detach(move || etkdg_embed_molecule_corrected(&mol, &opts))
             .map_err(map_rdkit_embed_error)
+    }
+
+    /// Experimental corrected embedding with widened bounds for neutral,
+    /// fused beta-lactam nitrogen. One connected component is required.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2))]
+    fn etkdg_embed_corrected_relaxed_ring_nitrogen(
+        &self,
+        py: Python<'_>,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+    ) -> PyResult<Vec<[f64; 3]>> {
+        use chematic_3d::rdkit_embed::{
+            RdkitEmbedOptions, etkdg_embed_corrected_relaxed_ring_nitrogen,
+        };
+        let opts = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        py.detach(move || etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &opts))
+            .map_err(map_rdkit_embed_error)
+    }
+
+    /// Generate a corrected-gradient conformer using at most ``max_seeds``
+    /// deterministic seeds. Returns ``None`` when all attempts fail, or a
+    /// dictionary with ``coords``, the actual ``seed``, and ``attempts``.
+    /// Retries can change the conformer and multiply the embedding work.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2, max_seeds = 2))]
+    fn etkdg_embed_corrected_retry<'py>(
+        &self,
+        py: Python<'py>,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+        max_seeds: usize,
+    ) -> PyResult<Option<Bound<'py, PyDict>>> {
+        use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_corrected_with_retries};
+        let opts = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        let result = py
+            .detach(move || etkdg_embed_corrected_with_retries(&mol, &opts, max_seeds))
+            .map_err(map_rdkit_embed_error)?;
+        let Some(result) = result else {
+            return Ok(None);
+        };
+        let dict = PyDict::new(py);
+        dict.set_item("coords", result.coordinates)?;
+        dict.set_item("seed", result.seed)?;
+        dict.set_item("attempts", result.attempts)?;
+        Ok(Some(dict))
+    }
+
+    /// Retry corrected-gradient embedding until a conformer passes the bounded
+    /// bond-length, heavy-contact and declared-stereo screens, or the seed
+    /// budget is exhausted. Returns coordinates/seed (both ``None`` on
+    /// exhaustion) and separate rejection counts. The screen is heuristic;
+    /// unsupported elements and stereo classes raise ``ValueError``.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2, max_seeds = 2))]
+    fn etkdg_embed_corrected_checked<'py>(
+        &self,
+        py: Python<'py>,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+        max_seeds: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_corrected_checked};
+        let opts = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        let result = py
+            .detach(move || etkdg_embed_corrected_checked(&mol, &opts, max_seeds))
+            .map_err(map_rdkit_embed_error)?;
+        let dict = PyDict::new(py);
+        dict.set_item("coords", result.coordinates)?;
+        dict.set_item("seed", result.seed)?;
+        dict.set_item("attempts", result.attempts)?;
+        dict.set_item("embedding_failures", result.embedding_failures)?;
+        dict.set_item("geometry_rejections", result.geometry_rejections)?;
+        dict.set_item("stereo_rejections", result.stereo_rejections)?;
+        dict.set_item("unevaluable_stereo", result.unevaluable_stereo)?;
+        Ok(dict)
     }
 
     /// Seeded metric-matrix coordinates before DG/ETKDG minimization,
@@ -272,6 +374,8 @@ impl Mol {
     /// Generate a deterministic ETKDG ensemble and optimize all conformers
     /// with RDKit-compatible MMFF94. Returns ``(status, energy, coords)`` per
     /// retained conformer in candidate order.
+    /// With both retry options nonzero, enhanced stereo groups raise ValueError;
+    /// the initial pass is not certified by the retry's stereo check.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, retry_mmff_iters = 0,
                         retry_candidates = 0, retry_only_if_none_converged = false,
@@ -352,6 +456,7 @@ impl Mol {
     /// Generate a stereo-checked corrected ensemble, falling back to the
     /// compatibility gradient only when no corrected candidates survive.
     /// The fallback can double the requested embedding and MMFF work.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
@@ -396,6 +501,8 @@ impl Mol {
     /// new seeds. A fourth seed batch runs only when the third lowers the
     /// best energy by more than 0.01 kcal/mol. This spends roughly twice to
     /// four times the candidate work, with up to three optional MMFF retries.
+    /// Enhanced stereo groups raise ValueError; initial conformers are not
+    /// certified by the stereo check applied to retry candidates.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200))]
     fn etkdg_embed_multiple_confs_mmff_best_gradient(
@@ -432,6 +539,8 @@ impl Mol {
     /// bonds. A move is retained only if it converges, lowers energy, and
     /// preserves declared stereochemistry. `candidate_confs` may exceed the
     /// returned count to spend a larger, explicit seed-search budget.
+    /// Enhanced stereo groups raise ValueError; initial conformers are not
+    /// certified by the stereo check applied to retry candidates.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, candidate_confs = None))]
     fn etkdg_embed_multiple_confs_mmff_torsion_search(
@@ -533,6 +642,8 @@ impl Mol {
 
     /// Generate and MMFF94-optimize an ETKDG ensemble, retrying only
     /// high-gradient candidates when no initial conformer converged.
+    /// Enhanced stereo groups raise ValueError; the initial pass is not
+    /// certified by the retry's stereo check.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, retry_mmff_iters = 100,
                         retry_candidates = 1, minimum_gradient_test = 0.05,
@@ -1020,100 +1131,6 @@ impl Mol {
                 )
             })
             .map_err(|error| PyValueError::new_err(error.to_string()))
-    }
-
-    /// RDKit-compatible UFF energy: ``UFFGetMoleculeForceField(m,
-    /// vdwThresh, ignoreInterfragInteractions=...).CalcEnergy()`` for
-    /// ``coords`` (all atoms, in :meth:`add_hydrogens` order, which is
-    /// RDKit's ``AddHs`` order).
-    #[pyo3(signature = (coords, vdw_thresh = 10.0, ignore_interfrag_interactions = true))]
-    fn rdkit_uff_energy(
-        &self,
-        coords: Vec<[f64; 3]>,
-        vdw_thresh: f64,
-        ignore_interfrag_interactions: bool,
-    ) -> PyResult<f64> {
-        let ff = rdkit_uff_field(
-            &self.inner,
-            &coords,
-            vdw_thresh,
-            ignore_interfrag_interactions,
-        )?;
-        Ok(ff.energy(coords.as_flattened()))
-    }
-
-    /// RDKit-compatible UFF gradient (``CalcGrad()``, unscaled) for
-    /// ``coords``, flattened.
-    #[pyo3(signature = (coords, vdw_thresh = 10.0, ignore_interfrag_interactions = true))]
-    fn rdkit_uff_gradient(
-        &self,
-        coords: Vec<[f64; 3]>,
-        vdw_thresh: f64,
-        ignore_interfrag_interactions: bool,
-    ) -> PyResult<Vec<f64>> {
-        let ff = rdkit_uff_field(
-            &self.inner,
-            &coords,
-            vdw_thresh,
-            ignore_interfrag_interactions,
-        )?;
-        let pos = coords.as_flattened();
-        let mut grad = vec![0.0; pos.len()];
-        ff.gradient(pos, &mut grad);
-        Ok(grad)
-    }
-
-    /// RDKit-compatible ``UFFOptimizeMolecule(m, maxIters, vdwThresh,
-    /// ignoreInterfragInteractions=...)`` from ``coords``: returns
-    /// ``(status, energy, coords)`` with RDKit's status (0 converged, 1 more
-    /// iterations needed) and final energy.
-    #[pyo3(signature = (coords, max_iters = 200, vdw_thresh = 10.0, ignore_interfrag_interactions = true))]
-    fn rdkit_uff_optimize(
-        &self,
-        coords: Vec<[f64; 3]>,
-        max_iters: u32,
-        vdw_thresh: f64,
-        ignore_interfrag_interactions: bool,
-    ) -> PyResult<(i32, f64, Vec<[f64; 3]>)> {
-        let ff = rdkit_uff_field(
-            &self.inner,
-            &coords,
-            vdw_thresh,
-            ignore_interfrag_interactions,
-        )?;
-        let mut pos = coords.as_flattened().to_vec();
-        let (status, energy) = ff.optimize(&mut pos, max_iters);
-        if status < 0 {
-            return Err(PyValueError::new_err("bad direction in linearSearch"));
-        }
-        Ok((
-            status,
-            energy,
-            pos.chunks(3).map(|c| [c[0], c[1], c[2]]).collect(),
-        ))
-    }
-
-    /// Diagnostic: the RDKit UFF terms ``(kind, atoms, params)`` in RDKit's
-    /// contribution order.
-    #[pyo3(signature = (coords, vdw_thresh = 10.0))]
-    fn _rdkit_uff_terms(&self, coords: Vec<[f64; 3]>, vdw_thresh: f64) -> PyResult<Vec<PyUffTerm>> {
-        let ff = rdkit_uff_field(&self.inner, &coords, vdw_thresh, true)?;
-        Ok(ff
-            .debug_terms()
-            .into_iter()
-            .map(|(k, a, p)| (k.to_string(), a, p))
-            .collect())
-    }
-
-    /// RDKit ``UFFHasAllMoleculeParams``: whether every atom (of this
-    /// explicit-hydrogen molecule) has a UFF atom type with parameters.
-    fn rdkit_uff_has_all_params(&self) -> bool {
-        chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&self.inner)
-    }
-
-    /// RDKit's UFF atom labels (``UFF::Tools::getAtomLabel``), one per atom.
-    fn rdkit_uff_atom_labels(&self) -> Vec<String> {
-        chematic_ff::rdkit_uff::rdkit_uff_atom_labels(&self.inner)
     }
 
     /// Diagnostic: RDKit-compatible MMFF94 energy and unscaled gradient with

@@ -117,8 +117,6 @@ fn end_vector(
 /// `DetectAtropisomerChiralityOneBond`: `Some(clockwise)` for the bond's
 /// references (the lower-numbered neighbour of each end).
 fn detect_one(
-    mol: &Molecule,
-    axis: BondIdx,
     ends: [(AtomIdx, Vec<(AtomIdx, BondIdx)>); 2],
     wedges: &HashMap<BondIdx, (AtomIdx, Wedge)>,
     frame: AtropFrame<'_>,
@@ -138,9 +136,8 @@ fn detect_one(
         }
         AtropFrame::TwoD(p) | AtropFrame::ThreeD(p) => p,
     };
-    let bond = mol.bond(axis);
-    let begin = positions.get(bond.atom1.0 as usize).copied()?;
-    let finish = positions.get(bond.atom2.0 as usize).copied()?;
+    let begin = positions.get(ends[0].0.0 as usize).copied()?;
+    let finish = positions.get(ends[1].0.0 as usize).copied()?;
     let x = finish.sub(&begin);
     if x.norm() < REALLY_SMALL {
         return None;
@@ -195,6 +192,32 @@ fn detect_one(
     }
 }
 
+/// Whether `bond` lies on a ring of fewer than 8 atoms, where RDKit's
+/// stereo perception drops an atropisomer again
+/// (`minRingSizeForDoubleBondStereo`).
+fn in_small_ring(mol: &Molecule, bond: BondIdx) -> bool {
+    let entry = mol.bond(bond);
+    let mut dist = vec![usize::MAX; mol.atom_count()];
+    let mut queue = std::collections::VecDeque::from([entry.atom1]);
+    dist[entry.atom1.0 as usize] = 0;
+    while let Some(atom) = queue.pop_front() {
+        let d = dist[atom.0 as usize];
+        if d + 1 >= 7 {
+            continue;
+        }
+        for (next, via) in mol.neighbors(atom) {
+            if via != bond && dist[next.0 as usize] == usize::MAX {
+                dist[next.0 as usize] = d + 1;
+                if next == entry.atom2 {
+                    return true;
+                }
+                queue.push_back(next);
+            }
+        }
+    }
+    false
+}
+
 /// RDKit's `detectAtropisomerChirality` for a molecule read with wedges:
 /// every single bond next to the starting atom of a wedge or hash, between
 /// two sp2 atoms of total degree 2 or 3 (`sp2[i]`), whose wedges and
@@ -231,9 +254,16 @@ pub fn detect_atropisomers(
     let mut out = Vec::new();
     for axis in candidates {
         let bond = mol.bond(axis);
-        let (a, b) = (bond.atom1, bond.atom2);
+        // A wedge drawn on the axis itself starts at its begin atom, so a
+        // CXSMILES wedge from `atom2` reverses the bond (as RDKit's parser
+        // does), and with it the ends.
+        let (a, b) = match wedges.get(&axis) {
+            Some(&(start, _)) if start == bond.atom2 => (bond.atom2, bond.atom1),
+            _ => (bond.atom1, bond.atom2),
+        };
         if !rdkit_single(mol, axis, &ring_bonds, &aromatic)
             || mol.bond_stereo_is_unspecified(axis)
+            || (ring_bonds[axis.0 as usize] && in_small_ring(mol, axis))
             || ![a, b].iter().all(|&e| {
                 (2..=3).contains(&total_degree(e)) && sp2.get(e.0 as usize) == Some(&true)
             })
@@ -248,7 +278,7 @@ pub fn detect_atropisomers(
             continue;
         }
         let references = [ends[0].1[0].0, ends[1].1[0].0];
-        if let Some(clockwise) = detect_one(mol, axis, ends, wedges, frame) {
+        if let Some(clockwise) = detect_one(ends, wedges, frame) {
             out.push((
                 axis,
                 Atropisomer {
