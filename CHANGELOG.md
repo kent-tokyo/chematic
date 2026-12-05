@@ -107,6 +107,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub, MOL2: written without hydrogens and with bare element
+  symbols as atom types, which RDKit and Open Babel read with wrong charges
+  and bond orders (RDKit got none of 400 test molecules right). Files now
+  list every hydrogen and carry SYBYL atom types with Kekulé bonds: RDKit
+  reads 400 of 400 back right from SMILES input (Open Babel's own MOL2:
+  230) and 389 from 3D input (Open Babel's: 228).
 - Conversion hub: stereo in the 2D drawing formats. CML now carries
   `atomParity` and `bondStereo` (C/T, and W/H wedges on a drawing), written
   and read in Open Babel's convention, aromatic rings written Kekulé; MRV
