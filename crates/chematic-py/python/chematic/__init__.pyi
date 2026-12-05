@@ -145,6 +145,12 @@ class AioSeedMmffReport(TypedDict):
     entries: list[AioSeedMmffRow]
     best_index: int | None
 
+class AioMmffContinuation(TypedDict):
+    initial: AioSeedMmffReport
+    final: AioSeedMmffReport
+    attempted_indices: list[int]
+    accepted_indices: list[int]
+
 
 class SmartsParityOk(TypedDict):
     status: Literal["ok"]
@@ -530,6 +536,20 @@ class Mol:
         fused_distances: bool = False,
     ) -> AioSeedMmffReport:
         """Return seed-ordered checked MMFF outcomes and the best converged index."""
+        ...
+
+    def etkdg_v4_aio_embed_seeds_mmff_continued(
+        self,
+        seeds: list[int],
+        *,
+        max_iterations: int = 0,
+        max_mmff_iters: int = 200,
+        continuation_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+        corrected_gradient: bool = False,
+        fused_distances: bool = False,
+    ) -> AioMmffContinuation:
+        """Embed once, continue unfinished MMFF minima, and return both reports."""
         ...
 
     def rdkit_embed(

@@ -36,6 +36,13 @@ For seed-ordered MMFF outcomes and a best converged index, call
 `mol.add_hydrogens().etkdg_v4_aio_embed_seeds_mmff_checked([42, 43])`.
 Unsupported or unfinished candidates remain visible and are not ranked.
 
+To continue only unfinished MMFF minima without repeating embedding, use
+`with_h.etkdg_v4_aio_embed_seeds_mmff_continued([42, 43],
+max_mmff_iters=500, continuation_mmff_iters=500)`. Inspect the returned
+`initial` and `final` reports and `attempted_indices` / `accepted_indices`.
+The second budget is per unfinished candidate and starts a fresh optimizer;
+zero skips continuation. Convergence does not guarantee an experimental pose.
+
 To retain a small energy-ranked, geometrically diverse set, pass only eligible
 conformers and their comparable energies to `select_energy_ranked_diverse`:
 

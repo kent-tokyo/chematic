@@ -31,6 +31,22 @@ ranked. Enhanced stereo groups, allenes and other non-tetrahedral atom stereo
 are rejected because they are not checked. A low MMFF energy is not a promise
 of experimental-pose accuracy; no RMS pruning is applied.
 
+For a bounded continuation of unfinished MMFF minima, Python provides
+`mol.etkdg_v4_aio_embed_seeds_mmff_continued` and WASM provides
+`mol.etkdg_v4_aio_embed_seeds_mmff_continued_json`. Rust exposes
+`continue_aio_seed_mmff_report` for an existing report from the same molecule.
+Only `not_converged` coordinates are optimized again; embeddings are not
+repeated. The result retains both the initial and final reports and lists the
+input indices attempted and accepted. A continuation that fails stereo checks,
+returns a line-search failure, lacks a finite energy, or raises energy by more
+than 1e-9 kcal/mol leaves the original entry intact. Other outcomes are not
+retried. Zero additional iterations is a no-op. Each retry starts a fresh
+optimizer and adds up to the specified iteration budget per unfinished
+candidate; it need not follow the same trajectory as one longer run. WASM
+limits each iteration budget to 10,000, seeds to 64 and atoms to 512. A
+converged minimum does not guarantee an experimental pose. See the
+[exposed development comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-06-v4-mmff-continuation/README.md).
+
 To select a compact set separately, use Rust `select_energy_ranked_diverse`,
 Python `mol.select_energy_ranked_diverse`, or WASM
 `mol.select_energy_ranked_diverse_json`. Supply atom-ordered coordinates and

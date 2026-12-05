@@ -103,6 +103,94 @@ pub fn etkdg_v4_aio_embed_seeds_mmff_checked(
     })
 }
 
+/// Checked continuation of only the unfinished minima, preserving the input.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct AioMmffContinuation {
+    /// The report supplied by the caller, unchanged.
+    pub initial: AioSeedMmffReport,
+    /// Updated report; candidates that could not be safely continued stay as initially reported.
+    pub final_report: AioSeedMmffReport,
+    /// Input seed indices that were sent to the additional optimization.
+    pub attempted_indices: Vec<usize>,
+    /// Input seed indices whose continued result replaced the original.
+    pub accepted_indices: Vec<usize>,
+}
+
+/// Continue unfinished checked MMFF candidates from their saved coordinates.
+///
+/// `initial` must have been generated for `molecule`. Embedding is not rerun.
+/// Only `NotConverged` entries are attempted. A continuation that fails stereo
+/// checking, reports a line-search failure, has non-finite/missing energy, or
+/// increases energy by more than 1e-9 kcal/mol leaves the original entry intact.
+/// Other outcomes (including exhausted embeddings and converged minima) are
+/// unchanged. The returned initial and final reports keep seed order and permit
+/// an audit of changes. Zero extra iterations is an exact no-op. Extra work is
+/// bounded by `additional_iters` per unfinished conformer; it is a fresh BFGS
+/// optimization, not necessarily the same trajectory as one longer run.
+pub fn continue_aio_seed_mmff_report(
+    molecule: &Molecule,
+    initial: AioSeedMmffReport,
+    additional_iters: u32,
+) -> Result<AioMmffContinuation, RdkitEmbedMmffError> {
+    let mut final_report = initial.clone();
+    let mut attempted_indices = Vec::new();
+    let mut accepted_indices = Vec::new();
+    let mut embedded = Vec::new();
+    if additional_iters > 0 {
+        for (i, entry) in initial.entries.iter().enumerate() {
+            if entry.outcome == AioSeedMmffOutcome::Checked(CheckedConformerOutcome::NotConverged) {
+                let conformer = entry.conformer.as_ref().ok_or_else(|| {
+                    RdkitEmbedError::Unsupported("unfinished seed has no conformer".into())
+                })?;
+                if !conformer.energy.is_some_and(f64::is_finite) {
+                    return Err(RdkitEmbedError::Unsupported(
+                        "unfinished seed has no finite energy".into(),
+                    )
+                    .into());
+                }
+                attempted_indices.push(i);
+                embedded.push(conformer.coords.clone());
+            }
+        }
+        let retry = optimize_embedded_checked_report(molecule, embedded, additional_iters, 0)?;
+        for ((conformer, outcome), local_index) in retry
+            .diagnostics
+            .conformers
+            .into_iter()
+            .zip(retry.outcomes)
+            .zip(retry.input_indices)
+        {
+            let index = *attempted_indices
+                .get(local_index)
+                .ok_or_else(|| RdkitEmbedError::Unsupported("invalid continuation index".into()))?;
+            let old_energy = initial.entries[index]
+                .conformer
+                .as_ref()
+                .and_then(|c| c.energy);
+            let accepted = matches!(
+                outcome,
+                CheckedConformerOutcome::Converged | CheckedConformerOutcome::NotConverged
+            ) && conformer
+                .energy
+                .zip(old_energy)
+                .is_some_and(|(new, old)| new.is_finite() && new <= old + 1e-9);
+            if accepted {
+                final_report.entries[index].outcome = AioSeedMmffOutcome::Checked(outcome);
+                final_report.entries[index].conformer = Some(conformer);
+                accepted_indices.push(index);
+            }
+        }
+        final_report.best_index = best_index(&final_report.entries);
+    }
+    Ok(AioMmffContinuation {
+        initial,
+        final_report,
+        attempted_indices,
+        accepted_indices,
+    })
+}
+
 fn best_index(entries: &[AioSeedMmffEntry]) -> Option<usize> {
     entries
         .iter()
