@@ -37,6 +37,8 @@ mod inchi;
 mod legacy;
 #[path = "hub/misc.rs"]
 mod misc;
+#[path = "hub/mol2_charges.rs"]
+mod mol2_charges;
 #[path = "hub/mol2_out.rs"]
 mod mol2_out;
 #[path = "hub/reaction.rs"]

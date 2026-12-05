@@ -173,10 +173,16 @@ fn mol2(text: &str) -> Result<Vec<HubStructure>, String> {
             chematic_smiles::rdkit_mol_from_mol2_block(source.source(), true, false, true)
                 .ok()
                 .filter(|m| m.molecule.atom_count() == r.molecule.atom_count());
-        let (molecule, coords) = match interpreted {
+        let (mut molecule, coords) = match interpreted {
             Some(m) => (m.molecule, m.coords),
             None => (r.molecule, arrays(&r.coords)),
         };
+        super::mol2_charges::repair(&mut molecule, &coords);
+        if coords.iter().all(|p| p[2] == 0.0) {
+            // Flat coordinates set no square-planar or other polyhedral
+            // configuration.
+            super::mol2_charges::clear_polyhedral(&mut molecule);
+        }
         let mut s = HubStructure::from_molecule(molecule, Some(coords), r.name);
         s.partial_charges = charges;
         out.push(s);
