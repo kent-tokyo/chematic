@@ -206,13 +206,7 @@ fn number(s: &str, line: usize) -> Result<f64, NwchemError> {
         .replace(['D', 'd'], "e")
         .parse()
         .map_err(|_| error(line, "invalid real number"))?;
-    if v == 0.0
-        && s.split(['e', 'E', 'd', 'D'])
-            .next()
-            .unwrap_or("")
-            .bytes()
-            .any(|b| matches!(b, b'1'..=b'9'))
-    {
+    if crate::numeric_token::underflowed_to_zero(s, v) {
         return Err(error(line, "nonzero real number underflows f64"));
     }
     if !v.is_finite() {

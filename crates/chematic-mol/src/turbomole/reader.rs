@@ -86,15 +86,11 @@ fn groups<'a>(
 }
 
 fn finite(s: &str, line: usize) -> Result<f64, TurbomoleError> {
-    // Fortran D exponents occur in quantum-chemistry coordinate files.
-    let v = s
-        .replace(['D', 'd'], "e")
-        .parse::<f64>()
-        .map_err(|_| error(line, "invalid real number"))?;
-    if !v.is_finite() {
-        return Err(error(line, "non-finite real number"));
-    }
-    Ok(v)
+    use crate::numeric_token::{FortranRealError, parse_fortran_real};
+    parse_fortran_real(s).map_err(|e| match e {
+        FortranRealError::Invalid => error(line, "invalid real number"),
+        FortranRealError::NonFinite => error(line, "non-finite real number"),
+    })
 }
 fn scale(option: &str, line: usize) -> Result<f64, TurbomoleError> {
     match option {

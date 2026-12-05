@@ -108,12 +108,9 @@ fn values(line: &str, number: usize) -> Result<[f64; 3], Dmol3Error> {
     ])
 }
 fn real(text: &str, line: usize) -> Result<f64, Dmol3Error> {
-    let v = text
-        .replace(['D', 'd'], "e")
-        .parse::<f64>()
-        .map_err(|_| error(line, "invalid real number"))?;
-    if !v.is_finite() {
-        return Err(error(line, "non-finite real number"));
-    }
-    Ok(v)
+    use crate::numeric_token::{FortranRealError, parse_fortran_real};
+    parse_fortran_real(text).map_err(|e| match e {
+        FortranRealError::Invalid => error(line, "invalid real number"),
+        FortranRealError::NonFinite => error(line, "non-finite real number"),
+    })
 }

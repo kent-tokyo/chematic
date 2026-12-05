@@ -101,14 +101,11 @@ pub(super) fn identity(raw: &str, line: usize) -> Result<(&str, Option<String>, 
 }
 
 pub(super) fn number(text: &str, line: usize) -> Result<f64, MopacError> {
-    let v = text
-        .replace(['D', 'd'], "e")
-        .parse::<f64>()
-        .map_err(|_| error(line, "invalid real number"))?;
-    if !v.is_finite() {
-        return Err(error(line, "non-finite real number"));
-    }
-    Ok(v)
+    use crate::numeric_token::{FortranRealError, parse_fortran_real};
+    parse_fortran_real(text).map_err(|e| match e {
+        FortranRealError::Invalid => error(line, "invalid real number"),
+        FortranRealError::NonFinite => error(line, "non-finite real number"),
+    })
 }
 pub(super) fn parse_row(body: &str, line: usize) -> Result<MopacCartesianRow, MopacError> {
     let f: Vec<_> = body.split_whitespace().collect();
