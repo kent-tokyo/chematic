@@ -11,6 +11,7 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 
 | Question | Best entry | Boundary |
 |---|---|---|
+| Does enlarging the torsion candidate pool keep the smaller search's minimum? | [Torsion pool retention](2026-12-04-torsion-pool-retention.md) | 13 ChEMBL development molecules, seed 42, macOS arm64, RDKit 2026.9.3 |
 | Did the current public Python artifacts pass chemistry gates? | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted chemistry jobs; pass/fail evidence, not a speed result or retained row packet |
 | Does seeded ETKDG reproduce RDKit 2026.9.3 coordinates, and how does the 3D slow tail compare on macrocycles and bridged, cage and small-ring molecules? | [ETKDG parity and 3D tail](2026-12-03-etkdg-parity.md) | One Linux x86-64 host; published 1.2.10/1.2.12, RDKit 2026.9.3, COSMolKit 0.6.5 and the RDKit 2026.09.3 port branch |
 | Does the 3D V2000 writer retain explicit valence and hydrogen counts? | [3D V2000 valence](2026-12-04-v2000-3d-valence.md) | Charged fixture and 194 RDKit-generated structures, macOS arm64 |
