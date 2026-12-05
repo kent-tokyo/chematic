@@ -1,0 +1,73 @@
+{
+  "comparison_sha256": "ac3d08e4e5f80c00e5b2a8774c93f2ae8aff83b9581b8f8b73e5d9c28a21edb6",
+  "script_sha256": "eb043fa4b99ace2cb93384c1853a7a720991c0051b455e563aee1975ee650846",
+  "summary": {
+    "selected": 402,
+    "input_or_evaluation_errors": 0,
+    "errors": [],
+    "candidate": {
+      "energy_selected_clean": 392,
+      "within_1_A": 94,
+      "median_rmsd_A": 1.6822607177920799,
+      "oracle_within_1_A": 142,
+      "oracle_near_not_selected": 48,
+      "geometry_flagged": 1,
+      "best_stereo_mismatches": 0,
+      "stereo_geometries_checked": 1417,
+      "stereo_labels_checked": 1588,
+      "stereo_inverted": 0,
+      "stereo_unassigned": 0
+    },
+    "rdkit": {
+      "energy_selected_clean": 392,
+      "within_1_A": 93,
+      "median_rmsd_A": 1.6640050059461022,
+      "oracle_within_1_A": 142,
+      "oracle_near_not_selected": 49,
+      "geometry_flagged": 1,
+      "best_stereo_mismatches": 0,
+      "stereo_geometries_checked": 1418,
+      "stereo_labels_checked": 1598,
+      "stereo_inverted": 0,
+      "stereo_unassigned": 0
+    },
+    "paired": {
+      "both_clean": 392,
+      "candidate_only": 0,
+      "rdkit_only": 0,
+      "neither": 10,
+      "candidate_lower_rmsd_over_0_01_A": 19,
+      "within_0_01_A": 349,
+      "candidate_higher_rmsd_over_0_01_A": 24,
+      "median_rmsd_delta_A": -3.046868313205664e-14,
+      "mean_rmsd_delta_A": 0.014884725371407602,
+      "candidate_lower_energy_over_0_01_kcal_mol": 18,
+      "energy_within_0_01_kcal_mol": 356,
+      "candidate_higher_energy_over_0_01_kcal_mol": 18,
+      "bootstrap_mean_delta_95_A": [
+        -0.0010923887436661615,
+        0.032480083324955174
+      ],
+      "bootstrap_seed": 123,
+      "bootstrap_resamples": 2000
+    },
+    "candidate_energy_checks": {
+      "count": 1417,
+      "max_abs_difference_kcal_mol": 2.4158453015843406e-13
+    },
+    "outcomes": {
+      "candidate": {
+        "converged": 1375,
+        "embedding_exhausted": 191,
+        "not_converged": 42
+      },
+      "rdkit": {
+        "converged": 1382,
+        "embedding_exhausted": 190,
+        "not_eligible": 36
+      }
+    },
+    "ranking_errors": 0,
+    "specified_stereo_labels": 519
+  }
+}

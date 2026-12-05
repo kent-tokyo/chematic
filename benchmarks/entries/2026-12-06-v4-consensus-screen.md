@@ -1,0 +1,1 @@
+- [2026-12-06: Exploratory ETKDGv4 consensus selection](../2026-12-06-v4-consensus-screen/README.md) — exposed 402-case single-pose energy and geometry comparison.
