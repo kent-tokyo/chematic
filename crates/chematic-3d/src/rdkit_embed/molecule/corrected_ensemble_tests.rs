@@ -1056,6 +1056,72 @@ fn preembedded_report_rejects_unverified_stereo_classes() {
 }
 
 #[test]
+fn preembedded_checked_uses_each_conformers_nonbonded_pairs() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCC").unwrap());
+    let normal = etkdg_embed_multiple_confs_corrected(&mol, 1, &RdkitEmbedOptions::default())
+        .unwrap()
+        .remove(0);
+    let stretched: Vec<_> = normal.iter().map(|p| p.map(|v| v * 1000.0)).collect();
+    for max_iters in [0, 10] {
+        let single =
+            optimize_embedded_checked_report(&mol, vec![normal.clone()], max_iters, 0).unwrap();
+        let batch = optimize_embedded_checked_report(
+            &mol,
+            vec![stretched.clone(), normal.clone()],
+            max_iters,
+            0,
+        )
+        .unwrap();
+        assert_eq!(batch.diagnostics.conformers.len(), 2);
+        assert_eq!(
+            batch.diagnostics.conformers[1].energy,
+            single.diagnostics.conformers[0].energy
+        );
+        assert_eq!(
+            batch.diagnostics.conformers[1].coords,
+            single.diagnostics.conformers[0].coords
+        );
+        assert_eq!(batch.outcomes[1], single.outcomes[0]);
+        let batch_reversed = optimize_embedded_checked_report(
+            &mol,
+            vec![normal.clone(), stretched.clone()],
+            max_iters,
+            0,
+        )
+        .unwrap();
+        let single_stretched =
+            optimize_embedded_checked_report(&mol, vec![stretched.clone()], max_iters, 0).unwrap();
+        assert_eq!(
+            batch_reversed.diagnostics.conformers[0].energy,
+            single.diagnostics.conformers[0].energy
+        );
+        assert_eq!(
+            batch_reversed.diagnostics.conformers[1].energy,
+            single_stretched.diagnostics.conformers[0].energy
+        );
+        assert_eq!(
+            batch_reversed.diagnostics.conformers[1].coords,
+            single_stretched.diagnostics.conformers[0].coords
+        );
+    }
+    let inputs: Vec<_> = (0..17)
+        .map(|i| {
+            if i % 2 == 0 {
+                stretched.clone()
+            } else {
+                normal.clone()
+            }
+        })
+        .collect();
+    let batch = optimize_embedded_checked_report(&mol, inputs.clone(), 0, 0).unwrap();
+    assert_eq!(batch.diagnostics.conformers.len(), inputs.len());
+    for (input, actual) in inputs.into_iter().zip(&batch.diagnostics.conformers) {
+        let expected = optimize_embedded_checked_report(&mol, vec![input], 0, 0).unwrap();
+        assert_eq!(actual.energy, expected.diagnostics.conformers[0].energy);
+    }
+}
+
+#[test]
 fn preembedded_checked_rejects_nonfinite_actual_energy() {
     let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC").unwrap());
     let coords = vec![[0.0; 3]; mol.atom_count()];
@@ -1144,4 +1210,122 @@ fn checked_mmff_reports_energy_at_returned_coordinates_after_failed_step() {
         (reported - actual).abs() < 1e-9,
         "reported {reported}, actual {actual}"
     );
+}
+
+#[test]
+fn near_linear_aromatic_carbon_retry_rescues_checked_mmff() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/mmff-checked-stale-energy.json"
+    )))
+    .unwrap();
+    let mh = chematic_chem::add_hydrogens(
+        &chematic_smiles::parse(fixture["smiles"].as_str().unwrap()).unwrap(),
+    );
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let before = optimize_embedded_checked_report(&mh, vec![coords.clone()], 500, 0).unwrap();
+    let after = optimize_embedded_checked_report(&mh, vec![coords], 500, 500).unwrap();
+    assert_eq!(before.diagnostics.conformers.len(), 1);
+    assert_eq!(after.diagnostics.conformers.len(), 1);
+    let before = &before.diagnostics.conformers[0];
+    let after = &after.diagnostics.conformers[0];
+    assert!(after.energy.unwrap() <= before.energy.unwrap());
+    assert!(stereo_safe_retry(&mh, &after.coords));
+    let field =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&mh, &after.coords, 100.0, true).unwrap();
+    let mut gradient = vec![0.0; 3 * mh.atom_count()];
+    field.gradient(after.coords.as_flattened(), &mut gradient);
+    if after.status == 0 {
+        assert!(gradient.iter().all(|x| x.is_finite() && x.abs() <= 0.01));
+    }
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    {
+        assert_eq!(before.status, 1);
+        assert_eq!(after.status, 0);
+        assert!(after.energy.unwrap() < before.energy.unwrap() - 10.0);
+    }
+}
+
+#[test]
+fn near_linear_nonaromatic_carbon_does_not_trigger_checked_retry() {
+    let mh = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC(=O)O").unwrap());
+    let mut coords = rdkit_embed_molecule(&mh, &RdkitEmbedOptions::default()).unwrap();
+    let a = coords[0];
+    let b = coords[2];
+    for axis in 0..3 {
+        coords[1][axis] = (a[axis] + b[axis]) / 2.0;
+    }
+    coords[1][2] += 1e-4;
+    let baseline = optimize_embedded_checked_report(&mh, vec![coords.clone()], 0, 0).unwrap();
+    let retried = optimize_embedded_checked_report(&mh, vec![coords], 0, 500).unwrap();
+    assert_eq!(baseline.diagnostics.conformers.len(), 1);
+    assert_eq!(retried.diagnostics.conformers.len(), 1);
+    let a = &baseline.diagnostics.conformers[0];
+    let b = &retried.diagnostics.conformers[0];
+    assert_eq!(a.status, 1);
+    assert_eq!(
+        (a.status, a.energy, &a.coords),
+        (b.status, b.energy, &b.coords)
+    );
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+#[test]
+fn aromatic_repair_remains_stable_across_rigid_rotations() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/mmff-checked-stale-energy.json"
+    )))
+    .unwrap();
+    let mh = chematic_chem::add_hydrogens(
+        &chematic_smiles::parse(fixture["smiles"].as_str().unwrap()).unwrap(),
+    );
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let permutations = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let mut reference_energy: Option<f64> = None;
+    let mut count = 0;
+    for perm in permutations {
+        let inversions = usize::from(perm[0] > perm[1])
+            + usize::from(perm[0] > perm[2])
+            + usize::from(perm[1] > perm[2]);
+        for sx in [-1.0, 1.0] {
+            for sy in [-1.0, 1.0] {
+                for sz in [-1.0, 1.0] {
+                    let parity = if inversions % 2 == 0 { 1.0 } else { -1.0 };
+                    if parity * sx * sy * sz != 1.0 {
+                        continue;
+                    }
+                    let signs = [sx, sy, sz];
+                    let translation = [11.0, -7.0, 4.0];
+                    let rotated: Vec<_> = coords
+                        .iter()
+                        .map(|p| core::array::from_fn(|i| signs[i] * p[perm[i]] + translation[i]))
+                        .collect();
+                    let report =
+                        optimize_embedded_checked_report(&mh, vec![rotated], 500, 500).unwrap();
+                    assert_eq!(report.diagnostics.conformers.len(), 1);
+                    let result = &report.diagnostics.conformers[0];
+                    assert_eq!(result.status, 0);
+                    let energy = result.energy.unwrap();
+                    if let Some(reference) = reference_energy {
+                        assert!(
+                            (energy - reference).abs() < 1e-4,
+                            "energy {energy}, reference {reference}"
+                        );
+                    } else {
+                        reference_energy = Some(energy);
+                    }
+                    count += 1;
+                }
+            }
+        }
+    }
+    assert_eq!(count, 24);
 }
