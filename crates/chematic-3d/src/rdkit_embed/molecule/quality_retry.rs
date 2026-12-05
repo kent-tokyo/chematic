@@ -23,9 +23,9 @@ pub(super) fn stereo_safe_retry(mh: &Molecule, coords: &[[f64; 3]]) -> bool {
     stereo.n_violations() == 0 && stereo.n_unevaluable() == 0
 }
 
-/// Escape near-linear three-coordinate nitrogen geometries with one bounded
-/// minimization. The original conformer is retained if any check fails.
-pub(super) fn repair_linear_nitrogen(
+/// Escape near-linear three-coordinate nitrogen or supported aromatic carbon
+/// geometries with one bounded minimization. Retain the original on failure.
+pub(super) fn repair_near_linear_centers(
     mh: &Molecule,
     candidate: &mut RdkitMmffConformer,
     retry_iters: u32,
@@ -39,16 +39,31 @@ pub(super) fn repair_linear_nitrogen(
         return;
     }
     for (center, atom) in mh.atoms() {
-        if atom.element.atomic_number() != 7 {
+        let nitrogen = atom.element.atomic_number() == 7;
+        let carbon_candidate =
+            atom.element.atomic_number() == 6 && atom.aromatic && atom.charge == 0;
+        if !nitrogen && !carbon_candidate {
             continue;
         }
-        let neighbors: Vec<_> = mh
-            .neighbors(center)
-            .map(|(idx, _)| idx.0 as usize)
-            .collect();
-        if neighbors.len() != 3 {
+        let links: Vec<_> = mh.neighbors(center).collect();
+        if links.len() != 3 {
             continue;
         }
+        let aromatic_carbon = carbon_candidate
+            && links
+                .iter()
+                .filter(|(_, bond)| mh.bond(*bond).order == chematic_core::BondOrder::Aromatic)
+                .count()
+                == 2
+            && links
+                .iter()
+                .filter(|(_, bond)| mh.bond(*bond).order == chematic_core::BondOrder::Single)
+                .count()
+                == 1;
+        if !nitrogen && !aromatic_carbon {
+            continue;
+        }
+        let neighbors: Vec<_> = links.iter().map(|(idx, _)| idx.0 as usize).collect();
         let j = center.0 as usize;
         for a in 0..neighbors.len() {
             for b in a + 1..neighbors.len() {
