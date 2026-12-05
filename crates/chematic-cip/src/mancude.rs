@@ -205,7 +205,7 @@ impl MancudeContext {
                     continue;
                 }
                 let order = match kekule_mol.bond(bond_idx).order {
-                    BondOrder::Single => 1u64,
+                    BondOrder::Single | BondOrder::Up | BondOrder::Down => 1u64,
                     BondOrder::Double => 2u64,
                     BondOrder::Triple => 3u64,
                     BondOrder::Quadruple => 4u64,
@@ -438,7 +438,8 @@ fn seed_types(mol: &Molecule, ring_bonds: &HashSet<(u32, u32)>) -> Vec<SeedType>
         let mut in_ring = false;
         for (nb, bidx) in mol.neighbors(idx) {
             match mol.bond(bidx).order {
-                BondOrder::Single => singles += 1,
+                // A `/` or `\` bond is a single bond to RDKit.
+                BondOrder::Single | BondOrder::Up | BondOrder::Down => singles += 1,
                 BondOrder::Double => doubles += 1,
                 _ => other += 1,
             }
