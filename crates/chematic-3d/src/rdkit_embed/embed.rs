@@ -230,14 +230,22 @@ fn double_bond_geometry_checks(
     dim: usize,
     args: &EmbedArgs,
 ) -> Result<bool, EmbedError> {
-    const LINEAR_TOL: f64 = 1e-3;
+    double_bond_geometry_checks_with_tolerance(pos, dim, args, 1e-3)
+}
+
+pub(super) fn double_bond_geometry_checks_with_tolerance(
+    pos: &[f64],
+    dim: usize,
+    args: &EmbedArgs,
+    tolerance: f64,
+) -> Result<bool, EmbedError> {
     for &(a0, a1, a2) in args.double_bond_ends {
         let p0 = p3(pos, dim, a0);
         let p1 = p3(pos, dim, a1);
         let p2 = p3(pos, dim, a2);
         let v1 = normalized(sub(p1, p0))?;
         let v2 = normalized(sub(p1, p2))?;
-        if dot(v1, v2) + 1.0 < LINEAR_TOL {
+        if dot(v1, v2) + 1.0 < tolerance {
             return Ok(false);
         }
     }
@@ -293,7 +301,7 @@ fn final_chiral_checks(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool {
         .all(|c| center_in_volume(c, pos, dim, 0.1))
 }
 
-fn validate_tetrahedral_centers(
+pub(super) fn validate_tetrahedral_centers(
     pos: &[f64],
     dim: usize,
     centers: &[ChiralSet],
@@ -373,7 +381,7 @@ fn embed_attempt(
     Ok(accepted)
 }
 
-fn final_stereo_checks(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool {
+pub(super) fn final_stereo_checks(pos: &[f64], dim: usize, args: &EmbedArgs) -> bool {
     if !args.chiral_centers.is_empty() && !final_chiral_checks(pos, dim, args) {
         return false;
     }

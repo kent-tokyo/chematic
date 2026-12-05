@@ -1380,10 +1380,14 @@ fn embed_prepared_fragment(
     }
 }
 
+#[path = "molecule/aio_acceptance.rs"]
+mod aio_acceptance;
+pub use aio_acceptance::{AioRejection, AioValidation};
+
 #[path = "molecule/aio_optimize.rs"]
 mod aio_optimize;
 pub use aio_optimize::{
-    AioMolecularOptimization, etkdg_v4_aio_optimize_from_3d,
+    AioMolecularOptimization, etkdg_v4_aio_optimize_checked, etkdg_v4_aio_optimize_from_3d,
     etkdg_v4_aio_optimize_from_3d_with_retries,
 };
 

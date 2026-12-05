@@ -12,6 +12,10 @@ pub struct AioMolecularOptimization {
     pub coordinates: Vec<[f64; 3]>,
     pub optimization: StagedMinimum,
     pub attempts: u32,
+    /// `None` for the energy-only API; checked APIs return the last verdict.
+    pub validation: Option<super::aio_acceptance::AioValidation>,
+    /// Empty for the energy-only API; otherwise one verdict per attempt.
+    pub validation_history: Vec<super::aio_acceptance::AioValidation>,
 }
 
 /// Optimize supplied 3D coordinates for one explicit-hydrogen fragment.
@@ -39,6 +43,44 @@ pub fn etkdg_v4_aio_optimize_from_3d_with_retries(
     options: &RdkitEmbedOptions,
     gradient_mode: AioGradientMode,
     max_attempts: u32,
+) -> Result<AioMolecularOptimization, RdkitEmbedError> {
+    optimize(
+        molecule,
+        coordinates,
+        options,
+        gradient_mode,
+        max_attempts,
+        false,
+    )
+}
+
+/// Retry with post-minimization basic-knowledge, stereo, clash and linearity
+/// checks as well as the energy gate. The result retains the last rejection;
+/// reaching the attempt limit is not considered acceptance.
+pub fn etkdg_v4_aio_optimize_checked(
+    molecule: &Molecule,
+    coordinates: &[[f64; 3]],
+    options: &RdkitEmbedOptions,
+    gradient_mode: AioGradientMode,
+    max_attempts: u32,
+) -> Result<AioMolecularOptimization, RdkitEmbedError> {
+    optimize(
+        molecule,
+        coordinates,
+        options,
+        gradient_mode,
+        max_attempts,
+        true,
+    )
+}
+
+fn optimize(
+    molecule: &Molecule,
+    coordinates: &[[f64; 3]],
+    options: &RdkitEmbedOptions,
+    gradient_mode: AioGradientMode,
+    max_attempts: u32,
+    checked: bool,
 ) -> Result<AioMolecularOptimization, RdkitEmbedError> {
     if max_attempts == 0 {
         return Err(RdkitEmbedError::Unsupported(
@@ -105,21 +147,43 @@ pub fn etkdg_v4_aio_optimize_from_3d_with_retries(
         .count();
     let heavy = u32::try_from(heavy.max(1))
         .map_err(|_| RdkitEmbedError::Unsupported("too many atoms".into()))?;
-    let mut optimization = field
-        .minimize_staged(&mut flat, 1e-3, heavy)
-        .map_err(convert)?;
-    let mut attempts = 1;
-    while !optimization.accepted_energy && attempts < max_attempts {
-        optimization = field
+    let mut attempts = 0;
+    let mut validation_history = Vec::new();
+    let (optimization, validation) = loop {
+        let optimization = field
             .minimize_staged(&mut flat, 1e-3, heavy)
             .map_err(convert)?;
         attempts += 1;
-    }
+        let validation = if checked {
+            Some(if !optimization.accepted_energy {
+                super::aio_acceptance::AioValidation::Rejected(
+                    super::aio_acceptance::AioRejection::Energy,
+                )
+            } else {
+                super::aio_acceptance::validate(&flat, dim, fragment, &params, &details)
+            })
+        } else {
+            None
+        };
+        if let Some(verdict) = validation {
+            validation_history.push(verdict);
+        }
+        let accepted = match validation {
+            Some(super::aio_acceptance::AioValidation::Accepted) => true,
+            Some(super::aio_acceptance::AioValidation::Rejected(_)) => false,
+            None => optimization.accepted_energy,
+        };
+        if accepted || attempts >= max_attempts {
+            break (optimization, validation);
+        }
+    };
     let result = flat.chunks_exact(dim).map(|p| [p[0], p[1], p[2]]).collect();
     Ok(AioMolecularOptimization {
         coordinates: result,
         optimization,
         attempts,
+        validation,
+        validation_history,
     })
 }
 
@@ -229,6 +293,67 @@ mod tests {
                 assert!(retry.optimization.accepted_energy);
                 assert!(rmsd < 0.01, "{smiles}: {rmsd}");
             }
+        }
+    }
+
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    #[test]
+    fn checked_optimizer_accepts_wheel_cases_with_matching_coordinates() {
+        let cases: serde_json::Value =
+            serde_json::from_str(include_str!("aio_optimize/rdkit_wheel_fixture.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let smiles = row["smiles"].as_str().unwrap();
+            let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+            let parse = |v: &serde_json::Value| -> Vec<[f64; 3]> {
+                v.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|p| std::array::from_fn(|i| p[i].as_f64().unwrap()))
+                    .collect()
+            };
+            let initial = parse(&row["initial"]);
+            let expected = parse(&row["retry"]["final"]);
+            let options = RdkitEmbedOptions {
+                use_small_ring_torsions: true,
+                ..Default::default()
+            };
+            let result = etkdg_v4_aio_optimize_checked(
+                &mol,
+                &initial,
+                &options,
+                AioGradientMode::RdkitCompatible,
+                (10 * mol.atom_count()) as u32,
+            )
+            .unwrap();
+            eprintln!(
+                "{smiles}: validation {:?}, attempts {}",
+                result.validation, result.attempts
+            );
+            assert_eq!(result.validation, Some(AioValidation::Accepted), "{smiles}");
+            assert_eq!(result.validation_history.len(), result.attempts as usize);
+            assert_eq!(result.validation_history.last().copied(), result.validation);
+            let first = etkdg_v4_aio_optimize_checked(
+                &mol,
+                &initial,
+                &options,
+                AioGradientMode::RdkitCompatible,
+                1,
+            )
+            .unwrap();
+            let wheel_first_ok = row["single"]["result"].as_i64().unwrap() >= 0;
+            assert_eq!(
+                first.validation == Some(AioValidation::Accepted),
+                wheel_first_ok,
+                "{smiles}"
+            );
+            let sum: f64 = result
+                .coordinates
+                .iter()
+                .zip(&expected)
+                .flat_map(|(a, b)| (0..3).map(move |i| (a[i] - b[i]).powi(2)))
+                .sum();
+            let rmsd = (sum / mol.atom_count() as f64).sqrt();
+            assert!(rmsd < 0.01, "{smiles}: {rmsd}");
         }
     }
 
