@@ -21,7 +21,7 @@ pub(super) fn read(
     Some(match id {
         "siesta" => siesta(text).map(|v| select(v, o)),
         "got" => gulp(text).map(|v| select(v, o)),
-        _ => return None,
+        _ => return super::inchi::read(id, text),
     })
 }
 
