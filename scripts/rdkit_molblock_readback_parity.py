@@ -52,6 +52,11 @@ def classify(expected: Chem.Mol, actual: Chem.Mol) -> str:
     return "connectivity_or_atom_identity"
 
 
+def compare_to_input(reference: Chem.Mol, expected: Chem.Mol, actual: Chem.Mol) -> tuple[bool, bool]:
+    input_smiles = canonical(reference)
+    return canonical(expected) == input_smiles, canonical(actual) == input_smiles
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
@@ -65,6 +70,8 @@ def main() -> None:
         if line.strip() and not line.startswith("#")
     ]
     counts: Counter[str] = Counter()
+    input_comparison: Counter[str] = Counter()
+    input_changed_rows = []
     residuals = []
     for index, text in enumerate(rows):
         reference = Chem.MolFromSmiles(text)
@@ -118,6 +125,16 @@ def main() -> None:
             continue
         expected_smiles = canonical(expected)
         actual_smiles = canonical(actual)
+        input_smiles = canonical(reference)
+        oracle_matches_input, candidate_matches_input = compare_to_input(reference, expected, actual)
+        input_comparison[f"oracle_{'matches' if oracle_matches_input else 'differs_from'}_input"] += 1
+        input_comparison[f"candidate_{'matches' if candidate_matches_input else 'differs_from'}_input"] += 1
+        if not oracle_matches_input or not candidate_matches_input:
+            input_changed_rows.append({
+                "row": index, "input": text, "rdkit_input": input_smiles,
+                "rdkit_readback": expected_smiles, "chematic_readback": actual_smiles,
+                "writer": writer,
+            })
         if expected_smiles == actual_smiles:
             counts["exact"] += 1
             continue
@@ -125,22 +142,28 @@ def main() -> None:
         counts[category] += 1
         residuals.append({"row": index, "input": text, "classification": category,
                           "writer": writer, "chematic_readback": actual_smiles,
-                          "rdkit_readback": expected_smiles})
+                          "rdkit_readback": expected_smiles, "rdkit_input": input_smiles,
+                          "oracle_matches_input": oracle_matches_input,
+                          "candidate_matches_input": candidate_matches_input})
 
     extension = Path(importlib.import_module("chematic.chematic").__file__)
     report = {
-        "schema": "chematic.rdkit-molblock-readback-parity.v2",
+        "schema": "chematic.rdkit-molblock-readback-parity.v3",
         "checkout_commit_unverified_for_extension": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "versions": {"chematic": chematic.__version__, "rdkit": rdkit.__version__},
         "corpus": {"path": str(CORPUS.relative_to(ROOT)), "rows": len(rows),
                    "sha256": hashlib.sha256(CORPUS.read_bytes()).hexdigest()},
         "native_extension_sha256": hashlib.sha256(extension.read_bytes()).hexdigest(),
         "classification_counts": dict(sorted(counts.items())),
+        "input_comparison_counts": dict(sorted(input_comparison.items())),
+        "input_changed_rows": input_changed_rows,
         "residuals": residuals,
         "contract": (
             "Exact RDKit canonical-isomeric readback is agreement. Every other row is retained and "
             "classified; input/oracle failures are not charged to the writer and no row is replaced. "
-            "The checkout commit does not establish the installed extension provenance."
+            "The checkout commit does not establish the installed extension provenance. "
+            "Input comparison covers rows with compatible input and two readable blocks; "
+            "canonical SMILES does not capture every CTfile feature."
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
