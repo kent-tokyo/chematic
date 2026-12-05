@@ -276,6 +276,50 @@ impl RdkitReadResult {
 
 #[wasm_bindgen]
 impl MolHandle {
+    /// Generate a schema-1 versioned 2D pharmacophore fingerprint record.
+    /// The layout is explicit: use 1 for legacy fingerprints or 2 for the
+    /// current layout. JSON is compatible with Python's record `to_dict()`.
+    pub fn pharmacophore_record_2d_json(&self, layout_version: u32) -> Result<String, JsValue> {
+        enforce_wasm_molecule_size(&self.inner)?;
+        let version = pharmacophore_record_version(layout_version)?;
+        let bits = chematic_fp::pharmacophore_fp_2d_with_version(&self.inner, version);
+        let record = chematic_fp::PharmacophoreFingerprintRecord::from_fingerprint(
+            &bits,
+            chematic_fp::PharmacophoreDimension::TwoD,
+            version,
+            Some(env!("CARGO_PKG_VERSION").to_string()),
+        )
+        .map_err(chemistry_error)?;
+        bounded_json_string(&record)
+    }
+
+    /// Generate a schema-1 versioned 3D pharmacophore record from finite
+    /// coordinates in zero-based molecule atom order. The layout is explicit.
+    pub fn pharmacophore_record_3d_json(
+        &self,
+        coords_json: &str,
+        layout_version: u32,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        let version = pharmacophore_record_version(layout_version)?;
+        let coords = parse_coords(coords_json, "coords_json", self.inner.atom_count())?;
+        let coords = chematic_core::Coords3D {
+            points: coords
+                .into_iter()
+                .map(|[x, y, z]| chematic_core::Point3::new(x, y, z))
+                .collect(),
+        };
+        let bits = chematic_3d::pharmacophore_fp_3d_with_version(&self.inner, &coords, version);
+        let record = chematic_fp::PharmacophoreFingerprintRecord::from_fingerprint(
+            &bits,
+            chematic_fp::PharmacophoreDimension::ThreeD,
+            version,
+            Some(env!("CARGO_PKG_VERSION").to_string()),
+        )
+        .map_err(chemistry_error)?;
+        bounded_json_string(&record)
+    }
+
     /// RDKit-compatible SMARTS in input atom order.
     pub fn rdkit_smarts(
         &self,
@@ -724,6 +768,26 @@ impl MolHandle {
         .map_err(chemistry_error)?;
         bounded_json_string(&coords)
     }
+}
+
+fn pharmacophore_record_version(
+    number: u32,
+) -> Result<chematic_fp::PharmacophoreFpVersion, JsValue> {
+    chematic_fp::PharmacophoreFpVersion::from_number(number).ok_or_else(|| {
+        js_error(
+            "pharmacophore_record_version",
+            "layout_version must be 1 or 2",
+        )
+    })
+}
+
+/// Compare schema-1 pharmacophore JSON records, rejecting mismatched 2D/3D
+/// dimensions or bit-layout versions. Generator versions are provenance only.
+#[wasm_bindgen]
+pub fn pharmacophore_record_tanimoto_json(left: &str, right: &str) -> Result<f64, JsValue> {
+    let a: chematic_fp::PharmacophoreFingerprintRecord = parse_json(left, "left")?;
+    let b: chematic_fp::PharmacophoreFingerprintRecord = parse_json(right, "right")?;
+    a.tanimoto(&b).map_err(chemistry_error)
 }
 
 /// RDKit-compatible `MolFromPDBBlock` with molecule and coordinates.
