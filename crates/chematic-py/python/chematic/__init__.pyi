@@ -5577,6 +5577,7 @@ def find_mcs_smarts_checked(
     match_isotope: bool = False,
     bond_count_first: bool = False,
     match_chiral_tag: bool = False,
+    rdkit_view: bool = False,
 ) -> tuple[Optional[str], bool]:
     """Return the MCS SMARTS query and whether the deadline stopped the search.
 
@@ -5586,6 +5587,8 @@ def find_mcs_smarts_checked(
     requested. Set ``bond_count_first=True`` to maximize bonds first, then atoms.
     Set ``match_chiral_tag=True`` to retain absolute tetrahedral orientation
     with at least three common bonds and chirality presence on smaller frames.
+    ``rdkit_view=True`` searches RDKit-parity aromatic and cleanup views.
+    The result describes those views, and preprocessing is outside the search timeout.
     Non-tetrahedral and relative stereo raise ``ValueError``.
     """
     ...

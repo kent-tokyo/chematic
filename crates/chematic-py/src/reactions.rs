@@ -1305,6 +1305,9 @@ fn find_mcs_checked(
 /// alternatives. The status distinguishes a partial timeout result.
 ///
 /// Optional charge and isotope predicates are preserved for re-search.
+/// `rdkit_view=True` searches RDKit-parity aromatic and cleanup views without
+/// mutating the inputs. The query describes those prepared views; aromaticity
+/// errors are raised and view preparation is outside `timeout_ms`.
 /// Set `bond_count_first` for the bond-first objective used by RDKit FMCS.
 /// `match_chiral_tag` retains absolute tetrahedral orientation with at least
 /// three common bonds and chirality presence on smaller frames.
@@ -1326,6 +1329,7 @@ fn find_mcs_checked(
     match_isotope=false,
     bond_count_first=false,
     match_chiral_tag=false,
+    rdkit_view=false,
 ))]
 #[allow(clippy::too_many_arguments)]
 fn find_mcs_smarts_checked(
@@ -1343,6 +1347,7 @@ fn find_mcs_smarts_checked(
     match_isotope: bool,
     bond_count_first: bool,
     match_chiral_tag: bool,
+    rdkit_view: bool,
 ) -> PyResult<(Option<String>, bool)> {
     let mut config = build_mcs_config(
         match_bonds,
@@ -1366,7 +1371,13 @@ fn find_mcs_smarts_checked(
     } else {
         chematic_smarts::McsObjective::AtomCount
     };
-    let outcome = find_mcs_resolved(&refs, &config, objective, atom_compare, bond_compare);
+    let outcome = if rdkit_view {
+        let (atom, bond) = mcs_comparisons(atom_compare, bond_compare);
+        chematic_smarts::find_mcs_with_rdkit_view_checked(&refs, &config, objective, atom, bond)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?
+    } else {
+        find_mcs_resolved(&refs, &config, objective, atom_compare, bond_compare)
+    };
     let timed_out = outcome.was_timed_out();
     if outcome.was_resource_limited() {
         return Err(crate::errors::input_error(

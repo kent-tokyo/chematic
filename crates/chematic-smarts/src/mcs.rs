@@ -374,6 +374,40 @@ pub fn find_mcs_with_comparison_checked(
     )
 }
 
+/// Search on the RDKit-parity aromatic and cleanup views of all inputs.
+///
+/// This is opt-in: ordinary MCS APIs search the supplied graphs unchanged.
+/// The views may normalize aromatic bonds and perform RDKit-style cleanup.
+/// Query results describe these views, which may differ from the raw inputs.
+/// Aromaticity errors are returned instead of falling back to the input graph.
+/// `timeout_ms` bounds the search itself, not view construction.
+pub fn find_mcs_with_rdkit_view_checked(
+    mols: &[&Molecule],
+    config: &McsConfig,
+    objective: McsObjective,
+    atom: McsAtomComparison,
+    bond: McsBondComparison,
+) -> Result<McsOutcome, chematic_perception::AromaticityError> {
+    // Enforce caller-supplied size limits before preparing derived views.
+    if mols.iter().any(|mol| {
+        mol.atom_count() > config.max_atoms_per_molecule
+            || mol.bond_count() > config.max_bonds_per_molecule
+    }) {
+        return Ok(McsOutcome::ResourceLimited(QueryMolecule::new()));
+    }
+    let views: Vec<_> = mols
+        .iter()
+        .map(|mol| chematic_perception::apply_aromaticity_rdkit_parity_shared(mol))
+        .collect();
+    let prepared = views
+        .iter()
+        .map(|view| view.as_ref().as_ref().map_err(Clone::clone))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(find_mcs_with_comparison_checked(
+        &prepared, config, objective, atom, bond,
+    ))
+}
+
 fn find_mcs_impl(
     mols: &[&Molecule],
     config: &SearchConfig,

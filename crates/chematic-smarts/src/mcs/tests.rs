@@ -787,3 +787,73 @@ fn atom_compare_isotopes_matches_rdkit_compare_isotopes() {
         assert!(smarts.contains("[0*]"), "{smarts}");
     }
 }
+
+#[test]
+fn rdkit_view_search_normalizes_kekule_without_mutating_inputs() {
+    let kekule = chematic_smiles::parse("C1=CC=CC=C1").unwrap();
+    let aromatic = chematic_smiles::parse("c1ccccc1").unwrap();
+    let before = kekule.clone();
+    let config = McsConfig::default();
+    let inputs = [&kekule, &aromatic];
+    let raw = find_mcs_with_comparison_checked(
+        &inputs,
+        &config,
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::Order,
+    )
+    .into_query();
+    assert!(raw.bonds.len() < 6);
+    let outcome = find_mcs_with_rdkit_view_checked(
+        &inputs,
+        &config,
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::Order,
+    )
+    .unwrap();
+    assert!(matches!(outcome, McsOutcome::Exhaustive(_)));
+    let query = outcome.into_query();
+    assert_eq!((query.atoms.len(), query.bonds.len()), (6, 6));
+    let view = chematic_perception::apply_aromaticity_rdkit_parity_shared(&kekule);
+    assert!(!crate::find_matches(&query, view.as_ref().as_ref().unwrap()).is_empty());
+    assert!(!crate::find_matches(&query, &aromatic).is_empty());
+    assert_eq!(
+        kekule
+            .bonds()
+            .map(|(_, bond)| bond.order)
+            .collect::<Vec<_>>(),
+        before
+            .bonds()
+            .map(|(_, bond)| bond.order)
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        kekule
+            .atoms()
+            .map(|(_, atom)| atom.aromatic)
+            .collect::<Vec<_>>(),
+        before
+            .atoms()
+            .map(|(_, atom)| atom.aromatic)
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn rdkit_view_search_obeys_input_size_limit() {
+    let molecule = chematic_smiles::parse("C1=CC=CC=C1").unwrap();
+    let config = McsConfig {
+        max_atoms_per_molecule: 5,
+        ..McsConfig::default()
+    };
+    let result = find_mcs_with_rdkit_view_checked(
+        &[&molecule],
+        &config,
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::Order,
+    )
+    .unwrap();
+    assert!(matches!(result, McsOutcome::ResourceLimited(_)));
+}
