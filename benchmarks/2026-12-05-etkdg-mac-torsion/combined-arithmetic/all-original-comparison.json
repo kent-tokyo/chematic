@@ -1,0 +1,132 @@
+{
+  "cases": 492,
+  "excluded": 8,
+  "baseline_errors": [],
+  "candidate_errors": [],
+  "metrics": {
+    "max_unaligned_delta_A": {
+      "threshold_A": 0.01,
+      "baseline": 206,
+      "candidate": 208,
+      "gained": [
+        163,
+        264,
+        358,
+        375,
+        398,
+        407,
+        427
+      ],
+      "lost": [
+        212,
+        268,
+        368,
+        466,
+        488
+      ]
+    },
+    "rmsd_heavy_A": {
+      "threshold_A": 0.01,
+      "baseline": 331,
+      "candidate": 330,
+      "gained": [
+        8,
+        11,
+        37,
+        95,
+        96,
+        141,
+        156,
+        193,
+        242,
+        253,
+        258,
+        283,
+        293,
+        306,
+        337,
+        451
+      ],
+      "lost": [
+        14,
+        17,
+        97,
+        150,
+        151,
+        175,
+        188,
+        243,
+        296,
+        311,
+        313,
+        330,
+        334,
+        349,
+        383,
+        411,
+        460
+      ]
+    },
+    "rmsd_heavy_symmetry_A": {
+      "threshold_A": 0.01,
+      "baseline": 331,
+      "candidate": 330,
+      "gained": [
+        8,
+        11,
+        37,
+        95,
+        96,
+        141,
+        156,
+        193,
+        242,
+        253,
+        258,
+        283,
+        293,
+        306,
+        337,
+        451
+      ],
+      "lost": [
+        14,
+        17,
+        97,
+        150,
+        151,
+        175,
+        188,
+        243,
+        296,
+        311,
+        313,
+        330,
+        334,
+        349,
+        383,
+        411,
+        460
+      ]
+    }
+  },
+  "shared_successes": 492,
+  "exact_coordinates": {
+    "baseline": 0,
+    "candidate": 0
+  },
+  "baseline_stereo": {
+    "specified": 198,
+    "matched": 198,
+    "inverted": 0,
+    "unassigned": 0
+  },
+  "baseline_symmetry_truncated": 0,
+  "candidate_stereo": {
+    "specified": 198,
+    "matched": 198,
+    "inverted": 0,
+    "unassigned": 0
+  },
+  "candidate_symmetry_truncated": 0
+}

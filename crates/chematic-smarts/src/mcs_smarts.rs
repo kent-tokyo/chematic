@@ -135,7 +135,7 @@ fn validate_graph(query: &QueryMolecule) -> Result<(), McsSmartsError> {
     if query.adj.len() != atom_count {
         return Err(McsSmartsError::InvalidGraph);
     }
-    let mut adjacency_count = vec![0u8; query.bonds.len()];
+    let mut adjacency_endpoints = vec![0u8; query.bonds.len()];
     for (atom, neighbors) in query.adj.iter().enumerate() {
         for &(bond_idx, neighbor) in neighbors {
             let bond = query
@@ -149,10 +149,14 @@ fn validate_graph(query: &QueryMolecule) -> Result<(), McsSmartsError> {
             {
                 return Err(McsSmartsError::InvalidGraph);
             }
-            adjacency_count[bond_idx] = adjacency_count[bond_idx].saturating_add(1);
+            let endpoint = if bond.atom1 == atom { 1 } else { 2 };
+            if adjacency_endpoints[bond_idx] & endpoint != 0 {
+                return Err(McsSmartsError::InvalidGraph);
+            }
+            adjacency_endpoints[bond_idx] |= endpoint;
         }
     }
-    if adjacency_count.iter().any(|&count| count != 2)
+    if adjacency_endpoints.iter().any(|&endpoints| endpoints != 3)
         || query.bonds.iter().any(|bond| {
             bond.atom1 >= atom_count || bond.atom2 >= atom_count || bond.atom1 == bond.atom2
         })
@@ -493,6 +497,31 @@ mod tests {
             assert_eq!(reparsed.bonds.len(), original.bonds.len(), "{smarts}");
             assert!(!find_matches(&reparsed, &left).is_empty(), "{smarts}");
             assert!(!find_matches(&reparsed, &right).is_empty(), "{smarts}");
+        }
+    }
+
+    #[test]
+    fn rejects_duplicate_adjacency_with_missing_reverse_edge() {
+        let mut original = QueryMolecule::new();
+        let carbon = original.add_atom(AtomQuery::Primitive(AtomPrimitive::AtomicNum(6)));
+        let oxygen = original.add_atom(AtomQuery::Primitive(AtomPrimitive::AtomicNum(8)));
+        original.add_bond(carbon, oxygen, BondQuery::Primitive(BondPrimitive::Single));
+        assert!(mcs_query_to_smarts(&original).is_ok());
+        for (duplicate, missing) in [(carbon, oxygen), (oxygen, carbon)] {
+            let mut query = original.clone();
+            // A duplicate at one end cannot replace the reverse edge.
+            query.adj[missing].clear();
+            query.adj[duplicate].push((0, missing));
+            assert_eq!(
+                mcs_query_to_smarts(&query),
+                Err(McsSmartsError::InvalidGraph)
+            );
+            // A simply missing reverse edge is invalid as well.
+            query.adj[duplicate].pop();
+            assert_eq!(
+                mcs_query_to_smarts(&query),
+                Err(McsSmartsError::InvalidGraph)
+            );
         }
     }
 

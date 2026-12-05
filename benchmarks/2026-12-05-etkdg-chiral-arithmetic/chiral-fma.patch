@@ -1,0 +1,58 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/dg.rs b/crates/chematic-3d/src/rdkit_embed/dg.rs
+index b1b76e395..bf3af3dc5 100644
+--- a/crates/chematic-3d/src/rdkit_embed/dg.rs
++++ b/crates/chematic-3d/src/rdkit_embed/dg.rs
+@@ -419,2 +419,4 @@ pub(crate) fn chiral_volume(
+-    let c = cross(v2, v3);
+-    dot(v1, c)
++    let cx = v2[1].mul_add(v3[2], -(v2[2]*v3[1]));
++    let cy = (-v2[0]).mul_add(v3[2], v2[2]*v3[0]);
++    let cz = v2[0].mul_add(v3[1], -(v2[1]*v3[0]));
++    v1[2].mul_add(cz, v1[0].mul_add(cx, v1[1]*cy))
+@@ -545 +547 @@ impl DgField {
+-                res += c.weight * (vol - c.vol_lower) * (vol - c.vol_lower);
++                res = (c.weight * (vol - c.vol_lower)).mul_add(vol - c.vol_lower, res);
+@@ -547 +549 @@ impl DgField {
+-                res += c.weight * (vol - c.vol_upper) * (vol - c.vol_upper);
++                res = (c.weight * (vol - c.vol_upper)).mul_add(vol - c.vol_upper, res);
+@@ -628 +630 @@ impl DgField {
+-                let vol = dot(v1, cross(v2, v3));
++                let vol = chiral_volume(i1, i2, i3, i4, pos, dim);
+@@ -637,21 +639,16 @@ impl DgField {
+-                grad[dim * i1] += pre * (v2[y] * v3[zz] - v3[y] * v2[zz]);
+-                grad[dim * i1 + 1] += pre * (v3[x] * v2[zz] - v2[x] * v3[zz]);
+-                grad[dim * i1 + 2] += pre * (v2[x] * v3[y] - v3[x] * v2[y]);
+-                grad[dim * i2] += pre * (v3[y] * v1[zz] - v3[zz] * v1[y]);
+-                grad[dim * i2 + 1] += pre * (v3[zz] * v1[x] - v3[x] * v1[zz]);
+-                grad[dim * i2 + 2] += pre * (v3[x] * v1[y] - v3[y] * v1[x]);
+-                grad[dim * i3] += pre * (v2[zz] * v1[y] - v2[y] * v1[zz]);
+-                grad[dim * i3 + 1] += pre * (v2[x] * v1[zz] - v2[zz] * v1[x]);
+-                grad[dim * i3 + 2] += pre * (v2[y] * v1[x] - v2[x] * v1[y]);
+-                grad[dim * i4] += pre
+-                    * (p(i1, 2) * (p(i2, 1) - p(i3, 1))
+-                        + p(i2, 2) * (p(i3, 1) - p(i1, 1))
+-                        + p(i3, 2) * (p(i1, 1) - p(i2, 1)));
+-                grad[dim * i4 + 1] += pre
+-                    * (p(i1, 0) * (p(i2, 2) - p(i3, 2))
+-                        + p(i2, 0) * (p(i3, 2) - p(i1, 2))
+-                        + p(i3, 0) * (p(i1, 2) - p(i2, 2)));
+-                grad[dim * i4 + 2] += pre
+-                    * (p(i1, 1) * (p(i2, 0) - p(i3, 0))
+-                        + p(i2, 1) * (p(i3, 0) - p(i1, 0))
+-                        + p(i3, 1) * (p(i1, 0) - p(i2, 0)));
++                let cross = |a: f64,b: f64,c: f64,d: f64| a.mul_add(b,-(c*d));
++                grad[dim*i1] = pre.mul_add(cross(v2[y],v3[zz],v3[y],v2[zz]),grad[dim*i1]);
++                grad[dim*i1+1] = pre.mul_add(cross(v3[x],v2[zz],v2[x],v3[zz]),grad[dim*i1+1]);
++                grad[dim*i1+2] = pre.mul_add(cross(v2[x],v3[y],v3[x],v2[y]),grad[dim*i1+2]);
++                grad[dim*i2] = pre.mul_add(cross(v3[y],v1[zz],v3[zz],v1[y]),grad[dim*i2]);
++                grad[dim*i2+1] = pre.mul_add(cross(v3[zz],v1[x],v3[x],v1[zz]),grad[dim*i2+1]);
++                grad[dim*i2+2] = pre.mul_add(cross(v3[x],v1[y],v3[y],v1[x]),grad[dim*i2+2]);
++                grad[dim*i3] = pre.mul_add(cross(v2[zz],v1[y],v2[y],v1[zz]),grad[dim*i3]);
++                grad[dim*i3+1] = pre.mul_add(cross(v2[x],v1[zz],v2[zz],v1[x]),grad[dim*i3+1]);
++                grad[dim*i3+2] = pre.mul_add(cross(v2[y],v1[x],v2[x],v1[y]),grad[dim*i3+2]);
++                let g4x=p(i3,2).mul_add(p(i1,1)-p(i2,1),p(i1,2).mul_add(p(i2,1)-p(i3,1),p(i2,2)*(p(i3,1)-p(i1,1))));
++                let g4y=p(i3,0).mul_add(p(i1,2)-p(i2,2),p(i1,0).mul_add(p(i2,2)-p(i3,2),p(i2,0)*(p(i3,2)-p(i1,2))));
++                let g4z=p(i3,1).mul_add(p(i1,0)-p(i2,0),p(i1,1).mul_add(p(i2,0)-p(i3,0),p(i2,1)*(p(i3,0)-p(i1,0))));
++                grad[dim*i4]=pre.mul_add(g4x,grad[dim*i4]);
++                grad[dim*i4+1]=pre.mul_add(g4y,grad[dim*i4+1]);
++                grad[dim*i4+2]=pre.mul_add(g4z,grad[dim*i4+2]);

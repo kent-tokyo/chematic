@@ -53,6 +53,12 @@ total charge, multiplicity, energy, residue labels and properties.
 - **Writers.** 2D-capable writers (SMILES, SDF, MOL2, CML, CDXML, CJSON) lay out
   a structure without coordinates; 3D-only writers (XYZ, PDB, input decks)
   refuse it. Single-structure formats refuse multi-structure input.
+- **SDF dative bonds.** The hub writes V3000 when the graph contains a dative
+  bond, retaining its direction using bond type 9. Other SDF graphs use V2000.
+  In 2D V3000 output, unspecified alkene stereo is marked as unknown rather
+  than inferred from the drawing.
+  This does not preserve S-groups or haptic `ENDPTS` / `ATTACH` annotations;
+  use the annotation-aware CTfile APIs when those fields are needed.
 - **SDF to SDF.** `convert`/`hub_convert` first validates the source with the
   hub reader, then retains its records and annotations as written. A final
   MOL record without an SDF delimiter gets one appended. This is source
@@ -222,6 +228,18 @@ for all 9 in every format, Open Babel 3.1's only in `adf` and `gjf` (its
 singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
 `gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
 Babel: 33 vs 33.
+
+Stereo in the 2D drawing formats: CML is written with `atomParity` for
+tetrahedral centres (including sulfoxides) and `bondStereo` C/T for double
+bonds in Open Babel's convention, plus W/H wedges when it holds a drawing
+(Open Babel reads only those when 2D coordinates are present), with
+Kekulé bonds; the hub reads `atomParity` and C/T back. MRV and KET are
+written with wedges and with double bonds that have no declared E/Z marked
+"either" (MRV `conventionValue="3"`, KET stereo 3) when chematic draws the
+structure, and both are read back. Of 400 drug-like molecules from SMILES,
+written and read back with stereo intact: CML 399 (read by Open Babel;
+Open Babel's own 2D CML 327), MRV 400 (read by RDKit), CDXML 400 (Open
+Babel's 327), SDF 400 (Open Babel 400).
 
 Reactions: MDL RXN (`rxn`, V2000 read and write, V3000 read) and reaction
 SMILES (`rsmi`, one reaction per line with an optional CXSMILES stereo-group

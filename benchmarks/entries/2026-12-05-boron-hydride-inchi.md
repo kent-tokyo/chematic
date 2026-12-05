@@ -1,0 +1,1 @@
+| Do boron hydrides retain their hydrogen through Kekulization and standard InChI? | [Boron hydride InChI](../2026-12-05-boron-hydride-inchi.md) | Seven reference structures, local stress corpus and checked-in 10k corpus; source wheels versus RDKit |

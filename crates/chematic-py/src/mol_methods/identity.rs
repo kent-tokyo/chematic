@@ -1,6 +1,5 @@
 use super::identity_helpers::*;
 use super::*;
-use chematic_3d::rdkit_embed::RdkitEmbedOptions;
 
 #[pymethods]
 impl Mol {
@@ -86,8 +85,9 @@ impl Mol {
     }
 
     /// RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
-    /// (ETKDGv3 defaults), bit for bit: the 3D coordinates of every atom,
-    /// one ``[x, y, z]`` per atom in this molecule's atom order.
+    /// (ETKDGv3 defaults): the 3D coordinates of every atom,
+    /// one ``[x, y, z]`` per atom in this molecule's atom order. Seeded
+    /// coordinates may differ across implementations and platforms.
     ///
     /// Call it on the explicit-hydrogen molecule, as RDKit is called on
     /// ``Chem.AddHs(m)``::
@@ -104,8 +104,8 @@ impl Mol {
     ///
     /// The keyword arguments are ``EmbedMolecule``'s (``maxAttempts`` =
     /// ``max_iterations``, 0: RDKit's default of 10 x atoms). Raises
-    /// ``RuntimeError`` when RDKit's embedding fails (``EmbedMolecule``
-    /// returns -1) and ``ValueError`` for inputs the port does not model
+    /// ``RuntimeError`` when embedding fails and ``ValueError`` for inputs
+    /// the port does not model
     /// (e.g. ``random_seed=-1``) or that make RDKit raise. Molecules with
     /// several fragments are embedded fragment by fragment, as RDKit does.
     /// Floating-point differences can lead to different coordinates across
@@ -495,90 +495,6 @@ impl Mol {
         .map_err(|error| PyValueError::new_err(error.to_string()))
     }
 
-    /// Compare two ETKDG/MMFF94 ensembles and retain the lowest finite-energy
-    /// candidate plus converged candidates from both runs. The second uses the
-    /// corrected gradient when relevant; otherwise two additional runs use
-    /// new seeds. A fourth seed batch runs only when the third lowers the
-    /// best energy by more than 0.01 kcal/mol. This spends roughly twice to
-    /// four times the candidate work, with up to three optional MMFF retries.
-    /// Enhanced stereo groups raise ValueError; initial conformers are not
-    /// certified by the stereo check applied to retry candidates.
-    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
-                        max_mmff_iters = 200))]
-    fn etkdg_embed_multiple_confs_mmff_best_gradient(
-        &self,
-        py: Python<'_>,
-        num_confs: usize,
-        random_seed: i32,
-        max_iterations: u32,
-        max_mmff_iters: u32,
-    ) -> PyResult<Vec<PyRdkitMmffConformer>> {
-        use chematic_3d::rdkit_embed::{
-            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_best_gradient,
-        };
-        let options = RdkitEmbedOptions {
-            random_seed,
-            max_iterations,
-            ..Default::default()
-        };
-        let mol = self.inner.clone();
-        py.detach(move || {
-            etkdg_embed_multiple_confs_mmff_best_gradient(&mol, num_confs, &options, max_mmff_iters)
-        })
-        .map(|conformers| {
-            conformers
-                .into_iter()
-                .map(|conformer| (conformer.status, conformer.energy, conformer.coords))
-                .collect()
-        })
-        .map_err(|error| PyValueError::new_err(error.to_string()))
-    }
-
-    /// Extend the quality profile with up to 24 MMFF94 minimizations of
-    /// ±120-degree moves around the best converged conformer's rotatable
-    /// bonds. A move is retained only if it converges, lowers energy, and
-    /// preserves declared stereochemistry. `candidate_confs` may exceed the
-    /// returned count to spend a larger, explicit seed-search budget.
-    /// Enhanced stereo groups raise ValueError; initial conformers are not
-    /// certified by the stereo check applied to retry candidates.
-    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
-                        max_mmff_iters = 200, candidate_confs = None))]
-    fn etkdg_embed_multiple_confs_mmff_torsion_search(
-        &self,
-        py: Python<'_>,
-        num_confs: usize,
-        random_seed: i32,
-        max_iterations: u32,
-        max_mmff_iters: u32,
-        candidate_confs: Option<usize>,
-    ) -> PyResult<Vec<PyRdkitMmffConformer>> {
-        use chematic_3d::rdkit_embed::{
-            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
-        };
-        let options = RdkitEmbedOptions {
-            random_seed,
-            max_iterations,
-            ..Default::default()
-        };
-        let mol = self.inner.clone();
-        py.detach(move || {
-            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
-                &mol,
-                num_confs,
-                candidate_confs.unwrap_or(num_confs),
-                &options,
-                max_mmff_iters,
-            )
-        })
-        .map(|conformers| {
-            conformers
-                .into_iter()
-                .map(|conformer| (conformer.status, conformer.energy, conformer.coords))
-                .collect()
-        })
-        .map_err(|error| PyValueError::new_err(error.to_string()))
-    }
-
     /// Generate and optimize an ETKDG ensemble while returning BFGS
     /// diagnostics as ``(status, energy, iterations, gradient_test, coords)``.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
@@ -734,9 +650,10 @@ impl Mol {
     }
 
     /// RDKit 2026.09.3's ``rdDistGeom.GetMoleculeBoundsMatrix(mol, ...)``
-    /// (``scaleVDW=False``), bit for bit: the distance-geometry bounds
+    /// (``scaleVDW=False``): the distance-geometry bounds
     /// matrix as a list of rows, upper bounds above the diagonal and lower
-    /// bounds below it. Call it on the explicit-hydrogen molecule, as RDKit
+    /// bounds below it. Floating-point results can differ by platform.
+    /// Call it on the explicit-hydrogen molecule, as RDKit
     /// is called on ``Chem.AddHs(m)``::
     ///
     ///     bm = chematic.from_smiles("CCO").add_hydrogens().rdkit_bounds_matrix()
@@ -757,63 +674,6 @@ impl Mol {
             use_macrocycle_14_config,
         )
         .map_err(|e| PyValueError::new_err(e.to_string()))
-    }
-
-    /// Distance-geometry bounds with custom internal coordinates applied
-    /// before triangle smoothing (a capability requested in RDKit #9343).
-    ///
-    /// ``bond_lengths`` entries are ``(a, b, target_angstrom, tolerance)``;
-    /// ``bond_angles`` entries are ``(a, center, b, target_deg, tolerance_deg)``;
-    /// ``torsions`` entries are ``(a, b, c, d, target_deg, tolerance_deg)``.
-    /// Atom indices use this molecule's zero-based order. Invalid, cross-
-    /// fragment or mutually inconsistent constraints raise ``ValueError``.
-    #[pyo3(signature = (*, bond_lengths = None, bond_angles = None, torsions = None,
-                        set15bounds = true, do_triangle_smoothing = true,
-                        use_macrocycle_14_config = false))]
-    fn rdkit_bounds_matrix_with_constraints(
-        &self,
-        bond_lengths: Option<Vec<PyBondLengthConstraint>>,
-        bond_angles: Option<Vec<PyBondAngleConstraint>>,
-        torsions: Option<Vec<PyTorsionConstraint>>,
-        set15bounds: bool,
-        do_triangle_smoothing: bool,
-        use_macrocycle_14_config: bool,
-    ) -> PyResult<Vec<Vec<f64>>> {
-        let constraints = internal_coordinate_constraints(bond_lengths, bond_angles, torsions);
-        chematic_3d::rdkit_embed::rdkit_bounds_matrix_with_constraints(
-            &self.inner,
-            &constraints,
-            set15bounds,
-            do_triangle_smoothing,
-            use_macrocycle_14_config,
-        )
-        .map_err(map_rdkit_embed_error)
-    }
-
-    /// Seeded ETKDG embedding with internal-coordinate constraints incorporated
-    /// into the bounds matrix before triangle smoothing.
-    #[pyo3(signature = (*, bond_lengths = None, bond_angles = None, torsions = None,
-                        random_seed = 42, max_iterations = 0))]
-    fn rdkit_embed_with_constraints(
-        &self,
-        bond_lengths: Option<Vec<PyBondLengthConstraint>>,
-        bond_angles: Option<Vec<PyBondAngleConstraint>>,
-        torsions: Option<Vec<PyTorsionConstraint>>,
-        random_seed: i32,
-        max_iterations: u32,
-    ) -> PyResult<Vec<[f64; 3]>> {
-        let constraints = internal_coordinate_constraints(bond_lengths, bond_angles, torsions);
-        let options = RdkitEmbedOptions {
-            random_seed,
-            max_iterations,
-            ..Default::default()
-        };
-        chematic_3d::rdkit_embed::rdkit_embed_molecule_with_constraints(
-            &self.inner,
-            &options,
-            &constraints,
-        )
-        .map_err(map_rdkit_embed_error)
     }
 
     /// 2D coordinates exactly as RDKit 2026.03.1's default depiction gives
@@ -1446,54 +1306,5 @@ impl Mol {
     ///         f.write(pdbqt)
     fn to_pdbqt(&self, coords: Vec<(f64, f64, f64)>, charges: Vec<f64>, name: &str) -> String {
         chematic_mol::write_pdbqt(&self.inner, &coords, &charges, name)
-    }
-
-    /// Minimise geometry using the Universal Force Field (UFF, Rappé 1992).
-    ///
-    /// UFF handles all elements including metals, making it suitable for
-    /// metal-ligand complexes where MMFF94 is not parameterised.
-    ///
-    /// Args:
-    ///     coords: list of ``[x, y, z]`` lists (Å) — initial 3D coordinates.
-    ///     max_iter: maximum steepest-descent iterations (default 500).
-    ///
-    /// Returns:
-    ///     dict with keys:
-    ///     ``coords`` (list of [x,y,z]), ``energy`` (float, kcal/mol),
-    ///     ``iterations`` (int), ``converged`` (bool), ``sound`` (bool —
-    ///     all-finite coordinates and no bond stretched past a sane
-    ///     covalent-bond length; independent of ``converged``, since
-    ///     steepest descent often reports ``converged=False`` on geometries
-    ///     that are perfectly fine but simply haven't hit the tight
-    ///     RMS-gradient threshold yet. Check this, not just ``converged``,
-    ///     before trusting a result), ``worst_bond_length`` (float, Å), and
-    ///     ``rejected_unsound_step`` (bool — the line search rejected at
-    ///     least one energy-decreasing step for violating the bond-length
-    ///     soundness bound).
-    ///
-    /// Example::
-    ///
-    ///     mol = chematic.from_smiles("CCO")
-    ///     result = mol.minimize_uff([[0,0,0],[1.54,0,0],[2.5,1.2,0]])
-    ///     print(result["energy"], result["converged"], result["sound"])
-    fn minimize_uff<'py>(
-        &self,
-        py: Python<'py>,
-        coords: Vec<[f64; 3]>,
-        max_iter: Option<usize>,
-    ) -> PyResult<pyo3::Bound<'py, pyo3::types::PyDict>> {
-        let types = chematic_ff::assign_uff_types(&self.inner);
-        let result =
-            chematic_ff::minimize_uff(&self.inner, &types, coords, max_iter.unwrap_or(500));
-        let d = pyo3::types::PyDict::new(py);
-        let py_coords: Vec<Vec<f64>> = result.coords.iter().map(|c| c.to_vec()).collect();
-        d.set_item("coords", py_coords)?;
-        d.set_item("energy", result.energy)?;
-        d.set_item("iterations", result.iterations)?;
-        d.set_item("converged", result.converged)?;
-        d.set_item("sound", result.sound)?;
-        d.set_item("worst_bond_length", result.worst_bond_length)?;
-        d.set_item("rejected_unsound_step", result.rejected_unsound_step)?;
-        Ok(d)
     }
 }

@@ -82,6 +82,19 @@ mod mcs_config_tests {
     }
 
     #[test]
+    fn mcs_rdkit_view_normalizes_kekule_input() {
+        let inputs = r#"["C1=CC=CC=C1","c1ccccc1"]"#;
+        let config = r#"{"bondCompare":"order","bondCountFirst":true,"rdkitView":true}"#;
+        let result = mcs_smarts_json_with_config(inputs, config).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&result).unwrap();
+        assert_eq!(value["wasTimedOut"], false);
+        assert_eq!(value["wasResourceLimited"], false);
+        let smarts = value["smarts"].as_str().unwrap();
+        let query = chematic_smarts::parse_smarts(smarts).unwrap();
+        assert_eq!((query.atom_count(), query.bonds.len()), (6, 6));
+    }
+
+    #[test]
     fn no_common_substructure_returns_null_smiles() {
         // Two disconnected, chemically unrelated single-heavy-atom molecules.
         let smiles = r#"["[He]","[Ne]"]"#;

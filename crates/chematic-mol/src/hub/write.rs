@@ -21,14 +21,29 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             Ok(crate::write_mol2(&m, &tuples3(&p)))
         }),
         "cml" => each(all, |s| {
-            let m = graph(s, o)?;
-            let (p, flat) = positions_or_layout(s, &m)?;
+            // Kekulé bonds, as Open Babel writes CML: its reader takes
+            // order "A" with hydrogenCount as radicals.
+            let mut m = graph(s, o)?.into_owned();
+            let _ = chematic_perception::kekulize_inplace(&mut m);
             let name = (!s.title.is_empty()).then_some(s.title.as_str());
-            Ok(if flat {
-                crate::cml::write_cml_geometry(&m, Some(&tuples2(&p)), None, name)
-            } else {
-                crate::cml::write_cml_geometry(&m, None, Some(&tuples3(&p)), name)
-            })
+            if let Some(p) = s.positions.as_ref().filter(|_| !s.two_dimensional) {
+                let xyz = tuples3(p);
+                return Ok(crate::cml::write_cml_stereo(
+                    &m,
+                    None,
+                    Some(&xyz),
+                    name,
+                    Some(&m),
+                ));
+            }
+            let (d, xy) = drawing(s, &m)?;
+            Ok(crate::cml::write_cml_stereo(
+                &m,
+                Some(&xy),
+                None,
+                name,
+                Some(&d),
+            ))
         }),
         "cjson" => single(all, "cjson", |s| {
             let m = graph(s, o)?;
@@ -328,15 +343,25 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
             name: one_line(&s.title),
             ..crate::MolMetadata::default()
         };
+        // V2000 has no dative bond type; its writer projects these bonds to
+        // single bonds. V3000 type 9 preserves both the kind and direction.
+        let has_dative = m
+            .bonds()
+            .any(|(_, bond)| bond.order == chematic_core::BondOrder::Dative);
         // No coordinates: chematic's own drawing, which marks double bonds
         // without declared E/Z "either" so the drawing does not assign one.
-        if s.positions.is_none() {
+        // Dative bonds need V3000, so those graphs take the layout path below.
+        if s.positions.is_none() && !has_dative {
             out.push_str(&crate::write_laid_out_mol(&m, &meta).0);
             sdf_tail(&mut out, s);
             continue;
         }
         let (p, flat) = positions_or_layout(s, &m).map_err(|e| prefix(all.len(), k, e))?;
-        let block = if flat {
+        let block = if has_dative && flat {
+            crate::mol3000::write_mol_v3000_with_file_coords(&m, &meta, &tuples2(&p))
+        } else if has_dative {
+            crate::write_mol_v3000_with_conformer(&m, &meta, &coords3d(&p))
+        } else if flat {
             crate::write_mol_with_coords(&m, &meta, &tuples2(&p))
         } else {
             crate::write_mol_with_conformer(&m, &meta, &coords3d(&p))
@@ -345,6 +370,19 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
         sdf_tail(&mut out, s);
     }
     Ok(out)
+}
+
+/// `m` drawn for a 2D format: wedges from the stereocentres, and with no
+/// coordinates chematic's layout with undeclared double bonds unspecified.
+pub(super) fn drawing(
+    s: &HubStructure,
+    m: &chematic_core::Molecule,
+) -> Result<(chematic_core::Molecule, Vec<(f64, f64)>), String> {
+    let given = match &s.positions {
+        Some(_) => Some(tuples2(positions(s)?)),
+        None => None,
+    };
+    Ok(crate::stereo_depiction::drawn(m, given.as_deref()))
 }
 
 fn sdf_tail(out: &mut String, s: &HubStructure) {

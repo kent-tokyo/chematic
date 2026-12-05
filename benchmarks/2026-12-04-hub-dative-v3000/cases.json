@@ -1,0 +1,328 @@
+{
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "chematic": "1.2.13",
+  "chematic_module": "/private/tmp/chematic-hub-dative-site/chematic/__init__.py",
+  "rdkit": "2026.09.3",
+  "openbabel": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+  "cases": [
+    {
+      "input": "[NH3]->[Pt]",
+      "dimension": "2D",
+      "source_sha256": "c69d7b4e78c3175b246c2c6eeaf9ed7969ade08ea34db53fd34236303fcd8058",
+      "hub_v3000": true,
+      "rdkit": {
+        "smiles": "[NH3]->[Pt]",
+        "atoms": [
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            78,
+            0,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": false
+      },
+      "openbabel_then_rdkit": {
+        "smiles": "[NH3]->[Pt]",
+        "atoms": [
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            78,
+            0,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": false
+      },
+      "openbabel_stderr": "1 molecule converted"
+    },
+    {
+      "input": "[NH3]->[Pt]",
+      "dimension": "3D",
+      "source_sha256": "fec6d347ae6dca338faff969426da7632fa76d4c8f989836a1ba5de2f94692c6",
+      "hub_v3000": true,
+      "rdkit": {
+        "smiles": "[NH3]->[Pt]",
+        "atoms": [
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            78,
+            0,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": true
+      },
+      "openbabel_then_rdkit": {
+        "smiles": "[NH3]->[Pt]",
+        "atoms": [
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            78,
+            0,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": true
+      },
+      "openbabel_stderr": "1 molecule converted"
+    },
+    {
+      "input": "[Pt]<-[15NH3]",
+      "dimension": "2D",
+      "source_sha256": "e21c66978e7e476863e016d98055c36b7a504249760c349336ca2a6a13e76e36",
+      "hub_v3000": true,
+      "rdkit": {
+        "smiles": "[15NH3]->[Pt]",
+        "atoms": [
+          [
+            78,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            15
+          ]
+        ],
+        "bonds": [
+          [
+            1,
+            0,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": false
+      },
+      "openbabel_then_rdkit": {
+        "smiles": "[15NH3]->[Pt]",
+        "atoms": [
+          [
+            78,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            15
+          ]
+        ],
+        "bonds": [
+          [
+            1,
+            0,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": false
+      },
+      "openbabel_stderr": "1 molecule converted"
+    },
+    {
+      "input": "[Pt]<-[15NH3]",
+      "dimension": "3D",
+      "source_sha256": "441d092309ee54173ba8efee526909601dc648892b2317ae523a497350ea8989",
+      "hub_v3000": true,
+      "rdkit": {
+        "smiles": "[15NH3]->[Pt]",
+        "atoms": [
+          [
+            78,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            15
+          ]
+        ],
+        "bonds": [
+          [
+            1,
+            0,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": true
+      },
+      "openbabel_then_rdkit": {
+        "smiles": "[15NH3]->[Pt]",
+        "atoms": [
+          [
+            78,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            15
+          ]
+        ],
+        "bonds": [
+          [
+            1,
+            0,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": true
+      },
+      "openbabel_stderr": "1 molecule converted"
+    },
+    {
+      "input": "[15NH3]->[Pt+2]",
+      "dimension": "2D",
+      "source_sha256": "dfc906ca879e1c4c8e86f623240a2e705ad5400500b4adabc347d7bbd89a4949",
+      "hub_v3000": true,
+      "rdkit": {
+        "smiles": "[15NH3]->[Pt+2]",
+        "atoms": [
+          [
+            7,
+            0,
+            15
+          ],
+          [
+            78,
+            2,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": false
+      },
+      "openbabel_then_rdkit": {
+        "smiles": "[15NH3]->[Pt+2]",
+        "atoms": [
+          [
+            7,
+            0,
+            15
+          ],
+          [
+            78,
+            2,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": false
+      },
+      "openbabel_stderr": "1 molecule converted"
+    },
+    {
+      "input": "[15NH3]->[Pt+2]",
+      "dimension": "3D",
+      "source_sha256": "aeb2fcfb1fbc679759297148de8e023351e5074ee2127e7808eecf77d94305aa",
+      "hub_v3000": true,
+      "rdkit": {
+        "smiles": "[15NH3]->[Pt+2]",
+        "atoms": [
+          [
+            7,
+            0,
+            15
+          ],
+          [
+            78,
+            2,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": true
+      },
+      "openbabel_then_rdkit": {
+        "smiles": "[15NH3]->[Pt+2]",
+        "atoms": [
+          [
+            7,
+            0,
+            15
+          ],
+          [
+            78,
+            2,
+            0
+          ]
+        ],
+        "bonds": [
+          [
+            0,
+            1,
+            "DATIVE"
+          ]
+        ],
+        "is_3d": true
+      },
+      "openbabel_stderr": "1 molecule converted"
+    }
+  ]
+}

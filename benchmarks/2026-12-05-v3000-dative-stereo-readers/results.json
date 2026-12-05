@@ -1,0 +1,57 @@
+{
+  "versions": {
+    "chematic": "1.2.13",
+    "rdkit": "2025.09.3"
+  },
+  "native_extension_sha256": "2de2ae30e58bcd536f469806382062765f2d7a976b28f1304352190d094f8b8b",
+  "rows": [
+    {
+      "row": 1786,
+      "input": "O=C(O)->[C@H](CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "input_canonical": "O=C(O)->[C@H](CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "chematic_readback": "O=C(O)->[C@H](CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "rdkit_readback": "O=C(O)->C(CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "block_sha256": "664a84e776d0b771c84fcf50d0804f90f82a2570d06ebc9740a2e837ced7fed0"
+    },
+    {
+      "row": 2133,
+      "input": "O[C@@H]1CCC2CN3CCc4cc5c(cc4[C@@H]3C[C@H]2(->[Zn])C1)OCO5",
+      "input_canonical": "O[C@@H]1CCC2CN3CCc4cc5c(cc4[C@@H]3C[C@H]2(->[Zn])C1)OCO5",
+      "chematic_readback": "O[C@@H]1CCC2CN3CCc4cc5c(cc4[C@@H]3C[C@H]2(->[Zn])C1)OCO5",
+      "rdkit_readback": "O[C@@H]1CCC2CN3CCc4cc5c(cc4[C@@H]3C[CH]2(->[Zn])C1)OCO5",
+      "block_sha256": "78846e04ac3320fd7baa9208147c3cde27773ae1b9e8afe2469553d4055d016e"
+    },
+    {
+      "row": 2270,
+      "input": "Br.NC->[C@@H](O)C[O](N)->[Pt]",
+      "input_canonical": "Br.NC->[C@@H](O)C[O](N)->[Pt]",
+      "chematic_readback": "Br.NC->[C@@H](O)C[O](N)->[Pt]",
+      "rdkit_readback": "Br.NC->C(O)C[O](N)->[Pt]",
+      "block_sha256": "83643d674f01a6cbbcf0156fbd74bbb095ad7dcd337ad00bad4717c7a1b9556d"
+    },
+    {
+      "row": 2285,
+      "input": "CC1O[C@@H](O->[C@H]2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "input_canonical": "CC1O[C@@H](O->[C@H]2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "chematic_readback": "CC1O[C@@H](O->[C@H]2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "rdkit_readback": "CC1O[C@@H](O->C2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "block_sha256": "3014d98739bcdb56b2d03cbf101ff0a841645424a54266bb6cdef02e189f2d96"
+    },
+    {
+      "row": 2289,
+      "input": "O=C(O)[C@@H]1(->[SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "input_canonical": "O=C(O)[C@@H]1(->[SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "chematic_readback": "O=C(O)[C@@H]1(->[SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "rdkit_readback": "O=C(O)[CH]1(->[SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "block_sha256": "21a145e059fe2c5c9a67cb913804cd7b147a0b89b7b868e61177a55148a8705b"
+    },
+    {
+      "row": 2851,
+      "input": "CO[C@H]1CCOP(=O)(N->1)N(CCCl)CCCl",
+      "input_canonical": "CO[C@H]1CCOP(=O)(N->1)N(CCCl)CCCl",
+      "chematic_readback": "CO[C@H]1CCOP(=O)(N->1)N(CCCl)CCCl",
+      "rdkit_readback": "COC1CCOP(=O)(N->1)N(CCCl)CCCl",
+      "block_sha256": "89faa030aed0d497ca8649edef3ff4698aa48944b1e0297c013884f9541993b9"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+diff --git a/crates/chematic-3d/examples/rdkit_dg_check.rs b/crates/chematic-3d/examples/rdkit_dg_check.rs
+index 87bb3772e..c7c8deebf 100644
+--- a/crates/chematic-3d/examples/rdkit_dg_check.rs
++++ b/crates/chematic-3d/examples/rdkit_dg_check.rs
+@@ -9,7 +9,7 @@ use std::io::BufRead;
+ fn main() {
+     let path = std::env::args().nth(1).expect("input");
+     let (mut ok, mut bad) = (0, 0);
+-    for line in std::io::BufReader::new(std::fs::File::open(path).unwrap()).lines() {
++    for (case_index, line) in std::io::BufReader::new(std::fs::File::open(path).unwrap()).lines().enumerate() {
+         let line = line.unwrap();
+         let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+         let n = v["n"].as_u64().unwrap() as usize;
+@@ -85,6 +85,11 @@ fn main() {
+             (Ok(None), None) => true,
+             _ => false,
+         };
++        let delta = match (&got, &expect) {
++            (Ok(Some(g)), Some(e)) => g.iter().zip(e).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max),
++            _ => f64::NAN,
++        };
++        println!("case {case_index} {same} {delta:.17e}");
+         if same {
+             ok += 1;
+         } else {

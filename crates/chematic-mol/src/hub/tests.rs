@@ -4,6 +4,71 @@ const WATER_XYZ: &str =
     "3\nwater\nO 0.000 0.000 0.117\nH 0.000 0.757 -0.467\nH 0.000 -0.757 -0.467\n";
 
 #[test]
+fn sdf_preserves_dative_bond_direction_in_2d_and_3d() {
+    use chematic_core::BondOrder;
+    for smiles in ["[NH3]->[Pt]", "[Pt]<-[15NH3]", "[15NH3]->[Pt+2]"] {
+        for flat in [true, false] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let original_bond = mol.bonds().next().unwrap().1.clone();
+            let atoms: Vec<_> = mol
+                .atoms()
+                .map(|(_, atom)| (atom.element, atom.charge, atom.isotope))
+                .collect();
+            let mut s =
+                HubStructure::from_molecule(mol, Some(vec![[0., 0., 0.], [2., 0., 0.]]), "dative");
+            s.two_dimensional = flat;
+            let out = hub_write("sdf", &[s], &HubOptions::default()).unwrap();
+            assert!(out.contains("V3000"), "{out}");
+            let read = hub_read("sdf", &out, &HubOptions::default()).unwrap();
+            let graph = read[0].molecule.as_ref().unwrap();
+            let bond = graph.bonds().next().unwrap().1;
+            assert_eq!(
+                (bond.atom1, bond.atom2, bond.order),
+                (original_bond.atom1, original_bond.atom2, BondOrder::Dative)
+            );
+            assert_eq!(
+                atoms,
+                graph
+                    .atoms()
+                    .map(|(_, atom)| (atom.element, atom.charge, atom.isotope))
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+}
+
+#[test]
+fn sdf_without_dative_bonds_stays_v2000() {
+    let out = hub_convert("CCO\n", "smi", "sdf", &HubOptions::default()).unwrap();
+    assert!(out.contains("V2000"), "{out}");
+}
+
+#[test]
+fn sdf_dative_layout_does_not_assign_unspecified_alkene_stereo() {
+    let options = HubOptions::default();
+    for (smiles, unspecified) in [
+        ("CC=CC[NH2]->[Pt]", true),
+        ("C/C=C/C[NH2]->[Pt]", false),
+        (r"C/C=C\C[NH2]->[Pt]", false),
+    ] {
+        let input = format!("{smiles}\n");
+        let out = hub_convert(&input, "smi", "sdf", &options).unwrap();
+        assert!(out.contains("V3000"), "{out}");
+        let double = out
+            .lines()
+            .find(|line| {
+                let fields: Vec<_> = line.split_whitespace().collect();
+                fields.len() >= 6 && fields[0] == "M" && fields[1] == "V30" && fields[3] == "2"
+            })
+            .unwrap();
+        assert_eq!(double.contains("CFG=2"), unspecified, "{out}");
+        let expected = hub_convert(&input, "smi", "can", &options).unwrap();
+        let actual = hub_convert(&out, "sdf", "can", &options).unwrap();
+        assert_eq!(actual.trim(), expected.trim(), "{smiles}\n{out}");
+    }
+}
+
+#[test]
 fn same_sdf_conversion_retains_annotated_records_and_properties() {
     let v2 = include_str!("../../tests/fixtures/annotated/sgroups_v2000.mol");
     let v3 = include_str!("../../tests/fixtures/annotated/sgroups_v3000.mol");
