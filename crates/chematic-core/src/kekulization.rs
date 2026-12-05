@@ -719,15 +719,24 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // Anionic aromatic N/P ([n-]) also donates its lone pair; the extra electron
         // occupies the lone-pair slot rather than a ring π bond (same as [nH]).
         7 | 15 if atom.charge < 0 => false,
-        // Neutral N/P with a non-aromatic substituent (e.g. N-methyl in caffeine) is a lone-pair
-        // donor: the substituent "replaces" the H, and the atom contributes its lone pair to
-        // aromaticity rather than a π bond (same as [nH] in pyrrole).
-        // Charged N/P (pyridinium [n+], N-oxide) must still be matched even with a substituent.
+        // Neutral N/P with a non-aromatic substituent (e.g. N-methyl
+        // pyrrole) donates a lone pair. A two-heavy-neighbor atom with an
+        // explicitly single bond to another aromatic atom (c1cc-ncc1) has
+        // not gained a third substituent and still needs a ring match.
         7 | 15
             if atom.charge == 0
                 && mol.neighbors(idx).any(|(neighbor, bidx)| {
-                    mol.atom(neighbor).element.atomic_number() != 1
-                        && mol.bond(bidx).order != BondOrder::Aromatic
+                    let other = mol.atom(neighbor);
+                    let order = mol.bond(bidx).order;
+                    other.element.atomic_number() != 1
+                        && order != BondOrder::Aromatic
+                        && (order != BondOrder::Single
+                            || !other.aromatic
+                            || mol
+                                .neighbors(idx)
+                                .filter(|(n, _)| mol.atom(*n).element.atomic_number() != 1)
+                                .count()
+                                >= 3)
                 }) =>
         {
             false
