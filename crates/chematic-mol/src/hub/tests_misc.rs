@@ -205,3 +205,17 @@ fn nwchem_geometry_units_are_converted() {
     let furlong = "geometry units furlong\n  H 0 0 0\n  H 1 0 0\nend\n";
     assert!(hub_read("nw", furlong, &o).is_err());
 }
+
+#[test]
+fn alchemy_types_open_babel_reads() {
+    let o = HubOptions::default();
+    let xyz = "3\n\nP 0 0 0\nSi 2.3 0 0\nCl 4.4 0 0\n";
+    let s = hub_read("xyz", xyz, &o).unwrap();
+    let text = hub_write("alc", &s, &o).unwrap();
+    for t in [" P3 ", " Si ", " CL "] {
+        assert!(text.contains(t), "{t}\n{text}");
+    }
+    // Sulfoxide sulfur `SO` reads as sulfur.
+    let so = "    2 ATOMS,     1 BONDS,     0 CHARGES\n    1 SO      0.0 0.0 0.0  0.0\n    2 C3      1.8 0.0 0.0  0.0\n    1     1     2  SINGLE\n";
+    assert_eq!(hub_read("alc", so, &o).unwrap()[0].atomic_numbers, [16, 6]);
+}

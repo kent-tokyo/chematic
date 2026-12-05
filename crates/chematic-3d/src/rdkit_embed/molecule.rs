@@ -386,10 +386,19 @@ pub fn rdkit_embed_molecule_with_constraints(
     embed_prepared_fragments(&prepared, o, o.random_seed)
 }
 
-/// Seeded embedding with the corrected sixth-order cosine torsion gradient and
-/// a stable near-collinear inversion gradient. Bounds, preferences and initial
-/// coordinates are shared with [`rdkit_embed_molecule`]; minimization can
-/// intentionally produce different results. Version 4 remains sequential.
+/// ETKDGv3 embedding with the mathematically exact sixth-order experimental
+/// torsion gradient.
+///
+/// Bounds, torsion preferences, seeded initial coordinates, and all other
+/// stages match [`rdkit_embed_molecule`]. The only difference is the fix for
+/// RDKit issue #8715: the sixth Fourier term uses coefficient/sign slot 6 and
+/// the exact derivative of `cos(6 phi)`. RDKit 2026.09.2 ships the same fix
+/// with a different evaluation order, so [`rdkit_embed_molecule`] now carries
+/// it too. The two evaluation orders can round differently even when
+/// the sixth-order coefficient is zero; embedding may amplify those differences.
+///
+/// Near-collinear inversion terms use a numerically stable gradient.
+/// Version 4 remains sequential.
 pub fn etkdg_embed_molecule_corrected(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -463,8 +472,8 @@ pub fn rdkit_embed_multiple_confs(
 /// Generate an ETKDG ensemble with the exact sixth-order experimental torsion
 /// gradient used by [`etkdg_embed_molecule_corrected`]. Seeds, candidate order,
 /// and failure handling match [`rdkit_embed_multiple_confs`]. This is an
-/// opt-in exact-gradient mode; its coordinates need not match RDKit 2026.09.1
-/// when a sixth-order torsion is present, and downstream MMFF energy can move
+/// opt-in gradient evaluation order; its coordinates can differ from the
+/// compatibility mode due to rounding, and downstream MMFF energy can move
 /// in either direction.
 pub fn etkdg_embed_multiple_confs_corrected(
     mh: &Molecule,
@@ -691,7 +700,7 @@ pub use quality_search::{
 #[cfg(test)]
 use quality_search::{lowest_finite_energy, select_quality_candidates_with_diversity};
 
-fn corrected_torsion_gradient_can_differ(prepared: &[PreparedFragment]) -> bool {
+fn has_fifth_or_sixth_order_torsion(prepared: &[PreparedFragment]) -> bool {
     prepared.iter().any(|fragment| {
         fragment.details.as_ref().is_some_and(|details| {
             details
@@ -1158,72 +1167,9 @@ fn embed_prepared_fragment(
     }
 }
 
-/// `rdDistGeom.GetMoleculeBoundsMatrix(mh, set15bounds, scaleVDW=False,
-/// doTriangleSmoothing, useMacrocycle14config)` (RDKit 2026.09.1) for an
-/// explicit-hydrogen molecule from `add_hydrogens`: the N x N matrix with
-/// upper bounds above the diagonal and lower bounds below it. As in RDKit,
-/// a failed triangle smoothing still returns the (partially smoothed)
-/// matrix.
-pub fn rdkit_bounds_matrix(
-    mh: &Molecule,
-    set15bounds: bool,
-    do_triangle_smoothing: bool,
-    use_macrocycle14config: bool,
-) -> Result<Vec<Vec<f64>>, RdkitEmbedError> {
-    let view = chematic_smiles::rdkit_mol_view(mh)
-        .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
-    let labels = chematic_ff::rdkit_uff::rdkit_uff_atom_labels(mh);
-    let n = view.num_atoms();
-    let mut m = BoundsMatrix::new(n);
-    init_bounds_mat(&mut m);
-    set_topol_bounds(
-        &view,
-        &labels,
-        &mut m,
-        set15bounds,
-        use_macrocycle14config,
-        true,
-    )?;
-    if do_triangle_smoothing {
-        triangle_smooth_bounds(&mut m, 0.0);
-    }
-    let raw = m.raw();
-    Ok((0..n).map(|i| raw[i * n..(i + 1) * n].to_vec()).collect())
-}
-
-/// RDKit-compatible distance bounds with custom internal coordinates applied
-/// before optional triangle smoothing.
-pub fn rdkit_bounds_matrix_with_constraints(
-    mh: &Molecule,
-    constraints: &InternalCoordinateConstraints,
-    set15bounds: bool,
-    do_triangle_smoothing: bool,
-    use_macrocycle14config: bool,
-) -> Result<Vec<Vec<f64>>, RdkitEmbedError> {
-    constraints.validate(mh)?;
-    let view = chematic_smiles::rdkit_mol_view(mh)
-        .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
-    let labels = chematic_ff::rdkit_uff::rdkit_uff_atom_labels(mh);
-    let n = view.num_atoms();
-    let mut matrix = BoundsMatrix::new(n);
-    init_bounds_mat(&mut matrix);
-    set_topol_bounds(
-        &view,
-        &labels,
-        &mut matrix,
-        set15bounds,
-        use_macrocycle14config,
-        true,
-    )?;
-    constraints.apply(&mut matrix)?;
-    if do_triangle_smoothing && !triangle_smooth_bounds(&mut matrix, 0.0) {
-        return Err(InternalCoordinateConstraintError::TriangleSmoothingFailed.into());
-    }
-    let raw = matrix.raw();
-    Ok((0..n)
-        .map(|row| raw[row * n..(row + 1) * n].to_vec())
-        .collect())
-}
+#[path = "molecule/bounds_matrix.rs"]
+mod bounds_matrix;
+pub use bounds_matrix::{rdkit_bounds_matrix, rdkit_bounds_matrix_with_constraints};
 
 #[cfg(test)]
 #[path = "molecule/corrected_ensemble_tests.rs"]

@@ -4,20 +4,23 @@ use super::*;
 
 /// Quality-oriented ETKDG/MMFF94 profile: optimize both the RDKit-compatible
 /// and exact sixth-order-gradient ensembles when the molecule has a fifth- or
-/// sixth-order torsion coefficient. Otherwise both gradient modes are identical,
-/// so two additional ensembles use the next `2 * num_confs` seeds instead of
-/// repeating the same candidates. Keep the lowest finite-energy candidate across
-/// the ensembles, then fill the remaining slots with converged candidates before
+/// sixth-order torsion coefficient. Otherwise, the search uses subsequent seed
+/// batches instead of comparing both evaluation orders for the same seeds.
+/// This is a search heuristic: the two orders can differ by rounding even
+/// without fifth- or sixth-order terms. Keep the lowest finite-energy candidate
+/// across the ensembles, then fill the remaining slots with converged candidates before
 /// unfinished ones, ordered by energy. At most `num_confs` conformers are
 /// returned. Energies are evaluated at returned coordinates with the prepared
 /// field, adding an energy evaluation per optimized candidate. The lowest
 /// finite-energy unfinished candidate gets an additional MMFF pass of at most
 /// twice `max_iters` steps after the first two ensembles, and again after the
-/// third and optional fourth ensembles when gradients
-/// match. Only a converged, non-higher-energy and stereo-safe retry is retained.
+/// third and optional fourth seed batches. Only a converged, non-higher-energy
+/// and stereo-safe retry is retained. The initial candidates are not checked
+/// for stereo after MMFF minimization; use a checked ensemble API when every
+/// returned geometry must preserve declared stereo.
 /// The profile spends roughly twice the embedding and MMFF work of the
-/// compatibility API when gradient modes differ. Otherwise it runs three
-/// seed batches and a fourth only when the third improves the best energy by
+/// compatibility API when comparing both evaluation orders. Otherwise it runs
+/// three seed batches and a fourth only when the third improves the best energy by
 /// more than 0.01 kcal/mol. Up to three optional MMFF retries follow.
 /// Enhanced stereo groups are rejected; the initial ensemble is not a
 /// complete stereo-checked report.
@@ -56,8 +59,8 @@ pub(super) fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
     };
     let compatibility = embed_prepared_multiple_confs(&prepared, num_confs, 0, o, false)?;
     let compatibility = check(optimize_mmff_molecule(mh, compatibility, max_iters)?);
-    let gradient_differs = corrected_torsion_gradient_can_differ(&prepared);
-    if !gradient_differs
+    let compare_gradient_orders = has_fifth_or_sixth_order_torsion(&prepared);
+    if !compare_gradient_orders
         && num_confs
             .checked_mul(2)
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
@@ -72,15 +75,19 @@ pub(super) fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
     let alternative = embed_prepared_multiple_confs(
         &prepared,
         num_confs,
-        if gradient_differs { 0 } else { num_confs },
+        if compare_gradient_orders {
+            0
+        } else {
+            num_confs
+        },
         o,
-        gradient_differs,
+        compare_gradient_orders,
     )
     .map_err(RdkitEmbedMmffError::from)
     .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     let alternative = match alternative {
         Ok(conformers) => check(conformers),
-        Err(_) if !gradient_differs => {
+        Err(_) if !compare_gradient_orders => {
             return Ok(check(refine_unfinished_quality_minimum(
                 mh,
                 compatibility,
@@ -100,7 +107,7 @@ pub(super) fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
         ),
         max_iters,
     ));
-    if gradient_differs
+    if compare_gradient_orders
         || num_confs
             .checked_mul(3)
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())

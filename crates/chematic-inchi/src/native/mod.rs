@@ -153,7 +153,20 @@ pub fn rdkit_mol_from_inchi(inchi: &str) -> Result<Molecule, InchiError> {
 /// Returns an `Err` only if the C library signals an error. Warnings are accepted
 /// as success (return code 1).
 pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
-    generate_standard_inchi(mol, std::ptr::null())
+    generate_standard_inchi(mol, std::ptr::null(), None)
+}
+
+/// [`standard_inchi`] with atom coordinates (Å, one per atom in index
+/// order) passed to the InChI library as well, as RDKit and Open Babel do
+/// for a molecule read from a file. The library then also finds the
+/// double-bond stereo of bonds that only its own normalization makes
+/// double (an aminopyridinium written as an iminopyridine) or that the
+/// graph does not mark. Coordinates of the wrong length are ignored.
+pub fn standard_inchi_with_positions(
+    mol: &Molecule,
+    positions: &[[f64; 3]],
+) -> Result<String, InchiError> {
+    generate_standard_inchi(mol, std::ptr::null(), Some(positions))
 }
 
 /// Generate a standard IUPAC InChI string with stereo perception suppressed
@@ -167,13 +180,17 @@ pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
 ///
 /// `pub(crate)`: used only by [`crate::dedup::IdentityPolicy::StereoIgnored`].
 pub(crate) fn standard_inchi_no_stereo(mol: &Molecule) -> Result<String, InchiError> {
-    generate_standard_inchi(mol, SNON_OPTION.as_ptr())
+    generate_standard_inchi(mol, SNON_OPTION.as_ptr(), None)
 }
 
 /// Shared worker behind [`standard_inchi`] and [`standard_inchi_no_stereo`].
 /// `options` is either null (default: full stereo) or a NUL-terminated
 /// options string understood by the InChI C library's option parser.
-fn generate_standard_inchi(mol: &Molecule, options: *const c_char) -> Result<String, InchiError> {
+fn generate_standard_inchi(
+    mol: &Molecule,
+    options: *const c_char,
+    positions: Option<&[[f64; 3]]>,
+) -> Result<String, InchiError> {
     let cleaned = convert::rdkit_halogen_oxo_cleanup(mol);
     let mol = cleaned.as_ref().unwrap_or(mol);
     let reverted = convert::rdkit_reverse_cleanup(mol);
@@ -181,6 +198,12 @@ fn generate_standard_inchi(mol: &Molecule, options: *const c_char) -> Result<Str
     let (mut atoms, mut stereo) = convert::mol_to_inchi_atoms(mol).map_err(|e| match e {
         ConvertError::KekulizationFailed(msg) => InchiError::KekulizationFailed(msg),
     })?;
+    // The first `atom_count` InChI atoms are the graph atoms in index order.
+    if let Some(p) = positions.filter(|p| p.len() == mol.atom_count()) {
+        for (a, q) in atoms.iter_mut().zip(p) {
+            [a.x, a.y, a.z] = *q;
+        }
+    }
 
     // Guard: InChI is not defined for molecules with no heavy atoms (e.g. [H][H]).
     // The C library returns NullOutput for num_atoms=0; return a clean error instead.

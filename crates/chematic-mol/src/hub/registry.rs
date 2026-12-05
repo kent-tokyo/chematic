@@ -31,6 +31,10 @@ macro_rules! rw {
     ($($t:tt)*) => { fmt!(true, true, $($t)*) };
 }
 
+macro_rules! w {
+    ($($t:tt)*) => { fmt!(false, true, $($t)*) };
+}
+
 macro_rules! r {
     ($($t:tt)*) => { fmt!(true, false, $($t)*) };
 }
@@ -38,6 +42,8 @@ macro_rules! r {
 /// Every registered format, sorted by ID.
 pub static HUB_FORMATS: &[HubFormat] = &[
     r!("abinit", &[], "ABINIT output"),
+    w!("acesin", &[], "ACES II input"),
+    w!("adf", &[], "ADF input"),
     r!("adfout", &[], "ADF output"),
     rw!("alc", &[], "Alchemy"),
     rw!("bgf", &[], "BIOGRF / MSI BGF"),
@@ -77,10 +83,14 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("got", &["gout"], "GULP output"),
     rw!("gpr", &[], "Ghemical"),
     rw!("gro", &[], "GROMACS GRO"),
+    rw!("gukin", &[], "GAMESS-UK input"),
     r!("gukout", &[], "GAMESS-UK output"),
     rw!("gzmat", &[], "Gaussian Z-matrix input"),
     rw!("hin", &[], "HyperChem HIN"),
     r!("history", &[], "DL_POLY HISTORY trajectory"),
+    rw!("inchi", &[], "InChI"),
+    w!("inchikey", &[], "InChIKey"),
+    rw!("inp", &["gamin"], "GAMESS input"),
     r!("ins", &["res"], "SHELX instruction / result file"),
     rw!("jin", &[], "Jaguar input"),
     r!("jout", &[], "Jaguar output"),
@@ -99,8 +109,11 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("molcas", &["molcasout"], "OpenMolcas output"),
     r!("molden", &["mold", "molf"], "Molden"),
     rw!("mop", &["mopcrt", "mpc"], "MOPAC Cartesian input"),
+    rw!("mopin", &[], "MOPAC internal coordinates"),
     r!("mopout", &["moo", "mopac"], "MOPAC output"),
+    w!("mp", &[], "Molpro input"),
     r!("mpo", &[], "Molpro output"),
+    w!("mpqcin", &[], "MPQC input"),
     rw!("mrv", &[], "ChemAxon Marvin"),
     r!("msi", &[], "Cerius II MSI"),
     rw!("nw", &["nwchem"], "NWChem input (geometry)"),
@@ -126,6 +139,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("tmol", &["coord"], "Turbomole coord"),
     r!("txyz", &[], "Tinker XYZ"),
     rw!("unixyz", &[], "UniChem XYZ"),
+    rw!("vasp", &["poscar", "contcar"], "VASP POSCAR / CONTCAR"),
     rw!("vmol", &[], "ViewMol"),
     rw!("xsf", &["axsf"], "XCrySDen structure"),
     r!("xtbout", &[], "xtb output"),

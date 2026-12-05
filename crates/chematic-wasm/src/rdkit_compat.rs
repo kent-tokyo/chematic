@@ -711,8 +711,10 @@ impl MolHandle {
 
     /// Seeded ETKDGv3 coordinates using the exact sixth-order torsion
     /// gradient tracked by RDKit issue #8715. At most 512 atoms are accepted.
-    /// The result may differ from `rdkit_embed_json` when sixth-order torsions
-    /// or near-collinear inversion terms are involved.
+    /// RDKit 2026.09.2 and later include the same mathematical fix. Rounding
+    /// can make results differ from `rdkit_embed_json` even without a
+    /// sixth-order term.
+    /// Near-collinear inversion terms use a numerically stable gradient.
     pub fn etkdg_embed_corrected_json(
         &self,
         random_seed: i32,
