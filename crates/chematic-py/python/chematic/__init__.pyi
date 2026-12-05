@@ -503,6 +503,22 @@ class Mol:
         """
         ...
 
+    def select_energy_ranked_diverse(
+        self,
+        conformers: list[list[list[float]]],
+        energies: list[float],
+        *,
+        max_conformers: int,
+        rmsd_threshold: float = 0.5,
+        use_symmetry: bool = True,
+    ) -> list[int]:
+        """Select energy-ordered input indices with aligned RMS pruning.
+
+        The caller must supply converged, stereo-checked conformers and
+        comparable finite energies. Zero threshold disables pruning.
+        """
+        ...
+
     def etkdg_v4_aio_embed_seeds_mmff_checked(
         self,
         seeds: list[int],

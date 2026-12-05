@@ -115,6 +115,11 @@ const fusedV4 = JSON.parse(withH.etkdg_v4_aio_embed_fused_json(42, 0, false));
 const v4Seeds = JSON.parse(withH.etkdg_v4_aio_embed_seeds_json('[42,43]', 0, false, false));
 // Checked MMFF94 outcomes and best converged seed index, or null:
 const v4Mmff = JSON.parse(withH.etkdg_v4_aio_embed_seeds_mmff_checked_json('[42,43]', 0, 200, 0, false, false));
+// Filter outcomes before ranking; indices refer to the filtered arrays.
+const eligible = v4Mmff.entries.filter(e => e.outcome === 'converged');
+const diverse = JSON.parse(withH.select_energy_ranked_diverse_json(
+  JSON.stringify(eligible.map(e => e.coordinates)),
+  JSON.stringify(eligible.map(e => e.energy)), 2, 0.5, true));
 // Sequential version 4 with basic knowledge and experimental torsions:
 const gaussianBasic = JSON.parse(withH.etdg_v4_sequential_with_options_json(42, 0, true, true, false, true));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));

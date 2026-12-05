@@ -36,6 +36,26 @@ For seed-ordered MMFF outcomes and a best converged index, call
 `mol.add_hydrogens().etkdg_v4_aio_embed_seeds_mmff_checked([42, 43])`.
 Unsupported or unfinished candidates remain visible and are not ranked.
 
+To retain a small energy-ranked, geometrically diverse set, pass only eligible
+conformers and their comparable energies to `select_energy_ranked_diverse`:
+
+```python
+with_h = chematic.from_smiles("CCCC").add_hydrogens()
+report = with_h.etkdg_v4_aio_embed_seeds_mmff_checked([42, 43, 44, 45])
+eligible = [(i, e) for i, e in enumerate(report["entries"])
+            if e["outcome"] == "converged"]
+indices = with_h.select_energy_ranked_diverse(
+    [e["coordinates"] for _, e in eligible],
+    [e["energy"] for _, e in eligible],
+    max_conformers=2, rmsd_threshold=0.5,
+)
+seed_indices = [eligible[i][0] for i in indices]
+```
+
+Returned indices refer to the supplied conformer list. Filter for convergence
+and required stereochemistry first. RMS pruning can also discard a useful pose;
+the threshold is a tradeoff, not a guarantee of pose accuracy.
+
 See the [Python notebook guide](https://kent-tokyo.github.io/chematic/use-cases/python-notebook/)
 for descriptors and batch analysis and the
 [API reference](https://kent-tokyo.github.io/chematic/api/chematic/) for molecule

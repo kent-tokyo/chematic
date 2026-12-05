@@ -27,6 +27,7 @@ mod aio_seed_mmff;
 mod analysis;
 mod atom_environment;
 mod bond_fragment;
+mod conformer_selection;
 mod coord_map_embed;
 mod core_replacement;
 mod descriptors;

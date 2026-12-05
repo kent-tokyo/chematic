@@ -31,6 +31,18 @@ ranked. Enhanced stereo groups, allenes and other non-tetrahedral atom stereo
 are rejected because they are not checked. A low MMFF energy is not a promise
 of experimental-pose accuracy; no RMS pruning is applied.
 
+To select a compact set separately, use Rust `select_energy_ranked_diverse`,
+Python `mol.select_energy_ranked_diverse`, or WASM
+`mol.select_energy_ranked_diverse_json`. Supply atom-ordered coordinates and
+comparable finite energies only after filtering convergence and any required
+stereochemistry. Candidates are sorted by energy, with ties in input order,
+and aligned duplicates closer than the threshold are removed; returned indices
+refer to the supplied candidate list. Ordinary hydrogens are excluded from the
+RMS calculation and symmetry matching is capped at 1,000 mappings. A zero
+threshold disables pruning. WASM accepts at most 64 conformers and 512 atoms.
+Increasing the threshold can remove an experimentally useful pose. See the
+[development comparison](../../benchmarks/2026-12-06-energy-ranked-diversity/README.md).
+
 An additional `fused_distances=True` Python option, Rust
 `etkdg_v4_aio_embed_molecule_fused_distances`, and WASM
 `etkdg_v4_aio_embed_fused_json` opt into fused random-distance interpolation.
