@@ -279,9 +279,12 @@ impl MolHandle {
     /// Generate a schema-1 versioned 2D pharmacophore fingerprint record.
     /// The layout is explicit: use 1 for legacy fingerprints or 2 for the
     /// current layout. JSON is compatible with Python's record `to_dict()`.
-    pub fn pharmacophore_record_2d_json(&self, layout_version: u32) -> Result<String, JsValue> {
+    pub fn pharmacophore_record_2d_json(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "number")] layout_version: JsValue,
+    ) -> Result<String, JsValue> {
         enforce_wasm_molecule_size(&self.inner)?;
-        let version = pharmacophore_record_version(layout_version)?;
+        let version = checked_pharmacophore_record_version(&layout_version)?;
         let bits = chematic_fp::pharmacophore_fp_2d_with_version(&self.inner, version);
         let record = chematic_fp::PharmacophoreFingerprintRecord::from_fingerprint(
             &bits,
@@ -298,10 +301,10 @@ impl MolHandle {
     pub fn pharmacophore_record_3d_json(
         &self,
         coords_json: &str,
-        layout_version: u32,
+        #[wasm_bindgen(unchecked_param_type = "number")] layout_version: JsValue,
     ) -> Result<String, JsValue> {
         validate_3d_size(self)?;
-        let version = pharmacophore_record_version(layout_version)?;
+        let version = checked_pharmacophore_record_version(&layout_version)?;
         let coords = parse_coords(coords_json, "coords_json", self.inner.atom_count())?;
         let coords = chematic_core::Coords3D {
             points: coords
@@ -770,15 +773,17 @@ impl MolHandle {
     }
 }
 
-fn pharmacophore_record_version(
-    number: u32,
+fn checked_pharmacophore_record_version(
+    value: &JsValue,
 ) -> Result<chematic_fp::PharmacophoreFpVersion, JsValue> {
-    chematic_fp::PharmacophoreFpVersion::from_number(number).ok_or_else(|| {
-        js_error(
+    match value.as_f64() {
+        Some(1.0) => Ok(chematic_fp::PharmacophoreFpVersion::V1),
+        Some(2.0) => Ok(chematic_fp::PharmacophoreFpVersion::V2),
+        _ => Err(js_error(
             "pharmacophore_record_version",
-            "layout_version must be 1 or 2",
-        )
-    })
+            "layout_version must be the number 1 or 2",
+        )),
+    }
 }
 
 /// Compare schema-1 pharmacophore JSON records, rejecting mismatched 2D/3D

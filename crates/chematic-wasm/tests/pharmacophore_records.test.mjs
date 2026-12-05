@@ -22,6 +22,10 @@ for (const item of fixture.cases) {
     }
   }
   assert.throws(() => mol.pharmacophore_record_2d_json(3), /layout_version/);
+  for (const invalid of [1.5, 2.5, -4294967294, NaN, Infinity, true, "1", null, undefined]) {
+    assert.throws(() => mol.pharmacophore_record_2d_json(invalid), /layout_version/);
+    assert.throws(() => mol.pharmacophore_record_3d_json(JSON.stringify(item.coords), invalid), /layout_version/);
+  }
   assert.throws(() => mol.pharmacophore_record_3d_json("[]", 2), /coordinate_count/);
   generated.push(records);
   mol.free();
