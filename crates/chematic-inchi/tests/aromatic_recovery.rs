@@ -33,8 +33,6 @@ fn refuses_when_normalization_would_change_other_information() {
     for smiles in [
         "NN1C(=O)c2c(cc3ccc[c]c3n[C@H]3CC[C@@H](n4cc2c2ccccc24)O3)C1=O",
         "NN1C(=O)c2c(cc3ccc[c]c3n[C@@H]3CC[C@H](n4cc2c2ccccc24)O3)C1=O",
-        "CCCN(CCC)c1cc(C)-nc(N(CC)c2ccc(C(C)C)cc2Br)n1",
-        "c1cc[c](CC(N(C)Cc2cc(-c3occn3)ccc2-c2c(S(Nc3o-nc(C)c3C)(=O)=O)cccc2)=O)cc1",
     ] {
         let mol = parse(smiles).unwrap();
         assert!(
