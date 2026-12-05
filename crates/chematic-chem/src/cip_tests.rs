@@ -1215,6 +1215,9 @@ fn bridgehead_nitrogen_survives_unrelated_graph_edits() {
     let mut mol = chematic_smiles::parse(&format!("{smiles}.CC")).unwrap();
     assert_eq!(label(&mol), Some(CipCode::S));
     let bond = BondIdx((mol.bond_count() - 1) as u32);
+    assert_eq!(label(&mol.with_bond_removed(bond)), Some(CipCode::S));
+    let last = AtomIdx((mol.atom_count() - 1) as u32);
+    assert_eq!(label(&mol.with_atom_removed(last).0), Some(CipCode::S));
     mol.remove_bond(bond);
     assert_eq!(label(&mol), Some(CipCode::S));
     let last = AtomIdx((mol.atom_count() - 1) as u32);
@@ -1225,6 +1228,10 @@ fn bridgehead_nitrogen_survives_unrelated_graph_edits() {
     let a = AtomIdx((mol.atom_count() - 2) as u32);
     let b = AtomIdx((mol.atom_count() - 1) as u32);
     assert_eq!(label(&mol), Some(CipCode::S));
+    assert_eq!(
+        label(&mol.with_bond_added(a, b, BondOrder::Single).unwrap().0),
+        Some(CipCode::S)
+    );
     mol.add_bond(a, b, BondOrder::Single).unwrap();
     assert_eq!(label(&mol), Some(CipCode::S));
 
@@ -1235,6 +1242,29 @@ fn bridgehead_nitrogen_survives_unrelated_graph_edits() {
     remove[count - 2] = true;
     mol.remove_atoms_mask(&remove);
     assert_eq!(label(&mol), Some(CipCode::S));
+}
+
+#[test]
+fn ring_nitrogen_survives_provenance_free_graph_copies() {
+    let mol = chematic_smiles::parse("C[N@]1C[C@H]1C.CC").unwrap();
+    let label = |m: &Molecule| {
+        assign_cip_with_mode(m, CipMode::Accurate)
+            .unwrap()
+            .get(AtomIdx(1))
+    };
+    let expected = label(&mol);
+    assert_eq!(expected, Some(CipCode::R));
+    let last = AtomIdx((mol.atom_count() - 1) as u32);
+    let bond = BondIdx((mol.bond_count() - 1) as u32);
+    assert_eq!(label(&mol.with_bond_removed(bond)), expected);
+    assert_eq!(
+        label(&mol.with_bond_order(bond, BondOrder::Double)),
+        expected
+    );
+    assert_eq!(label(&mol.with_atom_removed(last).0), expected);
+    assert_eq!(label(&mol.with_atom_charge(last, 1)), expected);
+    assert_eq!(label(&mol.with_atom_element(last, Element::N)), expected);
+    assert_eq!(label(&mol.with_atom_aromatic(last, true)), expected);
 }
 
 #[test]
