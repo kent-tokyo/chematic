@@ -22,6 +22,7 @@ mod constraints;
 pub mod dg;
 pub mod embed;
 pub mod etk;
+pub mod gaussian_torsion;
 mod molecule;
 mod rng;
 mod stdsort;
