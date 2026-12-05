@@ -289,8 +289,8 @@ FFI-free.
 Research-derived descriptors or fingerprints with unresolved FTO review are
 not part of the public v1.0 surface. In particular, Spectrophores and the
 rejected geometry-aware spectral fingerprint are not shipped. Existing
-MMFF94, ETKDG, and other published-method implementations are independent
-implementations with cited sources; this repository makes no patent-clearance
+MMFF94, ETKDG, and other published-method implementations use cited sources;
+any source-derived portions are identified in the notices below; this repository makes no patent-clearance
 claim for them.
 
 ### BSD 3-Clause License
@@ -418,3 +418,29 @@ No external implementation or manual example coordinates are copied. The
 CIF in `validation/openbabel_issues/xsf/` and seeded structure inputs are
 original project data under MIT OR Apache-2.0. ASE 3.26.0 and Open Babel
 3.2.1 are external reader oracles, not bundled implementations.
+
+## RDKit Gaussian torsion profiles (2026.09.3)
+
+`crates/chematic-3d/src/rdkit_embed/gaussian_torsion.rs` follows the scalar
+energy, angular derivative, grid, interpolation and Cartesian gradient in RDKit's
+`Code/GraphMol/ForceFieldHelpers/CrystalFF/GaussianTorsionAngleContribs.cpp`,
+`GaussianTorsionAngleContribs.h`, and `TorsionPreferences.cpp`. The associated
+reference fixtures contain Gaussian coefficients from RDKit's
+`gaussTorsionPreferences_v4.h`, `gaussTorsionPreferences_v4_smallrings.h`,
+and `gaussTorsionPreferences_v4_macrocycles.h` and numerical values obtained
+from the RDKit wheel. The matching tables in
+`crates/chematic-3d/src/rdkit_embed/gaussian_torsion_data/` contain SMARTS and
+coefficients converted from those same three headers, retaining their ordering.
+`gaussian_torsion_field.rs` aggregates those Gaussian terms into molecular
+energies and Cartesian gradients using the same reference contribution order.
+The Gaussian source and data headers identify Copyright
+(C) 2026 ETH Zurich and other RDKit contributors; author Niels Maeder.
+`TorsionPreferences.cpp` identifies Copyright (C) 2017-2026 Sereina Riniker
+and other RDKit contributors. They are distributed under
+the [BSD 3-Clause License](#bsd-3-clause-license), reproduced above. The
+reference release is `Release_2026_09_3`, commit
+`2b54009e0b381fa12447402412dd0701d16f8138`. The source files are available at
+https://github.com/rdkit/rdkit/tree/2b54009e0b381fa12447402412dd0701d16f8138/Code/GraphMol/ForceFieldHelpers/CrystalFF.
+
+This component does not implement ETKDGv4 embedding, and its inclusion is not
+a patent-clearance conclusion.

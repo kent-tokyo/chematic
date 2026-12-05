@@ -11,6 +11,8 @@ pub struct CheckedConformer {
     /// a force-field error and no energy. The `_report` functions return a
     /// [`CheckedConformerOutcome`] that separates every case.
     pub status: i32,
+    /// MMFF94 energy evaluated at `coords` with the prepared field, or
+    /// `None` when MMFF94 parameters are unavailable.
     pub energy: Option<f64>,
     pub force_field_error: Option<String>,
 }
@@ -29,7 +31,7 @@ pub enum CheckedConformerOutcome {
     /// above 0.01 kcal/mol/angstrom.
     Converged,
     /// Status 1: minimized, but convergence was not confirmed (iteration
-    /// limit, final-gradient check, or nonfinite energy or coordinates).
+    /// limit or final-gradient check).
     NotConverged,
     /// Status -1 with an energy: the minimizer's line search failed.
     LineSearchFailed,
@@ -116,8 +118,20 @@ pub(super) fn embed_mixed(
     Ok(embedded)
 }
 
+/// Enhanced group semantics are not evaluated by the stereo verifier.
+pub(super) fn reject_enhanced_stereo(mh: &Molecule) -> Result<(), RdkitEmbedMmffError> {
+    if !mh.stereo_groups().is_empty() {
+        return Err(RdkitEmbedError::Unsupported(
+            "checked MMFF does not verify enhanced stereo groups".into(),
+        )
+        .into());
+    }
+    Ok(())
+}
+
 /// Generate a checked mixed ensemble while retaining stereo-checked embedded
 /// coordinates if MMFF parameterization is unavailable.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mixed_checked_with_fallback(
     mh: &Molecule,
     num_confs: usize,
@@ -151,6 +165,7 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_diagnostics(
 
 /// [`etkdg_embed_multiple_confs_mixed_checked_diagnostics`] with a
 /// [`CheckedConformerOutcome`] for each conformer.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mixed_checked_report(
     mh: &Molecule,
     num_confs: usize,
@@ -158,18 +173,20 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_report(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
+    reject_enhanced_stereo(mh)?;
     let embedded = embed_mixed(mh, num_confs, o)?;
-    optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)
+    optimize_embedded_checked_report_impl(mh, embedded, max_iters, retry_iters)
 }
 
 /// Corrected-gradient ensemble with the same embedding, stereo, final-gradient
-/// and near-linear nitrogen checks as
+/// and near-linear center checks as
 /// [`etkdg_embed_multiple_confs_mmff_corrected_repair`], except that MMFF94
 /// setup failure (for example an atom MMFF94 cannot type, such as Co, B, Hg or
 /// Zn) does not raise. Embedded coordinates that pass the declared-stereo gate
 /// are then returned with status -1, no energy and the force-field error, and
 /// [`CheckedEnsembleDiagnostics::force_field_error`] names the reason. When
 /// MMFF94 setup succeeds the conformers equal those of the repair profile.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_corrected_with_fallback(
     mh: &Molecule,
     num_confs: usize,
@@ -195,28 +212,20 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_report(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
+    reject_enhanced_stereo(mh)?;
     let embedded = etkdg_embed_multiple_confs_corrected(mh, num_confs, o)?;
-    optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)
+    optimize_embedded_checked_report_impl(mh, embedded, max_iters, retry_iters)
 }
 
 /// Optimize previously embedded coordinates with the checked MMFF fallback.
-/// Rejects invalid dimensions or nonfinite coordinates before field creation.
+/// Applies the same stereo support and coordinate validation as
+/// [`optimize_embedded_checked_report`].
 pub fn optimize_embedded_checked_diagnostics(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleDiagnostics, RdkitEmbedMmffError> {
-    if (!embedded.is_empty() && mh.atom_count() == 0)
-        || embedded.iter().any(|coords| {
-            coords.len() != mh.atom_count() || coords.iter().flatten().any(|v| !v.is_finite())
-        })
-    {
-        return Err(RdkitEmbedError::Unsupported(
-            "invalid embedded coordinate shape or nonfinite coordinate".into(),
-        )
-        .into());
-    }
     Ok(optimize_embedded_checked_report(mh, embedded, max_iters, retry_iters)?.diagnostics)
 }
 
@@ -230,12 +239,57 @@ pub(super) fn classify_minimized(status: i32, kept_original: bool) -> CheckedCon
     }
 }
 
-fn optimize_embedded_checked_report(
+/// Minimize atom-ordered coordinates with MMFF94 while checking declared
+/// tetrahedral and double-bond stereo. Enhanced groups, allenes and other
+/// non-tetrahedral atom stereo are rejected because they are not verified.
+/// Invalid shapes, non-finite coordinates and coordinate components beyond
+/// [`crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE`] Angstrom are
+/// errors. Non-finite MMFF energies also return an error for the batch. A
+/// converged minimum is not a guarantee of experimental quality.
+pub fn optimize_embedded_checked_report(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
+    use chematic_core::Chirality;
+    reject_enhanced_stereo(mh)?;
+    for (index, atom) in mh.atoms() {
+        if mh.is_allene_stereo(index)
+            || !matches!(
+                atom.chirality,
+                Chirality::None | Chirality::Clockwise | Chirality::CounterClockwise
+            )
+        {
+            return Err(RdkitEmbedError::Unsupported(format!(
+                "checked MMFF cannot verify atom stereo at {}",
+                index.0
+            ))
+            .into());
+        }
+    }
+    optimize_embedded_checked_report_impl(mh, embedded, max_iters, retry_iters)
+}
+
+fn optimize_embedded_checked_report_impl(
+    mh: &Molecule,
+    embedded: Vec<Vec<[f64; 3]>>,
+    max_iters: u32,
+    retry_iters: u32,
+) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
+    if (!embedded.is_empty() && mh.atom_count() == 0)
+        || embedded.iter().any(|coords| {
+            coords.len() != mh.atom_count()
+                || coords.iter().flatten().any(|v| {
+                    !v.is_finite() || v.abs() > crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE
+                })
+        })
+    {
+        return Err(RdkitEmbedError::Unsupported(
+            "invalid embedded coordinate shape or nonfinite or out-of-range coordinate".into(),
+        )
+        .into());
+    }
     use crate::coords::{Coords3D, Point3};
     use crate::stereo_constraints::verify_stereo;
     let count = embedded.len();
@@ -304,7 +358,7 @@ fn optimize_embedded_checked_report(
             mh, embedded, max_iters, &field,
         )?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     // The nitrogen repair only replaces a conformer with a converged minimum,
     // so classify after it.

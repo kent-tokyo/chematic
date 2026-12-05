@@ -35,6 +35,7 @@
 mod align;
 mod aromaticity;
 mod atom_environment;
+mod atropisomer;
 mod canon;
 mod cleanup_write;
 mod crippen_params;
@@ -214,12 +215,14 @@ pub fn rdkit_smiles(
         })
         .map(|(idx, _)| (idx.0 as usize, m.atoms[idx.0 as usize].chiral))
         .collect();
-    if has_added_hydrogens(mol) {
+    let kept = if has_added_hydrogens(mol) {
         sanitize::sanitize_keeping_hs(&mut m)?;
+        (0..initial_atom_count).collect()
     } else {
-        sanitize::remove_hs_and_sanitize(&mut m)?;
-    }
+        sanitize::remove_hs(&mut m, true)?
+    };
     stereo::legacy_stereo_perception_unflagged(&mut m);
+    atropisomer::tag_atropisomers(&mut m, mol, &kept);
     // removeHs can renumber atoms. Without a stable index correspondence,
     // keep the normal sanitized representation.
     if m.atoms.len() == initial_atom_count {
@@ -1000,12 +1003,14 @@ pub fn rdkit_tautomer_score(mol: &Molecule) -> Result<i32, RdkitSmilesError> {
 
 fn rdkit_mol_for_writing(mol: &Molecule) -> Result<mol::Mol, RdkitSmilesError> {
     let mut m = parse::from_chematic(mol)?;
-    if has_added_hydrogens(mol) {
+    let kept = if has_added_hydrogens(mol) {
         sanitize::sanitize_keeping_hs(&mut m)?;
+        (0..mol.atom_count()).collect()
     } else {
-        sanitize::remove_hs_and_sanitize(&mut m)?;
-    }
+        sanitize::remove_hs(&mut m, true)?
+    };
     stereo::legacy_stereo_perception_unflagged(&mut m);
+    atropisomer::tag_atropisomers(&mut m, mol, &kept);
     Ok(m)
 }
 

@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use chematic_core::{Atom, Element, Molecule, MoleculeBuilder};
+use chematic_core::{Atom, AtomIdx, Element, Molecule, MoleculeBuilder};
 
 use super::{HubOptions, HubStructure};
 
@@ -43,7 +43,27 @@ pub(super) fn graph<'a>(
     s: &'a HubStructure,
     options: &HubOptions,
 ) -> Result<Cow<'a, Molecule>, String> {
+    if let Some(charges) = &s.formal_charges
+        && charges.len() != s.atom_count()
+    {
+        return Err(format!(
+            "{} formal charges for {} atoms",
+            charges.len(),
+            s.atom_count()
+        ));
+    }
     if let Some(m) = &s.molecule {
+        if s.formal_charges
+            .as_ref()
+            .is_some_and(|v| v.iter().any(Option::is_some))
+        {
+            if m.atom_count() != s.atom_count() {
+                return Err("molecule and element counts differ".into());
+            }
+            let mut m = m.clone();
+            apply_formal_charges(s, &mut m);
+            return Ok(Cow::Owned(m));
+        }
         return Ok(Cow::Borrowed(m));
     }
     let elements: Vec<Option<Element>> = s
@@ -63,6 +83,7 @@ pub(super) fn graph<'a>(
             s.charge,
             s.residues.as_deref().filter(|r| r.len() == elements.len()),
         );
+        apply_formal_charges(s, &mut m);
         if !s.two_dimensional {
             // Tetrahedral and double-bond stereo from the geometry.
             crate::mol2_tripos::perceive_mol2_stereo_from_coordinates(&mut m, &tuples3(p));
@@ -83,7 +104,19 @@ pub(super) fn graph<'a>(
         atom.hydrogen_count = Some(0);
         builder.add_atom(atom);
     }
-    Ok(Cow::Owned(builder.build()))
+    let mut molecule = builder.build();
+    apply_formal_charges(s, &mut molecule);
+    Ok(Cow::Owned(molecule))
+}
+
+fn apply_formal_charges(s: &HubStructure, mol: &mut Molecule) {
+    if let Some(charges) = &s.formal_charges {
+        for (i, charge) in charges.iter().enumerate() {
+            if let Some(charge) = charge {
+                mol.set_charge(AtomIdx(i as u32), *charge);
+            }
+        }
+    }
 }
 
 /// Coordinates for a writer that accepts 2D drawings: the structure's own,

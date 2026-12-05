@@ -480,6 +480,36 @@ fn unvisited_angle(hybridization: u8) -> f64 {
     }
 }
 
+// The relaxed heuristic has only been studied for neutral beta-lactam
+// nitrogens. Do not extend it to other four-membered N rings or complexes.
+fn is_fused_beta_lactam_nitrogen(mol: &RdkitMolView, nitrogen: usize) -> bool {
+    let atom = &mol.atoms[nitrogen];
+    if atom.atomic_num != 7
+        || atom.formal_charge != 0
+        || atom.is_aromatic
+        || atom.hybridization != HYB_SP2
+        || mol.degree(nitrogen) != 3
+        || mol.atom_bonds[nitrogen]
+            .iter()
+            .any(|&b| mol.bonds[b].bond_type != SINGLE)
+    {
+        return false;
+    }
+    mol.atom_rings
+        .iter()
+        .filter(|ring| ring.len() == 4 && ring.contains(&nitrogen))
+        .any(|ring| {
+            mol.neighbors(nitrogen).any(|carbon| {
+                ring.contains(&carbon)
+                    && mol.atoms[carbon].atomic_num == 6
+                    && mol.atom_bonds[carbon].iter().any(|&bond| {
+                        mol.bonds[bond].bond_type == DOUBLE
+                            && mol.atoms[mol.other_atom(bond, carbon)].atomic_num == 8
+                    })
+            })
+        })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn set_atom_13_bounds(
     mol: &RdkitMolView,
@@ -488,6 +518,7 @@ fn set_atom_13_bounds(
     acc: &mut ComputedData,
     visited: &mut [i64],
     angle_taken: &mut [f64],
+    relax_ring_nitrogen: bool,
 ) -> Result<(), BoundsInvariant> {
     let degree = mol.degree(center);
     let n13 = (degree * degree.saturating_sub(1) / 2) as i64;
@@ -503,14 +534,39 @@ fn set_atom_13_bounds(
                 continue;
             }
             let aid3 = mol.other_atom(bid2, center);
-            let angle = if had_ring_angle {
+            let relaxed = relax_ring_nitrogen
+                && had_ring_angle
+                && visited[center] == 2
+                && degree == 3
+                && is_fused_beta_lactam_nitrogen(mol, center)
+                && mol
+                    .atom_rings
+                    .iter()
+                    .filter(|ring| ring.contains(&center))
+                    .count()
+                    >= 2;
+            let angle = if relaxed {
+                120.0_f64.to_radians()
+            } else if had_ring_angle {
                 remaining_partial_angle(mol, center, n13, visited[center], angle_taken[center])
             } else {
                 unvisited_angle(mol.atoms[center].hybridization)
             };
             let pair = pid(aid1, aid3, mol.num_atoms());
             if !acc.visited_bound(pair, DistType::D12) {
-                if had_ring_angle || degree <= 4 {
+                if relaxed {
+                    let low = compute13_dist(
+                        m.lower(aid1, center),
+                        m.lower(center, aid3),
+                        100.0_f64.to_radians(),
+                    );
+                    let high = compute13_dist(
+                        m.upper(aid1, center),
+                        m.upper(center, aid3),
+                        165.0_f64.to_radians(),
+                    );
+                    check_and_set_bounds(aid1, aid3, low, high, m)?;
+                } else if had_ring_angle || degree <= 4 {
                     set13_helper(aid1, center, aid3, angle, m, mol)?;
                 } else {
                     let dmax = acc.bond_lengths[bid1] + acc.bond_lengths[bid2];
@@ -531,6 +587,7 @@ fn set13_bounds(
     mol: &RdkitMolView,
     m: &mut BoundsMatrix,
     acc: &mut ComputedData,
+    relax_ring_nitrogen: bool,
 ) -> Result<(), BoundsInvariant> {
     let npt = mol.num_atoms();
     let mut atom_rings = mol.atom_rings.clone();
@@ -552,7 +609,15 @@ fn set13_bounds(
         )?;
     }
     for center in 0..npt {
-        set_atom_13_bounds(mol, center, m, acc, &mut visited, &mut angle_taken)?;
+        set_atom_13_bounds(
+            mol,
+            center,
+            m,
+            acc,
+            &mut visited,
+            &mut angle_taken,
+            relax_ring_nitrogen,
+        )?;
     }
     Ok(())
 }
@@ -872,12 +937,33 @@ pub(crate) fn set_topol_bounds_with_forced_torsions(
     use_macrocycle14config: bool,
     force_trans_amides: bool,
 ) -> Result<Vec<ForcedTorsion>, BoundsInvariant> {
+    set_topol_bounds_with_policy(
+        mol,
+        uff_labels,
+        m,
+        set15,
+        use_macrocycle14config,
+        force_trans_amides,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn set_topol_bounds_with_policy(
+    mol: &RdkitMolView,
+    uff_labels: &[String],
+    m: &mut BoundsMatrix,
+    set15: bool,
+    use_macrocycle14config: bool,
+    force_trans_amides: bool,
+    relax_ring_nitrogen: bool,
+) -> Result<Vec<ForcedTorsion>, BoundsInvariant> {
     let na = mol.num_atoms();
     let nb = mol.num_bonds();
     let mut acc = ComputedData::new(na, nb);
     let dmat = distance_mat(mol);
     set12_bounds(mol, uff_labels, m, &mut acc);
-    set13_bounds(mol, m, &mut acc)?;
+    set13_bounds(mol, m, &mut acc, relax_ring_nitrogen)?;
     let cx = Ctx {
         mol,
         dmat: &dmat,
@@ -976,6 +1062,43 @@ mod tests {
     }
 
     #[test]
+    fn fused_beta_lactam_compatibility_bounds_exclude_experimental_angle() {
+        // FPM_3BFF_C, Platinum development record 1566. This is a known
+        // limitation of the RDKit-compatible ring-angle construction, not a
+        // claim that these bounds are appropriate for the experimental pose.
+        let molecule = chematic_chem::add_hydrogens(
+            &chematic_smiles::parse("C[C@@H](O)[C@H]1C(=O)N2C(C(=O)[O-])=C([C@H]3CCCO3)S[C@H]12")
+                .unwrap(),
+        );
+        let bounds =
+            crate::rdkit_embed::rdkit_bounds_matrix(&molecule, true, true, true).expect("bounds");
+        let lower = bounds[7][4];
+        let upper = bounds[4][7];
+        assert!((lower - 2.781_460_504_543_465_7).abs() < 1e-10);
+        assert!((upper - 2.836_534_828_304_711_4).abs() < 1e-10);
+        let experimental_outer_distance = 2.382_546_956_515_233_3;
+        assert!(experimental_outer_distance < lower - 0.39);
+    }
+
+    #[test]
+    fn relaxed_beta_lactam_bounds_admit_reference_distance() {
+        let molecule = chematic_chem::add_hydrogens(
+            &chematic_smiles::parse("C[C@@H](O)[C@H]1C(=O)N2C(C(=O)[O-])=C([C@H]3CCCO3)S[C@H]12")
+                .unwrap(),
+        );
+        let view = chematic_smiles::rdkit_mol_view(&molecule).unwrap();
+        let labels = chematic_ff::rdkit_uff::rdkit_uff_atom_labels(&molecule);
+        let mut bounds = BoundsMatrix::new(view.num_atoms());
+        init_bounds_mat(&mut bounds);
+        set_topol_bounds_with_policy(&view, &labels, &mut bounds, true, true, true, true).unwrap();
+        assert!(crate::rdkit_embed::triangle_smooth_bounds(&mut bounds, 0.0));
+        let experimental = 2.382_546_956_515_233_3;
+        assert!(bounds.lower(4, 7) <= experimental && experimental <= bounds.upper(4, 7));
+        assert!(bounds.lower(4, 7) < 2.4);
+        assert!(bounds.upper(4, 7) > 2.8);
+    }
+
+    #[test]
     fn propane_one_three_bounds_match_rdkit_2026_09_1() {
         let molecule =
             chematic_chem::add_hydrogens(&chematic_smiles::parse("CCC").expect("valid propane"));
@@ -1048,7 +1171,14 @@ mod tests {
         // doTriangleSmoothing=False, useMacrocycle14config=True). The forced
         // trans amide now also constrains the exocyclic O paths
         // (`getConstrainedPaths`), so O0-C10 gets a 1-4 upper bound.
-        assert_eq!(bounds.upper(0, 11), 2.982_652_167_551_987_3);
+        // The macOS arm64 RDKit 2026.09.3 wheel rounds this upper
+        // bound one ULP above the x86-64 wheel's value.
+        let expected_upper_0_11 = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            2.982_652_167_551_987_7
+        } else {
+            2.982_652_167_551_987_3
+        };
+        assert_eq!(bounds.upper(0, 11), expected_upper_0_11);
         assert_eq!(bounds.lower(0, 11), 2.779_301_132_535_607);
         assert_eq!(bounds.lower(0, 10), 2.145_044_746_538_807_6);
         assert_eq!(bounds.upper(0, 10), 4.346_261_722_241_414);

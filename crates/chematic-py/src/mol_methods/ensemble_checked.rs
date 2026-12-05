@@ -167,6 +167,7 @@ impl Mol {
 
     /// Return conformers, embedded count, MMFF setup error, and counts of
     /// stereo violations, unevaluable stereo and invalid coordinates.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     /// Rejection counts describe discarded candidates after optimization or
     /// MMFF setup failure; some other failure reasons are not counted.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
@@ -217,6 +218,7 @@ impl Mol {
     }
     /// Return (status, optional energy, coordinates, optional MMFF error).
     /// Status -1 retains the embedded coordinates after MMFF setup fails.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn etkdg_embed_multiple_confs_mixed_checked_with_fallback(
@@ -262,13 +264,15 @@ impl Mol {
     /// If minimization violates declared stereo, the embedded coordinates are
     /// returned with status 1 when their stereo is evaluable and correct.
     /// Candidates whose embedded and optimized stereo both fail are omitted.
-    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
+    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen
+    /// and supported aromatic carbon centers.
     /// When MMFF94 cannot be set up (for example Co, B, Hg or Zn), the default
     /// `mmff_unavailable="coordinates"` returns the stereo-checked embedded
     /// coordinates with status -1 and NaN energy and emits a `RuntimeWarning`
     /// naming the force-field error; `mmff_unavailable="error"` raises
     /// `ValueError` instead.
-    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
+    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0, et_version = 2,
                         max_mmff_iters = 200, repair_mmff_iters = 0,
                         mmff_unavailable = "coordinates"))]
     #[allow(clippy::too_many_arguments)]
@@ -278,6 +282,7 @@ impl Mol {
         num_confs: usize,
         random_seed: i32,
         max_iterations: u32,
+        et_version: u32,
         max_mmff_iters: u32,
         repair_mmff_iters: u32,
         mmff_unavailable: &str,
@@ -297,6 +302,7 @@ impl Mol {
         let options = RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let mol = self.inner.clone();
@@ -344,6 +350,7 @@ impl Mol {
 
     /// Generate an RDKit-compatible-gradient ensemble with the same stereo,
     /// final-gradient and optional nitrogen checks as the corrected profile.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn etkdg_embed_multiple_confs_mmff_compatible_checked(
@@ -383,6 +390,7 @@ impl Mol {
     }
 
     /// Split one checked ensemble between compatibility and corrected gradients.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn etkdg_embed_multiple_confs_mmff_mixed_checked(
@@ -451,10 +459,42 @@ fn report_to_dict<'py>(
 
 #[pymethods]
 impl Mol {
+    /// Minimize atom-ordered conformers with tetrahedral/E-Z stereo checks.
+    /// Enhanced, allene and other non-tetrahedral stereo raise ValueError.
+    /// Coordinate components outside +/-1,000,000 angstrom raise ValueError.
+    /// Non-finite MMFF energies raise ValueError for the whole batch.
+    /// A converged MMFF minimum is not an experimental-pose guarantee.
+    #[pyo3(signature = (conformers, *, max_mmff_iters = 200, repair_mmff_iters = 0))]
+    fn optimize_embedded_mmff_checked_report<'py>(
+        &self,
+        py: Python<'py>,
+        conformers: Vec<Vec<[f64; 3]>>,
+        max_mmff_iters: u32,
+        repair_mmff_iters: u32,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::optimize_embedded_checked_report;
+        let mol = self.inner.clone();
+        let report = py
+            .detach(move || {
+                optimize_embedded_checked_report(
+                    &mol,
+                    conformers,
+                    max_mmff_iters,
+                    repair_mmff_iters,
+                )
+            })
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        report_to_dict(py, report)
+    }
+}
+
+#[pymethods]
+impl Mol {
     /// Corrected-gradient ensemble as a report that names each conformer's
     /// outcome. Same embedding, checks and options as
     /// `etkdg_embed_multiple_confs_mmff_corrected`, but MMFF94 setup failure
     /// is reported in the result instead of by a warning or exception.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     ///
     /// Returns a dict with `conformers` (a list of dicts with `status`,
     /// `outcome`, `minimized`, `energy`, `coordinates`, `force_field_error`)
@@ -464,14 +504,16 @@ impl Mol {
     /// `"embedded_retained"` (minimization broke declared stereo, embedded
     /// coordinates kept, energy evaluated there) or `"mmff_unavailable"`
     /// (MMFF94 could not be set up, no energy).
-    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
+    #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0, et_version = 2,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
+    #[allow(clippy::too_many_arguments)]
     fn etkdg_embed_multiple_confs_mmff_corrected_report<'py>(
         &self,
         py: Python<'py>,
         num_confs: usize,
         random_seed: i32,
         max_iterations: u32,
+        et_version: u32,
         max_mmff_iters: u32,
         repair_mmff_iters: u32,
     ) -> PyResult<Bound<'py, PyDict>> {
@@ -481,6 +523,7 @@ impl Mol {
         let options = RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let mol = self.inner.clone();
@@ -501,6 +544,7 @@ impl Mol {
     /// Mixed checked ensemble as a report with a named outcome per
     /// conformer; see `etkdg_embed_multiple_confs_mmff_corrected_report`
     /// for the result layout.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn etkdg_embed_multiple_confs_mixed_checked_report<'py>(

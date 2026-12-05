@@ -14,6 +14,7 @@ pub use checked_fallback::{
     etkdg_embed_multiple_confs_mixed_checked_with_fallback,
     etkdg_embed_multiple_confs_mmff_corrected_report,
     etkdg_embed_multiple_confs_mmff_corrected_with_fallback, optimize_embedded_checked_diagnostics,
+    optimize_embedded_checked_report,
 };
 
 #[path = "molecule/prepared_corrected.rs"]
@@ -23,37 +24,47 @@ pub use prepared_corrected::PreparedCorrectedEmbedding;
 mod checked_optimization;
 use checked_optimization::optimize_checked_ensemble_with_field;
 
+mod corrected_retry;
+mod geometry_checked_retry;
+pub use geometry_checked_retry::{CheckedCorrectedEmbedding, etkdg_embed_corrected_checked};
 mod quality_retry;
+pub use corrected_retry::{CorrectedEmbedding, etkdg_embed_corrected_with_retries};
 use quality_retry::{
     check_quality_gradients, refine_unfinished_quality_candidates,
-    refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry,
+    refine_unfinished_quality_minimum, repair_near_linear_centers, stereo_safe_retry,
 };
 mod torsion_search;
 use torsion_search::{omit_identical_pool_candidates, refine_best_with_torsion_moves};
 mod coord_map;
 #[path = "molecule/ensemble_seed.rs"]
 mod ensemble_seed;
+#[path = "molecule/retry_rescue.rs"]
+mod retry_rescue;
 use coord_map::CoordMap;
 pub use coord_map::{
     ConstrainedEmbedding, rdkit_constrained_embed, rdkit_embed_molecule_with_coord_map,
     rdkit_embed_multiple_confs_with_coord_map,
 };
 use ensemble_seed::conformer_seed;
+pub use retry_rescue::rdkit_embed_multiple_confs_mmff_gradient_rescue;
+use retry_rescue::rdkit_embed_multiple_confs_mmff_retry_policy;
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use rayon::prelude::*;
 
 use super::bounds::{
     BoundsInvariant, ForcedTorsion, collect_bonds_and_angles, init_bounds_mat, set_topol_bounds,
-    set_topol_bounds_with_forced_torsions,
+    set_topol_bounds_with_policy,
 };
 use super::constraints::{InternalCoordinateConstraintError, InternalCoordinateConstraints};
 use super::dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
 use super::embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 use super::etk::{
-    CrystalFfDetails, get_experimental_torsions_with_forced, minimize_with_exp_torsions,
-    minimize_with_exp_torsions_corrected,
+    CrystalFfDetails, add_basic_impropers, get_experimental_torsions_with_forced,
+    minimize_gaussian_etdg, minimize_with_exp_torsions, minimize_with_exp_torsions_corrected,
+    prepare_gaussian_v4_terms,
 };
+use super::gaussian_torsion_field::GaussianTorsionField;
 
 /// The `EmbedParameters` fields this port honours. [`Default`] is what
 /// `AllChem.EmbedMolecule(mol, randomSeed=42)` uses (ETKDGv3 settings).
@@ -63,6 +74,10 @@ pub struct RdkitEmbedOptions {
     pub max_iterations: u32,
     pub use_exp_torsion_angle_prefs: bool,
     pub use_basic_knowledge: bool,
+    /// Experimental torsion parameter table version. Versions 1 and 2 are
+    /// supported. Version 4 uses sequential Gaussian torsions, with optional
+    /// basic knowledge; coordinate/internal constraints are not supported.
+    /// This is not the all-in-one ETKDGv4 preset.
     pub et_version: u32,
     pub use_small_ring_torsions: bool,
     pub use_macrocycle_torsions: bool,
@@ -279,18 +294,20 @@ fn setup_initial_bounds(
     o: &RdkitEmbedOptions,
     constraints: Option<&InternalCoordinateConstraints>,
     coord_map: Option<&CoordMap>,
+    relax_ring_nitrogen: bool,
 ) -> Result<Option<(BoundsMatrix, Vec<ForcedTorsion>)>, RdkitEmbedError> {
     let tol = if coord_map.is_some() { 0.05 } else { 0.0 };
     let n = v.num_atoms();
     let mut m = BoundsMatrix::new(n);
     init_bounds_mat(&mut m);
-    let forced_torsions = set_topol_bounds_with_forced_torsions(
+    let forced_torsions = set_topol_bounds_with_policy(
         v,
         labels,
         &mut m,
         true,
         o.use_macrocycle14config,
         o.force_trans_amides,
+        relax_ring_nitrogen,
     )?;
     if let Some(constraints) = constraints {
         constraints.apply(&mut m)?;
@@ -300,13 +317,14 @@ fn setup_initial_bounds(
     }
     if !triangle_smooth_bounds(&mut m, tol) {
         init_bounds_mat(&mut m);
-        set_topol_bounds(
+        set_topol_bounds_with_policy(
             v,
             labels,
             &mut m,
             false,
             o.use_macrocycle14config,
             o.force_trans_amides,
+            relax_ring_nitrogen,
         )?;
         if let Some(constraints) = constraints {
             constraints.apply(&mut m)?;
@@ -317,13 +335,14 @@ fn setup_initial_bounds(
         if !triangle_smooth_bounds(&mut m, tol) {
             if o.ignore_smoothing_failures {
                 init_bounds_mat(&mut m);
-                set_topol_bounds(
+                set_topol_bounds_with_policy(
                     v,
                     labels,
                     &mut m,
                     false,
                     o.use_macrocycle14config,
                     o.force_trans_amides,
+                    relax_ring_nitrogen,
                 )?;
                 if let Some(constraints) = constraints {
                     constraints.apply(&mut m)?;
@@ -367,16 +386,10 @@ pub fn rdkit_embed_molecule_with_constraints(
     embed_prepared_fragments(&prepared, o, o.random_seed)
 }
 
-/// ETKDGv3 embedding with the mathematically exact sixth-order experimental
-/// torsion gradient.
-///
-/// Bounds, torsion preferences, seeded initial coordinates, and all other
-/// stages match [`rdkit_embed_molecule`]. The only difference is the fix for
-/// RDKit issue #8715: the sixth Fourier term uses coefficient/sign slot 6 and
-/// the exact derivative of `cos(6 phi)`. RDKit 2026.09.2 ships the same fix
-/// with a different evaluation order, so [`rdkit_embed_molecule`] now carries
-/// it too; this entry point only differs from RDKit by rounding when a
-/// non-zero sixth-order term participates.
+/// Seeded embedding with the corrected sixth-order cosine torsion gradient and
+/// a stable near-collinear inversion gradient. Bounds, preferences and initial
+/// coordinates are shared with [`rdkit_embed_molecule`]; minimization can
+/// intentionally produce different results. Version 4 remains sequential.
 pub fn etkdg_embed_molecule_corrected(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -394,6 +407,37 @@ pub fn rdkit_embed_initial_molecule(
     validate_options(mh, o)?;
     let prepared = prepare_fragments(mh, o)?;
     embed_prepared_fragments_with(&prepared, o, o.random_seed, true, false)
+}
+
+/// Experimental corrected-gradient embedding with wider 1–3 bounds at
+/// neutral three-coordinate SP2 nitrogen in a fused four-membered lactam ring.
+/// The unassigned angle uses a 120° model with a 100–165° distance interval;
+/// this is a heuristic, not a geometry or stereo guarantee. The RDKit-
+/// compatible APIs retain their original bounds. This opt-in path accepts a
+/// single connected component, and may return a different conformer.
+pub fn etkdg_embed_corrected_relaxed_ring_nitrogen(
+    mh: &Molecule,
+    o: &RdkitEmbedOptions,
+) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
+    validate_options(mh, o)?;
+    let view = chematic_smiles::rdkit_mol_view(mh)
+        .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
+    if view.fragments().len() != 1 {
+        return Err(RdkitEmbedError::Unsupported(
+            "relaxed ring-nitrogen embedding requires one component".into(),
+        ));
+    }
+    let labels = chematic_ff::rdkit_uff::rdkit_uff_atom_labels(mh);
+    let prepared = prepare_fragment(
+        (0..view.num_atoms()).collect(),
+        view,
+        labels,
+        o,
+        None,
+        None,
+        true,
+    )?;
+    embed_prepared_fragment(&prepared, o, o.random_seed, false, true)
 }
 
 /// `AllChem.EmbedMultipleConfs(mh, numConfs=..., params=...)` on an
@@ -527,12 +571,14 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected(
 /// coordinates with unfinished status when they satisfy all declared stereo;
 /// otherwise omit that candidate. Every returned energy is evaluated at the
 /// returned coordinates using the same prepared field as the minimization.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_corrected_checked(
     mh: &Molecule,
     num_confs: usize,
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = etkdg_embed_multiple_confs_corrected(mh, num_confs, o)?;
     optimize_checked_ensemble(mh, embedded, max_iters)
 }
@@ -550,7 +596,7 @@ fn optimize_checked_ensemble(
     optimize_checked_ensemble_with_field(mh, embedded, max_iters, &field)
 }
 
-/// Generate a checked ensemble and optionally retry near-linear nitrogen
+/// Generate a checked ensemble and optionally retry near-linear nitrogen or aromatic carbon
 /// geometries for up to `retry_iters` additional MMFF94 iterations each.
 /// A retry is retained only when it converges, lowers energy, passes the final
 /// gradient check and preserves all declared stereochemistry.
@@ -564,13 +610,14 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_repair(
     let mut conformers =
         etkdg_embed_multiple_confs_mmff_corrected_checked(mh, num_confs, o, max_iters)?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }
 
 /// Generate a compatibility-gradient ensemble with the same stereo, gradient,
-/// and optional near-linear nitrogen checks as the corrected profile.
+/// and optional near-linear center checks as the corrected profile.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     mh: &Molecule,
     num_confs: usize,
@@ -578,16 +625,18 @@ pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = embed_multiple_confs_with_mode(mh, num_confs, o, false)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }
 
 /// Split one ensemble between compatibility and corrected torsion gradients.
 /// Each attempt uses its original position in the reproducible seed schedule.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_mixed_checked(
     mh: &Molecule,
     num_confs: usize,
@@ -595,10 +644,11 @@ pub fn etkdg_embed_multiple_confs_mmff_mixed_checked(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = embed_mixed(mh, num_confs, o)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }
@@ -622,7 +672,7 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
         conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     }
     for conformer in &mut conformers {
-        repair_linear_nitrogen(mh, conformer, retry_iters);
+        repair_near_linear_centers(mh, conformer, retry_iters);
     }
     Ok(conformers)
 }
@@ -644,6 +694,8 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
 /// compatibility API when gradient modes differ. Otherwise it runs three
 /// seed batches and a fourth only when the third improves the best energy by
 /// more than 0.01 kcal/mol. Up to three optional MMFF retries follow.
+/// Enhanced stereo groups are rejected; the initial ensemble is not a
+/// complete stereo-checked report.
 pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     mh: &Molecule,
     num_confs: usize,
@@ -661,6 +713,7 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
     diversity_rmsd: f64,
     gradient_limit: Option<f64>,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     validate_options(mh, o)?;
     if num_confs == 0 {
         return Ok(Vec::new());
@@ -903,6 +956,8 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
 /// result may replace an ensemble member. This adds up to 48 MMFF
 /// minimizations and leaves the compatibility and existing quality profiles
 /// unchanged.
+/// Enhanced stereo groups are rejected; initial ensemble members are not
+/// certified by the retry's stereo check.
 pub fn etkdg_embed_multiple_confs_mmff_torsion_search(
     mh: &Molecule,
     num_confs: usize,
@@ -996,6 +1051,7 @@ fn torsion_search_pool_impl(
     max_iters: u32,
     gradient_limit: Option<f64>,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     if candidate_confs < num_confs {
         return Err(RdkitEmbedError::Unsupported(
             "candidate_confs must be at least num_confs".into(),
@@ -1174,6 +1230,8 @@ pub fn rdkit_embed_multiple_confs_mmff_diagnostics(
 /// energy is finite and no higher than the initial result, and every declared
 /// stereochemical constraint remains evaluable and satisfied. Candidate order
 /// remains stable.
+/// Enhanced stereo groups are rejected; the initial pass is not certified by
+/// the retry's stereo check.
 pub fn rdkit_embed_multiple_confs_mmff_adaptive(
     mh: &Molecule,
     num_confs: usize,
@@ -1217,181 +1275,6 @@ pub fn rdkit_embed_multiple_confs_mmff_rescue(
         retry_candidates,
         true,
     )
-}
-
-/// Generate and optimize an ETKDG ensemble, then retry only high-gradient
-/// candidates when no initial candidate converged.
-///
-/// Unlike the energy-only rescue, this profile uses RDKit's normalized final
-/// BFGS gradient test to avoid spending extra work on candidates that are
-/// already close to a stationary point. Candidate ranking remains
-/// `(energy, candidate index)`, and a retry is retained only if its energy is
-/// finite and no higher than the initial result and declared stereo remains valid.
-#[allow(clippy::too_many_arguments)]
-pub fn rdkit_embed_multiple_confs_mmff_gradient_rescue(
-    mh: &Molecule,
-    num_confs: usize,
-    o: &RdkitEmbedOptions,
-    initial_max_iters: u32,
-    retry_max_iters: u32,
-    retry_candidates: usize,
-    minimum_gradient_test: f64,
-) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    if !minimum_gradient_test.is_finite() || minimum_gradient_test < 0.0 {
-        return Err(RdkitEmbedMmffError::ForceField(
-            "minimum gradient test must be finite and non-negative".into(),
-        ));
-    }
-    let conformers = rdkit_embed_multiple_confs(mh, num_confs, o)?;
-    let Some(first) = conformers.first() else {
-        return Ok(Vec::new());
-    };
-    let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, first, 100.0, true)
-        .map_err(|error| RdkitEmbedMmffError::ForceField(error.to_string()))?;
-    let mut detailed = optimize_mmff_conformers_detailed(&field, conformers, initial_max_iters);
-
-    if retry_candidates == 0
-        || retry_max_iters == 0
-        || detailed.iter().any(|result| result.conformer.status == 0)
-    {
-        return Ok(detailed
-            .into_iter()
-            .map(|result| result.conformer)
-            .collect());
-    }
-
-    let mut retry_indices: Vec<usize> = detailed
-        .iter()
-        .enumerate()
-        .filter_map(|(index, result)| {
-            let conformer = &result.conformer;
-            (conformer.status != 0
-                && conformer.energy.is_finite()
-                && result
-                    .final_gradient_test
-                    .is_some_and(|test| test >= minimum_gradient_test))
-            .then_some(index)
-        })
-        .collect();
-    // Stable sort over ascending indices: equal energies keep index order.
-    retry_indices.sort_by(|&left, &right| {
-        detailed[left]
-            .conformer
-            .energy
-            .total_cmp(&detailed[right].conformer.energy)
-    });
-    retry_indices.truncate(retry_candidates);
-
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    let retries: Vec<_> = retry_indices
-        .par_iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(
-                    &field,
-                    detailed[index].conformer.coords.clone(),
-                    retry_max_iters,
-                ),
-            )
-        })
-        .collect();
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    let retries: Vec<_> = retry_indices
-        .iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(
-                    &field,
-                    detailed[index].conformer.coords.clone(),
-                    retry_max_iters,
-                ),
-            )
-        })
-        .collect();
-
-    for (index, retry) in retries {
-        if retry.energy.is_finite()
-            && retry.energy <= detailed[index].conformer.energy
-            && stereo_safe_retry(mh, &retry.coords)
-        {
-            detailed[index].conformer = retry;
-        }
-    }
-    Ok(detailed
-        .into_iter()
-        .map(|result| result.conformer)
-        .collect())
-}
-
-#[allow(clippy::too_many_arguments)]
-fn rdkit_embed_multiple_confs_mmff_retry_policy(
-    mh: &Molecule,
-    num_confs: usize,
-    o: &RdkitEmbedOptions,
-    initial_max_iters: u32,
-    retry_max_iters: u32,
-    retry_candidates: usize,
-    retry_only_when_none_converged: bool,
-) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    let conformers = rdkit_embed_multiple_confs(mh, num_confs, o)?;
-    let Some(first) = conformers.first() else {
-        return Ok(Vec::new());
-    };
-    let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, first, 100.0, true)
-        .map_err(|error| RdkitEmbedMmffError::ForceField(error.to_string()))?;
-    let mut optimized = optimize_mmff_conformers(&field, conformers, initial_max_iters);
-
-    if retry_candidates == 0
-        || retry_max_iters == 0
-        || (retry_only_when_none_converged
-            && optimized.iter().any(|conformer| conformer.status == 0))
-    {
-        return Ok(optimized);
-    }
-    let mut retry_indices: Vec<usize> = optimized
-        .iter()
-        .enumerate()
-        .filter_map(|(index, conformer)| {
-            (conformer.status != 0 && conformer.energy.is_finite()).then_some(index)
-        })
-        .collect();
-    // Stable sort over ascending indices: equal energies keep index order.
-    retry_indices
-        .sort_by(|&left, &right| optimized[left].energy.total_cmp(&optimized[right].energy));
-    retry_indices.truncate(retry_candidates);
-
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    let retries: Vec<_> = retry_indices
-        .par_iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(&field, optimized[index].coords.clone(), retry_max_iters),
-            )
-        })
-        .collect();
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    let retries: Vec<_> = retry_indices
-        .iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(&field, optimized[index].coords.clone(), retry_max_iters),
-            )
-        })
-        .collect();
-
-    for (index, retry) in retries {
-        if retry.energy.is_finite()
-            && retry.energy <= optimized[index].energy
-            && stereo_safe_retry(mh, &retry.coords)
-        {
-            optimized[index] = retry;
-        }
-    }
-    Ok(optimized)
 }
 
 fn optimize_mmff_conformers(
@@ -1485,10 +1368,11 @@ fn validate_options(mh: &Molecule, o: &RdkitEmbedOptions) -> Result<(), RdkitEmb
             "molecule has no atoms".into(),
         ));
     }
-    if o.use_exp_torsion_angle_prefs && !o.use_basic_knowledge {
-        return Err(RdkitEmbedError::Unsupported(
-            "plain ETDG (no basic knowledge) is not ported".into(),
-        ));
+    if !matches!(o.et_version, 1 | 2 | 4) {
+        return Err(RdkitEmbedError::Unsupported(format!(
+            "ETversion {} is not supported; use 1, 2, or restricted sequential version 4",
+            o.et_version
+        )));
     }
     Ok(())
 }
@@ -1498,6 +1382,7 @@ struct PreparedFragment {
     view: RdkitMolView,
     bounds: BoundsMatrix,
     details: Option<CrystalFfDetails>,
+    gaussian: Option<(GaussianTorsionField, Vec<[usize; 4]>)>,
     chiral: Vec<ChiralSet>,
     tetrahedral: Vec<ChiralSet>,
     double_bond_ends: Vec<(usize, usize, usize)>,
@@ -1531,6 +1416,7 @@ fn prepare_fragments_with_constraints(
             o,
             constraints,
             coord_map,
+            false,
         )?]);
     }
     if coord_map.is_some() {
@@ -1555,6 +1441,7 @@ fn prepare_fragments_with_constraints(
                 o,
                 local_constraints.as_ref(),
                 None,
+                false,
             )
         })
         .collect()
@@ -1567,24 +1454,61 @@ fn prepare_fragment(
     o: &RdkitEmbedOptions,
     constraints: Option<&InternalCoordinateConstraints>,
     coord_map: Option<&CoordMap>,
+    relax_ring_nitrogen: bool,
 ) -> Result<PreparedFragment, RdkitEmbedError> {
+    if o.et_version == 4 && (constraints.is_some() || coord_map.is_some()) {
+        return Err(RdkitEmbedError::Unsupported(
+            "ETversion 4 does not yet support coordinate or internal constraints".into(),
+        ));
+    }
     let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
-    let Some((bounds, forced_torsions)) =
-        setup_initial_bounds(&view, &labels, o, constraints, coord_map)?
+    let Some((bounds, forced_torsions)) = setup_initial_bounds(
+        &view,
+        &labels,
+        o,
+        constraints,
+        coord_map,
+        relax_ring_nitrogen,
+    )?
     else {
         return Err(RdkitEmbedError::Failed);
     };
+    let gaussian = if o.et_version == 4 && etk {
+        Some(
+            prepare_gaussian_v4_terms(
+                &view,
+                &forced_torsions,
+                o.use_exp_torsion_angle_prefs,
+                o.use_basic_knowledge,
+                o.use_small_ring_torsions,
+                o.use_macrocycle_torsions,
+            )
+            .map_err(|e| RdkitEmbedError::Unsupported(format!("Gaussian torsion field: {e}")))?,
+        )
+    } else {
+        None
+    };
     let details = if etk {
-        let mut d = get_experimental_torsions_with_forced(
-            &view,
-            o.use_exp_torsion_angle_prefs,
-            o.use_small_ring_torsions,
-            o.use_macrocycle_torsions,
-            o.use_basic_knowledge,
-            o.et_version,
-            &forced_torsions,
-            coord_map.map_or(&[][..], CoordMap::mapped),
-        );
+        let mut d = if o.et_version == 4 {
+            CrystalFfDetails::default()
+        } else {
+            get_experimental_torsions_with_forced(
+                &view,
+                o.use_exp_torsion_angle_prefs,
+                o.use_small_ring_torsions,
+                o.use_macrocycle_torsions,
+                o.use_basic_knowledge,
+                o.et_version,
+                &forced_torsions,
+                coord_map.map_or(&[][..], CoordMap::mapped),
+            )
+        };
+        if o.et_version == 4 {
+            d.bounds_mat_force_scaling = 1.0;
+            if o.use_basic_knowledge {
+                add_basic_impropers(&view, &mut d);
+            }
+        }
         d.bonds_angles = collect_bonds_and_angles(&view);
         Some(d)
     } else {
@@ -1597,6 +1521,7 @@ fn prepare_fragment(
         view,
         bounds,
         details,
+        gaussian,
         chiral,
         tetrahedral,
         double_bond_ends,
@@ -1661,14 +1586,27 @@ fn embed_prepared_fragment(
         } else {
             minimize_with_exp_torsions
         };
-        let planar = minimize(
-            &mut flat,
-            &prepared.bounds,
-            d,
-            force_tol,
-            o.use_basic_knowledge,
-            &prepared.constrained,
-        )
+        let planar = if let Some((gaussian, exclusions)) = &prepared.gaussian {
+            minimize_gaussian_etdg(
+                &mut flat,
+                &prepared.bounds,
+                d,
+                exclusions,
+                gaussian,
+                force_tol,
+                o.use_basic_knowledge,
+                corrected_torsion_gradient,
+            )
+        } else {
+            minimize(
+                &mut flat,
+                &prepared.bounds,
+                d,
+                force_tol,
+                o.use_basic_knowledge,
+                &prepared.constrained,
+            )
+        }
         .ok_or(EmbedError::BadDirection)?;
         for (i, p) in p3.iter_mut().enumerate() {
             p.copy_from_slice(&flat[3 * i..3 * i + 3]);
@@ -1774,3 +1712,7 @@ mod corrected_ensemble_tests;
 #[cfg(test)]
 #[path = "molecule/input_diagnostic_boundary_tests.rs"]
 mod input_diagnostic_boundary_tests;
+
+#[cfg(test)]
+#[path = "molecule/relaxed_ring_nitrogen_tests.rs"]
+mod relaxed_ring_nitrogen_tests;
