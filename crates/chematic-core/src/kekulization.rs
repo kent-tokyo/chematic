@@ -692,37 +692,13 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // S-oxide) already has RDKit's target valence 3 and keeps a lone pair;
         // only the two-bonded one (thiopyrylium, pyrylium) needs a double bond.
         8 | 16 | 34 | 52 if atom.charge == 1 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             bonds + i32::from(atom.hydrogen_count.unwrap_or(0)) == 2
         }
         // A two-ring-bond boron with enough explicit H to reach its usual
         // valence already has all its bonds: [bH] and [bH2-] must not take
         // another double bond. Count graph H/D/T as well as bracket H.
-        5 if matches!(atom.charge, 0 | -1) => {
-            let mut aromatic_bonds = 0;
-            let mut graph_hydrogens = 0;
-            let mut other_bonds = false;
-            for (neighbor, bidx) in mol.neighbors(idx) {
-                if mol.bond(bidx).order == BondOrder::Aromatic {
-                    aromatic_bonds += 1;
-                } else if mol.atom(neighbor).element.atomic_number() == 1
-                    && mol.bond(bidx).order == BondOrder::Single
-                {
-                    graph_hydrogens += 1;
-                } else {
-                    other_bonds = true;
-                }
-            }
-            let hydrogens = usize::from(atom.hydrogen_count.unwrap_or(0)) + graph_hydrogens;
-            let target = if atom.charge == 0 { 1 } else { 2 };
-            !(aromatic_bonds == 2 && !other_bonds && hydrogens == target)
-        }
+        5 if matches!(atom.charge, 0 | -1) => !boron_hydride_is_saturated(mol, idx),
         // Other aromatic B contributes an empty p orbital and needs a match.
         5 => true,
         // N or P with explicit H ([nH], [pH]) is a lone-pair donor — *unless* protonated
@@ -757,13 +733,7 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // candidate (pyridinium `[nH+]`, `C[n+]1ccccc1`); one that already
         // reaches it (`C[n+]1(C)cccc1`, `[nH2+]1cccc1`) is not, as in RDKit.
         7 | 15 if atom.charge == 1 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             // Bonds to explicit H atoms are already counted above.
             bonds + i32::from(atom.hydrogen_count.unwrap_or(0)) == 3
         }
@@ -779,26 +749,14 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // ring bond short of the target valence 3) is a candidate, as in
         // RDKit's `sbo == dv - 1`; `[cH-]` (cyclopentadienyl) is not.
         6 if atom.charge != 0 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             let h = i32::from(atom.hydrogen_count.unwrap_or(0));
             bonds + h == 3 - i32::from(atom.charge).abs()
         }
         // Anionic aromatic silicon has default valence 4. With two aromatic
         // bonds and charge -1 its target valence is 3, so it requires a pi bond.
         14 if atom.charge < 0 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             bonds + i32::from(atom.hydrogen_count.unwrap_or(0)) == 3 - i32::from(atom.charge).abs()
         }
         // Any anionic aromatic atom (e.g. cyclopentadienyl [cH-]) donates its lone pair.
@@ -817,6 +775,41 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // All other atoms must appear in the matching.
         _ => true,
     }
+}
+
+/// Sum of bond orders around `idx`, counting aromatic bonds as 1 (the
+/// valence RDKit compares against the target before Kekulization).
+fn aromatic_bond_valence(mol: &Molecule, idx: AtomIdx) -> i32 {
+    mol.neighbors(idx)
+        .map(|(_, b)| match mol.bond(b).order {
+            BondOrder::Aromatic => 1,
+            order => i32::from(order.order_int()),
+        })
+        .sum()
+}
+
+/// A two-ring-bond neutral or anionic boron with enough H to reach its usual
+/// valence ([bH], [bH2-]) already has all its bonds and must not take another
+/// double bond. Counts graph H/D/T as well as bracket H.
+fn boron_hydride_is_saturated(mol: &Molecule, idx: AtomIdx) -> bool {
+    let atom = mol.atom(idx);
+    let mut aromatic_bonds = 0;
+    let mut graph_hydrogens = 0;
+    let mut other_bonds = false;
+    for (neighbor, bidx) in mol.neighbors(idx) {
+        if mol.bond(bidx).order == BondOrder::Aromatic {
+            aromatic_bonds += 1;
+        } else if mol.atom(neighbor).element.atomic_number() == 1
+            && mol.bond(bidx).order == BondOrder::Single
+        {
+            graph_hydrogens += 1;
+        } else {
+            other_bonds = true;
+        }
+    }
+    let hydrogens = usize::from(atom.hydrogen_count.unwrap_or(0)) + graph_hydrogens;
+    let target = if atom.charge == 0 { 1 } else { 2 };
+    aromatic_bonds == 2 && !other_bonds && hydrogens == target
 }
 
 #[cfg(test)]
