@@ -28,6 +28,13 @@ pub(super) struct RejectionCounts {
     pub invalid_coordinates: usize,
 }
 
+pub(super) struct TrackedOptimization {
+    pub conformers: Vec<RdkitMmffConformer>,
+    pub rejected: RejectionCounts,
+    pub retained: Vec<bool>,
+    pub input_indices: Vec<usize>,
+}
+
 pub(super) fn optimize_checked_ensemble_with_field(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
@@ -43,9 +50,8 @@ pub(super) fn optimize_checked_ensemble_with_rejections(
     max_iters: u32,
     field: &chematic_ff::rdkit_mmff::RdkitMmffField,
 ) -> Result<(Vec<RdkitMmffConformer>, RejectionCounts), RdkitEmbedMmffError> {
-    let (conformers, rejected, _) =
-        optimize_checked_ensemble_tracked(mh, embedded, max_iters, field)?;
-    Ok((conformers, rejected))
+    let result = optimize_checked_ensemble_tracked(mh, embedded, max_iters, field)?;
+    Ok((result.conformers, result.rejected))
 }
 
 /// Like [`optimize_checked_ensemble_with_rejections`], and also reports, per
@@ -56,7 +62,7 @@ pub(super) fn optimize_checked_ensemble_tracked(
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
     field: &chematic_ff::rdkit_mmff::RdkitMmffField,
-) -> Result<(Vec<RdkitMmffConformer>, RejectionCounts, Vec<bool>), RdkitEmbedMmffError> {
+) -> Result<TrackedOptimization, RdkitEmbedMmffError> {
     let first_is_compact = embedded
         .first()
         .is_some_and(|c| all_pairs_within_nonbonded_cutoff(c));
@@ -67,6 +73,7 @@ pub(super) fn optimize_checked_ensemble_tracked(
     let mut conformers = Vec::with_capacity(embedded.len());
     let mut rejected = RejectionCounts::default();
     let mut retained = Vec::with_capacity(embedded.len());
+    let mut input_indices = Vec::with_capacity(embedded.len());
     for (chunk_number, chunk) in embedded.chunks(FIELD_CHUNK).enumerate() {
         let offset = chunk_number * FIELD_CHUNK;
         let owned_fields = chunk
@@ -135,10 +142,24 @@ pub(super) fn optimize_checked_ensemble_tracked(
                 candidate.energy = actual_energy;
                 conformers.push(candidate);
                 retained.push(kept_original);
+                input_indices.push(offset + local_index);
             }
         }
     }
-    for conformer in &mut conformers {
+    validate_converged_gradients(mh, &mut conformers)?;
+    Ok(TrackedOptimization {
+        conformers,
+        rejected,
+        retained,
+        input_indices,
+    })
+}
+
+fn validate_converged_gradients(
+    mh: &Molecule,
+    conformers: &mut [RdkitMmffConformer],
+) -> Result<(), RdkitEmbedMmffError> {
+    for conformer in conformers {
         if conformer.status != 0 {
             continue;
         }
@@ -165,7 +186,7 @@ pub(super) fn optimize_checked_ensemble_tracked(
             conformer.status = 1;
         }
     }
-    Ok((conformers, rejected, retained))
+    Ok(())
 }
 
 /// Select the optimized conformer or its stereo-safe original. A non-finite

@@ -1,0 +1,1 @@
+- [2026-12-06: Experimental ETKDGv4 Python and WASM bindings](../2026-12-06-etkdg-v4-python-wasm/README.md) — real browser smoke test and 492-case macOS v4 comparison.

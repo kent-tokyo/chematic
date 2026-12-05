@@ -1,0 +1,310 @@
+[
+  {
+    "accepted": true,
+    "attempts": 2,
+    "history": "[Rejected(BasicKnowledge), Accepted]",
+    "index": 0,
+    "max_delta": 0.005791089442419128,
+    "rmsd": 0.0025843010762120764,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 3,
+    "history": "[Rejected(Energy), Rejected(BasicKnowledge), Accepted]",
+    "index": 307,
+    "max_delta": 0.36373416408359294,
+    "rmsd": 0.21171940927094543,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 614,
+    "max_delta": 0.0035496127820084378,
+    "rmsd": 0.0019534639785459126,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 921,
+    "max_delta": 1.94889993032632e-10,
+    "rmsd": 8.487552475958824e-11,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": false,
+    "attempts": 5,
+    "history": "[Rejected(BasicKnowledge), Rejected(BasicKnowledge), Rejected(BasicKnowledge), Rejected(BasicKnowledge), Rejected(BasicKnowledge)]",
+    "index": 1228,
+    "max_delta": null,
+    "rmsd": null,
+    "validation": "Some(Rejected(BasicKnowledge))",
+    "wheel_ok": false
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 1535,
+    "max_delta": 5.639014710068224e-6,
+    "rmsd": 2.154615471548302e-6,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 1842,
+    "max_delta": 0.041151781602115856,
+    "rmsd": 0.014012805781376775,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 2149,
+    "max_delta": 0.1481347702041368,
+    "rmsd": 0.0832298422631192,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 2456,
+    "max_delta": 0.0012528158932130218,
+    "rmsd": 0.0006625423879338684,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 2,
+    "history": "[Rejected(Energy), Accepted]",
+    "index": 2763,
+    "max_delta": 0.031064858945680673,
+    "rmsd": 0.018538504159123684,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "index": 3070,
+    "skip": "over_90_atoms"
+  },
+  {
+    "accepted": true,
+    "attempts": 3,
+    "history": "[Rejected(Energy), Rejected(BasicKnowledge), Accepted]",
+    "index": 3377,
+    "max_delta": 2.0888821461909597,
+    "rmsd": 1.534898196171514,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 3684,
+    "max_delta": 0.02464879026008493,
+    "rmsd": 0.00857114683568635,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 3991,
+    "max_delta": 1.3557718725465406e-8,
+    "rmsd": 7.524414520189187e-9,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 4298,
+    "max_delta": 0.000010068189469414346,
+    "rmsd": 4.7562122057605835e-6,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 4605,
+    "max_delta": 0.05146736802036589,
+    "rmsd": 0.01885301072014893,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 4912,
+    "max_delta": 0.00018011148995578097,
+    "rmsd": 0.00006612777787843132,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "index": 5219,
+    "skip": "over_90_atoms"
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 5526,
+    "max_delta": 7.993605777301127e-14,
+    "rmsd": 5.714759619828948e-14,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 5833,
+    "max_delta": 8.779976745643125e-12,
+    "rmsd": 5.452502446621778e-12,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 2,
+    "history": "[Rejected(BasicKnowledge), Accepted]",
+    "index": 6140,
+    "max_delta": 0.08271022593772193,
+    "rmsd": 0.0417079739210484,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 6447,
+    "max_delta": 0.020943909773719627,
+    "rmsd": 0.011566925253385665,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 6754,
+    "max_delta": 2.4793500585928996e-12,
+    "rmsd": 1.3676715293252323e-12,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 2,
+    "history": "[Rejected(BasicKnowledge), Accepted]",
+    "index": 7061,
+    "max_delta": 0.22411825373158645,
+    "rmsd": 0.16645648224903986,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 7368,
+    "max_delta": 0.04074585448566719,
+    "rmsd": 0.02432273446547279,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 7675,
+    "max_delta": 0.17525221279876585,
+    "rmsd": 0.10575747183103634,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 7982,
+    "max_delta": 8.665415052178105e-10,
+    "rmsd": 4.2385983269628133e-10,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 8289,
+    "max_delta": 0.08958684771000502,
+    "rmsd": 0.029336215887763736,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 2,
+    "history": "[Rejected(BasicKnowledge), Accepted]",
+    "index": 8596,
+    "max_delta": 2.553889145773258e-6,
+    "rmsd": 1.4332574174477358e-6,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 2,
+    "history": "[Rejected(Energy), Accepted]",
+    "index": 8903,
+    "max_delta": 0.023955085615934735,
+    "rmsd": 0.012638195115102108,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 9210,
+    "max_delta": 4.461317043791269e-6,
+    "rmsd": 2.760584089788999e-6,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  },
+  {
+    "accepted": true,
+    "attempts": 1,
+    "history": "[Accepted]",
+    "index": 9517,
+    "max_delta": 1.511724079250598e-11,
+    "rmsd": 6.085355774868788e-12,
+    "validation": "Some(Accepted)",
+    "wheel_ok": true
+  }
+]

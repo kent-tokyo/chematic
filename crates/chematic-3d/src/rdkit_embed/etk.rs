@@ -3,6 +3,9 @@
 //! and angle constraints), `EmbeddingOps::minimizeWithExpTorsions` and the
 //! planarity check (`construct3DImproperForceField`).
 
+mod k_checks;
+pub(super) use k_checks::basic_knowledge_accepted;
+
 use std::sync::OnceLock;
 
 use chematic_smarts::QueryMolecule;

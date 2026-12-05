@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><pre id="result">running</pre><script type="module">
+import init, {parse_smiles, add_hydrogens} from './chematic_wasm.js';
+const result=document.querySelector('#result');
+try {
+  await init();
+  for(const smiles of ['CCCCO','CC#CC','C[C@H](F)Cl','F/C=C/F']) {
+    const mol=add_hydrogens(parse_smiles(smiles));
+    const a=JSON.parse(mol.etkdg_v4_aio_embed_fused_json(42,0,false));
+    const b=JSON.parse(mol.etkdg_v4_aio_embed_fused_json(42,0,false));
+    if(a.length!==mol.atom_count() || !a.flat().every(Number.isFinite) || JSON.stringify(a)!==JSON.stringify(b)) throw new Error(`bad ${smiles}`);
+    mol.free();
+  }
+  result.textContent='PASS: four seeded fused-distance ETKDGv4 molecules in browser WASM';
+} catch(e) { result.textContent='FAIL: '+String(e); }
+</script>
