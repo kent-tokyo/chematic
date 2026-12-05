@@ -27,6 +27,7 @@ pub mod gaussian_torsion_field;
 pub mod gaussian_torsion_patterns;
 mod molecule;
 pub mod planarity;
+pub mod planarity_field;
 mod rng;
 mod stdsort;
 mod substruct;
