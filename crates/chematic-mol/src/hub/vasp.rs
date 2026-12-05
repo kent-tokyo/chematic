@@ -16,7 +16,10 @@ type Cell = [[f64; 3]; 3];
 
 /// `None` when `id` is not this format.
 pub(super) fn read(id: &str, text: &str) -> Option<Result<Vec<HubStructure>, String>> {
-    (id == "vasp").then(|| read_vasp(text).map(|s| vec![s]))
+    if id != "vasp" {
+        return super::decks::read(id, text);
+    }
+    Some(read_vasp(text).map(|s| vec![s]))
 }
 
 fn numbers(line: &str, n: usize, what: &str) -> Result<Vec<f64>, String> {

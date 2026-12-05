@@ -148,6 +148,20 @@ with ASE for chematic in 81 and Open Babel 3.1 in 80 (it misses a VASP 4
 file whose comment line is a formula); written back and read by ASE, 81 vs
 79. chematic also reads the wrapped species file ASE refuses.
 
+Quantum-chemistry input decks: GAMESS (`inp`, alias `gamin`; C1 `$DATA`,
+`UNITS=BOHR`, `ICHARG`/`MULT`), GAMESS-UK (`gukin`; `geometry` block in Å
+or bohr, `charge`/`mult`) and MOPAC internal coordinates (`mopin`) are read
+and written; Molpro (`mp`), MPQC (`mpqcin`), ADF (`adf`) and ACES II
+(`acesin`) are written. Every deck states the charge and multiplicity of the
+structure (the stated value, else the sum of formal charges), unrestricted
+where the program needs it. Of 399 RDKit-embedded corpus molecules, 9 are
+ions or radicals: chematic's decks state the right charge and multiplicity
+for all 9 in every format, Open Babel 3.1's only in `adf` and `gjf` (its
+`inp`, `gukin`, `mopin`, `mp` and `mpqcin` decks describe the neutral
+singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
+`gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
+Babel: 33 vs 33.
+
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
 Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses

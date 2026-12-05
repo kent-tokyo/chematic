@@ -160,7 +160,7 @@ fn crk(s: &HubStructure, o: &HubOptions, is_3d: bool) -> Result<String, String> 
         .collect();
     crate::write_crk(&crate::CrkRecord {
         is_3d,
-        charge: s.charge.unwrap_or(0),
+        charge: net_charge(s, o),
         spin: s.multiplicity.map_or(0, |m| m as i32 - 1),
         atoms,
         bonds,
@@ -216,8 +216,16 @@ fn viewmol(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
     .map_err(err)
 }
 
-pub(super) fn charge_multiplicity(s: &HubStructure) -> (i32, u32) {
-    let charge = s.charge.unwrap_or(0);
+/// The stated total charge, else the sum of the formal charges of the
+/// structure's graph (an SDF anion keeps its charge in an input deck).
+pub(super) fn net_charge(s: &HubStructure, o: &HubOptions) -> i32 {
+    s.charge.unwrap_or_else(|| {
+        graph(s, o).map_or(0, |m| m.atoms().map(|(_, a)| i32::from(a.charge)).sum())
+    })
+}
+
+pub(super) fn charge_multiplicity(s: &HubStructure, o: &HubOptions) -> (i32, u32) {
+    let charge = net_charge(s, o);
     let multiplicity = s.multiplicity.unwrap_or_else(|| {
         let electrons: i32 = s.atomic_numbers.iter().map(|&z| z as i32).sum::<i32>() - charge;
         if electrons % 2 == 0 { 1 } else { 2 }
@@ -225,9 +233,9 @@ pub(super) fn charge_multiplicity(s: &HubStructure) -> (i32, u32) {
     (charge, multiplicity)
 }
 
-fn qcin(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
+fn qcin(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let p = positions(s)?;
-    let (charge, multiplicity) = charge_multiplicity(s);
+    let (charge, multiplicity) = charge_multiplicity(s, o);
     let title = first_line(&s.title);
     crate::write_qchem_input(&crate::QchemInput {
         charge,
@@ -245,9 +253,9 @@ fn qcin(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
     })
 }
 
-fn jin(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
+fn jin(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let p = positions(s)?;
-    let (charge, multiplicity) = charge_multiplicity(s);
+    let (charge, multiplicity) = charge_multiplicity(s, o);
     let title = first_line(&s.title);
     crate::write_jaguar_input(&crate::JaguarInput {
         title: (!title.is_empty()).then_some(title),

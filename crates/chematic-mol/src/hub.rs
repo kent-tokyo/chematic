@@ -21,6 +21,8 @@
 
 use chematic_core::{Element, Molecule};
 
+#[path = "hub/decks.rs"]
+mod decks;
 #[path = "hub/detect.rs"]
 mod detect;
 #[path = "hub/dft.rs"]
@@ -48,6 +50,8 @@ mod registry;
 #[cfg(test)]
 #[path = "hub/tests.rs"]
 mod tests;
+#[cfg(test)]
+mod tests_decks;
 #[cfg(test)]
 mod tests_dft;
 #[cfg(test)]

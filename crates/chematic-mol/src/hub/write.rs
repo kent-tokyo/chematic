@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use chematic_core::Molecule;
 
 use super::graph::{coords3d, elements, graph, positions, positions_or_layout, tuples2, tuples3};
+use super::write_more::charge_multiplicity;
 use super::{HubOptions, HubStructure};
 
 pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
@@ -107,8 +108,8 @@ fn write_coordinates(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<S
         "gjf" => single(all, "gjf", |s| {
             let p = positions(s)?;
             let options = crate::GjfWriteOptions {
-                charge: s.charge.unwrap_or(0),
-                multiplicity: s.multiplicity.unwrap_or(1),
+                charge: charge_multiplicity(s, o).0,
+                multiplicity: charge_multiplicity(s, o).1,
                 units: crate::GjfCoordinateUnits::Angstrom,
                 title: if s.title.trim().is_empty() {
                     "Title".to_string()
