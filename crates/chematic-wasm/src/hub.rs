@@ -48,6 +48,23 @@ pub fn convert_formats(
     Ok(out)
 }
 
+/// Convert a single-model PDB using only explicitly listed CONECT bonds.
+/// Unlisted pairs stay unbonded; alternate locations and models are refused.
+#[wasm_bindgen]
+pub fn convert_pdb_with_explicit_connectivity(
+    text: &str,
+    output_format: &str,
+) -> Result<String, JsValue> {
+    let mut options = hub_options(false, false);
+    options.pdb_explicit_connectivity = true;
+    let out = chematic_mol::hub_convert(text, "pdb", output_format, &options)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(out)
+}
+
 /// Every structure of a file as JSON (title, atomic_numbers, positions,
 /// cell, charges, energy, properties, residues, and `smiles` of the graph,
 /// with bonds perceived for coordinate-only formats).

@@ -1,0 +1,166 @@
+{
+  "candidate_source_read": false,
+  "checked_package_files": 474,
+  "draft_sha256": "a400137daa017c9d0b925a4bffee5d4e3fd478c829dab71b3eab06c88e6a48b0",
+  "exposure_inventory_complete": false,
+  "graph_module_sha256": "7b2b4717a21b497edc20c81ebefb7c4e90d3ab6cf8201450832958a1c9feab99",
+  "index_rows": 28306,
+  "index_sha256": "2a040ff04e99ed099f649f46e8a107c217b12e2233f180d82161e8a33e2b7a17",
+  "index_uncompressed_sha256": "388b8efc45ee00d35997b4ff3888813719058cff4e562294bee94d7d2671d32a",
+  "purpose": "known exposure inventory only; not a complete audit",
+  "schema_version": 1,
+  "screening_backend_version": "2026.03.3",
+  "screening_wheel_sha256": "179d528fa88dd9fbbab31c4c0536546010db970fd784fbdf5e2379c36254dfb5",
+  "script_sha256": "fb772e61835b83d6defe2efa38b207ce5b8a527e3b768bcb3109f0aed1fb6286",
+  "sealed_evaluation_ready": false,
+  "source_count": 12,
+  "source_unused_attested": false,
+  "sources": [
+    {
+      "counts": {
+        "indexed": 9556,
+        "refused": 444,
+        "refused:multiple_components": 136,
+        "refused:radical_graph": 4,
+        "refused:tautomer_enumeration_incomplete": 158,
+        "refused:unsupported_element": 145,
+        "refused:wildcard_or_isotope": 1,
+        "scaffold:empty": 1127,
+        "scaffold:ok": 8429
+      },
+      "path": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+      "records": 10000,
+      "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f"
+    },
+    {
+      "counts": {
+        "indexed": 4784,
+        "refused": 216,
+        "refused:normalization_failed": 1,
+        "refused:tautomer_enumeration_incomplete": 213,
+        "refused:unsupported_element": 1,
+        "refused:wildcard_or_isotope": 1,
+        "scaffold:empty": 71,
+        "scaffold:ok": 4713
+      },
+      "path": "scripts/fixtures/chembl_accuracy_corpus_4999.smi",
+      "records": 5000,
+      "sha256": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e"
+    },
+    {
+      "counts": {
+        "indexed": 4679,
+        "refused": 320,
+        "refused:multiple_components": 137,
+        "refused:radical_graph": 4,
+        "refused:smiles_parse_failed": 8,
+        "refused:tautomer_enumeration_incomplete": 18,
+        "refused:unsupported_element": 153,
+        "scaffold:empty": 1104,
+        "scaffold:ok": 3575
+      },
+      "path": "scripts/fixtures/nci_first_5k_smiles_only.smi",
+      "records": 4999,
+      "sha256": "1d9fa413f33c4d2e2f2da9742cdbd7ce8f39d33b0b9fd78ce012a0b7f24e031d"
+    },
+    {
+      "counts": {
+        "indexed": 2831,
+        "refused": 28,
+        "refused:tautomer_enumeration_incomplete": 28,
+        "scaffold:empty": 150,
+        "scaffold:ok": 2681
+      },
+      "path": "validation/manifests/platinum-diverse-2017-exposure.json",
+      "records": 2859,
+      "sha256": "e0bc31d2f661eef6783611b124a6db19588b3e2c2fda18dfe7631a108470288f"
+    },
+    {
+      "counts": {
+        "indexed": 4501,
+        "refused": 47,
+        "refused:tautomer_enumeration_incomplete": 47,
+        "scaffold:empty": 266,
+        "scaffold:ok": 4235
+      },
+      "path": "validation/manifests/platinum-complete-2017-exposure.json",
+      "records": 4548,
+      "sha256": "7fecd772b9506eab8a39ed943df3ca4eb1bff66ef5312ad0862613020c3b5072"
+    },
+    {
+      "counts": {
+        "indexed": 192,
+        "refused": 43,
+        "refused:tautomer_enumeration_incomplete": 43,
+        "scaffold:ok": 192
+      },
+      "path": "validation/manifests/prime-2023-exposure.json",
+      "records": 235,
+      "sha256": "7078f2d3b9d0d00c5c16569178836bb420617866924ba92ea941e8ace4680253"
+    },
+    {
+      "counts": {
+        "indexed": 65,
+        "scaffold:empty": 27,
+        "scaffold:ok": 38
+      },
+      "path": "validation/manifests/pipeline_v2_vs_rdkit_etkdgv3_tier_a.json",
+      "records": 65,
+      "sha256": "6a478ea0f5d4ef067a4d1739e77a7209e8f76ecaa837e3f487c723dd6f465d6b"
+    },
+    {
+      "counts": {
+        "indexed": 197,
+        "refused": 3,
+        "refused:tautomer_enumeration_incomplete": 3,
+        "scaffold:empty": 1,
+        "scaffold:ok": 196
+      },
+      "path": "validation/manifests/pipeline_v2_vs_rdkit_etkdgv3_tier_b.json",
+      "records": 200,
+      "sha256": "ec93ac160aa91c3c4416d57d3000d6e344e0b75cdf5c122211364c7495dce239"
+    },
+    {
+      "counts": {
+        "indexed": 99,
+        "refused": 1,
+        "refused:tautomer_enumeration_incomplete": 1,
+        "scaffold:empty": 3,
+        "scaffold:ok": 96
+      },
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v1.json",
+      "records": 100,
+      "sha256": "d6015adee5d5202a0edec1b498ef6d442e39c50cab95a2181d7d8401cd8641b9"
+    },
+    {
+      "counts": {
+        "indexed": 96,
+        "refused": 4,
+        "refused:tautomer_enumeration_incomplete": 4,
+        "scaffold:ok": 96
+      },
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v2.json",
+      "records": 100,
+      "sha256": "641d2a7e52e5ff658b35eca067ced8fcf5d44bd4c148c3a03e14c60037b4446c"
+    },
+    {
+      "counts": {
+        "indexed": 100,
+        "scaffold:empty": 2,
+        "scaffold:ok": 98
+      },
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v3.json",
+      "records": 100,
+      "sha256": "a2962ce0f33fc10523cf33e642714772a708d19468814a7bd6bb551026050608"
+    },
+    {
+      "counts": {
+        "indexed": 100,
+        "scaffold:ok": 100
+      },
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v4.json",
+      "records": 100,
+      "sha256": "2c97a2e07eca4718a04af357d1883611699caf9cea2dd0b95e97a6fd4ab2afe9"
+    }
+  ]
+}

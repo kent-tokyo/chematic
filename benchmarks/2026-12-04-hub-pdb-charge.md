@@ -10,3 +10,13 @@ The connectivity did not agree. Open Babel preserved the four S–O connections 
 cargo run --release -p chematic-mol --example hub_convert -- pdb sdf validation/rdkit_issues/pdb-conect/sulfur.pdb > chematic.sdf
 obabel -ipdb validation/rdkit_issues/pdb-conect/sulfur.pdb -osdf -O obabel.sdf
 ```
+
+## Explicit CONECT mode
+
+With `--pdb-explicit-connectivity`, a debug-build CLI produced the same six atom elements, formal charges and four bond endpoint/order tuples as Open Babel 3.2.1 for this fixture. The previously inferred S–H edge was absent. RDKit 2026.09.3 read the two SDF outputs without sanitization or hydrogen removal for the comparison. The Rust tests also check that absent and partial CONECT records do not cause extra inferred bonds, and that invalid serials, MODEL records and alternate locations are refused in this mode.
+
+This agreement is limited to the fixture and those fields. Explicit mode treats a partial CONECT list as the whole graph and leaves unlisted atoms unbonded. The default PDB hub path continues to infer bonds. Isotopes, S-groups and coordinate-derived stereo were not evaluated by this comparison.
+
+```sh
+chematic convert --input-format pdb --output-format sdf --pdb-explicit-connectivity --input validation/rdkit_issues/pdb-conect/sulfur.pdb > explicit.sdf
+```

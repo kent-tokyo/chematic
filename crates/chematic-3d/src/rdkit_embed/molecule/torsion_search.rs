@@ -2,10 +2,11 @@
 
 use chematic_core::{AtomIdx, Coords3D, Molecule, Point3};
 
+use super::{
+    RdkitMmffConformer, optimize_mmff_conformer_at_position, select_quality_candidates,
+    stereo_safe_retry,
+};
 use crate::mol_transforms::{get_dihedral, try_set_dihedral};
-use crate::stereo_constraints::verify_stereo;
-
-use super::{RdkitMmffConformer, optimize_mmff_conformer_at_position, select_quality_candidates};
 
 pub(super) fn refine_best_with_torsion_moves(
     mol: &Molecule,
@@ -65,15 +66,7 @@ pub(super) fn refine_best_with_torsion_moves(
                 {
                     continue;
                 }
-                let checked = Coords3D {
-                    points: trial
-                        .coords
-                        .iter()
-                        .map(|&[x, y, z]| Point3::new(x, y, z))
-                        .collect(),
-                };
-                let stereo = verify_stereo(mol, &checked);
-                if stereo.n_violations() == 0 && stereo.n_unevaluable() == 0 {
+                if stereo_safe_retry(mol, &trial.coords) {
                     best = trial;
                 }
             }

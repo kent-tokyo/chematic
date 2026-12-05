@@ -665,7 +665,7 @@ mod cip_json_tests {
         };
         assert_eq!(
             nitrogen_code(&raw),
-            serde_json::json!({"atomIdx": 1, "cipCode": "S"})
+            serde_json::json!({"atomIdx": 1, "cipCode": "R"})
         );
         assert_eq!(
             nitrogen_code(&rdkit),

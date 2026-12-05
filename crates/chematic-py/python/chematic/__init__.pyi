@@ -13,7 +13,7 @@ Quick start::
 """
 
 from __future__ import annotations
-from typing import Protocol, SupportsIndex
+from typing import Protocol, SupportsIndex, TypedDict
 
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
@@ -326,6 +326,20 @@ class MolecularForceField:
 # Mol
 # ---------------------------------------------------------------------------
 
+class _CorrectedEmbeddingResult(TypedDict):
+    coords: list[list[float]]
+    seed: int
+    attempts: int
+
+class _CheckedCorrectedEmbeddingResult(TypedDict):
+    coords: list[list[float]] | None
+    seed: int | None
+    attempts: int
+    embedding_failures: int
+    geometry_rejections: int
+    stereo_rejections: int
+    unevaluable_stereo: int
+
 class Mol:
     @property
     def atom_count(self) -> int:
@@ -453,12 +467,40 @@ class Mol:
         enforce_chirality: bool = True,
         ignore_smoothing_failures: bool = False,
     ) -> list[list[float]]:
-        """RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
-        (ETKDGv3 defaults), bit for bit, on this explicit-hydrogen molecule
-        (``m.add_hydrogens().rdkit_embed()`` ==
-        ``EmbedMolecule(Chem.AddHs(m), randomSeed=42)``): one ``[x, y, z]``
-        per atom. Raises ``RuntimeError`` when RDKit's embedding fails and
-        ``ValueError`` for unsupported inputs."""
+        """RDKit-compatible seeded embedding on an explicit-hydrogen molecule.
+        Coordinates may vary across builds and platforms. ``et_version=4``
+        uses sequential Gaussian torsions; it is not the all-in-one ETKDGv4 preset.
+        Raises ``RuntimeError`` when embedding fails and ``ValueError`` for
+        unsupported inputs."""
+        ...
+
+    def etkdg_embed_corrected(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+    ) -> list[list[float]]:
+        """Seeded corrected-gradient embedding; version 4 is sequential."""
+        ...
+
+    def etkdg_embed_corrected_relaxed_ring_nitrogen(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+    ) -> list[list[float]]:
+        """Experimental widened fused beta-lactam nitrogen bounds; one component only.
+
+        This heuristic can change coordinates and does not guarantee geometry or stereo.
+        """
+        ...
+
+    def etkdg_embed_corrected_retry(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+        max_seeds: int = 2,
+    ) -> _CorrectedEmbeddingResult | None:
+        """Try up to 16 seeds and report the actual seed and attempt count."""
+        ...
+
+    def etkdg_embed_corrected_checked(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+        max_seeds: int = 2,
+    ) -> _CheckedCorrectedEmbeddingResult:
+        """Return a screened conformer or exhaustion and rejection counts."""
         ...
 
     def rdkit_embed_multiple_confs(
@@ -590,11 +632,14 @@ class Mol:
         *,
         random_seed: int = 42,
         max_iterations: int = 0,
+        et_version: int = 2,
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
         mmff_unavailable: Literal["coordinates", "error"] = "coordinates",
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Generate one corrected-gradient ensemble and optimize it with MMFF94.
+
+        Version 4 uses sequential Gaussian torsions, not all-in-one ETKDGv4.
 
         A status of 0 also requires a finite final gradient with every
         component at most 0.01 kcal/mol/angstrom in magnitude. Returned
@@ -602,7 +647,8 @@ class Mol:
         MMFF field, requiring an additional energy evaluation. Other
         conformers retain a nonzero minimization status. A positive
         ``repair_mmff_iters`` permits that many additional iterations to
-        repair a near-linear three-coordinate nitrogen geometry.
+        repair a near-linear three-coordinate nitrogen or supported aromatic
+        carbon geometry.
 
         If MMFF94 cannot be set up (for example an untyped Co, B, Hg or Zn
         atom), the default ``mmff_unavailable="coordinates"`` returns the
@@ -616,12 +662,28 @@ class Mol:
         """
         ...
 
+    def optimize_embedded_mmff_checked_report(
+        self,
+        conformers: list[list[list[float]]],
+        *,
+        max_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+    ) -> CheckedEnsembleReport:
+        """Minimize existing atom-ordered conformers with named outcomes.
+
+        Input shape and finiteness are checked. Enhanced, allene and other
+        non-tetrahedral stereo raise ValueError. A returned conformer is not
+        necessarily a converged MMFF minimum; inspect each row's outcome.
+        """
+        ...
+
     def etkdg_embed_multiple_confs_mmff_corrected_report(
         self,
         num_confs: int,
         *,
         random_seed: int = 42,
         max_iterations: int = 0,
+        et_version: int = 2,
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
     ) -> CheckedEnsembleReport:
@@ -6813,6 +6875,7 @@ def convert(
     file_name: Optional[str] = None,
     all_frames: bool = False,
     perceive_bonds: bool = True,
+    pdb_explicit_connectivity: bool = False,
 ) -> str:
     """Convert between any two registered formats, like ``obabel -i<in> -o<out>``.
 
@@ -6822,7 +6885,9 @@ def convert(
     content. Coordinate-only input written to a graph format gets bonds,
     bond orders and 3D stereo perceived from the geometry unless
     ``perceive_bonds=False``. Program outputs give their last geometry
-    unless ``all_frames=True``. Refusals raise ValueError.
+    unless ``all_frames=True``. ``pdb_explicit_connectivity=True`` uses only
+    PDB CONECT bonds, including an empty or partial list, and applies the
+    strict single-model PDB profile. Refusals raise ValueError.
     """
     ...
 
@@ -6833,6 +6898,7 @@ def read_structures(
     file_name: Optional[str] = None,
     all_frames: bool = False,
     perceive_bonds: bool = True,
+    pdb_explicit_connectivity: bool = False,
 ) -> list[dict[str, Any]]:
     """Read every structure of a file in any registered format.
 
@@ -6840,6 +6906,7 @@ def read_structures(
     ``two_dimensional``, ``cell``, ``formal_charges``, ``partial_charges``, ``charge``,
     ``multiplicity``, ``energy_hartree``, ``properties``, ``residues`` and
     ``mol`` (the molecular graph; bonds perceived for coordinate formats).
+    ``pdb_explicit_connectivity=True`` uses only explicit PDB CONECT bonds.
     """
     ...
 
