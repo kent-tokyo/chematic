@@ -21,9 +21,15 @@ def sha(data):
 
 
 def inputs(kind):
-    if kind == 'generated':
-        rows = ['c1' + ''.join(e + 'c' for e in edges[:5]) + edges[5] + '1'
-                for edges in itertools.product(('', '=', '-', ':'), repeat=6)]
+    if kind in ('generated', 'substituted'):
+        if kind == 'generated':
+            first_atoms, edge_options = ['c'], ('', '=', '-', ':')
+        else:
+            first_atoms = ['c', 'c(C)', 'c(=O)', 'c(-n2ccccc2)', '[cH]',
+                           '[13c]', '[c-]', '[c+]', 'n', 'o']
+            edge_options = ('', '=', '-')
+        rows = [first + '1' + ''.join(e + 'c' for e in edges[:5]) + edges[5] + '1'
+                for first in first_atoms for edges in itertools.product(edge_options, repeat=6)]
         return rows, sha(('\n'.join(rows) + '\n').encode())
     name, expected = CORPORA[kind]
     data = (ROOT / name).read_bytes()
@@ -35,7 +41,7 @@ def inputs(kind):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--engine', choices=['rdkit', 'chematic'], required=True)
-    p.add_argument('--kind', choices=['generated', 'stress', 'browser'], required=True)
+    p.add_argument('--kind', choices=['generated', 'substituted', 'stress', 'browser'], required=True)
     p.add_argument('--core-source', type=Path, help='source file for the chematic build')
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()

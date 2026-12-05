@@ -8,6 +8,8 @@ fn explicit_aromatic_ring_double_keeps_neighboring_pi_bonds() {
     for (smiles, expected) in [
         ("c1=cc=cc=c1", "InChI=1S/C6/c1-2-4-6-5-3-1"),
         ("c1ccc=cc1", "InChI=1S/C6H4/c1-2-4-6-5-3-1/h1-4H"),
+        ("c(C)1cccc-c=1", "InChI=1S/C7H8/c1-7-5-3-2-4-6-7/h2-6H,1H3"),
+        ("[cH]1cccc-c=1", "InChI=1S/C6H6/c1-2-4-6-5-3-1/h1-6H"),
         ("c1ccccc1", "InChI=1S/C6H6/c1-2-4-6-5-3-1/h1-6H"),
         ("c1cc-ncc1", "InChI=1S/C5H5N/c1-2-4-6-5-3-1/h1-5H"),
     ] {

@@ -777,12 +777,19 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
 /// a non-fused neutral carbon-only aromatic cycle. An exocyclic double bond, including
 /// one joining two aromatic fragments, must keep the existing donor behavior.
 fn has_explicit_aromatic_ring_double(mol: &Molecule, idx: AtomIdx) -> bool {
+    let eligible_endpoint = |atom: AtomIdx| {
+        let data = mol.atom(atom);
+        data.aromatic
+            && data.element.atomic_number() == 6
+            && data.charge == 0
+            && data.hydrogen_count.unwrap_or(0) == 0
+            && mol.degree(atom) == 2
+    };
+    if !eligible_endpoint(idx) {
+        return false;
+    }
     mol.neighbors(idx).any(|(other, double)| {
-        if mol.bond(double).order != BondOrder::Double
-            || !mol.atom(other).aromatic
-            || mol.atom(other).element.atomic_number() != 6
-            || mol.atom(other).charge != 0
-        {
+        if mol.bond(double).order != BondOrder::Double || !eligible_endpoint(other) {
             return false;
         }
         let mut visited = vec![false; mol.atom_count()];
