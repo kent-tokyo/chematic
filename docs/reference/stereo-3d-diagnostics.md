@@ -32,6 +32,19 @@ On grossly distorted tetrahedral geometries, the signed-volume result can
 disagree with RDKit's assignment from the same coordinates; a regression
 fixture for development record 719 demonstrates this known limitation.
 
+Explicitly tagged neutral, non-aromatic three-coordinate nitrogen with three
+non-hydrogen single-bonded ligands is checked as a pyramidal center. The verifier uses the three
+ligand positions and a reconstructed lone-pair direction. If the absolute
+scalar triple product of the three unit bond directions is below 0.05, it
+reports `unevaluable` with `DegenerateGeometry`; this scale-independent cutoff
+is a conservative geometry screen, not a chemical stability calculation.
+The result describes the supplied conformation and declared tag; it does not
+predict whether nitrogen inversion is slow or whether that stereochemistry is
+experimentally isolable. Changed N verdicts can affect stereo-checked embedding
+and repair; an inverted ring center may be rejected when no safe substituent can
+be moved. Check repair outcomes and unevaluable elements explicitly.
+Nitrogen with a hydrogen ligand remains outside this new coverage.
+
 Set `require_regular_geometry=True` to apply a conservative tetrahedral
 geometry screen before treating a reported atom as satisfied or violated:
 
