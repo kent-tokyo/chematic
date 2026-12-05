@@ -1,0 +1,78 @@
+{
+  "historical_results": {
+    "benchmarks/2026-12-05-beta-lactam-scope/platinum-limited.json.gz": {
+      "candidate_wheel_sha256": "fdbf9ca2a5b16e40f1fb4c058f5bc55aab3a97dc1a5ced107bb405a8ed57f925",
+      "sha256": "0f01c3575e59c161a870da458d5d49903a694431bb1bdc0c646a449e3bc933d4"
+    },
+    "benchmarks/2026-12-05-preembedded-checked-mmff/platinum-reference.json.gz": {
+      "candidate_wheel_sha256": "8085efdbebba59d7a8b2e84d0986fc2bc8453c41c50c8284ef0a2bb9319afcc9",
+      "sha256": "7b0690093771d5c405f3de92eeac3cf96c8221bc4c07770f0ec5206244afc477"
+    },
+    "benchmarks/2026-12-05-relaxed-ring-nitrogen/targeted-baseline.json.gz": {
+      "candidate_wheel_sha256": "db1ac0708f8df1e80be20e9e704f6dff005688dd7c77ae7b92448225a226a025",
+      "sha256": "3dcf068a91bed9fd7ecc0bd9132f060ddf94f3838a337eed9de8f94428cbd51d"
+    },
+    "benchmarks/2026-12-05-relaxed-ring-nitrogen/targeted-relaxed.json.gz": {
+      "candidate_wheel_sha256": "be340a4038fdfb945ea3aa1208a6d57f85c7701be3dce442ff83484dc3969459",
+      "sha256": "88c8d29acbf1a9ffe801d9b971f5c54c74959da18f245a4a3c025b7c70b2f69d"
+    }
+  },
+  "historical_scan_scope": "The source archive was scanned by graph pattern during exploratory selection; this event is attested by the session history, not by these result files alone.",
+  "record_reference_observation": "All five records and their reference geometries were inspected during exploratory work.",
+  "records": [
+    {
+      "index": 737,
+      "name": "4KR_4KOR_A",
+      "original_split": "holdout",
+      "same_split_source_scaffold_indices": [
+        737
+      ],
+      "scaffold_sha256": "573923329adae378d64e623e4e7dd46d725323421059e56682aa53e8cf3e8f30",
+      "state_for_these_candidates": "exposed_development"
+    },
+    {
+      "index": 1566,
+      "name": "FPM_3BFF_C",
+      "original_split": "development",
+      "same_split_source_scaffold_indices": [
+        1566
+      ],
+      "scaffold_sha256": "c9fcb43965d005407439f24077c063dd5953c78bbbac1320ae711bb889faa820",
+      "state_for_these_candidates": "exposed_development"
+    },
+    {
+      "index": 1799,
+      "name": "J01_2XF3_A",
+      "original_split": "excluded_known_scaffold",
+      "same_split_source_scaffold_indices": [
+        1799
+      ],
+      "scaffold_sha256": "dab115a5107a2ea507c49e3fe06fe6c97f63e2d23d6649c1c85bbec337b6506b",
+      "state_for_these_candidates": "exposed_development"
+    },
+    {
+      "index": 1880,
+      "name": "KOV_4KOV_A",
+      "original_split": "excluded_known_scaffold",
+      "same_split_source_scaffold_indices": [
+        1880
+      ],
+      "scaffold_sha256": "621ae796a670b897850e23abbd09681563043464c366162879ad4b3d0bf28f2e",
+      "state_for_these_candidates": "exposed_development"
+    },
+    {
+      "index": 2251,
+      "name": "PNN_1GM7_B",
+      "original_split": "excluded_known_scaffold",
+      "same_split_source_scaffold_indices": [
+        2251
+      ],
+      "scaffold_sha256": "8f5ea9ff82328b60b6a5cbdd21c392bf221b9da671f74a22d42151ab15b42540",
+      "state_for_these_candidates": "exposed_development"
+    }
+  ],
+  "script_sha256": "c10e4363530b23a96ef53f4f30863328b04d5e7ab78034ea2a0a642bb8d5635f",
+  "sealed_status": "The source is not an unused independent source for these candidates. Record 737 was labelled holdout in the original split and is now exposed. No conclusion is made about other candidates or other holdout sources.",
+  "split_path": "validation/results/platinum-diverse-scaffold-split-audited-2026-11-21.json",
+  "split_sha256": "da9b171d80e2fb4c1da8b443dcbb886660050ce4834ad2ebb4c5a9996818b16b"
+}

@@ -1,6 +1,7 @@
 //! Line-oriented diagnostic for sequential Gaussian ETDG embedding.
 use chematic_3d::rdkit_embed::{
-    RdkitEmbedOptions, rdkit_embed_initial_molecule, rdkit_embed_molecule,
+    RdkitEmbedOptions, etkdg_embed_molecule_corrected, rdkit_embed_initial_molecule,
+    rdkit_embed_molecule,
 };
 use serde_json::json;
 use std::io::{self, BufRead};
@@ -26,6 +27,8 @@ fn main() {
             };
             let coordinates = if row["initial"].as_bool().unwrap_or(false) {
                 rdkit_embed_initial_molecule(&mol, &options)
+            } else if row["corrected"].as_bool().unwrap_or(false) {
+                etkdg_embed_molecule_corrected(&mol, &options)
             } else {
                 rdkit_embed_molecule(&mol, &options)
             }
