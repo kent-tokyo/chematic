@@ -41,18 +41,8 @@ pub fn tanimoto_torsion(a: &MolHandle, b: &MolHandle) -> f64 {
 #[wasm_bindgen]
 pub fn ecfp4_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::ecfp4(&mol.inner);
-    // BitVec2048 is 2048 bits; extract them byte-by-byte via the public `get` method.
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    // BitVec2048 is 2048 bits = 256 bytes.
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Like `ecfp4_bitvec` but with explicit chirality control.
@@ -69,17 +59,7 @@ pub fn ecfp4_bitvec_with_chirality(mol: &MolHandle, use_chirality: bool) -> Vec<
         use_double_fold: false,
     };
     let fp = chematic_fp::ecfp(&mol.inner, &config);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Like `ecfp6_bitvec` but with explicit chirality control.
@@ -96,17 +76,7 @@ pub fn ecfp6_bitvec_with_chirality(mol: &MolHandle, use_chirality: bool) -> Vec<
         use_double_fold: false,
     };
     let fp = chematic_fp::ecfp(&mol.inner, &config);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Tanimoto similarity between two molecules using topological path fingerprints.
@@ -122,17 +92,7 @@ pub fn tanimoto_topo_path(a: &MolHandle, b: &MolHandle) -> f64 {
 #[wasm_bindgen]
 pub fn topo_path_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::topo_path(&mol.inner, &chematic_fp::TopoPathConfig::default());
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Compute the RDKit-compatible Daylight-like path fingerprint as a bit-packed
@@ -142,17 +102,7 @@ pub fn topo_path_bitvec(mol: &MolHandle) -> Vec<u8> {
 #[wasm_bindgen]
 pub fn rdkit_path_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::rdkit_path_fp(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Compute the RDKit-compatible RDKFingerprint as a bit-packed byte vector
@@ -161,17 +111,7 @@ pub fn rdkit_path_bitvec(mol: &MolHandle) -> Vec<u8> {
 #[wasm_bindgen]
 pub fn rdkit_rdk_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::rdkit_rdk_fp(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// RDKit 2026.09.1 RDKFingerprint with `ignoreAtoms`: every branched path
@@ -188,17 +128,7 @@ pub fn rdkit_rdk_bitvec_ignoring_atoms(
         .collect();
     let fp = chematic_fp::rdkit_rdk_fp_ignoring_atoms(&mol.inner, &ignored)
         .map_err(|error| JsValue::from_str(&error.to_string()))?;
-    Ok((0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect())
+    Ok(pack_bits(256, |bit| fp.get(bit)))
 }
 
 // ---------------------------------------------------------------------------
@@ -259,18 +189,7 @@ pub fn tanimoto_smiles(smiles1: &str, smiles2: &str) -> Result<f64, JsValue> {
 pub fn maccs_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::maccs(&mol.inner);
     // 166 bits → 21 bytes (bits 0–165; remaining bits in byte 20 are always 0).
-    (0..21usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                let global_bit = byte_idx * 8 + bit;
-                if global_bit < 166 && fp.get(global_bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(21, |bit| bit < 166 && fp.get(bit))
 }
 
 /// Tanimoto similarity between `a` and `b` using MACCS 166-bit fingerprints.
@@ -285,17 +204,7 @@ pub fn tanimoto_maccs(a: &MolHandle, b: &MolHandle) -> f64 {
 #[wasm_bindgen]
 pub fn ecfp6_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::ecfp6(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Tanimoto similarity between `a` and `b` using ECFP6 fingerprints.
@@ -374,34 +283,14 @@ pub fn butina_cluster_ecfp4_json(smiles_json: &str, cutoff: f64) -> Result<Strin
 #[wasm_bindgen]
 pub fn fcfp4_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::fcfp4(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// FCFP6 (pharmacophore, radius-3) fingerprint as a bit-packed byte vector (256 bytes).
 #[wasm_bindgen]
 pub fn fcfp6_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::fcfp6(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Dice similarity between `a` and `b` using ECFP6 fingerprints.
@@ -414,34 +303,14 @@ pub fn dice_ecfp6(a: &MolHandle, b: &MolHandle) -> f64 {
 #[wasm_bindgen]
 pub fn atom_pair_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::atom_pair_fp(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Torsion fingerprint as a bit-packed byte vector (256 bytes = 2048 bits).
 #[wasm_bindgen]
 pub fn torsion_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::torsion_fp(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// Compute the opt-in RDKit-compatible hashed topological-torsion fingerprint
@@ -450,17 +319,7 @@ pub fn torsion_bitvec(mol: &MolHandle) -> Vec<u8> {
 #[wasm_bindgen]
 pub fn rdkit_torsion_bitvec(mol: &MolHandle) -> Vec<u8> {
     let fp = chematic_fp::rdkit_torsion_fp(&mol.inner);
-    (0..256usize)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(256, |bit| fp.get(bit))
 }
 
 /// RDKit atom-pair atom code for one atom.
@@ -587,17 +446,7 @@ pub fn ecfp_bitvec_custom(
         },
     );
     let byte_count = nbits / 8;
-    (0..byte_count)
-        .map(|byte_idx| {
-            let mut byte = 0u8;
-            for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
-                    byte |= 1 << bit;
-                }
-            }
-            byte
-        })
-        .collect()
+    pack_bits(byte_count, |bit| fp.get(bit))
 }
 
 /// Find the k nearest neighbours of a query SMILES in a list of db SMILES.
@@ -1365,19 +1214,24 @@ fn wasm_rdkit_morgan_config(
     })
 }
 
-fn bitvecn_to_bytes(fp: &chematic_fp::BitVecN) -> Vec<u8> {
-    let byte_count = fp.bit_width() / 8;
+/// Pack `byte_count * 8` bits, least-significant bit first within each byte.
+fn pack_bits(byte_count: usize, get: impl Fn(usize) -> bool) -> Vec<u8> {
     (0..byte_count)
         .map(|byte_idx| {
             let mut byte = 0u8;
             for bit in 0..8usize {
-                if fp.get(byte_idx * 8 + bit) {
+                if get(byte_idx * 8 + bit) {
                     byte |= 1 << bit;
                 }
             }
             byte
         })
         .collect()
+}
+
+fn bitvecn_to_bytes(fp: &chematic_fp::BitVecN) -> Vec<u8> {
+    let byte_count = fp.bit_width() / 8;
+    pack_bits(byte_count, |bit| fp.get(bit))
 }
 
 /// Sorts a hash map's entries by key -- generic over the hasher (`S`) so this works on
