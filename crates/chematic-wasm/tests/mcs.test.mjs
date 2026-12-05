@@ -37,6 +37,23 @@ const { mcs_smiles_json, mcs_smiles_json_with_config, mcs_smarts_json_with_confi
 }
 
 {
+  const inputs = ["C1=CC=CC=C1", "c1ccccc1"];
+  const options = { bondCompare: "order", bondCountFirst: true, rdkitView: true };
+  const result = JSON.parse(mcs_smarts_json_with_config(JSON.stringify(inputs), JSON.stringify(options)));
+  assert.equal(result.wasTimedOut, false);
+  assert.equal(result.wasResourceLimited, false);
+  assert.equal(result.smarts.match(/#6/g).length, 6);
+  for (const smiles of inputs) {
+    const mol = wasm.parse_smiles(smiles);
+    try {
+      assert.ok(JSON.parse(wasm.smarts_match_atoms_with_chirality(result.smarts, mol, false)).length > 0);
+    } finally {
+      mol.free();
+    }
+  }
+}
+
+{
   const result = JSON.parse(mcs_smarts_json_with_config(
     JSON.stringify(["NO", "CO"]), JSON.stringify({ atomCompare: "any" })
   ));
