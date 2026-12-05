@@ -1,0 +1,230 @@
+{
+  "schema": "chematic.rdkit-molblock-readback-parity.v2",
+  "checkout_commit_unverified_for_extension": "4ade9414c5587629e3622b380db83d57ccba017e",
+  "versions": {
+    "chematic": "1.2.13",
+    "rdkit": "2025.09.3"
+  },
+  "corpus": {
+    "path": "validation/cosmolkit_comparison/corpora/stress-v1.smi",
+    "rows": 4072,
+    "sha256": "879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277"
+  },
+  "native_extension_sha256": "ee94f9753b0e9330eb152e087f908f40df96300b4bac0227576279c91e0c3707",
+  "classification_counts": {
+    "exact": 4039,
+    "input_incompatible": 12,
+    "oracle_readback_failed": 14,
+    "oracle_write_failed": 2,
+    "stereo_only": 5
+  },
+  "residuals": [
+    {
+      "row": 77,
+      "input": "o1cccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=COC=CC=C1",
+      "rdkit_input": "c1ccccoccc1"
+    },
+    {
+      "row": 78,
+      "input": "s1cccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CSC=CC=C1",
+      "rdkit_input": "c1ccccsccc1"
+    },
+    {
+      "row": 95,
+      "input": "o1cccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=COC=CC=CC=C1",
+      "rdkit_input": "c1ccccccoccccc1"
+    },
+    {
+      "row": 96,
+      "input": "s1cccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CSC=CC=CC=C1",
+      "rdkit_input": "c1ccccccsccccc1"
+    },
+    {
+      "row": 113,
+      "input": "o1cccccccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=COC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccoccccccc1"
+    },
+    {
+      "row": 114,
+      "input": "s1cccccccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=CSC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccsccccccc1"
+    },
+    {
+      "row": 711,
+      "input": "[*+]",
+      "classification": "oracle_write_failed",
+      "error": "RuntimeError: Pre-condition Violation\n\tAtomic number not found\n\tViolation occurred on line 159 in file Code/GraphMol/PeriodicTable.h\n\tFailed Expression: atomicNumber < byanum.size()\n\tRDKIT: 2025.09.3\n\tBOOST: 1_85\n"
+    },
+    {
+      "row": 898,
+      "input": "c1ccccsccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CSC=CC=C1",
+      "rdkit_input": "c1ccccsccc1"
+    },
+    {
+      "row": 901,
+      "input": "c1ccccccccsccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CSC=CC=CC=C1",
+      "rdkit_input": "c1ccccccsccccc1"
+    },
+    {
+      "row": 909,
+      "input": "c1cocccccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=COC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccoccccccc1"
+    },
+    {
+      "row": 910,
+      "input": "c1ccccccsccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=CSC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccsccccccc1"
+    },
+    {
+      "row": 1326,
+      "input": "O=P(O)(O)CN[C@@H](CCC1=CC=CC=C1)C1=N[N+2]=NN1",
+      "classification": "oracle_write_failed",
+      "error": "KekulizeException: Can't kekulize mol.  Unkekulized atoms: 15 16 18"
+    },
+    {
+      "row": 1334,
+      "input": "O=P(O)(O)C(Cc1ccc2c(c1)OCO2)N[C@@H](Cc1cc#c(-c2ccccc2)cc1)c1nnn[nH]1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1373,
+      "input": "COc1ccc(/C=C2\\NC(=O)NC2=O)c(OC)[c-]#1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1400,
+      "input": "c1ccc(Oc2ccc(-c3cc[nH]n3)cc#2)cc1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1550,
+      "input": "CCNC(C)C(O)COc1ccc(CC(N)=O)cc#1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1904,
+      "input": "N(c1ccc(-c2ccc([O]C)#cc2)cc1)C1NCCN=1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2099,
+      "input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1"
+    },
+    {
+      "row": 2190,
+      "input": "CC(O)C1/C=C/C=[C@H]\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1"
+    },
+    {
+      "row": 2253,
+      "input": "Clc1ccc(C2(Cn3ccnc3)OCC(Cc3cc#c(Br)cc3)O2)c(Cl)c1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2449,
+      "input": "NS(=O)(=O)c1ccc(-n2nc(C(F)(F)F)cc2C2=CCCCC2)c[c-]#1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2566,
+      "input": "C1=CC=C(CN2C=NC3=C(/C=C/C4=C5N=CN([CH2:13]C6=CC=cC=C6)C5=NC=N4)N=CN=C32)C=C1",
+      "classification": "input_incompatible",
+      "chematic_input": "C(=C\\c1ncnc2c1ncn2[CH2:13]c1ccccc1)/c1ncnc2c1ncn2Cc1ccccc1",
+      "rdkit_input": "C(=C/c1ncnc2c1ncn2[CH2:13]c1ccccc1)\\c1ncnc2c1ncn2Cc1ccccc1"
+    },
+    {
+      "row": 2609,
+      "input": "CC1CCOC(=O)/C=C/C=C\\C(=O)[O][C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC1CCOC(=O)/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC1CCOC(=O)/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1"
+    },
+    {
+      "row": 2671,
+      "input": "CC1C[NH+](c2nc3c(c#c2F)c(=O)[c:40](C(=O)O)cn3C(C)(C)C)CCN1C",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2859,
+      "input": "c1(ccc2[nH]c([S+](Cc3cc(OC)c(C)cn3)[O-])nc2c#1)OC(C(F)F)(F)F",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3056,
+      "input": "O=C1CCCN(c2cccc(C(F)(F)F)c#2)N1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3090,
+      "input": "COC1=CC(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)=C(OC)C=C1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)c1",
+      "rdkit_readback": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=C/C=C(C)N(C)C)c1"
+    },
+    {
+      "row": 3235,
+      "input": "Cc1cccc(Cn2:C(c3ccc(O)cc#3):c(C)c3cc(O)cc[c:42]23)c1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3402,
+      "input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1"
+    },
+    {
+      "row": 3497,
+      "input": "COc1c#c(CCC(CCCc2ccccc2)O/C(S)=N/CCc2ccccc2)ccc1O.[KH]",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3522,
+      "input": "CC[CH2][Li][CH2]/C=C\\C\\C=C/C=C/C=C/[C@@H](SC1=CC([C](O)=[Sn])=CC=C1)[C@@H](O)CCCC(=O)O",
+      "classification": "input_incompatible",
+      "chematic_input": "CC[CH2][Li][CH2]/C=C\\C\\C=C/C=C/C=C/[C@@H](Sc1cccc([C](O)=[Sn])c1)[C@@H](O)CCCC(=O)O",
+      "rdkit_input": "CC[CH2][Li][CH2]/C=C\\C/C=C\\C=C\\C=C\\[C@@H](Sc1cccc([C](O)=[Sn])c1)[C@@H](O)CCCC(=O)O"
+    },
+    {
+      "row": 4019,
+      "input": "CCCCCCCCCCOc1cc#c(OCC(=O)COCc2cccc(C(=O)O)c2)cc1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 4066,
+      "input": "Cc1onc(NS(->O)(=O)c2ccc(N)cc#2)c1",
+      "classification": "oracle_readback_failed"
+    }
+  ],
+  "contract": "Exact RDKit canonical-isomeric readback is agreement. Every other row is retained and classified; input/oracle failures are not charged to the writer and no row is replaced. The checkout commit does not establish the installed extension provenance."
+}
