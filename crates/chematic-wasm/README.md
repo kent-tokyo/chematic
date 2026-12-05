@@ -113,6 +113,8 @@ const allInOneV4 = JSON.parse(withH.etkdg_v4_aio_embed_json(42, 0, false));
 const fusedV4 = JSON.parse(withH.etkdg_v4_aio_embed_fused_json(42, 0, false));
 // Independent seeds in order; null indicates that seed exhausted its attempts:
 const v4Seeds = JSON.parse(withH.etkdg_v4_aio_embed_seeds_json('[42,43]', 0, false, false));
+// Checked MMFF94 outcomes and best converged seed index, or null:
+const v4Mmff = JSON.parse(withH.etkdg_v4_aio_embed_seeds_mmff_checked_json('[42,43]', 0, 200, 0, false, false));
 // Sequential version 4 with basic knowledge and experimental torsions:
 const gaussianBasic = JSON.parse(withH.etdg_v4_sequential_with_options_json(42, 0, true, true, false, true));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));

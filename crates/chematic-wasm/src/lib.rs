@@ -131,6 +131,7 @@ pub use chemdraw::*;
 pub use pdb_conect::*;
 mod aio_embed_fused;
 mod aio_embed_seeds;
+mod aio_seed_mmff;
 mod mol_reactions;
 mod nucleic_acid;
 mod pipeline_v2;

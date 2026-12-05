@@ -32,6 +32,9 @@ one result per explicit seed, with `None` for an exhausted attempt limit. It
 does not rank, minimize MMFF energy or prune duplicates. Coordinate maps are
 unsupported, and coordinates can vary across platforms. `fused_distances=True` selects an
 experimental interpolation mode that can change conformers substantially.
+For seed-ordered MMFF outcomes and a best converged index, call
+`mol.add_hydrogens().etkdg_v4_aio_embed_seeds_mmff_checked([42, 43])`.
+Unsupported or unfinished candidates remain visible and are not ranked.
 
 See the [Python notebook guide](https://kent-tokyo.github.io/chematic/use-cases/python-notebook/)
 for descriptors and batch analysis and the

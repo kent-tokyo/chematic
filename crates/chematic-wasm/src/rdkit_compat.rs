@@ -13,7 +13,7 @@ use crate::{MolHandle, bounded_json_string, enforce_wasm_input_len, enforce_wasm
 
 const MAX_3D_ATOMS: usize = 512;
 const MAX_MMFF_CONFORMERS: usize = 64;
-const MAX_MMFF_ITERATIONS: u32 = 10_000;
+pub(crate) const MAX_MMFF_ITERATIONS: u32 = 10_000;
 const MAX_STEREOISOMERS: usize = 4096;
 const MAX_ALIGNMENT_MATCHES: usize = 1_000_000;
 pub(crate) const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;

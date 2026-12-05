@@ -131,6 +131,20 @@ class CheckedEnsembleReport(TypedDict):
     stereo_unevaluable: int | None
     invalid_coordinates: int | None
 
+class AioSeedMmffRow(TypedDict):
+    seed: int
+    attempts: int
+    outcome: CheckedConformerOutcome | Literal["embedding_exhausted", "stereo_rejected"]
+    minimized: bool
+    status: int | None
+    energy: float | None
+    coordinates: list[list[float]] | None
+    force_field_error: str | None
+
+class AioSeedMmffReport(TypedDict):
+    entries: list[AioSeedMmffRow]
+    best_index: int | None
+
 
 class SmartsParityOk(TypedDict):
     status: Literal["ok"]
@@ -487,6 +501,19 @@ class Mol:
 
         Uses one explicit-hydrogen fragment. No ranking or RMS pruning is done.
         """
+        ...
+
+    def etkdg_v4_aio_embed_seeds_mmff_checked(
+        self,
+        seeds: list[int],
+        *,
+        max_iterations: int = 0,
+        max_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+        corrected_gradient: bool = False,
+        fused_distances: bool = False,
+    ) -> AioSeedMmffReport:
+        """Return seed-ordered checked MMFF outcomes and the best converged index."""
         ...
 
     def rdkit_embed(

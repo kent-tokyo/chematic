@@ -21,6 +21,16 @@ preparation; duplicate seeds repeat the result. The seed schedule is not
 RDKit's ensemble schedule. These calls do not rank conformers, perform MMFF
 minimization, or apply RMS pruning. WASM accepts at most 64 seeds.
 
+The checked MMFF variants `etkdg_v4_aio_embed_seeds_mmff_checked` (Rust and
+Python) and `etkdg_v4_aio_embed_seeds_mmff_checked_json` (WASM) additionally
+minimize and check declared tetrahedral/E-Z stereochemistry. Results stay in
+seed order, with a named outcome for every seed. `best_index` points to the
+lowest finite-energy converged result, or is absent/`None`/`null` if none
+qualifies. Unfinished and MMFF-unavailable results remain visible but are not
+ranked. Enhanced stereo groups, allenes and other non-tetrahedral atom stereo
+are rejected because they are not checked. A low MMFF energy is not a promise
+of experimental-pose accuracy; no RMS pruning is applied.
+
 An additional `fused_distances=True` Python option, Rust
 `etkdg_v4_aio_embed_molecule_fused_distances`, and WASM
 `etkdg_v4_aio_embed_fused_json` opt into fused random-distance interpolation.
