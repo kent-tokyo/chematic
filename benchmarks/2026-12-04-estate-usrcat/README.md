@@ -1334,3 +1334,8 @@ the USRCAT corpus and boundary reference tests, but native ratios were
 A precomputed small-neighbor table for the USRCAT bitset traversal passed
 reference tests, but native ratios were 0.932x / 0.939x on ChEMBL / NCI.
 The checksum-only trial was reverted; see `rejected-usrcat-neighbor-table-native.txt`.
+
+Replacing E-State division by exact power-of-two multiplication for eligible
+pairs passed the original reference tests, but native ratios were 0.958x /
+0.936x on ChEMBL / NCI. The checksum-only trial was reverted; see
+`rejected-estate-power-two-native.txt`.
