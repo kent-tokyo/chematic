@@ -12,9 +12,31 @@ use wasm_bindgen::prelude::*;
 use crate::{MolHandle, bounded_json_string, enforce_wasm_input_len, enforce_wasm_molecule_size};
 
 const MAX_3D_ATOMS: usize = 512;
+const MAX_MMFF_CONFORMERS: usize = 64;
+const MAX_MMFF_ITERATIONS: u32 = 10_000;
 const MAX_STEREOISOMERS: usize = 4096;
 const MAX_ALIGNMENT_MATCHES: usize = 1_000_000;
 const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
+
+#[derive(Serialize)]
+struct CheckedMmffConformerJson {
+    status: i32,
+    outcome: &'static str,
+    minimized: bool,
+    energy: Option<f64>,
+    coordinates: Vec<[f64; 3]>,
+    force_field_error: Option<String>,
+}
+
+#[derive(Serialize)]
+struct CheckedMmffReportJson {
+    conformers: Vec<CheckedMmffConformerJson>,
+    embedded: usize,
+    force_field_error: Option<String>,
+    stereo_violated: Option<usize>,
+    stereo_unevaluable: Option<usize>,
+    invalid_coordinates: Option<usize>,
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -725,6 +747,106 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
+    /// Experimental corrected embedding with widened fused beta-lactam
+    /// nitrogen bounds. Requires one component; not a geometry guarantee.
+    pub fn etkdg_embed_corrected_relaxed_ring_nitrogen_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error(
+                "etkdg_embed_limit",
+                format!("max_iterations must not exceed {MAX_ALIGNMENT_ITERATIONS}"),
+            ));
+        }
+        let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let coords = chematic_3d::rdkit_embed::etkdg_embed_corrected_relaxed_ring_nitrogen(
+            &self.inner,
+            &options,
+        )
+        .map_err(chemistry_error)?;
+        bounded_json_string(&coords)
+    }
+
+    /// MMFF minimization with tetrahedral/E-Z checks of atom-ordered conformers.
+    /// Enhanced, allene and other non-tetrahedral stereo are rejected.
+    /// Returns named outcomes; an output is not necessarily a converged minimum.
+    pub fn optimize_embedded_mmff_checked_report_json(
+        &self,
+        conformers_json: &str,
+        max_mmff_iters: u32,
+        repair_mmff_iters: u32,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        if max_mmff_iters > MAX_MMFF_ITERATIONS || repair_mmff_iters > MAX_MMFF_ITERATIONS {
+            return Err(js_error(
+                "rdkit_mmff_limit",
+                format!("each iteration budget must not exceed {MAX_MMFF_ITERATIONS}"),
+            ));
+        }
+        let conformers =
+            parse_conformers(conformers_json, "conformers_json", self.inner.atom_count())?;
+        if conformers.len() > MAX_MMFF_CONFORMERS {
+            return Err(js_error(
+                "rdkit_mmff_limit",
+                format!("at most {MAX_MMFF_CONFORMERS} conformers are allowed"),
+            ));
+        }
+        let report = chematic_3d::rdkit_embed::optimize_embedded_checked_report(
+            &self.inner,
+            conformers,
+            max_mmff_iters,
+            repair_mmff_iters,
+        )
+        .map_err(chemistry_error)?;
+        let diagnostics = report.diagnostics;
+        if diagnostics.conformers.len() != report.outcomes.len() {
+            return Err(js_error(
+                "rdkit_mmff_result",
+                "conformer/outcome count mismatch",
+            ));
+        }
+        let mut rows = Vec::with_capacity(report.outcomes.len());
+        for (conformer, outcome) in diagnostics.conformers.into_iter().zip(report.outcomes) {
+            if conformer.energy.is_some_and(|energy| !energy.is_finite())
+                || conformer
+                    .coords
+                    .iter()
+                    .flatten()
+                    .any(|value| !value.is_finite())
+            {
+                return Err(js_error(
+                    "rdkit_mmff_result",
+                    "non-finite energy or coordinates",
+                ));
+            }
+            rows.push(CheckedMmffConformerJson {
+                status: conformer.status,
+                outcome: outcome.as_str(),
+                minimized: outcome.is_minimized(),
+                energy: conformer.energy,
+                coordinates: conformer.coords,
+                force_field_error: conformer.force_field_error,
+            });
+        }
+        bounded_json_string(&CheckedMmffReportJson {
+            conformers: rows,
+            embedded: diagnostics.embedded,
+            force_field_error: diagnostics.force_field_error,
+            stereo_violated: diagnostics.stereo_violated,
+            stereo_unevaluable: diagnostics.stereo_unevaluable,
+            invalid_coordinates: diagnostics.invalid_coordinates,
+        })
+    }
+
     /// Bounded corrected-gradient retries. Returns JSON `null` on exhaustion,
     /// otherwise `{coords, seed, attempts}`. Each seed may consume a complete
     /// embedding budget; returned coordinates need not match the first seed.
@@ -760,6 +882,42 @@ impl MolHandle {
             })
         });
         bounded_json_string(&result)
+    }
+
+    /// Bounded corrected-gradient embedding with heuristic bond, heavy-contact
+    /// and declared-stereo screens. JSON contains coordinates/seed or null
+    /// and separate rejection counts. This is not a chemical-quality proof.
+    pub fn etkdg_embed_corrected_checked_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+        max_seeds: u32,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error(
+                "etkdg_embed_limit",
+                format!("max_iterations must not exceed {MAX_ALIGNMENT_ITERATIONS}"),
+            ));
+        }
+        let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let r = chematic_3d::rdkit_embed::etkdg_embed_corrected_checked(
+            &self.inner,
+            &options,
+            max_seeds as usize,
+        )
+        .map_err(chemistry_error)?;
+        bounded_json_string(&serde_json::json!({
+            "coords": r.coordinates, "seed": r.seed, "attempts": r.attempts,
+            "embedding_failures": r.embedding_failures, "geometry_rejections": r.geometry_rejections,
+            "stereo_rejections": r.stereo_rejections, "unevaluable_stereo": r.unevaluable_stereo
+        }))
     }
 
     /// RDKit distance-geometry bounds matrix JSON. Row and column `i`

@@ -180,6 +180,30 @@ impl Mol {
             .map_err(map_rdkit_embed_error)
     }
 
+    /// Experimental corrected embedding with widened bounds for neutral,
+    /// fused beta-lactam nitrogen. One connected component is required.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2))]
+    fn etkdg_embed_corrected_relaxed_ring_nitrogen(
+        &self,
+        py: Python<'_>,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+    ) -> PyResult<Vec<[f64; 3]>> {
+        use chematic_3d::rdkit_embed::{
+            RdkitEmbedOptions, etkdg_embed_corrected_relaxed_ring_nitrogen,
+        };
+        let opts = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        py.detach(move || etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &opts))
+            .map_err(map_rdkit_embed_error)
+    }
+
     /// Generate a corrected-gradient conformer using at most ``max_seeds``
     /// deterministic seeds. Returns ``None`` when all attempts fail, or a
     /// dictionary with ``coords``, the actual ``seed``, and ``attempts``.
@@ -212,6 +236,42 @@ impl Mol {
         dict.set_item("seed", result.seed)?;
         dict.set_item("attempts", result.attempts)?;
         Ok(Some(dict))
+    }
+
+    /// Retry corrected-gradient embedding until a conformer passes the bounded
+    /// bond-length, heavy-contact and declared-stereo screens, or the seed
+    /// budget is exhausted. Returns coordinates/seed (both ``None`` on
+    /// exhaustion) and separate rejection counts. The screen is heuristic;
+    /// unsupported elements and stereo classes raise ``ValueError``.
+    #[pyo3(signature = (random_seed = 42, max_iterations = 0, et_version = 2, max_seeds = 2))]
+    fn etkdg_embed_corrected_checked<'py>(
+        &self,
+        py: Python<'py>,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+        max_seeds: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_embed_corrected_checked};
+        let opts = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version,
+            ..Default::default()
+        };
+        let mol = self.inner.clone();
+        let result = py
+            .detach(move || etkdg_embed_corrected_checked(&mol, &opts, max_seeds))
+            .map_err(map_rdkit_embed_error)?;
+        let dict = PyDict::new(py);
+        dict.set_item("coords", result.coordinates)?;
+        dict.set_item("seed", result.seed)?;
+        dict.set_item("attempts", result.attempts)?;
+        dict.set_item("embedding_failures", result.embedding_failures)?;
+        dict.set_item("geometry_rejections", result.geometry_rejections)?;
+        dict.set_item("stereo_rejections", result.stereo_rejections)?;
+        dict.set_item("unevaluable_stereo", result.unevaluable_stereo)?;
+        Ok(dict)
     }
 
     /// Seeded metric-matrix coordinates before DG/ETKDG minimization,
