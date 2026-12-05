@@ -157,3 +157,31 @@ mod tests {
         assert_eq!(b.other(AtomIdx(2)), None);
     }
 }
+
+/// Axial (atropisomer) configuration of a single bond between two
+/// stereogenic sp2 ends, as RDKit's `STEREOATROPCW`/`STEREOATROPCCW`.
+///
+/// `references` names one neighbour of each bond end (in either order).
+/// Looking along the bond, the reference on the near end turns `clockwise`
+/// (or counter-clockwise) to reach the reference on the far end; the sense
+/// is the same from either end. Picking the other neighbour on one end
+/// flips it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Atropisomer {
+    /// One neighbour of each end of the bond.
+    pub references: [crate::molecule::AtomIdx; 2],
+    /// Whether the near reference turns clockwise to the far one.
+    pub clockwise: bool,
+}
+
+impl Atropisomer {
+    /// The same configuration seen through the other neighbour on one end.
+    pub fn with_reference_swapped(self, slot: usize, other: crate::molecule::AtomIdx) -> Self {
+        let mut references = self.references;
+        references[slot] = other;
+        Self {
+            references,
+            clockwise: !self.clockwise,
+        }
+    }
+}
