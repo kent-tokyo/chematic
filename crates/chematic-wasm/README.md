@@ -115,6 +115,8 @@ const fusedV4 = JSON.parse(withH.etkdg_v4_aio_embed_fused_json(42, 0, false));
 const v4Seeds = JSON.parse(withH.etkdg_v4_aio_embed_seeds_json('[42,43]', 0, false, false));
 // Checked MMFF94 outcomes and best converged seed index, or null:
 const v4Mmff = JSON.parse(withH.etkdg_v4_aio_embed_seeds_mmff_checked_json('[42,43]', 0, 200, 0, false, false));
+// Continue unfinished MMFF minima without re-embedding; retain both reports:
+const continued = JSON.parse(withH.etkdg_v4_aio_embed_seeds_mmff_continued_json('[42,43]', 0, 200, 200, 0, false, false));
 // Filter outcomes before ranking; indices refer to the filtered arrays.
 const eligible = v4Mmff.entries.filter(e => e.outcome === 'converged');
 const diverse = JSON.parse(withH.select_energy_ranked_diverse_json(

@@ -10,7 +10,7 @@ It generates seeded initial coordinates, applies the all-in-one field and
 checks the resulting geometry. The default gradient follows the compatibility
 mode; the energy-derived base gradient is opt-in. Success and coordinates may
 vary by platform. These names are separate from the sequential APIs, and the
-[fixed-corpus measurement](../../benchmarks/2026-12-06-etkdg-v4-python-wasm/README.md)
+[fixed-corpus measurement](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-06-etkdg-v4-python-wasm/README.md)
 does not establish general parity or conformer quality.
 
 Rust `etkdg_v4_aio_embed_seeds`, Python `mol.etkdg_v4_aio_embed_seeds`, and
@@ -31,6 +31,22 @@ ranked. Enhanced stereo groups, allenes and other non-tetrahedral atom stereo
 are rejected because they are not checked. A low MMFF energy is not a promise
 of experimental-pose accuracy; no RMS pruning is applied.
 
+For a bounded continuation of unfinished MMFF minima, Python provides
+`mol.etkdg_v4_aio_embed_seeds_mmff_continued` and WASM provides
+`mol.etkdg_v4_aio_embed_seeds_mmff_continued_json`. Rust exposes
+`continue_aio_seed_mmff_report` for an existing report from the same molecule.
+Only `not_converged` coordinates are optimized again; embeddings are not
+repeated. The result retains both the initial and final reports and lists the
+input indices attempted and accepted. A continuation that fails stereo checks,
+returns a line-search failure, lacks a finite energy, or raises energy by more
+than 1e-9 kcal/mol leaves the original entry intact. Other outcomes are not
+retried. Zero additional iterations is a no-op. Each retry starts a fresh
+optimizer and adds up to the specified iteration budget per unfinished
+candidate; it need not follow the same trajectory as one longer run. WASM
+limits each iteration budget to 10,000, seeds to 64 and atoms to 512. A
+converged minimum does not guarantee an experimental pose. See the
+[exposed development comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-06-v4-mmff-continuation/README.md).
+
 To select a compact set separately, use Rust `select_energy_ranked_diverse`,
 Python `mol.select_energy_ranked_diverse`, or WASM
 `mol.select_energy_ranked_diverse_json`. Supply atom-ordered coordinates and
@@ -41,7 +57,7 @@ refer to the supplied candidate list. Ordinary hydrogens are excluded from the
 RMS calculation and symmetry matching is capped at 1,000 mappings. A zero
 threshold disables pruning. WASM accepts at most 64 conformers and 512 atoms.
 Increasing the threshold can remove an experimentally useful pose. See the
-[development comparison](../../benchmarks/2026-12-06-energy-ranked-diversity/README.md).
+[development comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-06-energy-ranked-diversity/README.md).
 
 An additional `fused_distances=True` Python option, Rust
 `etkdg_v4_aio_embed_molecule_fused_distances`, and WASM
@@ -49,7 +65,7 @@ An additional `fused_distances=True` Python option, Rust
 It reproduces the pinned macOS arm64 RDKit wheel's interpolation rounding,
 but can change conformers substantially; other platforms have not been
 compared to their RDKit wheels. The default remains separate rounding. See the
-[paired 492-case results](../../benchmarks/2026-12-06-etkdg-v4-attempt-diagnostics/README.md)
+[paired 492-case results](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-06-etkdg-v4-attempt-diagnostics/README.md)
 before choosing it.
 
 The opt-in `etkdg_embed_molecule_corrected` path uses a more stable inversion gradient for nearly collinear bonds and can therefore return different coordinates or fail on a seed that the compatibility path embeds. Python exposes this with `mol.etkdg_embed_corrected(et_version=4)`, and WASM with `etkdg_embed_corrected_version_json(seed, max_iterations, 4)`. See the [numerical and embedding measurements](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-near-linear-inversion/README.md) before choosing it.

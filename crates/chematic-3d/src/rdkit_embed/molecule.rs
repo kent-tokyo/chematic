@@ -1393,7 +1393,8 @@ pub use aio_embed::{
     etkdg_v4_aio_embed_molecule_fused_distances, etkdg_v4_aio_embed_seeds,
 };
 pub use aio_seed_mmff::{
-    AioSeedMmffEntry, AioSeedMmffOutcome, AioSeedMmffReport, etkdg_v4_aio_embed_seeds_mmff_checked,
+    AioMmffContinuation, AioSeedMmffEntry, AioSeedMmffOutcome, AioSeedMmffReport,
+    continue_aio_seed_mmff_report, etkdg_v4_aio_embed_seeds_mmff_checked,
 };
 
 #[path = "molecule/aio_prepared.rs"]
