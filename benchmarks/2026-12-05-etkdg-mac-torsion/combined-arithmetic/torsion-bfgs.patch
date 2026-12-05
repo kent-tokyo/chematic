@@ -1,0 +1,196 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/etk.rs b/crates/chematic-3d/src/rdkit_embed/etk.rs
+index ccfd7e64a..e926285e1 100644
+--- a/crates/chematic-3d/src/rdkit_embed/etk.rs
++++ b/crates/chematic-3d/src/rdkit_embed/etk.rs
+@@ -438,4 +438,12 @@ fn torsion_cos_phi(i: P3, j: P3, k: P3, l: P3) -> f64 {
+-    let t1 = cross(r1, r2);
+-    let t2 = cross(r3, r4);
+-    let t1_len = length(t1);
+-    let t2_len = length(t2);
++    let fused_cross = |a: P3, b: P3| -> P3 {
++        [a[1].mul_add(b[2], -(a[2] * b[1])),
++         (-a[0]).mul_add(b[2], a[2] * b[0]),
++         a[0].mul_add(b[1], -(a[1] * b[0]))]
++    };
++    let fused_dot = |a: P3, b: P3| -> f64 {
++        a[2].mul_add(b[2], a[0].mul_add(b[0], a[1] * b[1]))
++    };
++    let t1 = fused_cross(r1, r2);
++    let t2 = fused_cross(r3, r4);
++    let t1_len = fused_dot(t1, t1).sqrt();
++    let t2_len = fused_dot(t2, t2).sqrt();
+@@ -445 +453 @@ fn torsion_cos_phi(i: P3, j: P3, k: P3, l: P3) -> f64 {
+-    (dot(t1, t2) / (t1_len * t2_len)).clamp(-1.0, 1.0)
++    (fused_dot(t1, t2) / (t1_len * t2_len)).clamp(-1.0, 1.0)
+@@ -454,11 +462,10 @@ fn torsion_energy_m6(fc: &[f64; 6], s: &[i32; 6], cos_phi: f64) -> f64 {
+-    let cos2 = 2.0 * c2 - 1.0;
+-    let cos3 = 4.0 * c3 - 3.0 * cos_phi;
+-    let cos4 = 8.0 * c4 - 8.0 * c2 + 1.0;
+-    let cos5 = 16.0 * c5 - 20.0 * c3 + 5.0 * cos_phi;
+-    let cos6 = 32.0 * c6 - 48.0 * c4 + 18.0 * c2 - 1.0;
+-    fc[0] * (1.0 + f64::from(s[0]) * cos_phi)
+-        + fc[1] * (1.0 + f64::from(s[1]) * cos2)
+-        + fc[2] * (1.0 + f64::from(s[2]) * cos3)
+-        + fc[3] * (1.0 + f64::from(s[3]) * cos4)
+-        + fc[4] * (1.0 + f64::from(s[4]) * cos5)
+-        + fc[5] * (1.0 + f64::from(s[5]) * cos6)
++    let cos2 = c2.mul_add(2.0, -1.0);
++    let cos3 = c3.mul_add(4.0, -3.0 * cos_phi);
++    let cos4 = c4.mul_add(8.0, -8.0 * c2) + 1.0;
++    let cos5 = cos_phi.mul_add(5.0, c5.mul_add(16.0, -20.0 * c3));
++    let cos6 = c2.mul_add(18.0, c6.mul_add(32.0, -48.0 * c4)) - 1.0;
++    let mut sum = fc[0].mul_add(f64::from(s[0]).mul_add(cos_phi, 1.0), fc[1] * f64::from(s[1]).mul_add(cos2, 1.0));
++    for (n, c) in [(2, cos3), (3, cos4), (4, cos5), (5, cos6)] {
++        sum = fc[n].mul_add(f64::from(s[n]).mul_add(c, 1.0), sum);
++    }
++    sum
+@@ -633,2 +640,10 @@ fn torsion_gradients_with_mode(
+-        let mut tt = [cross(r[0], r[1]), cross(r[2], r[3])];
+-        let d = [length(tt[0]), length(tt[1])];
++        let fused_cross = |a: P3, b: P3| -> P3 {
++            [a[1].mul_add(b[2], -(a[2] * b[1])),
++             (-a[0]).mul_add(b[2], a[2] * b[0]),
++             a[0].mul_add(b[1], -(a[1] * b[0]))]
++        };
++        let fused_dot = |a: P3, b: P3| -> f64 {
++            a[2].mul_add(b[2], a[0].mul_add(b[0], a[1] * b[1]))
++        };
++        let mut tt = [fused_cross(r[0], r[1]), fused_cross(r[2], r[3])];
++        let d = [fused_dot(tt[0], tt[0]).sqrt(), fused_dot(tt[1], tt[1]).sqrt()];
+@@ -640,2 +655,2 @@ fn torsion_gradients_with_mode(
+-        let cos_phi = dot(tt[0], tt[1]).clamp(-1.0, 1.0);
+-        let sin_phi = (1.0 - cos_phi * cos_phi).max(0.0).sqrt();
++        let cos_phi = fused_dot(tt[0], tt[1]).clamp(-1.0, 1.0);
++        let sin_phi = (-cos_phi).mul_add(cos_phi, 1.0).max(0.0).sqrt();
+@@ -659,11 +674,12 @@ fn torsion_gradients_with_mode(
+-                let de_dphi = common
+-                    - 6.0
+-                        * fc[5]
+-                        * signs[5]
+-                        * (32.0 * c5 * sin_phi - 32.0 * c3 * sin_phi + 6.0 * cos_phi * sin_phi);
+-                -de_dphi
+-                    * (if is_double_zero(sin_phi) {
+-                        1.0 / cos_phi
+-                    } else {
+-                        1.0 / sin_phi
+-                    })
++                let mut de_dphi = (-fc[0] * signs[0]).mul_add(sin_phi,
++                    ((-2.0 * fc[1]) * signs[1]) * ((cos_phi + cos_phi) * sin_phi));
++                let third = (4.0 * c2).mul_add(sin_phi, -sin_phi);
++                de_dphi = ((-3.0 * fc[2]) * signs[2]).mul_add(third, de_dphi);
++                let fourth = (8.0 * c3).mul_add(sin_phi, (-4.0 * cos_phi) * sin_phi);
++                de_dphi = ((-4.0 * fc[3]) * signs[3]).mul_add(fourth, de_dphi);
++                let fifth = (16.0 * c4).mul_add(sin_phi, (-12.0 * c2) * sin_phi) + sin_phi;
++                de_dphi = ((-5.0 * fc[4]) * signs[4]).mul_add(fifth, de_dphi);
++                let sixth = (6.0 * cos_phi).mul_add(sin_phi,
++                    (32.0 * c5).mul_add(sin_phi, (-32.0 * c3) * sin_phi));
++                de_dphi = ((-6.0 * fc[5]) * signs[5]).mul_add(sixth, de_dphi);
++                (-1.0 / if is_double_zero(sin_phi) { cos_phi } else { sin_phi }) * de_dphi
+@@ -813 +828,0 @@ fn torsion_grad(
+-    let (x, y, z) = (0, 1, 2);
+@@ -815,6 +830,6 @@ fn torsion_grad(
+-        1.0 / d[0] * (t[1][x] - cos_phi * t[0][x]),
+-        1.0 / d[0] * (t[1][y] - cos_phi * t[0][y]),
+-        1.0 / d[0] * (t[1][z] - cos_phi * t[0][z]),
+-        1.0 / d[1] * (t[0][x] - cos_phi * t[1][x]),
+-        1.0 / d[1] * (t[0][y] - cos_phi * t[1][y]),
+-        1.0 / d[1] * (t[0][z] - cos_phi * t[1][z]),
++        (1.0 / d[0]) * (-cos_phi).mul_add(t[0][0], t[1][0]),
++        (1.0 / d[0]) * (-cos_phi).mul_add(t[0][1], t[1][1]),
++        (1.0 / d[0]) * (-cos_phi).mul_add(t[0][2], t[1][2]),
++        (1.0 / d[1]) * (-cos_phi).mul_add(t[1][0], t[0][0]),
++        (1.0 / d[1]) * (-cos_phi).mul_add(t[1][1], t[0][1]),
++        (1.0 / d[1]) * (-cos_phi).mul_add(t[1][2], t[0][2]),
+@@ -823,39 +838,13 @@ fn torsion_grad(
+-    grad[g(0, 0)] += sin_term * (dc[2] * r[1][y] - dc[1] * r[1][z]);
+-    grad[g(0, 1)] += sin_term * (dc[0] * r[1][z] - dc[2] * r[1][x]);
+-    grad[g(0, 2)] += sin_term * (dc[1] * r[1][x] - dc[0] * r[1][y]);
+-
+-    grad[g(1, 0)] += sin_term
+-        * (dc[1] * (r[1][z] - r[0][z])
+-            + dc[2] * (r[0][y] - r[1][y])
+-            + dc[4] * (-r[3][z])
+-            + dc[5] * (r[3][y]));
+-    grad[g(1, 1)] += sin_term
+-        * (dc[0] * (r[0][z] - r[1][z])
+-            + dc[2] * (r[1][x] - r[0][x])
+-            + dc[3] * (r[3][z])
+-            + dc[5] * (-r[3][x]));
+-    grad[g(1, 2)] += sin_term
+-        * (dc[0] * (r[1][y] - r[0][y])
+-            + dc[1] * (r[0][x] - r[1][x])
+-            + dc[3] * (-r[3][y])
+-            + dc[4] * (r[3][x]));
+-
+-    grad[g(2, 0)] += sin_term
+-        * (dc[1] * (r[0][z])
+-            + dc[2] * (-r[0][y])
+-            + dc[4] * (r[3][z] - r[2][z])
+-            + dc[5] * (r[2][y] - r[3][y]));
+-    grad[g(2, 1)] += sin_term
+-        * (dc[0] * (-r[0][z])
+-            + dc[2] * (r[0][x])
+-            + dc[3] * (r[2][z] - r[3][z])
+-            + dc[5] * (r[3][x] - r[2][x]));
+-    grad[g(2, 2)] += sin_term
+-        * (dc[0] * (r[0][y])
+-            + dc[1] * (-r[0][x])
+-            + dc[3] * (r[3][y] - r[2][y])
+-            + dc[4] * (r[2][x] - r[3][x]));
+-
+-    grad[g(3, 0)] += sin_term * (dc[4] * r[2][z] - dc[5] * r[2][y]);
+-    grad[g(3, 1)] += sin_term * (dc[5] * r[2][x] - dc[3] * r[2][z]);
+-    grad[g(3, 2)] += sin_term * (dc[3] * r[2][y] - dc[4] * r[2][x]);
++    let add = |grad: &mut [f64], k, c, v| { let i = g(k,c); grad[i] = sin_term.mul_add(v, grad[i]); };
++    add(grad, 0, 0, dc[2].mul_add(r[1][1], -(dc[1] * r[1][2])));
++    add(grad, 0, 1, dc[0].mul_add(r[1][2], -(dc[2] * r[1][0])));
++    add(grad, 0, 2, dc[1].mul_add(r[1][0], -(dc[0] * r[1][1])));
++    add(grad, 1, 0, dc[5].mul_add(r[3][1], (-dc[4]).mul_add(r[3][2], dc[1].mul_add(r[1][2] - r[0][2], dc[2] * (r[0][1] - r[1][1])))));
++    add(grad, 1, 1, (-dc[5]).mul_add(r[3][0], dc[3].mul_add(r[3][2], dc[0].mul_add(r[0][2] - r[1][2], dc[2] * (r[1][0] - r[0][0])))));
++    add(grad, 1, 2, dc[4].mul_add(r[3][0], (-dc[3]).mul_add(r[3][1], dc[0].mul_add(r[1][1] - r[0][1], dc[1] * (r[0][0] - r[1][0])))));
++    add(grad, 2, 0, dc[5].mul_add(r[2][1] - r[3][1], dc[4].mul_add(r[3][2] - r[2][2], dc[1].mul_add(r[0][2], -(dc[2] * r[0][1])))));
++    add(grad, 2, 1, dc[5].mul_add(r[3][0] - r[2][0], dc[3].mul_add(r[2][2] - r[3][2], dc[0].mul_add(-r[0][2], dc[2] * r[0][0]))));
++    add(grad, 2, 2, dc[4].mul_add(r[2][0] - r[3][0], dc[3].mul_add(r[3][1] - r[2][1], dc[0].mul_add(r[0][1], -(dc[1] * r[0][0])))));
++    add(grad, 3, 0, dc[4].mul_add(r[2][2], -(dc[5] * r[2][1])));
++    add(grad, 3, 1, dc[5].mul_add(r[2][0], -(dc[3] * r[2][2])));
++    add(grad, 3, 2, dc[3].mul_add(r[2][1], -(dc[4] * r[2][0])));
+diff --git a/crates/chematic-ff/src/rdkit_bfgs.rs b/crates/chematic-ff/src/rdkit_bfgs.rs
+index 1949a7c4e..8171b7ab7 100644
+--- a/crates/chematic-ff/src/rdkit_bfgs.rs
++++ b/crates/chematic-ff/src/rdkit_bfgs.rs
+@@ -37,4 +37,2 @@ pub fn scale_gradient(grad: &mut [f64]) -> f64 {
+-/// with `BFGSOpt::linearSearch`. The implementation follows the corresponding
+-/// constants and arithmetic order, but floating-point behavior can differ
+-/// between compilers, optimization settings and targets; matching trajectories
+-/// across builds is not guaranteed.
++/// with `BFGSOpt::linearSearch`. Floating-point and platform differences can
++/// still affect the minimization trajectory.
+@@ -349,4 +347,4 @@ fn update_inverse_hessian_and_direction(
+-        fac += dgrad[i] * xi[i];
+-        fae += dgrad[i] * hess_dgrad[i];
+-        sum_dgrad += dgrad[i] * dgrad[i];
+-        sum_xi += xi[i] * xi[i];
++        fac = dgrad[i].mul_add(xi[i], fac);
++        fae = dgrad[i].mul_add(hess_dgrad[i], fae);
++        sum_dgrad = dgrad[i].mul_add(dgrad[i], sum_dgrad);
++        sum_xi = xi[i].mul_add(xi[i], sum_xi);
+@@ -358 +356 @@ fn update_inverse_hessian_and_direction(
+-            dgrad[i] = fac * xi[i] - fad * hess_dgrad[i];
++            dgrad[i] = fac.mul_add(xi[i], -(fad * hess_dgrad[i]));
+@@ -383 +381 @@ fn update_inverse_hessian_and_direction(
+-                        *h += pxi * x - hdgi * hd + dgi * dg;
++                        *h += dgi.mul_add(*dg, pxi.mul_add(*x, -(hdgi * hd)));
+@@ -405 +403 @@ fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
+-    if NEG { acc - a * x } else { acc + a * x }
++    if NEG { (-a).mul_add(x, acc) } else { a.mul_add(x, acc) }
+@@ -542 +540 @@ fn linear_search_controlled(
+-            new_pt[i] = old_pt[i] + lambda * dir[i];
++            new_pt[i] = lambda.mul_add(dir[i], old_pt[i]);
+@@ -551,2 +549,2 @@ fn linear_search_controlled(
+-            let rhs1 = new_val - old_val - lambda * slope;
+-            let rhs2 = val2 - old_val - lambda2 * slope;
++            let rhs1 = (-lambda).mul_add(slope, new_val - old_val);
++            let rhs2 = (-lambda2).mul_add(slope, val2 - old_val);
+@@ -559 +557 @@ fn linear_search_controlled(
+-                let disc = b * b - 3.0 * a * slope;
++                let disc = b.mul_add(b, -(3.0 * a * slope));

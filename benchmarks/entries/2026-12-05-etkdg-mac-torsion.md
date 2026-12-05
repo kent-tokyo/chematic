@@ -1,0 +1,1 @@
+| Where do macOS arm64 ETKDG torsion values diverge at shared coordinates? | [macOS torsion arithmetic probe](../2026-12-05-etkdg-mac-torsion.md) | 20 shared inputs and 50 torsion terms; private hash-pinned wheel ABI, local source diagnostics |

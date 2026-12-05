@@ -1,0 +1,23 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/etk.rs b/crates/chematic-3d/src/rdkit_embed/etk.rs
+index ccfd7e64a..8beacd538 100644
+--- a/crates/chematic-3d/src/rdkit_embed/etk.rs
++++ b/crates/chematic-3d/src/rdkit_embed/etk.rs
+@@ -1485,0 +1486,18 @@ mod wheel_torsion_probe {
++    #[test]
++    #[ignore = "manual inversion wheel differential"]
++    fn compare_wheel_inversion_energy_grad() {
++        let input = std::env::var("ETK_INVERSION_INPUT").unwrap();
++        let output = std::env::var("ETK_INVERSION_OUTPUT").unwrap();
++        let rows: Vec<Value> = serde_json::from_slice(&std::fs::read(input).unwrap()).unwrap();
++        let mut output_rows = Vec::new();
++        for row in rows {
++            let pos: Vec<f64> = serde_json::from_value(row["coords"].clone()).unwrap();
++            let idx: [usize; 4] = serde_json::from_value(row["indices"].clone()).unwrap();
++            let field = Etk3dField { contribs: vec![Contrib::Inversions(vec![inversion(idx, row["z"].as_u64().unwrap() as usize, row["carbonyl"].as_bool().unwrap(), row["scale"].as_f64().unwrap())])] };
++            let mut gradient = vec![0.0; pos.len()];
++            field.grad(&pos, &mut gradient);
++            output_rows.push(json!({"energy":field.energy(&pos), "gradient":gradient}));
++        }
++        std::fs::write(output, serde_json::to_vec(&output_rows).unwrap()).unwrap();
++    }
++

@@ -34,8 +34,10 @@ pub fn scale_gradient(grad: &mut [f64]) -> f64 {
 }
 
 /// RDKit 2026.09.3 `BFGSOpt::minimize` (Numerical Recipes `dfpmin`)
-/// with `BFGSOpt::linearSearch`. Floating-point and platform differences can
-/// still affect the minimization trajectory.
+/// with `BFGSOpt::linearSearch`. The implementation follows the corresponding
+/// constants and arithmetic order, but floating-point behavior can differ
+/// between compilers, optimization settings and targets; matching trajectories
+/// across builds is not guaranteed.
 ///
 /// * `pos`: flat coordinates (`3 * n_atoms`), updated in place.
 /// * `grad_tol`: RDKit's `forceTol` (`ForceField::minimize` default 1e-4).

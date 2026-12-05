@@ -354,11 +354,49 @@ fn dlpoly(text: &str) -> Result<Vec<HubStructure>, String> {
 }
 
 fn ket(text: &str) -> Result<Vec<HubStructure>, String> {
-    let (m, c) = crate::parse_ket_3d(text).map_err(err)?;
+    let (mut m, c) = crate::parse_ket_3d(text).map_err(err)?;
     let flat = c.iter().all(|p| p.2 == 0.0);
+    if flat {
+        // A drawing: tetrahedral stereo from the wedges, E/Z from the
+        // geometry except on double bonds drawn "either" (stereo 3).
+        let xy: Vec<(f64, f64)> = c.iter().map(|p| (p.0, p.1)).collect();
+        let either: std::collections::HashSet<chematic_core::BondIdx> = ket_either_bonds(text)
+            .into_iter()
+            .filter(|&b| (b.0 as usize) < m.bond_count())
+            .collect();
+        chematic_perception::apply_local_parity_from_wedges(&mut m, &xy);
+        chematic_perception::apply_ez_directions_from_2d_ex(&mut m, &xy, &either);
+        for &b in &either {
+            m.set_bond_stereo_unspecified(b);
+        }
+    }
     let mut s = HubStructure::from_molecule(m, Some(arrays(&c)), "");
     s.two_dimensional = flat;
     Ok(vec![s])
+}
+
+/// Indices of the KET double bonds marked cis/trans "either" (stereo 3).
+fn ket_either_bonds(text: &str) -> Vec<chematic_core::BondIdx> {
+    let root: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
+    let node = root
+        .get("root")
+        .and_then(|r| r.get("nodes")?.get(0)?.get("$ref")?.as_str())
+        .and_then(|r| root.get(r))
+        .unwrap_or(&root);
+    node.get("bonds")
+        .and_then(serde_json::Value::as_array)
+        .map(|bonds| {
+            bonds
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| {
+                    b.get("type").and_then(serde_json::Value::as_u64) == Some(2)
+                        && b.get("stereo").and_then(serde_json::Value::as_u64) == Some(3)
+                })
+                .map(|(k, _)| chematic_core::BondIdx(k as u32))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn mrv(text: &str) -> Result<Vec<HubStructure>, String> {

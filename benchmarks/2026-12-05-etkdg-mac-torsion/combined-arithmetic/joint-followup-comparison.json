@@ -1,0 +1,123 @@
+{
+  "cases": 494,
+  "excluded": 6,
+  "baseline_errors": [],
+  "candidate_errors": [],
+  "metrics": {
+    "max_unaligned_delta_A": {
+      "threshold_A": 0.01,
+      "baseline": 220,
+      "candidate": 213,
+      "gained": [
+        23,
+        217,
+        382,
+        423,
+        491
+      ],
+      "lost": [
+        37,
+        59,
+        82,
+        95,
+        102,
+        156,
+        158,
+        360,
+        362,
+        426,
+        444,
+        481
+      ]
+    },
+    "rmsd_heavy_A": {
+      "threshold_A": 0.01,
+      "baseline": 325,
+      "candidate": 327,
+      "gained": [
+        80,
+        230,
+        244,
+        264,
+        291,
+        384,
+        406,
+        407,
+        424,
+        446,
+        468,
+        474,
+        477,
+        496
+      ],
+      "lost": [
+        40,
+        46,
+        81,
+        95,
+        129,
+        137,
+        255,
+        263,
+        270,
+        289,
+        309,
+        404
+      ]
+    },
+    "rmsd_heavy_symmetry_A": {
+      "threshold_A": 0.01,
+      "baseline": 325,
+      "candidate": 327,
+      "gained": [
+        80,
+        230,
+        244,
+        264,
+        291,
+        384,
+        406,
+        407,
+        424,
+        446,
+        468,
+        474,
+        477,
+        496
+      ],
+      "lost": [
+        40,
+        46,
+        81,
+        95,
+        129,
+        137,
+        255,
+        263,
+        270,
+        289,
+        309,
+        404
+      ]
+    }
+  },
+  "shared_successes": 494,
+  "exact_coordinates": {
+    "baseline": 0,
+    "candidate": 0
+  },
+  "baseline_stereo": {
+    "specified": 221,
+    "matched": 220,
+    "inverted": 0,
+    "unassigned": 1
+  },
+  "baseline_symmetry_truncated": 0,
+  "candidate_stereo": {
+    "specified": 221,
+    "matched": 220,
+    "inverted": 0,
+    "unassigned": 1
+  },
+  "candidate_symmetry_truncated": 0
+}
