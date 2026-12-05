@@ -754,6 +754,7 @@ class Mol:
         max_iterations: int = 0,
         max_mmff_iters: int = 200,
         candidate_confs: int | None = None,
+        gradient_tolerance: float | None = None,
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Extend the quality ensemble with bounded, stereo-checked
         rotatable-bond moves and MMFF94 minimizations. A larger
@@ -761,6 +762,9 @@ class Mol:
         ``num_confs`` optimized conformers. When it exceeds ``num_confs``,
         both the original-size and larger searches run, preserving the
         original search's lowest finite-energy candidate at additional cost.
+        ``gradient_tolerance`` checks status-0 candidates before selection
+        and torsion trials using a fresh MMFF gradient in kcal/mol/Å.
+        Checked mode rejects molecules with enhanced stereo groups.
         """
         ...
 

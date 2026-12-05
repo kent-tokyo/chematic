@@ -392,6 +392,30 @@ def test_quality_gradient_check_is_opt_in_and_validates_threshold():
         with pytest.raises(ValueError):
             mol.etkdg_embed_multiple_confs_mmff_best_gradient(0, gradient_tolerance=value)
 
+def test_torsion_gradient_check_is_opt_in_and_validates_inputs():
+    mol = chematic.from_smiles("CCCO").add_hydrogens()
+    default = mol.etkdg_embed_multiple_confs_mmff_torsion_search(2, max_mmff_iters=20)
+    explicit = mol.etkdg_embed_multiple_confs_mmff_torsion_search(
+        2, max_mmff_iters=20, gradient_tolerance=None
+    )
+    assert default == explicit
+    checked = mol.etkdg_embed_multiple_confs_mmff_torsion_search(
+        2, candidate_confs=3, max_mmff_iters=200, gradient_tolerance=0.01
+    )
+    assert len(checked) == 2
+    assert any(status == 0 for status, _, _ in checked)
+    for status, _, coords in checked:
+        if status == 0:
+            gradient = mol.mmff_force_field(coords).gradient()
+            assert max(abs(v) for row in gradient for v in row) <= 0.010001
+    for value in (-1.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="max_gradient"):
+            mol.etkdg_embed_multiple_confs_mmff_torsion_search(0, gradient_tolerance=value)
+    grouped = chematic.from_smiles("C[C@H](O)F").with_stereo_groups([("or", 1, [1], [])])
+    with pytest.raises(ValueError, match="enhanced stereo groups"):
+        grouped.etkdg_embed_multiple_confs_mmff_torsion_search(0, gradient_tolerance=0.01)
+
+
 def test_etkdg_torsion_search_exposes_bounded_quality_mode():
     mol = chematic.from_smiles("CCCO").add_hydrogens()
     baseline = mol.etkdg_embed_multiple_confs_mmff_best_gradient(4)

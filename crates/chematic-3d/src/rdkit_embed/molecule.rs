@@ -909,8 +909,29 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    let candidates = etkdg_embed_multiple_confs_mmff_best_gradient(mh, num_confs, o, max_iters)?;
-    Ok(refine_best_with_torsion_moves(mh, candidates, max_iters))
+    torsion_search_with_gradient_limit(mh, num_confs, o, max_iters, None)
+}
+
+fn torsion_search_with_gradient_limit(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    gradient_limit: Option<f64>,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    let candidates = if let Some(limit) = gradient_limit {
+        etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+            mh, num_confs, o, max_iters, 0, 0, 0.0, limit,
+        )?
+    } else {
+        etkdg_embed_multiple_confs_mmff_best_gradient(mh, num_confs, o, max_iters)?
+    };
+    Ok(refine_best_with_torsion_moves(
+        mh,
+        candidates,
+        max_iters,
+        gradient_limit,
+    ))
 }
 
 /// Search a larger ETKDG/MMFF94 candidate pool while returning at most
@@ -927,6 +948,54 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    torsion_search_pool_impl(mh, num_confs, candidate_confs, o, max_iters, None)
+}
+
+/// Torsion search with a fresh maximum-component MMFF gradient check in
+/// each quality batch and each candidate torsion move. An apparent status-0
+/// minimum is demoted to status 1 when its gradient exceeds `max_gradient` or
+/// cannot be evaluated; a demoted torsion move is not accepted. The lowest
+/// finite-energy candidate may still be returned unfinished. This is not a
+/// guarantee of valid geometry, stereo, or a global minimum. Enhanced stereo
+/// groups are rejected because their semantics are not checked.
+pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+    mh: &Molecule,
+    num_confs: usize,
+    candidate_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    max_gradient: f64,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    if !max_gradient.is_finite() || max_gradient < 0.0 {
+        return Err(RdkitEmbedError::Unsupported(
+            "max_gradient must be finite and nonnegative".into(),
+        )
+        .into());
+    }
+    if !mh.stereo_groups().is_empty() {
+        return Err(RdkitEmbedError::Unsupported(
+            "checked torsion search does not verify enhanced stereo groups".into(),
+        )
+        .into());
+    }
+    torsion_search_pool_impl(
+        mh,
+        num_confs,
+        candidate_confs,
+        o,
+        max_iters,
+        Some(max_gradient),
+    )
+}
+
+fn torsion_search_pool_impl(
+    mh: &Molecule,
+    num_confs: usize,
+    candidate_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    gradient_limit: Option<f64>,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
     if candidate_confs < num_confs {
         return Err(RdkitEmbedError::Unsupported(
             "candidate_confs must be at least num_confs".into(),
@@ -936,12 +1005,12 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
     if num_confs == 0 {
         return Ok(Vec::new());
     }
-    let baseline = etkdg_embed_multiple_confs_mmff_torsion_search(mh, num_confs, o, max_iters)?;
+    let baseline = torsion_search_with_gradient_limit(mh, num_confs, o, max_iters, gradient_limit)?;
     if candidate_confs == num_confs {
         return Ok(baseline);
     }
     let expanded =
-        etkdg_embed_multiple_confs_mmff_torsion_search(mh, candidate_confs, o, max_iters)?;
+        torsion_search_with_gradient_limit(mh, candidate_confs, o, max_iters, gradient_limit)?;
     let expanded = omit_identical_pool_candidates(&baseline, expanded);
     Ok(select_quality_candidates(baseline, expanded, num_confs))
 }

@@ -3,6 +3,52 @@ use crate::stereo_constraints::verify_stereo;
 use chematic_core::{Coords3D, Point3};
 
 #[test]
+fn torsion_pool_checked_validates_gradients_and_options() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCO").unwrap());
+    let options = RdkitEmbedOptions::default();
+    let result = etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+        &molecule, 2, 3, &options, 200, 0.01,
+    )
+    .unwrap();
+    assert_eq!(result.len(), 2);
+    for candidate in &result {
+        if candidate.status == 0 {
+            let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(
+                &molecule,
+                &candidate.coords,
+                100.0,
+                true,
+            )
+            .unwrap();
+            let mut gradient = vec![0.0; candidate.coords.len() * 3];
+            field.gradient(candidate.coords.as_flattened(), &mut gradient);
+            assert!(gradient.iter().all(|g| g.is_finite() && g.abs() <= 0.01));
+        }
+    }
+    for threshold in [-1.0, f64::NAN, f64::INFINITY] {
+        assert!(
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+                &molecule, 0, 0, &options, 0, threshold,
+            )
+            .is_err()
+        );
+    }
+    let mut grouped = molecule;
+    grouped.set_stereo_groups(vec![chematic_core::StereoGroup::new(
+        chematic_core::StereoGroupKind::Or(1),
+        vec![chematic_core::AtomIdx(1)],
+    )]);
+    let error = etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+        &grouped, 0, 0, &options, 0, 0.01,
+    )
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("enhanced stereo groups"),
+        "{error}"
+    );
+}
+
+#[test]
 fn zero_seed_quality_profile_searches_new_batches() {
     let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCCCO").unwrap());
     let options = RdkitEmbedOptions {
