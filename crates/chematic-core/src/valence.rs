@@ -142,14 +142,16 @@ pub fn valence_inferred_hcount_with(
         // Aromatic molecule (pre-Kekulization): each aromatic bond contributes 1.5
         // to the effective bond order (OpenSMILES convention).
         //
-        // floor(1.5 × n) gives the contribution from n aromatic bonds:
-        //   n=2 → 3  benzene CH:   4−3=1H ✓   pyridine N: 3−3=0H ✓
-        //   n=3 → 4  junction C:   4−4=0H ✓
+        // Round up odd aromatic-bond counts. A single aromatic bond beside
+        // an explicit single ring bond still represents an unsaturated atom:
+        //   n=1 → 2  c1cc-ncc1: C has 1 H, N has 0 H
+        //   n=2 → 3  benzene CH: 1 H; pyridine N: 0 H
+        //   n=3 → 5  ring junction: 0 H
         //
         // Combined with non-aromatic substituents (e.g. N−CH₃) this correctly yields
         // 0 H for all substituted aromatic atoms without needing Kekulization.
         // Always use the lowest normal valence; aromatic atoms cannot be hypervalent.
-        let aromatic_contribution = (aromatic_count as f64 * 1.5).floor() as i32;
+        let aromatic_contribution = (aromatic_count * 3).div_ceil(2) as i32;
         let effective_sum = aromatic_contribution.saturating_add(non_aromatic_sum);
         let v = electron_poor_valence.unwrap_or(normal_valences[0] as i32 + charge);
         if v <= 0 || effective_sum >= v {

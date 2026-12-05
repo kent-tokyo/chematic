@@ -379,9 +379,14 @@ mod tests {
         use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, MoleculeBuilder};
         let original = mol("c1ccccc1");
         assert!(aromatic_fallback_preserves_graph(&original, &original));
+        let kekule = chematic_core::kekulize(&original).unwrap();
+        let changed = chematic_core::apply_kekule(&original, &kekule);
+        assert!(aromatic_fallback_preserves_graph(&original, &changed));
+        // A single isolated double bond changes the inferred H counts and is
+        // not a valid graph-preserving conversion of the whole aromatic ring.
         let mut changed = original.clone();
         changed.set_bond_order(BondIdx(0), BondOrder::Double);
-        assert!(aromatic_fallback_preserves_graph(&original, &changed));
+        assert!(!aromatic_fallback_preserves_graph(&original, &changed));
         let mut changed = original.clone();
         changed.remove_bond(BondIdx(0));
         assert!(!aromatic_fallback_preserves_graph(&original, &changed));
