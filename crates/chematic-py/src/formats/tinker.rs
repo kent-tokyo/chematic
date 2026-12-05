@@ -16,13 +16,7 @@ pub(super) fn parse_tinker_xyz<'py>(
 /// Serialize current record fields, refusing unknown keys or invalid topology.
 #[pyfunction]
 pub(super) fn write_tinker_xyz(record: &Bound<'_, PyDict>) -> PyResult<String> {
-    let kwargs = PyDict::new(record.py());
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = record
-        .py()
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+    let json = json_dumps_strict(record.as_any())?;
     let record = chematic_mol::tinker::tinker_xyz_from_json(&json)
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::tinker::write_tinker_xyz(&record)

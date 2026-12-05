@@ -1,5 +1,4 @@
 use super::*;
-use pyo3::types::PyAnyMethods;
 
 fn limits(
     bytes: Option<usize>,
@@ -40,18 +39,12 @@ pub(super) fn parse_fract<'py>(
 #[pyfunction]
 #[pyo3(signature=(record, *, max_input_bytes=None, max_atoms=None, max_line_len=None))]
 pub(super) fn write_fract(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
     max_input_bytes: Option<usize>,
     max_atoms: Option<usize>,
     max_line_len: Option<usize>,
 ) -> PyResult<String> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+    let json = json_dumps_strict(record.as_any())?;
     let limits = limits(max_input_bytes, max_atoms, max_line_len);
     let record = chematic_mol::parse_fract_json(&json, &limits).map_err(failure)?;
     chematic_mol::write_fract_with_limits(&record, &limits).map_err(failure)

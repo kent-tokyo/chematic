@@ -1,5 +1,4 @@
 use super::*;
-use pyo3::types::PyAnyMethods;
 fn limits(
     bytes: Option<usize>,
     atoms: Option<usize>,
@@ -18,16 +17,10 @@ fn failure(e: chematic_mol::LpmdError) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
 fn record_from_py(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
     limits: &chematic_mol::LpmdParseLimits,
 ) -> PyResult<chematic_mol::LpmdDocument> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+    let json = json_dumps_strict(record.as_any())?;
     chematic_mol::parse_lpmd_json(&json, limits).map_err(failure)
 }
 /// Read bounded LPMD geometry, retaining all frames, column order, raw cell and atom fields.
@@ -53,7 +46,6 @@ pub(super) fn parse_lpmd<'py>(
 #[pyfunction]
 #[pyo3(signature=(record, *, max_input_bytes=None, max_atoms=None, max_line_len=None, max_frames=None))]
 pub(super) fn write_lpmd(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
     max_input_bytes: Option<usize>,
     max_atoms: Option<usize>,
@@ -61,14 +53,13 @@ pub(super) fn write_lpmd(
     max_frames: Option<usize>,
 ) -> PyResult<String> {
     let l = limits(max_input_bytes, max_atoms, max_line_len, max_frames);
-    let r = record_from_py(py, record, &l)?;
+    let r = record_from_py(record, &l)?;
     chematic_mol::write_lpmd_with_limits(&r, &l).map_err(failure)
 }
 /// Explicit binary64 coordinate projection; reject overflow/underflow to zero.
 #[pyfunction]
 #[pyo3(signature=(record, *, max_input_bytes=None, max_atoms=None, max_line_len=None, max_frames=None))]
 pub(super) fn lpmd_positions_angstrom(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
     max_input_bytes: Option<usize>,
     max_atoms: Option<usize>,
@@ -76,7 +67,7 @@ pub(super) fn lpmd_positions_angstrom(
     max_frames: Option<usize>,
 ) -> PyResult<Vec<Vec<[f64; 3]>>> {
     let l = limits(max_input_bytes, max_atoms, max_line_len, max_frames);
-    record_from_py(py, record, &l)?
+    record_from_py(record, &l)?
         .positions_angstrom_with_limits(&l)
         .map_err(failure)
 }
