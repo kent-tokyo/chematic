@@ -75,7 +75,8 @@ pub struct RdkitEmbedOptions {
     pub use_basic_knowledge: bool,
     /// Experimental torsion parameter table version. Versions 1 and 2 are
     /// supported. Version 4 uses sequential Gaussian torsions, with optional
-    /// basic knowledge; coordinate/internal constraints are not supported.
+    /// basic knowledge and soft internal-coordinate bounds; coordinate maps
+    /// are not supported.
     /// This is not the all-in-one ETKDGv4 preset.
     pub et_version: u32,
     pub use_small_ring_torsions: bool,
@@ -374,6 +375,8 @@ pub fn rdkit_embed_molecule(
 /// This is intentionally separate from [`crate::constraints`], which adjusts
 /// coordinates after placement. The constrained bounds participate in
 /// metrization and an inconsistent set is rejected before embedding.
+/// With sequential version 4 they also remain soft restraints during the
+/// Gaussian stage; final coordinates can fall outside the requested intervals.
 pub fn rdkit_embed_molecule_with_constraints(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -1123,6 +1126,8 @@ struct PreparedFragment {
     bounds: BoundsMatrix,
     details: Option<CrystalFfDetails>,
     gaussian: Option<(GaussianTorsionField, Vec<[usize; 4]>)>,
+    /// Distance pairs explicitly constrained by the caller, in fragment indices.
+    internal_pairs: Vec<(usize, usize)>,
     chiral: Vec<ChiralSet>,
     tetrahedral: Vec<ChiralSet>,
     double_bond_ends: Vec<(usize, usize, usize)>,
@@ -1196,9 +1201,9 @@ fn prepare_fragment(
     coord_map: Option<&CoordMap>,
     relax_ring_nitrogen: bool,
 ) -> Result<PreparedFragment, RdkitEmbedError> {
-    if o.et_version == 4 && (constraints.is_some() || coord_map.is_some()) {
+    if o.et_version == 4 && coord_map.is_some() {
         return Err(RdkitEmbedError::Unsupported(
-            "ETversion 4 does not yet support coordinate or internal constraints".into(),
+            "ETversion 4 does not yet support coordinate maps".into(),
         ));
     }
     let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
@@ -1256,12 +1261,26 @@ fn prepare_fragment(
     };
     let (chiral, tetrahedral) = find_chiral_sets(&view, coord_map);
     let (double_bond_ends, stereo_double_bonds) = find_double_bonds(&view, coord_map);
+    let mut internal_pairs = Vec::new();
+    if let Some(constraints) = constraints {
+        internal_pairs.extend(constraints.bond_lengths.iter().map(|c| (c.atom1, c.atom2)));
+        internal_pairs.extend(constraints.bond_angles.iter().map(|c| (c.atom1, c.atom2)));
+        internal_pairs.extend(constraints.torsions.iter().map(|c| (c.atom1, c.atom4)));
+        for (a, b) in &mut internal_pairs {
+            if *a > *b {
+                std::mem::swap(a, b);
+            }
+        }
+        internal_pairs.sort_unstable();
+        internal_pairs.dedup();
+    }
     Ok(PreparedFragment {
         source_atoms,
         view,
         bounds,
         details,
         gaussian,
+        internal_pairs,
         chiral,
         tetrahedral,
         double_bond_ends,
@@ -1332,6 +1351,7 @@ fn embed_prepared_fragment(
                 &prepared.bounds,
                 d,
                 exclusions,
+                &prepared.internal_pairs,
                 gaussian,
                 force_tol,
                 o.use_basic_knowledge,

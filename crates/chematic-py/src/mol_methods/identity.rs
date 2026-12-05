@@ -791,9 +791,11 @@ impl Mol {
     }
 
     /// Seeded ETKDG embedding with internal-coordinate constraints incorporated
-    /// into the bounds matrix before triangle smoothing.
+    /// into the bounds matrix before triangle smoothing. Version 4 uses
+    /// sequential Gaussian torsions and keeps those bounds as soft restraints;
+    /// the final distances are not guaranteed to lie inside the intervals.
     #[pyo3(signature = (*, bond_lengths = None, bond_angles = None, torsions = None,
-                        random_seed = 42, max_iterations = 0))]
+                        random_seed = 42, max_iterations = 0, et_version = 2))]
     fn rdkit_embed_with_constraints(
         &self,
         bond_lengths: Option<Vec<PyBondLengthConstraint>>,
@@ -801,11 +803,16 @@ impl Mol {
         torsions: Option<Vec<PyTorsionConstraint>>,
         random_seed: i32,
         max_iterations: u32,
+        et_version: u32,
     ) -> PyResult<Vec<[f64; 3]>> {
+        if !matches!(et_version, 1 | 2 | 4) {
+            return Err(PyValueError::new_err("ETversion must be 1, 2, or 4"));
+        }
         let constraints = internal_coordinate_constraints(bond_lengths, bond_angles, torsions);
         let options = RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         chematic_3d::rdkit_embed::rdkit_embed_molecule_with_constraints(

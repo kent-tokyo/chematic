@@ -1025,6 +1025,24 @@ impl MolHandle {
         random_seed: i32,
         max_iterations: u32,
     ) -> Result<String, JsValue> {
+        self.rdkit_embed_with_constraints_and_version_json(
+            constraints_json,
+            random_seed,
+            max_iterations,
+            2,
+        )
+    }
+
+    /// Like `rdkit_embed_with_constraints_json`, selecting ETversion 1, 2,
+    /// or sequential Gaussian version 4. The constraints are soft bounds,
+    /// not guaranteed final distances.
+    pub fn rdkit_embed_with_constraints_and_version_json(
+        &self,
+        constraints_json: &str,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+    ) -> Result<String, JsValue> {
         validate_3d_size(self)?;
         if max_iterations > MAX_ALIGNMENT_ITERATIONS {
             return Err(js_error(
@@ -1038,6 +1056,7 @@ impl MolHandle {
         let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let coords = chematic_3d::rdkit_embed::rdkit_embed_molecule_with_constraints(
@@ -1411,6 +1430,18 @@ mod tests {
         .unwrap();
         assert_eq!(coords.len(), 4);
         assert!(coords.iter().flatten().all(|value| value.is_finite()));
+
+        let v4: Vec<[f64; 3]> = serde_json::from_str(
+            &mol.rdkit_embed_with_constraints_and_version_json(constraints, 42, 0, 4)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(v4.len(), 4);
+        let distance = (0..3)
+            .map(|k| (v4[0][k] - v4[1][k]).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!((distance - 1.8).abs() < 0.05);
     }
 
     #[test]
