@@ -1,0 +1,3759 @@
+{
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "rdkit": "2026.09.3",
+  "rdkit_module": "/private/tmp/chematic-1213-review/rdkit-2026.9.3/rdkit/__init__.py",
+  "chematic": "1.2.13",
+  "chematic_module": "/private/tmp/chematic-hub-dative-site/chematic/__init__.py",
+  "openbabel": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+  "cases": [
+    {
+      "fixture": "crates/chematic-mol/tests/fixtures/rdkit_sru_v2000.mol",
+      "sha256": "ab9479be8d14e5a11437d6cc082f06aef2552fb521915895a2a944449e3c642a",
+      "source": {
+        "atoms": [
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            8
+          ]
+        ],
+        "bond_types": [
+          [
+            0,
+            1,
+            "SINGLE"
+          ],
+          [
+            1,
+            2,
+            "SINGLE"
+          ],
+          [
+            2,
+            3,
+            "SINGLE"
+          ],
+          [
+            3,
+            4,
+            "SINGLE"
+          ],
+          [
+            3,
+            5,
+            "SINGLE"
+          ],
+          [
+            5,
+            6,
+            "SINGLE"
+          ],
+          [
+            6,
+            7,
+            "SINGLE"
+          ],
+          [
+            6,
+            8,
+            "DOUBLE"
+          ]
+        ],
+        "sgroups": [
+          {
+            "type": "SRU",
+            "atoms": [
+              2,
+              3,
+              4
+            ],
+            "bonds": [
+              1
+            ]
+          }
+        ],
+        "isomeric_smiles": "C=C(C)CC(C)CCC",
+        "hydrogens": [
+          3,
+          2,
+          2,
+          1,
+          3,
+          2,
+          0,
+          3,
+          2
+        ]
+      },
+      "paths": {
+        "hub_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": false,
+          "source_sgroups": [
+            {
+              "type": "SRU",
+              "atoms": [
+                2,
+                3,
+                4
+              ],
+              "bonds": [
+                1
+              ]
+            }
+          ],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "SINGLE"
+            ],
+            [
+              2,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              3,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "SINGLE"
+            ],
+            [
+              2,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              3,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "source_isomeric_smiles": "C=C(C)CC(C)CCC",
+          "output_isomeric_smiles": "C=C(C)CC(C)CCC",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "annotated_v3000": {
+          "status": "ok",
+          "omitted": [],
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [
+            {
+              "type": "SRU",
+              "atoms": [
+                2,
+                3,
+                4
+              ],
+              "bonds": [
+                1
+              ]
+            }
+          ],
+          "output_sgroups": [
+            {
+              "type": "SRU",
+              "atoms": [
+                2,
+                3,
+                4
+              ],
+              "bonds": [
+                1
+              ]
+            }
+          ],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "SINGLE"
+            ],
+            [
+              2,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              3,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "SINGLE"
+            ],
+            [
+              2,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              3,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "source_isomeric_smiles": "C=C(C)CC(C)CCC",
+          "output_isomeric_smiles": "C=C(C)CC(C)CCC",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "openbabel_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": false,
+          "source_sgroups": [
+            {
+              "type": "SRU",
+              "atoms": [
+                2,
+                3,
+                4
+              ],
+              "bonds": [
+                1
+              ]
+            }
+          ],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "SINGLE"
+            ],
+            [
+              2,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              3,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "SINGLE"
+            ],
+            [
+              2,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              3,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "source_isomeric_smiles": "C=C(C)CC(C)CCC",
+          "output_isomeric_smiles": "C=C(C)CC(C)CCC",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        }
+      }
+    },
+    {
+      "fixture": "crates/chematic-mol/tests/fixtures/annotated/sgroups_v2000.mol",
+      "sha256": "f90db3343e63d9400cf1abc32cbd09911240e5afffc7de2019b2dfbef76f74be",
+      "source": {
+        "atoms": [
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 8,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 8,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 7,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            6,
+            7
+          ]
+        ],
+        "bond_types": [
+          [
+            0,
+            1,
+            "SINGLE"
+          ],
+          [
+            0,
+            6,
+            "SINGLE"
+          ],
+          [
+            1,
+            2,
+            "DOUBLE"
+          ],
+          [
+            1,
+            3,
+            "SINGLE"
+          ],
+          [
+            3,
+            4,
+            "SINGLE"
+          ],
+          [
+            4,
+            5,
+            "SINGLE"
+          ],
+          [
+            6,
+            7,
+            "SINGLE"
+          ]
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [
+              3,
+              4,
+              5
+            ],
+            "bonds": [
+              2
+            ]
+          },
+          {
+            "type": "SRU",
+            "atoms": [
+              6,
+              7
+            ],
+            "bonds": [
+              5
+            ]
+          },
+          {
+            "type": "DAT",
+            "atoms": [
+              0
+            ],
+            "bonds": []
+          },
+          {
+            "type": "MUL",
+            "atoms": [
+              0,
+              1
+            ],
+            "bonds": []
+          }
+        ],
+        "isomeric_smiles": "CCOC(=O)CNC",
+        "hydrogens": [
+          2,
+          0,
+          0,
+          0,
+          2,
+          3,
+          1,
+          3
+        ]
+      },
+      "paths": {
+        "hub_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": false,
+          "source_sgroups": [
+            {
+              "type": "SUP",
+              "atoms": [
+                3,
+                4,
+                5
+              ],
+              "bonds": [
+                2
+              ]
+            },
+            {
+              "type": "SRU",
+              "atoms": [
+                6,
+                7
+              ],
+              "bonds": [
+                5
+              ]
+            },
+            {
+              "type": "DAT",
+              "atoms": [
+                0
+              ],
+              "bonds": []
+            },
+            {
+              "type": "MUL",
+              "atoms": [
+                0,
+                1
+              ],
+              "bonds": []
+            }
+          ],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              6,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              6,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "CCOC(=O)CNC",
+          "output_isomeric_smiles": "CCOC(=O)CNC",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "annotated_v3000": {
+          "status": "ok",
+          "omitted": [
+            "sgroup 2 field FIELDTYPE"
+          ],
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [
+            {
+              "type": "SUP",
+              "atoms": [
+                3,
+                4,
+                5
+              ],
+              "bonds": [
+                2
+              ]
+            },
+            {
+              "type": "SRU",
+              "atoms": [
+                6,
+                7
+              ],
+              "bonds": [
+                5
+              ]
+            },
+            {
+              "type": "DAT",
+              "atoms": [
+                0
+              ],
+              "bonds": []
+            },
+            {
+              "type": "MUL",
+              "atoms": [
+                0,
+                1
+              ],
+              "bonds": []
+            }
+          ],
+          "output_sgroups": [
+            {
+              "type": "SUP",
+              "atoms": [
+                3,
+                4,
+                5
+              ],
+              "bonds": [
+                2
+              ]
+            },
+            {
+              "type": "SRU",
+              "atoms": [
+                6,
+                7
+              ],
+              "bonds": [
+                5
+              ]
+            },
+            {
+              "type": "DAT",
+              "atoms": [
+                0
+              ],
+              "bonds": []
+            },
+            {
+              "type": "MUL",
+              "atoms": [
+                0,
+                1
+              ],
+              "bonds": []
+            }
+          ],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              6,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              6,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "CCOC(=O)CNC",
+          "output_isomeric_smiles": "CCOC(=O)CNC",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "openbabel_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": false,
+          "source_sgroups": [
+            {
+              "type": "SUP",
+              "atoms": [
+                3,
+                4,
+                5
+              ],
+              "bonds": [
+                2
+              ]
+            },
+            {
+              "type": "SRU",
+              "atoms": [
+                6,
+                7
+              ],
+              "bonds": [
+                5
+              ]
+            },
+            {
+              "type": "DAT",
+              "atoms": [
+                0
+              ],
+              "bonds": []
+            },
+            {
+              "type": "MUL",
+              "atoms": [
+                0,
+                1
+              ],
+              "bonds": []
+            }
+          ],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              6,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              6,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "CCOC(=O)CNC",
+          "output_isomeric_smiles": "CCOC(=O)CNC",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        }
+      }
+    },
+    {
+      "fixture": "crates/chematic-mol/tests/fixtures/annotated/sgroups_v3000.mol",
+      "sha256": "b9c9ab25fac0698f734ffb66629c7a96ba932093a1ca2465268be3e7b7e0191e",
+      "source": {
+        "atoms": [
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 8,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 7,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 26,
+            "charge": 0,
+            "isotope": 0
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "bond_types": [
+          [
+            0,
+            1,
+            "SINGLE"
+          ],
+          [
+            0,
+            3,
+            "SINGLE"
+          ],
+          [
+            0,
+            5,
+            "DATIVE"
+          ],
+          [
+            1,
+            2,
+            "DOUBLE"
+          ],
+          [
+            3,
+            4,
+            "SINGLE"
+          ]
+        ],
+        "sgroups": [
+          {
+            "type": "SUP",
+            "atoms": [
+              1,
+              2
+            ],
+            "bonds": [
+              0
+            ]
+          },
+          {
+            "type": "SRU",
+            "atoms": [
+              3,
+              4
+            ],
+            "bonds": [
+              2
+            ]
+          },
+          {
+            "type": "DAT",
+            "atoms": [
+              0
+            ],
+            "bonds": []
+          }
+        ],
+        "isomeric_smiles": "CN[CH](<-[Fe])C=O",
+        "hydrogens": [
+          1,
+          1,
+          0,
+          1,
+          3,
+          0
+        ]
+      },
+      "paths": {
+        "hub_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": false,
+          "source_sgroups": [
+            {
+              "type": "SUP",
+              "atoms": [
+                1,
+                2
+              ],
+              "bonds": [
+                0
+              ]
+            },
+            {
+              "type": "SRU",
+              "atoms": [
+                3,
+                4
+              ],
+              "bonds": [
+                2
+              ]
+            },
+            {
+              "type": "DAT",
+              "atoms": [
+                0
+              ],
+              "bonds": []
+            }
+          ],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              3,
+              "SINGLE"
+            ],
+            [
+              0,
+              5,
+              "DATIVE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              3,
+              "SINGLE"
+            ],
+            [
+              0,
+              5,
+              "DATIVE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "CN[CH](<-[Fe])C=O",
+          "output_isomeric_smiles": "CN[CH](<-[Fe])C=O",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "annotated_v3000": {
+          "status": "ok",
+          "omitted": [],
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [
+            {
+              "type": "SUP",
+              "atoms": [
+                1,
+                2
+              ],
+              "bonds": [
+                0
+              ]
+            },
+            {
+              "type": "SRU",
+              "atoms": [
+                3,
+                4
+              ],
+              "bonds": [
+                2
+              ]
+            },
+            {
+              "type": "DAT",
+              "atoms": [
+                0
+              ],
+              "bonds": []
+            }
+          ],
+          "output_sgroups": [
+            {
+              "type": "SUP",
+              "atoms": [
+                1,
+                2
+              ],
+              "bonds": [
+                0
+              ]
+            },
+            {
+              "type": "SRU",
+              "atoms": [
+                3,
+                4
+              ],
+              "bonds": [
+                2
+              ]
+            },
+            {
+              "type": "DAT",
+              "atoms": [
+                0
+              ],
+              "bonds": []
+            }
+          ],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              3,
+              "SINGLE"
+            ],
+            [
+              0,
+              5,
+              "DATIVE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              3,
+              "SINGLE"
+            ],
+            [
+              0,
+              5,
+              "DATIVE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              3,
+              4,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "CN[CH](<-[Fe])C=O",
+          "output_isomeric_smiles": "CN[CH](<-[Fe])C=O",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "openbabel_sdf": {
+          "status": "error",
+          "error": "ValueError: Open Babel produced no structure: 0 molecules converted"
+        }
+      }
+    },
+    {
+      "fixture": "crates/chematic-mol/tests/data/mdff-openbabel-ions-integer.sdf",
+      "sha256": "bbd8709056f24092009dd2c38b8d4df23c84cf5e3b1a46106659778df8dd98fa",
+      "source": {
+        "atoms": [
+          {
+            "element": 8,
+            "charge": -1,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 1,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 1,
+            "isotope": 0
+          }
+        ],
+        "edges": [],
+        "bond_types": [],
+        "sgroups": [],
+        "isomeric_smiles": "[H+].[H+].[O-]",
+        "hydrogens": [
+          0,
+          0,
+          0
+        ]
+      },
+      "paths": {
+        "hub_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [],
+          "output_bond_types": [],
+          "source_isomeric_smiles": "[H+].[H+].[O-]",
+          "output_isomeric_smiles": "[H+].[H+].[OH-]",
+          "isomeric_smiles_equal": false,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": [
+            {
+              "atom": 0,
+              "source": 0,
+              "output": 1
+            }
+          ]
+        },
+        "annotated_v3000": {
+          "status": "ok",
+          "omitted": [],
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [],
+          "output_bond_types": [],
+          "source_isomeric_smiles": "[H+].[H+].[O-]",
+          "output_isomeric_smiles": "[H+].[H+].[O-]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "openbabel_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [],
+          "output_bond_types": [],
+          "source_isomeric_smiles": "[H+].[H+].[O-]",
+          "output_isomeric_smiles": "[H+].[H+].[O-]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        }
+      }
+    },
+    {
+      "fixture": "validation/openbabel-3005-2026-10-24/acetophenone-C13.sdf",
+      "sha256": "c84a8371ced94f6095bcc64aee521b0878b1a00f5469211d6198153bb83509a3",
+      "source": {
+        "atoms": [
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 8,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 13
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 0
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            0,
+            11
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            7,
+            15
+          ],
+          [
+            8,
+            16
+          ]
+        ],
+        "bond_types": [
+          [
+            0,
+            1,
+            "SINGLE"
+          ],
+          [
+            0,
+            9,
+            "SINGLE"
+          ],
+          [
+            0,
+            10,
+            "SINGLE"
+          ],
+          [
+            0,
+            11,
+            "SINGLE"
+          ],
+          [
+            1,
+            2,
+            "DOUBLE"
+          ],
+          [
+            1,
+            3,
+            "SINGLE"
+          ],
+          [
+            3,
+            4,
+            "DOUBLE"
+          ],
+          [
+            3,
+            8,
+            "SINGLE"
+          ],
+          [
+            4,
+            5,
+            "SINGLE"
+          ],
+          [
+            4,
+            12,
+            "SINGLE"
+          ],
+          [
+            5,
+            6,
+            "DOUBLE"
+          ],
+          [
+            5,
+            13,
+            "SINGLE"
+          ],
+          [
+            6,
+            7,
+            "SINGLE"
+          ],
+          [
+            6,
+            14,
+            "SINGLE"
+          ],
+          [
+            7,
+            8,
+            "DOUBLE"
+          ],
+          [
+            7,
+            15,
+            "SINGLE"
+          ],
+          [
+            8,
+            16,
+            "SINGLE"
+          ]
+        ],
+        "sgroups": [],
+        "isomeric_smiles": "[H][13c]1[13c]([H])[13c]([H])[13c]([13C](=O)[13C]([H])([H])[H])[13c]([H])[13c]1[H]",
+        "hydrogens": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "paths": {
+        "hub_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "[H][13c]1[13c]([H])[13c]([H])[13c]([13C](=O)[13C]([H])([H])[H])[13c]([H])[13c]1[H]",
+          "output_isomeric_smiles": "[H][13c]1[13c]([H])[13c]([H])[13c]([13C](=O)[13C]([H])([H])[H])[13c]([H])[13c]1[H]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "annotated_v3000": {
+          "status": "ok",
+          "omitted": [],
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "[H][13c]1[13c]([H])[13c]([H])[13c]([13C](=O)[13C]([H])([H])[H])[13c]([H])[13c]1[H]",
+          "output_isomeric_smiles": "[H][13c]1[13c]([H])[13c]([H])[13c]([13C](=O)[13C]([H])([H])[H])[13c]([H])[13c]1[H]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "openbabel_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "[H][13c]1[13c]([H])[13c]([H])[13c]([13C](=O)[13C]([H])([H])[H])[13c]([H])[13c]1[H]",
+          "output_isomeric_smiles": "[H][13c]1[13c]([H])[13c]([H])[13c]([13C](=O)[13C]([H])([H])[H])[13c]([H])[13c]1[H]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        }
+      }
+    },
+    {
+      "fixture": "validation/openbabel-3005-2026-10-24/acetophenone-d8.sdf",
+      "sha256": "71a5184af4f784dc10ad6452a37c2fb16758638da00d16f29da5326a4eec54ae",
+      "source": {
+        "atoms": [
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 8,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          },
+          {
+            "element": 1,
+            "charge": 0,
+            "isotope": 2
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            0,
+            11
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            13
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            7,
+            15
+          ],
+          [
+            8,
+            16
+          ]
+        ],
+        "bond_types": [
+          [
+            0,
+            1,
+            "SINGLE"
+          ],
+          [
+            0,
+            9,
+            "SINGLE"
+          ],
+          [
+            0,
+            10,
+            "SINGLE"
+          ],
+          [
+            0,
+            11,
+            "SINGLE"
+          ],
+          [
+            1,
+            2,
+            "DOUBLE"
+          ],
+          [
+            1,
+            3,
+            "SINGLE"
+          ],
+          [
+            3,
+            4,
+            "DOUBLE"
+          ],
+          [
+            3,
+            8,
+            "SINGLE"
+          ],
+          [
+            4,
+            5,
+            "SINGLE"
+          ],
+          [
+            4,
+            12,
+            "SINGLE"
+          ],
+          [
+            5,
+            6,
+            "DOUBLE"
+          ],
+          [
+            5,
+            13,
+            "SINGLE"
+          ],
+          [
+            6,
+            7,
+            "SINGLE"
+          ],
+          [
+            6,
+            14,
+            "SINGLE"
+          ],
+          [
+            7,
+            8,
+            "DOUBLE"
+          ],
+          [
+            7,
+            15,
+            "SINGLE"
+          ],
+          [
+            8,
+            16,
+            "SINGLE"
+          ]
+        ],
+        "sgroups": [],
+        "isomeric_smiles": "[2H]c1c([2H])c([2H])c(C(=O)C([2H])([2H])[2H])c([2H])c1[2H]",
+        "hydrogens": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "paths": {
+        "hub_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "[2H]c1c([2H])c([2H])c(C(=O)C([2H])([2H])[2H])c([2H])c1[2H]",
+          "output_isomeric_smiles": "[2H]c1c([2H])c([2H])c(C(=O)C([2H])([2H])[2H])c([2H])c1[2H]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "annotated_v3000": {
+          "status": "ok",
+          "omitted": [],
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "[2H]c1c([2H])c([2H])c(C(=O)C([2H])([2H])[2H])c([2H])c1[2H]",
+          "output_isomeric_smiles": "[2H]c1c([2H])c([2H])c(C(=O)C([2H])([2H])[2H])c([2H])c1[2H]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "openbabel_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              0,
+              9,
+              "SINGLE"
+            ],
+            [
+              0,
+              10,
+              "SINGLE"
+            ],
+            [
+              0,
+              11,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              4,
+              12,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              5,
+              13,
+              "SINGLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              6,
+              14,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ],
+            [
+              7,
+              15,
+              "SINGLE"
+            ],
+            [
+              8,
+              16,
+              "SINGLE"
+            ]
+          ],
+          "source_isomeric_smiles": "[2H]c1c([2H])c([2H])c(C(=O)C([2H])([2H])[2H])c([2H])c1[2H]",
+          "output_isomeric_smiles": "[2H]c1c([2H])c([2H])c(C(=O)C([2H])([2H])[2H])c([2H])c1[2H]",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        }
+      }
+    },
+    {
+      "fixture": "crates/chematic-mol/tests/fixtures/rdkit-sulfoxide-2d-v2000.mol",
+      "sha256": "650a44c2942271f0afff578543eca7dca0377dfd1f826f90345fab8418495192",
+      "source": {
+        "atoms": [
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 16,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 8,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          },
+          {
+            "element": 6,
+            "charge": 0,
+            "isotope": 0
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ]
+        ],
+        "bond_types": [
+          [
+            0,
+            1,
+            "SINGLE"
+          ],
+          [
+            1,
+            2,
+            "DOUBLE"
+          ],
+          [
+            1,
+            3,
+            "SINGLE"
+          ],
+          [
+            3,
+            4,
+            "DOUBLE"
+          ],
+          [
+            3,
+            8,
+            "SINGLE"
+          ],
+          [
+            4,
+            5,
+            "SINGLE"
+          ],
+          [
+            5,
+            6,
+            "DOUBLE"
+          ],
+          [
+            6,
+            7,
+            "SINGLE"
+          ],
+          [
+            7,
+            8,
+            "DOUBLE"
+          ]
+        ],
+        "sgroups": [],
+        "isomeric_smiles": "C[S@](=O)c1ccccc1",
+        "hydrogens": [
+          3,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "paths": {
+        "hub_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "source_isomeric_smiles": "C[S@](=O)c1ccccc1",
+          "output_isomeric_smiles": "C[S@](=O)c1ccccc1",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "annotated_v3000": {
+          "status": "ok",
+          "omitted": [],
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "source_isomeric_smiles": "C[S@](=O)c1ccccc1",
+          "output_isomeric_smiles": "C[S@](=O)c1ccccc1",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        },
+        "openbabel_sdf": {
+          "status": "ok",
+          "omitted": null,
+          "atom_count_equal": true,
+          "element_order_equal": true,
+          "connectivity_equal": true,
+          "atom_index_comparison": "available",
+          "sgroups_equal": true,
+          "source_sgroups": [],
+          "output_sgroups": [],
+          "bond_types_equal": true,
+          "source_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "output_bond_types": [
+            [
+              0,
+              1,
+              "SINGLE"
+            ],
+            [
+              1,
+              2,
+              "DOUBLE"
+            ],
+            [
+              1,
+              3,
+              "SINGLE"
+            ],
+            [
+              3,
+              4,
+              "DOUBLE"
+            ],
+            [
+              3,
+              8,
+              "SINGLE"
+            ],
+            [
+              4,
+              5,
+              "SINGLE"
+            ],
+            [
+              5,
+              6,
+              "DOUBLE"
+            ],
+            [
+              6,
+              7,
+              "SINGLE"
+            ],
+            [
+              7,
+              8,
+              "DOUBLE"
+            ]
+          ],
+          "source_isomeric_smiles": "C[S@](=O)c1ccccc1",
+          "output_isomeric_smiles": "C[S@](=O)c1ccccc1",
+          "isomeric_smiles_equal": true,
+          "charge_changes": [],
+          "isotope_changes": [],
+          "hydrogen_count_changes": []
+        }
+      }
+    }
+  ]
+}
