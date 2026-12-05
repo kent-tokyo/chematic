@@ -73,9 +73,9 @@ pub(super) fn rdkit_embed_options(
     enforce_chirality: bool,
     ignore_smoothing_failures: bool,
 ) -> PyResult<RdkitEmbedOptions> {
-    if !(1..=2).contains(&et_version) {
+    if !matches!(et_version, 1 | 2 | 4) {
         return Err(PyValueError::new_err(
-            "Only version 1 and 2 of the experimental torsion-angle preferences (ETversion) supported",
+            "Only versions 1, 2, and the restricted sequential version 4 of experimental torsion-angle preferences (ETversion) are supported",
         ));
     }
     Ok(RdkitEmbedOptions {

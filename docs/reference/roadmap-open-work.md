@@ -81,6 +81,12 @@ broaden the supported domain.
 - **`historical`:** retained provenance that does not establish current
   behavior.
 
+For the experimental beta-lactam embedding candidates, the original Platinum
+split is historical: record 737, originally labelled holdout, was inspected
+before a candidate freeze, and the source archive was scanned by graph pattern.
+Do not use it as an unused independent source for those candidates. See the
+[exposure audit](https://github.com/kent-tokyo/chematic/blob/main/validation/results/platinum-beta-lactam-exposure-audit-2026-12-05.json).
+
 ## Accuracy packages
 
 The state of each package (A0 to A6) is kept in one place, the

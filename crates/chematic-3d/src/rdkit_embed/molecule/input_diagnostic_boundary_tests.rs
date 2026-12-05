@@ -3,6 +3,64 @@
 use super::*;
 
 #[test]
+fn embedding_rejects_unsupported_experimental_torsion_versions() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
+    for version in [0, 3, u32::MAX] {
+        let options = RdkitEmbedOptions {
+            et_version: version,
+            ..RdkitEmbedOptions::default()
+        };
+        let error = rdkit_embed_molecule(&molecule, &options).unwrap_err();
+        assert!(
+            matches!(error, RdkitEmbedError::Unsupported(_)),
+            "{version}: {error}"
+        );
+        assert!(error.to_string().contains("ETversion"));
+        assert!(matches!(
+            rdkit_embed_multiple_confs(&molecule, 0, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            etkdg_embed_molecule_corrected(&molecule, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            PreparedCorrectedEmbedding::new(&molecule, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            rdkit_embed_molecule_with_coord_map(&molecule, &options, &[]),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            rdkit_embed_molecule_with_constraints(
+                &molecule,
+                &options,
+                &InternalCoordinateConstraints::default()
+            ),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+    }
+    for version in [1, 2, 4] {
+        let options = RdkitEmbedOptions {
+            et_version: version,
+            ..RdkitEmbedOptions::default()
+        };
+        assert!(
+            rdkit_embed_molecule(&molecule, &options).is_ok(),
+            "{version}"
+        );
+    }
+    let distance_only = RdkitEmbedOptions {
+        et_version: 4,
+        use_exp_torsion_angle_prefs: false,
+        use_basic_knowledge: false,
+        ..RdkitEmbedOptions::default()
+    };
+    assert!(rdkit_embed_molecule(&molecule, &distance_only).is_ok());
+}
+
+#[test]
 fn embedding_rejects_empty_graphs_with_context() {
     let empty = chematic_core::MoleculeBuilder::new().build();
     let error = rdkit_embed_molecule(&empty, &RdkitEmbedOptions::default()).unwrap_err();
@@ -233,4 +291,61 @@ fn quality_candidate_selection_is_finite_stable_and_bounded() {
     assert_eq!(selected[1].energy, 3.0);
     assert_eq!(selected[2].energy, 4.0);
     assert_eq!(lowest_finite_energy(&selected), Some(2.0));
+}
+
+#[test]
+fn sequential_gaussian_etdg_matches_selected_rdkit_wheel_coordinates() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/etdg-v4-sequential/rdkit-macos-arm64-2026.09.3.json"
+    ))
+    .unwrap();
+    for row in rows.as_array().unwrap() {
+        let smiles = row["smiles"].as_str().unwrap();
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let options = RdkitEmbedOptions {
+            et_version: 4,
+            use_basic_knowledge: false,
+            ..RdkitEmbedOptions::default()
+        };
+        let coordinates = rdkit_embed_molecule(&molecule, &options).unwrap();
+        let reference = row["coords"].as_array().unwrap();
+        assert_eq!(coordinates.len(), reference.len(), "{smiles}");
+        let delta = coordinates
+            .iter()
+            .zip(reference)
+            .flat_map(|(a, b)| {
+                a.iter()
+                    .zip(b.as_array().unwrap())
+                    .map(|(x, y)| (x - y.as_f64().unwrap()).abs())
+            })
+            .fold(0.0_f64, f64::max);
+        assert!(delta < 0.01, "{smiles}: delta {delta}");
+    }
+}
+
+#[test]
+fn gaussian_etdg_supports_basic_knowledge_but_rejects_constraints() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
+    let full = RdkitEmbedOptions {
+        et_version: 4,
+        ..RdkitEmbedOptions::default()
+    };
+    assert!(rdkit_embed_molecule(&molecule, &full).is_ok());
+    let restricted = RdkitEmbedOptions {
+        et_version: 4,
+        use_basic_knowledge: false,
+        ..RdkitEmbedOptions::default()
+    };
+    assert!(matches!(
+        rdkit_embed_molecule_with_constraints(
+            &molecule,
+            &restricted,
+            &InternalCoordinateConstraints::default()
+        ),
+        Err(RdkitEmbedError::Unsupported(_))
+    ));
+    assert!(matches!(
+        rdkit_embed_molecule_with_coord_map(&molecule, &restricted, &[(0, [0.0, 0.0, 0.0])]),
+        Err(RdkitEmbedError::Unsupported(_))
+    ));
 }
