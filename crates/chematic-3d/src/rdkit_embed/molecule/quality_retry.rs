@@ -1,6 +1,6 @@
 //! Bounded MMFF94 retry for the lowest-energy unfinished quality candidate.
 
-use chematic_core::{Coords3D, Molecule, Point3};
+use chematic_core::{AtomIdx, Coords3D, Molecule, Point3};
 
 use crate::stereo_constraints::verify_stereo;
 
@@ -58,109 +58,138 @@ pub(super) fn repair_near_linear_centers(
     {
         return;
     }
-    for (center, atom) in mh.atoms() {
-        let nitrogen = atom.element.atomic_number() == 7;
-        let carbon_candidate =
-            atom.element.atomic_number() == 6 && atom.aromatic && atom.charge == 0;
-        if !nitrogen && !carbon_candidate {
+    for (center, _) in mh.atoms() {
+        let Some((aromatic_carbon, neighbors)) = near_linear_repair_center(mh, center) else {
             continue;
-        }
-        let links: Vec<_> = mh.neighbors(center).collect();
-        if links.len() != 3 {
-            continue;
-        }
-        let aromatic_carbon = carbon_candidate
-            && links
-                .iter()
-                .filter(|(_, bond)| mh.bond(*bond).order == chematic_core::BondOrder::Aromatic)
-                .count()
-                == 2
-            && links
-                .iter()
-                .filter(|(_, bond)| mh.bond(*bond).order == chematic_core::BondOrder::Single)
-                .count()
-                == 1;
-        if !nitrogen && !aromatic_carbon {
-            continue;
-        }
-        let neighbors: Vec<_> = links.iter().map(|(idx, _)| idx.0 as usize).collect();
+        };
         let j = center.0 as usize;
         for a in 0..neighbors.len() {
             for b in a + 1..neighbors.len() {
-                let u = core::array::from_fn::<_, 3, _>(|d| {
-                    candidate.coords[neighbors[a]][d] - candidate.coords[j][d]
-                });
-                let v = core::array::from_fn::<_, 3, _>(|d| {
-                    candidate.coords[neighbors[b]][d] - candidate.coords[j][d]
-                });
-                let unorm = u.iter().map(|x| x * x).sum::<f64>().sqrt();
-                let vnorm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
-                if !unorm.is_finite() || !vnorm.is_finite() || unorm == 0.0 || vnorm == 0.0 {
+                let Some(displacement) = near_linear_displacement(
+                    &candidate.coords,
+                    j,
+                    &neighbors,
+                    (a, b),
+                    aromatic_carbon,
+                ) else {
                     continue;
-                }
-                let cosine = u.iter().zip(v).map(|(x, y)| x * y).sum::<f64>() / (unorm * vnorm);
-                if cosine >= -0.9999 {
-                    continue;
-                }
-                let displacement = if aromatic_carbon {
-                    let third = neighbors[3 - a - b];
-                    let w = core::array::from_fn(|d| {
-                        candidate.coords[third][d] - candidate.coords[j][d]
-                    });
-                    let Some(direction) = aromatic_retry_direction(u, w) else {
-                        continue;
-                    };
-                    direction.map(|component| 0.02 * component)
-                } else {
-                    let axis = (0..3)
-                        .min_by(|&x, &y| u[x].abs().total_cmp(&u[y].abs()))
-                        .unwrap();
-                    let mut basis = [0.0; 3];
-                    basis[axis] = 1.0;
-                    let cross = [
-                        u[1] * basis[2] - u[2] * basis[1],
-                        u[2] * basis[0] - u[0] * basis[2],
-                        u[0] * basis[1] - u[1] * basis[0],
-                    ];
-                    let length = cross.iter().map(|x| x * x).sum::<f64>().sqrt();
-                    cross.map(|x| 0.02 * x / length)
                 };
                 let mut coords = candidate.coords.clone();
                 for d in 0..3 {
                     coords[j][d] += displacement[d];
                 }
-                let Ok(field) =
-                    chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &coords, 100.0, true)
-                else {
-                    return;
-                };
-                let mut retry = optimize_mmff_conformer_at_position(&field, coords, retry_iters);
-                if retry.status != 0
-                    || !retry.energy.is_finite()
-                    || retry.energy > candidate.energy
-                    || !stereo_safe_retry(mh, &retry.coords)
-                {
-                    return;
-                }
-                let Ok(final_field) =
-                    chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &retry.coords, 100.0, true)
-                else {
-                    return;
-                };
-                let flat = retry.coords.as_flattened();
-                let final_energy = final_field.energy(flat);
-                if !final_energy.is_finite() || final_energy > candidate.energy {
-                    return;
-                }
-                let mut gradient = vec![0.0; flat.len()];
-                final_field.gradient(flat, &mut gradient);
-                if gradient.iter().all(|x| x.is_finite() && x.abs() <= 0.01) {
-                    retry.energy = final_energy;
-                    *candidate = retry;
-                }
+                accept_near_linear_retry(mh, candidate, coords, retry_iters);
                 return;
             }
         }
+    }
+}
+
+/// A three-coordinate N, or a neutral aromatic C with two aromatic bonds and
+/// one single bond, with its neighbor indices and whether it is that carbon.
+fn near_linear_repair_center(mh: &Molecule, center: AtomIdx) -> Option<(bool, Vec<usize>)> {
+    let atom = mh.atom(center);
+    let nitrogen = atom.element.atomic_number() == 7;
+    let carbon_candidate = atom.element.atomic_number() == 6 && atom.aromatic && atom.charge == 0;
+    if !nitrogen && !carbon_candidate {
+        return None;
+    }
+    let links: Vec<_> = mh.neighbors(center).collect();
+    if links.len() != 3 {
+        return None;
+    }
+    let count = |order| {
+        links
+            .iter()
+            .filter(|(_, bond)| mh.bond(*bond).order == order)
+            .count()
+    };
+    let aromatic_carbon = carbon_candidate
+        && count(chematic_core::BondOrder::Aromatic) == 2
+        && count(chematic_core::BondOrder::Single) == 1;
+    if !nitrogen && !aromatic_carbon {
+        return None;
+    }
+    Some((
+        aromatic_carbon,
+        links.iter().map(|(idx, _)| idx.0 as usize).collect(),
+    ))
+}
+
+/// The 0.02 Å push for a center whose neighbor pair `(a, b)` is near-linear,
+/// or `None` when that pair is not near-linear or has no usable direction.
+fn near_linear_displacement(
+    coords: &[[f64; 3]],
+    j: usize,
+    neighbors: &[usize],
+    (a, b): (usize, usize),
+    aromatic_carbon: bool,
+) -> Option<[f64; 3]> {
+    let u = core::array::from_fn::<_, 3, _>(|d| coords[neighbors[a]][d] - coords[j][d]);
+    let v = core::array::from_fn::<_, 3, _>(|d| coords[neighbors[b]][d] - coords[j][d]);
+    let unorm = u.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let vnorm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
+    if !unorm.is_finite() || !vnorm.is_finite() || unorm == 0.0 || vnorm == 0.0 {
+        return None;
+    }
+    let cosine = u.iter().zip(v).map(|(x, y)| x * y).sum::<f64>() / (unorm * vnorm);
+    if cosine >= -0.9999 {
+        return None;
+    }
+    if aromatic_carbon {
+        let third = neighbors[3 - a - b];
+        let w = core::array::from_fn(|d| coords[third][d] - coords[j][d]);
+        return aromatic_retry_direction(u, w).map(|direction| direction.map(|c| 0.02 * c));
+    }
+    let axis = (0..3)
+        .min_by(|&x, &y| u[x].abs().total_cmp(&u[y].abs()))
+        .unwrap();
+    let mut basis = [0.0; 3];
+    basis[axis] = 1.0;
+    let cross = [
+        u[1] * basis[2] - u[2] * basis[1],
+        u[2] * basis[0] - u[0] * basis[2],
+        u[0] * basis[1] - u[1] * basis[0],
+    ];
+    let length = cross.iter().map(|x| x * x).sum::<f64>().sqrt();
+    Some(cross.map(|x| 0.02 * x / length))
+}
+
+/// Minimize the displaced coordinates once and replace `candidate` only if
+/// the result converged, is no higher in energy, keeps stereo, and has a
+/// small gradient at the returned coordinates.
+fn accept_near_linear_retry(
+    mh: &Molecule,
+    candidate: &mut RdkitMmffConformer,
+    coords: Vec<[f64; 3]>,
+    retry_iters: u32,
+) {
+    let Ok(field) = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &coords, 100.0, true) else {
+        return;
+    };
+    let mut retry = optimize_mmff_conformer_at_position(&field, coords, retry_iters);
+    if retry.status != 0
+        || !retry.energy.is_finite()
+        || retry.energy > candidate.energy
+        || !stereo_safe_retry(mh, &retry.coords)
+    {
+        return;
+    }
+    let Ok(final_field) =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &retry.coords, 100.0, true)
+    else {
+        return;
+    };
+    let flat = retry.coords.as_flattened();
+    let final_energy = final_field.energy(flat);
+    if !final_energy.is_finite() || final_energy > candidate.energy {
+        return;
+    }
+    let mut gradient = vec![0.0; flat.len()];
+    final_field.gradient(flat, &mut gradient);
+    if gradient.iter().all(|x| x.is_finite() && x.abs() <= 0.01) {
+        retry.energy = final_energy;
+        *candidate = retry;
     }
 }
 

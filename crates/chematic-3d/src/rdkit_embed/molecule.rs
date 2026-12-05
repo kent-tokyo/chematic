@@ -37,12 +37,16 @@ use torsion_search::refine_best_with_torsion_moves;
 mod coord_map;
 #[path = "molecule/ensemble_seed.rs"]
 mod ensemble_seed;
+#[path = "molecule/retry_rescue.rs"]
+mod retry_rescue;
 use coord_map::CoordMap;
 pub use coord_map::{
     ConstrainedEmbedding, rdkit_constrained_embed, rdkit_embed_molecule_with_coord_map,
     rdkit_embed_multiple_confs_with_coord_map,
 };
 use ensemble_seed::conformer_seed;
+pub use retry_rescue::rdkit_embed_multiple_confs_mmff_gradient_rescue;
+use retry_rescue::rdkit_embed_multiple_confs_mmff_retry_policy;
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
 use rayon::prelude::*;
@@ -997,185 +1001,6 @@ pub fn rdkit_embed_multiple_confs_mmff_rescue(
     )
 }
 
-/// Generate and optimize an ETKDG ensemble, then retry only high-gradient
-/// candidates when no initial candidate converged.
-///
-/// Unlike the energy-only rescue, this profile uses RDKit's normalized final
-/// BFGS gradient test to avoid spending extra work on candidates that are
-/// already close to a stationary point. Candidate ranking remains
-/// `(energy, candidate index)`, and a retry is retained only if its energy is
-/// finite and no higher than the initial result and declared stereo remains valid.
-/// Enhanced stereo groups are rejected; the initial pass is not certified by
-/// the retry's stereo check.
-#[allow(clippy::too_many_arguments)]
-pub fn rdkit_embed_multiple_confs_mmff_gradient_rescue(
-    mh: &Molecule,
-    num_confs: usize,
-    o: &RdkitEmbedOptions,
-    initial_max_iters: u32,
-    retry_max_iters: u32,
-    retry_candidates: usize,
-    minimum_gradient_test: f64,
-) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    checked_fallback::reject_enhanced_stereo(mh)?;
-    if !minimum_gradient_test.is_finite() || minimum_gradient_test < 0.0 {
-        return Err(RdkitEmbedMmffError::ForceField(
-            "minimum gradient test must be finite and non-negative".into(),
-        ));
-    }
-    let conformers = rdkit_embed_multiple_confs(mh, num_confs, o)?;
-    let Some(first) = conformers.first() else {
-        return Ok(Vec::new());
-    };
-    let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, first, 100.0, true)
-        .map_err(|error| RdkitEmbedMmffError::ForceField(error.to_string()))?;
-    let mut detailed = optimize_mmff_conformers_detailed(&field, conformers, initial_max_iters);
-
-    if retry_candidates == 0
-        || retry_max_iters == 0
-        || detailed.iter().any(|result| result.conformer.status == 0)
-    {
-        return Ok(detailed
-            .into_iter()
-            .map(|result| result.conformer)
-            .collect());
-    }
-
-    let mut retry_indices: Vec<usize> = detailed
-        .iter()
-        .enumerate()
-        .filter_map(|(index, result)| {
-            let conformer = &result.conformer;
-            (conformer.status != 0
-                && conformer.energy.is_finite()
-                && result
-                    .final_gradient_test
-                    .is_some_and(|test| test >= minimum_gradient_test))
-            .then_some(index)
-        })
-        .collect();
-    // Stable sort over ascending indices: equal energies keep index order.
-    retry_indices.sort_by(|&left, &right| {
-        detailed[left]
-            .conformer
-            .energy
-            .total_cmp(&detailed[right].conformer.energy)
-    });
-    retry_indices.truncate(retry_candidates);
-
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    let retries: Vec<_> = retry_indices
-        .par_iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(
-                    &field,
-                    detailed[index].conformer.coords.clone(),
-                    retry_max_iters,
-                ),
-            )
-        })
-        .collect();
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    let retries: Vec<_> = retry_indices
-        .iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(
-                    &field,
-                    detailed[index].conformer.coords.clone(),
-                    retry_max_iters,
-                ),
-            )
-        })
-        .collect();
-
-    for (index, retry) in retries {
-        if retry.energy.is_finite()
-            && retry.energy <= detailed[index].conformer.energy
-            && stereo_safe_retry(mh, &retry.coords)
-        {
-            detailed[index].conformer = retry;
-        }
-    }
-    Ok(detailed
-        .into_iter()
-        .map(|result| result.conformer)
-        .collect())
-}
-
-#[allow(clippy::too_many_arguments)]
-fn rdkit_embed_multiple_confs_mmff_retry_policy(
-    mh: &Molecule,
-    num_confs: usize,
-    o: &RdkitEmbedOptions,
-    initial_max_iters: u32,
-    retry_max_iters: u32,
-    retry_candidates: usize,
-    retry_only_when_none_converged: bool,
-) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    checked_fallback::reject_enhanced_stereo(mh)?;
-    let conformers = rdkit_embed_multiple_confs(mh, num_confs, o)?;
-    let Some(first) = conformers.first() else {
-        return Ok(Vec::new());
-    };
-    let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, first, 100.0, true)
-        .map_err(|error| RdkitEmbedMmffError::ForceField(error.to_string()))?;
-    let mut optimized = optimize_mmff_conformers(&field, conformers, initial_max_iters);
-
-    if retry_candidates == 0
-        || retry_max_iters == 0
-        || (retry_only_when_none_converged
-            && optimized.iter().any(|conformer| conformer.status == 0))
-    {
-        return Ok(optimized);
-    }
-    let mut retry_indices: Vec<usize> = optimized
-        .iter()
-        .enumerate()
-        .filter_map(|(index, conformer)| {
-            (conformer.status != 0 && conformer.energy.is_finite()).then_some(index)
-        })
-        .collect();
-    // Stable sort over ascending indices: equal energies keep index order.
-    retry_indices
-        .sort_by(|&left, &right| optimized[left].energy.total_cmp(&optimized[right].energy));
-    retry_indices.truncate(retry_candidates);
-
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    let retries: Vec<_> = retry_indices
-        .par_iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(&field, optimized[index].coords.clone(), retry_max_iters),
-            )
-        })
-        .collect();
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    let retries: Vec<_> = retry_indices
-        .iter()
-        .map(|&index| {
-            (
-                index,
-                optimize_mmff_conformer(&field, optimized[index].coords.clone(), retry_max_iters),
-            )
-        })
-        .collect();
-
-    for (index, retry) in retries {
-        if retry.energy.is_finite()
-            && retry.energy <= optimized[index].energy
-            && stereo_safe_retry(mh, &retry.coords)
-        {
-            optimized[index] = retry;
-        }
-    }
-    Ok(optimized)
-}
-
 fn optimize_mmff_conformers(
     field: &chematic_ff::rdkit_mmff::RdkitMmffField,
     conformers: Vec<Vec<[f64; 3]>>,
@@ -1613,81 +1438,5 @@ mod corrected_ensemble_tests;
 mod input_diagnostic_boundary_tests;
 
 #[cfg(test)]
-mod relaxed_ring_nitrogen_tests {
-    use super::*;
-
-    fn molecule(smiles: &str) -> Molecule {
-        chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
-    }
-
-    #[test]
-    fn unaffected_molecules_and_invalid_inputs_preserve_contract() {
-        let mol = molecule("C[C@H](O)F");
-        for et_version in [2, 4] {
-            let options = RdkitEmbedOptions {
-                et_version,
-                ..Default::default()
-            };
-            assert_eq!(
-                etkdg_embed_molecule_corrected(&mol, &options).unwrap(),
-                etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &options).unwrap()
-            );
-        }
-        // These four-membered N ring systems are not beta-lactams; the
-        // experimental policy must not change their coordinates.
-        for smiles in [
-            "c1ccc2c(c1)SC1=[S+][Cu]3([S+]=C4Sc5ccccc5[N]43)[N]12",
-            "c1ccc(N2N=C3N(c4ccccc4)C2N3c2ccccc2)cc1",
-        ] {
-            let atypical = molecule(smiles);
-            let options = RdkitEmbedOptions {
-                et_version: 4,
-                ..Default::default()
-            };
-            assert_eq!(
-                etkdg_embed_molecule_corrected(&atypical, &options),
-                etkdg_embed_corrected_relaxed_ring_nitrogen(&atypical, &options)
-            );
-        }
-        let multi = molecule("C.C");
-        assert!(matches!(
-            etkdg_embed_corrected_relaxed_ring_nitrogen(&multi, &Default::default()),
-            Err(RdkitEmbedError::Unsupported(_))
-        ));
-        let invalid = RdkitEmbedOptions {
-            et_version: 3,
-            ..Default::default()
-        };
-        assert!(etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &invalid).is_err());
-    }
-
-    #[test]
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    fn fused_beta_lactam_seed_42_has_less_extreme_angle() {
-        let mol = molecule("C[C@@H](O)[C@H]1C(=O)N2C(C(=O)[O-])=C([C@H]3CCCO3)S[C@H]12");
-        let options = RdkitEmbedOptions {
-            et_version: 4,
-            ..Default::default()
-        };
-        let original = etkdg_embed_molecule_corrected(&mol, &options).unwrap();
-        let relaxed = etkdg_embed_corrected_relaxed_ring_nitrogen(&mol, &options).unwrap();
-        fn angle(coords: &[[f64; 3]]) -> f64 {
-            let u = std::array::from_fn::<_, 3, _>(|i| coords[4][i] - coords[6][i]);
-            let v = std::array::from_fn::<_, 3, _>(|i| coords[7][i] - coords[6][i]);
-            let dot = (0..3).map(|i| u[i] * v[i]).sum::<f64>();
-            let norm = (u.iter().map(|x| x * x).sum::<f64>()
-                * v.iter().map(|x| x * x).sum::<f64>())
-            .sqrt();
-            (dot / norm).clamp(-1.0, 1.0).acos().to_degrees()
-        }
-        assert!(angle(&original) > 155.0);
-        assert!((140.0..150.0).contains(&angle(&relaxed)));
-        let coords = chematic_core::Coords3D {
-            points: relaxed
-                .iter()
-                .map(|p| chematic_core::Point3::new(p[0], p[1], p[2]))
-                .collect(),
-        };
-        assert!(crate::stereo_constraints::verify_stereo(&mol, &coords).is_fully_satisfied());
-    }
-}
+#[path = "molecule/relaxed_ring_nitrogen_tests.rs"]
+mod relaxed_ring_nitrogen_tests;
