@@ -47,12 +47,12 @@ pub use constraints::{
 pub use dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
 pub use embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 pub use molecule::{
-    AioEmbedAttempt, AioEmbedding, AioMolecularOptimization, AioRejection, AioSeedMmffEntry,
-    AioSeedMmffOutcome, AioSeedMmffReport, AioValidation, CheckedConformer,
+    AioEmbedAttempt, AioEmbedding, AioMmffContinuation, AioMolecularOptimization, AioRejection,
+    AioSeedMmffEntry, AioSeedMmffOutcome, AioSeedMmffReport, AioValidation, CheckedConformer,
     CheckedConformerOutcome, CheckedCorrectedEmbedding, CheckedEnsembleDiagnostics,
     CheckedEnsembleReport, ConstrainedEmbedding, CorrectedEmbedding, PreparedCorrectedEmbedding,
     RdkitEmbedError, RdkitEmbedMmffError, RdkitEmbedOptions, RdkitMmffConformer,
-    RdkitMmffConformerDiagnostics, etkdg_embed_corrected_checked,
+    RdkitMmffConformerDiagnostics, continue_aio_seed_mmff_report, etkdg_embed_corrected_checked,
     etkdg_embed_corrected_relaxed_ring_nitrogen, etkdg_embed_corrected_with_retries,
     etkdg_embed_molecule_corrected, etkdg_embed_multiple_confs_corrected,
     etkdg_embed_multiple_confs_mixed_checked_diagnostics,
