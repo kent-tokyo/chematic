@@ -86,8 +86,9 @@ impl Mol {
     }
 
     /// RDKit 2026.09.3's ``AllChem.EmbedMolecule(mol, randomSeed=...)``
-    /// (ETKDGv3 defaults), bit for bit: the 3D coordinates of every atom,
-    /// one ``[x, y, z]`` per atom in this molecule's atom order.
+    /// (ETKDGv3 defaults): the 3D coordinates of every atom,
+    /// one ``[x, y, z]`` per atom in this molecule's atom order. Seeded
+    /// coordinates may differ across implementations and platforms.
     ///
     /// Call it on the explicit-hydrogen molecule, as RDKit is called on
     /// ``Chem.AddHs(m)``::
@@ -104,8 +105,8 @@ impl Mol {
     ///
     /// The keyword arguments are ``EmbedMolecule``'s (``maxAttempts`` =
     /// ``max_iterations``, 0: RDKit's default of 10 x atoms). Raises
-    /// ``RuntimeError`` when RDKit's embedding fails (``EmbedMolecule``
-    /// returns -1) and ``ValueError`` for inputs the port does not model
+    /// ``RuntimeError`` when embedding fails and ``ValueError`` for inputs
+    /// the port does not model
     /// (e.g. ``random_seed=-1``) or that make RDKit raise. Molecules with
     /// several fragments are embedded fragment by fragment, as RDKit does.
     /// Floating-point differences can lead to different coordinates across
@@ -734,9 +735,10 @@ impl Mol {
     }
 
     /// RDKit 2026.09.3's ``rdDistGeom.GetMoleculeBoundsMatrix(mol, ...)``
-    /// (``scaleVDW=False``), bit for bit: the distance-geometry bounds
+    /// (``scaleVDW=False``): the distance-geometry bounds
     /// matrix as a list of rows, upper bounds above the diagonal and lower
-    /// bounds below it. Call it on the explicit-hydrogen molecule, as RDKit
+    /// bounds below it. Floating-point results can differ by platform.
+    /// Call it on the explicit-hydrogen molecule, as RDKit
     /// is called on ``Chem.AddHs(m)``::
     ///
     ///     bm = chematic.from_smiles("CCO").add_hydrogens().rdkit_bounds_matrix()
@@ -1446,54 +1448,5 @@ impl Mol {
     ///         f.write(pdbqt)
     fn to_pdbqt(&self, coords: Vec<(f64, f64, f64)>, charges: Vec<f64>, name: &str) -> String {
         chematic_mol::write_pdbqt(&self.inner, &coords, &charges, name)
-    }
-
-    /// Minimise geometry using the Universal Force Field (UFF, Rappé 1992).
-    ///
-    /// UFF handles all elements including metals, making it suitable for
-    /// metal-ligand complexes where MMFF94 is not parameterised.
-    ///
-    /// Args:
-    ///     coords: list of ``[x, y, z]`` lists (Å) — initial 3D coordinates.
-    ///     max_iter: maximum steepest-descent iterations (default 500).
-    ///
-    /// Returns:
-    ///     dict with keys:
-    ///     ``coords`` (list of [x,y,z]), ``energy`` (float, kcal/mol),
-    ///     ``iterations`` (int), ``converged`` (bool), ``sound`` (bool —
-    ///     all-finite coordinates and no bond stretched past a sane
-    ///     covalent-bond length; independent of ``converged``, since
-    ///     steepest descent often reports ``converged=False`` on geometries
-    ///     that are perfectly fine but simply haven't hit the tight
-    ///     RMS-gradient threshold yet. Check this, not just ``converged``,
-    ///     before trusting a result), ``worst_bond_length`` (float, Å), and
-    ///     ``rejected_unsound_step`` (bool — the line search rejected at
-    ///     least one energy-decreasing step for violating the bond-length
-    ///     soundness bound).
-    ///
-    /// Example::
-    ///
-    ///     mol = chematic.from_smiles("CCO")
-    ///     result = mol.minimize_uff([[0,0,0],[1.54,0,0],[2.5,1.2,0]])
-    ///     print(result["energy"], result["converged"], result["sound"])
-    fn minimize_uff<'py>(
-        &self,
-        py: Python<'py>,
-        coords: Vec<[f64; 3]>,
-        max_iter: Option<usize>,
-    ) -> PyResult<pyo3::Bound<'py, pyo3::types::PyDict>> {
-        let types = chematic_ff::assign_uff_types(&self.inner);
-        let result =
-            chematic_ff::minimize_uff(&self.inner, &types, coords, max_iter.unwrap_or(500));
-        let d = pyo3::types::PyDict::new(py);
-        let py_coords: Vec<Vec<f64>> = result.coords.iter().map(|c| c.to_vec()).collect();
-        d.set_item("coords", py_coords)?;
-        d.set_item("energy", result.energy)?;
-        d.set_item("iterations", result.iterations)?;
-        d.set_item("converged", result.converged)?;
-        d.set_item("sound", result.sound)?;
-        d.set_item("worst_bond_length", result.worst_bond_length)?;
-        d.set_item("rejected_unsound_step", result.rejected_unsound_step)?;
-        Ok(d)
     }
 }

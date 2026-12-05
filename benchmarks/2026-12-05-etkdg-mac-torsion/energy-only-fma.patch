@@ -1,0 +1,26 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/etk.rs b/crates/chematic-3d/src/rdkit_embed/etk.rs
+index ccfd7e64a..5426667cd 100644
+--- a/crates/chematic-3d/src/rdkit_embed/etk.rs
++++ b/crates/chematic-3d/src/rdkit_embed/etk.rs
+@@ -454,11 +454,10 @@ fn torsion_energy_m6(fc: &[f64; 6], s: &[i32; 6], cos_phi: f64) -> f64 {
+-    let cos2 = 2.0 * c2 - 1.0;
+-    let cos3 = 4.0 * c3 - 3.0 * cos_phi;
+-    let cos4 = 8.0 * c4 - 8.0 * c2 + 1.0;
+-    let cos5 = 16.0 * c5 - 20.0 * c3 + 5.0 * cos_phi;
+-    let cos6 = 32.0 * c6 - 48.0 * c4 + 18.0 * c2 - 1.0;
+-    fc[0] * (1.0 + f64::from(s[0]) * cos_phi)
+-        + fc[1] * (1.0 + f64::from(s[1]) * cos2)
+-        + fc[2] * (1.0 + f64::from(s[2]) * cos3)
+-        + fc[3] * (1.0 + f64::from(s[3]) * cos4)
+-        + fc[4] * (1.0 + f64::from(s[4]) * cos5)
+-        + fc[5] * (1.0 + f64::from(s[5]) * cos6)
++    let cos2 = c2.mul_add(2.0, -1.0);
++    let cos3 = c3.mul_add(4.0, -3.0 * cos_phi);
++    let cos4 = c4.mul_add(8.0, -8.0 * c2) + 1.0;
++    let cos5 = cos_phi.mul_add(5.0, c5.mul_add(16.0, -20.0 * c3));
++    let cos6 = c2.mul_add(18.0, c6.mul_add(32.0, -48.0 * c4)) - 1.0;
++    let mut sum = fc[0].mul_add(f64::from(s[0]).mul_add(cos_phi, 1.0), fc[1] * f64::from(s[1]).mul_add(cos2, 1.0));
++    for (n, c) in [(2, cos3), (3, cos4), (4, cos5), (5, cos6)] {
++        sum = fc[n].mul_add(f64::from(s[n]).mul_add(c, 1.0), sum);
++    }
++    sum

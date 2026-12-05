@@ -1,0 +1,79 @@
+{
+  "cases": 494,
+  "excluded": 6,
+  "baseline_errors": [],
+  "candidate_errors": [],
+  "metrics": {
+    "max_unaligned_delta_A": {
+      "threshold_A": 0.01,
+      "baseline": 220,
+      "candidate": 219,
+      "gained": [
+        23,
+        217
+      ],
+      "lost": [
+        91,
+        158,
+        329
+      ]
+    },
+    "rmsd_heavy_A": {
+      "threshold_A": 0.01,
+      "baseline": 325,
+      "candidate": 321,
+      "gained": [
+        65,
+        80,
+        407
+      ],
+      "lost": [
+        124,
+        129,
+        263,
+        309,
+        395,
+        404,
+        464
+      ]
+    },
+    "rmsd_heavy_symmetry_A": {
+      "threshold_A": 0.01,
+      "baseline": 325,
+      "candidate": 321,
+      "gained": [
+        65,
+        80,
+        407
+      ],
+      "lost": [
+        124,
+        129,
+        263,
+        309,
+        395,
+        404,
+        464
+      ]
+    }
+  },
+  "shared_successes": 494,
+  "exact_coordinates": {
+    "baseline": 0,
+    "candidate": 0
+  },
+  "baseline_stereo": {
+    "specified": 221,
+    "matched": 220,
+    "inverted": 0,
+    "unassigned": 1
+  },
+  "baseline_symmetry_truncated": 0,
+  "candidate_stereo": {
+    "specified": 221,
+    "matched": 220,
+    "inverted": 0,
+    "unassigned": 1
+  },
+  "candidate_symmetry_truncated": 0
+}

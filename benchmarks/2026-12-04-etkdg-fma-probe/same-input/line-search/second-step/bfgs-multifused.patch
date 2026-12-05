@@ -1,0 +1,28 @@
+--- a/crates/chematic-ff/src/rdkit_bfgs.rs
++++ b/crates/chematic-ff/src/rdkit_bfgs.rs
+@@ -346,6 +346,6 @@
+     for i in 0..dim {
+-        fac += dgrad[i] * xi[i];
+-        fae += dgrad[i] * hess_dgrad[i];
+-        sum_dgrad += dgrad[i] * dgrad[i];
+-        sum_xi += xi[i] * xi[i];
++        fac = dgrad[i].mul_add(xi[i], fac);
++        fae = dgrad[i].mul_add(hess_dgrad[i], fae);
++        sum_dgrad = dgrad[i].mul_add(dgrad[i], sum_dgrad);
++        sum_xi = xi[i].mul_add(xi[i], sum_xi);
+     }
+@@ -380,3 +380,3 @@
+                     {
+-                        *h += pxi * x - hdgi * hd + dgi * dg;
++                        *h += dgi.mul_add(*dg, pxi.mul_add(*x, -(hdgi * hd)));
+                     }
+@@ -402,3 +402,3 @@
+ fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
+-    if NEG { acc - a * x } else { acc + a * x }
++    if NEG { (-a).mul_add(x, acc) } else { a.mul_add(x, acc) }
+ }
+@@ -539,3 +539,3 @@
+         for i in 0..dim {
+-            new_pt[i] = old_pt[i] + lambda * dir[i];
++            new_pt[i] = lambda.mul_add(dir[i], old_pt[i]);
+         }
