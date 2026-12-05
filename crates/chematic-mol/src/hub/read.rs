@@ -330,6 +330,21 @@ pub(super) fn pdb(text: &str) -> Result<Vec<HubStructure>, String> {
         for (a, line) in atoms.iter().zip(model.lines()) {
             numbers.push(pdb_element(a, line).map_or(0, |e| e.atomic_number()));
         }
+        // Blank PDB charge fields are unspecified, not an explicit zero.
+        let formal_charges: Vec<Option<i8>> = model
+            .lines()
+            .enumerate()
+            .map(|(i, line)| {
+                let field = line.get(78..80).or_else(|| line.get(78..)).unwrap_or("");
+                if field.trim().is_empty() {
+                    Ok(None)
+                } else {
+                    crate::pdb_conect::charge(line, i + 1)
+                        .map(Some)
+                        .map_err(|e| e.to_string())
+                }
+            })
+            .collect::<Result<_, _>>()?;
         let residues = atoms
             .iter()
             .zip(model.lines())
@@ -346,6 +361,10 @@ pub(super) fn pdb(text: &str) -> Result<Vec<HubStructure>, String> {
             atomic_numbers: numbers,
             positions: Some(atoms.iter().map(|a| [a.x, a.y, a.z]).collect()),
             implicit_hydrogens: true,
+            formal_charges: formal_charges
+                .iter()
+                .any(Option::is_some)
+                .then_some(formal_charges),
             residues: Some(residues),
             ..HubStructure::default()
         };

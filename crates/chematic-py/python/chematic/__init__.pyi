@@ -6836,7 +6836,7 @@ def read_structures(
     """Read every structure of a file in any registered format.
 
     Each dict has ``title``, ``atomic_numbers``, ``positions`` (Å or None),
-    ``two_dimensional``, ``cell``, ``partial_charges``, ``charge``,
+    ``two_dimensional``, ``cell``, ``formal_charges``, ``partial_charges``, ``charge``,
     ``multiplicity``, ``energy_hartree``, ``properties``, ``residues`` and
     ``mol`` (the molecular graph; bonds perceived for coordinate formats).
     """
