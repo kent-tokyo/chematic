@@ -1,7 +1,10 @@
 name: Trust performance evidence
 
 on:
+  schedule:
+    - cron: "43 17 * * *"
   pull_request:
+    types: [opened, reopened, synchronize, labeled]
     paths:
       - '.github/workflows/trust-performance.yml'
       - 'crates/chematic-core/**'
@@ -20,6 +23,9 @@ concurrency:
 
 jobs:
   python-frontier-linux:
+    # Development evidence, not a merge gate: run on PRs only with the
+    # 'evidence' label (user decision 2026-12-05), nightly, or on demand.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
     name: Python frontier (Linux x86-64)
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -9,12 +9,17 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 
 ## Current entry points
 
+Records added since the last release are listed one per file in
+[`entries/`](entries/README.md).
+
 | Question | Best entry | Boundary |
 |---|---|---|
+| What energy does BFGS report when it stops before a trial step? | [BFGS stop before trial](2026-12-04-bfgs-no-trial.md) · [ETKDG data](2026-12-04-bfgs-no-trial-etkdg.json) | Targeted MMFF minimizer cases and seeded ETKDG on macOS arm64 |
 | What bonds are inferred from the same neutral generated XYZ geometries? | [XYZ bond inference](2026-12-04-hub-xyz-bonds.md) | 200 RDKit-generated geometries; published chematic 1.2.13, Open Babel 3.2.1 and RDKit 2026.9.3 on macOS arm64 |
 | Did the current public Python artifacts pass chemistry gates? | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted chemistry jobs; pass/fail evidence, not a speed result or retained row packet |
 | Does seeded ETKDG reproduce RDKit 2026.9.3 coordinates, and how does the 3D slow tail compare on macrocycles and bridged, cage and small-ring molecules? | [ETKDG parity and 3D tail](2026-12-03-etkdg-parity.md) | One Linux x86-64 host; published 1.2.10/1.2.12, RDKit 2026.9.3, COSMolKit 0.6.5 and the RDKit 2026.09.3 port branch |
 | What CTfile information does the conversion hub retain on annotated, charged, isotopic and stereochemical fixtures? | [CTfile information retention](2026-12-04-hub-ctfile-loss.md) | Seven fixtures; published chematic 1.2.13, Open Babel 3.2.1 and RDKit 2026.9.3 on macOS arm64 |
+| Which seeded ETKDG cases differ on macOS arm64? | [Wheel comparison](2026-12-04-etkdg-macos-wheel-cases.md) · [case data](2026-12-04-etkdg-macos-wheel-cases.json) | Published chematic 1.2.13 and RDKit 2026.9.3 wheels; 492 embeddings |
 | Are explicit PDB charges retained by the conversion hub? | [PDB charge retention](2026-12-04-hub-pdb-charge.md) | One charged PDB fixture compared with Open Babel on macOS arm64 |
 | How does negative-energy BFGS convergence compare with RDKit? | [BFGS convergence](2026-12-04-bfgs-negative-energy.md) · [case data](2026-12-04-bfgs-negative-energy.json) · [first-step data](2026-12-04-mmff-first-step.json) | Shared-coordinate MMFF94 comparison and seeded ETKDG on macOS arm64 |
 | Does the 3D V2000 writer retain explicit valence and hydrogen counts? | [3D V2000 valence](2026-12-04-v2000-3d-valence.md) | Charged fixture and 194 RDKit-generated structures, macOS arm64 |
@@ -87,7 +92,12 @@ A retained historical record is not evidence about current source.
   host, and validation rule in the dated Markdown record.
 - Keep compact raw data beside the summary when it is needed to reproduce the
   calculation.
-- Link every retained root-level record from this file or `archive-index.md`.
+- Index a new record by adding one file, `entries/<record-stem>.md`, holding
+  its table row (same columns as *Current entry points*). Do not edit the table
+  above in feature pull requests: parallel edits to it conflict and force a full
+  CI re-run. Release-prep folds `entries/` into the table.
+- Every retained root-level record must be linked from this file,
+  `archive-index.md`, or a file under [`entries/`](entries/README.md).
 - Run `python3 scripts/checks/check_benchmark_index.py` after changes.
 - Do not infer universal accuracy or speed from one corpus, host, or API lane.
 

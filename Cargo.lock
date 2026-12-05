@@ -500,6 +500,7 @@ dependencies = [
  "chematic-crystal",
  "chematic-depict",
  "chematic-fp",
+ "chematic-inchi",
  "chematic-perception",
  "chematic-rxn",
  "chematic-smarts",

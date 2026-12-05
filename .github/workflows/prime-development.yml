@@ -2,8 +2,10 @@ name: Macrocycle development comparison
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "43 17 * * *"
   pull_request:
-    types: [opened, reopened]
+    types: [opened, reopened, labeled]
     paths:
       - '.github/workflows/prime-development.yml'
       - 'crates/chematic-ff/src/mmff94_numeric/**'
@@ -15,6 +17,9 @@ permissions:
 
 jobs:
   macrocycle-development:
+    # Development evidence, not a merge gate: run on PRs only with the
+    # 'evidence' label (user decision 2026-12-05), nightly, or on demand.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

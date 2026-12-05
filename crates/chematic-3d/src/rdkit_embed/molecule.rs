@@ -372,8 +372,8 @@ pub fn rdkit_embed_molecule_with_constraints(
 /// RDKit issue #8715: the sixth Fourier term uses coefficient/sign slot 6 and
 /// the exact derivative of `cos(6 phi)`. RDKit 2026.09.2 ships the same fix
 /// with a different evaluation order, so [`rdkit_embed_molecule`] now carries
-/// it too; this entry point only differs from RDKit by rounding when a
-/// non-zero sixth-order term participates.
+/// it too. The two evaluation orders can round differently even when
+/// the sixth-order coefficient is zero; embedding may amplify those differences.
 pub fn etkdg_embed_molecule_corrected(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -416,8 +416,8 @@ pub fn rdkit_embed_multiple_confs(
 /// Generate an ETKDG ensemble with the exact sixth-order experimental torsion
 /// gradient used by [`etkdg_embed_molecule_corrected`]. Seeds, candidate order,
 /// and failure handling match [`rdkit_embed_multiple_confs`]. This is an
-/// opt-in exact-gradient mode; its coordinates need not match RDKit 2026.09.1
-/// when a sixth-order torsion is present, and downstream MMFF energy can move
+/// opt-in gradient evaluation order; its coordinates can differ from the
+/// compatibility mode due to rounding, and downstream MMFF energy can move
 /// in either direction.
 pub fn etkdg_embed_multiple_confs_corrected(
     mh: &Molecule,
@@ -626,20 +626,23 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
 
 /// Quality-oriented ETKDG/MMFF94 profile: optimize both the RDKit-compatible
 /// and exact sixth-order-gradient ensembles when the molecule has a fifth- or
-/// sixth-order torsion coefficient. Otherwise both gradient modes are identical,
-/// so two additional ensembles use the next `2 * num_confs` seeds instead of
-/// repeating the same candidates. Keep the lowest finite-energy candidate across
-/// the ensembles, then fill the remaining slots with converged candidates before
+/// sixth-order torsion coefficient. Otherwise, the search uses subsequent seed
+/// batches instead of comparing both evaluation orders for the same seeds.
+/// This is a search heuristic: the two orders can differ by rounding even
+/// without fifth- or sixth-order terms. Keep the lowest finite-energy candidate
+/// across the ensembles, then fill the remaining slots with converged candidates before
 /// unfinished ones, ordered by energy. At most `num_confs` conformers are
 /// returned. Energies are evaluated at returned coordinates with the prepared
 /// field, adding an energy evaluation per optimized candidate. The lowest
 /// finite-energy unfinished candidate gets an additional MMFF pass of at most
 /// twice `max_iters` steps after the first two ensembles, and again after the
-/// third and optional fourth ensembles when gradients
-/// match. Only a converged, non-higher-energy and stereo-safe retry is retained.
+/// third and optional fourth seed batches. Only a converged, non-higher-energy
+/// and stereo-safe retry is retained. The initial candidates are not checked
+/// for stereo after MMFF minimization; use a checked ensemble API when every
+/// returned geometry must preserve declared stereo.
 /// The profile spends roughly twice the embedding and MMFF work of the
-/// compatibility API when gradient modes differ. Otherwise it runs three
-/// seed batches and a fourth only when the third improves the best energy by
+/// compatibility API when comparing both evaluation orders. Otherwise it runs
+/// three seed batches and a fourth only when the third improves the best energy by
 /// more than 0.01 kcal/mol. Up to three optional MMFF retries follow.
 pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     mh: &Molecule,
@@ -658,8 +661,8 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     };
     let compatibility = embed_prepared_multiple_confs(&prepared, num_confs, 0, o, false)?;
     let compatibility = optimize_mmff_molecule(mh, compatibility, max_iters)?;
-    let gradient_differs = corrected_torsion_gradient_can_differ(&prepared);
-    if !gradient_differs
+    let compare_gradient_orders = has_fifth_or_sixth_order_torsion(&prepared);
+    if !compare_gradient_orders
         && num_confs
             .checked_mul(2)
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
@@ -674,15 +677,19 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     let alternative = embed_prepared_multiple_confs(
         &prepared,
         num_confs,
-        if gradient_differs { 0 } else { num_confs },
+        if compare_gradient_orders {
+            0
+        } else {
+            num_confs
+        },
         o,
-        gradient_differs,
+        compare_gradient_orders,
     )
     .map_err(RdkitEmbedMmffError::from)
     .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     let alternative = match alternative {
         Ok(conformers) => conformers,
-        Err(_) if !gradient_differs => {
+        Err(_) if !compare_gradient_orders => {
             return Ok(refine_unfinished_quality_minimum(
                 mh,
                 compatibility,
@@ -696,7 +703,7 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
         select_quality_candidates(compatibility, alternative, num_confs),
         max_iters,
     );
-    if gradient_differs
+    if compare_gradient_orders
         || num_confs
             .checked_mul(3)
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
@@ -837,7 +844,7 @@ fn select_quality_candidates(
     selected
 }
 
-fn corrected_torsion_gradient_can_differ(prepared: &[PreparedFragment]) -> bool {
+fn has_fifth_or_sixth_order_torsion(prepared: &[PreparedFragment]) -> bool {
     prepared.iter().any(|fragment| {
         fragment.details.as_ref().is_some_and(|details| {
             details
@@ -1207,11 +1214,6 @@ fn validate_options(mh: &Molecule, o: &RdkitEmbedOptions) -> Result<(), RdkitEmb
             "molecule has no atoms".into(),
         ));
     }
-    if o.use_exp_torsion_angle_prefs && !o.use_basic_knowledge {
-        return Err(RdkitEmbedError::Unsupported(
-            "plain ETDG (no basic knowledge) is not ported".into(),
-        ));
-    }
     Ok(())
 }
 
@@ -1422,72 +1424,9 @@ fn embed_prepared_fragment(
     }
 }
 
-/// `rdDistGeom.GetMoleculeBoundsMatrix(mh, set15bounds, scaleVDW=False,
-/// doTriangleSmoothing, useMacrocycle14config)` (RDKit 2026.09.1) for an
-/// explicit-hydrogen molecule from `add_hydrogens`: the N x N matrix with
-/// upper bounds above the diagonal and lower bounds below it. As in RDKit,
-/// a failed triangle smoothing still returns the (partially smoothed)
-/// matrix.
-pub fn rdkit_bounds_matrix(
-    mh: &Molecule,
-    set15bounds: bool,
-    do_triangle_smoothing: bool,
-    use_macrocycle14config: bool,
-) -> Result<Vec<Vec<f64>>, RdkitEmbedError> {
-    let view = chematic_smiles::rdkit_mol_view(mh)
-        .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
-    let labels = chematic_ff::rdkit_uff::rdkit_uff_atom_labels(mh);
-    let n = view.num_atoms();
-    let mut m = BoundsMatrix::new(n);
-    init_bounds_mat(&mut m);
-    set_topol_bounds(
-        &view,
-        &labels,
-        &mut m,
-        set15bounds,
-        use_macrocycle14config,
-        true,
-    )?;
-    if do_triangle_smoothing {
-        triangle_smooth_bounds(&mut m, 0.0);
-    }
-    let raw = m.raw();
-    Ok((0..n).map(|i| raw[i * n..(i + 1) * n].to_vec()).collect())
-}
-
-/// RDKit-compatible distance bounds with custom internal coordinates applied
-/// before optional triangle smoothing.
-pub fn rdkit_bounds_matrix_with_constraints(
-    mh: &Molecule,
-    constraints: &InternalCoordinateConstraints,
-    set15bounds: bool,
-    do_triangle_smoothing: bool,
-    use_macrocycle14config: bool,
-) -> Result<Vec<Vec<f64>>, RdkitEmbedError> {
-    constraints.validate(mh)?;
-    let view = chematic_smiles::rdkit_mol_view(mh)
-        .map_err(|e| RdkitEmbedError::Unsupported(e.to_string()))?;
-    let labels = chematic_ff::rdkit_uff::rdkit_uff_atom_labels(mh);
-    let n = view.num_atoms();
-    let mut matrix = BoundsMatrix::new(n);
-    init_bounds_mat(&mut matrix);
-    set_topol_bounds(
-        &view,
-        &labels,
-        &mut matrix,
-        set15bounds,
-        use_macrocycle14config,
-        true,
-    )?;
-    constraints.apply(&mut matrix)?;
-    if do_triangle_smoothing && !triangle_smooth_bounds(&mut matrix, 0.0) {
-        return Err(InternalCoordinateConstraintError::TriangleSmoothingFailed.into());
-    }
-    let raw = matrix.raw();
-    Ok((0..n)
-        .map(|row| raw[row * n..(row + 1) * n].to_vec())
-        .collect())
-}
+#[path = "molecule/bounds_matrix.rs"]
+mod bounds_matrix;
+pub use bounds_matrix::{rdkit_bounds_matrix, rdkit_bounds_matrix_with_constraints};
 
 #[cfg(test)]
 #[path = "molecule/corrected_ensemble_tests.rs"]

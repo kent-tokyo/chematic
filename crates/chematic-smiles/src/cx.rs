@@ -337,6 +337,13 @@ fn perceive_cx_atropisomers(
     if wedges.is_empty() {
         return;
     }
+    // RDKit stores a wedge in the bond's direction, so it replaces the `/`
+    // or `\` the bond carried and that side of its double bond loses it.
+    for &(_, bond, _) in wedges {
+        if matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down) {
+            mol.set_bond_order(bond, BondOrder::Single);
+        }
+    }
     let wedges: HashMap<BondIdx, (AtomIdx, Wedge)> =
         wedges.iter().map(|&(a, b, w)| (b, (a, w))).collect();
     let frame = match coords {
