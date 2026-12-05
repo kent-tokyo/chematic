@@ -107,6 +107,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub: stereo in the 2D drawing formats. CML now carries
+  `atomParity` and `bondStereo` (C/T, and W/H wedges on a drawing), written
+  and read in Open Babel's convention, aromatic rings written Kekulé; MRV
+  and KET get wedges and mark undeclared double bonds "either" (MRV
+  `conventionValue="3"`, KET stereo 3), and read them back. 400 drug-like
+  SMILES written and read back (RDKit for MRV, Open Babel for CML): CML 6
+  -> 399 (Open Babel's own CML: 327), MRV 324 -> 400.
 - `TautomerQuery` is fast again: 1.2.13 built 20–31 broken tautomers for
   some queries (the Kekulé pass kept aromatic atom flags), which made
   matching 2.5–2.7× slower than 1.2.12. The Kekulé pass now clears the

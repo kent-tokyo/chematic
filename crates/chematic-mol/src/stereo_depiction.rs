@@ -87,7 +87,11 @@ fn ez_labels(mol: &Molecule) -> HashMap<BondIdx, chematic_core::atom::CipCode> {
 /// `/`/`\\` marker in `mol`, and whether the marker puts it above `end`.
 /// A stored direction (read from its anchor, atom1 when none) wins over a
 /// literal `Up`/`Down` order (read from atom1), as in the SMILES writer.
-fn marked_substituent(mol: &Molecule, end: AtomIdx, other: AtomIdx) -> Option<(AtomIdx, bool)> {
+pub(crate) fn marked_substituent(
+    mol: &Molecule,
+    end: AtomIdx,
+    other: AtomIdx,
+) -> Option<(AtomIdx, bool)> {
     mol.neighbors(end).find_map(|(sub, bi)| {
         if sub == other {
             return None;
@@ -1021,6 +1025,9 @@ pub fn depiction_with_stereo(mol: &Molecule) -> (Option<Molecule>, chematic_depi
     };
     (Some(without_bond_marks(mol, &depiction.wedges)), layout)
 }
+
+mod drawn;
+pub(crate) use drawn::drawn;
 
 /// Runs `draw` on what [`depiction_with_stereo`] gives for `mol`.
 pub fn with_stereo_depiction<R>(
