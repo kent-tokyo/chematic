@@ -1020,6 +1020,38 @@ fn preembedded_report_names_outcomes_and_rejects_invalid_ensembles() {
 }
 
 #[test]
+fn stereo_safe_quality_profiles_reject_enhanced_groups() {
+    let mut mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)F").unwrap());
+    let coords = etkdg_embed_multiple_confs_corrected(&mol, 1, &RdkitEmbedOptions::default())
+        .unwrap()
+        .remove(0);
+    assert!(stereo_safe_retry(&mol, &coords));
+    mol.set_stereo_groups(vec![chematic_core::StereoGroup::new(
+        chematic_core::StereoGroupKind::Or(1),
+        vec![chematic_core::AtomIdx(1)],
+    )]);
+    assert!(!stereo_safe_retry(&mol, &coords));
+    let opts = RdkitEmbedOptions::default();
+    for n in [1, 0] {
+        for error in [
+            etkdg_embed_multiple_confs_mmff_best_gradient(&mol, n, &opts, 1).unwrap_err(),
+            etkdg_embed_multiple_confs_mmff_torsion_search(&mol, n, &opts, 1).unwrap_err(),
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(&mol, n, n, &opts, 1)
+                .unwrap_err(),
+            rdkit_embed_multiple_confs_mmff_adaptive(&mol, n, &opts, 1, 1, 1).unwrap_err(),
+            rdkit_embed_multiple_confs_mmff_rescue(&mol, n, &opts, 1, 1, 1).unwrap_err(),
+            rdkit_embed_multiple_confs_mmff_gradient_rescue(&mol, n, &opts, 1, 1, 1, 0.01)
+                .unwrap_err(),
+        ] {
+            assert!(
+                error.to_string().contains("enhanced stereo groups"),
+                "{error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn generated_checked_reports_reject_unverified_stereo_classes() {
     let mut mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)F").unwrap());
     mol.set_stereo_groups(vec![chematic_core::StereoGroup::new(
