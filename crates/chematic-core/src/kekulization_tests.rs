@@ -1077,4 +1077,25 @@ mod tests {
             "selenophene must still kekulize after the K1 charge-aware fix"
         );
     }
+    #[test]
+    fn explicit_double_requires_a_carbon_ring_path() {
+        let mut b = MoleculeBuilder::new();
+        let atoms: Vec<_> = (0..12)
+            .map(|_| b.add_atom(Atom::aromatic(Element::C)))
+            .collect();
+        for start in [0, 6] {
+            for i in 0..6 {
+                let order = if start == 0 && i == 0 { BondOrder::Double } else { BondOrder::Aromatic };
+                b.add_bond(atoms[start + i], atoms[start + (i + 1) % 6], order).unwrap();
+            }
+        }
+        b.add_bond(atoms[3], atoms[9], BondOrder::Double).unwrap();
+        let mol = b.build();
+        // The extra aromatic linkage makes this outside the simple-cycle path.
+        assert!(!has_explicit_aromatic_ring_double(&mol, atoms[0]));
+        assert!(!has_explicit_aromatic_ring_double(&mol, atoms[1]));
+        assert!(!has_explicit_aromatic_ring_double(&mol, atoms[3]));
+        assert!(!has_explicit_aromatic_ring_double(&mol, atoms[9]));
+    }
+
 }
