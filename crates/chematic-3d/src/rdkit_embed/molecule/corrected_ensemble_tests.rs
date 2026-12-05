@@ -132,7 +132,7 @@ fn torsion_search_improves_fixed_conformer() {
         energy: before,
         coords,
     };
-    let result = refine_best_with_torsion_moves(&molecule, vec![source], 200);
+    let result = refine_best_with_torsion_moves(&molecule, vec![source], 200, None);
     assert_eq!(result.len(), 1);
     let after = &result[0];
     assert_eq!(after.status, 0);
@@ -1481,4 +1481,183 @@ fn aromatic_repair_remains_stable_across_rigid_rotations() {
         }
     }
     assert_eq!(count, 24);
+}
+
+#[test]
+fn torsion_pool_checked_validates_gradients_and_options() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCO").unwrap());
+    let options = RdkitEmbedOptions::default();
+    let result = etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+        &molecule, 2, 3, &options, 200, 0.01,
+    )
+    .unwrap();
+    assert_eq!(result.len(), 2);
+    for candidate in &result {
+        if candidate.status == 0 {
+            let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(
+                &molecule,
+                &candidate.coords,
+                100.0,
+                true,
+            )
+            .unwrap();
+            let mut gradient = vec![0.0; candidate.coords.len() * 3];
+            field.gradient(candidate.coords.as_flattened(), &mut gradient);
+            assert!(gradient.iter().all(|g| g.is_finite() && g.abs() <= 0.01));
+        }
+    }
+    for threshold in [-1.0, f64::NAN, f64::INFINITY] {
+        assert!(
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+                &molecule, 0, 0, &options, 0, threshold,
+            )
+            .is_err()
+        );
+    }
+    let mut grouped = molecule;
+    grouped.set_stereo_groups(vec![chematic_core::StereoGroup::new(
+        chematic_core::StereoGroupKind::Or(1),
+        vec![chematic_core::AtomIdx(1)],
+    )]);
+    let error = etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+        &grouped, 0, 0, &options, 0, 0.01,
+    )
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("enhanced stereo groups"),
+        "{error}"
+    );
+}
+
+#[test]
+fn enlarged_pool_keeps_the_baseline_minimum_and_omits_exact_duplicates() {
+    let candidate = |status, energy, x| RdkitMmffConformer {
+        status,
+        energy,
+        coords: vec![[x, 0.0, 0.0]],
+    };
+    let baseline = vec![candidate(0, -10.0, 0.0), candidate(0, -8.0, 1.0)];
+    let expanded = vec![
+        candidate(0, -10.0, 0.0),
+        candidate(0, -9.0, 2.0),
+        candidate(1, -10.0, 0.0),
+    ];
+    let added = omit_identical_pool_candidates(&baseline, expanded);
+    assert_eq!(added.len(), 2);
+    assert!(added.iter().any(|c| c.status == 1));
+    let selected = select_quality_candidates(baseline, added, 2);
+    assert_eq!(selected.len(), 2);
+    assert_eq!(selected[0].energy, -10.0);
+}
+
+#[test]
+fn quality_retry_continues_unfinished_without_increasing_energy() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)CC").unwrap());
+    let opts = RdkitEmbedOptions::default();
+    let before = etkdg_embed_multiple_confs_mmff_best_gradient(&mol, 4, &opts, 1).unwrap();
+    let disabled =
+        etkdg_embed_multiple_confs_mmff_best_gradient_with_retry(&mol, 4, &opts, 1, 400, 0)
+            .unwrap();
+    assert_eq!(
+        before
+            .iter()
+            .map(|c| (&c.coords, c.status, c.energy.to_bits()))
+            .collect::<Vec<_>>(),
+        disabled
+            .iter()
+            .map(|c| (&c.coords, c.status, c.energy.to_bits()))
+            .collect::<Vec<_>>()
+    );
+    let after = etkdg_embed_multiple_confs_mmff_best_gradient_with_retry(&mol, 4, &opts, 1, 400, 4)
+        .unwrap();
+    assert_eq!(before.len(), after.len());
+    assert!(before.iter().any(|c| c.status != 0));
+    assert!(
+        after.iter().filter(|c| c.status == 0).count()
+            > before.iter().filter(|c| c.status == 0).count()
+    );
+    for (old, new) in before.iter().zip(&after) {
+        assert!(new.energy <= old.energy);
+        if new.coords != old.coords {
+            assert!(super::quality_retry::stereo_safe_retry(&mol, &new.coords));
+        }
+    }
+}
+
+#[test]
+fn quality_diversity_prefers_distinct_shapes_and_fills_duplicate_slots() {
+    let mol = chematic_smiles::parse("CCCC").unwrap();
+    let coords = vec![[0., 0., 0.], [1., 0., 0.], [2., 1., 0.], [3., 1., 1.]];
+    let shifted: Vec<_> = coords
+        .iter()
+        .map(|p| [p[0] + 10., p[1] - 4., p[2] + 3.])
+        .collect();
+    let mut distinct = coords.clone();
+    distinct[3][2] += 2.;
+    let c = |energy, coords| RdkitMmffConformer {
+        energy,
+        coords,
+        status: 0,
+    };
+    let first = vec![c(0., coords.clone()), c(1., shifted.clone())];
+    let second = vec![c(2., distinct)];
+    let selected = select_quality_candidates_with_diversity(&mol, first.clone(), second, 2, 0.1);
+    assert_eq!(
+        selected.iter().map(|x| x.energy).collect::<Vec<_>>(),
+        [0., 2.]
+    );
+    let filled = select_quality_candidates_with_diversity(&mol, first.clone(), vec![], 2, 0.1);
+    assert_eq!(
+        filled.iter().map(|x| x.energy).collect::<Vec<_>>(),
+        [0., 1.]
+    );
+    let unchanged = select_quality_candidates_with_diversity(&mol, first.clone(), vec![], 2, 0.0);
+    assert_eq!(
+        unchanged.iter().map(|x| x.energy).collect::<Vec<_>>(),
+        [0., 1.]
+    );
+    let opts = RdkitEmbedOptions::default();
+    assert!(
+        etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+            &mol,
+            0,
+            &opts,
+            1,
+            0,
+            0,
+            f64::NAN
+        )
+        .is_err()
+    );
+    assert!(
+        etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+            &mol, 0, &opts, 1, 0, 0, -0.1
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn checked_quality_demotes_candidates_at_zero_tolerance() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+    let opts = RdkitEmbedOptions::default();
+    let baseline = etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
+        &mol, 4, &opts, 200, 0, 0, 0.0,
+    )
+    .unwrap();
+    let strict = etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+        &mol, 4, &opts, 200, 0, 0, 0.0, 0.0,
+    )
+    .unwrap();
+    assert_eq!(baseline.len(), strict.len());
+    assert!(baseline.iter().any(|candidate| candidate.status == 0));
+    assert!(strict.iter().all(|candidate| candidate.status == 1));
+    for tolerance in [f64::NAN, f64::INFINITY, -1.0] {
+        assert!(
+            etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+                &mol, 0, &opts, 1, 0, 0, 0.0, tolerance,
+            )
+            .is_err()
+        );
+    }
 }
