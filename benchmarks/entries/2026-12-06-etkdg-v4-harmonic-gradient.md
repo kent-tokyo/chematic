@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 harmonic distance gradients](../2026-12-06-etkdg-v4-harmonic-gradient/README.md) — published-wheel comparison and an opt-in four-dimensional derivative.

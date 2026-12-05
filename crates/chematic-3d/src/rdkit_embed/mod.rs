@@ -25,6 +25,7 @@ pub mod etk;
 pub mod gaussian_torsion;
 pub mod gaussian_torsion_field;
 pub mod gaussian_torsion_patterns;
+pub mod harmonic_distance;
 mod molecule;
 mod rng;
 mod stdsort;
