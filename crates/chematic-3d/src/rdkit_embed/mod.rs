@@ -25,7 +25,9 @@ pub mod etk;
 pub mod gaussian_torsion;
 pub mod gaussian_torsion_field;
 pub mod gaussian_torsion_patterns;
+pub mod harmonic_distance;
 mod molecule;
+pub mod planarity;
 mod rng;
 mod stdsort;
 mod substruct;
@@ -51,6 +53,9 @@ pub use molecule::{
     etkdg_embed_multiple_confs_mixed_checked_report,
     etkdg_embed_multiple_confs_mixed_checked_with_fallback,
     etkdg_embed_multiple_confs_mmff_best_gradient,
+    etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry,
+    etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry,
+    etkdg_embed_multiple_confs_mmff_best_gradient_with_retry,
     etkdg_embed_multiple_confs_mmff_compatible_checked, etkdg_embed_multiple_confs_mmff_corrected,
     etkdg_embed_multiple_confs_mmff_corrected_checked,
     etkdg_embed_multiple_confs_mmff_corrected_fallback,
@@ -59,6 +64,7 @@ pub use molecule::{
     etkdg_embed_multiple_confs_mmff_corrected_with_fallback,
     etkdg_embed_multiple_confs_mmff_mixed_checked, etkdg_embed_multiple_confs_mmff_torsion_search,
     etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
+    etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked,
     optimize_embedded_checked_diagnostics, optimize_embedded_checked_report, rdkit_bounds_matrix,
     rdkit_bounds_matrix_with_constraints, rdkit_constrained_embed, rdkit_embed_initial_molecule,
     rdkit_embed_molecule, rdkit_embed_molecule_with_constraints,

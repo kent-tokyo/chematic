@@ -695,8 +695,11 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
             let bonds = aromatic_bond_valence(mol, idx);
             bonds + i32::from(atom.hydrogen_count.unwrap_or(0)) == 2
         }
-        // Aromatic B contributes an empty p orbital (electron acceptor), not a lone pair.
-        // It must appear in a double bond in the Kekulé form, just like aromatic C.
+        // A two-ring-bond boron with enough explicit H to reach its usual
+        // valence already has all its bonds: [bH] and [bH2-] must not take
+        // another double bond. Count graph H/D/T as well as bracket H.
+        5 if matches!(atom.charge, 0 | -1) => !boron_hydride_is_saturated(mol, idx),
+        // Other aromatic B contributes an empty p orbital and needs a match.
         5 => true,
         // N or P with explicit H ([nH], [pH]) is a lone-pair donor — *unless* protonated
         // (a positive charge consumes the lone pair, e.g. pyridinium's [nH+], which then
@@ -775,6 +778,30 @@ fn aromatic_bond_valence(mol: &Molecule, idx: AtomIdx) -> i32 {
             order => i32::from(order.order_int()),
         })
         .sum()
+}
+
+/// A two-ring-bond neutral or anionic boron with enough H to reach its usual
+/// valence ([bH], [bH2-]) already has all its bonds and must not take another
+/// double bond. Counts graph H/D/T as well as bracket H.
+fn boron_hydride_is_saturated(mol: &Molecule, idx: AtomIdx) -> bool {
+    let atom = mol.atom(idx);
+    let mut aromatic_bonds = 0;
+    let mut graph_hydrogens = 0;
+    let mut other_bonds = false;
+    for (neighbor, bidx) in mol.neighbors(idx) {
+        if mol.bond(bidx).order == BondOrder::Aromatic {
+            aromatic_bonds += 1;
+        } else if mol.atom(neighbor).element.atomic_number() == 1
+            && mol.bond(bidx).order == BondOrder::Single
+        {
+            graph_hydrogens += 1;
+        } else {
+            other_bonds = true;
+        }
+    }
+    let hydrogens = usize::from(atom.hydrogen_count.unwrap_or(0)) + graph_hydrogens;
+    let target = if atom.charge == 0 { 1 } else { 2 };
+    aromatic_bonds == 2 && !other_bonds && hydrogens == target
 }
 
 /// Whether a neutral N/P has a heavy substituent through a non-aromatic bond

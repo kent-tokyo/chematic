@@ -30,10 +30,11 @@ pub use geometry_checked_retry::{CheckedCorrectedEmbedding, etkdg_embed_correcte
 mod quality_retry;
 pub use corrected_retry::{CorrectedEmbedding, etkdg_embed_corrected_with_retries};
 use quality_retry::{
+    check_quality_gradients, refine_unfinished_quality_candidates,
     refine_unfinished_quality_minimum, repair_near_linear_centers, stereo_safe_retry,
 };
 mod torsion_search;
-use torsion_search::refine_best_with_torsion_moves;
+use torsion_search::{omit_identical_pool_candidates, refine_best_with_torsion_moves};
 mod coord_map;
 #[path = "molecule/ensemble_seed.rs"]
 mod ensemble_seed;
@@ -75,7 +76,8 @@ pub struct RdkitEmbedOptions {
     pub use_basic_knowledge: bool,
     /// Experimental torsion parameter table version. Versions 1 and 2 are
     /// supported. Version 4 uses sequential Gaussian torsions, with optional
-    /// basic knowledge; coordinate/internal constraints are not supported.
+    /// basic knowledge and soft internal-coordinate bounds; coordinate maps
+    /// are not supported.
     /// This is not the all-in-one ETKDGv4 preset.
     pub et_version: u32,
     pub use_small_ring_torsions: bool,
@@ -374,6 +376,8 @@ pub fn rdkit_embed_molecule(
 /// This is intentionally separate from [`crate::constraints`], which adjusts
 /// coordinates after placement. The constrained bounds participate in
 /// metrization and an inconsistent set is rejected before embedding.
+/// With sequential version 4 they also remain soft restraints during the
+/// Gaussian stage; final coordinates can fall outside the requested intervals.
 pub fn rdkit_embed_molecule_with_constraints(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -685,231 +689,19 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
     Ok(conformers)
 }
 
-/// Quality-oriented ETKDG/MMFF94 profile: optimize both the RDKit-compatible
-/// and exact sixth-order-gradient ensembles when the molecule has a fifth- or
-/// sixth-order torsion coefficient. Otherwise, the search uses subsequent seed
-/// batches instead of comparing both evaluation orders for the same seeds.
-/// This is a search heuristic: the two orders can differ by rounding even
-/// without fifth- or sixth-order terms. Keep the lowest finite-energy candidate
-/// across the ensembles, then fill the remaining slots with converged candidates before
-/// unfinished ones, ordered by energy. At most `num_confs` conformers are
-/// returned. Energies are evaluated at returned coordinates with the prepared
-/// field, adding an energy evaluation per optimized candidate. The lowest
-/// finite-energy unfinished candidate gets an additional MMFF pass of at most
-/// twice `max_iters` steps after the first two ensembles, and again after the
-/// third and optional fourth seed batches. Only a converged, non-higher-energy
-/// and stereo-safe retry is retained. The initial candidates are not checked
-/// for stereo after MMFF minimization; use a checked ensemble API when every
-/// returned geometry must preserve declared stereo.
-/// The profile spends roughly twice the embedding and MMFF work of the
-/// compatibility API when comparing both evaluation orders. Otherwise it runs
-/// three seed batches and a fourth only when the third improves the best energy by
-/// more than 0.01 kcal/mol. Up to three optional MMFF retries follow.
-/// Enhanced stereo groups are rejected; the initial ensemble is not a
-/// complete stereo-checked report.
-pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
-    mh: &Molecule,
-    num_confs: usize,
-    o: &RdkitEmbedOptions,
-    max_iters: u32,
-) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    checked_fallback::reject_enhanced_stereo(mh)?;
-    validate_options(mh, o)?;
-    if num_confs == 0 {
-        return Ok(Vec::new());
-    }
-    let prepared = match prepare_fragments(mh, o) {
-        Ok(prepared) => prepared,
-        Err(RdkitEmbedError::Failed) => return Ok(Vec::new()),
-        Err(error) => return Err(error.into()),
-    };
-    let compatibility = embed_prepared_multiple_confs(&prepared, num_confs, 0, o, false)?;
-    let compatibility = optimize_mmff_molecule(mh, compatibility, max_iters)?;
-    let compare_gradient_orders = has_fifth_or_sixth_order_torsion(&prepared);
-    if !compare_gradient_orders
-        && num_confs
-            .checked_mul(2)
-            .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
-            .is_none()
-    {
-        return Ok(refine_unfinished_quality_minimum(
-            mh,
-            compatibility,
-            max_iters,
-        ));
-    }
-    let alternative = embed_prepared_multiple_confs(
-        &prepared,
-        num_confs,
-        if compare_gradient_orders {
-            0
-        } else {
-            num_confs
-        },
-        o,
-        compare_gradient_orders,
-    )
-    .map_err(RdkitEmbedMmffError::from)
-    .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
-    let alternative = match alternative {
-        Ok(conformers) => conformers,
-        Err(_) if !compare_gradient_orders => {
-            return Ok(refine_unfinished_quality_minimum(
-                mh,
-                compatibility,
-                max_iters,
-            ));
-        }
-        Err(error) => return Err(error),
-    };
-    let selected = refine_unfinished_quality_minimum(
-        mh,
-        select_quality_candidates(compatibility, alternative, num_confs),
-        max_iters,
-    );
-    if compare_gradient_orders
-        || num_confs
-            .checked_mul(3)
-            .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
-            .is_none()
-    {
-        return Ok(selected);
-    }
-    let before_third = lowest_finite_energy(&selected);
-    let third = embed_prepared_multiple_confs(&prepared, num_confs, num_confs * 2, o, false)
-        .map_err(RdkitEmbedMmffError::from)
-        .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
-    match third {
-        Ok(third) => {
-            let selected = refine_unfinished_quality_minimum(
-                mh,
-                select_quality_candidates(selected, third, num_confs),
-                max_iters,
-            );
-            let improved = before_third
-                .zip(lowest_finite_energy(&selected))
-                .is_some_and(|(before, after)| after < before - 0.01);
-            let fourth_seed_fits = num_confs
-                .checked_mul(4)
-                .and_then(|count| i32::try_from(count).ok())
-                .and_then(|count| o.random_seed.checked_mul(count))
-                .is_some();
-            if !improved || !fourth_seed_fits {
-                return Ok(selected);
-            }
-            let fourth =
-                embed_prepared_multiple_confs(&prepared, num_confs, num_confs * 3, o, false)
-                    .map_err(RdkitEmbedMmffError::from)
-                    .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
-            match fourth {
-                Ok(fourth) => Ok(refine_unfinished_quality_minimum(
-                    mh,
-                    select_quality_candidates(selected, fourth, num_confs),
-                    max_iters,
-                )),
-                Err(_) => Ok(selected),
-            }
-        }
-        Err(_) => Ok(selected),
-    }
-}
-
-/// Accuracy-oriented follow-up to the quality profile. For the lowest
-/// converged MMFF94 conformer, rotate each of at most twelve strict,
-/// acyclic rotatable bonds by ±120 degrees and minimize the resulting
-/// coordinates for at most `max_iters` steps. If the first pass improves the
-/// minimum, repeat once from the improved geometry so that two torsion moves
-/// can be combined. Only a finite, converged, lower-energy and stereo-safe
-/// result may replace an ensemble member. This adds up to 48 MMFF
-/// minimizations and leaves the compatibility and existing quality profiles
-/// unchanged.
-/// Enhanced stereo groups are rejected; initial ensemble members are not
-/// certified by the retry's stereo check.
-pub fn etkdg_embed_multiple_confs_mmff_torsion_search(
-    mh: &Molecule,
-    num_confs: usize,
-    o: &RdkitEmbedOptions,
-    max_iters: u32,
-) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    let candidates = etkdg_embed_multiple_confs_mmff_best_gradient(mh, num_confs, o, max_iters)?;
-    Ok(refine_best_with_torsion_moves(mh, candidates, max_iters))
-}
-
-/// Search a larger ETKDG/MMFF94 candidate pool while returning at most
-/// `num_confs` conformers. The candidate count controls the seed batches in
-/// the quality profile; the returned ensemble is ranked by finite energy and
-/// convergence. This is an explicit accuracy-versus-work choice: increasing
-/// `candidate_confs` can lower the minimum but costs more embedding and MMFF
-/// optimizations. The result matches [`etkdg_embed_multiple_confs_mmff_torsion_search`]
-/// when both counts are equal.
-pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
-    mh: &Molecule,
-    num_confs: usize,
-    candidate_confs: usize,
-    o: &RdkitEmbedOptions,
-    max_iters: u32,
-) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    checked_fallback::reject_enhanced_stereo(mh)?;
-    if candidate_confs < num_confs {
-        return Err(RdkitEmbedError::Unsupported(
-            "candidate_confs must be at least num_confs".into(),
-        )
-        .into());
-    }
-    if num_confs == 0 {
-        return Ok(Vec::new());
-    }
-    let candidates =
-        etkdg_embed_multiple_confs_mmff_torsion_search(mh, candidate_confs, o, max_iters)?;
-    if candidate_confs == num_confs {
-        return Ok(candidates);
-    }
-    Ok(select_quality_candidates(candidates, Vec::new(), num_confs))
-}
-
-fn lowest_finite_energy(candidates: &[RdkitMmffConformer]) -> Option<f64> {
-    candidates
-        .iter()
-        .map(|candidate| candidate.energy)
-        .filter(|energy| energy.is_finite())
-        .min_by(f64::total_cmp)
-}
-
-fn select_quality_candidates(
-    compatibility: Vec<RdkitMmffConformer>,
-    alternative: Vec<RdkitMmffConformer>,
-    limit: usize,
-) -> Vec<RdkitMmffConformer> {
-    if limit == 0 {
-        return Vec::new();
-    }
-    let mut candidates = compatibility;
-    candidates.extend(alternative);
-    let Some(best_index) = candidates
-        .iter()
-        .enumerate()
-        .filter(|(_, candidate)| candidate.energy.is_finite())
-        .min_by(|(_, left), (_, right)| left.energy.total_cmp(&right.energy))
-        .map(|(index, _)| index)
-    else {
-        candidates.truncate(limit);
-        return candidates;
-    };
-    let best = candidates.remove(best_index);
-    // Stable sorting keeps seed order for exact ties. A candidate stopped at
-    // the iteration limit may be useful, but a converged geometry is a more
-    // reliable member of the returned ensemble.
-    candidates.sort_by(|left, right| {
-        (!left.energy.is_finite())
-            .cmp(&!right.energy.is_finite())
-            .then_with(|| (left.status != 0).cmp(&(right.status != 0)))
-            .then_with(|| left.energy.total_cmp(&right.energy))
-    });
-    let mut selected = Vec::with_capacity(limit.min(candidates.len() + 1));
-    selected.push(best);
-    selected.extend(candidates.into_iter().take(limit.saturating_sub(1)));
-    selected
-}
+mod quality_search;
+use quality_search::select_quality_candidates;
+pub use quality_search::{
+    etkdg_embed_multiple_confs_mmff_best_gradient,
+    etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry,
+    etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry,
+    etkdg_embed_multiple_confs_mmff_best_gradient_with_retry,
+    etkdg_embed_multiple_confs_mmff_torsion_search,
+    etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
+    etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked,
+};
+#[cfg(test)]
+use quality_search::{lowest_finite_energy, select_quality_candidates_with_diversity};
 
 fn has_fifth_or_sixth_order_torsion(prepared: &[PreparedFragment]) -> bool {
     prepared.iter().any(|fragment| {
@@ -1123,6 +915,8 @@ struct PreparedFragment {
     bounds: BoundsMatrix,
     details: Option<CrystalFfDetails>,
     gaussian: Option<(GaussianTorsionField, Vec<[usize; 4]>)>,
+    /// Distance pairs explicitly constrained by the caller, in fragment indices.
+    internal_pairs: Vec<(usize, usize)>,
     chiral: Vec<ChiralSet>,
     tetrahedral: Vec<ChiralSet>,
     double_bond_ends: Vec<(usize, usize, usize)>,
@@ -1196,9 +990,9 @@ fn prepare_fragment(
     coord_map: Option<&CoordMap>,
     relax_ring_nitrogen: bool,
 ) -> Result<PreparedFragment, RdkitEmbedError> {
-    if o.et_version == 4 && (constraints.is_some() || coord_map.is_some()) {
+    if o.et_version == 4 && coord_map.is_some() {
         return Err(RdkitEmbedError::Unsupported(
-            "ETversion 4 does not yet support coordinate or internal constraints".into(),
+            "ETversion 4 does not yet support coordinate maps".into(),
         ));
     }
     let etk = o.use_exp_torsion_angle_prefs || o.use_basic_knowledge;
@@ -1256,12 +1050,26 @@ fn prepare_fragment(
     };
     let (chiral, tetrahedral) = find_chiral_sets(&view, coord_map);
     let (double_bond_ends, stereo_double_bonds) = find_double_bonds(&view, coord_map);
+    let mut internal_pairs = Vec::new();
+    if let Some(constraints) = constraints {
+        internal_pairs.extend(constraints.bond_lengths.iter().map(|c| (c.atom1, c.atom2)));
+        internal_pairs.extend(constraints.bond_angles.iter().map(|c| (c.atom1, c.atom2)));
+        internal_pairs.extend(constraints.torsions.iter().map(|c| (c.atom1, c.atom4)));
+        for (a, b) in &mut internal_pairs {
+            if *a > *b {
+                std::mem::swap(a, b);
+            }
+        }
+        internal_pairs.sort_unstable();
+        internal_pairs.dedup();
+    }
     Ok(PreparedFragment {
         source_atoms,
         view,
         bounds,
         details,
         gaussian,
+        internal_pairs,
         chiral,
         tetrahedral,
         double_bond_ends,
@@ -1332,6 +1140,7 @@ fn embed_prepared_fragment(
                 &prepared.bounds,
                 d,
                 exclusions,
+                &prepared.internal_pairs,
                 gaussian,
                 force_tol,
                 o.use_basic_knowledge,

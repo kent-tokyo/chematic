@@ -1,0 +1,1 @@
+- [2026-12-05: CTfile readback audit refresh](../2026-12-05-ctfile-readback-refresh/README.md) — restored differential audit and isotope-aware residual classification on a previously exposed development corpus.

@@ -1,0 +1,15 @@
+diff --git a/crates/chematic-ff/src/rdkit_bfgs.rs b/crates/chematic-ff/src/rdkit_bfgs.rs
+index 3df9284ac..5d8be9c4d 100644
+--- a/crates/chematic-ff/src/rdkit_bfgs.rs
++++ b/crates/chematic-ff/src/rdkit_bfgs.rs
+@@ -390,7 +390,9 @@ const MATVEC_BLOCK: usize = 8;
+ 
+ #[inline(always)]
+ fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
+-    if NEG { acc - a * x } else { acc + a * x }
++    if cfg!(target_arch = "aarch64") {
++        if NEG { (-a).mul_add(x, acc) } else { a.mul_add(x, acc) }
++    } else if NEG { acc - a * x } else { acc + a * x }
+ }
+ 
+ /// `out = M v` (or `out = -M v` with `NEG`, accumulated as

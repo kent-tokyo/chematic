@@ -31,7 +31,8 @@
 //! 6=single-or-aromatic, 7=double-or-aromatic, 8=any
 //!
 //! ## Stereo bond stereo codes
-//! 1=up (wedge), 6=down (hash/dash), 4=either (wavy)
+//! 1=up (wedge), 6=down (hash/dash), 4=either (wavy); 3 on a double bond:
+//! cis/trans either
 
 #![forbid(unsafe_code)]
 
@@ -346,6 +347,8 @@ pub fn write_ket_3d(mol: &Molecule, coords: &[(f64, f64, f64)]) -> String {
                 BondOrder::Single => (1u8, 0u8),
                 BondOrder::Up => (1, 1),
                 BondOrder::Down => (1, 6),
+                // 3: cis/trans "either", as in a molfile.
+                BondOrder::Double if mol.bond_stereo_is_unspecified(BondIdx(i as u32)) => (2, 3),
                 BondOrder::Double => (2, 0),
                 BondOrder::Triple => (3, 0),
                 BondOrder::Aromatic => (4, 0),

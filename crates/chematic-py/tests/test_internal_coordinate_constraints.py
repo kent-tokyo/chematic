@@ -46,3 +46,19 @@ def test_invalid_or_inconsistent_constraints_fail_closed():
                 (2, 0, 3.0, 0.001),
             ]
         )
+
+
+def test_sequential_v4_accepts_internal_constraints():
+    mol = chematic.from_smiles("CCCC")
+    coords = mol.rdkit_embed_with_constraints(
+        bond_lengths=[(0, 1, 1.8, 0.01)],
+        bond_angles=[(0, 1, 2, 100.0, 1.0)],
+        torsions=[(0, 1, 2, 3, 60.0, 2.0)],
+        et_version=4,
+    )
+    assert math.isclose(math.dist(coords[0], coords[1]), 1.8, abs_tol=0.05)
+    assert mol.rdkit_embed_with_constraints(et_version=4) == mol.rdkit_embed(et_version=4)
+    with pytest.raises(ValueError, match="ETversion"):
+        mol.rdkit_embed_with_constraints(et_version=3)
+    with pytest.raises(ValueError, match="outside molecule"):
+        mol.rdkit_embed_with_constraints(bond_lengths=[(0, 99, 1.5, 0.1)], et_version=4)

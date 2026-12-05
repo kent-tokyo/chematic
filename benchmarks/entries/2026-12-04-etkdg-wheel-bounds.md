@@ -1,0 +1,1 @@
+- [2026-12-04: macOS ETKDG bounds and stages](../2026-12-04-etkdg-wheel-bounds.md) · [case data](../2026-12-04-etkdg-wheel-bounds.json) — published-wheel comparison and shared-input force-field probes.

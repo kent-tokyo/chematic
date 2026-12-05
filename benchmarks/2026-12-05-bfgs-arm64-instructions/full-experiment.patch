@@ -1,0 +1,234 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/dg.rs b/crates/chematic-3d/src/rdkit_embed/dg.rs
+index b1b76e395..f8eefafff 100644
+--- a/crates/chematic-3d/src/rdkit_embed/dg.rs
++++ b/crates/chematic-3d/src/rdkit_embed/dg.rs
+@@ -531,7 +531,7 @@ impl DgField {
+                 val = ((2.0 * c.lb2) / (c.lb2 + d2)) - 1.0;
+             }
+             if val > 0.0 {
+-                accum += c.weight * val * val;
++                accum = (c.weight * val).mul_add(val, accum);
+             }
+         }
+         accum
+@@ -690,7 +690,11 @@ fn dist2(i: usize, j: usize, pos: &[f64], dim: usize) -> f64 {
+     let mut d2 = 0.0;
+     for k in 0..dim {
+         let d = pos[dim * i + k] - pos[dim * j + k];
+-        d2 += d * d;
++        if cfg!(target_arch = "aarch64") {
++            d2 = d.mul_add(d, d2);
++        } else {
++            d2 += d * d;
++        }
+     }
+     d2
+ }
+@@ -741,3 +745,42 @@ mod symm_mul_tests {
+         }
+     }
+ }
++
++#[cfg(test)]
++#[test]
++fn temporary_minimize_shared_coordinates() {
++    use std::io::BufRead;
++    let file = std::fs::File::open(std::env::var("DG_INPUT").unwrap()).unwrap();
++    let rows: Vec<serde_json::Value> = std::io::BufReader::new(file).lines().map(|l| serde_json::from_str(&l.unwrap()).unwrap()).collect();
++    let mut result = Vec::new();
++    for index in 0..rows.len() {
++        let row=&rows[index];
++        let parse=|key: &str| -> Vec<f64> { row[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().parse().unwrap()).collect() };
++        let bounds=BoundsMatrix::from_raw(row["n"].as_u64().unwrap() as usize,parse("bounds"));
++        let field=DgField::new(&bounds,3,&[],0.0,0.0,5.0);
++        assert_eq!(field.dist.len(),row["constraints"].as_u64().unwrap() as usize);
++        for its in [1,2,3,5,10] {
++            let mut pos=parse("coords");
++            let status=field.minimize(&mut pos,its,0.001);
++            result.push(serde_json::json!({"index":index,"iterations":its,"status":status,"coords":pos}));
++        }
++    }
++    std::fs::write(std::env::var("DG_OUTPUT").unwrap(),serde_json::to_vec(&result).unwrap()).unwrap();
++}
++
++#[cfg(test)]
++#[test]
++fn temporary_trace_shared_coordinates() {
++    use std::io::BufRead;
++    let file = std::fs::File::open(std::env::var("DG_INPUT").unwrap()).unwrap();
++    let row: serde_json::Value = serde_json::from_str(&std::io::BufReader::new(file).lines().nth(std::env::var("DG_INDEX").unwrap_or_else(|_| "32".into()).parse().unwrap()).unwrap().unwrap()).unwrap();
++    let parse=|key: &str| -> Vec<f64> { row[key].as_array().unwrap().iter().map(|v| v.as_str().unwrap().parse().unwrap()).collect() };
++    let bounds=BoundsMatrix::from_raw(row["n"].as_u64().unwrap() as usize,parse("bounds"));
++    let field=DgField::new(&bounds,3,&[],0.0,0.0,5.0);
++    let mut pos=parse("coords");
++    let events=std::cell::RefCell::new(Vec::<serde_json::Value>::new());
++    let status=chematic_ff::rdkit_bfgs::bfgs_minimize(&mut pos,0.001,2,
++        |p| { let energy=field.energy(p);events.borrow_mut().push(serde_json::json!({"kind":"energy","coords":p,"value":energy}));energy },
++        |p,g| { g.fill(0.0);field.grad(p,g);events.borrow_mut().push(serde_json::json!({"kind":"gradient","coords":p,"value":g}));chematic_ff::rdkit_bfgs::scale_gradient(g) });
++    std::fs::write(std::env::var("DG_OUTPUT").unwrap(),serde_json::to_vec(&serde_json::json!({"status":status,"coords":pos,"events":events.into_inner()})).unwrap()).unwrap();
++}
+diff --git a/crates/chematic-ff/src/rdkit_bfgs.rs b/crates/chematic-ff/src/rdkit_bfgs.rs
+index e5dca71ff..8171b7ab7 100644
+--- a/crates/chematic-ff/src/rdkit_bfgs.rs
++++ b/crates/chematic-ff/src/rdkit_bfgs.rs
+@@ -33,11 +33,9 @@ pub fn scale_gradient(grad: &mut [f64]) -> f64 {
+     grad_scale
+ }
+ 
+-/// RDKit's `BFGSOpt::minimize` (RDKit 2026.03, Numerical Recipes
+-/// `dfpmin`) with `BFGSOpt::linearSearch`. The implementation follows the
+-/// corresponding constants and arithmetic order, but floating-point behavior
+-/// can differ between compilers, optimization settings and targets; matching
+-/// trajectories across builds is not guaranteed.
++/// RDKit 2026.09.3 `BFGSOpt::minimize` (Numerical Recipes `dfpmin`)
++/// with `BFGSOpt::linearSearch`. Floating-point and platform differences can
++/// still affect the minimization trajectory.
+ ///
+ /// * `pos`: flat coordinates (`3 * n_atoms`), updated in place.
+ /// * `grad_tol`: RDKit's `forceTol` (`ForceField::minimize` default 1e-4).
+@@ -153,7 +151,7 @@ pub(crate) struct BfgsCachedOutcome {
+ }
+ 
+ fn gradient_test(pos: &[f64], energy: f64, grad: &[f64], grad_scale: f64) -> f64 {
+-    let term = smax(energy * grad_scale, 1.0);
++    let term = smax(energy.abs() * grad_scale, 1.0);
+     pos.iter()
+         .zip(grad)
+         .fold(0.0_f64, |test, (&coordinate, &component)| {
+@@ -161,6 +159,25 @@ fn gradient_test(pos: &[f64], energy: f64, grad: &[f64], grad_scale: f64) -> f64
+         })
+ }
+ 
++/// Match RDKit's reduction order while replacing the previous gradient by
++/// its change for the inverse-Hessian update.
++fn gradient_test_and_delta(
++    pos: &[f64],
++    energy: f64,
++    grad: &[f64],
++    old_grad: &mut [f64],
++    grad_scale: f64,
++) -> f64 {
++    let mut test = 0.0;
++    let term = smax(energy.abs() * grad_scale, 1.0);
++    for i in 0..pos.len() {
++        let temp = grad[i].abs() * smax(pos[i].abs(), 1.0);
++        test = smax(test, temp);
++        old_grad[i] = grad[i] - old_grad[i];
++    }
++    test / term
++}
++
+ pub(crate) fn bfgs_minimize_detailed_with_cached_energy(
+     pos: &mut [f64],
+     grad_tol: f64,
+@@ -266,14 +283,7 @@ pub(crate) fn bfgs_minimize_controlled(
+         if should_cancel() {
+             return interrupted(iteration, Some(fp));
+         }
+-        test = 0.0;
+-        let term = smax(func_val * grad_scale, 1.0);
+-        for i in 0..dim {
+-            let temp = grad[i].abs() * smax(pos[i].abs(), 1.0);
+-            test = smax(test, temp);
+-            dgrad[i] = grad[i] - dgrad[i];
+-        }
+-        test /= term;
++        test = gradient_test_and_delta(pos, func_val, &grad, &mut dgrad, grad_scale);
+         final_gradient_test = Some(test);
+         if test < grad_tol {
+             return done(0, None, Some(fp), iteration, final_gradient_test);
+@@ -334,16 +344,16 @@ fn update_inverse_hessian_and_direction(
+     }
+     let (mut fac, mut fae, mut sum_dgrad, mut sum_xi) = (0.0, 0.0, 0.0, 0.0);
+     for i in 0..dim {
+-        fac += dgrad[i] * xi[i];
+-        fae += dgrad[i] * hess_dgrad[i];
+-        sum_dgrad += dgrad[i] * dgrad[i];
+-        sum_xi += xi[i] * xi[i];
++        fac = dgrad[i].mul_add(xi[i], fac);
++        fae = dgrad[i].mul_add(hess_dgrad[i], fae);
++        sum_dgrad = dgrad[i].mul_add(dgrad[i], sum_dgrad);
++        sum_xi = xi[i].mul_add(xi[i], sum_xi);
+     }
+     if fac > (EPS * sum_dgrad * sum_xi).sqrt() {
+         fac = 1.0 / fac;
+         let fad = 1.0 / fae;
+         for i in 0..dim {
+-            dgrad[i] = fac * xi[i] - fad * hess_dgrad[i];
++            dgrad[i] = fac.mul_add(xi[i], -(fad * hess_dgrad[i]));
+         }
+         // The update and the new direction share one pass over the matrix:
+         // each block of rows is updated just before the product reads it.
+@@ -368,7 +378,7 @@ fn update_inverse_hessian_and_direction(
+                         .zip(&hess_dgrad[i..])
+                         .zip(&dgrad[i..])
+                     {
+-                        *h += pxi * x - hdgi * hd + dgi * dg;
++                        *h += dgi.mul_add(*dg, pxi.mul_add(*x, -(hdgi * hd)));
+                     }
+                 }
+             },
+@@ -390,7 +400,7 @@ const MATVEC_BLOCK: usize = 8;
+ 
+ #[inline(always)]
+ fn fma_order<const NEG: bool>(acc: f64, a: f64, x: f64) -> f64 {
+-    if NEG { acc - a * x } else { acc + a * x }
++    if NEG { (-a).mul_add(x, acc) } else { a.mul_add(x, acc) }
+ }
+ 
+ /// `out = M v` (or `out = -M v` with `NEG`, accumulated as
+@@ -527,7 +537,7 @@ fn linear_search_controlled(
+             return Some((1, new_val, trial));
+         }
+         for i in 0..dim {
+-            new_pt[i] = old_pt[i] + lambda * dir[i];
++            new_pt[i] = lambda.mul_add(dir[i], old_pt[i]);
+         }
+         new_val = func(new_pt);
+         if new_val - old_val <= FUNCTOL * lambda * slope {
+@@ -536,15 +546,15 @@ fn linear_search_controlled(
+         if it == 0 {
+             tmp_lambda = -slope / (2.0 * (new_val - old_val - slope));
+         } else {
+-            let rhs1 = new_val - old_val - lambda * slope;
+-            let rhs2 = val2 - old_val - lambda2 * slope;
++            let rhs1 = (-lambda).mul_add(slope, new_val - old_val);
++            let rhs2 = (-lambda2).mul_add(slope, val2 - old_val);
+             let a = (rhs1 / (lambda * lambda) - rhs2 / (lambda2 * lambda2)) / (lambda - lambda2);
+             let b = (-lambda2 * rhs1 / (lambda * lambda) + lambda * rhs2 / (lambda2 * lambda2))
+                 / (lambda - lambda2);
+             if a == 0.0 {
+                 tmp_lambda = -slope / (2.0 * b);
+             } else {
+-                let disc = b * b - 3.0 * a * slope;
++                let disc = b.mul_add(b, -(3.0 * a * slope));
+                 if disc < 0.0 {
+                     tmp_lambda = 0.5 * lambda;
+                 } else if b <= 0.0 {
+@@ -791,6 +801,26 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn negative_energy_uses_absolute_value_for_gradient_convergence() {
++        let energy = |p: &[f64]| (p[0] - 1.0).powi(2) - 100.0;
++        let gradient = |p: &[f64], g: &mut [f64]| {
++            g[0] = 0.4 * (p[0] - 1.0);
++            0.2
++        };
++        let mut initial = [3.0];
++        let before =
++            bfgs_minimize_detailed_with_cached_energy(&mut initial, 0.1, 0, energy, gradient);
++        assert!((before.final_gradient_test.unwrap() - 0.125).abs() < 1e-12);
++        let mut pos = [3.0];
++        let result = bfgs_minimize_detailed_with_cached_energy(&mut pos, 0.1, 1, energy, gradient);
++        assert_eq!(result.outcome.status, 0);
++        assert_eq!(result.iterations, 1);
++        assert!((pos[0] - 2.2).abs() < 1e-12);
++        let expected = 0.48 * 2.2 / (98.56 * 0.2);
++        assert!((result.final_gradient_test.unwrap() - expected).abs() < 1e-12);
++    }
++
+     #[test]
+     fn quadratic_converges() {
+         let mut pos = vec![3.0, -2.0];
