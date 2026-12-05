@@ -1325,3 +1325,8 @@ Extending the isolated six-carbon-ring shortcut to neutral two-coordinate
 nitrogen passed focused tests, but native VSA ratios were 0.993x / 1.006x
 on ChEMBL / NCI. The checksum-only trial was reverted; see
 `rejected-cn-six-native.txt`.
+
+A weighted theta-core distance calculation with attached-tree pruning passed
+the USRCAT corpus and boundary reference tests, but native ratios were
+0.976x / 0.962x on ChEMBL / NCI. The checksum-only trial was reverted; see
+`rejected-usrcat-theta-distance-native.txt`.
