@@ -234,6 +234,16 @@ fn cml_molecules(text: &str) -> Vec<String> {
 }
 
 fn cml_one(text: &str) -> Result<Vec<HubStructure>, String> {
+    let mut v = cml_graph(text)?;
+    for s in &mut v {
+        if let Some(m) = s.molecule.as_mut() {
+            super::cml_stereo::apply(text, m);
+        }
+    }
+    Ok(v)
+}
+
+fn cml_graph(text: &str) -> Result<Vec<HubStructure>, String> {
     let (m, three_d) = match crate::parse_cml_with_3d(text) {
         Ok(v) => v,
         // The 3D reader takes one direct molecule; the graph reader is broader.

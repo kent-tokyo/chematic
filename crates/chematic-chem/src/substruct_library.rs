@@ -174,6 +174,80 @@ pub struct TautomerQuery {
     /// Stereo a chiral match compares: the query's RDKit-kept stereo minus
     /// atoms and bonds that change between tautomers.
     stereo: MolStereo,
+    /// `(atomic number, count)` of the query's concrete heavy atoms. Every
+    /// tautomer has the same atoms and a mol query atom matches only its own
+    /// element, so a target short of any of them matches no tautomer.
+    element_counts: Vec<(u8, u32)>,
+    /// With several tautomers: the shared heavy-atom skeleton (elements and
+    /// isotopes, any bond). One existence search on it rejects a target for
+    /// every tautomer at once, like RDKit's template query.
+    skeleton: Option<QueryMolecule>,
+}
+
+fn skeleton_query(mol: &Molecule) -> QueryMolecule {
+    use chematic_smarts::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery};
+    let mut query = QueryMolecule::new();
+    for (_, atom) in mol.atoms() {
+        let mut q = if atom.wildcard {
+            AtomQuery::Primitive(AtomPrimitive::Wildcard)
+        } else {
+            AtomQuery::Primitive(AtomPrimitive::AtomicNum(atom.element.atomic_number()))
+        };
+        if !atom.wildcard
+            && let Some(iso) = atom.isotope.filter(|&i| i != 0)
+        {
+            q = AtomQuery::And(
+                Box::new(q),
+                Box::new(AtomQuery::Primitive(AtomPrimitive::Isotope(iso))),
+            );
+        }
+        query.add_atom(q);
+    }
+    for (_, bond) in mol.bonds() {
+        query.add_bond(
+            bond.atom1.0 as usize,
+            bond.atom2.0 as usize,
+            BondQuery::Primitive(BondPrimitive::Any),
+        );
+    }
+    query
+}
+
+fn heavy_element_counts(mol: &Molecule) -> Vec<(u8, u32)> {
+    let mut counts: Vec<(u8, u32)> = Vec::new();
+    for (_, atom) in mol.atoms() {
+        let z = atom.element.atomic_number();
+        if atom.wildcard || z <= 1 {
+            continue;
+        }
+        match counts.iter_mut().find(|(e, _)| *e == z) {
+            Some((_, n)) => *n += 1,
+            None => counts.push((z, 1)),
+        }
+    }
+    counts
+}
+
+/// Whether `target` has at least `count` atoms of each listed element.
+fn has_elements(target: &Molecule, counts: &[(u8, u32)]) -> bool {
+    let mut need: smallvec::SmallVec<[(u8, u32); 8]> = counts.iter().copied().collect();
+    let mut left = need.len();
+    if left == 0 {
+        return true;
+    }
+    for (_, atom) in target.atoms() {
+        let z = atom.element.atomic_number();
+        if let Some((_, n)) = need.iter_mut().find(|(e, n)| *e == z && *n > 0) {
+            *n -= 1;
+            if *n == 0 {
+                left -= 1;
+                if left == 0 {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }
 
 /// RDKit's `TautomerQuery` template drops stereo on "modified" atoms (total
@@ -206,6 +280,25 @@ fn tautomer_stable_stereo(query: &Molecule, tautomers: &[Molecule]) -> MolStereo
     stereo
 }
 
+/// Whether `t` has a carbon with two double bonds that `query` lacks.
+fn gains_cumulated_carbon(query: &Molecule, t: &Molecule) -> bool {
+    let doubles = |m: &Molecule| {
+        let mut n = vec![0u8; m.atom_count()];
+        for (_, b) in m.bonds() {
+            if b.order == BondOrder::Double {
+                n[b.atom1.0 as usize] += 1;
+                n[b.atom2.0 as usize] += 1;
+            }
+        }
+        n
+    };
+    let (before, after) = (doubles(query), doubles(t));
+    t.atoms().any(|(idx, atom)| {
+        let i = idx.0 as usize;
+        atom.element.atomic_number() == 6 && after[i] >= 2 && before.get(i).is_none_or(|&n| n < 2)
+    })
+}
+
 impl TautomerQuery {
     /// Enumerate the tautomers of `query` (the input first).
     pub fn new(query: &Molecule) -> Self {
@@ -221,6 +314,15 @@ impl TautomerQuery {
         if query.bonds().any(|(_, b)| b.order == BondOrder::Aromatic) {
             let mut kekule = query.clone();
             if chematic_perception::kekulize_inplace(&mut kekule).is_ok() {
+                // `apply_kekule` keeps the atoms' aromatic flags. Clear them
+                // as RDKit's Kekulize(clearAromaticFlags) does, or every
+                // shifted Kekulé form survives re-aromatization as a stale
+                // "aromatic atom, single/double bond" query (pyridone gave
+                // 20 such tautomers instead of RDKit's 3, all near-useless
+                // but each a full VF2 search per target).
+                for i in 0..kekule.atom_count() {
+                    kekule.set_atom_aromatic(AtomIdx(i as u32), false);
+                }
                 tautomers.extend(
                     crate::enumerate_tautomers(&kekule)
                         .into_iter()
@@ -235,6 +337,11 @@ impl TautomerQuery {
                 );
             }
         }
+        // The rule table lets an sp2 C-H donate (RDKit's keto/enol rules need
+        // [CX4]), which bends a ring or chain into an allene (`OC1=C=CC=CC1`
+        // from phenol, `OC(C)=C=C(C)O` from acetylacetone). RDKit never
+        // lists those, and each one is an extra VF2 search per target.
+        tautomers.retain(|t| !gains_cumulated_carbon(query, t));
         if tautomers.is_empty() {
             tautomers.push(query.clone());
         }
@@ -252,10 +359,14 @@ impl TautomerQuery {
             .map(chematic_smarts::rdkit_query_from_molecule)
             .collect();
         let stereo = tautomer_stable_stereo(query, &tautomers);
+        let element_counts = heavy_element_counts(query);
+        let skeleton = (tautomers.len() > 1).then(|| skeleton_query(query));
         Self {
             tautomers,
             queries,
             stereo,
+            element_counts,
+            skeleton,
         }
     }
 
@@ -281,6 +392,18 @@ impl TautomerQuery {
         max_matches: usize,
         use_chirality: bool,
     ) -> Vec<Vec<usize>> {
+        if max_matches == 0
+            || !has_elements(target, &self.element_counts)
+            || self.skeleton.as_ref().is_some_and(|skeleton| {
+                !chematic_smarts::has_match_with_config(
+                    skeleton,
+                    target,
+                    &chematic_smarts::MatchConfig::default(),
+                )
+            })
+        {
+            return Vec::new();
+        }
         let chiral = use_chirality && !self.stereo.is_empty();
         let target_stereo = chiral.then(|| crate::substruct_edit::match_stereo(target));
         let mut out: Vec<Vec<usize>> = Vec::new();

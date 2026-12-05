@@ -1,0 +1,143 @@
+{
+  "cases": 492,
+  "excluded": 8,
+  "baseline_errors": [],
+  "candidate_errors": [],
+  "metrics": {
+    "max_unaligned_delta_A": {
+      "threshold_A": 0.01,
+      "baseline": 208,
+      "candidate": 209,
+      "gained": [
+        18,
+        217,
+        245,
+        250,
+        261,
+        264,
+        404,
+        429
+      ],
+      "lost": [
+        86,
+        206,
+        212,
+        236,
+        358,
+        379,
+        445
+      ]
+    },
+    "rmsd_heavy_A": {
+      "threshold_A": 0.01,
+      "baseline": 324,
+      "candidate": 327,
+      "gained": [
+        97,
+        111,
+        145,
+        151,
+        195,
+        208,
+        242,
+        243,
+        244,
+        303,
+        311,
+        330,
+        341,
+        351,
+        385,
+        411,
+        420,
+        433,
+        451,
+        475
+      ],
+      "lost": [
+        51,
+        66,
+        86,
+        96,
+        127,
+        134,
+        173,
+        180,
+        193,
+        219,
+        258,
+        278,
+        289,
+        313,
+        418,
+        460,
+        463
+      ]
+    },
+    "rmsd_heavy_symmetry_A": {
+      "threshold_A": 0.01,
+      "baseline": 324,
+      "candidate": 327,
+      "gained": [
+        97,
+        111,
+        145,
+        151,
+        195,
+        208,
+        242,
+        243,
+        244,
+        303,
+        311,
+        330,
+        341,
+        351,
+        385,
+        411,
+        420,
+        433,
+        451,
+        475
+      ],
+      "lost": [
+        51,
+        66,
+        86,
+        96,
+        127,
+        134,
+        173,
+        180,
+        193,
+        219,
+        258,
+        278,
+        289,
+        313,
+        418,
+        460,
+        463
+      ]
+    }
+  },
+  "shared_successes": 492,
+  "exact_coordinates": {
+    "baseline": 0,
+    "candidate": 0
+  },
+  "baseline_stereo": {
+    "specified": 198,
+    "matched": 198,
+    "inverted": 0,
+    "unassigned": 0
+  },
+  "baseline_symmetry_truncated": 0,
+  "candidate_stereo": {
+    "specified": 198,
+    "matched": 198,
+    "inverted": 0,
+    "unassigned": 0
+  },
+  "candidate_symmetry_truncated": 0
+}

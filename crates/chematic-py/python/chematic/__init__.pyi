@@ -784,6 +784,10 @@ class Mol:
         random_seed: int = 42,
         max_iterations: int = 0,
         max_mmff_iters: int = 200,
+        retry_max_iters: int = 0,
+        retry_candidates: int = 0,
+        diversity_rmsd: float = 0.0,
+        gradient_tolerance: float | None = None,
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Keep the lowest-energy candidate, then converged conformers from
         ETKDG/MMFF94 runs. The second uses the corrected gradient when
@@ -792,7 +796,18 @@ class Mol:
         more than 0.01 kcal/mol. Candidate energies are evaluated at their
         returned coordinates, requiring an extra energy evaluation. Uses up
         to four times the candidate work
-        and up to three optional MMFF retries.
+        and up to three optional MMFF retries. An explicit retry budget
+        additionally continues up to retry_candidates unfinished conformers;
+        improved but unfinished results keep their status. Output order stays
+        unchanged, so the lowest energy may no longer be first. New retries
+        pass the declared-stereo check; unchanged initial results are not checked.
+        A positive diversity_rmsd prefers separated fixed-index heavy-atom
+        geometries, filling unused slots with near-duplicates. This does not
+        account for atom symmetry, and retries can converge to the same basin.
+        An explicit gradient_tolerance demotes status-0 conformers whose
+        fresh MMFF gradient exceeds it (in kcal/mol/Å), before and after retries.
+        Candidate batches are also checked before ranking; the lowest-energy
+        finite candidate is retained even when unfinished.
         """
         ...
 
@@ -804,11 +819,17 @@ class Mol:
         max_iterations: int = 0,
         max_mmff_iters: int = 200,
         candidate_confs: int | None = None,
+        gradient_tolerance: float | None = None,
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Extend the quality ensemble with bounded, stereo-checked
         rotatable-bond moves and MMFF94 minimizations. A larger
         ``candidate_confs`` searches more ETKDG seeds while returning at most
-        ``num_confs`` optimized conformers.
+        ``num_confs`` optimized conformers. When it exceeds ``num_confs``,
+        both the original-size and larger searches run, preserving the
+        original search's lowest finite-energy candidate at additional cost.
+        ``gradient_tolerance`` checks status-0 candidates before selection
+        and torsion trials using a fresh MMFF gradient in kcal/mol/Å.
+        Checked mode rejects molecules with enhanced stereo groups.
         """
         ...
 
@@ -5577,6 +5598,7 @@ def find_mcs_smarts_checked(
     match_isotope: bool = False,
     bond_count_first: bool = False,
     match_chiral_tag: bool = False,
+    rdkit_view: bool = False,
 ) -> tuple[Optional[str], bool]:
     """Return the MCS SMARTS query and whether the deadline stopped the search.
 
@@ -5586,6 +5608,8 @@ def find_mcs_smarts_checked(
     requested. Set ``bond_count_first=True`` to maximize bonds first, then atoms.
     Set ``match_chiral_tag=True`` to retain absolute tetrahedral orientation
     with at least three common bonds and chirality presence on smaller frames.
+    ``rdkit_view=True`` searches RDKit-parity aromatic and cleanup views.
+    The result describes those views, and preprocessing is outside the search timeout.
     Non-tetrahedral and relative stereo raise ``ValueError``.
     """
     ...

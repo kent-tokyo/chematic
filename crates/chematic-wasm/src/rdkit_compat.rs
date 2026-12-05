@@ -12,6 +12,7 @@ use wasm_bindgen::prelude::*;
 use crate::{MolHandle, bounded_json_string, enforce_wasm_input_len, enforce_wasm_molecule_size};
 
 const MAX_3D_ATOMS: usize = 512;
+const MAX_TORSION_CANDIDATES: u32 = 64;
 const MAX_MMFF_CONFORMERS: usize = 64;
 const MAX_MMFF_ITERATIONS: u32 = 10_000;
 const MAX_STEREOISOMERS: usize = 4096;
@@ -796,6 +797,91 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
+    /// Search seeded ETKDG/MMFF94 conformers with bounded torsion moves.
+    /// Call on an explicit-hydrogen molecule. `candidate_confs` must be at
+    /// least `num_confs` and at most 64; at most 512 atoms are accepted.
+    /// Both iteration limits must be at most 1,000,000.
+    ///
+    /// Set `gradient_tolerance` to a finite, nonnegative maximum MMFF
+    /// gradient component in kcal/mol/Å to recheck apparent convergence.
+    /// Omit it for the unchecked profile. The checked profile rejects
+    /// enhanced stereo groups. This is not a geometry or stereo guarantee.
+    ///
+    /// Returns JSON objects with `status`, `energy` (null when non-finite),
+    /// and `coords` in molecule atom order. Status 0 means converged; status 1
+    /// means unfinished. The lowest-energy result may still be unfinished.
+    /// This synchronous calculation can be run in a Web Worker.
+    #[allow(clippy::too_many_arguments)]
+    pub fn etkdg_mmff_torsion_search_json(
+        &self,
+        num_confs: u32,
+        candidate_confs: u32,
+        random_seed: i32,
+        max_iterations: u32,
+        max_mmff_iters: u32,
+        gradient_tolerance: Option<f64>,
+    ) -> Result<String, JsValue> {
+        use chematic_3d::rdkit_embed::{
+            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked,
+        };
+        validate_3d_size(self)?;
+        if candidate_confs > MAX_TORSION_CANDIDATES || candidate_confs < num_confs {
+            return Err(js_error(
+                "etkdg_torsion_limit",
+                format!("candidate_confs must be between num_confs and {MAX_TORSION_CANDIDATES}"),
+            ));
+        }
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS || max_mmff_iters > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error("etkdg_torsion_limit", "iteration limit exceeded"));
+        }
+        let options = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            ..Default::default()
+        };
+        let rows = if let Some(limit) = gradient_tolerance {
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+                &self.inner,
+                num_confs as usize,
+                candidate_confs as usize,
+                &options,
+                max_mmff_iters,
+                limit,
+            )
+        } else {
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
+                &self.inner,
+                num_confs as usize,
+                candidate_confs as usize,
+                &options,
+                max_mmff_iters,
+            )
+        }
+        .map_err(chemistry_error)?;
+        if rows
+            .iter()
+            .any(|row| row.coords.iter().flatten().any(|x| !x.is_finite()))
+        {
+            return Err(js_error("etkdg_torsion_result", "non-finite coordinates"));
+        }
+        #[derive(Serialize)]
+        struct ResultRow {
+            status: i32,
+            energy: Option<f64>,
+            coords: Vec<[f64; 3]>,
+        }
+        let result: Vec<_> = rows
+            .into_iter()
+            .map(|row| ResultRow {
+                status: row.status,
+                energy: row.energy.is_finite().then_some(row.energy),
+                coords: row.coords,
+            })
+            .collect();
+        bounded_json_string(&result)
+    }
+
     /// Experimental corrected embedding with widened fused beta-lactam
     /// nitrogen bounds. Requires one component; not a geometry guarantee.
     pub fn etkdg_embed_corrected_relaxed_ring_nitrogen_json(
@@ -1289,141 +1375,5 @@ fn rdkit_morgan_config(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn molecule(smiles: &str) -> MolHandle {
-        MolHandle {
-            inner: Rc::new(chematic_smiles::parse(smiles).unwrap()),
-        }
-    }
-
-    #[test]
-    fn rdkit_writer_and_structure_json_match_rust_api() {
-        let mol = molecule("O=C1CC[C@H](C)N1CCc1ccccc1");
-        assert_eq!(
-            mol.rdkit_smarts(true, None).unwrap(),
-            chematic_smiles::rdkit_smarts(&mol.inner, true, None).unwrap()
-        );
-        assert_eq!(mol.rdkit_murcko_scaffold().unwrap(), "O=C1CCCN1CCc1ccccc1");
-        let centers: Vec<(usize, String)> =
-            serde_json::from_str(&mol.rdkit_chiral_centers_json(true).unwrap()).unwrap();
-        assert_eq!(centers, vec![(4, "S".into())]);
-    }
-
-    #[test]
-    fn rdkit_reader_results_preserve_atom_order_and_coords() {
-        let result = rdkit_from_xyz_block("2\nethane\nC 0 0 0\nC 1.5 0 0\n").unwrap();
-        assert_eq!(result.molecule().atom_count(), 2);
-        let coords: Vec<[f64; 3]> = serde_json::from_str(&result.coords_json().unwrap()).unwrap();
-        assert_eq!(coords, vec![[0.0, 0.0, 0.0], [1.5, 0.0, 0.0]]);
-    }
-
-    #[test]
-    fn rdkit_alignment_matches_rust_api() {
-        let mol = molecule("CCO");
-        let probe = "[[1,0,0],[2,0,0],[3,0,0]]";
-        let reference = "[[0,0,0],[1,0,0],[2,0,0]]";
-        let json = mol
-            .rdkit_best_alignment_json(probe, reference, 100, true, None)
-            .unwrap();
-        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
-        assert!(value["rmsd"].as_f64().unwrap() < 1e-12);
-        assert_eq!(value["atom_map"].as_array().unwrap().len(), 3);
-    }
-
-    #[test]
-    fn rdkit_conformer_batch_rmsd_preserves_order() {
-        let probe = molecule("CCO");
-        let reference = molecule("OCC");
-        let probes = r#"[
-            [[0,0,0],[1,0,0],[1,1,0]],
-            [[0,0,0],[1,0,0],[1,2,0]]
-        ]"#;
-        let references = r#"[
-            [[1,1,0],[1,0,0],[0,0,0]],
-            [[1,3,0],[1,0,0],[0,0,0]]
-        ]"#;
-        let pairwise: Vec<f64> = serde_json::from_str(
-            &probe
-                .rdkit_all_conformer_best_rms_json(probes, 100, true, None)
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(pairwise.len(), 1);
-        assert!(pairwise[0] > 0.1);
-
-        let to_reference: Vec<f64> = serde_json::from_str(
-            &probe
-                .rdkit_all_conformer_best_rms_to_reference_json(
-                    &reference, probes, references, 100, true, None,
-                )
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(to_reference.len(), 4);
-        assert!(to_reference[0] < 1e-7);
-        assert!(to_reference[2] > 0.1);
-    }
-
-    #[test]
-    fn rdkit_embed_and_bounds_have_atom_aligned_shapes() {
-        let mol = molecule("[H]OC([H])([H])C([H])([H])[H]");
-        let coords: Vec<[f64; 3]> =
-            serde_json::from_str(&mol.rdkit_embed_json(42, 0).unwrap()).unwrap();
-        let bounds: Vec<Vec<f64>> =
-            serde_json::from_str(&mol.rdkit_bounds_matrix_json(true, true, false).unwrap())
-                .unwrap();
-        assert_eq!(coords.len(), mol.atom_count());
-        let plain: Vec<[f64; 3]> = serde_json::from_str(
-            &mol.rdkit_embed_with_torsion_options_json(42, 0, true, false)
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(plain.len(), mol.atom_count());
-        let v4: Vec<[f64; 3]> =
-            serde_json::from_str(&mol.etdg_v4_sequential_json(42, 0, false, true).unwrap())
-                .unwrap();
-        assert_eq!(v4.len(), mol.atom_count());
-        assert_eq!(bounds.len(), mol.atom_count());
-        assert!(bounds.iter().all(|row| row.len() == mol.atom_count()));
-    }
-
-    #[test]
-    fn internal_coordinate_constraints_are_available_without_js_runtime() {
-        let mol = molecule("CCCC");
-        let constraints = r#"{
-            "bondLengths":[{"atom1":0,"atom2":1,"target":1.8,"tolerance":0.01}],
-            "bondAngles":[{"atom1":0,"center":1,"atom2":2,"targetDegrees":100.0,"toleranceDegrees":1.0}],
-            "torsions":[{"atom1":0,"atom2":1,"atom3":2,"atom4":3,"targetDegrees":60.0,"toleranceDegrees":2.0}]
-        }"#;
-        let bounds: Vec<Vec<f64>> = serde_json::from_str(
-            &mol.rdkit_bounds_matrix_with_constraints_json(constraints, true, true, false)
-                .unwrap(),
-        )
-        .unwrap();
-        assert!((1.79..=1.81).contains(&bounds[1][0]));
-
-        let coords: Vec<[f64; 3]> = serde_json::from_str(
-            &mol.rdkit_embed_with_constraints_json(constraints, 42, 0)
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(coords.len(), 4);
-        assert!(coords.iter().flatten().all(|value| value.is_finite()));
-    }
-
-    #[test]
-    fn corrected_etkdg_sixfold_gradient_is_opt_in() {
-        let mol = crate::mol_reactions::add_hydrogens(&molecule("CCN(C)C"));
-        let corrected: Vec<[f64; 3]> =
-            serde_json::from_str(&mol.etkdg_embed_corrected_json(42, 0).unwrap()).unwrap();
-        let repeated: Vec<[f64; 3]> =
-            serde_json::from_str(&mol.etkdg_embed_corrected_json(42, 0).unwrap()).unwrap();
-        let compatible: Vec<[f64; 3]> =
-            serde_json::from_str(&mol.rdkit_embed_json(42, 0).unwrap()).unwrap();
-        assert_eq!(corrected, repeated);
-        assert_ne!(corrected, compatible);
-        assert!(corrected.iter().flatten().all(|value| value.is_finite()));
-    }
-}
+#[path = "rdkit_compat_tests.rs"]
+mod tests;

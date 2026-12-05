@@ -47,7 +47,7 @@
 use std::collections::HashMap;
 
 use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder};
-use chematic_perception::{apply_ez_directions_from_2d, apply_local_parity_from_wedges};
+use chematic_perception::{apply_ez_directions_from_2d_ex, apply_local_parity_from_wedges};
 
 use crate::cml::parse_xml_attrs;
 use crate::record::MoleculeRecord;
@@ -466,7 +466,7 @@ struct MrvBond {
     a2: String,
     order: BondOrder,
     is_aromatic: bool,
-    stereo: Option<&'static str>, // "wedge" | "dash"
+    stereo: Option<&'static str>, // "wedge" | "dash" | "either"
 }
 
 fn parse_bond_order_attr(
@@ -536,6 +536,8 @@ fn parse_bond_stereo(bond_node: &XmlNode) -> Result<Option<&'static str>, MrvErr
         return match stereo_node.attrs.get("conventionValue").map(String::as_str) {
             Some("1") => Ok(Some("wedge")),
             Some("6") => Ok(Some("dash")),
+            // "Either": a wavy single or crossed double bond.
+            Some("3" | "4") => Ok(Some("either")),
             Some(other) => Err(MrvError::InvalidBondStereo {
                 detail: format!("MDL conventionValue {other}"),
             }),
@@ -656,6 +658,8 @@ struct MrvBuiltAtoms {
     coords_3d: Vec<[f64; 3]>,
     has_2d: bool,
     has_3d: bool,
+    /// Double bonds drawn "either" (MDL convention value 3).
+    either: std::collections::HashSet<chematic_core::BondIdx>,
 }
 
 fn build_mrv_atoms(atoms: &[MrvAtom], aromatic: &[bool]) -> MrvBuiltAtoms {
@@ -672,6 +676,7 @@ fn build_mrv_atoms(atoms: &[MrvAtom], aromatic: &[bool]) -> MrvBuiltAtoms {
         coords_3d: Vec::new(),
         has_2d,
         has_3d,
+        either: Default::default(),
     };
     for (index, source) in atoms.iter().enumerate() {
         let mut atom = Atom::new(source.element);
@@ -716,12 +721,14 @@ fn add_mrv_bonds(
             (BondOrder::Single, Some("dash")) => BondOrder::Down,
             _ => bond.order,
         };
-        built
-            .builder
-            .add_bond(atom1, atom2, order)
-            .map_err(|_| MrvError::InvalidAtomRefs2 {
+        let idx = built.builder.add_bond(atom1, atom2, order).map_err(|_| {
+            MrvError::InvalidAtomRefs2 {
                 detail: format!("{} {}", bond.a1, bond.a2),
-            })?;
+            }
+        })?;
+        if order == BondOrder::Double && bond.stereo == Some("either") {
+            built.either.insert(idx);
+        }
     }
     Ok(())
 }
@@ -735,7 +742,10 @@ fn finish_mrv_record(mut built: MrvBuiltAtoms) -> MoleculeRecord {
             .map(|&[x, y]| (x, y))
             .collect::<Vec<_>>();
         apply_local_parity_from_wedges(&mut molecule, &coords);
-        apply_ez_directions_from_2d(&mut molecule, &coords);
+        apply_ez_directions_from_2d_ex(&mut molecule, &coords, &built.either);
+        for &b in &built.either {
+            molecule.set_bond_stereo_unspecified(b);
+        }
     }
     let mut record = MoleculeRecord::new(molecule);
     if built.has_2d {
@@ -871,7 +881,7 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
     }
 
     let mut bonds_xml = String::new();
-    for (i, (_, bond)) in mol.bonds().enumerate() {
+    for (i, (bond_idx, bond)) in mol.bonds().enumerate() {
         let a1 = format!("a{}", bond.atom1.0 + 1);
         let a2 = format!("a{}", bond.atom2.0 + 1);
         let (order, stereo_value) = match bond.order {
@@ -889,6 +899,13 @@ pub fn write_mrv(record: &MoleculeRecord, options: &MrvWriteOptions) -> Result<S
                 });
             }
         };
+        if bond.order == BondOrder::Double && record.mol.bond_stereo_is_unspecified(bond_idx) {
+            bonds_xml.push_str(&format!(
+                "<bond id=\"b{}\" atomRefs2=\"{a1} {a2}\" order=\"2\"><bondStereo convention=\"MDL\" conventionValue=\"3\"/></bond>",
+                i + 1
+            ));
+            continue;
+        }
         match stereo_value {
             Some(v) => bonds_xml.push_str(&format!(
                 "<bond id=\"b{}\" atomRefs2=\"{a1} {a2}\" order=\"{order}\"><bondStereo>{v}</bondStereo></bond>",
