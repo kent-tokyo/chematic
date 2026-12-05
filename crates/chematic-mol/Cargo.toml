@@ -23,6 +23,9 @@ rustdoc-args = ["--cfg", "docsrs"]
 # docs/rfcs/chematic_crystal_foundation.md's "CIF migration" section for
 # why this was deferred and the sketch this implements.
 crystal = ["dep:chematic-crystal"]
+# Standard IUPAC InChI and InChIKey output in the conversion hub (builds the
+# vendored InChI C library; not for WASM). Without it the hub still reads InChI.
+native-inchi = ["chematic-inchi/native-inchi"]
 
 [dependencies]
 chematic-core        = { path = "../chematic-core",        version = "1.2.13" }
@@ -32,6 +35,7 @@ chematic-perception  = { path = "../chematic-perception",  version = "1.2.13" }
 chematic-smiles      = { path = "../chematic-smiles",      version = "1.2.13" }
 chematic-depict      = { path = "../chematic-depict",      version = "1.2.13" }
 chematic-chem        = { path = "../chematic-chem",        version = "1.2.13" }
+chematic-inchi       = { path = "../chematic-inchi",       version = "1.2.13" }
 chematic-crystal     = { path = "../chematic-crystal",     version = "1.2.13", optional = true }
 serde_json           = { version = "1.0", features = ["float_roundtrip"] }
 serde                = { version = "1.0", features = ["derive"] }

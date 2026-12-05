@@ -10,6 +10,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: GAMESS (`inp`/`gamin`), GAMESS-UK (`gukin`) and MOPAC
+  internal-coordinate (`mopin`) input read and write; Molpro (`mp`), MPQC
+  (`mpqcin`), ADF (`adf`) and ACES II (`acesin`) input write. Decks state
+  the structure's charge and multiplicity: right for all 9 ions and
+  radicals of 399 corpus molecules, where Open Babel 3.1 writes the neutral
+  singlet in five of these formats. Reading Open Babel's files: 36 vs 33 of
+  45 for each readable format.
+- Conversion hub: VASP POSCAR / CONTCAR read and write (`vasp`,
+  `poscar`, `contcar`; detected from `POSCAR*`/`CONTCAR*` file names).
+  VASP 4 and 5, wrapped species lines, volume and per-axis scale factors,
+  selective dynamics and CONTCAR velocities. On 81 pymatgen test files,
+  agreement with ASE 3.30: read 81 vs Open Babel 3.1's 80, written and
+  read back 81 vs 79.
+- Conversion hub: InChI read (`inchi`, chematic's own parser, every build)
+  and standard InChI / InChIKey write (`inchi`, `inchikey`) through the
+  vendored IUPAC library behind the new `chematic-mol` feature
+  `native-inchi`, on by default in the CLI and enabled with the Python
+  `native-inchi` build. 3D coordinates go to the library as RDKit and Open
+  Babel pass them (new `chematic_inchi::standard_inchi_with_positions`).
+  Against RDKit 2026.09.3 on 1,000 corpus molecules chematic ties Open Babel
+  3.1 on InChI read (1,000), 2D SDF (997) and 3D SDF (399/399), and is ahead
+  on bare XYZ to InChI (381 vs 359 of 399).
 - Atropisomers (axial chirality) are read as RDKit 2026.09.3 reads them:
   from wedges next to a single bond between two sp2 ends in V2000/V3000
   MolBlocks (2D drawings and 3D conformers) and from CXSMILES `wU`/`wD`
@@ -64,6 +86,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub: Gaussian, Q-Chem, Jaguar, ORCA, DALTON, Gaussian
+  Z-matrix and CRK decks written from a structure with formal charges (an
+  SDF anion) took charge 0; they now use the sum of formal charges, and
+  Gaussian input also the computed multiplicity.
+- Conversion hub, Alchemy: the sulfoxide type `SO` is read as sulfur, and
+  written files use types Open Babel knows (`P3`, `Si`, `Na`, ... instead of
+  `P`, `SI`, `NA`). On the 45 Open Babel force-field test records chematic
+  now ties Open Babel 3.1 both ways (37 vs 37, was 36 and 35).
 - Structures whose bonds come from 3D coordinates no longer mark a
   three-coordinate nitrogen as a stereocentre (it inverts; RDKit agrees),
   except in a three-membered ring.
