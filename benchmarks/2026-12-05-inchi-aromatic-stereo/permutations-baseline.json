@@ -1,0 +1,902 @@
+[
+ {
+  "group": 0,
+  "index": 0,
+  "smiles": "C(/n1:C:ncc1)([se]1c(OCC(C)C)cccc1)=C(/CN(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 1,
+  "smiles": "CC(COc1cccc[se]1/C(=C(\\C)CN(C)C)n1:C:ncc1)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 8 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 2,
+  "smiles": "CN(C/C(=C(/[se]1ccccc1OCC(C)C)n1:C:ncc1)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 10 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 3,
+  "smiles": "C(C)(C)COc1cccc[se]1/C(=C(/CN(C)C)C)n1:C:ncc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 4,
+  "smiles": "N(C)(C/C(=C(\\n1ccn:C:1)[se]1c(OCC(C)C)cccc1)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 20 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 5,
+  "smiles": "N(C)(C)C/C(C)=C(\\n1ccn:C:1)[se]1ccccc1OCC(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 6,
+  "smiles": "c1ccc[se](/C(n2ccn:C:2)=C(\\C)CN(C)C)c1OCC(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 7,
+  "smiles": "c1cc(OCC(C)C)[se](/C(=C(\\C)CN(C)C)n2ccn:C:2)cc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 8,
+  "smiles": "C(C(C)C)Oc1cccc[se]1/C(n1:C:ncc1)=C(/CN(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 9,
+  "smiles": "CN(C/C(C)=C(/[se]1ccccc1OCC(C)C)n1:C:ncc1)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 11 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 10,
+  "smiles": "c1(OCC(C)C)cccc[se]1/C(n1ccn:C:1)=C(\\C)CN(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 11,
+  "smiles": "C1:nccn:1/C([se]1ccccc1OCC(C)C)=C(\\CN(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 11 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 12,
+  "smiles": "c1cc[se](/C(=C(/CN(C)C)C)n2:C:ncc2)c(OCC(C)C)c1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 13,
+  "smiles": "C(N(C)C)/C(=C(\\n1ccn:C:1)[se]1ccccc1OCC(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 14,
+  "smiles": "C(=C(/n1:C:ncc1)[se]1c(OCC(C)C)cccc1)(/CN(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 15,
+  "smiles": "[se]1(/C(=C(/CN(C)C)C)n2ccn:C:2)c(OCC(C)C)cccc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 22 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 16,
+  "smiles": "C(=C(/CN(C)C)C)(/n1ccn:C:1)[se]1ccccc1OCC(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 17,
+  "smiles": "C(N(C)C)/C(C)=C(/[se]1c(OCC(C)C)cccc1)n1:C:ncc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 18,
+  "smiles": "n1ccn(/C(=C(/C)CN(C)C)[se]2c(OCC(C)C)cccc2):C:1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 19,
+  "smiles": "CN(C/C(C)=C(\\n1ccn:C:1)[se]1c(OCC(C)C)cccc1)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 20,
+  "smiles": "c1[se](/C(=C(/CN(C)C)C)n2:C:ncc2)c(OCC(C)C)ccc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 21,
+  "smiles": "c1n:C:n(/C([se]2ccccc2OCC(C)C)=C(\\CN(C)C)C)c1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 10 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 22,
+  "smiles": "c1ccc(OCC(C)C)[se](/C(=C(/CN(C)C)C)n2:C:ncc2)c1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 22 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 23,
+  "smiles": "n1:C:n(/C([se]2ccccc2OCC(C)C)=C(/C)CN(C)C)cc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 0,
+  "index": 24,
+  "smiles": "O(CC(C)C)c1[se](/C(n2:C:ncc2)=C(\\C)CN(C)C)cccc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16+",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 0,
+  "smiles": "C(/n1:C:ncc1)([se]1c(OCC(C)C)cccc1)=C(\\CN(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 1,
+  "smiles": "N(C/C(C)=C(/n1ccn:C:1)[se]1c(OCC(C)C)cccc1)(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 20 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 2,
+  "smiles": "n1(/C(=C(\\C)CN(C)C)[se]2ccccc2OCC(C)C):C:ncc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 13 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 3,
+  "smiles": "C(N(C)C)/C(=C(\\[se]1c(OCC(C)C)cccc1)n1ccn:C:1)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 4,
+  "smiles": "c1[se](/C(=C(\\CN(C)C)C)n2ccn:C:2)c(OCC(C)C)ccc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 5,
+  "smiles": "c1cc[se](/C(n2:C:ncc2)=C(/C)CN(C)C)c(OCC(C)C)c1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 6,
+  "smiles": "C/C(CN(C)C)=C(\\n1ccn:C:1)[se]1ccccc1OCC(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 7,
+  "smiles": "CN(C)C/C(=C(\\[se]1ccccc1OCC(C)C)n1:C:ncc1)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 11 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 8,
+  "smiles": "C/C(=C(/[se]1c(OCC(C)C)cccc1)n1:C:ncc1)CN(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 13 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 9,
+  "smiles": "n1(/C([se]2c(OCC(C)C)cccc2)=C(/CN(C)C)C):C:ncc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 12 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 10,
+  "smiles": "C/C(=C(/[se]1c(OCC(C)C)cccc1)n1ccn:C:1)CN(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 13 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 11,
+  "smiles": "C(C)(C)COc1[se](/C(n2ccn:C:2)=C(\\CN(C)C)C)cccc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 12,
+  "smiles": "n1ccn(/C(=C(/CN(C)C)C)[se]2ccccc2OCC(C)C):C:1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 13,
+  "smiles": "C(/C(C)=C(/n1ccn:C:1)[se]1c(OCC(C)C)cccc1)N(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 19 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 14,
+  "smiles": "CN(C)C/C(=C(/n1:C:ncc1)[se]1ccccc1OCC(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 15,
+  "smiles": "N(C)(C)C/C(C)=C(/n1:C:ncc1)[se]1ccccc1OCC(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 16,
+  "smiles": "CN(C)C/C(C)=C(/n1:C:ncc1)[se]1c(OCC(C)C)cccc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 22 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 17,
+  "smiles": "n1:C:n(/C([se]2ccccc2OCC(C)C)=C(/CN(C)C)C)cc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 18,
+  "smiles": "c1cc[se](/C(=C(/C)CN(C)C)n2:C:ncc2)c(OCC(C)C)c1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 19,
+  "smiles": "C(COc1cccc[se]1/C(=C(/C)CN(C)C)n1ccn:C:1)(C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 7 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 20,
+  "smiles": "c1cn(/C([se]2c(OCC(C)C)cccc2)=C(\\C)CN(C)C):C:n1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 14 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 21,
+  "smiles": "C1:n(/C(=C(\\C)CN(C)C)[se]2ccccc2OCC(C)C)ccn:1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 14 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 22,
+  "smiles": "C(C(C)C)Oc1cccc[se]1/C(n1ccn:C:1)=C(\\CN(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 23,
+  "smiles": "C(C)(C)COc1cccc[se]1/C(=C(\\CN(C)C)C)n1:C:ncc1",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 1,
+  "index": 24,
+  "smiles": "CN(C/C(C)=C(/n1:C:ncc1)[se]1ccccc1OCC(C)C)C",
+  "original_reference": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "rdkit": "InChI=1S/C18H27N3OSe/c1-15(2)13-22-17-8-6-7-11-23(17)18(16(3)12-20(4)5)21-10-9-19-14-21/h6-11,14-15H,12-13H2,1-5H3/b18-16-",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 0,
+  "smiles": "C(/n1:C:ncc1)([se]1c(OC[C@H](C)F)cccc1)=C(/CN(C)C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 1,
+  "smiles": "[se]1(/C(n2ccn:C:2)=C(\\C)CN(C)C)ccccc1OC[C@H](C)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 2,
+  "smiles": "CN(C)C/C(C)=C(/[se]1ccccc1OC[C@@H](F)C)n1ccn:C:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 12 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 3,
+  "smiles": "CN(C)C/C(C)=C(\\n1:C:ncc1)[se]1ccccc1OC[C@H](C)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 4,
+  "smiles": "CN(C)C/C(C)=C(/[se]1ccccc1OC[C@H](C)F)n1ccn:C:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 12 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 5,
+  "smiles": "c1cc(OC[C@H](C)F)[se](/C(n2ccn:C:2)=C(\\C)CN(C)C)cc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 6,
+  "smiles": "C[C@@H](COc1[se](/C(=C(\\C)CN(C)C)n2ccn:C:2)cccc1)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 20 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 7,
+  "smiles": "C(/C(=C(/[se]1ccccc1OC[C@H](C)F)n1ccn:C:1)C)N(C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 8 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 8,
+  "smiles": "c1cn(/C([se]2c(OC[C@@H](F)C)cccc2)=C(/C)CN(C)C):C:n1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 14 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 9,
+  "smiles": "c1(OC[C@@H](F)C)[se](/C(=C(/CN(C)C)C)n2ccn:C:2)cccc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 10,
+  "smiles": "C(/n1:C:ncc1)([se]1ccccc1OC[C@@H](F)C)=C(/CN(C)C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 11 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 11,
+  "smiles": "C(N(C)C)/C(C)=C(\\n1ccn:C:1)[se]1ccccc1OC[C@@H](F)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 12,
+  "smiles": "C(/[se]1ccccc1OC[C@@H](F)C)(=C(\\CN(C)C)C)n1:C:ncc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 6 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 13,
+  "smiles": "n1ccn(/C([se]2ccccc2OC[C@H](C)F)=C(/C)CN(C)C):C:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 10 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 14,
+  "smiles": "CN(C)C/C(=C(\\n1ccn:C:1)[se]1ccccc1OC[C@@H](F)C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 15,
+  "smiles": "c1(OC[C@@H](F)C)cccc[se]1/C(=C(/CN(C)C)C)n1ccn:C:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 16,
+  "smiles": "C[C@H](F)COc1cccc[se]1/C(n1:C:ncc1)=C(\\C)CN(C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 17,
+  "smiles": "C(/C)(=C(\\n1ccn:C:1)[se]1ccccc1OC[C@@H](F)C)CN(C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 13 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 18,
+  "smiles": "n1ccn(/C(=C(/C)CN(C)C)[se]2ccccc2OC[C@@H](F)C):C:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 19,
+  "smiles": "n1ccn(/C([se]2c(OC[C@H](C)F)cccc2)=C(/C)CN(C)C):C:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 15 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 20,
+  "smiles": "c1c(OC[C@H](C)F)[se](/C(=C(/CN(C)C)C)n2:C:ncc2)ccc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 22 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 21,
+  "smiles": "C([C@@H](F)C)Oc1cccc[se]1/C(=C(\\C)CN(C)C)n1:C:ncc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 22,
+  "smiles": "c1cn(/C([se]2ccccc2OC[C@@H](F)C)=C(\\CN(C)C)C):C:n1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 23,
+  "smiles": "N(C)(C)C/C(=C(/[se]1ccccc1OC[C@H](C)F)n1:C:ncc1)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 11 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 2,
+  "index": 24,
+  "smiles": "F[C@H](COc1[se](/C(n2:C:ncc2)=C(\\C)CN(C)C)cccc1)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m0/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 20 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 0,
+  "smiles": "C(/n1:C:ncc1)([se]1c(OC[C@@H](C)F)cccc1)=C(/CN(C)C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 1,
+  "smiles": "N(C/C(C)=C(\\n1ccn:C:1)[se]1ccccc1OC[C@H](F)C)(C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 15 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 2,
+  "smiles": "CN(C)C/C(=C(/[se]1c(OC[C@@H](C)F)cccc1)n1ccn:C:1)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 3,
+  "smiles": "C([C@@H](C)F)Oc1[se](/C(n2ccn:C:2)=C(/CN(C)C)C)cccc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 4,
+  "smiles": "F[C@@H](COc1cccc[se]1/C(n1:C:ncc1)=C(\\C)CN(C)C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 8 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 5,
+  "smiles": "[se]1(/C(n2ccn:C:2)=C(/CN(C)C)C)ccccc1OC[C@@H](C)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 6,
+  "smiles": "CN(C/C(C)=C(\\n1ccn:C:1)[se]1ccccc1OC[C@H](F)C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 7,
+  "smiles": "[se]1(/C(=C(\\C)CN(C)C)n2ccn:C:2)ccccc1OC[C@H](F)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 8,
+  "smiles": "F[C@@H](COc1[se](/C(=C(/CN(C)C)C)n2:C:ncc2)cccc1)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 20 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 9,
+  "smiles": "c1(OC[C@H](F)C)[se](/C(=C(\\C)CN(C)C)n2ccn:C:2)cccc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 10,
+  "smiles": "c1(OC[C@@H](C)F)[se](/C(=C(\\C)CN(C)C)n2:C:ncc2)cccc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 21 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 11,
+  "smiles": "C(/n1ccn:C:1)([se]1c(OC[C@@H](C)F)cccc1)=C(\\C)CN(C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 12,
+  "smiles": "C/C(=C(/n1:C:ncc1)[se]1c(OC[C@H](F)C)cccc1)CN(C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 18 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 13,
+  "smiles": "C[C@H](COc1cccc[se]1/C(=C(/CN(C)C)C)n1:C:ncc1)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 8 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 14,
+  "smiles": "CN(C)C/C(=C(/[se]1c(OC[C@H](F)C)cccc1)n1ccn:C:1)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 16 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 15,
+  "smiles": "C[C@H](COc1cccc[se]1/C(n1:C:ncc1)=C(/CN(C)C)C)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 8 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 16,
+  "smiles": "F[C@@H](COc1[se](/C(=C(/CN(C)C)C)n2ccn:C:2)cccc1)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 20 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 17,
+  "smiles": "n1(/C(=C(\\CN(C)C)C)[se]2ccccc2OC[C@@H](C)F):C:ncc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 13 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 18,
+  "smiles": "c1cn:C:n1/C(=C(\\CN(C)C)C)[se]1c(OC[C@@H](C)F)cccc1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 22 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 19,
+  "smiles": "[C@@H](C)(COc1cccc[se]1/C(n1:C:ncc1)=C(\\C)CN(C)C)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 8 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 20,
+  "smiles": "CN(C/C(=C(/[se]1c(OC[C@H](F)C)cccc1)n1:C:ncc1)C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 15 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 21,
+  "smiles": "[C@H](C)(F)COc1cccc[se]1/C(n1ccn:C:1)=C(\\C)CN(C)C",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 9 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 22,
+  "smiles": "C1:n(/C(=C(/C)CN(C)C)[se]2ccccc2OC[C@@H](C)F)ccn:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 14 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 23,
+  "smiles": "C/C(CN(C)C)=C(\\[se]1c(OC[C@H](F)C)cccc1)n1ccn:C:1",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 17 (C) cannot be assigned a double bond"
+ },
+ {
+  "group": 3,
+  "index": 24,
+  "smiles": "C[C@H](COc1[se](/C(=C(\\C)CN(C)C)n2:C:ncc2)cccc1)F",
+  "original_reference": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "rdkit": "InChI=1S/C17H24FN3OSe/c1-14(11-20(3)4)17(21-9-8-19-13-21)23-10-6-5-7-16(23)22-12-15(2)18/h5-10,13,15H,11-12H2,1-4H3/b17-14+/t15-,23?/m1/s1",
+  "actual": null,
+  "error": "Kekulization failed: kekulization failed: atom 20 (C) cannot be assigned a double bond"
+ }
+]

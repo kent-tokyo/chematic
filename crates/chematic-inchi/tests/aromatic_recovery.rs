@@ -30,10 +30,7 @@ fn preserves_graph_on_aromatic_recovery() {
 
 #[test]
 fn refuses_when_normalization_would_change_other_information() {
-    for smiles in [
-        "C(/n1:C:ncc1)([se]1c(cccc1)OCC(C)C)=C(/CN(C)C)C",
-        "NN1C(=O)c2c(cc3ccc[c]c3n[C@H]3CC[C@@H](n4cc2c2ccccc24)O3)C1=O",
-    ] {
+    for smiles in ["[H]NN1C(=O)c2c(cc3ccc[c]c3n[C@H]3CC[C@@H](n4cc2c2ccccc24)O3)C1=O"] {
         let mol = parse(smiles).unwrap();
         assert!(
             matches!(standard_inchi(&mol), Err(InchiError::KekulizationFailed(_))),

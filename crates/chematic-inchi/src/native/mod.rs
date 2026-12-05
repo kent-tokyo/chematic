@@ -172,12 +172,12 @@ pub(crate) fn standard_inchi_no_stereo(mol: &Molecule) -> Result<String, InchiEr
 
 /// A fallback model may change only aromatic bond representations. Keep all
 /// atoms, explicit and implicit hydrogen counts, isotopes, charges and the
-/// connectivity of the original graph; do not attempt this path for stereo.
+/// connectivity of the original graph. Unsupported stereo forms remain out
+/// of scope; tetrahedral tags and bond directions are copied from the source.
 fn aromatic_fallback_preserves_graph(original: &Molecule, model: &Molecule) -> bool {
     use chematic_core::{BondOrder, Chirality};
     if original.atom_count() != model.atom_count()
         || original.bond_count() != model.bond_count()
-        || original.has_bond_directions()
         || original.has_atropisomers()
         || !original.stereo_groups().is_empty()
     {
@@ -187,7 +187,9 @@ fn aromatic_fallback_preserves_graph(original: &Molecule, model: &Molecule) -> b
         let other = model.atom(idx);
         if atom.element.atomic_number() == 1
             || atom.wildcard
-            || atom.chirality != Chirality::None
+            || (atom.chirality != Chirality::None
+                && (!atom.chirality.is_tetrahedral()
+                    || original.stereo_neighbor_order(idx).is_none()))
             || original.is_allene_stereo(idx)
             || atom.element != other.element
             || atom.isotope != other.isotope
@@ -215,6 +217,11 @@ fn aromatic_fallback_preserves_graph(original: &Molecule, model: &Molecule) -> b
                 ) => {}
             BondOrder::Single | BondOrder::Double | BondOrder::Triple
                 if bond.order == other.order => {}
+            BondOrder::Up | BondOrder::Down
+                if matches!(
+                    other.order,
+                    BondOrder::Single | BondOrder::Up | BondOrder::Down
+                ) => {}
             _ => return false,
         }
     }
@@ -236,9 +243,28 @@ fn generate_standard_inchi(mol: &Molecule, options: *const c_char) -> Result<Str
             // The model can normalize or discard information; accept it only
             // where the index-preserving graph checks above succeed.
             chematic_smiles::with_rdkit_model_molecule(mol, |model| {
-                aromatic_fallback_preserves_graph(mol, model)
-                    .then(|| convert::mol_to_inchi_atoms(model).ok())
-                    .flatten()
+                if !aromatic_fallback_preserves_graph(mol, model) {
+                    return None;
+                }
+                let model_kekule = chematic_core::kekulize(model).ok()?;
+                let model_kekule = chematic_core::apply_kekule(model, &model_kekule);
+                let mut bonds = chematic_core::KekuleResult::new();
+                for (idx, bond) in mol.bonds() {
+                    if bond.order == chematic_core::BondOrder::Aromatic {
+                        let (_, target) = model_kekule.bond_between(bond.atom1, bond.atom2)?;
+                        if !matches!(
+                            target.order,
+                            chematic_core::BondOrder::Single | chematic_core::BondOrder::Double
+                        ) {
+                            return None;
+                        }
+                        bonds.insert(idx, target.order);
+                    }
+                }
+                // Apply only bond orders to the original graph. This copies
+                // its stereo-neighbor order and direction side channels.
+                let restored = chematic_core::apply_kekule(mol, &bonds);
+                convert::mol_to_inchi_atoms(&restored).ok()
             })
             .ok_or(InchiError::KekulizationFailed(msg))?
         }
@@ -353,9 +379,14 @@ mod tests {
         use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, MoleculeBuilder};
         let original = mol("c1ccccc1");
         assert!(aromatic_fallback_preserves_graph(&original, &original));
+        let kekule = chematic_core::kekulize(&original).unwrap();
+        let changed = chematic_core::apply_kekule(&original, &kekule);
+        assert!(aromatic_fallback_preserves_graph(&original, &changed));
+        // A single isolated double bond changes the inferred H counts and is
+        // not a valid graph-preserving conversion of the whole aromatic ring.
         let mut changed = original.clone();
         changed.set_bond_order(BondIdx(0), BondOrder::Double);
-        assert!(aromatic_fallback_preserves_graph(&original, &changed));
+        assert!(!aromatic_fallback_preserves_graph(&original, &changed));
         let mut changed = original.clone();
         changed.remove_bond(BondIdx(0));
         assert!(!aromatic_fallback_preserves_graph(&original, &changed));
@@ -376,7 +407,7 @@ mod tests {
         assert!(!aromatic_fallback_preserves_graph(&stereo, &stereo));
         let mut direction = original.clone();
         direction.set_bond_direction(BondIdx(0), BondOrder::Up);
-        assert!(!aromatic_fallback_preserves_graph(&direction, &direction));
+        assert!(aromatic_fallback_preserves_graph(&direction, &direction));
         let mut unspecified = original.clone();
         unspecified.set_bond_stereo_unspecified(BondIdx(0));
         assert!(!aromatic_fallback_preserves_graph(
@@ -403,6 +434,15 @@ mod tests {
         chematic_smiles::with_rdkit_model_molecule(&explicit_single, |model| {
             assert!(!aromatic_fallback_preserves_graph(&explicit_single, model));
         });
+    }
+
+    #[test]
+    fn aromatic_recovery_respects_inchi_no_stereo_option() {
+        let molecule = mol(r"C(/n1:C:ncc1)([se]1c(cccc1)OCC(C)C)=C(/CN(C)C)C");
+        let with_stereo = standard_inchi(&molecule).unwrap();
+        let without_stereo = standard_inchi_no_stereo(&molecule).unwrap();
+        assert!(with_stereo.contains("/b18-16+"));
+        assert!(!without_stereo.contains("/b"));
     }
 
     /// `standard_inchi_no_stereo` must produce a string with no `/b`, `/t`,
