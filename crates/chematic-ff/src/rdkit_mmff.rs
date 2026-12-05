@@ -31,8 +31,10 @@ pub use dielectric::MmffDielectricError;
 use nonbonded::mmff_nonbonded_terms;
 pub use partial_charges::MmffPartialChargeError;
 
-use crate::mmff94_minimizer::{MinimizerError, rdkit_prepared_parts};
-use crate::mmff94_numeric::mmff94_charges_rdkit_order;
+use crate::mmff94_minimizer::{MinimizerError, rdkit_prepared_parts_typed};
+use crate::mmff94_numeric::{
+    assign_mmff94_numeric_types_with_view, mmff94_charges_rdkit_order_typed,
+};
 
 const MDYNE_A_TO_KCAL_MOL: f64 = 143.9325;
 const DEG2RAD: f64 = std::f64::consts::PI / 180.0;
@@ -494,7 +496,10 @@ impl RdkitMmffField {
     ) -> Result<Self, MinimizerError> {
         let mmffs = variant == MmffVariant::Mmff94s;
         let n = mol.atom_count();
-        let (parts, types, view) = rdkit_prepared_parts(mol)?;
+        // Type once: the bond/torsion/oop parts, the charges and the angle
+        // parts all read the same `assign_mmff94_numeric_types_with_view`.
+        let (typed, typed_view) = assign_mmff94_numeric_types_with_view(mol)?;
+        let (parts, types, view) = rdkit_prepared_parts_typed(typed, typed_view);
         let (order, adj) = rdkit_adjacency(mol);
         let nbrs: Vec<Vec<usize>> = adj
             .iter()
@@ -504,13 +509,13 @@ impl RdkitMmffField {
         let charges = match supplied_charges {
             Some(charges) => charges,
             None => {
-                assigned_charges = mmff94_charges_rdkit_order(mol, &nbrs)
-                    .map_err(MinimizerError::ChargeCalculation)?;
+                assigned_charges = mmff94_charges_rdkit_order_typed(mol, &nbrs, &types, &view);
                 &assigned_charges
             }
         };
 
-        let (angles, stretch_bends) = crate::mmff94_minimizer::rdkit_angle_parts(mol, &nbrs)?;
+        let (angles, stretch_bends) =
+            crate::mmff94_minimizer::rdkit_angle_parts_typed(&types, &view, &nbrs);
         Ok(RdkitMmffField {
             n,
             bonds: mmff_bond_terms(mol, &order, &parts),
@@ -1380,21 +1385,35 @@ pub(crate) fn rdkit_bond_order_with_added_hs(mol: &Molecule) -> Vec<chematic_cor
     order
 }
 
-/// Topological distances (`n * n`, 0 on the diagonal, `u32::MAX` between
-/// fragments).
+/// Topological distances up to three bonds (`n * n`, 0 on the diagonal,
+/// `u32::MAX` for pairs more than three bonds apart or in other fragments).
 pub(crate) fn topological_distances(n: usize, adj: &[Vec<(usize, usize)>]) -> Vec<u32> {
+    // Callers only distinguish 1-2, 1-3 and 1-4 pairs, so the breadth-first
+    // search stops at depth 3; farther (or disconnected) pairs stay
+    // `u32::MAX`.
+    const MAX_DEPTH: u32 = 3;
     let mut d = vec![u32::MAX; n * n];
+    let mut frontier = Vec::new();
+    let mut next = Vec::new();
     for s in 0..n {
         let row = &mut d[s * n..(s + 1) * n];
         row[s] = 0;
-        let mut queue = std::collections::VecDeque::from([s]);
-        while let Some(a) = queue.pop_front() {
-            for &(b, _) in &adj[a] {
-                if row[b] == u32::MAX {
-                    row[b] = row[a] + 1;
-                    queue.push_back(b);
+        frontier.clear();
+        frontier.push(s);
+        for depth in 1..=MAX_DEPTH {
+            next.clear();
+            for &a in &frontier {
+                for &(b, _) in &adj[a] {
+                    if row[b] == u32::MAX {
+                        row[b] = depth;
+                        next.push(b);
+                    }
                 }
             }
+            if next.is_empty() {
+                break;
+            }
+            std::mem::swap(&mut frontier, &mut next);
         }
     }
     d

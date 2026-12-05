@@ -341,15 +341,17 @@ pub fn mmff94_charges_numeric(mol: &Molecule) -> Result<Vec<f64>, NumericTypeErr
 /// (`MMFFMolProperties::computeMMFFCharges`): per atom, neighbours are
 /// visited in `adj` order (RDKit's bond-creation adjacency order) and the
 /// charge is `(1 - M*v)*q0 + v*sumFormalCharge + sumPartialCharge`.
-pub(crate) fn mmff94_charges_rdkit_order(
+/// `types`/`mmff_mol` are [`assign_mmff94_numeric_types_with_view`]'s result.
+pub(crate) fn mmff94_charges_rdkit_order_typed(
     mol: &Molecule,
     adj: &[Vec<usize>],
-) -> Result<Vec<f64>, NumericTypeError> {
-    let (types, mmff_mol) = assign_mmff94_numeric_types_with_view(mol)?;
+    types: &[u8],
+    mmff_mol: &Molecule,
+) -> Vec<f64> {
     let n = mol.atom_count();
-    let rings = mmff_charge_rings(mol, &types);
+    let rings = mmff_charge_rings(mol, types);
     let fchg: Vec<f64> = (0..n)
-        .map(|i| mmff_derived_formal_charge(mol, &mmff_mol, &rings, &types, AtomIdx(i as u32)))
+        .map(|i| mmff_derived_formal_charge(mol, mmff_mol, &rings, types, AtomIdx(i as u32)))
         .collect();
     let mut charges = vec![0.0f64; n];
     for i in 0..n {
@@ -388,7 +390,7 @@ pub(crate) fn mmff94_charges_rdkit_order(
         }
         charges[i] = (1.0 - m * v) * q0 + v * sum_formal + sum_partial;
     }
-    Ok(charges)
+    charges
 }
 
 // ── Tests ────────────────────────────────────────────────────────────────────
