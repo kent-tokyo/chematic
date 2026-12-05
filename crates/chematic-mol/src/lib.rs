@@ -62,6 +62,7 @@ pub mod cdjson;
 pub mod cdxml;
 pub mod cdxml_document;
 pub mod chemdraw;
+mod ctab_atropisomer;
 pub use chemdraw::{
     ChemDrawBlock, ChemDrawError, ChemDrawFormat, ChemDrawLimits, ChemDrawMolecule,
     ChemDrawOmission, ChemDrawOptions, parse_chemdraw_block, parse_chemdraw_block_with_limits,

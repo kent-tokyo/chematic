@@ -341,7 +341,10 @@ fn corrected_checked_ensemble_verifies_the_returned_gradient() {
     assert_eq!(original.len(), checked.len());
     for (before, after) in original.iter().zip(&checked) {
         assert_eq!(before.coords, after.coords);
-        assert_eq!(before.energy, after.energy);
+        let field =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &after.coords, 100.0, true)
+                .unwrap();
+        assert!((field.energy(after.coords.as_flattened()) - after.energy).abs() < 1e-8);
         if after.status == 0 {
             let field =
                 chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &after.coords, 100.0, true)
@@ -976,4 +979,39 @@ fn outcome_classifier_keeps_overloaded_statuses_apart() {
     .map(CheckedConformerOutcome::as_str)
     .into();
     assert_eq!(names.len(), 5);
+}
+
+#[test]
+fn quality_optimization_keeps_energy_at_the_returned_position() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("OC=O").unwrap());
+    let coords = vec![
+        [
+            0.8114645723961205,
+            -0.5565199639517356,
+            -0.032899019737270656,
+        ],
+        [
+            -0.4213011561770332,
+            -0.028262610369312137,
+            0.00511147989301422,
+        ],
+        [-0.6034689799517199, 1.1735975377935703, 0.05313380526027172],
+        [
+            1.4084582364914275,
+            0.22065666301556594,
+            -0.012327306322399144,
+        ],
+        [
+            -1.1951526727587973,
+            -0.8094716264880775,
+            -0.013018959093618493,
+        ],
+    ];
+    let field =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &coords, 100.0, true).unwrap();
+    let retry = optimize_mmff_conformer_at_position(&field, coords.clone(), 200);
+    assert!((retry.energy - field.energy(retry.coords.as_flattened())).abs() < 1e-10);
+    let batch = optimize_mmff_molecule(&molecule, vec![coords], 200).unwrap();
+    assert_eq!(batch.len(), 1);
+    assert!((batch[0].energy - field.energy(batch[0].coords.as_flattened())).abs() < 1e-10);
 }

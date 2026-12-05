@@ -142,6 +142,8 @@ pub struct RdkitMmffConformer {
     /// profile also uses 1 when it falls back to the embedded coordinates
     /// because optimization did not preserve evaluable declared stereo.
     pub status: i32,
+    /// MMFF energy in kcal/mol. Compatibility APIs retain RDKit's cached
+    /// energy behavior; checked and quality profiles evaluate at `coords`.
     pub energy: f64,
 }
 
@@ -520,8 +522,8 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected(
 /// gradient component to have magnitude at most 0.01 kcal/mol/angstrom.
 /// If minimization violates declared stereo, retain the original embedded
 /// coordinates with unfinished status when they satisfy all declared stereo;
-/// otherwise omit that candidate. Retained fallback energy is evaluated using
-/// the same prepared field as the minimization.
+/// otherwise omit that candidate. Every returned energy is evaluated at the
+/// returned coordinates using the same prepared field as the minimization.
 pub fn etkdg_embed_multiple_confs_mmff_corrected_checked(
     mh: &Molecule,
     num_confs: usize,
@@ -630,16 +632,17 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
 /// without fifth- or sixth-order terms. Keep the lowest finite-energy candidate
 /// across the ensembles, then fill the remaining slots with converged candidates before
 /// unfinished ones, ordered by energy. At most `num_confs` conformers are
-/// returned. The lowest finite-energy unfinished candidate gets an additional
-/// MMFF pass of at most twice `max_iters` steps after the first two ensembles,
-/// and again after the third and optional fourth seed batches. Only a converged,
-/// non-higher-energy and stereo-safe retry is retained. The initial candidates
-/// are not checked for stereo after MMFF minimization; use a checked ensemble
-/// API when every returned geometry must preserve declared stereo.
+/// returned. Energies are evaluated at returned coordinates with the prepared
+/// field, adding an energy evaluation per optimized candidate. The lowest
+/// finite-energy unfinished candidate gets an additional MMFF pass of at most
+/// twice `max_iters` steps after the first two ensembles, and again after the
+/// third and optional fourth seed batches. Only a converged, non-higher-energy
+/// and stereo-safe retry is retained. The initial candidates are not checked
+/// for stereo after MMFF minimization; use a checked ensemble API when every
+/// returned geometry must preserve declared stereo.
 /// The profile spends roughly twice the embedding and MMFF work of the
 /// compatibility API when comparing both evaluation orders. Otherwise it runs
-/// three
-/// seed batches and a fourth only when the third improves the best energy by
+/// three seed batches and a fourth only when the third improves the best energy by
 /// more than 0.01 kcal/mol. Up to three optional MMFF retries follow.
 pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     mh: &Molecule,
@@ -862,7 +865,11 @@ fn optimize_mmff_molecule(
     };
     let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, first, 100.0, true)
         .map_err(|error| RdkitEmbedMmffError::ForceField(error.to_string()))?;
-    Ok(optimize_mmff_conformers(&field, conformers, max_iters))
+    let mut optimized = optimize_mmff_conformers(&field, conformers, max_iters);
+    for candidate in &mut optimized {
+        candidate.energy = field.energy(candidate.coords.as_flattened());
+    }
+    Ok(optimized)
 }
 
 /// [`rdkit_embed_multiple_confs_mmff`] with per-conformer convergence
@@ -1151,6 +1158,18 @@ fn optimize_mmff_conformer(
     max_iters: u32,
 ) -> RdkitMmffConformer {
     optimize_mmff_conformer_detailed(field, coords, max_iters).conformer
+}
+
+// Quality-oriented selection compares the energy at the actual returned point,
+// not the RDKit-compatible value using a rejected trial's distance cache.
+fn optimize_mmff_conformer_at_position(
+    field: &chematic_ff::rdkit_mmff::RdkitMmffField,
+    coords: Vec<[f64; 3]>,
+    max_iters: u32,
+) -> RdkitMmffConformer {
+    let mut result = optimize_mmff_conformer(field, coords, max_iters);
+    result.energy = field.energy(result.coords.as_flattened());
+    result
 }
 
 fn optimize_mmff_conformer_detailed(
