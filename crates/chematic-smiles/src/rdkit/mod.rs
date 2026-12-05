@@ -791,7 +791,8 @@ pub fn rdkit_2d_coords(mol: &Molecule) -> Result<Vec<[f64; 2]>, RdkitSmilesError
 /// `m = Chem.MolFromSmiles(s)`, the SMILES `s` chematic parsed `mol` from
 /// (RDKit 2026.03.1): the V2000 MOL block with the coordinates of
 /// [`rdkit_2d_coords`], RDKit's kekulization, wedge/hash bonds chosen by
-/// `pickBondsToWedge`, crossed double bonds and `M  CHG`/`RAD`/`ISO` lines.
+/// `pickBondsToWedge` (atropisomer wedges as if parsed wedges were cleared),
+/// crossed double bonds and `M  CHG`/`RAD`/`ISO` lines.
 ///
 /// Where RDKit switches to V3000 (dative bonds, more than 999 atoms or
 /// bonds, coordinates outside the V2000 fields) the V3000 CTAB is written
@@ -1454,12 +1455,14 @@ pub fn rdkit_model_correct_view(mol: &Molecule, view: &Molecule) -> Option<Molec
 
 fn rdkit_mol_from_smiles(mol: &Molecule) -> Result<(mol::Mol, Vec<u32>), RdkitSmilesError> {
     let mut m = parse::from_chematic(mol)?;
-    if has_added_hydrogens(mol) {
+    let kept = if has_added_hydrogens(mol) {
         sanitize::sanitize_keeping_hs(&mut m)?;
+        (0..m.atoms.len()).collect()
     } else {
-        sanitize::remove_hs_and_sanitize(&mut m)?;
-    }
+        sanitize::remove_hs(&mut m, true)?
+    };
     let cip = stereo::legacy_stereo_perception(&mut m, true, true);
+    atropisomer::tag_atropisomers(&mut m, mol, &kept);
     Ok((m, cip))
 }
 

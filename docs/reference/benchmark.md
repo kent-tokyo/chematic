@@ -10,8 +10,7 @@ For chemistry and release qualification, see [validation](validation.md).
 
 | Question | Record | Scope |
 |---|---|---|
-| v1.2.7 published Python timing and outcomes | [Descriptor, search, MCS and 3D comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-29-v127-published-comparison.md) | One Linux x86-64 host and five pinned wheels |
-| v1.2.6 published Python timing and outcomes | [Descriptor, MCS and 3D comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-28-v126-published-comparison.md) | One Linux x86-64 host and five pinned wheels |
+| v1.2.13 published Python timing and outcomes | [Descriptor, search, SMARTS-set, 3D and MCS comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-v1213-published-comparison.md) | One Linux x86-64 host and five pinned wheels |
 | v1.2.2 published Python timing | [Descriptor and MCS comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-v122-published-comparison.md) | One macOS arm64 host and five pinned wheels |
 | Labute ASA timing | [v1.1.8 comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-19-v118-published-labute-asa-cosmolkit.md) | One descriptor and one host |
 | Published Linux and macOS timing | [v1.0.42 comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-10-11-v1042-published-rdkit-packet.md) | Three chemistry lanes on two hosts |

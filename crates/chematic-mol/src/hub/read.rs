@@ -17,6 +17,15 @@ pub(super) fn read(id: &str, text: &str, o: &HubOptions) -> Result<Vec<HubStruct
             Ok(vec![HubStructure::from_molecule(m, pos, String::new())])
         }
         "cdxml" => cdxml(text),
+        "pdb" if o.pdb_explicit_connectivity => {
+            let frame = crate::parse_pdb_conect(text).map_err(|e| e.to_string())?;
+            let mut structures = pdb(text)?;
+            if structures.len() != 1 || structures[0].atom_count() != frame.molecule.atom_count() {
+                return Err("PDB explicit graph and coordinate records do not align".into());
+            }
+            structures[0].molecule = Some(frame.molecule);
+            Ok(structures)
+        }
         "pdb" => pdb(text),
         "pdbqt" => {
             let (m, c, q) = crate::parse_pdbqt(text).map_err(|e| e.to_string())?;

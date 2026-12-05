@@ -241,11 +241,12 @@ fn every_writable_format_round_trips_water() {
     let o = HubOptions::default();
     let skip_read_back = ["smi", "can", "inchi"];
     // FASTA holds only peptide and nucleic-acid chains; MDFF and VASP need a cell;
+    // reaction formats need reaction components;
     // InChI output needs the native library.
     let native_inchi = cfg!(feature = "native-inchi");
     for f in HUB_FORMATS.iter().filter(|f| {
         f.write
-            && !["fasta", "mdff", "vasp", "fract", "lpmd"].contains(&f.id)
+            && !["fasta", "mdff", "vasp", "fract", "lpmd", "rsmi", "rxn"].contains(&f.id)
             && (native_inchi || !f.id.starts_with("inchi"))
     }) {
         let text =

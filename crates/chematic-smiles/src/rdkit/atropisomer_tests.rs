@@ -49,3 +49,45 @@ fn small_ring_bond_is_not_an_axis() {
 fn untagged_molecule_writes_no_wedges() {
     assert_eq!(rdkit_cx("Cc1ccccc1-c1ccccc1C"), "Cc1ccccc1-c1ccccc1C");
 }
+
+/// The wedge/hash bond lines of `rdkit_mol_block_2d` for a CXSMILES.
+fn wedge_lines(input: &str) -> Vec<String> {
+    let cx = parse_cxsmiles(input).expect("parse");
+    crate::rdkit_mol_block_2d(&cx.mol)
+        .expect("write")
+        .lines()
+        .filter(|l| l.len() == 12 && !l.ends_with(" 0"))
+        .map(str::to_string)
+        .collect()
+}
+
+// Expected lines: RDKit 2026.03.1 `MolToMolBlock` after `Compute2DCoords`
+// for the same molecule with its parsed wedges cleared (whole blocks match).
+
+#[test]
+fn molblock_biaryl_wedge_follows_2d_coordinates() {
+    assert_eq!(
+        wedge_lines("Cc1ccccc1-c1ccccc1C |wU:6.6|"),
+        ["  7  2  1  6"]
+    );
+    assert_eq!(
+        wedge_lines("Cc1ccccc1-c1ccccc1C |wD:6.6|"),
+        ["  7  2  1  1"]
+    );
+}
+
+#[test]
+fn molblock_prefers_a_ring_bond() {
+    assert_eq!(
+        wedge_lines("O=C(c1ccc(-n2ncc(=O)[nH]c2=O)cc1)c1ccccc1 |wD:1.1|"),
+        [" 17 22  1  1"]
+    );
+}
+
+#[test]
+fn molblock_shared_wedge_keeps_first_axis_direction() {
+    assert_eq!(
+        wedge_lines("CN(N=O)c1ccccc1 |wU:1.1,1.3|"),
+        ["  2  1  1  1"]
+    );
+}

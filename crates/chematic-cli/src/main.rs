@@ -306,6 +306,9 @@ enum Command {
         /// Do not perceive bonds for coordinate-only input written to a graph format.
         #[arg(long)]
         no_bond_perception: bool,
+        /// Use only explicit PDB CONECT bonds; unlisted pairs stay unbonded.
+        #[arg(long)]
+        pdb_explicit_connectivity: bool,
         /// Read from this file instead of stdin.
         #[arg(short, long)]
         input: Option<PathBuf>,

@@ -35,6 +35,8 @@ mod inchi;
 mod legacy;
 #[path = "hub/misc.rs"]
 mod misc;
+#[path = "hub/reaction.rs"]
+mod reaction;
 #[path = "hub/read.rs"]
 mod read;
 #[path = "hub/read_extra.rs"]
@@ -66,6 +68,8 @@ mod tests_legacy;
 mod tests_misc;
 #[cfg(test)]
 mod tests_pdb_fields;
+#[cfg(test)]
+mod tests_reaction;
 #[cfg(test)]
 mod tests_vasp;
 #[path = "hub/vasp.rs"]
@@ -273,6 +277,10 @@ pub struct HubOptions {
     /// Perceive bonds and bond orders from coordinates when a coordinate-only
     /// structure is written to a graph format (default on, as Open Babel).
     pub perceive_bonds: bool,
+    /// Read PDB bonds exclusively from explicit CONECT records. Unlisted
+    /// pairs remain unbonded, even when nearby. Only the single-model,
+    /// no-alternate-location profile of `parse_pdb_conect` is supported.
+    pub pdb_explicit_connectivity: bool,
     /// Extra distance (Å) added to the covalent radius sum when perceiving
     /// bonds.
     pub bond_tolerance: f64,
@@ -288,6 +296,7 @@ impl Default for HubOptions {
     fn default() -> Self {
         Self {
             perceive_bonds: true,
+            pdb_explicit_connectivity: false,
             bond_tolerance: 0.40,
             frames: HubFrames::Last,
             smiles_implicit_hydrogens: true,
@@ -342,6 +351,12 @@ pub fn hub_read(
     let spec = hub_format(format).ok_or_else(|| HubError::UnknownFormat(format.to_string()))?;
     if !spec.read {
         return Err(HubError::NotReadable(spec.id.to_string()));
+    }
+    if options.pdb_explicit_connectivity && spec.id != "pdb" {
+        return Err(HubError::Read {
+            format: spec.id.to_string(),
+            message: "explicit PDB connectivity requires PDB input".into(),
+        });
     }
     if text.len() > options.max_input_bytes {
         return Err(HubError::TooLarge {

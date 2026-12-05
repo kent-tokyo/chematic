@@ -48,6 +48,7 @@ mod stereo_groups;
 mod tautomer_control;
 mod three_d;
 mod transformations;
+mod uff_methods;
 
 // ---------------------------------------------------------------------------
 // Helpers

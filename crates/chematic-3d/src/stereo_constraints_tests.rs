@@ -10,6 +10,231 @@ mod tests {
     }
 
     #[test]
+    fn bridgehead_nitrogen_checks_declared_pyramidal_parity() {
+        let smiles = "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21";
+        let molecule = chematic_chem::add_hydrogens(&mol(smiles));
+        let points = include_str!("../tests/fixtures/bridgehead-nitrogen-rdkit.dat")
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .map(|line| {
+                let v: Vec<f64> = line
+                    .split_whitespace()
+                    .map(|s| s.parse().unwrap())
+                    .collect();
+                assert_eq!(v.len(), 3);
+                Point3::new(v[0], v[1], v[2])
+            })
+            .collect();
+        let coords = Coords3D { points };
+        assert_eq!(coords.points.len(), molecule.atom_count());
+        let status = |coords: &Coords3D| {
+            verify_stereo(&molecule, coords)
+                .tetrahedral
+                .into_iter()
+                .find(|row| row.atom == AtomIdx(9))
+                .unwrap()
+                .status
+        };
+        assert_eq!(status(&coords), StereoStatus::Satisfied);
+
+        // Reflect just the pyramidal center through its three-neighbor plane.
+        let [a, b, c] = [coords.points[8], coords.points[10], coords.points[13]];
+        let normal = b.sub(&a).cross(&c.sub(&a)).try_normalize().unwrap();
+        let distance = coords.points[9].sub(&a).dot(&normal);
+        let projection = coords.points[9].sub(&normal.scale(distance));
+        let mut inverted = coords.clone();
+        inverted.points[9] = coords.points[9].sub(&normal.scale(2.0 * distance));
+        assert_eq!(status(&inverted), StereoStatus::Violated);
+        let failure = repair_stereo(&molecule, &inverted).unwrap_err();
+        assert!(failure.failures.contains(&(
+            StereoElement::Tetrahedral(AtomIdx(9)),
+            RepairRejectionReason::NoBridgeEligibleSubstituent,
+        )));
+        let mut planar = coords.clone();
+        planar.points[9] = projection.add(&normal.scale(1e-5));
+        assert_eq!(
+            status(&planar),
+            StereoStatus::Unevaluable(StereoRejectionReason::DegenerateGeometry)
+        );
+
+        // Both the RDKit-compatible graph and a graph whose provenance was
+        // cleared by an unrelated edit must retain the same spatial meaning.
+        let heavy = mol(smiles);
+        let heavy_coords = Coords3D {
+            points: coords.points[..heavy.atom_count()].to_vec(),
+        };
+        let compatible = chematic_smiles::rdkit_parsed_molecule(&heavy).unwrap();
+        let mut edited = mol(&format!("{smiles}.C"));
+        edited.remove_atom(AtomIdx((edited.atom_count() - 1) as u32));
+        for graph in [&compatible, &edited] {
+            let report = verify_stereo(graph, &heavy_coords);
+            let n = report
+                .tetrahedral
+                .iter()
+                .find(|item| item.atom == AtomIdx(9))
+                .unwrap();
+            assert_eq!(n.status, StereoStatus::Satisfied);
+        }
+    }
+
+    #[test]
+    fn bridgehead_nitrogen_geometry_survives_random_smiles_order() {
+        let original: Vec<Point3> = include_str!("../tests/fixtures/bridgehead-nitrogen-rdkit.dat")
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+            .map(|line| {
+                let v: Vec<f64> = line
+                    .split_whitespace()
+                    .map(|s| s.parse().unwrap())
+                    .collect();
+                Point3::new(v[0], v[1], v[2])
+            })
+            .collect();
+        let [a, b, c] = [original[8], original[10], original[13]];
+        let normal = b.sub(&a).cross(&c.sub(&a)).try_normalize().unwrap();
+        let mut reflected = original.clone();
+        let height = original[9].sub(&a).dot(&normal);
+        reflected[9] = original[9].sub(&normal.scale(2.0 * height));
+        for line in include_str!("../tests/fixtures/bridgehead-nitrogen-rdkit-random.tsv").lines() {
+            let parts: Vec<_> = line.split('\t').collect();
+            let molecule = mol(parts[0]);
+            let points = (0..molecule.atom_count())
+                .map(|index| {
+                    let map = molecule.atom(AtomIdx(index as u32)).atom_map.unwrap() as usize;
+                    original[map - 1]
+                })
+                .collect();
+            let nitrogen = AtomIdx(parts[1].parse().unwrap());
+            let report = verify_stereo(&molecule, &Coords3D { points });
+            let row = report
+                .tetrahedral
+                .iter()
+                .find(|row| row.atom == nitrogen)
+                .unwrap();
+            assert_eq!(row.status, StereoStatus::Satisfied, "{}", parts[0]);
+            let mirrored = (0..molecule.atom_count())
+                .map(|index| {
+                    let map = molecule.atom(AtomIdx(index as u32)).atom_map.unwrap() as usize;
+                    reflected[map - 1]
+                })
+                .collect();
+            let report = verify_stereo(&molecule, &Coords3D { points: mirrored });
+            let row = report
+                .tetrahedral
+                .iter()
+                .find(|row| row.atom == nitrogen)
+                .unwrap();
+            assert_eq!(row.status, StereoStatus::Violated, "{}", parts[0]);
+        }
+    }
+
+    #[test]
+    fn nitrogen_geometry_matches_rdkit_carbon_proxy() {
+        // RDKit's 3D inference does not retain these nitrogen tags. The
+        // fixture uses an explicit-H carbon proxy with the same three ligand
+        // positions and records RDKit's inferred tetrahedral tag; it compares
+        // parity, not force-field quality or nitrogen inversion stability.
+        let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+            "../tests/fixtures/nitrogen-carbon-proxy-rdkit.json"
+        ))
+        .unwrap();
+        assert_eq!(rows.len(), 14);
+        for row in rows {
+            let smiles = row["smiles"].as_str().unwrap();
+            let molecule = chematic_chem::add_hydrogens(&mol(smiles));
+            let points = row["coords"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|point| {
+                    let xyz = point.as_array().unwrap();
+                    Point3::new(
+                        xyz[0].as_f64().unwrap(),
+                        xyz[1].as_f64().unwrap(),
+                        xyz[2].as_f64().unwrap(),
+                    )
+                })
+                .collect();
+            let index = AtomIdx(row["atom"].as_u64().unwrap() as u32);
+            let report = verify_stereo(&molecule, &Coords3D { points });
+            let status = report
+                .tetrahedral
+                .iter()
+                .find(|item| item.atom == index)
+                .unwrap()
+                .status;
+            let expected = match row["expected"].as_str().unwrap() {
+                "satisfied" => StereoStatus::Satisfied,
+                "violated" => StereoStatus::Violated,
+                value => panic!("unexpected oracle result: {value}"),
+            };
+            assert_eq!(status, expected, "{smiles} reflected={}", row["reflected"]);
+        }
+    }
+
+    #[test]
+    fn acyclic_nitrogen_repair_rechecks_the_result() {
+        let molecule = mol("C[N@](F)Cl");
+        let mut coords = Coords3D {
+            points: vec![
+                Point3::new(1.0, 0.0, 0.0),
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(0.0, 1.0, 0.0),
+                Point3::new(0.0, 0.0, 1.0),
+            ],
+        };
+        let status = |coords: &Coords3D| verify_stereo(&molecule, coords).tetrahedral[0].status;
+        if status(&coords) == StereoStatus::Satisfied {
+            coords.points.swap(2, 3);
+        }
+        assert_eq!(status(&coords), StereoStatus::Violated);
+        let repaired = repair_stereo(&molecule, &coords).unwrap();
+        assert_eq!(status(&repaired.coords), StereoStatus::Satisfied);
+        assert!(repaired.unevaluable.is_empty());
+    }
+
+    #[test]
+    fn nitrogen_with_a_hydrogen_ligand_remains_unevaluable() {
+        let molecule = chematic_chem::add_hydrogens(&mol("[N@H]1C(F)C1Cl"));
+        let report = verify_stereo(&molecule, &Coords3D::new_zeroed(molecule.atom_count()));
+        let n = report
+            .tetrahedral
+            .iter()
+            .find(|row| row.atom == AtomIdx(0))
+            .unwrap();
+        assert_eq!(
+            n.status,
+            StereoStatus::Unevaluable(StereoRejectionReason::UnsupportedCoordination)
+        );
+    }
+
+    #[test]
+    fn nitrogen_planarity_guard_is_scale_independent() {
+        let molecule = mol("C[N@](F)Cl");
+        let sqrt3 = 3.0_f64.sqrt();
+        let make = |height: f64, scale: f64| Coords3D {
+            points: vec![
+                Point3::new(scale, 0.0, height * scale),
+                Point3::new(0.0, 0.0, 0.0),
+                Point3::new(-0.5 * scale, 0.5 * sqrt3 * scale, height * scale),
+                Point3::new(-0.5 * scale, -0.5 * sqrt3 * scale, height * scale),
+            ],
+        };
+        for scale in [0.5, 1.0, 2.0] {
+            let near = verify_stereo(&molecule, &make(0.01, scale)).tetrahedral[0].status;
+            assert_eq!(
+                near,
+                StereoStatus::Unevaluable(StereoRejectionReason::DegenerateGeometry)
+            );
+            let puckered = verify_stereo(&molecule, &make(0.10, scale)).tetrahedral[0].status;
+            assert!(matches!(
+                puckered,
+                StereoStatus::Satisfied | StereoStatus::Violated
+            ));
+        }
+    }
+
+    #[test]
     fn alternative_repair_rejects_extreme_ligand_geometry() {
         // RDKit identifies the variant-1 geometry as the wrong enantiomer,
         // although the signed ligand-volume verifier reports it as satisfied.

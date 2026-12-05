@@ -1,5 +1,36 @@
 # Platinum Diverse holdout protocol
 
+## Summary
+
+This file is the running log of a preregistered 3D conformer-recovery
+comparison against RDKit 2026.09.2: generate conformers, then count molecules
+with at least one conformer within 1 Å heavy-atom RMSD of the crystal
+structure, keeping declared stereo. The criterion for every row is a lower
+95% scaffold-cluster bootstrap bound above −2 percentage points. All results
+use frozen **source-built** wheels, not published packages. The sections
+below keep the full protocol, hashes and caveats in the order they happened.
+
+| Population | Platform, budget | chematic / RDKit recovered | Scaffold 95% interval | Criterion |
+|---|---|---:|---:|---|
+| Platinum Diverse holdout, 1,606 | macOS, 20 conformers | 1,012 / 1,007 | −0.74 to +1.31 pp | met |
+| Platinum Diverse holdout, 1,606 | Linux, 20 conformers | 1,012 / 1,005 | −0.56 to +1.44 pp | met |
+| Platinum Diverse holdout, 1,606 | Linux, 0.2 s | 735 / 679 | +2.42 to +4.59 pp | met |
+| Complete-Platinum holdout, 430 | Linux, 20 conformers | 189 / 191 | −2.52 to +1.61 pp | not met (inconclusive) |
+| Second COD holdout, 2,098 | Linux / macOS, 20 conformers | 1,582 / 1,633; 1,586 / 1,625 | −3.53 to −1.40; −3.00 to −0.81 pp | failed (v4 wheels) |
+| Second COD holdout, 2,098 | Linux / macOS, 0.2 s | 1,195 / 1,148; 1,162 / 1,067 | +1.10 to +3.36; +3.27 to +5.76 pp | met |
+| Independent COD holdout, 2,102 | Linux / macOS, 20 conformers | 1,515 / 1,511; 1,510 / 1,508 | −0.52 to +0.90; −0.565 to +0.717 pp | met |
+| Independent COD holdout, 2,102 | Linux, 0.2 s | 1,049 / 973 | +2.62 to +4.63 pp | met (shared-error scorer) |
+| Previously exposed COD set, 3,579 | Linux / macOS, 0.2 s | 1,951 / 1,927; 1,883 / 1,736 | −0.33 to +1.70; +2.99 to +5.22 pp | met (not an unused holdout) |
+
+Main caveats: the 0.2 s deadline governs acceptance and does not interrupt an
+attempt (tails up to about 10 minutes); about 175–240 boron and selenium
+records fail MMFF typing in chematic, where RDKit returns unconverged
+conformers; stereo counts before the strict verifier cover CIP-labelled
+centres only. None of these results is evidence about a published release or
+general RDKit parity.
+
+## Protocol
+
 **Stereo measurement limitation:** Results recorded below before the strict
 verifier was introduced check tetrahedral atoms only where RDKit assigned a
 CIP label, together with detected E/Z bonds. They do not establish that every
