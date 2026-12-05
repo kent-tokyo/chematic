@@ -11,6 +11,8 @@ pub struct CheckedConformer {
     /// a force-field error and no energy. The `_report` functions return a
     /// [`CheckedConformerOutcome`] that separates every case.
     pub status: i32,
+    /// MMFF94 energy evaluated at `coords` with the prepared field, or
+    /// `None` when MMFF94 parameters are unavailable.
     pub energy: Option<f64>,
     pub force_field_error: Option<String>,
 }

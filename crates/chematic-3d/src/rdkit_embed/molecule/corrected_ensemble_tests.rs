@@ -338,10 +338,16 @@ fn corrected_checked_ensemble_verifies_the_returned_gradient() {
     let original = etkdg_embed_multiple_confs_mmff_corrected(&molecule, 20, &options, 200).unwrap();
     let checked =
         etkdg_embed_multiple_confs_mmff_corrected_checked(&molecule, 20, &options, 200).unwrap();
+    let embedded = etkdg_embed_multiple_confs_corrected(&molecule, 20, &options).unwrap();
+    let prepared_field =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &embedded[0], 100.0, true).unwrap();
     assert_eq!(original.len(), checked.len());
     for (before, after) in original.iter().zip(&checked) {
         assert_eq!(before.coords, after.coords);
-        assert_eq!(before.energy, after.energy);
+        assert_eq!(
+            after.energy,
+            prepared_field.energy(after.coords.as_flattened())
+        );
         if after.status == 0 {
             let field =
                 chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &after.coords, 100.0, true)
@@ -1182,4 +1188,26 @@ fn preembedded_diagnostics_rejects_valid_geometry_with_enhanced_stereo() {
     )]);
     let err = optimize_embedded_checked_diagnostics(&valid, embedded, 0, 0).unwrap_err();
     assert!(err.to_string().contains("enhanced stereo groups"), "{err}");
+}
+
+#[test]
+fn checked_mmff_reports_energy_at_returned_coordinates_after_failed_step() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/mmff-checked-stale-energy.json"
+    )))
+    .unwrap();
+    let smiles = fixture["smiles"].as_str().unwrap();
+    let mh = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let field = chematic_ff::rdkit_mmff::RdkitMmffField::new(&mh, &coords, 100.0, true).unwrap();
+    let report = optimize_embedded_checked_report(&mh, vec![coords], 500, 0).unwrap();
+    assert_eq!(report.diagnostics.conformers.len(), 1);
+    let conformer = &report.diagnostics.conformers[0];
+    let actual = field.energy(conformer.coords.as_flattened());
+    let reported = conformer.energy.unwrap();
+    assert!(
+        (reported - actual).abs() < 1e-9,
+        "reported {reported}, actual {actual}"
+    );
 }
