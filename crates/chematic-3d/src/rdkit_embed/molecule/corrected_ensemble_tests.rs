@@ -79,7 +79,7 @@ fn quality_profile_uses_new_seeds_when_gradients_match() {
 }
 
 #[test]
-fn torsion_search_recovers_lower_converged_minimum() {
+fn torsion_search_does_not_raise_best_converged_energy() {
     let molecule = chematic_chem::add_hydrogens(
         &chematic_smiles::parse("COc1cc2nc(N3CCN(S(=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC").unwrap(),
     );
@@ -102,11 +102,60 @@ fn torsion_search_recovers_lower_converged_minimum() {
         after <= before + 1e-6,
         "torsion search: {before} -> {after}"
     );
-    // ETKDG and BFGS can enter different basins across targets. The measured
-    // macOS arm64 regression has a large margin; the portable contract is
-    // finite, converged, stereo-checked non-regression.
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    assert!(after < before - 1.2, "torsion search: {before} -> {after}");
+    // ETKDG and BFGS can enter different basins across builds and targets.
+    // A separate fixed-input test checks that a known basin can be improved.
+}
+
+#[test]
+fn torsion_search_improves_fixed_conformer() {
+    let molecule = chematic_chem::add_hydrogens(
+        &chematic_smiles::parse("COc1cc2nc(N3CCN(S(=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC").unwrap(),
+    );
+    let coords: Vec<[f64; 3]> = include_str!("../../../tests/fixtures/torsion-search-source.dat")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| {
+            let values: Vec<f64> = line
+                .split_whitespace()
+                .map(|x| x.parse().unwrap())
+                .collect();
+            values.try_into().unwrap()
+        })
+        .collect();
+    assert_eq!(coords.len(), molecule.atom_count());
+    let field =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &coords, 100.0, true).unwrap();
+    let before = field.energy(coords.as_flattened());
+    assert!((before - (-52.54888168575265)).abs() < 1e-6);
+    let source = RdkitMmffConformer {
+        status: 0,
+        energy: before,
+        coords,
+    };
+    let result = refine_best_with_torsion_moves(&molecule, vec![source], 200);
+    assert_eq!(result.len(), 1);
+    let after = &result[0];
+    assert_eq!(after.status, 0);
+    assert!(
+        after.energy < before - 0.5,
+        "torsion search: {before} -> {}",
+        after.energy
+    );
+    let rescored =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &after.coords, 100.0, true)
+            .unwrap()
+            .energy(after.coords.as_flattened());
+    assert!((rescored - after.energy).abs() < 1e-6);
+    let checked = Coords3D {
+        points: after
+            .coords
+            .iter()
+            .map(|&[x, y, z]| Point3::new(x, y, z))
+            .collect(),
+    };
+    let stereo = verify_stereo(&molecule, &checked);
+    assert_eq!(stereo.n_violations(), 0);
+    assert_eq!(stereo.n_unevaluable(), 0);
 }
 
 #[test]
