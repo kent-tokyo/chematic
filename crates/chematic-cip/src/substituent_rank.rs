@@ -77,6 +77,32 @@ impl SubstituentRanker {
         )
     }
 
+    /// [`Self::compare_configured`] for the two ligands of an atropisomer
+    /// axis end `center`: as RDKit's `AtropisomerBond`, the digraph also
+    /// duplicates multiple bonds at the root.
+    pub fn compare_atropisomer_end(
+        &self,
+        mol: &Molecule,
+        center: AtomIdx,
+        a: AtomIdx,
+        b: AtomIdx,
+    ) -> Result<Option<(Ordering, bool)>, CipCompareError> {
+        let mut graph = match &self.kekule {
+            Some((kekule_mol, ctx)) => {
+                CipDigraph::new_with_mancude_atropisomer(kekule_mol, center, self.budget, ctx)
+            }
+            None => return Ok(None),
+        }
+        .map_err(CipCompareError::Digraph)?;
+        Self::compare_in(
+            &mut graph,
+            mol,
+            CipNodeKind::Atom { atom_idx: a },
+            CipNodeKind::Atom { atom_idx: b },
+            true,
+        )
+    }
+
     /// CIP priority of an explicit ligand relative to the implicit hydrogen
     /// on `center`. `Ok(None)` if a ligand is absent or the priorities tie.
     pub fn compare_to_implicit_hydrogen(
@@ -110,6 +136,16 @@ impl SubstituentRanker {
             None => CipDigraph::new(mol, center, self.budget),
         }
         .map_err(CipCompareError::Digraph)?;
+        Self::compare_in(&mut graph, mol, a, b, configured)
+    }
+
+    fn compare_in(
+        graph: &mut CipDigraph<'_>,
+        mol: &Molecule,
+        a: CipNodeKind,
+        b: CipNodeKind,
+        configured: bool,
+    ) -> Result<Option<(Ordering, bool)>, CipCompareError> {
         let root = graph.root();
         let children = graph
             .expand_child_ids(root)
@@ -125,13 +161,13 @@ impl SubstituentRanker {
         };
         let mut ctx = CompareContext::new();
         let mut auxiliary = false;
-        let order = match compare_ligands(&mut graph, node_a, node_b, &mut ctx)? {
+        let order = match compare_ligands(graph, node_a, node_b, &mut ctx)? {
             BranchComparison::Higher => Ordering::Greater,
             BranchComparison::Lower => Ordering::Less,
             BranchComparison::Equal => {
                 auxiliary =
                     configured && mol.atoms().any(|(_, atom)| atom.chirality.is_tetrahedral());
-                crate::rule3::compare(&mut graph, node_a, node_b, &mut ctx, auxiliary)?
+                crate::rule3::compare(graph, node_a, node_b, &mut ctx, auxiliary)?
             }
             BranchComparison::Unresolved => return Ok(None),
         };
@@ -140,7 +176,7 @@ impl SubstituentRanker {
         }
         if auxiliary {
             return compare_tied_ligands(
-                &mut graph,
+                graph,
                 mol,
                 node_a,
                 node_b,

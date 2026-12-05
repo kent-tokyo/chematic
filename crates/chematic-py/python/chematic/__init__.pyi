@@ -2816,6 +2816,7 @@ class Mol:
         Double-bond descriptors are ``"E"``, ``"Z"``, ``"seqCis"`` or ``"seqTrans"``.
         Entries for individual bonds carry ``"bond_idx"`` and ``"bond_atoms"``.
         Odd cumulenes in accurate mode carry the full path as ``"cumulene_atoms"``.
+        Atropisomer axes in accurate mode get ``"P"``/``"M"`` (``"p"``/``"m"``).
         ``mode="accurate"`` (the default since 1.2.13) uses the
         hierarchical-digraph engine that matches RDKit's ``rdCIPLabeler``;
         ``mode="legacy"`` keeps the pre-1.2.13 fast engine. Accurate labels

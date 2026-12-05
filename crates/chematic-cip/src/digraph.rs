@@ -92,6 +92,9 @@ pub struct CipDigraph<'m> {
     /// fired" needs a test that can tell the difference from "correct and never even
     /// reached."
     fractional_nodes_emitted: u64,
+    /// RDKit's `atropisomerMode`: bond orders at the root are expanded too
+    /// (an atropisomer axis end is ranked like any other atom).
+    expand_root_bond_orders: bool,
 }
 
 struct ExpansionContext {
@@ -188,6 +191,20 @@ impl<'m> CipDigraph<'m> {
         Self::new_impl(mol, root_atom, budget, Some(mancude), None)
     }
 
+    /// Like [`Self::new_with_mancude`], for ranking the ligands of an
+    /// atropisomer axis end: RDKit's `Digraph` in `atropisomerMode` also
+    /// duplicates multiple bonds at the root.
+    pub fn new_with_mancude_atropisomer(
+        mol: &'m Molecule,
+        root_atom: AtomIdx,
+        budget: CipBudget,
+        mancude: &'m MancudeContext,
+    ) -> Result<Self, CipError> {
+        let mut g = Self::new_impl(mol, root_atom, budget, Some(mancude), None)?;
+        g.expand_root_bond_orders = true;
+        Ok(g)
+    }
+
     fn new_impl(
         mol: &'m Molecule,
         root_atom: AtomIdx,
@@ -209,6 +226,7 @@ impl<'m> CipDigraph<'m> {
             node_count: 0,
             expansion_count: 0,
             fractional_nodes_emitted: 0,
+            expand_root_bond_orders: false,
         };
         // Root has no incoming edge; the bond order passed here is unused (no edge is
         // created when `parent` is `None`).
@@ -357,7 +375,7 @@ impl<'m> CipDigraph<'m> {
         if let (Some(parent), Some(bond_order), false) = (
             context.parent_atom,
             context.incoming_bond_order,
-            context.parent_is_root,
+            context.parent_is_root && !self.expand_root_bond_orders,
         ) {
             let multiplicity = bond_order.order_int();
             for _ in 0..multiplicity.saturating_sub(1) {
@@ -398,7 +416,7 @@ impl<'m> CipDigraph<'m> {
             // via a multiple bond, regardless of whether `nb` turns out to be a fresh
             // atom or a ring closure (both can co-occur, e.g. a
             // ring-closing double bond in a bridged bicyclic alkene).
-            let departure_duplicates = if context.depth == 0 {
+            let departure_duplicates = if context.depth == 0 && !self.expand_root_bond_orders {
                 0
             } else {
                 multiplicity.saturating_sub(1)

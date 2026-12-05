@@ -10,6 +10,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
+  follows RDKit's new CIP labeler: the top-ranked ligand at each end of the
+  axis, P/M from the stored sense, lowercase p/m when exactly one end is
+  ranked by a pseudoasymmetric rule, and no label when an end's two ligands
+  tie. Python `cip_stereo()` in "accurate" mode lists them keyed like a
+  double bond. Two ranking fixes came with it: atropisomer ends expand
+  duplicate atoms for bond orders at the root, as RDKit does, and MANCUDE
+  now treats a `/` or `\` bond as single, so a ring next to such a bond is
+  no longer ranked by its Kekulé form. R/S and E/Z labels are unchanged on
+  24,421 molecules (rdkit-js 10k, stress-v1, stereoisomers-v1). Against
+  RDKit 2026.09.3 with one random axis per molecule, 6,806 of 6,808
+  rdkit-js 10k molecules and 2,317 of 2,372 stress-v1 molecules get the
+  same label. Not done: RDKit also uses the other axes of a molecule as
+  auxiliary descriptors, so with every axis tagged some labels RDKit gives
+  are missing (759 on 10k); two naphthoquinone enaminones differ.
+
 - Conversion hub: Python and WASM callers can set a finite bond-distance
   tolerance for coordinate-based inference; the existing default remains
   0.40 Å.
@@ -74,7 +90,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   its E/Z). With random tags on the rdkit-js 10k corpus (one axis and all
   axes per molecule), 13,589 of 13,616 RDKit CXSMILES round trips give
   RDKit's strings; stress-v1 gives 4,563 of 4,612. The rest are mostly
-  multi-fragment salts. CIP P/M labels are not done yet.
+  multi-fragment salts.
 - Conversion hub: SIESTA output (`siesta`: every `outcoor` block in Å,
   Bohr or fractional with the nearest `outcell` cell, else the initial Bohr
   echo or the echoed fdf coordinate block; floating-orbital and ghost sites
