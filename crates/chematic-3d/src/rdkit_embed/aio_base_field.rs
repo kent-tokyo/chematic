@@ -83,6 +83,10 @@ pub struct AioBaseField {
 }
 
 impl AioBaseField {
+    pub(super) fn dimension(&self) -> usize {
+        self.dimension
+    }
+
     /// Construct with RDKit 2026.09.3 all-in-one Gaussian force constants:
     /// 2.15 times `distance_scale` for long-range bounds, 10 for short
     /// harmonic bounds, and in 4D chiral weight 1 and fourth weight 2.15.

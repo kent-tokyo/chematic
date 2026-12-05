@@ -1,0 +1,160 @@
+//! Experimental composition and minimization of ETKDGv4 field components.
+//!
+//! This does not add linear-angle constraints, select molecular parameters,
+//! embed coordinates, or implement the complete RDKit all-in-one preset.
+
+use std::cell::Cell;
+
+use super::aio_base_field::{AioBaseField, AioBaseFieldError, AioGradientMode};
+use super::gaussian_torsion_field::{GaussianTorsionField, GaussianTorsionFieldError};
+use super::planarity_field::{PlanarityField, PlanarityFieldError};
+
+/// Errors are returned before exposing a partial result or modifying coordinates.
+#[derive(Debug)]
+pub enum CombinedFieldError {
+    InvalidDimension,
+    InvalidOptions,
+    Base(AioBaseFieldError),
+    Planarity(PlanarityFieldError),
+    Torsion(GaussianTorsionFieldError),
+    NonFiniteSum,
+    OptimizationFailed,
+}
+
+impl std::fmt::Display for CombinedFieldError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidDimension => f.write_str("dimension must be 3 or 4"),
+            Self::InvalidOptions => f.write_str(
+                "force tolerance must be finite and positive and iteration limit must be positive",
+            ),
+            Self::Base(e) => write!(f, "base field: {e}"),
+            Self::Planarity(e) => write!(f, "planarity field: {e}"),
+            Self::Torsion(e) => write!(f, "torsion field: {e}"),
+            Self::NonFiniteSum => f.write_str("combined field is not finite"),
+            Self::OptimizationFailed => f.write_str("optimization failed"),
+        }
+    }
+}
+impl std::error::Error for CombinedFieldError {}
+
+/// Total energy and accumulated gradient in flat atom-coordinate order.
+#[derive(Clone, Debug)]
+pub struct CombinedValue {
+    pub energy: f64,
+    pub gradient: Vec<f64>,
+}
+
+/// BFGS result. Status 0 means convergence and 1 means iteration limit.
+#[derive(Clone, Debug)]
+pub struct CombinedMinimum {
+    pub status: i32,
+    pub initial_energy: f64,
+    pub final_energy: f64,
+}
+
+/// Fields must have been constructed for the same atom ordering and count.
+/// Every evaluation checks their coordinate counts. Torsions and planarity use
+/// only xyz, including for 4D positions. The base mode does not change the
+/// independently interpolated Gaussian torsion derivative or planarity clamps.
+pub struct CombinedField<'a> {
+    pub base: &'a AioBaseField,
+    pub planarity: &'a PlanarityField,
+    pub torsion: &'a GaussianTorsionField,
+    pub dimension: usize,
+    pub base_gradient: AioGradientMode,
+}
+
+impl CombinedField<'_> {
+    pub fn evaluate(&self, coordinates: &[f64]) -> Result<CombinedValue, CombinedFieldError> {
+        if !matches!(self.dimension, 3 | 4) || self.base.dimension() != self.dimension {
+            return Err(CombinedFieldError::InvalidDimension);
+        }
+        let base = self
+            .base
+            .evaluate(coordinates, self.base_gradient)
+            .map_err(CombinedFieldError::Base)?;
+        let planar = self
+            .planarity
+            .evaluate(coordinates, self.dimension)
+            .map_err(CombinedFieldError::Planarity)?;
+        let points: Vec<[f64; 3]> = coordinates
+            .chunks(self.dimension)
+            .map(|p| [p[0], p[1], p[2]])
+            .collect();
+        let torsion = self
+            .torsion
+            .evaluate(&points)
+            .map_err(CombinedFieldError::Torsion)?;
+        let energy = base.energy + planar.energy + torsion.energy;
+        let mut gradient = base.gradient;
+        for (dst, src) in gradient.iter_mut().zip(planar.gradient) {
+            *dst += src;
+        }
+        for (i, xyz) in torsion.gradient.iter().enumerate() {
+            for k in 0..3 {
+                gradient[self.dimension * i + k] += xyz[k];
+            }
+        }
+        if !energy.is_finite() || gradient.iter().any(|v| !v.is_finite()) {
+            return Err(CombinedFieldError::NonFiniteSum);
+        }
+        Ok(CombinedValue { energy, gradient })
+    }
+
+    /// Minimize a local copy and commit coordinates only on a finite result.
+    /// This is an experimental component optimizer, not an embedding API.
+    pub fn minimize(
+        &self,
+        coordinates: &mut [f64],
+        force_tolerance: f64,
+        max_iterations: u32,
+    ) -> Result<CombinedMinimum, CombinedFieldError> {
+        if coordinates.is_empty()
+            || !force_tolerance.is_finite()
+            || force_tolerance <= 0.0
+            || max_iterations == 0
+        {
+            return Err(CombinedFieldError::InvalidOptions);
+        }
+        let initial_energy = self.evaluate(coordinates)?.energy;
+        let mut candidate = coordinates.to_vec();
+        let failed = Cell::new(false);
+        let status = chematic_ff::rdkit_bfgs::bfgs_minimize(
+            &mut candidate,
+            force_tolerance,
+            max_iterations,
+            |p| match self.evaluate(p) {
+                Ok(v) => v.energy,
+                Err(_) => {
+                    failed.set(true);
+                    1e100
+                }
+            },
+            |p, g| match self.evaluate(p) {
+                Ok(v) => {
+                    g.copy_from_slice(&v.gradient);
+                    chematic_ff::rdkit_bfgs::scale_gradient(g)
+                }
+                Err(_) => {
+                    failed.set(true);
+                    g.fill(0.0);
+                    1.0
+                }
+            },
+        );
+        if failed.get() || status < 0 || !candidate.iter().all(|v| v.is_finite()) {
+            return Err(CombinedFieldError::OptimizationFailed);
+        }
+        let final_energy = self.evaluate(&candidate)?.energy;
+        coordinates.copy_from_slice(&candidate);
+        Ok(CombinedMinimum {
+            status,
+            initial_energy,
+            final_energy,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

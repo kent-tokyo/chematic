@@ -16,6 +16,7 @@
 )]
 
 pub mod aio_base_field;
+pub mod aio_combined_field;
 mod alkene_path;
 pub mod bounds;
 pub use alkene_path::{AlkenePathStereo, rdkit_alkene_path_stereo};
