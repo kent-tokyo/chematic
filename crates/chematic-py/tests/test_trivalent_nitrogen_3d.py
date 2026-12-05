@@ -7,7 +7,7 @@ import chematic
 def test_nitrogen_3d_matches_carbon_proxy_fixture():
     fixture = (Path(__file__).resolve().parents[2] / 'chematic-3d' / 'tests' /
                'fixtures' / 'nitrogen-carbon-proxy-rdkit.json')
-    rows = json.loads(fixture.read_text())
+    rows = json.loads(fixture.read_text(encoding='utf-8'))
     assert len(rows) == 14
     for row in rows:
         mol = chematic.from_smiles(row['smiles']).add_hydrogens()
