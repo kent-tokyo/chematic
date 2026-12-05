@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDG fused-arithmetic stereo experiment](../2026-12-06-etkdg-fma-stereo/README.md) — shared-input diagnostics and paired end-to-end wheel results; not adopted.
