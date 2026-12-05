@@ -33,7 +33,7 @@ def selection_orders(a):
     def rms(i, j):
         return 0.0 if i == j else mat[max(i, j)][min(i, j)]
 
-    by_energy = sorted(range(n), key=lambda i: energy[i])
+    by_energy = sorted(range(n), key=lambda i: float("inf") if energy[i] is None else energy[i])
     out = {"seed": list(range(n)), "energy": by_energy}
     for t in (0.5, 1.0):
         kept = []
@@ -56,7 +56,8 @@ def main():
         confs = data["confs"]
         rows += data["rows"]
     rows.sort(key=lambda r: r["name"])
-    arms = [a for a in ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4")
+    names = sorted({a for r in rows for a in r["arms"]}, key=lambda a: (not a.startswith("rdkit"), a))
+    arms = [a for a in names
             if any(r["arms"].get(a, {}).get("outcome") not in (None, "unsupported") for r in rows)]
     common = [r for r in rows if all(r["arms"][a].get("outcome") == "ok" for a in arms)]
     out = {"molecules": len(rows), "common": len(common), "confs": confs, "arms": {}}
@@ -66,8 +67,9 @@ def main():
         for r in rows:
             o = r["arms"][arm].get("outcome")
             s["outcomes"][o] = s["outcomes"].get(o, 0) + 1
+        expected = 10 if arm.endswith("quality10") else confs
         s["short_ensembles"] = sum(1 for r in rows if r["arms"][arm].get("outcome") == "ok"
-                                   and r["arms"][arm]["n"] < confs)
+                                   and r["arms"][arm]["n"] < expected)
         for stage in ("rms_embedded", "rms_optimized"):
             for k in ks:
                 vals = [best(r, arm, stage, k) for r in common]

@@ -32,7 +32,7 @@ from pathlib import Path
 
 SEED = 42
 ITERS = 500
-ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4")
+ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10")
 
 
 def worker(arm, smiles, confs):
@@ -75,6 +75,21 @@ def worker(arm, smiles, confs):
     out["version"] = getattr(lib, "__version__", "?")
     mh = lib.from_smiles(smiles).add_hydrogens()
     heavy = lib.from_smiles(smiles).atom_count
+    if arm == "chematic-quality10":
+        # Existing quality profile: 2-4 seed batches of 10, MMFF94, energy-ranked
+        # selection preferring candidates >= 1 Å apart; returns 10 optimized.
+        t = time.perf_counter()
+        try:
+            res = mh.etkdg_embed_multiple_confs_mmff_best_gradient(10, max_mmff_iters=ITERS, diversity_rmsd=1.0)
+        except TypeError:
+            raise SystemExit("no-v4-api")
+        out["embed_s"] = time.perf_counter() - t
+        out["opt_s"] = 0.0
+        out["ff"] = "MMFF94"
+        out["status"] = [r[0] for r in res]
+        out["energy"] = [r[1] for r in res]
+        out["embedded"] = out["optimized"] = [[list(p) for p in r[2][:heavy]] for r in res]
+        return out
     t = time.perf_counter()
     if arm == "chematic":
         embedded = list(mh.rdkit_embed_multiple_confs(confs, random_seed=SEED))
@@ -171,7 +186,7 @@ def score(ref, smiles, out):
     s["rms_optimized"] = rmsds(out["optimized"])
     energies = out["energy"]
     if energies:
-        lowest = min(range(len(energies)), key=lambda i: energies[i])
+        lowest = min(range(len(energies)), key=lambda i: float("inf") if energies[i] is None else energies[i])
         s["rms_lowest_energy"] = s["rms_optimized"][lowest]
     s["kept_0.5"], s["rms_matrix"] = prune_count(out["optimized"])
     s["energy"] = energies
