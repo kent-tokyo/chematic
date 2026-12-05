@@ -1,0 +1,1 @@
+| Are explicit single bonds beside aromatic N/P matched correctly? | [Aromatic nitrogen Kekulization](../2026-12-05-aromatic-nitrogen-kekule/README.md) | 4,368 generated ring spellings, stress corpus and checked-in 10k; source wheels versus RDKit |

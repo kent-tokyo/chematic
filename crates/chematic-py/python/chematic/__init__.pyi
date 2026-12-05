@@ -39,6 +39,7 @@ from ._pdb_atom_records import (
 )
 
 from ._pharmacophore_records import PharmacophoreFingerprintRecord as PharmacophoreFingerprintRecord
+from ._pharmacophore_records import PharmacophoreFingerprintIndex as PharmacophoreFingerprintIndex
 
 from ._pdb_models import (
     PdbModelFile as PdbModelFile,
