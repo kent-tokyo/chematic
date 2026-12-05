@@ -65,6 +65,9 @@ mod write_extra;
 #[path = "hub/write_more.rs"]
 mod write_more;
 
+#[cfg(test)]
+mod tests_pdb_aromatic;
+
 pub use detect::{hub_detect_format, hub_detect_output_program};
 pub use registry::{HUB_FORMATS, HubFormat, hub_format};
 

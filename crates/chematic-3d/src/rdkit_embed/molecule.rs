@@ -1207,11 +1207,6 @@ fn validate_options(mh: &Molecule, o: &RdkitEmbedOptions) -> Result<(), RdkitEmb
             "molecule has no atoms".into(),
         ));
     }
-    if o.use_exp_torsion_angle_prefs && !o.use_basic_knowledge {
-        return Err(RdkitEmbedError::Unsupported(
-            "plain ETDG (no basic knowledge) is not ported".into(),
-        ));
-    }
     Ok(())
 }
 

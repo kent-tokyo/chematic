@@ -390,6 +390,11 @@ pub(crate) struct Mol {
     pub rings: Option<RingInfo>,
     /// `getStereoGroups()`.
     pub stereo_groups: Vec<StereoGroup>,
+    /// Bonds tagged `STEREOATROPCW` (`true`) or `STEREOATROPCCW`.
+    pub atropisomers: Vec<(usize, bool)>,
+    /// The RDKit begin atom of each atropisomer axis (bond, atom): the end
+    /// of the chematic entry's first reference.
+    pub atropisomer_begins: Vec<(usize, usize)>,
 }
 
 fn hydrogen_implicit_valence(
