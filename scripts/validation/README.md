@@ -40,3 +40,5 @@ Its existing differential report remains under `validation/results/`.
 SMARTS queries and a chosen SMILES corpus. Build the CLI first, then run the
 script from the repository root. Its JSON names the RDKit version and corpus
 hash; it does not assess arbitrary SMARTS or match mappings.
+
+The Platinum beta-lactam probe skips the originally holdout-labelled record 737 by default. It was inspected during development and is now exposed; `--include-exposed-holdout` only reproduces that known record. See `validation/results/platinum-beta-lactam-exposure-audit-2026-12-05.json`. Platinum probes scan SDF record framing but deserialize only selected records. A previously scanned source is not an unused independent source for these candidates.
