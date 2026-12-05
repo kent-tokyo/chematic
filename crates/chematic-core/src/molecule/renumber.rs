@@ -121,6 +121,11 @@ impl Molecule {
         for anchor in self.bond_direction_anchors.values_mut() {
             *anchor = mapped_atom(inverse, anchor.0, "direction anchor")?;
         }
+        for atrop in self.atropisomers.values_mut() {
+            for reference in &mut atrop.references {
+                *reference = mapped_atom(inverse, reference.0, "atropisomer reference")?;
+            }
+        }
         Ok(())
     }
 
@@ -141,6 +146,10 @@ impl Molecule {
             (
                 "direction anchor bond",
                 self.bond_direction_anchors.keys().copied().collect(),
+            ),
+            (
+                "atropisomer bond",
+                self.atropisomers.keys().copied().collect(),
             ),
             (
                 "unspecified stereo bond",

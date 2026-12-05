@@ -23,6 +23,8 @@ use chematic_core::{Element, Molecule};
 
 #[path = "hub/detect.rs"]
 mod detect;
+#[path = "hub/dft.rs"]
+mod dft;
 #[path = "hub/graph.rs"]
 mod graph;
 #[path = "hub/legacy.rs"]
@@ -44,6 +46,8 @@ mod registry;
 #[cfg(test)]
 #[path = "hub/tests.rs"]
 mod tests;
+#[cfg(test)]
+mod tests_dft;
 #[cfg(test)]
 mod tests_extra;
 #[cfg(test)]
@@ -387,5 +391,23 @@ pub fn hub_convert(
         return Err(HubError::NotWritable(out.id.to_string()));
     }
     let structures = hub_read(input_format, text, options)?;
+    // An SDF-to-SDF conversion does not request a graph or coordinate edit.
+    // Retain the validated source records instead of projecting their CTfile
+    // annotations through HubStructure, which cannot represent them all.
+    if out.id == "sdf" && hub_format(input_format).is_some_and(|f| f.id == "sdf") {
+        let mut retained = text.to_owned();
+        let terminated = text
+            .lines()
+            .rev()
+            .find(|line| !line.trim().is_empty())
+            .is_some_and(|line| line.trim_end_matches('\r') == "$$$$");
+        if !terminated {
+            if !retained.ends_with('\n') {
+                retained.push('\n');
+            }
+            retained.push_str("$$$$\n");
+        }
+        return Ok(retained);
+    }
     hub_write(out.id, &structures, options)
 }

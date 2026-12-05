@@ -59,6 +59,34 @@ fn standard_inchi_matches_iupac_reference() {
 }
 
 #[test]
+fn zero_mass_number_is_unspecified() {
+    for (zero, natural) in [
+        ("[0CH4]", "C"),
+        ("[0NH3]", "N"),
+        ("[0OH2]", "O"),
+        ("[0He]", "[He]"),
+        ("[0H]O[H]", "[H]O[H]"),
+        ("[0CH3][C@H](F)Cl", "C[C@H](F)Cl"),
+    ] {
+        let zero_inchi = standard_inchi(&parse(zero).unwrap()).unwrap();
+        let natural_inchi = standard_inchi(&parse(natural).unwrap()).unwrap();
+        assert_eq!(zero_inchi, natural_inchi, "{zero}");
+        assert_eq!(
+            standard_inchi_key(&zero_inchi).unwrap(),
+            standard_inchi_key(&natural_inchi).unwrap()
+        );
+    }
+    assert_ne!(
+        standard_inchi(&parse("[13CH4]").unwrap()).unwrap(),
+        standard_inchi(&parse("C").unwrap()).unwrap()
+    );
+    assert_ne!(
+        standard_inchi(&parse("[2H]O[H]").unwrap()).unwrap(),
+        standard_inchi(&parse("[H]O[H]").unwrap()).unwrap()
+    );
+}
+
+#[test]
 fn standard_inchi_key_format() {
     let mol = parse("c1ccccc1").unwrap();
     let inchi = standard_inchi(&mol).unwrap();
