@@ -100,3 +100,20 @@ def test_pdb_formal_charges_survive_hub_conversion():
         assert [atom[2] for atom in result["mol"].atom_table][1:] == [-1, -1]
     with pytest.raises(ValueError):
         chematic.read_structures(pdb.replace(" O1-", " O+1", 1), "pdb")
+
+
+def test_pdb_explicit_connectivity_hub():
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[3] / "validation/rdkit_issues/pdb-conect/sulfur.pdb").read_text(encoding="utf-8")
+    [frame] = chematic.read_structures(source, "pdb", pdb_explicit_connectivity=True)
+    assert len(frame["mol"].bond_table) == 4
+    assert frame["formal_charges"][3:5] == [-1, -1]
+    sdf = chematic.convert(source, "pdb", "sdf", pdb_explicit_connectivity=True)
+    [result] = chematic.read_structures(sdf, "sdf")
+    assert len(result["mol"].bond_table) == 4
+    assert all(5 not in edge[:2] for edge in result["mol"].bond_table)
+    assert [a[2] for a in result["mol"].atom_table][3:5] == [-1, -1]
+    with pytest.raises(ValueError):
+        chematic.convert(WATER, "xyz", "sdf", pdb_explicit_connectivity=True)
+    with pytest.raises(ValueError):
+        chematic.read_structures(source.replace("CONECT   50   10", "CONECT   50  999"), "pdb", pdb_explicit_connectivity=True)

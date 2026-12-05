@@ -5,6 +5,7 @@ fn hub_options(
     all_frames: bool,
     perceive_bonds: bool,
     bond_tolerance: Option<f64>,
+    pdb_explicit_connectivity: bool,
 ) -> PyResult<chematic_mol::HubOptions> {
     if bond_tolerance.is_some_and(|value| !value.is_finite()) {
         return Err(PyValueError::new_err("bond_tolerance must be finite"));
@@ -18,6 +19,7 @@ fn hub_options(
         },
         perceive_bonds,
         bond_tolerance: bond_tolerance.unwrap_or(defaults.bond_tolerance),
+        pdb_explicit_connectivity,
         ..defaults
     })
 }
@@ -27,8 +29,11 @@ fn hub_options(
 /// `input_format="auto"` detects it from `file_name` and the content.
 /// `bond_tolerance` is the finite offset in Å added to the covalent-radius
 /// sum during coordinate-based bond inference; None uses the default 0.40 Å.
+/// With `pdb_explicit_connectivity=True`, use only PDB CONECT bonds under
+/// the strict single-model profile; unlisted pairs remain unbonded.
 #[pyfunction]
-#[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None))]
+#[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn convert(
     #[pyo3(from_py_with = serialized_text)] text: &str,
     input_format: &str,
@@ -37,6 +42,7 @@ pub(super) fn convert(
     all_frames: bool,
     perceive_bonds: bool,
     bond_tolerance: Option<f64>,
+    pdb_explicit_connectivity: bool,
 ) -> PyResult<String> {
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
@@ -48,7 +54,12 @@ pub(super) fn convert(
         text,
         input,
         output_format,
-        &hub_options(all_frames, perceive_bonds, bond_tolerance)?,
+        &hub_options(
+            all_frames,
+            perceive_bonds,
+            bond_tolerance,
+            pdb_explicit_connectivity,
+        )?,
     )
     .map_err(|e| PyValueError::new_err(e.to_string()))
 }
@@ -58,8 +69,10 @@ pub(super) fn convert(
 /// molecular graph, with bonds perceived for coordinate-only formats).
 /// `bond_tolerance` is the finite offset in Å used for coordinate-based bonds;
 /// None uses the default 0.40 Å.
+/// `pdb_explicit_connectivity=True` selects the strict CONECT-only PDB graph.
 #[pyfunction]
-#[pyo3(signature = (text, input_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None))]
+#[pyo3(signature = (text, input_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn read_structures<'py>(
     py: Python<'py>,
     #[pyo3(from_py_with = serialized_text)] text: &str,
@@ -68,6 +81,7 @@ pub(super) fn read_structures<'py>(
     all_frames: bool,
     perceive_bonds: bool,
     bond_tolerance: Option<f64>,
+    pdb_explicit_connectivity: bool,
 ) -> PyResult<Bound<'py, PyList>> {
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
@@ -75,7 +89,12 @@ pub(super) fn read_structures<'py>(
     } else {
         input_format
     };
-    let options = hub_options(all_frames, perceive_bonds, bond_tolerance)?;
+    let options = hub_options(
+        all_frames,
+        perceive_bonds,
+        bond_tolerance,
+        pdb_explicit_connectivity,
+    )?;
     let structures = chematic_mol::hub_read(input, text, &options)
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
     let list = PyList::empty(py);

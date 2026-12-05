@@ -152,3 +152,36 @@ fn formats_lists_the_registry() {
     let rows: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert!(rows.as_array().unwrap().len() > 50);
 }
+
+#[test]
+fn explicit_pdb_connectivity_preserves_declared_edges() {
+    let source = include_str!("../../../validation/rdkit_issues/pdb-conect/sulfur.pdb");
+    let input = tmp("explicit-sulfur.pdb", source);
+    let (ok, sdf, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "pdb",
+        "--output-format",
+        "sdf",
+        "--pdb-explicit-connectivity",
+        "-i",
+        input.to_str().unwrap(),
+    ]);
+    assert!(ok, "{err}");
+    let structures = chematic_mol::hub_read("sdf", &sdf, &Default::default()).unwrap();
+    let mol = structures[0].molecule.as_ref().unwrap();
+    assert_eq!(mol.bond_count(), 4);
+    assert_eq!(mol.neighbors(chematic_core::AtomIdx(5)).count(), 0);
+    assert_eq!(mol.atom(chematic_core::AtomIdx(3)).charge, -1);
+    let (ok, _, _) = chematic(&[
+        "convert",
+        "--input-format",
+        "xyz",
+        "--output-format",
+        "sdf",
+        "--pdb-explicit-connectivity",
+        "-i",
+        input.to_str().unwrap(),
+    ]);
+    assert!(!ok);
+}

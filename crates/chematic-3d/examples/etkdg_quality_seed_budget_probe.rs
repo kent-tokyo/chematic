@@ -44,9 +44,10 @@ fn main() {
         let molecule =
             chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).expect("SMILES"));
         let view = chematic_smiles::rdkit_mol_view(&molecule).expect("RDKit atom view");
-        let torsions = chematic_3d::rdkit_embed::etk::get_experimental_torsions(
+        let torsions = chematic_3d::rdkit_embed::etk::try_get_experimental_torsions(
             &view, true, false, true, true, 2,
-        );
+        )
+        .expect("supported torsion parameter version");
         let high_order_gradient_terms = torsions
             .exp_torsion_angles
             .iter()

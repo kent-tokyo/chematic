@@ -369,6 +369,7 @@ fn run_conversion(command: Command) -> Result<(), String> {
             max_input_bytes,
             all_frames,
             no_bond_perception,
+            pdb_explicit_connectivity,
         } => {
             let text = read_limited_input(input.as_ref(), max_input_bytes)?;
             let input_format = if input_format.eq_ignore_ascii_case("auto") {
@@ -392,22 +393,24 @@ fn run_conversion(command: Command) -> Result<(), String> {
             };
             let legacy = conversion_format::format_name(&input_format).is_some()
                 && conversion_format::format_name(&output_format).is_some();
-            let converted = if legacy && !all_frames && !no_bond_perception {
-                convert_text(&text, &input_format, &output_format)?
-            } else {
-                let options = chematic_mol::HubOptions {
-                    frames: if all_frames {
-                        chematic_mol::HubFrames::All
-                    } else {
-                        chematic_mol::HubFrames::Last
-                    },
-                    perceive_bonds: !no_bond_perception,
-                    max_input_bytes,
-                    ..chematic_mol::HubOptions::default()
+            let converted =
+                if legacy && !all_frames && !no_bond_perception && !pdb_explicit_connectivity {
+                    convert_text(&text, &input_format, &output_format)?
+                } else {
+                    let options = chematic_mol::HubOptions {
+                        frames: if all_frames {
+                            chematic_mol::HubFrames::All
+                        } else {
+                            chematic_mol::HubFrames::Last
+                        },
+                        perceive_bonds: !no_bond_perception,
+                        pdb_explicit_connectivity,
+                        max_input_bytes,
+                        ..chematic_mol::HubOptions::default()
+                    };
+                    chematic_mol::hub_convert(&text, &input_format, &output_format, &options)
+                        .map_err(|e| e.to_string())?
                 };
-                chematic_mol::hub_convert(&text, &input_format, &output_format, &options)
-                    .map_err(|e| e.to_string())?
-            };
             write_output(output.as_ref(), &converted)
         }
         Command::Formats { json } => {

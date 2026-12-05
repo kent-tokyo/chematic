@@ -315,6 +315,31 @@ fn has_non_default_valence(
 /// `Chem.MolToMolBlock(mol)` (V2000) for `mol` as `MolFromSmiles` leaves
 /// it, with conformer coordinates `xy` and `_CIPRank` values `cip`.
 /// `bare_dummies[a]` marks dummy atoms read from a bare `*`.
+/// `GetMolFileBondStereoInfo` for a bond with no atropisomer wedge: the
+/// wedge code of a chiral-centre pick (and whether the line starts at its
+/// far atom, `begin` being the atom it is written from), or 3 for a crossed
+/// double bond.
+fn bond_stereo_code(
+    t: &Mol,
+    bid: usize,
+    wedge: &BTreeMap<usize, usize>,
+    begin: usize,
+    xy: &[[f64; 2]],
+    cip: &[u32],
+) -> (u8, bool) {
+    let bond = &t.bonds[bid];
+    if matches!(bond.bt, BondType::Single | BondType::Aromatic) {
+        if let Some(&from) = wedge.get(&bid)
+            && let Some(code) = determine_bond_wedge_state(t, bid, from, xy)
+        {
+            return (code, from != begin);
+        }
+    } else if bond.bt == BondType::Double && should_be_a_crossed_bond(t, bid, cip) {
+        return (3, false);
+    }
+    (0, false)
+}
+
 pub(crate) fn mol_block_2d(
     mol: &Mol,
     cip: &[u32],
@@ -428,21 +453,19 @@ pub(crate) fn mol_block_2d(
         }
     }
     let wedge = pick_bonds_to_wedge(&t);
+    // Atropisomer wedges start at their axis end; RDKit reverses those
+    // bonds (and an axis its parser reversed) in the written block.
+    let mut orient = super::atropisomer::bond_orientation(&t);
+    let atrop = if t.atropisomers.is_empty() {
+        BTreeMap::new()
+    } else {
+        super::atropisomer::atropisomer_wedges(&t, &mut orient, Some(xy))
+    };
     for (bid, bond) in t.bonds.iter().enumerate() {
-        let mut dir_code = 0u8;
-        let mut reverse = false;
-        if matches!(bond.bt, BondType::Single | BondType::Aromatic) {
-            if let Some(&from) = wedge.get(&bid)
-                && let Some(code) = determine_bond_wedge_state(&t, bid, from, xy)
-            {
-                dir_code = code;
-                if from != bond.begin {
-                    reverse = true;
-                }
-            }
-        } else if bond.bt == BondType::Double && should_be_a_crossed_bond(&t, bid, cip) {
-            dir_code = 3;
-        }
+        let (mut dir_code, reverse) = match atrop.get(&bid) {
+            Some(w) => (if w.up { 1 } else { 6 }, false),
+            None => bond_stereo_code(&t, bid, &wedge, orient[bid].0, xy, cip),
+        };
         if was_aromatic[bid] && dir_code == 3 {
             dir_code = 0;
         }
@@ -456,9 +479,9 @@ pub(crate) fn mol_block_2d(
             BondType::Quadruple => 0,
         };
         let (b1, b2) = if reverse {
-            (bond.end, bond.begin)
+            (orient[bid].1, orient[bid].0)
         } else {
-            (bond.begin, bond.end)
+            orient[bid]
         };
         if v3000 {
             let _ = write!(out, "M  V30 {} {symbol} {} {}", bid + 1, b1 + 1, b2 + 1);
