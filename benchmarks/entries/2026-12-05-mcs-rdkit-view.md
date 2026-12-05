@@ -1,0 +1,1 @@
+- [2026-12-05: MCS RDKit-parity input view](../2026-12-05-mcs-rdkit-view/README.md) — opt-in aromatic/cleanup preparation on a previously exposed 64-row development set.

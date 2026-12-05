@@ -1,0 +1,1 @@
+- [2026-12-05: unspecified double-bond stereo near dative bonds](../2026-12-05-dative-unspecified-stereo/README.md) — three development cases and 4,072-row local-wheel comparison.

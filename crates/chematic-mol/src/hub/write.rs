@@ -339,15 +339,25 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
             name: one_line(&s.title),
             ..crate::MolMetadata::default()
         };
+        // V2000 has no dative bond type; its writer projects these bonds to
+        // single bonds. V3000 type 9 preserves both the kind and direction.
+        let has_dative = m
+            .bonds()
+            .any(|(_, bond)| bond.order == chematic_core::BondOrder::Dative);
         // No coordinates: chematic's own drawing, which marks double bonds
         // without declared E/Z "either" so the drawing does not assign one.
-        if s.positions.is_none() {
+        // Dative bonds need V3000, so those graphs take the layout path below.
+        if s.positions.is_none() && !has_dative {
             out.push_str(&crate::write_laid_out_mol(&m, &meta).0);
             sdf_tail(&mut out, s);
             continue;
         }
         let (p, flat) = positions_or_layout(s, &m).map_err(|e| prefix(all.len(), k, e))?;
-        let block = if flat {
+        let block = if has_dative && flat {
+            crate::mol3000::write_mol_v3000_with_file_coords(&m, &meta, &tuples2(&p))
+        } else if has_dative {
+            crate::write_mol_v3000_with_conformer(&m, &meta, &coords3d(&p))
+        } else if flat {
             crate::write_mol_with_coords(&m, &meta, &tuples2(&p))
         } else {
             crate::write_mol_with_conformer(&m, &meta, &coords3d(&p))

@@ -131,7 +131,7 @@ target/release/examples/cleanup_rdkit_dump \
 python3 scripts/rdkit_cleanup_source_gate.py \
   --dump /tmp/chematic-standardization-source.jsonl \
   --output validation/results/rdkit-standardization-current-source-2026-10-18.json
-python3 scripts/rdkit_molblock_readback_parity.py \
+python3 scripts/validation/rdkit_molblock_readback_parity.py \
   --output validation/results/rdkit-molblock-readback-current-2026-10-18.json
 ```
 

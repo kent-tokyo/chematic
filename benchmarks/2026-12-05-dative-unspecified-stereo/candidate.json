@@ -1,0 +1,702 @@
+{
+  "schema": "chematic.rdkit-molblock-readback-parity.v3",
+  "checkout_commit_unverified_for_extension": "0ea765b6d53b1325ed7d86f94409fe53ac4c7d6c",
+  "versions": {
+    "chematic": "1.2.13",
+    "rdkit": "2025.09.3"
+  },
+  "corpus": {
+    "path": "validation/cosmolkit_comparison/corpora/stress-v1.smi",
+    "rows": 4072,
+    "sha256": "879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277"
+  },
+  "native_extension_sha256": "8da55ac821274c33a007333decbf4a99647db84bdfd3cbc02362048a52407efc",
+  "classification_counts": {
+    "exact": 4036,
+    "input_incompatible": 12,
+    "oracle_readback_failed": 14,
+    "oracle_write_failed": 2,
+    "stereo_only": 8
+  },
+  "input_comparison_counts": {
+    "candidate_differs_from_input": 44,
+    "candidate_matches_input": 4000,
+    "oracle_differs_from_input": 52,
+    "oracle_matches_input": 3992
+  },
+  "input_changed_rows": [
+    {
+      "row": 459,
+      "input": "F[Pt@SP1](Cl)(Br)I",
+      "rdkit_input": "[F][Pt@SP1]([Cl])([Br])[I]",
+      "rdkit_readback": "[F][Pt]([Cl])([Br])[I]",
+      "chematic_readback": "[F][Pt]([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 460,
+      "input": "F[Pt@SP2](Cl)(Br)I",
+      "rdkit_input": "[F][Pt@SP2]([Cl])([Br])[I]",
+      "rdkit_readback": "[F][Pt]([Cl])([Br])[I]",
+      "chematic_readback": "[F][Pt]([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 461,
+      "input": "F[Pt@SP3](Cl)(Br)I",
+      "rdkit_input": "[F][Pt@SP3]([Cl])([Br])[I]",
+      "rdkit_readback": "[F][Pt]([Cl])([Br])[I]",
+      "chematic_readback": "[F][Pt]([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 462,
+      "input": "C[Pt@SP1](Cl)(N)N",
+      "rdkit_input": "[CH3][Pt@SP2]([NH2])([NH2])[Cl]",
+      "rdkit_readback": "[CH3][Pt]([NH2])([NH2])[Cl]",
+      "chematic_readback": "[CH3][Pt]([NH2])([NH2])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 463,
+      "input": "N[Pt@SP2](N)(Cl)Cl",
+      "rdkit_input": "[NH2][Pt@SP2]([NH2])([Cl])[Cl]",
+      "rdkit_readback": "[NH2][Pt]([NH2])([Cl])[Cl]",
+      "chematic_readback": "[NH2][Pt]([NH2])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 464,
+      "input": "Cl[Pt@SP1](Cl)([NH3])[NH3]",
+      "rdkit_input": "[NH3]->[Pt@SP1](<-[NH3])([Cl])[Cl]",
+      "rdkit_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "chematic_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 465,
+      "input": "F[As@TB1](Cl)(Br)(I)C",
+      "rdkit_input": "C[As@TB8](F)(Cl)(Br)I",
+      "rdkit_readback": "C[As](F)(Cl)(Br)I",
+      "chematic_readback": "C[As](F)(Cl)(Br)I",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 466,
+      "input": "F[As@TB5](Cl)(Br)(I)C",
+      "rdkit_input": "C[As@TB10](F)(Cl)(Br)I",
+      "rdkit_readback": "C[As](F)(Cl)(Br)I",
+      "chematic_readback": "C[As](F)(Cl)(Br)I",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 467,
+      "input": "F[As@TB10](Cl)(Br)(I)C",
+      "rdkit_input": "C[As@TB15](F)(Cl)(Br)I",
+      "rdkit_readback": "C[As](F)(Cl)(Br)I",
+      "chematic_readback": "C[As](F)(Cl)(Br)I",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 468,
+      "input": "F[P@TB1](F)(F)(F)F",
+      "rdkit_input": "F[P@TB1](F)(F)(F)F",
+      "rdkit_readback": "FP(F)(F)(F)F",
+      "chematic_readback": "FP(F)(F)(F)F",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 469,
+      "input": "C[P@TB3](F)(F)(F)F",
+      "rdkit_input": "C[P@TB3](F)(F)(F)F",
+      "rdkit_readback": "CP(F)(F)(F)F",
+      "chematic_readback": "CP(F)(F)(F)F",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 470,
+      "input": "F[S@OH1](F)(F)(F)(F)F",
+      "rdkit_input": "F[S@OH1](F)(F)(F)(F)F",
+      "rdkit_readback": "FS(F)(F)(F)(F)F",
+      "chematic_readback": "FS(F)(F)(F)(F)F",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 471,
+      "input": "F[S@OH2](Cl)(F)(F)(F)F",
+      "rdkit_input": "F[S@OH16](F)(F)(F)(F)Cl",
+      "rdkit_readback": "FS(F)(F)(F)(F)Cl",
+      "chematic_readback": "FS(F)(F)(F)(F)Cl",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 472,
+      "input": "C[Co@OH1](N)(N)(N)(N)Cl",
+      "rdkit_input": "[CH3][Co@OH1]([NH2])([NH2])([NH2])([NH2])[Cl]",
+      "rdkit_readback": "[CH3][Co]([NH2])([NH2])([NH2])([NH2])[Cl]",
+      "chematic_readback": "[CH3][Co]([NH2])([NH2])([NH2])([NH2])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 473,
+      "input": "C[Co@OH25](N)(O)(F)(Cl)Br",
+      "rdkit_input": "[CH3][Co@OH25]([NH2])([OH])([F])([Cl])[Br]",
+      "rdkit_readback": "[CH3][Co]([NH2])([OH])([F])([Cl])[Br]",
+      "chematic_readback": "[CH3][Co]([NH2])([OH])([F])([Cl])[Br]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 474,
+      "input": "N[Co@OH8](N)(N)(Cl)(Cl)Cl",
+      "rdkit_input": "[NH2][Co@OH8]([NH2])([NH2])([Cl])([Cl])[Cl]",
+      "rdkit_readback": "[NH2][Co]([NH2])([NH2])([Cl])([Cl])[Cl]",
+      "chematic_readback": "[NH2][Co]([NH2])([NH2])([Cl])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 475,
+      "input": "F[Pt@SP1](Cl)Br",
+      "rdkit_input": "[F][Pt@SP1]([Cl])[Br]",
+      "rdkit_readback": "[F][Pt]([Cl])[Br]",
+      "chematic_readback": "[F][Pt]([Cl])[Br]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 476,
+      "input": "[Pt@SP1](F)(Cl)(Br)I",
+      "rdkit_input": "[F][Pt@SP1]([Cl])([Br])[I]",
+      "rdkit_readback": "[F][Pt]([Cl])([Br])[I]",
+      "chematic_readback": "[F][Pt]([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 477,
+      "input": "C[C@SP1](F)(Cl)Br",
+      "rdkit_input": "C[C@SP1](F)(Cl)Br",
+      "rdkit_readback": "CC(F)(Cl)Br",
+      "chematic_readback": "CC(F)(Cl)Br",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 479,
+      "input": "C[Fe@OH1](C)(C)(C)(C)C",
+      "rdkit_input": "[CH3][Fe@OH1]([CH3])([CH3])([CH3])([CH3])[CH3]",
+      "rdkit_readback": "[CH3][Fe]([CH3])([CH3])([CH3])([CH3])[CH3]",
+      "chematic_readback": "[CH3][Fe]([CH3])([CH3])([CH3])([CH3])[CH3]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 480,
+      "input": "C[Fe@TB2](F)(Cl)(Br)I",
+      "rdkit_input": "[CH3][Fe@TB2]([F])([Cl])([Br])[I]",
+      "rdkit_readback": "[CH3][Fe]([F])([Cl])([Br])[I]",
+      "chematic_readback": "[CH3][Fe]([F])([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 481,
+      "input": "Cl[Pd@SP3](Cl)(N)N",
+      "rdkit_input": "[NH2][Pd@SP3]([NH2])([Cl])[Cl]",
+      "rdkit_readback": "[NH2][Pd]([NH2])([Cl])[Cl]",
+      "chematic_readback": "[NH2][Pd]([NH2])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 482,
+      "input": "F[Pt@SP2](F)(Cl)Cl",
+      "rdkit_input": "[F][Pt@SP2]([F])([Cl])[Cl]",
+      "rdkit_readback": "[F][Pt]([F])([Cl])[Cl]",
+      "chematic_readback": "[F][Pt]([F])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 483,
+      "input": "[NH3][Pt@SP1]([NH3])(Cl)Cl",
+      "rdkit_input": "[NH3]->[Pt@SP1](<-[NH3])([Cl])[Cl]",
+      "rdkit_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "chematic_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 484,
+      "input": "C[Ru@OH12](O)(N)(Cl)(Br)I",
+      "rdkit_input": "[CH3][Ru@OH13]([NH2])([OH])([Cl])([Br])[I]",
+      "rdkit_readback": "[CH3][Ru]([NH2])([OH])([Cl])([Br])[I]",
+      "chematic_readback": "[CH3][Ru]([NH2])([OH])([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 485,
+      "input": "F[Cr@OH30](Cl)(Br)(I)(N)O",
+      "rdkit_input": "[NH2][Cr@OH15]([OH])([F])([Cl])([Br])[I]",
+      "rdkit_readback": "[NH2][Cr]([OH])([F])([Cl])([Br])[I]",
+      "chematic_readback": "[NH2][Cr]([OH])([F])([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 981,
+      "input": "[Pt@SP2]([Br])([I])([Cl])[F]",
+      "rdkit_input": "[F][Pt@SP2]([Cl])([Br])[I]",
+      "rdkit_readback": "[F][Pt]([Cl])([Br])[I]",
+      "chematic_readback": "[F][Pt]([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 982,
+      "input": "[Cl][Pt@SP1]([Cl])(<-[NH3])<-[NH3]",
+      "rdkit_input": "[NH3]->[Pt@SP1](<-[NH3])([Cl])[Cl]",
+      "rdkit_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "chematic_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 983,
+      "input": "Br[As@TB10](C)(Cl)(F)I",
+      "rdkit_input": "C[As@TB8](F)(Cl)(Br)I",
+      "rdkit_readback": "C[As](F)(Cl)(Br)I",
+      "chematic_readback": "C[As](F)(Cl)(Br)I",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 984,
+      "input": "[P@TB15](F)(F)(C)(F)F",
+      "rdkit_input": "C[P@TB1](F)(F)(F)F",
+      "rdkit_readback": "CP(F)(F)(F)F",
+      "chematic_readback": "CP(F)(F)(F)F",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 985,
+      "input": "[Co@OH27]([NH2])([NH2])([NH2])([NH2])([Cl])[CH3]",
+      "rdkit_input": "[CH3][Co@OH10]([NH2])([NH2])([NH2])([NH2])[Cl]",
+      "rdkit_readback": "[CH3][Co]([NH2])([NH2])([NH2])([NH2])[Cl]",
+      "chematic_readback": "[CH3][Co]([NH2])([NH2])([NH2])([NH2])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 986,
+      "input": "[Br][Pt@SP3]([I])([Cl])[F]",
+      "rdkit_input": "[F][Pt@SP1]([Cl])([Br])[I]",
+      "rdkit_readback": "[F][Pt]([Cl])([Br])[I]",
+      "chematic_readback": "[F][Pt]([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 987,
+      "input": "[CH3][Fe@OH12]([CH3])([CH3])([CH3])([CH3])[CH3]",
+      "rdkit_input": "[CH3][Fe@OH12]([CH3])([CH3])([CH3])([CH3])[CH3]",
+      "rdkit_readback": "[CH3][Fe]([CH3])([CH3])([CH3])([CH3])[CH3]",
+      "chematic_readback": "[CH3][Fe]([CH3])([CH3])([CH3])([CH3])[CH3]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 988,
+      "input": "[F][Pt@SP3]([Cl])([Cl])[F]",
+      "rdkit_input": "[F][Pt@SP2]([F])([Cl])[Cl]",
+      "rdkit_readback": "[F][Pt]([F])([Cl])[Cl]",
+      "chematic_readback": "[F][Pt]([F])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 989,
+      "input": "[Cl][Pt@SP2](<-[NH3])([Cl])<-[NH3]",
+      "rdkit_input": "[NH3]->[Pt@SP1](<-[NH3])([Cl])[Cl]",
+      "rdkit_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "chematic_readback": "[NH3]->[Pt](<-[NH3])([Cl])[Cl]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 990,
+      "input": "[CH3][Ru@OH10]([I])([Br])([NH2])([OH])[Cl]",
+      "rdkit_input": "[CH3][Ru@OH13]([NH2])([OH])([Cl])([Br])[I]",
+      "rdkit_readback": "[CH3][Ru]([NH2])([OH])([Cl])([Br])[I]",
+      "chematic_readback": "[CH3][Ru]([NH2])([OH])([Cl])([Br])[I]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 1474,
+      "input": "C=COC(=O)N1C2=CC=CC=C2N=C1[S+]([O-])CC1<-C(C)=C(SCC)C=CN=1",
+      "rdkit_input": "C=COC(=O)n1c([S+]([O-])CC2=NC=CC(SCC)=C->2C)nc2ccccc21",
+      "rdkit_readback": "C=COC(=O)n1c([S+]([O-])CC2=NC=C/C(SCC)=C->2/C)nc2ccccc21",
+      "chematic_readback": "C=COC(=O)n1c([S+]([O-])CC2=NC=CC(SCC)=C->2C)nc2ccccc21",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 1492,
+      "input": "CN(CCO)CC[CH](CCCOC1->C=CC2=C(C(=O)C=C(C3=CC=CC=C3)O2)C=1)[Pt]",
+      "rdkit_input": "CN(CCO)CC[CH]([Pt])CCCOC1=Cc2c(C=C<-1)oc(-c1ccccc1)cc2=O",
+      "rdkit_readback": "CN(CCO)CC[CH]([Pt])CCCO/C1=C/c2c(C=C<-1)oc(-c1ccccc1)cc2=O",
+      "chematic_readback": "CN(CCO)CC[CH]([Pt])CCCOC1=Cc2c(C=C<-1)oc(-c1ccccc1)cc2=O",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 1786,
+      "input": "O=C(O)->[C@H](CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "rdkit_input": "O=C(O)->[C@H](CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "rdkit_readback": "O=C(O)->C(CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "chematic_readback": "O=C(O)->C(CC#[C][Sn]1=[CH]C=CC=[C]1F)NCP(=O)(O)O",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 2099,
+      "input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "rdkit_input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "writer": "to_mol_block_fallback"
+    },
+    {
+      "row": 2133,
+      "input": "C1CC2CN3CCc4cc5c(OCO5)cc4[C@@H]3C[C@H]2([Zn])C[C@@H]1O",
+      "rdkit_input": "O[C@@H]1CCC2CN3CCc4cc5c(cc4[C@@H]3C[C@H]2(->[Zn])C1)OCO5",
+      "rdkit_readback": "O[C@@H]1CCC2CN3CCc4cc5c(cc4[C@@H]3C[CH]2(->[Zn])C1)OCO5",
+      "chematic_readback": "O[C@@H]1CCC2CN3CCc4cc5c(cc4[C@@H]3C[CH]2(->[Zn])C1)OCO5",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 2190,
+      "input": "CC(O)C1/C=C/C=[C@H]\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "writer": "to_mol_block_fallback"
+    },
+    {
+      "row": 2270,
+      "input": "NC->[C@@H](O)C[O](N)[Pt].Br",
+      "rdkit_input": "Br.NC->[C@@H](O)C[O](N)->[Pt]",
+      "rdkit_readback": "Br.NC->C(O)C[O](N)->[Pt]",
+      "chematic_readback": "Br.NC->C(O)C[O](N)->[Pt]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 2285,
+      "input": "CC1O[C@@H](O->[C@H]2C[C@]([O@@H])(CO)CC3=C(O)C4=C(C(=O)C5=CC=CC=C5C4=O)C(O)=C32)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "rdkit_input": "CC1O[C@@H](O->[C@H]2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "rdkit_readback": "CC1O[C@@H](O->C2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "chematic_readback": "CC1O[C@@H](O->C2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 2289,
+      "input": "O=C(O)[C@@H]1([SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "rdkit_input": "O=C(O)[C@@H]1(->[SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "rdkit_readback": "O=C(O)[CH]1(->[SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "chematic_readback": "O=C(O)[CH]1(->[SnH])C[C@@H](/C=C/CP(=O)(O)O)CCN1",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 2457,
+      "input": "C12=C(N(C[C+3]C)C(N(CCC)C2=O)=O)N=C(N1C)/C=[C+]/C1C(=CC(=C(OC)C=1)OC)O[C@H3]",
+      "rdkit_input": "C[C+3]Cn1c(=O)n(CCC)c(=O)c2c1nc(/C=[C+]/c1cc(OC)c(OC)cc1OC)n2C",
+      "rdkit_readback": "C[C+3]Cn1c(=O)n(CCC)c(=O)c2c1nc(C=[C+]c1cc(OC)c(OC)cc1OC)n2C",
+      "chematic_readback": "C[C+3]Cn1c(=O)n(CCC)c(=O)c2c1nc(C=[C+]c1cc(OC)c(OC)cc1OC)n2C",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 2609,
+      "input": "CC1CCOC(=O)/C=C/C=C\\C(=O)[O][C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "rdkit_input": "CC1CCOC(=O)/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC1CCOC(=O)/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "chematic_readback": "CC1CCOC(=O)/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "writer": "to_mol_block_fallback"
+    },
+    {
+      "row": 2692,
+      "input": "O=C(O)CNC/[C+]=C/C[PH](=O)(O)->O",
+      "rdkit_input": "O=C(O)CNC/[C+]=C/C[PH](=O)(O)->O",
+      "rdkit_readback": "O=C(O)CNC[C+]=CC[PH](=O)(O)->O",
+      "chematic_readback": "O=C(O)CNC[C+]=CC[PH](=O)(O)->O",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 2851,
+      "input": "CO[C@@H]1<-NP(=O)(N(CCCl)CCCl)OCC1",
+      "rdkit_input": "CO[C@H]1CCOP(=O)(N->1)N(CCCl)CCCl",
+      "rdkit_readback": "COC1CCOP(=O)(N->1)N(CCCl)CCCl",
+      "chematic_readback": "COC1CCOP(=O)(N->1)N(CCCl)CCCl",
+      "writer": "rdkit_mol_block_2d"
+    },
+    {
+      "row": 3090,
+      "input": "COC1=CC(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)=C(OC)C=C1",
+      "rdkit_input": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)c1",
+      "rdkit_readback": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=C/C=C(C)N(C)C)c1",
+      "chematic_readback": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)c1",
+      "writer": "to_mol_block_fallback"
+    },
+    {
+      "row": 3402,
+      "input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "writer": "to_mol_block_fallback"
+    },
+    {
+      "row": 3953,
+      "input": "N1=[C]2(C3C(=CC=C(C=3SC3<-C2=CC=CC=3)NCCNCCO)N1CCN)[Pt@@]",
+      "rdkit_input": "NCCn1n[c]2(->[Pt])c3c(c(NCCNCCO)ccc31)SC1<-C2=CC=CC=1",
+      "rdkit_readback": "NCCn1n[c]2(->[Pt])c3c(c(NCCNCCO)ccc31)SC1<-C\\2=C\\C=CC=1",
+      "chematic_readback": "NCCn1n[c]2(->[Pt])c3c(c(NCCNCCO)ccc31)SC1<-C2=CC=CC=1",
+      "writer": "rdkit_mol_block_2d"
+    }
+  ],
+  "residuals": [
+    {
+      "row": 77,
+      "input": "o1cccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=COC=CC=C1",
+      "rdkit_input": "c1ccccoccc1"
+    },
+    {
+      "row": 78,
+      "input": "s1cccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CSC=CC=C1",
+      "rdkit_input": "c1ccccsccc1"
+    },
+    {
+      "row": 95,
+      "input": "o1cccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=COC=CC=CC=C1",
+      "rdkit_input": "c1ccccccoccccc1"
+    },
+    {
+      "row": 96,
+      "input": "s1cccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CSC=CC=CC=C1",
+      "rdkit_input": "c1ccccccsccccc1"
+    },
+    {
+      "row": 113,
+      "input": "o1cccccccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=COC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccoccccccc1"
+    },
+    {
+      "row": 114,
+      "input": "s1cccccccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=CSC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccsccccccc1"
+    },
+    {
+      "row": 711,
+      "input": "[*+]",
+      "classification": "oracle_write_failed",
+      "error": "RuntimeError: Pre-condition Violation\n\tAtomic number not found\n\tViolation occurred on line 159 in file Code/GraphMol/PeriodicTable.h\n\tFailed Expression: atomicNumber < byanum.size()\n\tRDKIT: 2025.09.3\n\tBOOST: 1_85\n"
+    },
+    {
+      "row": 898,
+      "input": "c1ccccsccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CSC=CC=C1",
+      "rdkit_input": "c1ccccsccc1"
+    },
+    {
+      "row": 901,
+      "input": "c1ccccccccsccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CSC=CC=CC=C1",
+      "rdkit_input": "c1ccccccsccccc1"
+    },
+    {
+      "row": 909,
+      "input": "c1cocccccccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=COC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccoccccccc1"
+    },
+    {
+      "row": 910,
+      "input": "c1ccccccsccccccccc1",
+      "classification": "input_incompatible",
+      "chematic_input": "C1=CC=CC=CC=CSC=CC=CC=CC=C1",
+      "rdkit_input": "c1ccccccccsccccccc1"
+    },
+    {
+      "row": 1326,
+      "input": "O=P(O)(O)CN[C@@H](CCC1=CC=CC=C1)C1=N[N+2]=NN1",
+      "classification": "oracle_write_failed",
+      "error": "KekulizeException: Can't kekulize mol.  Unkekulized atoms: 15 16 18"
+    },
+    {
+      "row": 1334,
+      "input": "O=P(O)(O)C(Cc1ccc2c(c1)OCO2)N[C@@H](Cc1cc#c(-c2ccccc2)cc1)c1nnn[nH]1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1373,
+      "input": "COc1ccc(/C=C2\\NC(=O)NC2=O)c(OC)[c-]#1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1400,
+      "input": "c1ccc(Oc2ccc(-c3cc[nH]n3)cc#2)cc1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1474,
+      "input": "C=COC(=O)N1C2=CC=CC=C2N=C1[S+]([O-])CC1<-C(C)=C(SCC)C=CN=1",
+      "classification": "stereo_only",
+      "writer": "rdkit_mol_block_2d",
+      "chematic_readback": "C=COC(=O)n1c([S+]([O-])CC2=NC=CC(SCC)=C->2C)nc2ccccc21",
+      "rdkit_readback": "C=COC(=O)n1c([S+]([O-])CC2=NC=C/C(SCC)=C->2/C)nc2ccccc21",
+      "rdkit_input": "C=COC(=O)n1c([S+]([O-])CC2=NC=CC(SCC)=C->2C)nc2ccccc21",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 1492,
+      "input": "CN(CCO)CC[CH](CCCOC1->C=CC2=C(C(=O)C=C(C3=CC=CC=C3)O2)C=1)[Pt]",
+      "classification": "stereo_only",
+      "writer": "rdkit_mol_block_2d",
+      "chematic_readback": "CN(CCO)CC[CH]([Pt])CCCOC1=Cc2c(C=C<-1)oc(-c1ccccc1)cc2=O",
+      "rdkit_readback": "CN(CCO)CC[CH]([Pt])CCCO/C1=C/c2c(C=C<-1)oc(-c1ccccc1)cc2=O",
+      "rdkit_input": "CN(CCO)CC[CH]([Pt])CCCOC1=Cc2c(C=C<-1)oc(-c1ccccc1)cc2=O",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 1550,
+      "input": "CCNC(C)C(O)COc1ccc(CC(N)=O)cc#1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 1904,
+      "input": "N(c1ccc(-c2ccc([O]C)#cc2)cc1)C1NCCN=1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2099,
+      "input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "rdkit_input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[C@H](O)C[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2([CH]=[Cu])C31CO1",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 2190,
+      "input": "CC(O)C1/C=C/C=[C@H]\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@@H]5O[C@]5(C)CC[C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 2253,
+      "input": "Clc1ccc(C2(Cn3ccnc3)OCC(Cc3cc#c(Br)cc3)O2)c(Cl)c1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2449,
+      "input": "NS(=O)(=O)c1ccc(-n2nc(C(F)(F)F)cc2C2=CCCCC2)c[c-]#1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2566,
+      "input": "C1=CC=C(CN2C=NC3=C(/C=C/C4=C5N=CN([CH2:13]C6=CC=cC=C6)C5=NC=N4)N=CN=C32)C=C1",
+      "classification": "input_incompatible",
+      "chematic_input": "C(=C\\c1ncnc2c1ncn2[CH2:13]c1ccccc1)/c1ncnc2c1ncn2Cc1ccccc1",
+      "rdkit_input": "C(=C/c1ncnc2c1ncn2[CH2:13]c1ccccc1)\\c1ncnc2c1ncn2Cc1ccccc1"
+    },
+    {
+      "row": 2609,
+      "input": "CC1CCOC(=O)/C=C/C=C\\C(=O)[O][C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC1CCOC(=O)/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC1CCOC(=O)/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "rdkit_input": "CC1CCOC(=O)/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4[C@H]5O[C@@]5(C)CC[C@]4(COC(=O)C1O)[C@]2(C)C31CO1",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 2671,
+      "input": "CC1C[NH+](c2nc3c(c#c2F)c(=O)[c:40](C(=O)O)cn3C(C)(C)C)CCN1C",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 2859,
+      "input": "c1(ccc2[nH]c([S+](Cc3cc(OC)c(C)cn3)[O-])nc2c#1)OC(C(F)F)(F)F",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3056,
+      "input": "O=C1CCCN(c2cccc(C(F)(F)F)c#2)N1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3090,
+      "input": "COC1=CC(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)=C(OC)C=C1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)c1",
+      "rdkit_readback": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=C/C=C(C)N(C)C)c1",
+      "rdkit_input": "COc1ccc(OC)c(C(=O)/C=[200CH]/C=CC=C(C)N(C)C)c1",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 3235,
+      "input": "Cc1cccc(Cn2:C(c3ccc(O)cc#3):c(C)c3cc(O)cc[c:42]23)c1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3402,
+      "input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "classification": "stereo_only",
+      "writer": "to_mol_block_fallback",
+      "chematic_readback": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_readback": "CC(O)C1/C=C/C=C/C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "rdkit_input": "CC(O)C1/C=C/C=C\\C(=O)O[C@@H]2C[C@H]3O[C@@H]4C[C@@H](C)[Zn@H]([OH])[CH2][C@]4(COC(=O)C(O)C(C)CCO1)[C@]2(C)C31CO1",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 3497,
+      "input": "COc1c#c(CCC(CCCc2ccccc2)O/C(S)=N/CCc2ccccc2)ccc1O.[KH]",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 3522,
+      "input": "CC[CH2][Li][CH2]/C=C\\C\\C=C/C=C/C=C/[C@@H](SC1=CC([C](O)=[Sn])=CC=C1)[C@@H](O)CCCC(=O)O",
+      "classification": "input_incompatible",
+      "chematic_input": "CC[CH2][Li][CH2]/C=C\\C\\C=C/C=C/C=C/[C@@H](Sc1cccc([C](O)=[Sn])c1)[C@@H](O)CCCC(=O)O",
+      "rdkit_input": "CC[CH2][Li][CH2]/C=C\\C/C=C\\C=C\\C=C\\[C@@H](Sc1cccc([C](O)=[Sn])c1)[C@@H](O)CCCC(=O)O"
+    },
+    {
+      "row": 3953,
+      "input": "N1=[C]2(C3C(=CC=C(C=3SC3<-C2=CC=CC=3)NCCNCCO)N1CCN)[Pt@@]",
+      "classification": "stereo_only",
+      "writer": "rdkit_mol_block_2d",
+      "chematic_readback": "NCCn1n[c]2(->[Pt])c3c(c(NCCNCCO)ccc31)SC1<-C2=CC=CC=1",
+      "rdkit_readback": "NCCn1n[c]2(->[Pt])c3c(c(NCCNCCO)ccc31)SC1<-C\\2=C\\C=CC=1",
+      "rdkit_input": "NCCn1n[c]2(->[Pt])c3c(c(NCCNCCO)ccc31)SC1<-C2=CC=CC=1",
+      "oracle_matches_input": false,
+      "candidate_matches_input": true
+    },
+    {
+      "row": 4019,
+      "input": "CCCCCCCCCCOc1cc#c(OCC(=O)COCc2cccc(C(=O)O)c2)cc1",
+      "classification": "oracle_readback_failed"
+    },
+    {
+      "row": 4066,
+      "input": "Cc1onc(NS(->O)(=O)c2ccc(N)cc#2)c1",
+      "classification": "oracle_readback_failed"
+    }
+  ],
+  "contract": "Exact RDKit canonical-isomeric readback is agreement. Every other row is retained and classified; input/oracle failures are not charged to the writer and no row is replaced. The checkout commit does not establish the installed extension provenance. Input comparison covers rows with compatible input and two readable blocks; canonical SMILES does not capture every CTfile feature."
+}

@@ -1,0 +1,1 @@
+| Do explicit single aromatic-ring bonds preserve per-atom hydrogen counts? | [Aromatic hydrogen count](../2026-12-05-aromatic-odd-bond-hcount/README.md) | Per-atom comparisons, fused radical stereo renumbering and source-wheel InChI regression checks |

@@ -19,6 +19,13 @@ def test_xyz_to_sdf_perceives_bonds():
     assert record["title"] == "water"
 
 
+def test_sdf_keeps_dative_bond_and_uses_v3000():
+    sdf = chematic.convert("[NH3]->[Pt]", "smi", "sdf")
+    assert "V3000" in sdf
+    [record] = chematic.read_structures(sdf, "sdf")
+    assert record["mol"].rdkit_smiles == "[NH3]->[Pt]"
+
+
 def test_auto_detection_and_smiles():
     assert chematic.detect_format("w.xyz") == "xyz"
     assert chematic.convert(WATER, "auto", "can", file_name="w.xyz") == "O\twater\n"
