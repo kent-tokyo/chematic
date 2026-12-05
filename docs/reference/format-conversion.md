@@ -223,6 +223,16 @@ singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
 `gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
 Babel: 33 vs 33.
 
+Tripos MOL2 (`mol2`) is written with every hydrogen as an atom (placed
+from the heavy-atom coordinates, in the plane for a drawing), SYBYL atom
+types (`C.ar`, `N.am`, `N.pl3`, `O.co2`, `S.O2`, `C.cat`, ...), Kekulé bond
+orders (aromatic rings keep their `.ar` atom types) and `am` amide bonds;
+readers such as RDKit and Open Babel take hydrogen counts and charges from
+those. Of 400 drug-like SMILES written to MOL2 and read by RDKit 2026.09.3,
+400 come back right (Open Babel 3.1's `-h --gen2D` MOL2: 230); from
+RDKit-embedded 3D input with stereo, 389 (Open Babel: 228). Open Babel reads
+chematic's files as well as its own (400 and 397).
+
 Stereo in the 2D drawing formats: CML is written with `atomParity` for
 tetrahedral centres (including sulfoxides) and `bondStereo` C/T for double
 bonds in Open Babel's convention, plus W/H wedges when it holds a drawing

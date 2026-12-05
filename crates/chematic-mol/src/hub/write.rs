@@ -15,11 +15,7 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
         "rxn" => super::reaction::write_rxn(all, o),
         "sdf" => sdf(all, o),
         "inchi" | "inchikey" => super::inchi::write(all, o, id == "inchikey"),
-        "mol2" => each(all, |s| {
-            let m = graph(s, o)?;
-            let (p, _) = positions_or_layout(s, &m)?;
-            Ok(crate::write_mol2(&m, &tuples3(&p)))
-        }),
+        "mol2" => each(all, |s| super::mol2_out::write(s, o)),
         "cml" => each(all, |s| {
             // Kekulé bonds, as Open Babel writes CML: its reader takes
             // order "A" with hydrogenCount as radicals.

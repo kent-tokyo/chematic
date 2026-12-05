@@ -37,6 +37,8 @@ mod inchi;
 mod legacy;
 #[path = "hub/misc.rs"]
 mod misc;
+#[path = "hub/mol2_out.rs"]
+mod mol2_out;
 #[path = "hub/reaction.rs"]
 mod reaction;
 #[path = "hub/read.rs"]
@@ -68,6 +70,8 @@ mod tests_inchi;
 mod tests_legacy;
 #[cfg(test)]
 mod tests_misc;
+#[cfg(test)]
+mod tests_mol2_out;
 #[cfg(test)]
 mod tests_pdb_fields;
 #[cfg(test)]
