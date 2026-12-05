@@ -1,0 +1,1 @@
+| Can guarded aromatic recovery retain E/Z and tetrahedral stereo? | [Aromatic stereo InChI recovery](../2026-12-05-inchi-aromatic-stereo.md) | Two E/Z and two enantiomers, 100 atom-order variants; source-wheel corpus differential |
