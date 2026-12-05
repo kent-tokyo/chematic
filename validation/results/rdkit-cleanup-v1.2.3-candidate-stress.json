@@ -1,7 +1,7 @@
 {
   "profile": "source_cleanup_vs_rdkit_2026_09_1",
   "detail_scope": "all",
-  "source_commit": "63618da7a2c2721b3ed4f6a5be45ffe74c632b09",
+  "source_commit": "8a4c4c062c12b2f3f41277d28d9523b4d00645aa",
   "source_sha256": {
     "crates/chematic-chem/src/standardize.rs": "e6e1f0d975863c9d2313b21ee0767dc90457226ed0d04cd94f64bbfc3ed868c4",
     "crates/chematic-chem/src/standardize/pipeline.rs": "91861d6334500c017a1f4ce8c6dcf99ce29b549b07141296dafdbcc49d91fd9f",
@@ -10,11 +10,11 @@
     "crates/chematic-chem/src/standardize/cleanup/acid_base.rs": "b3a560b04cd04f2c72db064e89b109b6966dd74ad60c52543f027c5c33daa0dd",
     "crates/chematic-chem/src/hydrogen.rs": "ba5b0ef11dc611f4a5cb4dc05b1dbb229a2e8dba691762d3fa37d9eed4ac0e74",
     "crates/chematic-chem/src/standardize/groups.rs": "4e9cb9df29ba89f5fac99f3f2102cd90129ee391bda6ad37b783118ec3011a53",
-    "crates/chematic-core/src/molecule/builder.rs": "ee6920b34d7e105d2874acb137001ac104a4c0329663d9bee363d177b655f98d",
-    "crates/chematic-core/src/molecule/metadata.rs": "88be5cd26204a77564d3a82c0c2e1963d50c2340861932a18a19be419783b52c",
+    "crates/chematic-core/src/molecule/builder.rs": "79723431848df447a0de67f262bb40d68652fba16ac4c01eb1b86a23a1fa35b7",
+    "crates/chematic-core/src/molecule/metadata.rs": "6a76be7bcc3b9303435f3b4be2380879eda6ee99e278b559195157c3ce685cd5",
     "crates/chematic-chem/examples/cleanup_rdkit_dump.rs": "8194ab3a575fa95e6ceaa53ff9ea52f9c91c8c3e0641bbb4d58662157e1d3032",
     "crates/chematic-smiles/src/lib.rs": "de589d2dfc18e2510ed2d092c1ca79a64a435b163875929c0ccd7c7ad5599848",
-    "crates/chematic-smiles/src/rdkit/mod.rs": "9f33d78c761ec968ed5c579f4a2eb05f623396f5a2bbfc139a1816857ef01899",
+    "crates/chematic-smiles/src/rdkit/mod.rs": "78821176199723f6122cce4c6d07c081777676494aee545058d49b947884f437",
     "crates/chematic-smiles/src/rdkit/cleanup_write.rs": "ba475b91bbfbd5e7a59b88a76f97e354833a619e37e0616e1df0eb7563249ca3",
     "scripts/rdkit_cleanup_source_gate.py": "feb13facdce55a4fcb753669d05e232ad37af0dedf21475949a7c6de30a01e96"
   },
