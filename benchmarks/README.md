@@ -9,10 +9,14 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 
 ## Current entry points
 
-Records added since the last release are listed one per file in
-[`entries/`](entries/README.md).
+One record per question, grouped by topic. Each record states its own corpus,
+host and limits; read those before quoting a number. Records added since the
+last release are listed one per file in [`entries/`](entries/README.md), and
+everything else is in the [inventory](archive-index.md).
 
-| Question | Best entry | Boundary |
+### Overall comparison with RDKit
+
+| Question | Record | Scope |
 |---|---|---|
 | Does enlarging the torsion candidate pool keep the smaller search's minimum? | [Torsion pool retention](2026-12-04-torsion-pool-retention.md) | 13 ChEMBL development molecules, seed 42, macOS arm64, RDKit 2026.9.3 |
 | What energy does BFGS report when it stops before a trial step? | [BFGS stop before trial](2026-12-04-bfgs-no-trial.md) · [ETKDG data](2026-12-04-bfgs-no-trial-etkdg.json) | Targeted MMFF minimizer cases and seeded ETKDG on macOS arm64 |
@@ -54,6 +58,60 @@ Records added since the last release are listed one per file in
 | How does file interchange compare with Open Babel? | [comparison scope](../docs/reference/openbabel-file-io.md) · [SDF follow-up](2026-10-14-openbabel-sdf-read-followup.md) | Semantic equality is required before speed ranking |
 | How does browser/WASM Morgan compare? | [three-browser packet](2026-10-03-v1030-published-linux-three-browser-paired20.md) | Published v1.0.30 npm artifacts on one hosted environment |
 | Where are COSMolKit comparisons? | [0.5 comparison](2026-10-10-cosmolkit-050.md) · [seeded ETKDG](2026-10-09-cosmolkit-parity-2.md) | Source-built operation evidence, not universal superiority |
+| How do the latest published wheels compare with RDKit and COSMolKit? | [v1.2.13 comparison](2026-12-05-v1213-published-comparison.md) | Descriptors, search, SMARTS sets, 3D, MCS; one Linux host |
+| How do the published packages compare for common migration tasks? | [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) | rdkit-js 10k, macOS arm64 |
+| How much faster is `main` than the 1.2.11 wheel on SMARTS, libraries and fingerprints? | [SMARTS, library, replacement](../docs/benchmarks/2026-12-02-speed-paired/README.md) · [three fingerprints](../docs/benchmarks/2026-12-02-three-fingerprints/README.md) · [MAP4, Layered, MACCS](../docs/benchmarks/2026-12-02-map4-layered-maccs/README.md) | Source build vs wheel, identical output |
+
+### Search, MCS and reactions
+
+| Question | Record | Scope |
+|---|---|---|
+| Does `SmartsSet` reproduce RDKit hit-for-hit, and how fast is it? | [SMARTS sets](2026-11-30-smarts-set.md) | 50,000 reaction-template SMARTS × 1,000 reactants, PAINS |
+| Does `ReactionTemplateSet` reproduce RDKit's `IsMoleculeReactant`? | [Reaction template sets](2026-12-03-reaction-template-set.md) | 51,562 USPTO templates |
+| Does ring-only MCS agree with RDKit `FindMCS`? | [MCS ring constraints](2026-12-01-mcs-ring-constraints.md) | 30 pairs, both orders |
+| Is MCS input-order independent, and are relaxed queries valid? | [stereo parity](2026-10-22-mcs-stereo-neighbor-parity.md) · [query alternatives](2026-10-25-rdkit-mcs-query-alternatives.md) | Focused source cases |
+| What is the reaction / R-group boundary? | [workflow packet](2026-10-18-rdkit-workflows-followup.md) · [automatic columns](2026-10-22-rdkit-rgroup-auto-columns.md) | Bounded fixtures |
+
+### Descriptors, fingerprints, stereo and standardization
+
+| Question | Record | Scope |
+|---|---|---|
+| Does `rdkit_descriptors()` reproduce RDKit's 217 descriptors? | [RDKit descriptor list](2026-12-03-rdkit-descriptor-list.md) | rdkit-js 10k, Linux |
+| How often do CIP labels and stereoisomer enumeration differ from RDKit? | [Stereo differential](2026-12-03-stereo-rdkit-differential.md) | rdkit-js 10k, stress set, 10,349 stereoisomers |
+| Do Morgan densities match RDKit for ferrocene? | [Ferrocene Morgan density](2026-12-04-morgan-density-ferrocene.md) | Targeted checks |
+| Are fingerprint and USR residuals resolved? | [core and USR accuracy](2026-10-25-rdkit-core-usr-accuracy.md) | Focused source cases |
+| What are the latest Cleanup and Reionize counts? | [Cleanup](2026-10-22-rdkit-cleanup-metal-aromaticity.md) · [Reionize](2026-10-22-rdkit-reionize-in-memory-stereo.md) · [47-row audit](2026-11-21-cleanup-v122-regression-audit.md) | RDKit 2026.09.1, source |
+
+### 3D and force fields
+
+| Question | Record | Scope |
+|---|---|---|
+| Does seeded ETKDG reproduce RDKit coordinates, and how slow is the tail? | [ETKDG parity and 3D tail](2026-12-03-etkdg-parity.md) · [macOS cases](2026-12-04-etkdg-macos-wheel-cases.md) | Linux and macOS, RDKit 2026.9.3 |
+| Does 3D match RDKit on molecules the 3D work never used? | [3D unseen sets](2026-11-30-3d-unseen-v1210.md) | 210 reference poses, macrocycles, constrained embedding |
+| Do bridged, cage, small-ring and macrocycle ensembles match RDKit? | [3D by category](2026-11-29-3d-categories-v128.md) | 55 molecules, published 1.2.8 |
+| Does core-constrained embedding match RDKit? | [Core-constrained embedding](2026-11-30-coord-map-embed.md) | 12 molecule–core pairs |
+| How does conformer recovery compare on crystal structures? | [Platinum holdout](2026-11-22-platinum-holdout-protocol.md) · [baseline](2026-11-21-platinum-development-baseline.md) · [PDB macrocycles](2026-11-22-macrocycle-pdb-evaluation.md) | Source-built wheels; summary at top of the holdout record |
+| How does BFGS behave near negative energy or before a trial step? | [BFGS convergence](2026-12-04-bfgs-negative-energy.md) · [stop before trial](2026-12-04-bfgs-no-trial.md) | Targeted MMFF cases |
+| Are checked-ensemble energies evaluated at the returned coordinates? | [Checked ensemble energy](2026-12-04-checked-ensemble-energy.md) | Regression plus 54 molecules |
+| What is the older 3D/MMFF boundary? | [torsion and ring audit](2026-10-25-rdkit-torsion-ring-and-3d-audit.md) · [holdout v2](2026-10-24-v121-priority-followups.md) | October 2026 source |
+
+### File formats
+
+| Question | Record | Scope |
+|---|---|---|
+| What CTfile information does the conversion hub keep? | [CTfile retention](2026-12-04-hub-ctfile-loss.md) · [SDF source](2026-12-04-hub-sdf-source.md) · [PDB charges](2026-12-04-hub-pdb-charge.md) | Fixtures vs Open Babel, macOS |
+| Which bonds are inferred from XYZ geometries? | [XYZ bond inference](2026-12-04-hub-xyz-bonds.md) | 200 geometries vs Open Babel and RDKit |
+| Does V2000 keep valence, H counts and unknown double-bond stereo? | [3D valence](2026-12-04-v2000-3d-valence.md) · [unknown stereo](2026-12-04-v2000-unknown-stereo.md) | ~195 CTfiles vs RDKit |
+| How does file interchange compare with Open Babel? | [comparison scope](../docs/reference/openbabel-file-io.md) · [SDF follow-up](2026-10-14-openbabel-sdf-read-followup.md) | Semantic equality before speed |
+
+### Historical packets
+
+| Question | Record | Scope |
+|---|---|---|
+| Older published-wheel packets | [v1.2.2](2026-11-21-v122-published-comparison.md) · [v1.1.3 artifacts](2026-10-14-v113-published-artifact-packet.md) · [v1.1.8 Labute ASA](2026-10-19-v118-published-labute-asa-cosmolkit.md) · [v1.0.42 RDKit](2026-10-11-v1042-published-rdkit-packet.md) | Exact old artifacts; do not transfer ratios |
+| Browser/WASM Morgan | [three-browser packet](2026-10-03-v1030-published-linux-three-browser-paired20.md) | Published v1.0.30 npm |
+| COSMolKit source comparisons | [0.5 comparison](2026-10-10-cosmolkit-050.md) · [seeded ETKDG](2026-10-09-cosmolkit-parity-2.md) | Source builds |
+| Published chemistry gates | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted jobs, pass/fail |
 
 The [validation report](../docs/reference/validation.md) summarizes current
 correctness boundaries. The inventory keeps older experiments discoverable
@@ -98,30 +156,3 @@ A retained historical record is not evidence about current source.
   `archive-index.md`, or a file under [`entries/`](entries/README.md).
 - Run `python3 scripts/checks/check_benchmark_index.py` after changes.
 - Do not infer universal accuracy or speed from one corpus, host, or API lane.
-
-### 3D development and reserved evaluation (2026-11-26)
-
-- [Published and candidate wheel pilot](2026-11-26-3d-wheel-pilot.md)
-- [COD local geometry development](2026-11-26-cod-local-geometry-development.md)
-- [Reserved COD holdout protocol](2026-11-26-cod-reserved-holdout.md)
-- [MMFF common-coordinate development](2026-11-26-mmff-common-coordinate-development.md)
-
-- [Flexible MMFF setup development comparison](2026-11-27-flexible-mmff-setup.md)
-
-- [Partial conformer checkpoint scaling](2026-11-27-partial-checkpoint.md)
-
-- [Element-stratified force-field development comparison](2026-11-27-forcefield-hetero-development.md)
-- [Cooperative force-field minimization development check](2026-11-27-cooperative-minimization.md)
-- [Square-planar constrained embedding development probe](2026-11-27-square-planar-embedding-development.md)
-- [Square-planar bounded retry development probe](2026-11-27-square-planar-retry-development.md)
-- [Square-planar planarity and stereo development probe](2026-11-27-square-planar-checked-development.md)
-- [Neutral selenium stereo development comparison](2026-11-27-neutral-selenium-stereo-development.md)
-- [Selenium-containing crystal stereo development audit](2026-11-27-selenium-crystal-stereo-development.md)
-
-- [Timed unoptimized preview development probe](2026-11-27-timed-preview-development.md)
-
-- [Preview geometry diagnostics development comparison](2026-11-27-preview-geometry-development.md)
-
-- [Prepared embedding development comparison](2026-11-27-prepared-embedding-development.md)
-
-- [SDF source retention](2026-12-04-hub-sdf-source.md): seven CTfile fixtures and macOS wheel comparisons.

@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: Python and WASM callers can set a finite bond-distance
+  tolerance for coordinate-based inference; the existing default remains
+  0.40 Å.
 - Conversion hub: reactions as MDL RXN (`rxn`; V2000 read and write, V3000
   read) and reaction SMILES (`rsmi`; agents, atom maps, titles, CXSMILES
   stereo groups). Components carry `reaction`, `reaction_role` and
@@ -104,6 +107,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `TautomerQuery` is fast again: 1.2.13 built 20–31 broken tautomers for
+  some queries (the Kekulé pass kept aromatic atom flags), which made
+  matching 2.5–2.7× slower than 1.2.12. The Kekulé pass now clears the
+  flags, allene tautomers RDKit never lists are dropped, and a target is
+  first screened on the query's element counts and heavy-atom skeleton.
+  Matching is now 9–17% faster than 1.2.12 and 1.7–2× faster than RDKit
+  2026.09.3, with outputs identical to RDKit on 240,000 comparisons.
 - Conversion hub: SDF written from a structure without coordinates (SMILES
   input, say) drew every double bond cis or trans, and readers took that as
   E/Z; double bonds with no declared stereo are now written "either", as the
