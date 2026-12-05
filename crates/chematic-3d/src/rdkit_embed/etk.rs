@@ -722,7 +722,12 @@ impl Etk3dField {
                 Contrib::Torsions(terms) => {
                     torsion_gradients_with_mode(terms, pos, grad, torsion_mode)
                 }
-                Contrib::Inversions(terms) => inversion_gradients(terms, pos, grad),
+                Contrib::Inversions(terms) => inversion_gradients(
+                    terms,
+                    pos,
+                    grad,
+                    matches!(torsion_mode, TorsionGradientMode::Corrected),
+                ),
                 Contrib::Distances(terms) => distance_gradients(terms, pos, grad),
                 Contrib::Angles(terms) => angle_gradients(terms, pos, grad),
             }
@@ -837,12 +842,49 @@ fn torsion_gradients_with_mode(
     }
 }
 
-fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64]) {
+// Differentiate the plane normal using an orthogonal projection. Unlike the
+// generic angular formula, this avoids subtracting nearly equal 1/sin(theta)^2
+// terms when the first two bonds are almost collinear.
+fn near_linear_inversion_gradient(term: &Inversion, a: P3, b: P3, w: P3, grad: &mut [f64]) -> bool {
+    let normal = cross(a, b);
+    let normal_sq = len_sq(normal);
+    let w_sq = len_sq(w);
+    if normal_sq <= 1e-24 || w_sq <= 1e-20 {
+        return false;
+    }
+    let denominator = (normal_sq * w_sq).sqrt();
+    let projection = dot(normal, w) / normal_sq;
+    let cosine = (dot(normal, w) / denominator).clamp(-1.0, 1.0);
+    let sin_y = length(cross(normal, w)) / denominator;
+    if sin_y < 1e-8 || !sin_y.is_finite() {
+        return false;
+    }
+    let perpendicular = std::array::from_fn(|i| w[i] - projection * normal[i]);
+    let first = div(cross(b, perpendicular), denominator);
+    let third = div(cross(perpendicular, a), denominator);
+    let fourth = std::array::from_fn(|i| normal[i] / denominator - cosine * w[i] / w_sq);
+    let factor = -term.force_constant * (term.c1 + 4.0 * term.c2 * sin_y) * cosine / sin_y;
+    apply_inversion_gradient(term.idx, grad, factor, first, third, fourth);
+    true
+}
+
+fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64], corrected: bool) {
     for term in terms {
         let [p1, p2, p3, p4] = term.idx.map(|i| pt(pos, i));
         let mut rji = sub(p1, p2);
         let mut rjk = sub(p3, p2);
         let mut rjl = sub(p4, p2);
+        if corrected {
+            let normal_sq = len_sq(cross(rji, rjk));
+            let product_sq = len_sq(rji) * len_sq(rjk);
+            if product_sq > 0.0
+                && normal_sq >= 1e-16 * product_sq
+                && normal_sq < 1e-4 * product_sq
+                && near_linear_inversion_gradient(term, rji, rjk, rjl, grad)
+            {
+                continue;
+            }
+        }
         let dji = length(rji);
         let djk = length(rjk);
         let djl = length(rjl);
@@ -1185,6 +1227,7 @@ pub(crate) fn minimize_gaussian_etdg(
     gaussian: &super::gaussian_torsion_field::GaussianTorsionField,
     force_tol: f64,
     use_basic_knowledge: bool,
+    corrected_gradient: bool,
 ) -> Option<bool> {
     use std::cell::Cell;
     let field = construct_3d_force_field_with_exclusions(
@@ -1234,7 +1277,15 @@ pub(crate) fn minimize_gaussian_etdg(
             },
             |pos, gradient| {
                 gradient.fill(0.0);
-                field.grad_with_torsion_mode(pos, gradient, TorsionGradientMode::Rdkit2026_09);
+                field.grad_with_torsion_mode(
+                    pos,
+                    gradient,
+                    if corrected_gradient {
+                        TorsionGradientMode::Corrected
+                    } else {
+                        TorsionGradientMode::Rdkit2026_09
+                    },
+                );
                 match evaluate(pos) {
                     Ok(gaussian) => {
                         for (dst, src) in
@@ -1365,6 +1416,105 @@ fn minimize_with_exp_torsions_mode(
 #[cfg(test)]
 mod numerical_contract_tests {
     use super::*;
+
+    #[test]
+    fn near_linear_inversion_gradient_matches_high_precision() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/rdkit-sequential-inversion/high-precision.json"
+        ))
+        .unwrap();
+        let rows = fixture["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 96);
+        let mut max_delta = 0.0_f64;
+        let mut max_scaled_delta = 0.0_f64;
+        for (index, row) in rows.iter().enumerate() {
+            let pos: Vec<f64> = serde_json::from_value(row["coordinates"].clone()).unwrap();
+            let expected: Vec<f64> = serde_json::from_value(row["gradient"].clone()).unwrap();
+            let term = inversion(
+                [0, 1, 2, 3],
+                row["atomic_number"].as_u64().unwrap() as usize,
+                row["carbonyl"].as_bool().unwrap(),
+                row["scale"].as_f64().unwrap(),
+            );
+            let field = Etk3dField {
+                contribs: vec![Contrib::Inversions(vec![term])],
+            };
+            let mut actual = vec![0.0; pos.len()];
+            field.grad_corrected(&pos, &mut actual);
+            if row["source_index"].as_u64() == Some(9) {
+                let mut legacy_gradient = vec![0.0; pos.len()];
+                field.grad(&pos, &mut legacy_gradient);
+                assert!((legacy_gradient[1] - expected[1]).abs() > 1.0);
+            }
+            for (component, (&value, &reference)) in actual.iter().zip(&expected).enumerate() {
+                let delta = (value - reference).abs();
+                max_delta = max_delta.max(delta);
+                max_scaled_delta = max_scaled_delta.max(delta / (1.0 + reference.abs()));
+                assert!(
+                    delta < 1e-8 * (1.0 + reference.abs()),
+                    "row {index}, component {component}: {value} != {reference}"
+                );
+            }
+        }
+        eprintln!(
+            "maximum absolute gradient delta from high precision: {max_delta:e}; scaled: {max_scaled_delta:e}"
+        );
+    }
+
+    #[test]
+    fn inversion_energy_and_gradient_match_pinned_rdkit_wheel() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/rdkit-sequential-inversion/rdkit-2026.09.3-macos-arm64.json"
+        ))
+        .unwrap();
+        assert_eq!(fixture["rdkit_version"], "2026.09.3");
+        let rows = fixture["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 512);
+        let mut max_energy_delta = 0.0_f64;
+        let mut max_gradient_delta = 0.0_f64;
+        for (index, row) in rows.iter().enumerate() {
+            // Near collinearity the stable gradient intentionally differs from
+            // RDKit's cancellation-prone result; test it against high precision.
+            if matches!(index % 64, 8..=19) {
+                continue;
+            }
+            let position: Vec<f64> = serde_json::from_value(row["coordinates"].clone()).unwrap();
+            let expected_gradient: Vec<f64> =
+                serde_json::from_value(row["gradient"].clone()).unwrap();
+            let term = inversion(
+                [0, 1, 2, 3],
+                row["atomic_number"].as_u64().unwrap() as usize,
+                row["carbonyl"].as_bool().unwrap(),
+                row["scale"].as_f64().unwrap(),
+            );
+            let field = Etk3dField {
+                contribs: vec![Contrib::Inversions(vec![term])],
+            };
+            let energy = field.energy(&position);
+            let expected_energy = row["energy"].as_f64().unwrap();
+            let delta = (energy - expected_energy).abs();
+            max_energy_delta = max_energy_delta.max(delta);
+            assert!(
+                delta <= 2e-9 * (1.0 + expected_energy.abs()),
+                "row {index}: energy {energy} != {expected_energy}"
+            );
+            let mut gradient = vec![0.0; position.len()];
+            field.grad(&position, &mut gradient);
+            for (component, (&actual, &expected)) in
+                gradient.iter().zip(&expected_gradient).enumerate()
+            {
+                let delta = (actual - expected).abs();
+                max_gradient_delta = max_gradient_delta.max(delta);
+                assert!(
+                    delta <= 2e-9 * (1.0 + expected.abs()),
+                    "row {index}, component {component}: {actual} != {expected}"
+                );
+            }
+        }
+        eprintln!(
+            "maximum absolute energy delta {max_energy_delta:e}, gradient delta {max_gradient_delta:e}"
+        );
+    }
 
     #[test]
     fn gaussian_basic_knowledge_adds_ring_and_forced_terms() {
@@ -1726,6 +1876,7 @@ mod numerical_contract_tests {
                 &[[0, 1, 2, 3]],
                 &field,
                 1e-3,
+                false,
                 false
             ),
             None
@@ -1860,7 +2011,7 @@ mod numerical_contract_tests {
             0.0, 0.0, 1.0, 0.0, -1.0, -1.0, 0.5,
         ];
         let mut expected = vec![0.0; pos.len()];
-        inversion_gradients(&[second], &pos, &mut expected);
+        inversion_gradients(&[second], &pos, &mut expected, false);
         let second = Inversion {
             idx: [4, 5, 6, 7],
             c0: 1.0,
@@ -1869,7 +2020,7 @@ mod numerical_contract_tests {
             force_constant: 6.0,
         };
         let mut actual = vec![0.0; pos.len()];
-        inversion_gradients(&[first, second], &pos, &mut actual);
+        inversion_gradients(&[first, second], &pos, &mut actual, false);
         assert_eq!(actual, expected);
         assert!(actual.iter().any(|value| *value != 0.0));
     }

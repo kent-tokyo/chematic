@@ -93,6 +93,38 @@ assert.deepEqual(gaussianEtdg, JSON.parse(ethanolH.etdg_v4_sequential_json(42, 0
 const gaussianBasic = JSON.parse(ethanolH.etdg_v4_sequential_with_options_json(42, 0, true, true, false, true));
 assert.equal(gaussianBasic.length, ethanolH.atom_count());
 assert.ok(gaussianBasic.flat().every(Number.isFinite));
+const gaussianCorrected = JSON.parse(ethanolH.etkdg_embed_corrected_version_json(42, 0, 4));
+assert.equal(gaussianCorrected.length, ethanolH.atom_count());
+assert.ok(gaussianCorrected.flat().every(Number.isFinite));
+const checkedMmff = JSON.parse(ethanolH.optimize_embedded_mmff_checked_report_json(JSON.stringify([gaussianCorrected]), 500, 0));
+assert.equal(checkedMmff.embedded, 1);
+assert.equal(checkedMmff.conformers[0].outcome, "converged");
+assert.equal(checkedMmff.conformers[0].coordinates.length, ethanolH.atom_count());
+assert.equal(JSON.parse(ethanolH.optimize_embedded_mmff_checked_report_json("[]", 500, 0)).embedded, 0);
+assert.throws(() => ethanolH.optimize_embedded_mmff_checked_report_json("[[[0,0,0]]]", 500, 0));
+assert.throws(() => ethanolH.optimize_embedded_mmff_checked_report_json(JSON.stringify(Array(65).fill(gaussianCorrected)), 500, 0));
+assert.throws(() => ethanolH.optimize_embedded_mmff_checked_report_json("[]", 10001, 0));
+const allene = wasm.parse_smiles("CC=[C@AL1]=C(C)F");
+assert.throws(() => allene.optimize_embedded_mmff_checked_report_json(
+  JSON.stringify([Array(allene.atom_count()).fill([0, 0, 0])]), 500, 0), /cannot verify atom stereo/);
+const gaussianRetry = JSON.parse(ethanolH.etkdg_embed_corrected_retry_json(42, 0, 4, 2));
+assert.deepEqual(gaussianRetry.coords, gaussianCorrected);
+assert.equal(gaussianRetry.seed, 42);
+assert.equal(gaussianRetry.attempts, 1);
+const gaussianChecked = JSON.parse(ethanolH.etkdg_embed_corrected_checked_json(42, 0, 4, 2));
+assert.equal(gaussianChecked.attempts, 1);
+assert.equal(gaussianChecked.seed, 42);
+assert.deepEqual(gaussianChecked.coords, gaussianCorrected);
+assert.deepEqual(JSON.parse(ethanolH.etkdg_embed_corrected_relaxed_ring_nitrogen_json(42, 0, 4)), gaussianCorrected);
+assert.throws(() => wasm.parse_smiles("C.C").etkdg_embed_corrected_relaxed_ring_nitrogen_json(42, 0, 4));
+for (const smiles of [
+  "c1ccc2c(c1)SC1=[S+][Cu]3([S+]=C4Sc5ccccc5[N]43)[N]12",
+  "c1ccc(N2N=C3N(c4ccccc4)C2N3c2ccccc2)cc1",
+]) {
+  const otherRing = wasm.add_hydrogens(wasm.parse_smiles(smiles));
+  assert.deepEqual(JSON.parse(otherRing.etkdg_embed_corrected_relaxed_ring_nitrogen_json(42, 0, 4)),
+                   JSON.parse(otherRing.etkdg_embed_corrected_version_json(42, 0, 4)));
+}
 for (const smiles of ["CCCCO", "C1CCCCCCCCCCC1"]) {
   const explicitH = wasm.add_hydrogens(wasm.parse_smiles(smiles));
   for (const [small, macro] of [[false, false], [true, false], [false, true], [true, true]]) {
