@@ -422,7 +422,7 @@ original project data under MIT OR Apache-2.0. ASE 3.26.0 and Open Babel
 ## RDKit Gaussian torsion profiles (2026.09.3)
 
 `crates/chematic-3d/src/rdkit_embed/gaussian_torsion.rs` follows the scalar
-energy, angular derivative, grid and interpolation in RDKit's
+energy, angular derivative, grid, interpolation and Cartesian gradient in RDKit's
 `Code/GraphMol/ForceFieldHelpers/CrystalFF/GaussianTorsionAngleContribs.cpp`,
 `GaussianTorsionAngleContribs.h`, and `TorsionPreferences.cpp`. The associated
 reference fixtures contain Gaussian coefficients from RDKit's
@@ -431,6 +431,8 @@ and `gaussTorsionPreferences_v4_macrocycles.h` and numerical values obtained
 from the RDKit wheel. The matching tables in
 `crates/chematic-3d/src/rdkit_embed/gaussian_torsion_data/` contain SMARTS and
 coefficients converted from those same three headers, retaining their ordering.
+`gaussian_torsion_field.rs` aggregates those Gaussian terms into molecular
+energies and Cartesian gradients using the same reference contribution order.
 The Gaussian source and data headers identify Copyright
 (C) 2026 ETH Zurich and other RDKit contributors; author Niels Maeder.
 `TorsionPreferences.cpp` identifies Copyright (C) 2017-2026 Sereina Riniker
