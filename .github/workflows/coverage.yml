@@ -1,10 +1,14 @@
 name: Coverage
 
 on:
+  # Not on pull requests (user decision 2026-12-04): the four instrumented
+  # shards were ~40% of every PR's runner minutes on a queue-bound free plan,
+  # and coverage is not a required check. A drop below the floor shows on the
+  # main push run and the nightly run instead.
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  schedule:
+    - cron: "17 18 * * *"
   workflow_dispatch:
   workflow_call:
 
