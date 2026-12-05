@@ -15,6 +15,7 @@
     clippy::too_many_arguments
 )]
 
+pub mod aio_base_field;
 mod alkene_path;
 pub mod bounds;
 pub use alkene_path::{AlkenePathStereo, rdkit_alkene_path_stereo};

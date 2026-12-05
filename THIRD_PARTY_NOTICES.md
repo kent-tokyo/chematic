@@ -107,6 +107,13 @@ from `Release_2026_09_3`, copyright (C) 2024–2026 Niels Maeder and other
 RDKit contributors, under the same BSD 3-Clause License. Its all-dimensions
 gradient mode additionally differentiates the fourth coordinate.
 
+`crates/chematic-3d/src/rdkit_embed/aio_base_field.rs` and its base-field
+construction follow RDKit's `Code/DistGeom/DistGeomUtils.cpp`, copyright
+(C) 2004–2026 Greg Landrum and other RDKit contributors, and force constants
+from `Code/GraphMol/ForceFieldHelpers/CrystalFF/TorsionPreferences.h`, copyright
+(C) 2017–2026 Sereina Riniker and other RDKit contributors, from
+`Release_2026_09_3`, under the same BSD 3-Clause License.
+
 The v1.0.40-v1.0.41 compatibility work was checked against RDKit tag
 `Release_2026_03_1` (commit
 `351f8f378f8ad6bbd517980c38896e66bf907af8`):
