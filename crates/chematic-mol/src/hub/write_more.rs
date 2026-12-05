@@ -320,14 +320,13 @@ fn nwchem(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
 }
 
 fn ket(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
-    let m = graph(s, o)?;
-    let (p, _) = positions_or_layout(s, &m)?;
+    let (m, p, _) = drawn_or_3d(s, graph(s, o)?.into_owned())?;
     Ok(crate::write_ket_3d(&m, &tuples3(&p)))
 }
 
 fn mrv(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let m = graph(s, o)?.into_owned();
-    let (p, flat) = positions_or_layout(s, &m)?;
+    let (m, p, flat) = drawn_or_3d(s, m)?;
     let record = crate::MoleculeRecord {
         mol: m,
         name: first_line(&s.title),
@@ -336,6 +335,16 @@ fn mrv(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
         coordinates_3d: (!flat).then_some(p),
     };
     crate::write_mrv(&record, &crate::MrvWriteOptions::default()).map_err(err)
+}
+
+/// `m` with its 3D positions, or drawn (wedges; with no coordinates,
+/// chematic's layout with undeclared double bonds unspecified).
+fn drawn_or_3d(s: &HubStructure, m: Molecule) -> Result<(Molecule, Vec<[f64; 3]>, bool), String> {
+    if let Some(p) = s.positions.as_ref().filter(|_| !s.two_dimensional) {
+        return Ok((m, p.clone(), false));
+    }
+    let (d, xy) = super::write::drawing(s, &m)?;
+    Ok((d, xy.iter().map(|q| [q.0, q.1, 0.0]).collect(), true))
 }
 
 fn cif(s: &HubStructure, o: &HubOptions) -> Result<String, String> {

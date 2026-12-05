@@ -104,6 +104,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub: stereo in the 2D drawing formats. CML now carries
+  `atomParity` and `bondStereo` (C/T, and W/H wedges on a drawing), written
+  and read in Open Babel's convention, aromatic rings written Kekulé; MRV
+  and KET get wedges and mark undeclared double bonds "either" (MRV
+  `conventionValue="3"`, KET stereo 3), and read them back. 400 drug-like
+  SMILES written and read back (RDKit for MRV, Open Babel for CML): CML 6
+  -> 399 (Open Babel's own CML: 327), MRV 324 -> 400.
 - Conversion hub: SDF written from a structure without coordinates (SMILES
   input, say) drew every double bond cis or trans, and readers took that as
   E/Z; double bonds with no declared stereo are now written "either", as the

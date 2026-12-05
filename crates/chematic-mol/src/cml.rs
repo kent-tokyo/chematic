@@ -32,7 +32,8 @@
 //!   finite x3/y3/z3 triplets through an additive, bounded single-molecule profile.
 //! - Aromatic bonds ("A") are stored as alternating single/double bonds (no
 //!   special aromatic bond order in the core model).
-//! - Stereochemistry attributes are ignored.
+//! - Readers ignore stereochemistry; the conversion hub reads `atomParity`
+//!   and `bondStereo` C/T. The writer emits both (Open Babel's convention).
 //! - Legacy readers accept but do not validate namespace declarations. The
 //!   Cartesian profile resolves CML namespaces and excludes foreign subtrees.
 
@@ -612,6 +613,24 @@ pub(crate) fn write_cml_geometry(
     cartesian: Option<&[(f64, f64, f64)]>,
     name: Option<&str>,
 ) -> String {
+    write_cml_stereo(mol, coords, cartesian, name, None)
+}
+
+/// [`write_cml_geometry`] with stereo: `atomParity` for tetrahedral centres,
+/// `bondStereo` C/T for double bonds with declared E/Z (Open Babel's
+/// conventions), and when `drawn` is given (`mol` with wedge `Up` / hash
+/// `Down` bonds from their stereocentre, as
+/// [`crate::stereo_depiction::drawn`] gives it), `bondStereo` W/H on those
+/// bonds, which readers of 2D CML such as Open Babel use instead of the
+/// parity.
+pub(crate) fn write_cml_stereo(
+    mol: &Molecule,
+    coords: Option<&[(f64, f64)]>,
+    cartesian: Option<&[(f64, f64, f64)]>,
+    name: Option<&str>,
+    drawn: Option<&Molecule>,
+) -> String {
+    let stereo = drawn.is_some();
     let mut out = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
          <molecule xmlns=\"http://www.xml-cml.org/schema\">\n",
@@ -660,12 +679,19 @@ pub(crate) fn write_cml_geometry(
                 .filter(|(neighbor, _)| mol.atom(*neighbor).element == Element::H)
                 .count();
         parts.push(format!("hydrogenCount=\"{h}\""));
-        out.push_str(&format!("    <atom {}/>\n", parts.join(" ")));
+        match atom_parity(mol, idx).filter(|_| stereo) {
+            Some((refs, parity)) => out.push_str(&format!(
+                "    <atom {}>\n      <atomParity atomRefs4=\"{}\">{parity}</atomParity>\n    </atom>\n",
+                parts.join(" "),
+                refs.map(|r| format!("a{}", r + 1)).join(" ")
+            )),
+            None => out.push_str(&format!("    <atom {}/>\n", parts.join(" "))),
+        }
     }
 
     out.push_str("  </atomArray>\n  <bondArray>\n");
 
-    for (_, bond) in mol.bonds() {
+    for (bond_idx, bond) in mol.bonds() {
         let order_str = match bond.order {
             BondOrder::Zero => "0",
             BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Dative => "1",
@@ -680,13 +706,90 @@ pub(crate) fn write_cml_geometry(
         };
         let a1_id = bond.atom1.0 + 1;
         let a2_id = bond.atom2.0 + 1;
-        out.push_str(&format!(
-            "    <bond atomRefs2=\"a{a1_id} a{a2_id}\" order=\"{order_str}\"/>\n"
-        ));
+        let wedge = drawn
+            .map(|d| d.bond(bond_idx))
+            .filter(|b| matches!(b.order, BondOrder::Up | BondOrder::Down));
+        if let Some(w) = wedge {
+            out.push_str(&format!(
+                "    <bond atomRefs2=\"a{} a{}\" order=\"1\">\n      <bondStereo>{}</bondStereo>\n    </bond>\n",
+                w.atom1.0 + 1,
+                w.atom2.0 + 1,
+                if w.order == BondOrder::Up { "W" } else { "H" }
+            ));
+            continue;
+        }
+        match bond_cis_trans(mol, bond_idx).filter(|_| stereo) {
+            Some((s1, s2, cis)) => out.push_str(&format!(
+                "    <bond atomRefs2=\"a{a1_id} a{a2_id}\" order=\"{order_str}\">\n      <bondStereo atomRefs4=\"a{} a{a1_id} a{a2_id} a{}\">{}</bondStereo>\n    </bond>\n",
+                s1.0 + 1,
+                s2.0 + 1,
+                if cis { "C" } else { "T" }
+            )),
+            None => out.push_str(&format!(
+                "    <bond atomRefs2=\"a{a1_id} a{a2_id}\" order=\"{order_str}\"/>\n"
+            )),
+        }
     }
 
     out.push_str("  </bondArray>\n</molecule>\n");
     out
+}
+
+/// The CML `atomParity` of a tetrahedral centre: its four ligands in the
+/// declared chirality order (the centre itself standing for an implicit
+/// hydrogen, as Open Babel writes it) and 1 when, looking from the first,
+/// the other three run clockwise (SMILES `@@`), else -1.
+fn atom_parity(mol: &Molecule, idx: chematic_core::AtomIdx) -> Option<([u32; 4], i8)> {
+    use chematic_core::{Chirality, STEREO_H_SENTINEL};
+    let atom = mol.atom(idx);
+    let parity = match atom.chirality {
+        Chirality::Clockwise => 1,
+        Chirality::CounterClockwise => -1,
+        _ => return None,
+    };
+    if mol.is_allene_stereo(idx) {
+        return None;
+    }
+    let order: Vec<u32> = match mol.stereo_neighbor_order(idx) {
+        Some(o) => o.to_vec(),
+        None => {
+            // The SMILES convention for a bracket H: after the preceding
+            // atom, else first.
+            let mut n: Vec<u32> = mol.neighbors(idx).map(|(nb, _)| nb.0).collect();
+            if atom.hydrogen_count.is_some_and(|h| h > 0) {
+                let pos = usize::from(n.first().is_some_and(|&f| f < idx.0));
+                n.insert(pos.min(n.len()), STEREO_H_SENTINEL);
+            }
+            n
+        }
+    };
+    let mut order = order;
+    if order.len() == 3 && !order.contains(&STEREO_H_SENTINEL) {
+        // A lone pair (sulfoxide, phosphine): chematic, like RDKit, puts it
+        // second whatever the SMILES text order.
+        order.insert(1, STEREO_H_SENTINEL);
+    }
+    let refs: Vec<u32> = order
+        .iter()
+        .map(|&r| if r == STEREO_H_SENTINEL { idx.0 } else { r })
+        .collect();
+    let refs: [u32; 4] = refs.try_into().ok()?;
+    Some((refs, parity))
+}
+
+/// A marked substituent at each end of the double bond `bond` and whether
+/// they are cis.
+fn bond_cis_trans(
+    mol: &Molecule,
+    bond: chematic_core::BondIdx,
+) -> Option<(chematic_core::AtomIdx, chematic_core::AtomIdx, bool)> {
+    let b = mol.bond(bond);
+    if b.order != BondOrder::Double {
+        return None;
+    }
+    let (s1, up1) = crate::stereo_depiction::marked_substituent(mol, b.atom1, b.atom2)?;
+    let (s2, up2) = crate::stereo_depiction::marked_substituent(mol, b.atom2, b.atom1)?;
+    Some((s1, s2, up1 == up2))
 }
 
 // ---------------------------------------------------------------------------

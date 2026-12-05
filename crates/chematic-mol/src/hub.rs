@@ -21,6 +21,8 @@
 
 use chematic_core::{Element, Molecule};
 
+#[path = "hub/cml_stereo.rs"]
+mod cml_stereo;
 #[path = "hub/decks.rs"]
 mod decks;
 #[path = "hub/detect.rs"]
@@ -70,6 +72,8 @@ mod tests_misc;
 mod tests_pdb_fields;
 #[cfg(test)]
 mod tests_reaction;
+#[cfg(test)]
+mod tests_stereo2d;
 #[cfg(test)]
 mod tests_vasp;
 #[path = "hub/vasp.rs"]

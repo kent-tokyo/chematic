@@ -176,6 +176,18 @@ singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
 `gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
 Babel: 33 vs 33.
 
+Stereo in the 2D drawing formats: CML is written with `atomParity` for
+tetrahedral centres (including sulfoxides) and `bondStereo` C/T for double
+bonds in Open Babel's convention, plus W/H wedges when it holds a drawing
+(Open Babel reads only those when 2D coordinates are present), with
+Kekulé bonds; the hub reads `atomParity` and C/T back. MRV and KET are
+written with wedges and with double bonds that have no declared E/Z marked
+"either" (MRV `conventionValue="3"`, KET stereo 3) when chematic draws the
+structure, and both are read back. Of 400 drug-like molecules from SMILES,
+written and read back with stereo intact: CML 399 (read by Open Babel;
+Open Babel's own 2D CML 327), MRV 400 (read by RDKit), CDXML 400 (Open
+Babel's 327), SDF 400 (Open Babel 400).
+
 Reactions: MDL RXN (`rxn`, V2000 read and write, V3000 read) and reaction
 SMILES (`rsmi`, one reaction per line with an optional CXSMILES stereo-group
 field and a title). A reaction travels through the hub as its components,
