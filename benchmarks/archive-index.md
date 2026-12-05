@@ -5,6 +5,8 @@ Current claims are curated in [README.md](README.md). Unreferenced intermediate
 measurements were removed on 2026-10-23 after confirming that protected release,
 validation, CI, and documentation references remained intact. Deleted records
 through 2026-10-09 remain recoverable from the immutable `v1.0.41` tag.
+On 2026-12-05 the 2026-10-15 Open Babel V3000 parser token-reuse record and
+its 28.7 MB of raw data were removed; they remain in the `v1.2.0` tag.
 
 - [2026-12-03-etkdg-parity.md](2026-12-03-etkdg-parity.md)
 - [2026-12-03-etkdg-parity/parity-druglike.json](2026-12-03-etkdg-parity/parity-druglike.json)
@@ -171,12 +173,6 @@ through 2026-10-09 remain recoverable from the immutable `v1.0.41` tag.
 - [2026-10-14-v113-published-artifact-packet.md](2026-10-14-v113-published-artifact-packet.md)
 - [2026-10-15-openbabel-stereo-paired.json](2026-10-15-openbabel-stereo-paired.json)
 - [2026-10-15-openbabel-stereo-paired.md](2026-10-15-openbabel-stereo-paired.md)
-- [2026-10-15-openbabel-v3000-parser-token-reuse-0-paired21.json](2026-10-15-openbabel-v3000-parser-token-reuse-0-paired21.json)
-- [2026-10-15-openbabel-v3000-parser-token-reuse-5000-paired21.json](2026-10-15-openbabel-v3000-parser-token-reuse-5000-paired21.json)
-- [2026-10-15-openbabel-v3000-parser-token-reuse-chains-paired21.json](2026-10-15-openbabel-v3000-parser-token-reuse-chains-paired21.json)
-- [2026-10-15-openbabel-v3000-parser-token-reuse-source.json](2026-10-15-openbabel-v3000-parser-token-reuse-source.json)
-- [2026-10-15-openbabel-v3000-parser-token-reuse-verification.json](2026-10-15-openbabel-v3000-parser-token-reuse-verification.json)
-- [2026-10-15-openbabel-v3000-parser-token-reuse.md](2026-10-15-openbabel-v3000-parser-token-reuse.md)
 - [2026-10-16-openbabel-sdf-buffer-lazy.md](2026-10-16-openbabel-sdf-buffer-lazy.md)
 - [2026-10-16-openbabel-sdf-buffered-main.md](2026-10-16-openbabel-sdf-buffered-main.md)
 - [2026-10-16-openbabel-sdf-buffered.md](2026-10-16-openbabel-sdf-buffered.md)
