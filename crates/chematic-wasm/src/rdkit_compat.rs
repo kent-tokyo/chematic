@@ -16,7 +16,7 @@ const MAX_MMFF_CONFORMERS: usize = 64;
 const MAX_MMFF_ITERATIONS: u32 = 10_000;
 const MAX_STEREOISOMERS: usize = 4096;
 const MAX_ALIGNMENT_MATCHES: usize = 1_000_000;
-const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
+pub(crate) const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
 
 #[derive(Serialize)]
 struct CheckedMmffConformerJson {
@@ -130,15 +130,15 @@ fn internal_coordinate_constraints(
     }
 }
 
-fn js_error(code: &str, message: impl std::fmt::Display) -> JsValue {
+pub(crate) fn js_error(code: &str, message: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&format!("{code}: {message}"))
 }
 
-fn chemistry_error(error: impl std::fmt::Display) -> JsValue {
+pub(crate) fn chemistry_error(error: impl std::fmt::Display) -> JsValue {
     js_error("rdkit_compatibility_error", error)
 }
 
-fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
+pub(crate) fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
     enforce_wasm_molecule_size(&mol.inner)?;
     if mol.inner.atom_count() > MAX_3D_ATOMS {
         return Err(js_error(

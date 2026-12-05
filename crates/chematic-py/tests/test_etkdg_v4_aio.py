@@ -15,6 +15,10 @@ class AioEmbeddingTests(unittest.TestCase):
                 self.assertTrue(all(len(p) == 3 and all(math.isfinite(x) for x in p) for p in a))
         corrected = chematic.from_smiles('CCCCO').add_hydrogens().etkdg_v4_aio_embed(corrected_gradient=True)
         self.assertTrue(all(math.isfinite(x) for p in corrected for x in p))
+        mol = chematic.from_smiles('CCCCO').add_hydrogens()
+        fused = mol.etkdg_v4_aio_embed(random_seed=42, fused_distances=True)
+        self.assertEqual(fused, mol.etkdg_v4_aio_embed(random_seed=42, fused_distances=True))
+        self.assertTrue(all(math.isfinite(x) for p in fused for x in p))
 
     @unittest.skipUnless(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'macOS arm64 regression case')
     def test_attempt_exhaustion_reports_own_failure(self):

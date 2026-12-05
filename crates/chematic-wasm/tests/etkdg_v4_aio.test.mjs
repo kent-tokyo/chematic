@@ -12,6 +12,10 @@ for (const smiles of ['CCCCO', 'CC#CC', 'C[C@H](F)Cl', 'F/C=C/F']) {
   assert.equal(coords.length, mol.atom_count());
   assert.ok(coords.every(p => p.length === 3 && p.every(Number.isFinite)));
   assert.deepEqual(coords, JSON.parse(mol.etkdg_v4_aio_embed_json(42, 0, false)));
+  const fused = JSON.parse(mol.etkdg_v4_aio_embed_fused_json(42, 0, false));
+  assert.equal(fused.length, mol.atom_count());
+  assert.ok(fused.flat().every(Number.isFinite));
+  assert.deepEqual(fused, JSON.parse(mol.etkdg_v4_aio_embed_fused_json(42, 0, false)));
   if (pythonReference) {
     const expected = pythonReference[smiles];
     const delta = Math.max(...coords.flatMap((point, i) => point.map((v, k) => Math.abs(v - expected[i][k]))));

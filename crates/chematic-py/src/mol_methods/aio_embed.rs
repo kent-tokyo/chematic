@@ -2,7 +2,9 @@
 use super::identity_helpers::map_rdkit_embed_error;
 use super::*;
 use chematic_3d::rdkit_embed::aio_base_field::AioGradientMode;
-use chematic_3d::rdkit_embed::{RdkitEmbedOptions, etkdg_v4_aio_embed_molecule};
+use chematic_3d::rdkit_embed::{
+    RdkitEmbedOptions, etkdg_v4_aio_embed_molecule, etkdg_v4_aio_embed_molecule_fused_distances,
+};
 use pyo3::exceptions::PyRuntimeError;
 
 #[pymethods]
@@ -13,10 +15,11 @@ impl Mol {
     /// opt-in method does not support coordinate maps, internal constraints or
     /// multiple conformers; it does not establish general RDKit parity.
     /// Raises RuntimeError when the attempt limit is exhausted and ValueError
-    /// for unsupported input. The corrected gradient is opt-in.
+    /// for unsupported input. Corrected gradients and fused distance sampling
+    /// are opt-in; fused sampling can substantially change coordinates.
     #[pyo3(signature = (*, random_seed = 42, max_iterations = 0, use_small_ring_torsions = true,
                         use_macrocycle_torsions = true, enforce_chirality = true,
-                        corrected_gradient = false))]
+                        corrected_gradient = false, fused_distances = false))]
     #[allow(clippy::too_many_arguments)]
     fn etkdg_v4_aio_embed(
         &self,
@@ -27,6 +30,7 @@ impl Mol {
         use_macrocycle_torsions: bool,
         enforce_chirality: bool,
         corrected_gradient: bool,
+        fused_distances: bool,
     ) -> PyResult<Vec<[f64; 3]>> {
         let options = RdkitEmbedOptions {
             random_seed,
@@ -43,7 +47,13 @@ impl Mol {
             AioGradientMode::RdkitCompatible
         };
         let mol = self.inner.clone();
-        let result = py.detach(move || etkdg_v4_aio_embed_molecule(&mol, &options, mode));
+        let result = py.detach(move || {
+            if fused_distances {
+                etkdg_v4_aio_embed_molecule_fused_distances(&mol, &options, mode)
+            } else {
+                etkdg_v4_aio_embed_molecule(&mol, &options, mode)
+            }
+        });
         result
             .map_err(map_rdkit_embed_error)?
             .coordinates

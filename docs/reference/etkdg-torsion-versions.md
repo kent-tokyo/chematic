@@ -13,6 +13,15 @@ vary by platform. These names are separate from the sequential APIs, and the
 [fixed-corpus measurement](../../benchmarks/2026-12-06-etkdg-v4-python-wasm/README.md)
 does not establish general parity or conformer quality.
 
+An additional `fused_distances=True` Python option, Rust
+`etkdg_v4_aio_embed_molecule_fused_distances`, and WASM
+`etkdg_v4_aio_embed_fused_json` opt into fused random-distance interpolation.
+It reproduces the pinned macOS arm64 RDKit wheel's interpolation rounding,
+but can change conformers substantially; other platforms have not been
+compared to their RDKit wheels. The default remains separate rounding. See the
+[paired 492-case results](../../benchmarks/2026-12-06-etkdg-v4-attempt-diagnostics/README.md)
+before choosing it.
+
 The opt-in `etkdg_embed_molecule_corrected` path uses a more stable inversion gradient for nearly collinear bonds and can therefore return different coordinates or fail on a seed that the compatibility path embeds. Python exposes this with `mol.etkdg_embed_corrected(et_version=4)`, and WASM with `etkdg_embed_corrected_version_json(seed, max_iterations, 4)`. See the [numerical and embedding measurements](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-near-linear-inversion/README.md) before choosing it.
 
 For bounded retries without switching back to the compatibility gradient, use `etkdg_embed_corrected_with_retries` in Rust, `mol.etkdg_embed_corrected_retry(et_version=4, max_seeds=2)` in Python, or `etkdg_embed_corrected_retry_json(seed, max_iterations, 4, 2)` in WASM. These report the actual seed and number of attempts, and return no conformer when the seed budget is exhausted. Seeds use the documented ensemble schedule; a later seed produces a different conformer and may multiply the computational work. See the [retry measurements](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-corrected-embedding-retry/README.md).

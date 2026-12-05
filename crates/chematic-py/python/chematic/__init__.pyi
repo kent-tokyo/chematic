@@ -462,11 +462,13 @@ class Mol:
         use_macrocycle_torsions: bool = True,
         enforce_chirality: bool = True,
         corrected_gradient: bool = False,
+        fused_distances: bool = False,
     ) -> list[list[float]]:
         """Experimental seeded single-fragment all-in-one ETKDGv4 embedding.
 
         Use an explicit-hydrogen molecule. Coordinates may vary by platform;
         coordinate maps, internal constraints and ensembles are unsupported.
+        Fused distance sampling is opt-in and can alter the result substantially.
         """
         ...
 

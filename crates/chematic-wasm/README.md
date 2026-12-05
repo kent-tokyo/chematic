@@ -109,6 +109,8 @@ const etdg = JSON.parse(withH.rdkit_embed_with_torsion_options_json(42, 0, true,
 const gaussianEtdg = JSON.parse(withH.etdg_v4_sequential_json(42, 0, false, true));
 // Experimental single-fragment all-in-one v4; false selects the compatible gradient:
 const allInOneV4 = JSON.parse(withH.etkdg_v4_aio_embed_json(42, 0, false));
+// Opt into fused distance interpolation; it can change the resulting conformer:
+const fusedV4 = JSON.parse(withH.etkdg_v4_aio_embed_fused_json(42, 0, false));
 // Sequential version 4 with basic knowledge and experimental torsions:
 const gaussianBasic = JSON.parse(withH.etdg_v4_sequential_with_options_json(42, 0, true, true, false, true));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));

@@ -3,7 +3,9 @@ use super::aio_acceptance::{AioRejection, AioValidation};
 use super::aio_prepared::{AioPrepared, convert};
 use super::*;
 use crate::rdkit_embed::aio_base_field::AioGradientMode;
-use crate::rdkit_embed::dg::{SymmMatrix, compute_initial_coords, pick_random_dist_mat};
+use crate::rdkit_embed::dg::{
+    SymmMatrix, compute_initial_coords, pick_random_dist_mat, pick_random_dist_mat_fused,
+};
 use crate::rdkit_embed::rng::MinstdRand;
 
 /// Outcome of one attempted initial embedding and minimization.
@@ -35,6 +37,26 @@ pub fn etkdg_v4_aio_embed_molecule(
     options: &RdkitEmbedOptions,
     gradient_mode: AioGradientMode,
 ) -> Result<AioEmbedding, RdkitEmbedError> {
+    embed_molecule(molecule, options, gradient_mode, false)
+}
+
+/// Experimental variant using fused distance interpolation. On the pinned
+/// macOS arm64 RDKit wheel this matches the wheel's interpolation rounding.
+/// Other platforms are unverified, and conformers can change substantially.
+pub fn etkdg_v4_aio_embed_molecule_fused_distances(
+    molecule: &Molecule,
+    options: &RdkitEmbedOptions,
+    gradient_mode: AioGradientMode,
+) -> Result<AioEmbedding, RdkitEmbedError> {
+    embed_molecule(molecule, options, gradient_mode, true)
+}
+
+fn embed_molecule(
+    molecule: &Molecule,
+    options: &RdkitEmbedOptions,
+    gradient_mode: AioGradientMode,
+    fused_distances: bool,
+) -> Result<AioEmbedding, RdkitEmbedError> {
     let mut params = options.clone();
     params.et_version = 4;
     validate_options(molecule, &params)?;
@@ -62,7 +84,11 @@ pub fn etkdg_v4_aio_embed_molecule(
     let mut position = vec![0.0; n * dim];
     let mut attempts = Vec::new();
     for _ in 0..max {
-        pick_random_dist_mat(&fragment.bounds, &mut distances, &mut rng);
+        if fused_distances {
+            pick_random_dist_mat_fused(&fragment.bounds, &mut distances, &mut rng);
+        } else {
+            pick_random_dist_mat(&fragment.bounds, &mut distances, &mut rng);
+        }
         let initial = compute_initial_coords(&distances, &mut position, dim, &mut rng, true, 1)
             .map_err(|_| {
                 RdkitEmbedError::Unsupported("initial coordinate calculation failed".into())
