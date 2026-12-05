@@ -176,6 +176,20 @@ singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
 `gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
 Babel: 33 vs 33.
 
+Reactions: MDL RXN (`rxn`, V2000 read and write, V3000 read) and reaction
+SMILES (`rsmi`, one reaction per line with an optional CXSMILES stereo-group
+field and a title). A reaction travels through the hub as its components,
+each tagged with the SD properties `reaction` (number), `reaction_role`
+(`reactant`, `agent` or `product`) and `reaction_title`, so an SDF written
+from a reaction can be written as a reaction again; structures without the
+tags are refused. RXN agents follow the products and are counted in the
+third count-line field. On the 5,007 USPTO-50k test reactions written by
+RDKit 2026.09.3 as RXN and compared with RDKit's own reading: chematic reads
+all 5,007 with atom maps, Open Babel 3.1 none (it drops the maps) and 4,789
+ignoring maps; RXN rewritten by each tool and read by RDKit: 5,007 vs 0 with
+maps, 5,007 vs 4,816 without; reaction SMILES to RXN: 5,007 for chematic,
+while Open Babel's wheel converts none.
+
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
 Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses

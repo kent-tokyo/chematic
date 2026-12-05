@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: reactions as MDL RXN (`rxn`; V2000 read and write, V3000
+  read) and reaction SMILES (`rsmi`; agents, atom maps, titles, CXSMILES
+  stereo groups). Components carry `reaction`, `reaction_role` and
+  `reaction_title` properties, so they survive a trip through SDF. On 5,007
+  USPTO-50k reactions, agreement with RDKit 2026.09.3: RXN read 5,007 with
+  atom maps (Open Babel 3.1: 0; 4,789 ignoring maps), RXN rewritten 5,007 vs
+  0 (4,816 ignoring maps), reaction SMILES to RXN 5,007 (Open Babel: none).
 - Conversion hub: GAMESS (`inp`/`gamin`), GAMESS-UK (`gukin`) and MOPAC
   internal-coordinate (`mopin`) input read and write; Molpro (`mp`), MPQC
   (`mpqcin`), ADF (`adf`) and ACES II (`acesin`) input write. Decks state
@@ -97,6 +104,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub: SDF written from a structure without coordinates (SMILES
+  input, say) drew every double bond cis or trans, and readers took that as
+  E/Z; double bonds with no declared stereo are now written "either", as the
+  Python and WASM `to_mol_block` already did. Laid-out MOL blocks also mark
+  double bonds whose substituents differ only by atom-map number.
 - Conversion hub: Gaussian, Q-Chem, Jaguar, ORCA, DALTON, Gaussian
   Z-matrix and CRK decks written from a structure with formal charges (an
   SDF anion) took charge 0; they now use the sum of formal charges, and
