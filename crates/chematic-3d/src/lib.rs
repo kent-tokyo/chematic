@@ -59,7 +59,9 @@ pub mod xyz;
 
 pub use align::{AlignResult, align_coords, apply_alignment, rmsd_no_align};
 pub use conformer::{ConformerEnsemble, ConformerError, rmsd_symmetric};
-pub use conformer_prune::rdkit_prune_conformers_by_rms;
+pub use conformer_prune::{
+    RankedPruneError, rdkit_prune_conformers_by_rms, select_energy_ranked_diverse,
+};
 pub use constraints::{
     AngleConstraint, BondConstraint, ConstraintSet, build_constraints, satisfy_constraints,
 };

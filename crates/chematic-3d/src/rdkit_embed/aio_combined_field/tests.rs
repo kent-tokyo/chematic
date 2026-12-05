@@ -179,3 +179,27 @@ fn dimensions_must_match_base_field() {
         Err(CombinedFieldError::InvalidDimension)
     ));
 }
+
+#[test]
+fn staged_optimization_separates_energy_gate_and_preserves_invalid_input() {
+    let (base, planar, torsion) = fields(3);
+    let angle = LinearAngleField::new(4, vec![]).unwrap();
+    let field = CombinedField {
+        base: &base,
+        linear_angle: &angle,
+        planarity: &planar,
+        torsion: &torsion,
+        dimension: 3,
+        base_gradient: AioGradientMode::Corrected,
+    };
+    let mut coords = vec![0.1, 0.1, 0.2, 1.4, 0.0, 0.0, 2.2, 1.0, 0.1, 3.3, 0.9, 1.1];
+    let initial = field.evaluate_first_stage(&coords).unwrap().energy;
+    let invalid = coords.clone();
+    assert!(field.minimize_staged(&mut coords, 1e-3, 0).is_err());
+    assert_eq!(coords, invalid);
+    let result = field.minimize_staged(&mut coords, 1e-3, 4).unwrap();
+    assert!((result.initial_energy - initial).abs() < 1e-12);
+    assert_eq!(result.accepted_energy, result.final_energy / 4.0 < 0.1);
+    assert!(result.final_runs <= 8);
+    assert!((result.final_energy - field.evaluate(&coords).unwrap().energy).abs() < 1e-10);
+}

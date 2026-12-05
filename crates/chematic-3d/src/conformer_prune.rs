@@ -107,13 +107,23 @@ pub fn rdkit_prune_conformers_by_rms(
     threshold: f64,
     use_symmetry: bool,
 ) -> Vec<usize> {
+    prune_with_limit(mol, conformers, threshold, use_symmetry, conformers.len())
+}
+
+fn prune_with_limit(
+    mol: &Molecule,
+    conformers: &[Vec<[f64; 3]>],
+    threshold: f64,
+    use_symmetry: bool,
+    limit: usize,
+) -> Vec<usize> {
     assert!(
         conformers.iter().all(|c| c.len() == mol.atom_count()),
         "each conformer must have one coordinate per atom"
     );
     // NaN keeps everything, like a non-positive threshold.
-    if threshold.is_nan() || threshold <= 0.0 || conformers.is_empty() {
-        return (0..conformers.len()).collect();
+    if threshold.is_nan() || threshold <= 0.0 || conformers.is_empty() || limit == 0 {
+        return (0..conformers.len().min(limit)).collect();
     }
     let matches = self_matches(mol, use_symmetry);
     let mut kept: Vec<usize> = Vec::new();
@@ -127,9 +137,95 @@ pub fn rdkit_prune_conformers_by_rms(
         });
         if far {
             kept.push(index);
+            if kept.len() == limit {
+                break;
+            }
         }
     }
     kept
+}
+
+/// Invalid input to energy-ranked conformer selection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RankedPruneError {
+    InvalidThreshold,
+    InvalidMolecule,
+    CountMismatch,
+    InvalidEnergy,
+    InvalidCoordinates,
+}
+
+impl std::fmt::Display for RankedPruneError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidThreshold => "RMS threshold must be finite and nonnegative",
+            Self::InvalidMolecule => "nonempty conformers require a nonempty molecule",
+            Self::CountMismatch => "one energy is required per conformer",
+            Self::InvalidEnergy => "energies must be finite",
+            Self::InvalidCoordinates => {
+                "coordinates must match the molecule and be finite and in range"
+            }
+        })
+    }
+}
+impl std::error::Error for RankedPruneError {}
+
+/// Return input indices in increasing energy order, pruning each conformer
+/// whose aligned RMS is strictly below `threshold` to an earlier retained
+/// conformer, and keeping at most `limit`. Equal energies retain input order;
+/// a zero threshold disables pruning. Symmetry uses the same capped mapping
+/// as [`rdkit_prune_conformers_by_rms`].
+///
+/// The caller must supply comparable energies and check convergence and
+/// stereochemistry before calling. This function does not optimize geometry,
+/// infer conformer quality or guarantee symmetry mappings beyond the cap.
+pub fn select_energy_ranked_diverse(
+    mol: &Molecule,
+    conformers: &[Vec<[f64; 3]>],
+    energies: &[f64],
+    limit: usize,
+    threshold: f64,
+    use_symmetry: bool,
+) -> Result<Vec<usize>, RankedPruneError> {
+    if !threshold.is_finite() || threshold < 0.0 {
+        return Err(RankedPruneError::InvalidThreshold);
+    }
+    if conformers.len() != energies.len() {
+        return Err(RankedPruneError::CountMismatch);
+    }
+    if !conformers.is_empty() && mol.atom_count() == 0 {
+        return Err(RankedPruneError::InvalidMolecule);
+    }
+    if energies.iter().any(|energy| !energy.is_finite()) {
+        return Err(RankedPruneError::InvalidEnergy);
+    }
+    if conformers.iter().any(|coords| {
+        coords.len() != mol.atom_count()
+            || coords.iter().flatten().any(|value| {
+                !value.is_finite()
+                    || value.abs() > crate::geometry_check::MAX_GEOMETRY_CHECK_COORDINATE
+            })
+    }) {
+        return Err(RankedPruneError::InvalidCoordinates);
+    }
+    if limit == 0 || conformers.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut order: Vec<_> = (0..energies.len()).collect();
+    order.sort_by(|&a, &b| {
+        if energies[a] == energies[b] {
+            a.cmp(&b)
+        } else {
+            energies[a].total_cmp(&energies[b])
+        }
+    });
+    let sorted: Vec<_> = order
+        .iter()
+        .map(|&index| conformers[index].clone())
+        .collect();
+    let kept = prune_with_limit(mol, &sorted, threshold, use_symmetry, limit);
+    Ok(kept.into_iter().map(|index| order[index]).collect())
 }
 
 #[cfg(test)]
@@ -189,6 +285,14 @@ mod tests {
             rdkit_prune_conformers_by_rms(&m, &confs, 0.05, false),
             vec![0, 1]
         );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &confs, &[1.0, 0.0], 2, 0.05, true).unwrap(),
+            vec![1]
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &confs, &[1.0, 0.0], 2, 0.05, false).unwrap(),
+            vec![1, 0]
+        );
     }
 
     #[test]
@@ -205,6 +309,77 @@ mod tests {
         assert_eq!(
             rdkit_prune_conformers_by_rms(&m, &confs, 0.1, false),
             vec![0]
+        );
+    }
+
+    #[test]
+    fn energy_ranked_pruning_preserves_input_identity_and_best() {
+        let m = mol("CCCC");
+        let base = crate::rdkit_embed::rdkit_embed_molecule(&m, &Default::default()).unwrap();
+        let copy = rotate(&base, 1.1);
+        let mut distinct = base.clone();
+        distinct[0][0] += 4.0;
+        let conformers = vec![base, copy, distinct];
+        let energy = [3.0, -1.0, 0.0];
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &conformers, &energy, 3, 0.01, true).unwrap(),
+            vec![1, 2]
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &conformers, &energy, 1, 0.01, true).unwrap(),
+            vec![1]
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &conformers, &energy, 3, 0.0, true).unwrap(),
+            vec![1, 2, 0]
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &conformers, &[0.0, -0.0, 1.0], 3, 0.0, false)
+                .unwrap(),
+            vec![0, 1, 2]
+        );
+        assert!(
+            select_energy_ranked_diverse(&m, &conformers, &energy, 0, 0.5, true)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn energy_ranked_pruning_rejects_bad_values_before_alignment() {
+        let m = mol("CC");
+        let base = crate::rdkit_embed::rdkit_embed_molecule(&m, &Default::default()).unwrap();
+        let confs = vec![base.clone()];
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &confs, &[], 1, 0.5, true),
+            Err(RankedPruneError::CountMismatch)
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &confs, &[f64::NAN], 1, 0.5, true),
+            Err(RankedPruneError::InvalidEnergy)
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &confs, &[0.0], 1, f64::INFINITY, true),
+            Err(RankedPruneError::InvalidThreshold)
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &confs, &[0.0], 1, -0.1, true),
+            Err(RankedPruneError::InvalidThreshold)
+        );
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &[vec![]], &[0.0], 1, 0.5, true),
+            Err(RankedPruneError::InvalidCoordinates)
+        );
+        let mut bad = base;
+        bad[0][0] = f64::NAN;
+        assert_eq!(
+            select_energy_ranked_diverse(&m, &[bad], &[0.0], 1, 0.5, true),
+            Err(RankedPruneError::InvalidCoordinates)
+        );
+        let empty = MoleculeBuilder::new().build();
+        assert_eq!(
+            select_energy_ranked_diverse(&empty, &[vec![]], &[0.0], 1, 0.5, true),
+            Err(RankedPruneError::InvalidMolecule)
         );
     }
 }

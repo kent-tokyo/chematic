@@ -1,0 +1,1 @@
+- [2026-12-06: Experimental seeded ETKDGv4 all-in-one embedding](../2026-12-06-etkdg-v4-seeded-embedding/README.md) — 30 evaluated fixed-corpus inputs, coordinate and stereo comparisons against a macOS wheel.

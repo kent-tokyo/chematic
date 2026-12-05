@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+const modulePath = process.env.CHEMATIC_WASM_JS ?? path.resolve('crates/chematic-wasm/pkg-node/chematic_wasm.js');
+const wasm = await import(pathToFileURL(modulePath).href);
+const mol = wasm.add_hydrogens(wasm.parse_smiles('CCCC'));
+const base = JSON.parse(mol.etkdg_v4_aio_embed_json(42, 0, false));
+const copy = base.map(([x,y,z]) => [-y+3,x-1,z+2]);
+const distinct = base.map(p => [...p]); distinct[0][0] += 4;
+const coords = JSON.stringify([base,copy,distinct]);
+const select = (energies, count, threshold) => JSON.parse(mol.select_energy_ranked_diverse_json(coords, JSON.stringify(energies), count, threshold, true));
+assert.deepEqual(select([3,-1,0],3,.01), [1,2]);
+assert.deepEqual(select([3,-1,0],1,.01), [1]);
+assert.deepEqual(select([3,-1,0],3,0), [1,2,0]);
+assert.throws(() => select([0],3,.5), /rdkit_compatibility_error/);
+assert.throws(() => select([0,1,2],3,-1), /rdkit_compatibility_error/);
+assert.throws(() => select([0,1,2],65,.5), /rdkit_embed_limit/);
+console.log('Energy-ranked diverse conformer WASM tests passed');
