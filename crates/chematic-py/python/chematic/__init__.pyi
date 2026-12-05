@@ -644,7 +644,8 @@ class Mol:
         component at most 0.01 kcal/mol/angstrom in magnitude. Other
         conformers retain a nonzero minimization status. A positive
         ``repair_mmff_iters`` permits that many additional iterations to
-        repair a near-linear three-coordinate nitrogen geometry.
+        repair a near-linear three-coordinate nitrogen or supported aromatic
+        carbon geometry.
 
         If MMFF94 cannot be set up (for example an untyped Co, B, Hg or Zn
         atom), the default ``mmff_unavailable="coordinates"`` returns the
