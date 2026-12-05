@@ -1,0 +1,4821 @@
+{
+  "scope": "pinned mirrored Platinum development records; four requested results",
+  "mirror_archive_sha256": "8f3a242e76c996f8193de28a37b31319a36e3d58ef32e45130fcb8fb8cbc3a77",
+  "split_sha256": "46ab775f2d7133f42100f5c9161f1c0953e8c337d8627d4969424929b1ed1da5",
+  "original_split_source_sha256": "1f2385a3d1e77bd7416d5fa213f3a3705c8823a04dded5ea942063f2a255f92b",
+  "manifest_sha256": "e0bc31d2f661eef6783611b124a6db19588b3e2c2fda18dfe7631a108470288f",
+  "script_sha256": "9fcea89f8738b034b7a6c33074e5ac9c8584c9403ee296a7e035ec40e5a797a8",
+  "extension_sha256": "f4fbff2f6cefa7f4dbdcee6deab9c6de6a0dae8f0475cb4b6ce1a416e2930fe7",
+  "rdkit": "2026.09.3",
+  "python": "3.12.13",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "rayon_num_threads": "1",
+  "seed": 42,
+  "requested": 4,
+  "initial_iters": 200,
+  "retry_iters": 400,
+  "retry_candidates": 4,
+  "selection": "development partition sorted by SHA256(name)",
+  "rows": [
+    {
+      "index": 219,
+      "name": "1GR_4IV2_A",
+      "status": "ok",
+      "smiles": "CC(C)Cn1nc(-c2ccc(O)cc2O)c2cccc(C(F)(F)F)c21",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          66.89119320981386,
+          66.89119320981806,
+          66.96419881077016,
+          66.96419881125173
+        ],
+        "rmsd": [
+          0.8847638349135175,
+          0.8847638354414943,
+          0.2428415696357455,
+          0.24284113534059615
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.07528737490065396
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          66.89119320981386,
+          66.89119320981806,
+          66.96419881077016,
+          66.96419881125173
+        ],
+        "rmsd": [
+          0.8847638349135175,
+          0.8847638354414943,
+          0.2428415696357455,
+          0.24284113534059615
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.07423858414404094
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          71.33704742171327,
+          72.01322748996344,
+          71.41386313212143,
+          66.89119339210079
+        ],
+        "rmsd": [
+          1.015066700732507,
+          1.1424988154377318,
+          1.3144310282202685,
+          0.8847819235724564
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 44,
+            "bond_violations": 0,
+            "angles_checked": 75,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 232,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.05604233290068805
+      }
+    },
+    {
+      "index": 321,
+      "name": "20P_4LVF_A",
+      "status": "ok",
+      "smiles": "O=C(Nc1ccncc1)[C@H]1C[C@@H]1c1ccccc1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          10.185685188907257,
+          10.185685189180635,
+          10.1856851897138,
+          10.185685191883467
+        ],
+        "rmsd": [
+          1.2128023730969297,
+          1.212802079258822,
+          1.2128030574289803,
+          1.2128012240313162
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.0710917089600116
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          10.185685188907257,
+          10.185685189180635,
+          10.1856851897138,
+          10.185685191883467
+        ],
+        "rmsd": [
+          1.2128023730969297,
+          1.212802079258822,
+          1.2128030574289803,
+          1.2128012240313162
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.0709813330322504
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "energies": [
+          10.185685190137235,
+          12.986736965810438,
+          10.185685191012901,
+          11.087754887555507
+        ],
+        "rmsd": [
+          1.2128029021113702,
+          1.0366680467597091,
+          1.2128057268642627,
+          0.45706046025999075
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 34,
+            "bond_violations": 0,
+            "angles_checked": 58,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 109,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.03365529188886285
+      }
+    },
+    {
+      "index": 516,
+      "name": "35X_4QP9_A",
+      "status": "ok",
+      "smiles": "CCCn1cc(-c2c[nH]c3ncc(-c4ccncc4)nc23)cn1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          78.24301445985537,
+          78.2430144775027,
+          78.24301591340802,
+          78.24394901251222
+        ],
+        "rmsd": [
+          1.5421799415650241,
+          1.2383841727368439,
+          1.542001731165273,
+          1.357542870746598
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.08950800006277859
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          78.24301445985537,
+          78.2430144775027,
+          78.24301591340802,
+          78.24394901251222
+        ],
+        "rmsd": [
+          1.5421799415650241,
+          1.2383841727368439,
+          1.542001731165273,
+          1.357542870746598
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.08907933393493295
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          78.42072951170815,
+          78.24394913765016,
+          78.41411255357589,
+          78.41338382789303
+        ],
+        "rmsd": [
+          1.4269926194273441,
+          1.3575105350423522,
+          1.4337418363943544,
+          1.4700199777527274
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 42,
+            "bond_violations": 0,
+            "angles_checked": 70,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 191,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.04125966690480709
+      }
+    },
+    {
+      "index": 589,
+      "name": "3PV_4RGA_A",
+      "status": "ok",
+      "smiles": "CO[C@H]1O[C@H](CO[C@@H]2O[C@@H]([C@H](O)CO)[C@H](O)[C@H]2O[C@@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2NC(C)=O)[C@@H](O)[C@H](O)[C@H]1O",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "energies": [
+          239.29874399388382,
+          240.38634065890363,
+          244.57636997927548,
+          249.435360743035
+        ],
+        "rmsd": [
+          1.333730302865849,
+          3.311799124178022,
+          2.2857494490164165,
+          2.5124369390607395
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.7097024579998106
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          239.29874399388382,
+          240.38634065890363,
+          244.57636997927548,
+          242.0795971119478
+        ],
+        "rmsd": [
+          1.333730302865849,
+          3.311799124178022,
+          2.2857494490164165,
+          2.8596720794674306
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.7353732909541577
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          271.57628503925207,
+          270.575407653521,
+          258.3251728331136,
+          261.49381208576676
+        ],
+        "rmsd": [
+          2.6830056760977157,
+          2.333567398362117,
+          2.4035301372198763,
+          1.5796213189764516
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 77,
+            "bond_violations": 0,
+            "angles_checked": 141,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 605,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.19991741701960564
+      }
+    },
+    {
+      "index": 622,
+      "name": "3UL_4WUA_A",
+      "status": "ok",
+      "smiles": "O=C(Nc1cc(C(F)(F)F)ccc1N1CCCCC1)c1ccncc1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          52.406410174149386,
+          52.406410182612674,
+          52.40641020395649,
+          52.415082749041524
+        ],
+        "rmsd": [
+          0.7584164930143394,
+          0.7583957324037804,
+          0.7584155398851855,
+          0.7103202749456812
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.1190483330283314
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          52.406410174149386,
+          52.406410182612674,
+          52.40641020395649,
+          52.415082749041524
+        ],
+        "rmsd": [
+          0.7584164930143394,
+          0.7583957324037804,
+          0.7584155398851855,
+          0.7103202749456812
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.11890329187735915
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          0,
+          1,
+          1
+        ],
+        "energies": [
+          54.15443447502777,
+          54.0255392032813,
+          54.040685155921615,
+          53.95549193045433
+        ],
+        "rmsd": [
+          0.5907906216461288,
+          0.6383411214256441,
+          0.6641517846318915,
+          0.43446105200524604
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 79,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 235,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.05635529104620218
+      }
+    },
+    {
+      "index": 1216,
+      "name": "BL7_3BZ9_A",
+      "status": "ok",
+      "smiles": "O=C1c2ccccc2N=C2N(c3ccccc3)CC[C@@]12O",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          84.64125735105031,
+          84.64125735335418,
+          84.64125736651617,
+          84.64125738214014
+        ],
+        "rmsd": [
+          0.23612547217840923,
+          0.2361129664992217,
+          0.2361365699108392,
+          0.23612076245862812
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.07286700000986457
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          84.64125735105031,
+          84.64125735335418,
+          84.64125736651617,
+          84.64125738214014
+        ],
+        "rmsd": [
+          0.23612547217840923,
+          0.2361129664992217,
+          0.2361365699108392,
+          0.23612076245862812
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.0729772918857634
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          84.64125745251869,
+          84.64125752368024,
+          84.64125744113639,
+          84.64125740759818
+        ],
+        "rmsd": [
+          0.23612922630758768,
+          0.23615730093975193,
+          0.23610795579833557,
+          0.23613188735072485
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 38,
+            "bond_violations": 0,
+            "angles_checked": 65,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 150,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.035615208093076944
+      }
+    },
+    {
+      "index": 1256,
+      "name": "BXQ_4D88_A",
+      "status": "ok",
+      "smiles": "CC(C)(C)c1cccc(C[NH2+][C@H]2CS(=O)(=O)C[C@@H](Cc3cc(F)c(N)c(C[C@H](O)C(F)(F)F)c3)[C@@H]2O)c1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          133.5245362211048,
+          133.61931169604338,
+          134.33691066438,
+          134.36213645830227
+        ],
+        "rmsd": [
+          2.6016519481532856,
+          2.4869064004842882,
+          2.0954644693753677,
+          2.1134969144898954
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.3003728329204023
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          133.5245362211048,
+          133.5245344800778,
+          133.7562716910292,
+          133.75627184053943
+        ],
+        "rmsd": [
+          2.6016519481532856,
+          2.6014352240945264,
+          2.26113992234356,
+          2.2610398784325763
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.3469667921308428
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          144.4142961223303,
+          133.6251683206445,
+          134.2028987699915,
+          138.6492773548714
+        ],
+        "rmsd": [
+          2.4225712289048253,
+          2.4837195319010186,
+          2.1053648395132587,
+          3.214667655942958
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 74,
+            "bond_violations": 0,
+            "angles_checked": 137,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 567,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.18484900007024407
+      }
+    },
+    {
+      "index": 1459,
+      "name": "E1B_3PE2_A",
+      "status": "ok",
+      "smiles": "C#Cc1cccc(Nc2nc3cc(C(=O)[O-])ccc3c3cncnc23)c1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          61.02046133648882,
+          61.02046136757821,
+          61.91778155726911,
+          61.91778156621592
+        ],
+        "rmsd": [
+          1.7501144340021821,
+          1.750120796556748,
+          0.3276440014729771,
+          0.5329295320771371
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.060221708146855235
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          61.02046133648882,
+          61.02046136757821,
+          61.91778155726911,
+          61.91778156621592
+        ],
+        "rmsd": [
+          1.7501144340021821,
+          1.750120796556748,
+          0.3276440014729771,
+          0.5329295320771371
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.06027687503956258
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          61.91778156891428,
+          61.020461343240186,
+          62.54484008774803,
+          62.57564941446341
+        ],
+        "rmsd": [
+          0.32763724368279434,
+          1.7501157357298558,
+          1.748874342223137,
+          1.701141943719241
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 40,
+            "bond_violations": 0,
+            "angles_checked": 62,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 255,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.03927775006741285
+      }
+    },
+    {
+      "index": 1791,
+      "name": "IXH_3BEA_A",
+      "status": "ok",
+      "smiles": "C[C@@H]1CN(c2ccc(Nc3ncc4c(=O)c(C(N)=O)cn(-c5ccc6c(c5)CCC6)c4n3)cc2)C[C@H](C)[NH2+]1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          48.439967026755774,
+          48.50240796740507,
+          48.71591627661071,
+          48.75129289958476
+        ],
+        "rmsd": [
+          2.8380038141769828,
+          2.8836344470612225,
+          2.6740933965110614,
+          2.780789750955255
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.29765400011092424
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          48.439967026755774,
+          48.43996707668893,
+          48.573551168719646,
+          48.50987851134185
+        ],
+        "rmsd": [
+          2.8380038141769828,
+          2.837992048066354,
+          2.7009324328256152,
+          2.7149869651077982
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.3432267499156296
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          55.77595748164671,
+          48.68722924247504,
+          48.81221802923943,
+          48.49946817301442
+        ],
+        "rmsd": [
+          2.981414901596841,
+          2.7127562982856506,
+          2.7812370742314774,
+          2.8819587739668124
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 134,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 597,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.17974508297629654
+      }
+    },
+    {
+      "index": 1805,
+      "name": "J99_4CTC_A",
+      "status": "ok",
+      "smiles": "C[C@H]1Oc2cc(cnc2N)-c2c(C3CC3)nn(C)c2CN(C)C(=O)c2ccc(F)cc21",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          43.07100291903747,
+          43.290414779859375,
+          43.75351569189091,
+          43.75351572682037
+        ],
+        "rmsd": [
+          1.206682958480065,
+          1.105762453527353,
+          1.2650391149667464,
+          1.2650224458677493
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.34675941593013704
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          43.07100291903747,
+          43.290414779859375,
+          43.75351569189091,
+          43.75351572682037
+        ],
+        "rmsd": [
+          1.206682958480065,
+          1.105762453527353,
+          1.2650391149667464,
+          1.2650224458677493
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.34153754101134837
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "energies": [
+          62.435769391505076,
+          44.034397682760044,
+          43.955236036986726,
+          62.43576872468226
+        ],
+        "rmsd": [
+          1.7052079470023045,
+          1.1401840918418555,
+          1.1740194504752774,
+          1.7052182191572947
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 59,
+            "bond_violations": 0,
+            "angles_checked": 105,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 380,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.1078878331463784
+      }
+    },
+    {
+      "index": 1853,
+      "name": "K11_3EWH_A",
+      "status": "ok",
+      "smiles": "CNc1nccc(-c2cccnc2Oc2ccc(Nc3nc4cc(C(F)(F)F)ccc4[nH]3)c3ccccc23)n1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          -7.483418431236899,
+          -5.112148243297739,
+          -4.600103796008348,
+          -4.250191807708077
+        ],
+        "rmsd": [
+          2.8819823724067017,
+          3.076140038457127,
+          2.2603919491826643,
+          2.3210818711790995
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.1933342081028968
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          -7.483418431236899,
+          -7.4834184314969505,
+          -6.396498950208937,
+          -6.396498949886656
+        ],
+        "rmsd": [
+          2.8819823724067017,
+          2.881982092560655,
+          1.969094664566793,
+          1.9690929788810811
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.23193733301013708
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          -2.562274332562346,
+          -3.720015778183125,
+          -3.2852784719519335,
+          -5.156903247834045
+        ],
+        "rmsd": [
+          1.5383157524732363,
+          2.5170397923983887,
+          0.8288728729666787,
+          3.067267733643829
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 104,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 633,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.11708370898850262
+      }
+    },
+    {
+      "index": 1914,
+      "name": "L66_4GK2_A",
+      "status": "ok",
+      "smiles": "COc1ccccc1-n1c(-c2cc(O)ccc2C)cn2c3c(=O)[nH]c(=O)n(C)c3nc12",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          -55.99935024551283,
+          -55.80445892992023,
+          -55.07204810591591,
+          -55.072048105682725
+        ],
+        "rmsd": [
+          0.5735552843021267,
+          1.5044999974968045,
+          1.640346353867375,
+          1.640345352643826
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.22521966695785522
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          -55.99935024551283,
+          -55.80445892992023,
+          -55.07204810591591,
+          -55.072048105682725
+        ],
+        "rmsd": [
+          0.5735552843021267,
+          1.5044999974968045,
+          1.640346353867375,
+          1.640345352643826
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.22520520794205368
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "energies": [
+          -55.064710710506205,
+          -54.975560790833796,
+          -54.89368921547167,
+          -54.842541444989976
+        ],
+        "rmsd": [
+          2.2279469246760244,
+          1.6650893483191833,
+          0.9963265087222661,
+          0.5938517000757325
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 54,
+            "bond_violations": 0,
+            "angles_checked": 90,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 377,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.07327562500722706
+      }
+    },
+    {
+      "index": 2019,
+      "name": "MI1_3EYG_A",
+      "status": "ok",
+      "smiles": "C[C@@H]1CCN(C(=O)CC#N)C[C@@H]1N(C)c1ncnc2[nH]ccc12",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          11.036385870730527,
+          11.036385871232016,
+          19.191761764799487,
+          19.191761768585764
+        ],
+        "rmsd": [
+          1.980328960055103,
+          1.9803288699674202,
+          1.4573454202178413,
+          1.4573445554906292
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.09476975002326071
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          11.036385870730527,
+          11.036385871232016,
+          19.191761764799487,
+          19.191761768585764
+        ],
+        "rmsd": [
+          1.980328960055103,
+          1.9803288699674202,
+          1.4573454202178413,
+          1.4573445554906292
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.0946120829321444
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "energies": [
+          19.191761755036985,
+          11.036385872377474,
+          11.036385871186653,
+          16.136361749472176
+        ],
+        "rmsd": [
+          1.457352055948467,
+          1.9803286957436985,
+          1.9803280691962,
+          2.2511932723397488
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 45,
+            "bond_violations": 0,
+            "angles_checked": 81,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 193,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.06231537484563887
+      }
+    },
+    {
+      "index": 2083,
+      "name": "NC8_3T6I_A",
+      "status": "ok",
+      "smiles": "Nc1ccc(CC(=O)N(Cc2ccc(N)cc2)C[C@H]2C[NH2+]CC=C(COC(=O)c3ccc(Br)cc3)C2)cc1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          36.3955679504658,
+          36.449825129184426,
+          39.009755380090155,
+          39.03673795107004
+        ],
+        "rmsd": [
+          2.876705702907711,
+          2.7545480392774446,
+          2.5464087630231758,
+          2.5399721206669708
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.29854929191060364
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          36.3955679504658,
+          36.39556798750756,
+          38.708927745005944,
+          38.708927772021255
+        ],
+        "rmsd": [
+          2.876705702907711,
+          2.8765175239427507,
+          2.4903057925283227,
+          2.490325382044172
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.3525643751490861
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          35.77802945172549,
+          47.33551638991901,
+          37.02603818185668,
+          54.33121847728643
+        ],
+        "rmsd": [
+          2.643934731991965,
+          3.1115080923219143,
+          2.8092946736758675,
+          3.2661635343702784
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 75,
+            "bond_violations": 0,
+            "angles_checked": 130,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 607,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.18960754200816154
+      }
+    },
+    {
+      "index": 2098,
+      "name": "NKS_3KDU_A",
+      "status": "ok",
+      "smiles": "Cc1ccc(OC(=O)N(CC(=O)[O-])Cc2cccc(OCc3nc(-c4ccc(Cl)cc4)oc3C)c2)cc1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          103.95556131520115,
+          103.96238661680385,
+          105.41451879284357,
+          105.94326461106219
+        ],
+        "rmsd": [
+          3.1476533632119144,
+          3.15233938277899,
+          2.646970698505139,
+          3.182526060027358
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.2075609159655869
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          101.91140495918052,
+          101.90877484675616,
+          102.4631364758405,
+          102.46336919935462
+        ],
+        "rmsd": [
+          3.2925855225750342,
+          3.2948847371601997,
+          3.5768647743126154,
+          3.5778750858740755
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.2810894588474184
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          106.14411259783722,
+          111.2191352331964,
+          105.21446807246443,
+          104.2799910583037
+        ],
+        "rmsd": [
+          3.8757798795151186,
+          1.790447208179223,
+          2.560463707933678,
+          3.246062857746197
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 64,
+            "bond_violations": 0,
+            "angles_checked": 106,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 571,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.12743862508796155
+      }
+    },
+    {
+      "index": 2160,
+      "name": "OFG_4CCB_A",
+      "status": "ok",
+      "smiles": "Cc1[nH]ncc1-c1cnc(N)c(O[C@H](C)c2cc(F)ccc2-n2nccn2)c1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          70.99944942901612,
+          76.77048973697339,
+          78.57582888002685,
+          79.49654326986116
+        ],
+        "rmsd": [
+          0.6621786140131076,
+          2.6776161576702164,
+          1.261646195969218,
+          0.5908439805772889
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.23567504179663956
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          70.99944942901612,
+          76.77048973697339,
+          78.57582888002685,
+          79.49654326986116
+        ],
+        "rmsd": [
+          0.6621786140131076,
+          2.6776161576702164,
+          1.261646195969218,
+          0.5908439805772889
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.24318624986335635
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          80.70948627742811,
+          79.49688074333625,
+          80.32369400331612,
+          81.8650967548487
+        ],
+        "rmsd": [
+          3.078781272718441,
+          0.5925328805832127,
+          1.7170397780457796,
+          1.8613882535842952
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 49,
+            "bond_violations": 0,
+            "angles_checked": 80,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 303,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.0789067919831723
+      }
+    },
+    {
+      "index": 2177,
+      "name": "OTM_4CRC_A",
+      "status": "ok",
+      "smiles": "O=C(/C=C/c1cc(Cl)ccc1-n1cnnn1)N[C@@H](Cc1ccccc1)C(=O)Nc1ccc(-c2nnn[n-]2)cc1",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "energies": [
+          71.25246435841653,
+          74.08270574009936,
+          74.08270652625461,
+          75.31180431195284
+        ],
+        "rmsd": [
+          2.2826109798263627,
+          2.922000500508243,
+          2.9222007017101155,
+          2.7879903864059243
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.41409475007094443
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          71.25246435841653,
+          74.08270574009936,
+          74.08270652625461,
+          75.30893012497219
+        ],
+        "rmsd": [
+          2.2826109798263627,
+          2.922000500508243,
+          2.9222007017101155,
+          2.778376202910698
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.4294861250091344
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          75.20488425266933,
+          83.20570401735677,
+          71.61707404400542,
+          77.57919021436932
+        ],
+        "rmsd": [
+          3.4457997404868332,
+          2.4125128266427156,
+          1.7864077800210496,
+          3.275516792601842
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 63,
+            "bond_violations": 0,
+            "angles_checked": 100,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 640,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.13155262498185039
+      }
+    },
+    {
+      "index": 2284,
+      "name": "PYW_4BII_A",
+      "status": "ok",
+      "smiles": "CC/C(C)=C1\\OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2ncccc2[O-])[C@@H](C)OC1=O",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "energies": [
+          138.6377774712539,
+          144.8224890312974,
+          146.98492772374104,
+          150.8278959699318
+        ],
+        "rmsd": [
+          1.8169481925419355,
+          2.234031297812803,
+          2.1911713086152265,
+          2.0705383471569565
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.4494133328553289
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          138.6377774712539,
+          144.8224890312974,
+          145.32901979437693,
+          150.58291505277796
+        ],
+        "rmsd": [
+          1.8169481925419355,
+          2.234031297812803,
+          2.2362625026539633,
+          2.1377411522924135
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.4868594578001648
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          151.77974881413598,
+          144.82635494151376,
+          155.59960699346018,
+          139.37483269178497
+        ],
+        "rmsd": [
+          2.5739226061424425,
+          2.2392237330885814,
+          2.160449236078898,
+          1.8637227086799748
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 72,
+            "bond_violations": 0,
+            "angles_checked": 125,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 643,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.22283575008623302
+      }
+    },
+    {
+      "index": 2356,
+      "name": "RIO_3C3Z_A",
+      "status": "ok",
+      "smiles": "[NH3+]C[C@H]1O[C@H](O[C@H]2[C@H](O[C@@H]3O[C@H](CO)[C@@H](O)[C@H]3O)[C@@H](O)[C@H]([NH3+])C[C@@H]2[NH3+])[C@H]([NH3+])[C@@H](O)[C@@H]1O",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "energies": [
+          505.1275695035014,
+          506.34881049047635,
+          515.4188017630429,
+          521.5877246259125
+        ],
+        "rmsd": [
+          0.9376712392618106,
+          0.6484575074378134,
+          2.6279895053948374,
+          1.2869873409589723
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.4159182910807431
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          505.1275695035014,
+          506.34881049047635,
+          514.1034609627479,
+          509.53780482357155
+        ],
+        "rmsd": [
+          0.9376712392618106,
+          0.6484575074378134,
+          2.6730982211776015,
+          1.5679104462353857
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.46519349981099367
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          523.2992053340953,
+          534.1688613925637,
+          529.1058384752871,
+          507.16017714570705
+        ],
+        "rmsd": [
+          2.680829527415625,
+          1.8495084696728046,
+          1.6695821737298095,
+          0.9244699303470252
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 71,
+            "bond_violations": 0,
+            "angles_checked": 136,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 383,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.18197745783254504
+      }
+    },
+    {
+      "index": 2595,
+      "name": "UFP_3GWC_A",
+      "status": "ok",
+      "smiles": "O=c1[n-]c(=O)n([C@H]2C[C@H](O)[C@@H](COP(=O)([O-])[O-])O2)cc1F",
+      "quality": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          16.10319873832023,
+          16.80806507376784,
+          16.80806508069384,
+          17.67033244494402
+        ],
+        "rmsd": [
+          2.2719681984612436,
+          2.2572131588027275,
+          2.257214569925686,
+          2.0804018552602397
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.056093915831297636
+      },
+      "quality_retry": {
+        "count": 4,
+        "statuses": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "energies": [
+          16.10319873832023,
+          16.80806507376784,
+          16.80806508069384,
+          17.67033244494402
+        ],
+        "rmsd": [
+          2.2719681984612436,
+          2.2572131588027275,
+          2.257214569925686,
+          2.0804018552602397
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.055843207985162735
+      },
+      "rdkit": {
+        "count": 4,
+        "statuses": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "energies": [
+          16.808065073805714,
+          17.674099356099028,
+          18.067823345811366,
+          16.808098667803602
+        ],
+        "rmsd": [
+          2.2572121738205904,
+          2.0801316702003336,
+          2.1914117980100722,
+          2.2571968728769245
+        ],
+        "stereo": [
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          },
+          {
+            "atoms": [],
+            "bonds": []
+          }
+        ],
+        "geometry": [
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          },
+          {
+            "finite": true,
+            "bonds_checked": 31,
+            "bond_violations": 0,
+            "angles_checked": 55,
+            "angle_violations": 0,
+            "heavy_pairs_checked": 155,
+            "heavy_atom_clashes": 0
+          }
+        ],
+        "seconds": 0.02789916703477502
+      }
+    }
+  ]
+}
