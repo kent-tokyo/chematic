@@ -619,3 +619,56 @@ fn degenerate_inversion_does_not_hide_following_valid_term() {
     assert_eq!(actual, expected);
     assert!(actual.iter().any(|value| *value != 0.0));
 }
+
+#[test]
+fn all_in_one_gaussian_weights_differ_from_sequential_by_term_kind() {
+    for (smiles, experimental, basic, ratio) in [
+        ("CCCCO", true, false, 0.05),
+        ("c1ccccc1", false, true, 0.0075),
+    ] {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let view = chematic_smiles::rdkit_mol_view(&mol).unwrap();
+        let (seq, seq_atoms) =
+            prepare_gaussian_v4_terms(&view, &[], experimental, basic, false, true).unwrap();
+        let (aio, aio_atoms) =
+            prepare_gaussian_v4_aio_terms(&view, &[], experimental, basic, false, true).unwrap();
+        assert!(!seq_atoms.is_empty(), "{smiles}");
+        assert_eq!(seq_atoms, aio_atoms);
+        let coords = crate::rdkit_embed::rdkit_embed_initial_molecule(
+            &mol,
+            &crate::rdkit_embed::RdkitEmbedOptions::default(),
+        )
+        .unwrap();
+        let a = aio.evaluate(&coords).unwrap();
+        let b = seq.evaluate(&coords).unwrap();
+        assert!((a.energy - ratio * b.energy).abs() < 1e-8, "{smiles}");
+        for (x, y) in a.gradient.iter().flatten().zip(b.gradient.iter().flatten()) {
+            assert!((x - ratio * y).abs() < 1e-8, "{smiles}");
+        }
+    }
+}
+
+#[test]
+fn all_in_one_forced_amide_weight_matches_five_percent() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CC(=O)NC").unwrap());
+    let view = chematic_smiles::rdkit_mol_view(&mol).unwrap();
+    let forced = ForcedTorsion {
+        atoms: [0, 1, 3, 4],
+        cis: false,
+    };
+    let (seq, a) = prepare_gaussian_v4_terms(&view, &[forced], false, true, false, false).unwrap();
+    let (aio, b) =
+        prepare_gaussian_v4_aio_terms(&view, &[forced], false, true, false, false).unwrap();
+    assert_eq!(a, b);
+    let coords = crate::rdkit_embed::rdkit_embed_initial_molecule(
+        &mol,
+        &crate::rdkit_embed::RdkitEmbedOptions::default(),
+    )
+    .unwrap();
+    let x = seq.evaluate(&coords).unwrap();
+    let y = aio.evaluate(&coords).unwrap();
+    assert!((y.energy - 0.05 * x.energy).abs() < 1e-8);
+    for (a, b) in y.gradient.iter().flatten().zip(x.gradient.iter().flatten()) {
+        assert!((a - 0.05 * b).abs() < 1e-8);
+    }
+}

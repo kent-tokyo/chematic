@@ -1,0 +1,1 @@
+- [2026-12-06: MMFF94 evaluation of saved ETKDGv4 conformers](../2026-12-06-etkdg-v4-mmff-quality/README.md) — paired initial and minimized energies with convergence and stereo counts.

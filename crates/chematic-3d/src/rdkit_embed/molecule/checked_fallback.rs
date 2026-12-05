@@ -78,6 +78,9 @@ impl CheckedConformerOutcome {
 pub struct CheckedEnsembleReport {
     pub diagnostics: CheckedEnsembleDiagnostics,
     pub outcomes: Vec<CheckedConformerOutcome>,
+    /// Original zero-based input index for each returned conformer. Rejected
+    /// inputs are omitted, so this preserves identity across filtering.
+    pub input_indices: Vec<usize>,
 }
 
 /// Counts for a mixed checked ensemble. Rejection counts describe discarded
@@ -290,8 +293,6 @@ fn optimize_embedded_checked_report_impl(
         )
         .into());
     }
-    use crate::coords::{Coords3D, Point3};
-    use crate::stereo_constraints::verify_stereo;
     let count = embedded.len();
     let Some(first) = embedded.first() else {
         return Ok(CheckedEnsembleReport {
@@ -304,59 +305,18 @@ fn optimize_embedded_checked_report_impl(
                 invalid_coordinates: None,
             },
             outcomes: Vec::new(),
+            input_indices: Vec::new(),
         });
     };
     let field = match chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, first, 100.0, true) {
         Ok(field) => field,
-        Err(error) => {
-            let reason = error.to_string();
-            let (mut violated, mut unevaluable, mut invalid) = (0, 0, 0);
-            let mut conformers = Vec::new();
-            for coords in embedded {
-                if coords.len() != mh.atom_count()
-                    || coords.iter().flatten().any(|v| !v.is_finite())
-                {
-                    invalid += 1;
-                    continue;
-                }
-                let geometry = Coords3D {
-                    points: coords
-                        .iter()
-                        .map(|&[x, y, z]| Point3::new(x, y, z))
-                        .collect(),
-                };
-                let stereo = verify_stereo(mh, &geometry);
-                if stereo.n_violations() != 0 {
-                    violated += 1;
-                } else if stereo.n_unevaluable() != 0 {
-                    unevaluable += 1;
-                } else {
-                    conformers.push(CheckedConformer {
-                        coords,
-                        status: -1,
-                        energy: None,
-                        force_field_error: Some(reason.clone()),
-                    });
-                }
-            }
-            let outcomes = vec![CheckedConformerOutcome::MmffUnavailable; conformers.len()];
-            return Ok(CheckedEnsembleReport {
-                diagnostics: CheckedEnsembleDiagnostics {
-                    conformers,
-                    embedded: count,
-                    force_field_error: Some(reason),
-                    stereo_violated: Some(violated),
-                    stereo_unevaluable: Some(unevaluable),
-                    invalid_coordinates: Some(invalid),
-                },
-                outcomes,
-            });
-        }
+        Err(error) => return Ok(mmff_unavailable_report(mh, embedded, error.to_string())),
     };
-    let (mut conformers, rejected, retained) =
-        super::checked_optimization::optimize_checked_ensemble_tracked(
-            mh, embedded, max_iters, &field,
-        )?;
+    let tracked = super::checked_optimization::optimize_checked_ensemble_tracked(
+        mh, embedded, max_iters, &field,
+    )?;
+    let mut conformers = tracked.conformers;
+    let rejected = tracked.rejected;
     for conformer in &mut conformers {
         repair_near_linear_centers(mh, conformer, retry_iters);
     }
@@ -364,7 +324,7 @@ fn optimize_embedded_checked_report_impl(
     // so classify after it.
     let outcomes = conformers
         .iter()
-        .zip(retained)
+        .zip(tracked.retained)
         .map(|(conformer, kept_original)| classify_minimized(conformer.status, kept_original))
         .collect();
     let conformers = conformers
@@ -386,5 +346,58 @@ fn optimize_embedded_checked_report_impl(
             invalid_coordinates: Some(rejected.invalid_coordinates),
         },
         outcomes,
+        input_indices: tracked.input_indices,
     })
+}
+
+fn mmff_unavailable_report(
+    mh: &Molecule,
+    embedded: Vec<Vec<[f64; 3]>>,
+    reason: String,
+) -> CheckedEnsembleReport {
+    use crate::coords::{Coords3D, Point3};
+    use crate::stereo_constraints::verify_stereo;
+    let count = embedded.len();
+    let (mut violated, mut unevaluable, mut invalid) = (0, 0, 0);
+    let mut conformers = Vec::new();
+    let mut input_indices = Vec::new();
+    for (index, coords) in embedded.into_iter().enumerate() {
+        if coords.len() != mh.atom_count() || coords.iter().flatten().any(|v| !v.is_finite()) {
+            invalid += 1;
+            continue;
+        }
+        let geometry = Coords3D {
+            points: coords
+                .iter()
+                .map(|&[x, y, z]| Point3::new(x, y, z))
+                .collect(),
+        };
+        let stereo = verify_stereo(mh, &geometry);
+        if stereo.n_violations() != 0 {
+            violated += 1;
+        } else if stereo.n_unevaluable() != 0 {
+            unevaluable += 1;
+        } else {
+            conformers.push(CheckedConformer {
+                coords,
+                status: -1,
+                energy: None,
+                force_field_error: Some(reason.clone()),
+            });
+            input_indices.push(index);
+        }
+    }
+    let outcomes = vec![CheckedConformerOutcome::MmffUnavailable; conformers.len()];
+    CheckedEnsembleReport {
+        diagnostics: CheckedEnsembleDiagnostics {
+            conformers,
+            embedded: count,
+            force_field_error: Some(reason),
+            stereo_violated: Some(violated),
+            stereo_unevaluable: Some(unevaluable),
+            invalid_coordinates: Some(invalid),
+        },
+        outcomes,
+        input_indices,
+    }
 }
