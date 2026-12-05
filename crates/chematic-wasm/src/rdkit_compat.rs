@@ -1111,6 +1111,24 @@ impl MolHandle {
         random_seed: i32,
         max_iterations: u32,
     ) -> Result<String, JsValue> {
+        self.rdkit_embed_with_constraints_and_version_json(
+            constraints_json,
+            random_seed,
+            max_iterations,
+            2,
+        )
+    }
+
+    /// Like `rdkit_embed_with_constraints_json`, selecting ETversion 1, 2,
+    /// or sequential Gaussian version 4. The constraints are soft bounds,
+    /// not guaranteed final distances.
+    pub fn rdkit_embed_with_constraints_and_version_json(
+        &self,
+        constraints_json: &str,
+        random_seed: i32,
+        max_iterations: u32,
+        et_version: u32,
+    ) -> Result<String, JsValue> {
         validate_3d_size(self)?;
         if max_iterations > MAX_ALIGNMENT_ITERATIONS {
             return Err(js_error(
@@ -1124,6 +1142,7 @@ impl MolHandle {
         let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            et_version,
             ..Default::default()
         };
         let coords = chematic_3d::rdkit_embed::rdkit_embed_molecule_with_constraints(

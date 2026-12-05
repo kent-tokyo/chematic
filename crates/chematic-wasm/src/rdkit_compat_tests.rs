@@ -137,6 +137,18 @@ fn internal_coordinate_constraints_are_available_without_js_runtime() {
     .unwrap();
     assert_eq!(coords.len(), 4);
     assert!(coords.iter().flatten().all(|value| value.is_finite()));
+
+    let v4: Vec<[f64; 3]> = serde_json::from_str(
+        &mol.rdkit_embed_with_constraints_and_version_json(constraints, 42, 0, 4)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(v4.len(), 4);
+    let distance = (0..3)
+        .map(|k| (v4[0][k] - v4[1][k]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    assert!((distance - 1.8).abs() < 0.05);
 }
 
 #[test]
