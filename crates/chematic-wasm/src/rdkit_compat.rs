@@ -12,7 +12,7 @@ use wasm_bindgen::prelude::*;
 use crate::{MolHandle, bounded_json_string, enforce_wasm_input_len, enforce_wasm_molecule_size};
 
 const MAX_3D_ATOMS: usize = 512;
-const MAX_MMFF_CONFORMERS: usize = 64;
+pub(crate) const MAX_MMFF_CONFORMERS: usize = 64;
 pub(crate) const MAX_MMFF_ITERATIONS: u32 = 10_000;
 const MAX_STEREOISOMERS: usize = 4096;
 const MAX_ALIGNMENT_MATCHES: usize = 1_000_000;
@@ -185,7 +185,7 @@ fn parse_coords(input: &str, label: &str, atom_count: usize) -> Result<Vec<[f64;
     Ok(coords)
 }
 
-fn parse_conformers(
+pub(crate) fn parse_conformers(
     input: &str,
     label: &str,
     atom_count: usize,
