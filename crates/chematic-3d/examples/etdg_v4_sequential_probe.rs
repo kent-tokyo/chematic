@@ -1,5 +1,8 @@
 //! Line-oriented diagnostic for sequential Gaussian ETDG embedding.
-use chematic_3d::rdkit_embed::{RdkitEmbedOptions, rdkit_embed_molecule};
+use chematic_3d::rdkit_embed::{
+    RdkitEmbedOptions, etkdg_embed_molecule_corrected, rdkit_embed_initial_molecule,
+    rdkit_embed_molecule,
+};
 use serde_json::json;
 use std::io::{self, BufRead};
 fn main() {
@@ -16,12 +19,20 @@ fn main() {
             let options = RdkitEmbedOptions {
                 et_version: 4,
                 random_seed: seed,
-                use_basic_knowledge: false,
+                use_basic_knowledge: row["basic"].as_bool().unwrap_or(false),
+                use_exp_torsion_angle_prefs: row["exp"].as_bool().unwrap_or(true),
                 use_small_ring_torsions: small,
                 use_macrocycle_torsions: macrocycles,
                 ..RdkitEmbedOptions::default()
             };
-            let coordinates = rdkit_embed_molecule(&mol, &options).map_err(|e| e.to_string())?;
+            let coordinates = if row["initial"].as_bool().unwrap_or(false) {
+                rdkit_embed_initial_molecule(&mol, &options)
+            } else if row["corrected"].as_bool().unwrap_or(false) {
+                etkdg_embed_molecule_corrected(&mol, &options)
+            } else {
+                rdkit_embed_molecule(&mol, &options)
+            }
+            .map_err(|e| e.to_string())?;
             let view = chematic_smiles::rdkit_mol_view(&mol).map_err(|e| format!("view: {e:?}"))?;
             Ok(
                 json!({"coords":coordinates,"atom_numbers":view.atoms.iter().map(|a|a.atomic_num).collect::<Vec<_>>(),

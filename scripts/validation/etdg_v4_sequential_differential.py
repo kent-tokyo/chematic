@@ -68,11 +68,17 @@ def main():
     p.add_argument('--embed-seed', type=int, default=42)
     p.add_argument('--small', action='store_true', help='enable small-ring torsion patterns')
     p.add_argument('--no-macro', action='store_true', help='disable macrocycle torsion patterns')
+    p.add_argument('--basic', action='store_true', help='enable basic structural knowledge')
+    p.add_argument('--no-experimental', action='store_true', help='disable experimental torsions')
+    p.add_argument('--corrected-probe', action='store_true', help='request the corrected probe path')
+    p.add_argument('--retry-corrected', action='store_true', help='try two corrected seeds via Python')
     p.add_argument('--exclude-seed', type=int)
     p.add_argument('--max-atoms', type=int, default=256)
     args = p.parse_args()
     if bool(args.probe_python) != bool(args.candidate_wheel):
         p.error('--probe-python and --candidate-wheel must be supplied together')
+    if args.retry_corrected and (not args.probe_python or not args.corrected_probe):
+        p.error('--retry-corrected requires --corrected-probe and a Python wheel probe')
     rdkit_root = Path(rdkit.__file__).resolve().parent
     checked_rdkit = {}
     with zipfile.ZipFile(args.rdkit_wheel) as wheel:
@@ -104,6 +110,9 @@ def main():
               'candidate_wheel_sha256': digest(args.candidate_wheel) if args.candidate_wheel else None,
               'embed_seed': args.embed_seed, 'sample': args.sample, 'max_atoms': args.max_atoms,
               'small': args.small, 'macro': not args.no_macro,
+              'basic': args.basic, 'experimental': not args.no_experimental,
+              'corrected_probe': args.corrected_probe,
+              'retry_corrected': args.retry_corrected,
               'rows': [], 'excluded': []}
     command = ([str(args.probe_python), str(args.probe)] if args.probe_python else [str(args.probe)])
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -118,7 +127,10 @@ def main():
                 result['excluded'].append({'index': index, 'smiles': smiles, 'reason': 'max_atoms'})
                 continue
             process.stdin.write(json.dumps({'smiles': smiles, 'seed': args.embed_seed,
-                                            'small': args.small, 'macro': not args.no_macro}) + '\n')
+                                            'small': args.small, 'macro': not args.no_macro,
+                                            'basic': args.basic, 'exp': not args.no_experimental,
+                                            'corrected': args.corrected_probe,
+                                            'retry': args.retry_corrected}) + '\n')
             process.stdin.flush()
             response = process.stdout.readline()
             if not response:
@@ -133,12 +145,16 @@ def main():
                 elif result['candidate_provenance'] != provenance:
                     raise ValueError('candidate provenance changed during run')
             row = {'index': index, 'smiles': smiles}
+            if args.retry_corrected and 'error' not in trial:
+                row['actual_seed'] = trial['actual_seed']
+                row['attempts'] = trial['attempts']
             expected = labels(mol)
             row['expected_stereo'] = expected
             params = AllChem.ETKDGv3()
             params.randomSeed = args.embed_seed
             params.ETversion = 4
-            params.useBasicKnowledge = False
+            params.useBasicKnowledge = args.basic
+            params.useExpTorsionAnglePrefs = not args.no_experimental
             params.useLegacyImplementation = True
             params.useSmallRingTorsions = args.small
             params.useMacrocycleTorsions = not args.no_macro
