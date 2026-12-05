@@ -21,12 +21,16 @@
 
 use chematic_core::{Element, Molecule};
 
+#[path = "hub/decks.rs"]
+mod decks;
 #[path = "hub/detect.rs"]
 mod detect;
 #[path = "hub/dft.rs"]
 mod dft;
 #[path = "hub/graph.rs"]
 mod graph;
+#[path = "hub/inchi.rs"]
+mod inchi;
 #[path = "hub/legacy.rs"]
 mod legacy;
 #[path = "hub/misc.rs"]
@@ -47,17 +51,25 @@ mod registry;
 #[path = "hub/tests.rs"]
 mod tests;
 #[cfg(test)]
+mod tests_decks;
+#[cfg(test)]
 mod tests_dft;
 #[cfg(test)]
 mod tests_extra;
 #[cfg(test)]
 mod tests_fixtures;
 #[cfg(test)]
+mod tests_inchi;
+#[cfg(test)]
 mod tests_legacy;
 #[cfg(test)]
 mod tests_misc;
 #[cfg(test)]
 mod tests_pdb_fields;
+#[cfg(test)]
+mod tests_vasp;
+#[path = "hub/vasp.rs"]
+mod vasp;
 #[path = "hub/write.rs"]
 mod write;
 #[path = "hub/write_extra.rs"]

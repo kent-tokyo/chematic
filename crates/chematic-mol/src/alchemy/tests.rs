@@ -47,6 +47,9 @@ fn type_elements() {
     assert_eq!(e("N3+"), Some(7));
     assert_eq!(e("O2"), Some(8));
     assert_eq!(e("NAM"), Some(7));
+    // Sulfoxide and sulfone sulfur, as Open Babel writes them.
+    assert_eq!(e("SO"), Some(16));
+    assert_eq!(e("SO2"), Some(16));
     assert_eq!(e("DU"), None);
     assert_eq!(e("LP"), None);
     assert_eq!(e("QQ"), None);
