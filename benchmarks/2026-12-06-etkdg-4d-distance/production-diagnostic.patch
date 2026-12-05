@@ -1,0 +1,44 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/dg.rs b/crates/chematic-3d/src/rdkit_embed/dg.rs
+index b1b76e39..57872d28 100644
+--- a/crates/chematic-3d/src/rdkit_embed/dg.rs
++++ b/crates/chematic-3d/src/rdkit_embed/dg.rs
+@@ -741,3 +741,39 @@ mod symm_mul_tests {
+         }
+     }
+ }
++
++// Diagnostic only: not intended for inclusion in production source.
++#[cfg(test)]
++#[test]
++fn temporary_dg4_experiment() {
++    use std::io::{BufRead, Write};
++    let file = std::fs::File::open(std::env::var("DG4_INPUT").unwrap()).unwrap();
++    let mut output = std::fs::File::create(std::env::var("DG4_OUTPUT").unwrap()).unwrap();
++    let iterations: Vec<u32> = std::env::var("DG4_ITERATIONS").unwrap().split(',')
++        .map(|s| s.parse().unwrap()).collect();
++    for (idx, line) in std::io::BufReader::new(file).lines().enumerate() {
++        let line = line.unwrap();
++        let mut tokens = line.split_whitespace();
++        let n: usize = tokens.next().unwrap().parse().unwrap();
++        let bounds: Vec<f64> = (0..n*n).map(|_| tokens.next().unwrap().parse().unwrap()).collect();
++        let pos: Vec<f64> = (0..n*4).map(|_| tokens.next().unwrap().parse().unwrap()).collect();
++        assert!(tokens.next().is_none());
++        let bounds = BoundsMatrix::from_raw(n, bounds);
++        let field = DgField::new(&bounds, 4, &[], 0.0, 0.0, 5.0);
++        for &its in &iterations {
++            if its == 0 {
++                let energy = field.energy(&pos);
++                let mut grad = vec![0.0; pos.len()];
++                field.grad(&pos, &mut grad);
++                write!(output, "{} {:.17e}", idx, energy).unwrap();
++                for value in grad { write!(output, " {:.17e}", value).unwrap(); }
++            } else {
++                let mut p = pos.clone();
++                let status = field.minimize(&mut p, its, 0.001);
++                write!(output, "{} {} {}", idx, its, status).unwrap();
++                for value in p { write!(output, " {:.17e}", value).unwrap(); }
++            }
++            writeln!(output).unwrap();
++        }
++    }
++}
