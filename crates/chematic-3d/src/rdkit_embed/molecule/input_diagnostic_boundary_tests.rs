@@ -324,28 +324,91 @@ fn sequential_gaussian_etdg_matches_selected_rdkit_wheel_coordinates() {
 }
 
 #[test]
-fn gaussian_etdg_supports_basic_knowledge_but_rejects_constraints() {
+fn gaussian_etdg_accepts_internal_bounds_but_rejects_coordinate_maps() {
+    use super::super::constraints::{
+        BondAngleConstraint, BondLengthConstraint, TorsionAngleConstraint,
+    };
     let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
     let full = RdkitEmbedOptions {
         et_version: 4,
         ..RdkitEmbedOptions::default()
     };
-    assert!(rdkit_embed_molecule(&molecule, &full).is_ok());
-    let restricted = RdkitEmbedOptions {
+    let empty = InternalCoordinateConstraints::default();
+    assert_eq!(
+        rdkit_embed_molecule(&molecule, &full).unwrap(),
+        rdkit_embed_molecule_with_constraints(&molecule, &full, &empty).unwrap()
+    );
+    let constraints = InternalCoordinateConstraints {
+        bond_lengths: vec![BondLengthConstraint::around(0, 1, 1.8, 0.01)],
+        bond_angles: vec![BondAngleConstraint::around_degrees(0, 1, 2, 100.0, 1.0)],
+        torsions: vec![TorsionAngleConstraint::around_degrees(
+            0, 1, 2, 3, 60.0, 2.0,
+        )],
+    };
+    let bounds =
+        rdkit_bounds_matrix_with_constraints(&molecule, &constraints, true, true, true).unwrap();
+    for basic in [false, true] {
+        let options = RdkitEmbedOptions {
+            use_basic_knowledge: basic,
+            ..full.clone()
+        };
+        let coordinates =
+            rdkit_embed_molecule_with_constraints(&molecule, &options, &constraints).unwrap();
+        let distance = |i: usize, j: usize| {
+            (0..3)
+                .map(|k| (coordinates[i][k] - coordinates[j][k]).powi(2))
+                .sum::<f64>()
+                .sqrt()
+        };
+        for (i, j) in [(0, 1), (0, 2), (0, 3)] {
+            let observed = distance(i, j);
+            assert!(
+                observed >= bounds[j][i] - 0.05 && observed <= bounds[i][j] + 0.05,
+                "basic={basic} pair {i}-{j}: {observed} outside [{}, {}]",
+                bounds[j][i],
+                bounds[i][j]
+            );
+        }
+    }
+    let invalid = InternalCoordinateConstraints {
+        bond_lengths: vec![BondLengthConstraint::around(
+            0,
+            molecule.atom_count(),
+            1.5,
+            0.1,
+        )],
+        ..InternalCoordinateConstraints::default()
+    };
+    assert!(
+        rdkit_embed_molecule_with_constraints(&molecule, &full, &invalid)
+            .unwrap_err()
+            .to_string()
+            .contains("outside molecule")
+    );
+    assert!(matches!(
+        rdkit_embed_molecule_with_coord_map(&molecule, &full, &[(0, [0.0, 0.0, 0.0])]),
+        Err(RdkitEmbedError::Unsupported(_))
+    ));
+}
+
+#[test]
+fn gaussian_etdg_internal_bounds_follow_fragment_atom_remapping() {
+    use super::super::constraints::BondLengthConstraint;
+    let molecule = chematic_smiles::parse("CCCC.CCO").unwrap();
+    let options = RdkitEmbedOptions {
         et_version: 4,
-        use_basic_knowledge: false,
         ..RdkitEmbedOptions::default()
     };
-    assert!(matches!(
-        rdkit_embed_molecule_with_constraints(
-            &molecule,
-            &restricted,
-            &InternalCoordinateConstraints::default()
-        ),
-        Err(RdkitEmbedError::Unsupported(_))
-    ));
-    assert!(matches!(
-        rdkit_embed_molecule_with_coord_map(&molecule, &restricted, &[(0, [0.0, 0.0, 0.0])]),
-        Err(RdkitEmbedError::Unsupported(_))
-    ));
+    let constraints = InternalCoordinateConstraints {
+        bond_lengths: vec![BondLengthConstraint::around(4, 5, 1.7, 0.01)],
+        ..InternalCoordinateConstraints::default()
+    };
+    let coordinates =
+        rdkit_embed_molecule_with_constraints(&molecule, &options, &constraints).unwrap();
+    assert_eq!(coordinates.len(), molecule.atom_count());
+    let distance = (0..3)
+        .map(|k| (coordinates[4][k] - coordinates[5][k]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    assert!((distance - 1.7).abs() < 0.05, "{distance}");
 }

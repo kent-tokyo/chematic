@@ -1,0 +1,1 @@
+| Can rejected aromatic graphs generate standard InChI without changing protected graph information? | [Guarded aromatic InChI recovery](../2026-12-05-inchi-aromatic-recovery.md) | Targeted graph guards, two source-wheel differentials, stereo-bearing inputs remain rejected |
