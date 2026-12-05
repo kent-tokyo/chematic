@@ -10,7 +10,7 @@ It generates seeded initial coordinates, applies the all-in-one field and
 checks the resulting geometry. The default gradient follows the compatibility
 mode; the energy-derived base gradient is opt-in. Success and coordinates may
 vary by platform. These names are separate from the sequential APIs, and the
-[fixed-corpus measurement](../../benchmarks/2026-12-06-etkdg-v4-python-wasm/README.md)
+[fixed-corpus measurement](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-06-etkdg-v4-python-wasm/README.md)
 does not establish general parity or conformer quality.
 
 The opt-in `etkdg_embed_molecule_corrected` path uses a more stable inversion gradient for nearly collinear bonds and can therefore return different coordinates or fail on a seed that the compatibility path embeds. Python exposes this with `mol.etkdg_embed_corrected(et_version=4)`, and WASM with `etkdg_embed_corrected_version_json(seed, max_iterations, 4)`. See the [numerical and embedding measurements](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-05-near-linear-inversion/README.md) before choosing it.
