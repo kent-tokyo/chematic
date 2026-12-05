@@ -196,6 +196,7 @@ impl Molecule {
                 builder.set_bond_stereo_unspecified(*new_bidx);
             }
         }
+        self.copy_atropisomers_after_removal(&mut builder, idx, &remap, &bond_remap);
         // Anchors follow their atoms (a stash is read from its anchor).
         for (old_bidx, anchor) in &self.bond_direction_anchors {
             if let (Some(Some(new_bidx)), Some(Some(new_anchor))) = (

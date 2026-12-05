@@ -89,6 +89,22 @@ fn remap_bond_metadata_after_atom_removal(
             molecule.unspecified_bond_stereo.insert(*new_key);
         }
     }
+    for (old_key, atrop) in std::mem::take(&mut molecule.atropisomers) {
+        let map = |a: AtomIdx| atom_remap.get(a.0 as usize).and_then(|mapped| *mapped);
+        if let (Some(Some(new_key)), Some(r0), Some(r1)) = (
+            bond_remap.get(old_key as usize),
+            map(atrop.references[0]),
+            map(atrop.references[1]),
+        ) {
+            molecule.atropisomers.insert(
+                *new_key,
+                crate::bond::Atropisomer {
+                    references: [r0, r1],
+                    ..atrop
+                },
+            );
+        }
+    }
 }
 
 fn remap_atom_metadata_after_atom_removal(
@@ -211,6 +227,7 @@ impl Molecule {
         self.normalize_smiles_nitrogen_before_ring_provenance_clear();
         self.smiles_ring_closure_keys.clear();
         let removed = idx.0 as usize;
+        self.reseat_atropisomer_references(&|a| a == idx);
         let remap = atom_remap_after_removal(self.atoms.len(), removed);
 
         // Drain the single slot instead of calling `Vec::remove` directly.
@@ -248,6 +265,7 @@ impl Molecule {
         self.invalidate_derived();
         self.normalize_smiles_nitrogen_before_ring_provenance_clear();
         self.smiles_ring_closure_keys.clear();
+        self.reseat_atropisomer_references(&|a| remove[a.0 as usize]);
         let mut next = 0_u32;
         let remap: Vec<_> = remove
             .iter()
@@ -345,6 +363,18 @@ impl Molecule {
                 std::cmp::Ordering::Equal => {} // this bond itself was removed
                 std::cmp::Ordering::Greater => {
                     self.bond_directions.insert(old_key - 1, direction);
+                }
+            }
+        }
+        let old_atropisomers = std::mem::take(&mut self.atropisomers);
+        for (old_key, atrop) in old_atropisomers {
+            match (old_key as usize).cmp(&removed) {
+                std::cmp::Ordering::Less => {
+                    self.atropisomers.insert(old_key, atrop);
+                }
+                std::cmp::Ordering::Equal => {}
+                std::cmp::Ordering::Greater => {
+                    self.atropisomers.insert(old_key - 1, atrop);
                 }
             }
         }
@@ -562,6 +592,7 @@ impl Molecule {
             bond_directions: Default::default(),
             bond_direction_anchors: Default::default(),
             unspecified_bond_stereo: Default::default(),
+            atropisomers: self.atropisomers.clone(),
             smiles_ring_closure_keys: Default::default(),
             derived: Default::default(),
         })
@@ -580,6 +611,12 @@ impl Molecule {
         if order != BondOrder::Double {
             self.unspecified_bond_stereo.remove(&idx.0);
         }
+        if !matches!(
+            order,
+            BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Aromatic
+        ) {
+            self.atropisomers.remove(&idx.0);
+        }
     }
 
     /// Make bond `idx` a dative bond from `donor` (stored as `atom1`, see
@@ -590,6 +627,7 @@ impl Molecule {
         let bond = &mut self.bonds[idx.0 as usize];
         bond.order = BondOrder::Dative;
         self.unspecified_bond_stereo.remove(&idx.0);
+        self.atropisomers.remove(&idx.0);
         if bond.atom2 == donor {
             std::mem::swap(&mut bond.atom1, &mut bond.atom2);
         }
