@@ -139,7 +139,7 @@ fn pick_bond_to_wedge(
 }
 
 /// `Chirality::pickBondsToWedge`: bond index -> the chiral atom it wedges.
-fn pick_bonds_to_wedge(mol: &Mol) -> BTreeMap<usize, usize> {
+pub(super) fn pick_bonds_to_wedge(mol: &Mol) -> BTreeMap<usize, usize> {
     let mut indices: Vec<usize> = (0..mol.atoms.len()).collect();
     let (chi_nbrs, n_chiral) = count_chiral_nbrs(mol);
     if chi_nbrs {

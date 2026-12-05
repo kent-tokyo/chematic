@@ -601,6 +601,19 @@ impl MolHandle {
         random_seed: i32,
         max_iterations: u32,
     ) -> Result<String, JsValue> {
+        self.rdkit_embed_with_torsion_options_json(random_seed, max_iterations, true, true)
+    }
+
+    /// Seeded coordinates with independent experimental-torsion and basic
+    /// knowledge switches. Set (true, false) for plain ETDG. Call on an
+    /// explicit-hydrogen molecule. At most 512 atoms are accepted.
+    pub fn rdkit_embed_with_torsion_options_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        use_exp_torsion_angle_prefs: bool,
+        use_basic_knowledge: bool,
+    ) -> Result<String, JsValue> {
         validate_3d_size(self)?;
         if max_iterations > MAX_ALIGNMENT_ITERATIONS {
             return Err(js_error(
@@ -611,6 +624,8 @@ impl MolHandle {
         let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
             random_seed,
             max_iterations,
+            use_exp_torsion_angle_prefs,
+            use_basic_knowledge,
             ..Default::default()
         };
         let coords = chematic_3d::rdkit_embed::rdkit_embed_molecule(&self.inner, &options)
@@ -920,6 +935,12 @@ mod tests {
             serde_json::from_str(&mol.rdkit_bounds_matrix_json(true, true, false).unwrap())
                 .unwrap();
         assert_eq!(coords.len(), mol.atom_count());
+        let plain: Vec<[f64; 3]> = serde_json::from_str(
+            &mol.rdkit_embed_with_torsion_options_json(42, 0, true, false)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(plain.len(), mol.atom_count());
         assert_eq!(bounds.len(), mol.atom_count());
         assert!(bounds.iter().all(|row| row.len() == mol.atom_count()));
     }
