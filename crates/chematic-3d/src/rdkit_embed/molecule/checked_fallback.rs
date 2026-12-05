@@ -118,8 +118,20 @@ pub(super) fn embed_mixed(
     Ok(embedded)
 }
 
+/// Enhanced group semantics are not evaluated by the stereo verifier.
+pub(super) fn reject_enhanced_stereo(mh: &Molecule) -> Result<(), RdkitEmbedMmffError> {
+    if !mh.stereo_groups().is_empty() {
+        return Err(RdkitEmbedError::Unsupported(
+            "checked MMFF does not verify enhanced stereo groups".into(),
+        )
+        .into());
+    }
+    Ok(())
+}
+
 /// Generate a checked mixed ensemble while retaining stereo-checked embedded
 /// coordinates if MMFF parameterization is unavailable.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mixed_checked_with_fallback(
     mh: &Molecule,
     num_confs: usize,
@@ -153,6 +165,7 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_diagnostics(
 
 /// [`etkdg_embed_multiple_confs_mixed_checked_diagnostics`] with a
 /// [`CheckedConformerOutcome`] for each conformer.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mixed_checked_report(
     mh: &Molecule,
     num_confs: usize,
@@ -160,6 +173,7 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_report(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
+    reject_enhanced_stereo(mh)?;
     let embedded = embed_mixed(mh, num_confs, o)?;
     optimize_embedded_checked_report_impl(mh, embedded, max_iters, retry_iters)
 }
@@ -172,6 +186,7 @@ pub fn etkdg_embed_multiple_confs_mixed_checked_report(
 /// are then returned with status -1, no energy and the force-field error, and
 /// [`CheckedEnsembleDiagnostics::force_field_error`] names the reason. When
 /// MMFF94 setup succeeds the conformers equal those of the repair profile.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_corrected_with_fallback(
     mh: &Molecule,
     num_confs: usize,
@@ -197,6 +212,7 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_report(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
+    reject_enhanced_stereo(mh)?;
     let embedded = etkdg_embed_multiple_confs_corrected(mh, num_confs, o)?;
     optimize_embedded_checked_report_impl(mh, embedded, max_iters, retry_iters)
 }
@@ -237,12 +253,7 @@ pub fn optimize_embedded_checked_report(
     retry_iters: u32,
 ) -> Result<CheckedEnsembleReport, RdkitEmbedMmffError> {
     use chematic_core::Chirality;
-    if !mh.stereo_groups().is_empty() {
-        return Err(RdkitEmbedError::Unsupported(
-            "checked MMFF does not verify enhanced stereo groups".into(),
-        )
-        .into());
-    }
+    reject_enhanced_stereo(mh)?;
     for (index, atom) in mh.atoms() {
         if mh.is_allene_stereo(index)
             || !matches!(

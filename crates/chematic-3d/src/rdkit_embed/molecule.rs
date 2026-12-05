@@ -564,12 +564,14 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected(
 /// coordinates with unfinished status when they satisfy all declared stereo;
 /// otherwise omit that candidate. Retained fallback energy is evaluated using
 /// the same prepared field as the minimization.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_corrected_checked(
     mh: &Molecule,
     num_confs: usize,
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = etkdg_embed_multiple_confs_corrected(mh, num_confs, o)?;
     optimize_checked_ensemble(mh, embedded, max_iters)
 }
@@ -608,6 +610,7 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_repair(
 
 /// Generate a compatibility-gradient ensemble with the same stereo, gradient,
 /// and optional near-linear center checks as the corrected profile.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     mh: &Molecule,
     num_confs: usize,
@@ -615,6 +618,7 @@ pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = embed_multiple_confs_with_mode(mh, num_confs, o, false)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
@@ -625,6 +629,7 @@ pub fn etkdg_embed_multiple_confs_mmff_compatible_checked(
 
 /// Split one ensemble between compatibility and corrected torsion gradients.
 /// Each attempt uses its original position in the reproducible seed schedule.
+/// Enhanced stereo groups are rejected because their semantics are not checked.
 pub fn etkdg_embed_multiple_confs_mmff_mixed_checked(
     mh: &Molecule,
     num_confs: usize,
@@ -632,6 +637,7 @@ pub fn etkdg_embed_multiple_confs_mmff_mixed_checked(
     max_iters: u32,
     retry_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let embedded = embed_mixed(mh, num_confs, o)?;
     let mut conformers = optimize_checked_ensemble(mh, embedded, max_iters)?;
     for conformer in &mut conformers {
@@ -679,12 +685,15 @@ pub fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
 /// compatibility API when gradient modes differ. Otherwise it runs three
 /// seed batches and a fourth only when the third improves the best energy by
 /// more than 0.01 kcal/mol. Up to three optional MMFF retries follow.
+/// Enhanced stereo groups are rejected; the initial ensemble is not a
+/// complete stereo-checked report.
 pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     mh: &Molecule,
     num_confs: usize,
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     validate_options(mh, o)?;
     if num_confs == 0 {
         return Ok(Vec::new());
@@ -790,6 +799,8 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
 /// result may replace an ensemble member. This adds up to 48 MMFF
 /// minimizations and leaves the compatibility and existing quality profiles
 /// unchanged.
+/// Enhanced stereo groups are rejected; initial ensemble members are not
+/// certified by the retry's stereo check.
 pub fn etkdg_embed_multiple_confs_mmff_torsion_search(
     mh: &Molecule,
     num_confs: usize,
@@ -814,6 +825,7 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     if candidate_confs < num_confs {
         return Err(RdkitEmbedError::Unsupported(
             "candidate_confs must be at least num_confs".into(),
@@ -930,6 +942,8 @@ pub fn rdkit_embed_multiple_confs_mmff_diagnostics(
 /// energy is finite and no higher than the initial result, and every declared
 /// stereochemical constraint remains evaluable and satisfied. Candidate order
 /// remains stable.
+/// Enhanced stereo groups are rejected; the initial pass is not certified by
+/// the retry's stereo check.
 pub fn rdkit_embed_multiple_confs_mmff_adaptive(
     mh: &Molecule,
     num_confs: usize,
@@ -983,6 +997,8 @@ pub fn rdkit_embed_multiple_confs_mmff_rescue(
 /// already close to a stationary point. Candidate ranking remains
 /// `(energy, candidate index)`, and a retry is retained only if its energy is
 /// finite and no higher than the initial result and declared stereo remains valid.
+/// Enhanced stereo groups are rejected; the initial pass is not certified by
+/// the retry's stereo check.
 #[allow(clippy::too_many_arguments)]
 pub fn rdkit_embed_multiple_confs_mmff_gradient_rescue(
     mh: &Molecule,
@@ -993,6 +1009,7 @@ pub fn rdkit_embed_multiple_confs_mmff_gradient_rescue(
     retry_candidates: usize,
     minimum_gradient_test: f64,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     if !minimum_gradient_test.is_finite() || minimum_gradient_test < 0.0 {
         return Err(RdkitEmbedMmffError::ForceField(
             "minimum gradient test must be finite and non-negative".into(),
@@ -1091,6 +1108,7 @@ fn rdkit_embed_multiple_confs_mmff_retry_policy(
     retry_candidates: usize,
     retry_only_when_none_converged: bool,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    checked_fallback::reject_enhanced_stereo(mh)?;
     let conformers = rdkit_embed_multiple_confs(mh, num_confs, o)?;
     let Some(first) = conformers.first() else {
         return Ok(Vec::new());

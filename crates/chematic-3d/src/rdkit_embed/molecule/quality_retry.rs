@@ -10,7 +10,10 @@ use super::{RdkitMmffConformer, optimize_mmff_conformer};
 /// constraint remains evaluable and satisfied. The adaptive retry APIs share
 /// this gate with the quality profile.
 pub(super) fn stereo_safe_retry(mh: &Molecule, coords: &[[f64; 3]]) -> bool {
-    if coords.len() != mh.atom_count() || !coords.iter().flatten().all(|value| value.is_finite()) {
+    if !mh.stereo_groups().is_empty()
+        || coords.len() != mh.atom_count()
+        || !coords.iter().flatten().all(|value| value.is_finite())
+    {
         return false;
     }
     let geometry = Coords3D {

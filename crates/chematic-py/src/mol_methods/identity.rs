@@ -373,6 +373,8 @@ impl Mol {
     /// Generate a deterministic ETKDG ensemble and optimize all conformers
     /// with RDKit-compatible MMFF94. Returns ``(status, energy, coords)`` per
     /// retained conformer in candidate order.
+    /// With both retry options nonzero, enhanced stereo groups raise ValueError;
+    /// the initial pass is not certified by the retry's stereo check.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, retry_mmff_iters = 0,
                         retry_candidates = 0, retry_only_if_none_converged = false,
@@ -453,6 +455,7 @@ impl Mol {
     /// Generate a stereo-checked corrected ensemble, falling back to the
     /// compatibility gradient only when no corrected candidates survive.
     /// The fallback can double the requested embedding and MMFF work.
+    /// Enhanced stereo groups raise ValueError because group semantics are not checked.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn etkdg_embed_multiple_confs_mmff_corrected_fallback(
@@ -497,6 +500,8 @@ impl Mol {
     /// new seeds. A fourth seed batch runs only when the third lowers the
     /// best energy by more than 0.01 kcal/mol. This spends roughly twice to
     /// four times the candidate work, with up to three optional MMFF retries.
+    /// Enhanced stereo groups raise ValueError; initial conformers are not
+    /// certified by the stereo check applied to retry candidates.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200))]
     fn etkdg_embed_multiple_confs_mmff_best_gradient(
@@ -533,6 +538,8 @@ impl Mol {
     /// bonds. A move is retained only if it converges, lowers energy, and
     /// preserves declared stereochemistry. `candidate_confs` may exceed the
     /// returned count to spend a larger, explicit seed-search budget.
+    /// Enhanced stereo groups raise ValueError; initial conformers are not
+    /// certified by the stereo check applied to retry candidates.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, candidate_confs = None))]
     fn etkdg_embed_multiple_confs_mmff_torsion_search(
@@ -634,6 +641,8 @@ impl Mol {
 
     /// Generate and MMFF94-optimize an ETKDG ensemble, retrying only
     /// high-gradient candidates when no initial conformer converged.
+    /// Enhanced stereo groups raise ValueError; the initial pass is not
+    /// certified by the retry's stereo check.
     #[pyo3(signature = (num_confs, *, random_seed = 42, max_iterations = 0,
                         max_mmff_iters = 200, retry_mmff_iters = 100,
                         retry_candidates = 1, minimum_gradient_test = 0.05,
