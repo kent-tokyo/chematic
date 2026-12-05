@@ -55,6 +55,8 @@ total charge, multiplicity, energy, residue labels and properties.
   refuse it. Single-structure formats refuse multi-structure input.
 - **SDF dative bonds.** The hub writes V3000 when the graph contains a dative
   bond, retaining its direction using bond type 9. Other SDF graphs use V2000.
+  In 2D V3000 output, unspecified alkene stereo is marked as unknown rather
+  than inferred from the drawing.
   This does not preserve S-groups or haptic `ENDPTS` / `ATTACH` annotations;
   use the annotation-aware CTfile APIs when those fields are needed.
 - **SDF to SDF.** `convert`/`hub_convert` first validates the source with the

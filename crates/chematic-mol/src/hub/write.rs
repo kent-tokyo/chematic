@@ -358,7 +358,7 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
         }
         let (p, flat) = positions_or_layout(s, &m).map_err(|e| prefix(all.len(), k, e))?;
         let block = if has_dative && flat {
-            crate::write_mol_v3000(&m, &meta, &tuples2(&p))
+            crate::mol3000::write_mol_v3000_with_file_coords(&m, &meta, &tuples2(&p))
         } else if has_dative {
             crate::write_mol_v3000_with_conformer(&m, &meta, &coords3d(&p))
         } else if flat {

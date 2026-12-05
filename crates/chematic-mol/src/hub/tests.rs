@@ -44,6 +44,31 @@ fn sdf_without_dative_bonds_stays_v2000() {
 }
 
 #[test]
+fn sdf_dative_layout_does_not_assign_unspecified_alkene_stereo() {
+    let options = HubOptions::default();
+    for (smiles, unspecified) in [
+        ("CC=CC[NH2]->[Pt]", true),
+        ("C/C=C/C[NH2]->[Pt]", false),
+        (r"C/C=C\C[NH2]->[Pt]", false),
+    ] {
+        let input = format!("{smiles}\n");
+        let out = hub_convert(&input, "smi", "sdf", &options).unwrap();
+        assert!(out.contains("V3000"), "{out}");
+        let double = out
+            .lines()
+            .find(|line| {
+                let fields: Vec<_> = line.split_whitespace().collect();
+                fields.len() >= 6 && fields[0] == "M" && fields[1] == "V30" && fields[3] == "2"
+            })
+            .unwrap();
+        assert_eq!(double.contains("CFG=2"), unspecified, "{out}");
+        let expected = hub_convert(&input, "smi", "can", &options).unwrap();
+        let actual = hub_convert(&out, "sdf", "can", &options).unwrap();
+        assert_eq!(actual.trim(), expected.trim(), "{smiles}\n{out}");
+    }
+}
+
+#[test]
 fn same_sdf_conversion_retains_annotated_records_and_properties() {
     let v2 = include_str!("../../tests/fixtures/annotated/sgroups_v2000.mol");
     let v3 = include_str!("../../tests/fixtures/annotated/sgroups_v3000.mol");
