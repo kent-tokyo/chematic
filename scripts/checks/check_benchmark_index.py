@@ -11,7 +11,19 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCHMARKS = ROOT / "benchmarks"
-INDEXES = (BENCHMARKS / "README.md", BENCHMARKS / "archive-index.md")
+ENTRIES = BENCHMARKS / "entries"
+FIXED_INDEXES = (BENCHMARKS / "README.md", BENCHMARKS / "archive-index.md")
+
+
+def index_files() -> tuple[Path, ...]:
+    """README, archive index, and one-file-per-record entries.
+
+    New records add their own ``entries/<record>.md`` instead of editing the
+    shared README table, so parallel pull requests do not conflict on it.
+    """
+    entries = sorted(ENTRIES.glob("*.md")) if ENTRIES.is_dir() else []
+    return (*FIXED_INDEXES, *entries)
+
 LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 RECORD_SUFFIXES = {".json", ".md"}
 
@@ -21,7 +33,7 @@ def benchmark_records() -> set[Path]:
         path.relative_to(BENCHMARKS)
         for path in BENCHMARKS.iterdir()
         if path.is_file()
-        and path not in INDEXES
+        and path not in FIXED_INDEXES
         and path.suffix in RECORD_SUFFIXES
     }
 
@@ -30,7 +42,7 @@ def main() -> int:
     errors: list[str] = []
     records = benchmark_records()
     linked_records: set[Path] = set()
-    for index in INDEXES:
+    for index in index_files():
         try:
             text = index.read_text(encoding="utf-8")
         except OSError as exc:
