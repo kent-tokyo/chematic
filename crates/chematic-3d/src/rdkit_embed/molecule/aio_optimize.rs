@@ -1,9 +1,8 @@
 //! Experimental molecule-level entry to the two-stage v4 component optimizer.
+use super::aio_prepared::{AioPrepared, convert};
 use super::*;
-use crate::rdkit_embed::aio_base_field::{AioBaseField, AioGradientMode};
-use crate::rdkit_embed::aio_combined_field::{CombinedField, StagedMinimum};
-use crate::rdkit_embed::linear_angle::LinearAngleField;
-use crate::rdkit_embed::planarity_field::{ETKDG_V4_PLANARITY_FORCE_CONSTANT, PlanarityField};
+use crate::rdkit_embed::aio_base_field::AioGradientMode;
+use crate::rdkit_embed::aio_combined_field::StagedMinimum;
 
 /// Coordinates and optimizer diagnostics; the caller must check stereochemistry
 /// and molecular geometry even when `accepted_energy` is true.
@@ -104,49 +103,14 @@ fn optimize(
         ));
     }
     let fragment = &fragments[0];
-    let n = molecule.atom_count();
-    let dim = if fragment.chiral.is_empty() { 3 } else { 4 };
-    let details = fragment
-        .details
-        .clone()
-        .unwrap_or_else(|| CrystalFfDetails {
-            bonds_angles: collect_bonds_and_angles(&fragment.view),
-            ..Default::default()
-        });
-    let base = AioBaseField::new(molecule, &fragment.bounds, &fragment.chiral, dim, 1.0)
-        .map_err(convert)?;
-    let angles =
-        LinearAngleField::from_bonds_and_angles(n, &details.bonds_angles).map_err(convert)?;
-    let planar =
-        PlanarityField::from_crystal_details(n, &details, ETKDG_V4_PLANARITY_FORCE_CONSTANT)
-            .map_err(convert)?;
-    let (torsion, _) = super::super::etk::prepare_gaussian_v4_aio_terms(
-        &fragment.view,
-        &fragment.forced_torsions,
-        params.use_exp_torsion_angle_prefs,
-        params.use_basic_knowledge,
-        params.use_small_ring_torsions,
-        params.use_macrocycle_torsions,
-    )
-    .map_err(RdkitEmbedError::Unsupported)?;
-    let field = CombinedField {
-        base: &base,
-        linear_angle: &angles,
-        planarity: &planar,
-        torsion: &torsion,
-        dimension: dim,
-        base_gradient: gradient_mode,
-    };
+    let prepared = AioPrepared::new(molecule, fragment, &params)?;
+    let dim = prepared.dimension;
+    let field = prepared.field(gradient_mode);
     let mut flat: Vec<f64> = coordinates
         .iter()
         .flat_map(|xyz| xyz.iter().copied().chain((dim == 4).then_some(0.0)))
         .collect();
-    let heavy = molecule
-        .atoms()
-        .filter(|(_, a)| a.element.atomic_number() > 1)
-        .count();
-    let heavy = u32::try_from(heavy.max(1))
-        .map_err(|_| RdkitEmbedError::Unsupported("too many atoms".into()))?;
+    let heavy = prepared.heavy;
     let mut attempts = 0;
     let mut validation_history = Vec::new();
     let (optimization, validation) = loop {
@@ -160,7 +124,7 @@ fn optimize(
                     super::aio_acceptance::AioRejection::Energy,
                 )
             } else {
-                super::aio_acceptance::validate(&flat, dim, fragment, &params, &details)
+                super::aio_acceptance::validate(&flat, dim, fragment, &params, &prepared.details)
             })
         } else {
             None
@@ -185,10 +149,6 @@ fn optimize(
         validation,
         validation_history,
     })
-}
-
-fn convert(error: impl std::fmt::Display) -> RdkitEmbedError {
-    RdkitEmbedError::Unsupported(format!("all-in-one optimization: {error}"))
 }
 
 #[cfg(test)]

@@ -1384,6 +1384,13 @@ fn embed_prepared_fragment(
 mod aio_acceptance;
 pub use aio_acceptance::{AioRejection, AioValidation};
 
+#[path = "molecule/aio_embed.rs"]
+mod aio_embed;
+pub use aio_embed::{AioEmbedAttempt, AioEmbedding, etkdg_v4_aio_embed_molecule};
+
+#[path = "molecule/aio_prepared.rs"]
+mod aio_prepared;
+
 #[path = "molecule/aio_optimize.rs"]
 mod aio_optimize;
 pub use aio_optimize::{
