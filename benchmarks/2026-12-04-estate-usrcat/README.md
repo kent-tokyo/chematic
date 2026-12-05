@@ -1330,3 +1330,7 @@ A weighted theta-core distance calculation with attached-tree pruning passed
 the USRCAT corpus and boundary reference tests, but native ratios were
 0.976x / 0.962x on ChEMBL / NCI. The checksum-only trial was reverted; see
 `rejected-usrcat-theta-distance-native.txt`.
+
+A precomputed small-neighbor table for the USRCAT bitset traversal passed
+reference tests, but native ratios were 0.932x / 0.939x on ChEMBL / NCI.
+The checksum-only trial was reverted; see `rejected-usrcat-neighbor-table-native.txt`.
