@@ -5,7 +5,9 @@
 //! zero-order bonds (`Z:`). The molecular graph remains a normal [`Molecule`];
 //! CX-only atom metadata is carried by [`CxSmiles`].
 
-use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, StereoGroup, StereoGroupKind};
+use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, StereoGroupKind};
+use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
+use std::collections::HashMap;
 
 use crate::{SmilesError, parse, write};
 
@@ -188,8 +190,24 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
     // same type and number are one group (RDKit merges them too).
     let mut groups: Vec<(StereoGroupKind, Vec<AtomIdx>)> = Vec::new();
     let mut current_group: Option<usize> = None;
+    // `wU:atom.bond` / `wD:atom.bond`: wedges RDKit reads atropisomers from.
+    let mut wedges: Vec<(AtomIdx, BondIdx, Wedge)> = Vec::new();
 
     for field in split_cx_fields(cx) {
+        if let Some((wedge, rest)) = wedge_field(&field) {
+            push_wedge(rest, wedge, &mut wedges, &out.mol);
+            last_mv = Some(if wedge == Wedge::Up { 'U' } else { 'D' });
+            continue;
+        }
+        if let Some(wedge @ (Wedge::Up | Wedge::Down)) = match last_mv {
+            Some('U') => Some(Wedge::Up),
+            Some('D') => Some(Wedge::Down),
+            _ => None,
+        } && is_atom_bond_pair(&field)
+        {
+            push_wedge(&field, wedge, &mut wedges, &out.mol);
+            continue;
+        }
         if let Some((kind, rest)) = stereo_group_field(&field) {
             let pos = groups
                 .iter()
@@ -246,6 +264,98 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
         .collect();
     if !groups.is_empty() {
         out.mol.set_stereo_groups(groups);
+    }
+    let coords = parse_coordinates(cx, out.mol.atom_count());
+    perceive_cx_atropisomers(&mut out.mol, &wedges, coords.as_deref());
+}
+
+/// A `wU:` or `wD:` field: its wedge kind and the first `atom.bond` text.
+fn wedge_field(field: &str) -> Option<(Wedge, &str)> {
+    if let Some(rest) = field.strip_prefix("wU:") {
+        Some((Wedge::Up, rest))
+    } else {
+        field.strip_prefix("wD:").map(|rest| (Wedge::Down, rest))
+    }
+}
+
+fn is_atom_bond_pair(field: &str) -> bool {
+    field.split_once('.').is_some_and(|(a, b)| {
+        [a, b]
+            .iter()
+            .all(|t| !t.is_empty() && t.bytes().all(|c| c.is_ascii_digit()))
+    })
+}
+
+/// Record one `atom.bond` wedge. As RDKit, the atom must be an end of the
+/// bond (it becomes the wedge's start), and a bond is wedged once.
+fn push_wedge(
+    text: &str,
+    wedge: Wedge,
+    wedges: &mut Vec<(AtomIdx, BondIdx, Wedge)>,
+    mol: &Molecule,
+) {
+    let Some((atom, bond)) = text.trim().split_once('.') else {
+        return;
+    };
+    let (Ok(atom), Ok(bond)) = (atom.parse::<u32>(), bond.parse::<u32>()) else {
+        return;
+    };
+    if bond as usize >= mol.bond_count() || wedges.iter().any(|w| w.1 == BondIdx(bond)) {
+        return;
+    }
+    let b = mol.bond(BondIdx(bond));
+    if b.atom1 == AtomIdx(atom) || b.atom2 == AtomIdx(atom) {
+        wedges.push((AtomIdx(atom), BondIdx(bond), wedge));
+    }
+}
+
+/// The CX coordinate block `(x,y,z;...)`, which RDKit writes first.
+fn parse_coordinates(cx: &str, atom_count: usize) -> Option<Vec<Point3>> {
+    let body = cx.trim_start().strip_prefix('(')?;
+    let body = &body[..body.find(')')?];
+    let points: Vec<Point3> = body
+        .split(';')
+        .map(|entry| {
+            let mut xyz = entry
+                .split(',')
+                .map(|v| v.trim().parse::<f64>().unwrap_or(0.0));
+            let mut next = || xyz.next().unwrap_or(0.0);
+            Point3::new(next(), next(), next())
+        })
+        .collect();
+    (points.len() == atom_count).then_some(points)
+}
+
+/// RDKit's `detectAtropisomerChirality` after a CXSMILES parse: from the
+/// wedges alone, or with the coordinate block as the conformer (3D when any
+/// z is non-zero).
+fn perceive_cx_atropisomers(
+    mol: &mut Molecule,
+    wedges: &[(AtomIdx, BondIdx, Wedge)],
+    coords: Option<&[Point3]>,
+) {
+    if wedges.is_empty() {
+        return;
+    }
+    // RDKit stores a wedge in the bond's direction, so it replaces the `/`
+    // or `\` the bond carried and that side of its double bond loses it.
+    for &(_, bond, _) in wedges {
+        if matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down) {
+            mol.set_bond_order(bond, BondOrder::Single);
+        }
+    }
+    let wedges: HashMap<BondIdx, (AtomIdx, Wedge)> =
+        wedges.iter().map(|&(a, b, w)| (b, (a, w))).collect();
+    let frame = match coords {
+        None => AtropFrame::NoCoordinates,
+        Some(p) if p.iter().any(|q| q.z != 0.0) => AtropFrame::ThreeD(p),
+        Some(p) => AtropFrame::TwoD(p),
+    };
+    let sp2: Vec<bool> = crate::rdkit::rdkit_hybridizations_keeping_hs(mol)
+        .map(|h| h.into_iter().map(|x| x == 2).collect())
+        .unwrap_or_default();
+    for (bond, atropisomer) in detect_atropisomers(mol, &wedges, &sp2, frame) {
+        mol.set_atropisomer(bond, atropisomer);
     }
 }
 
@@ -814,5 +924,58 @@ mod tests {
             .unwrap();
         assert_eq!(prop0.value, "1,2");
         assert_eq!(prop1.value, "0");
+    }
+
+    /// RDKit 2026.09.3 `MolFromSmiles` on wedged CXSMILES of
+    /// `Cc1cccc(Cl)c1-c1c(C)cccc1Br`, whose axis (atoms 7-8) is bond 8 in
+    /// parse order (the ring closure 7-1 comes first; RDKit lists it last).
+    fn atropisomer_tags(cx: &str) -> Vec<(BondIdx, Option<bool>)> {
+        let mol = parse_cxsmiles(cx).unwrap().mol;
+        mol.atropisomers()
+            .into_iter()
+            .map(|(bond, _)| (bond, mol.atropisomer_rdkit_clockwise(bond)))
+            .collect()
+    }
+
+    #[test]
+    fn cx_wedges_fix_atropisomers_as_rdkit_does() {
+        const BIARYL: &str = "Cc1cccc(Cl)c1-c1c(C)cccc1Br";
+        let cw = vec![(BondIdx(8), Some(true))];
+        let ccw = vec![(BondIdx(8), Some(false))];
+        assert_eq!(atropisomer_tags(&format!("{BIARYL} |wU:7.6|")), cw);
+        assert_eq!(atropisomer_tags(&format!("{BIARYL} |wD:7.6|")), ccw);
+        assert_eq!(atropisomer_tags(&format!("{BIARYL} |wD:8.9|")), ccw);
+        // A continuation pair after `wU:` is read too (here not on its bond).
+        assert_eq!(atropisomer_tags(&format!("{BIARYL} |wU:7.6,8.9|")), cw);
+        // Wedges on both ends that agree are inconsistent.
+        assert!(atropisomer_tags(&format!("{BIARYL} |wU:7.6,wD:8.9|")).is_empty());
+        // The atom must be on the bond, the bond must exist, and a bond is
+        // wedged once.
+        assert!(atropisomer_tags(&format!("{BIARYL} |wU:7.8|")).is_empty());
+        assert!(atropisomer_tags(&format!("{BIARYL} |wU:7.99|")).is_empty());
+        assert!(atropisomer_tags(&format!("{BIARYL} |wU:7.x|")).is_empty());
+        assert!(atropisomer_tags(&format!("{BIARYL} |wU:7|")).is_empty());
+        assert_eq!(atropisomer_tags(&format!("{BIARYL} |wU:7.6,wD:7.6|")), cw);
+        // RDKit's 2D coordinate block, written before the wedges.
+        let coords = "(0.75,-2.5981,;1.5,-1.299,;3,-1.299,;3.75,0,;3,1.299,;1.5,1.299,;\
+0.75,2.5981,;0.75,0,;-0.75,0,;-1.5,1.299,;-0.75,2.5981,;-3,1.299,;-3.75,0,;-3,-1.299,;\
+-1.5,-1.299,;-0.75,-2.5981,)";
+        assert_eq!(atropisomer_tags(&format!("{BIARYL} |{coords},wU:7.7|")), cw);
+        // Lifting one ortho atom out of the plane makes the block 3D, where
+        // the geometry alone decides.
+        let lifted = coords.replacen(
+            "0.75,0,;-0.75,0,;-1.5,1.299,",
+            "0.75,0,;-0.75,0,;-1.5,1.299,1.0",
+            1,
+        );
+        assert_eq!(
+            atropisomer_tags(&format!("{BIARYL} |{lifted},wU:7.7|")).len(),
+            1
+        );
+        // A coordinate block of the wrong length is ignored.
+        assert_eq!(
+            atropisomer_tags(&format!("{BIARYL} |(0,0,;1,0,),wU:7.6|")),
+            cw
+        );
     }
 }

@@ -4,7 +4,7 @@ use chematic_core::{Coords3D, Molecule, Point3};
 
 use crate::stereo_constraints::verify_stereo;
 
-use super::{RdkitMmffConformer, optimize_mmff_conformer};
+use super::{RdkitMmffConformer, optimize_mmff_conformer_at_position};
 
 /// Accept a refined geometry only when every declared stereochemical
 /// constraint remains evaluable and satisfied. The adaptive retry APIs share
@@ -134,7 +134,7 @@ pub(super) fn repair_near_linear_centers(
                 else {
                     return;
                 };
-                let mut retry = optimize_mmff_conformer(&field, coords, retry_iters);
+                let mut retry = optimize_mmff_conformer_at_position(&field, coords, retry_iters);
                 if retry.status != 0
                     || !retry.energy.is_finite()
                     || retry.energy > candidate.energy
@@ -181,7 +181,7 @@ pub(super) fn refine_unfinished_quality_minimum(
     else {
         return candidates;
     };
-    let retry = optimize_mmff_conformer(&field, best.coords.clone(), retry_iters);
+    let retry = optimize_mmff_conformer_at_position(&field, best.coords.clone(), retry_iters);
     if retry.status == 0
         && retry.energy.is_finite()
         && retry.energy <= best.energy

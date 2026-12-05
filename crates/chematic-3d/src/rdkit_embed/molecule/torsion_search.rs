@@ -3,7 +3,8 @@
 use chematic_core::{AtomIdx, Coords3D, Molecule, Point3};
 
 use super::{
-    RdkitMmffConformer, optimize_mmff_conformer, select_quality_candidates, stereo_safe_retry,
+    RdkitMmffConformer, optimize_mmff_conformer_at_position, select_quality_candidates,
+    stereo_safe_retry,
 };
 use crate::mol_transforms::{get_dihedral, try_set_dihedral};
 
@@ -57,7 +58,7 @@ pub(super) fn refine_best_with_torsion_moves(
                 };
                 let coords: Vec<[f64; 3]> =
                     rotated.points.iter().map(|p| [p.x, p.y, p.z]).collect();
-                let trial = optimize_mmff_conformer(&field, coords, max_iters);
+                let trial = optimize_mmff_conformer_at_position(&field, coords, max_iters);
                 if trial.status != 0
                     || !trial.energy.is_finite()
                     || trial.energy >= best.energy - 1e-6

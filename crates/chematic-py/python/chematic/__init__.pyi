@@ -641,7 +641,9 @@ class Mol:
         Version 4 uses sequential Gaussian torsions, not all-in-one ETKDGv4.
 
         A status of 0 also requires a finite final gradient with every
-        component at most 0.01 kcal/mol/angstrom in magnitude. Other
+        component at most 0.01 kcal/mol/angstrom in magnitude. Returned
+        energies are evaluated at the returned coordinates using the prepared
+        MMFF field, requiring an additional energy evaluation. Other
         conformers retain a nonzero minimization status. A positive
         ``repair_mmff_iters`` permits that many additional iterations to
         repair a near-linear three-coordinate nitrogen or supported aromatic
@@ -786,7 +788,9 @@ class Mol:
         ETKDG/MMFF94 runs. The second uses the corrected gradient when
         relevant; otherwise up to three additional runs use new seeds. The
         fourth batch runs only when the third improves the best energy by
-        more than 0.01 kcal/mol. Uses up to four times the candidate work
+        more than 0.01 kcal/mol. Candidate energies are evaluated at their
+        returned coordinates, requiring an extra energy evaluation. Uses up
+        to four times the candidate work
         and up to three optional MMFF retries.
         """
         ...
@@ -2182,6 +2186,12 @@ class Mol:
         """``Chem.AddHs(Chem.MolFromSmiles(s))`` (RDKit 2026.03.1): SMILES
         ``[H]`` atoms removed as RDKit's reader removes them, then all
         hydrogens added after the heavy atoms."""
+        ...
+    def rdkit_atropisomers(self) -> list[tuple[int, int, str]]:
+        """Atropisomer (axial) bonds as RDKit 2026.09.3 stores them:
+        ``[(begin_atom, end_atom, "CW" | "CCW")]`` in bond order, the sense
+        taken from the lower-numbered other neighbour of each end. Read from
+        MolBlock wedges or 3D coordinates and CXSMILES ``wU``/``wD``."""
         ...
     def add_hydrogens(self) -> Mol:
         """Return a copy with all implicit hydrogens made explicit."""
@@ -6888,7 +6898,7 @@ def read_structures(
     """Read every structure of a file in any registered format.
 
     Each dict has ``title``, ``atomic_numbers``, ``positions`` (Å or None),
-    ``two_dimensional``, ``cell``, ``partial_charges``, ``charge``,
+    ``two_dimensional``, ``cell``, ``formal_charges``, ``partial_charges``, ``charge``,
     ``multiplicity``, ``energy_hartree``, ``properties``, ``residues`` and
     ``mol`` (the molecular graph; bonds perceived for coordinate formats).
     """

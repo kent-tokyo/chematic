@@ -10,6 +10,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Atropisomers (axial chirality) are read as RDKit 2026.09.3 reads them:
+  from wedges next to a single bond between two sp2 ends in V2000/V3000
+  MolBlocks (2D drawings and 3D conformers) and from CXSMILES `wU`/`wD`
+  fields, with or without a coordinate block. The configuration survives
+  edits, hydrogen removal and renumbering, and Python's
+  `Mol.rdkit_atropisomers()` lists it as RDKit's `STEREOATROPCW`/`CCW`.
+  On biaryls from the rdkit-js 10k corpus, 3,347 MolBlocks (2D, shuffled
+  atom order, V3000, 3D) and 302 CXSMILES all match RDKit, and 1,311
+  wedged stereocentre blocks gain no atropisomer.
+- `rdkit_cx_smiles` writes atropisomers as RDKit's `MolToCXSmiles` does
+  without coordinates (`wU`/`wD` wedges picked by
+  `WedgeBondFromAtropisomerOneBondNoConf`), and `rdkit_smiles` /
+  `rdkit_cx_smiles` rank atoms with the axial tags as RDKit's canonical
+  order does. CXSMILES reading now also follows RDKit where it differed:
+  a wedge drawn on an axis keeps the bond direction RDKit's parser gives
+  it, an axis on a ring of fewer than 8 atoms is dropped, and a wedge
+  replaces the `/` or `\` of its bond (that side of the double bond loses
+  its E/Z). With random tags on the rdkit-js 10k corpus (one axis and all
+  axes per molecule), 13,589 of 13,616 RDKit CXSMILES round trips give
+  RDKit's strings; stress-v1 gives 4,563 of 4,612. The rest are mostly
+  multi-fragment salts. MolBlock wedge writing and CIP P/M labels are not
+  done yet.
 - Conversion hub: SIESTA output (`siesta`: every `outcoor` block in Å,
   Bohr or fractional with the nearest `outcell` cell, else the initial Bohr
   echo or the echoed fdf coordinate block; floating-orbital and ghost sites

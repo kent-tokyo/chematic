@@ -14,6 +14,14 @@ chematic convert -i xyz -o sdf water.xyz --all-frames
 chematic formats --json
 ```
 
+## PDB bond orders
+
+When writing PDB, the hub Kekulizes aromatic bonds into single and double
+bonds and uses repeated CONECT partners for double and triple bonds. If an
+aromatic graph cannot be Kekulized, writing fails instead of converting all
+of its aromatic bonds to single bonds. PDB CONECT records cannot preserve every
+bond type or stereochemical annotation; use a richer format when those matter.
+
 ## What the conversion does
 
 Every reader produces the same structure: elements, an optional molecular
@@ -21,23 +29,35 @@ graph, coordinates (3D, or 2D for drawings), optional cell, partial charges,
 total charge, multiplicity, energy, residue labels and properties.
 
 - **Bonds from coordinates.** Formats without bonds (XYZ, quantum-chemistry
-  outputs, PDB without CONECT) get bonds from covalent radii
+  outputs and PDB) get bonds from covalent radii
   (`r_i + r_j + 0.40` Å) and bond orders from repeated maximum matching
   (Edmonds blossom) over atoms with free valence, short bonds first. Nitro,
   sulfonyl, phosphoryl and quaternary-N patterns get formal charges; a stated
   negative total charge goes to atoms left one bond short. `--no-bond-perception`
   turns this off.
-- **PDB.** Standard amino-acid and nucleotide residues take their double bonds
+- **PDB.** The hub currently infers bonds from coordinates and does not use
+  PDB `CONECT` records. Standard amino-acid and nucleotide residues take their double bonds
   from residue templates (the RDKit `StandardPDBDoubleBond` rules). PDB files
   without hydrogens are read with implicit hydrogens from bond angles and
   lengths; other formats are not (an XYZ `C O` pair stays a radical, as in
-  Open Babel).
+  Open Babel). Explicit atom formal charges in columns 79–80 are retained
+  and applied after inference. Blank charge fields remain unspecified, and
+  inferred charges on those atoms can differ from the source intent. The
+  hub JSON exposes the explicit values as `formal_charges`. This does not
+  validate inferred connectivity, bond orders or stereochemistry.
 - **Stereo.** Tetrahedral and double-bond stereo is read from 3D coordinates.
 - **Frames.** Trajectories and optimization outputs give the last frame
   (Open Babel's behavior); `--all-frames` gives every frame.
 - **Writers.** 2D-capable writers (SMILES, SDF, MOL2, CML, CDXML, CJSON) lay out
   a structure without coordinates; 3D-only writers (XYZ, PDB, input decks)
   refuse it. Single-structure formats refuse multi-structure input.
+- **SDF to SDF.** `convert`/`hub_convert` first validates the source with the
+  hub reader, then retains its records and annotations as written. A final
+  MOL record without an SDF delimiter gets one appended. This is source
+  retention, not validation or interpretation of every annotation. The
+  separate `hub_read` → `hub_write` graph projection and conversions to other
+  formats do not provide this preservation guarantee; use the annotation-aware
+  CTfile APIs when inspecting or editing S-groups and haptic annotations.
 
 ## Accuracy against Open Babel
 
@@ -149,3 +169,16 @@ The comparison is reproducible with `scripts/validation/hub_multi_vs_ob.py`
 both tools read back), with `HUB_CONVERT` pointing at
 `cargo build --release -p chematic-mol --example hub_convert` and `OBABEL` at
 Open Babel 3.1.0 (`pip install openbabel-wheel`) next to RDKit.
+
+## PDB field limits
+
+The hub's PDB writer checks the fixed-width fields before writing. It rejects
+more than 99,999 atoms in a structure, more than 9,999 models, non-finite or
+out-of-range 8.3 coordinates (including overflow after rounding), formal
+charges outside -9 through +9, and residue identifiers or names that do not
+fit their PDB columns. Residue labels must be printable ASCII. It also rejects
+inconsistent graph, element, coordinate or residue counts rather than
+silently truncating or indexing the wrong atom. Use a format with wider fields
+when the input cannot be represented in PDB. These checks do not guarantee
+that all molecular properties survive PDB conversion.
+

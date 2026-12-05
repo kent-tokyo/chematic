@@ -211,6 +211,24 @@ impl Molecule {
             .iter()
             .filter_map(|&b| Some(map_bond(b)?.0))
             .collect();
+        out.atropisomers = self
+            .atropisomers
+            .keys()
+            .filter_map(|&b| {
+                let atrop = &self.reseated_atropisomer(b, &|a| map_atom(a.0).is_none());
+                let references = [
+                    map_atom(atrop.references[0].0)?,
+                    map_atom(atrop.references[1].0)?,
+                ];
+                Some((
+                    map_bond(b)?.0,
+                    crate::bond::Atropisomer {
+                        references,
+                        ..*atrop
+                    },
+                ))
+            })
+            .collect();
         out.smiles_ring_closure_keys = self
             .smiles_ring_closure_keys
             .iter()
@@ -289,6 +307,16 @@ impl Molecule {
         );
         out.unspecified_bond_stereo
             .extend(other.unspecified_bond_stereo.iter().map(|b| b + bond_offset));
+        out.atropisomers
+            .extend(other.atropisomers.iter().map(|(b, atrop)| {
+                (
+                    b + bond_offset,
+                    crate::bond::Atropisomer {
+                        references: atrop.references.map(shift_atom),
+                        ..*atrop
+                    },
+                )
+            }));
         let map = EditIndexMap {
             atoms: (0..other.atoms.len() as u32)
                 .map(|i| Some(AtomIdx(i + atom_offset)))

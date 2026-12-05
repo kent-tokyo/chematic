@@ -168,9 +168,20 @@ precomputed distances. MCS ring constraints are kept in returned SMARTS,
 annotated MOL/SDF writes report what they cannot carry, and several
 fingerprints and descriptors are faster with identical output.
 
-## v1.2.13 release candidate
+## v1.2.13 published release
 
-The source adds an any-to-any format conversion hub with Open Babel format
+The tag points to `9d9513e9ac100c720c4d55c25b59a3dd13069961`. crates.io, npm
+and PyPI serve 1.2.13, and every registry file matches its published digest and
+the tag commit; the GitHub Release metadata asset names the same commit. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.13.json)
+lists these channels as verified. docs.rs and the project site were not
+checked from the cloud host. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/47283738510)
+succeeded after re-runs: Python qualification tests were re-run after a pip
+download error, the npm publish was re-run after the publish token was
+renewed, and one Linux post-publish verify job was re-run after PyPI index lag.
+
+The release adds an any-to-any format conversion hub with Open Babel format
 IDs and bond perception from coordinates, BigSMILES for linear polymers,
 `ReactionTemplateSet` for applying many reaction templates to many molecules
 (RDKit `IsMoleculeReactant` parity on 51,562 USPTO templates), RDKit's full
@@ -180,8 +191,7 @@ move to format version 2 (`version=1` reproduces 1.2.12), the accurate CIP
 engine becomes the Python default, and InChI writing matches RDKit on
 deuterium and tritium stereo. Bit vectors, mmCIF contacts, topology and 3D
 descriptors, graph matrices, diversity selection and supplier random access
-are faster with identical output. Release artifact qualification and the
-published-wheel chemistry gates remain to be run on the tagged source.
+are faster with identical output.
 
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
