@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><pre id="result">running</pre>
+<script type="module">
+import init, {parse_smiles, add_hydrogens} from './chematic_wasm.js';
+try {
+  await init();
+  const m = add_hydrogens(parse_smiles('C[C@H](F)CCO'));
+  const baseline = JSON.parse(m.etkdg_v4_aio_embed_seeds_mmff_checked_json('[42,43]', 0, 1, 0, false, false));
+  const out = JSON.parse(m.etkdg_v4_aio_embed_seeds_mmff_continued_json('[42,43]', 0, 1, 500, 0, false, false));
+  if (JSON.stringify(out.initial) !== JSON.stringify(baseline)) throw Error('initial mismatch');
+  const pending = baseline.entries.flatMap((e,i) => e.outcome === 'not_converged' ? [i] : []);
+  if (!pending.length || JSON.stringify(pending) !== JSON.stringify(out.attempted_indices)) throw Error('pending mismatch');
+  if (!out.accepted_indices.length || out.final.best_index === null) throw Error('no continuation');
+  const noop = JSON.parse(m.etkdg_v4_aio_embed_seeds_mmff_continued_json('[42]', 0, 1, 0, 0, false, false));
+  if (JSON.stringify(noop.initial) !== JSON.stringify(noop.final)) throw Error('zero budget mismatch');
+  document.getElementById('result').textContent = 'PASS';
+} catch (e) { document.getElementById('result').textContent = 'FAIL: ' + e; }
+</script>
