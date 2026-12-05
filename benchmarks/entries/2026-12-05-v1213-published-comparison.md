@@ -1,0 +1,1 @@
+| How do the latest published wheels compare with earlier releases, RDKit 2026.9.3 and COSMolKit on descriptors, search, SMARTS sets, 3D and MCS? | [v1.2.13 comparison](../2026-12-05-v1213-published-comparison.md) | One Linux x86-64 host; 1.2.10, 1.2.12 and 1.2.13 wheels. Earlier comparisons (v1.2.6–v1.2.10) are in the `v1.2.13` tag |
