@@ -56,16 +56,21 @@ pub(super) fn optimize_checked_ensemble_tracked(
     let mut rejected = RejectionCounts::default();
     let mut retained = Vec::with_capacity(conformers.capacity());
     for (index, (candidate, original)) in optimized.into_iter().zip(embedded).enumerate() {
-        if let Some((candidate, kept_original)) =
+        if let Some((mut candidate, kept_original)) =
             select_checked_candidate(mh, candidate, original, &mut rejected, |coords| {
                 field.energy(coords.as_flattened())
             })?
         {
-            if !field.energy(candidate.coords.as_flattened()).is_finite() {
+            let actual_energy = field.energy(candidate.coords.as_flattened());
+            if !actual_energy.is_finite() {
                 return Err(RdkitEmbedMmffError::ForceField(format!(
                     "non-finite MMFF energy for returned conformer {index}"
                 )));
             }
+            // RDKit-compatible line-search failure can leave the distance
+            // cache at a rejected trial point. Checked reports promise the
+            // energy at the returned coordinates, not the cached trial energy.
+            candidate.energy = actual_energy;
             conformers.push(candidate);
             retained.push(kept_original);
         }
