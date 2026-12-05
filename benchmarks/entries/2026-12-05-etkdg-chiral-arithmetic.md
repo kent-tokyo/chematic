@@ -1,0 +1,1 @@
+| Do fused chiral-volume calculations improve seeded ETKDG parity? | [Chiral-volume arithmetic diagnostic](../2026-12-05-etkdg-chiral-arithmetic.md) | Shared-coordinate wheel probe and two full-embedding slices on macOS arm64 |
