@@ -11,6 +11,12 @@ keywords = ["cheminformatics", "chemistry", "smiles", "molecule", "cli"]
 categories = ["command-line-utilities", "science::computational-chemistry::cheminformatics"]
 homepage.workspace = true
 
+[features]
+default = ["native-inchi"]
+# Standard InChI / InChIKey output in `convert` (builds the vendored IUPAC
+# InChI C library; needs a C compiler).
+native-inchi = ["chematic-mol/native-inchi"]
+
 [[bin]]
 name = "chematic"
 path = "src/main.rs"

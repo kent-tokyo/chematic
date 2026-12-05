@@ -1,6 +1,6 @@
 //! Hub writers for the remaining chematic format modules.
 
-use chematic_core::{BondOrder, Molecule};
+use chematic_core::{BondOrder, Element, Molecule};
 
 use super::graph::{elements, graph, positions, positions_or_layout, tuples3};
 use super::read_more::cell_parameters;
@@ -160,7 +160,7 @@ fn crk(s: &HubStructure, o: &HubOptions, is_3d: bool) -> Result<String, String> 
         .collect();
     crate::write_crk(&crate::CrkRecord {
         is_3d,
-        charge: s.charge.unwrap_or(0),
+        charge: net_charge(s, o),
         spin: s.multiplicity.map_or(0, |m| m as i32 - 1),
         atoms,
         bonds,
@@ -216,8 +216,16 @@ fn viewmol(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
     .map_err(err)
 }
 
-pub(super) fn charge_multiplicity(s: &HubStructure) -> (i32, u32) {
-    let charge = s.charge.unwrap_or(0);
+/// The stated total charge, else the sum of the formal charges of the
+/// structure's graph (an SDF anion keeps its charge in an input deck).
+pub(super) fn net_charge(s: &HubStructure, o: &HubOptions) -> i32 {
+    s.charge.unwrap_or_else(|| {
+        graph(s, o).map_or(0, |m| m.atoms().map(|(_, a)| i32::from(a.charge)).sum())
+    })
+}
+
+pub(super) fn charge_multiplicity(s: &HubStructure, o: &HubOptions) -> (i32, u32) {
+    let charge = net_charge(s, o);
     let multiplicity = s.multiplicity.unwrap_or_else(|| {
         let electrons: i32 = s.atomic_numbers.iter().map(|&z| z as i32).sum::<i32>() - charge;
         if electrons % 2 == 0 { 1 } else { 2 }
@@ -225,9 +233,9 @@ pub(super) fn charge_multiplicity(s: &HubStructure) -> (i32, u32) {
     (charge, multiplicity)
 }
 
-fn qcin(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
+fn qcin(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let p = positions(s)?;
-    let (charge, multiplicity) = charge_multiplicity(s);
+    let (charge, multiplicity) = charge_multiplicity(s, o);
     let title = first_line(&s.title);
     crate::write_qchem_input(&crate::QchemInput {
         charge,
@@ -245,9 +253,9 @@ fn qcin(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
     })
 }
 
-fn jin(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
+fn jin(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let p = positions(s)?;
-    let (charge, multiplicity) = charge_multiplicity(s);
+    let (charge, multiplicity) = charge_multiplicity(s, o);
     let title = first_line(&s.title);
     crate::write_jaguar_input(&crate::JaguarInput {
         title: (!title.is_empty()).then_some(title),
@@ -385,6 +393,17 @@ fn cssr(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     .map_err(err)
 }
 
+/// The Alchemy type of an element, spelled as Open Babel's type table knows
+/// it: `P3` (bare `P` is not a type), the halogens and a few others in
+/// capitals, every other two-letter symbol as written (`Si`, `Na`).
+fn alchemy_type(e: Element) -> String {
+    match e.symbol() {
+        "P" => "P3".into(),
+        s @ ("Cl" | "Br" | "Li" | "Ge" | "Se" | "Sn") => s.to_ascii_uppercase(),
+        s => s.into(),
+    }
+}
+
 fn alchemy(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let m = graph(s, o)?;
     let p = positions(s)?;
@@ -395,7 +414,7 @@ fn alchemy(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
         .enumerate()
         .map(|(i, (e, &position))| crate::AlchemyAtom {
             serial: i as u32 + 1,
-            atom_type: e.symbol().to_ascii_uppercase(),
+            atom_type: alchemy_type(e),
             position,
             charge: charges.and_then(|q| q.get(i).copied()).unwrap_or(0.0),
         })
