@@ -470,7 +470,7 @@ fn assign_one_with_rule5(
     let pseudoasymmetric = pseudo_count % 2 == 1;
 
     let is_r = if lone_pair_centre {
-        lone_pair_is_r(&resolved_groups, &position_nodes, chirality)?
+        lone_pair_is_r(mol, idx, &resolved_groups, &position_nodes, chirality)?
     } else {
         resolve_is_r_from_groups(&resolved_groups, &position_nodes, chirality)
     };
@@ -556,8 +556,10 @@ fn assign_lone_pair_centre(
     };
     let mut ctx = CompareContext::new();
     let groups = rank_children(&mut graph, &root_children, &mut ctx).map_err(map_compare_err)?;
-    Ok(lone_pair_is_r(&groups, &position_nodes, chirality)?
-        .map(|r| if r { CipCode::R } else { CipCode::S }))
+    Ok(
+        lone_pair_is_r(mol, idx, &groups, &position_nodes, chirality)?
+            .map(|r| if r { CipCode::R } else { CipCode::S }),
+    )
 }
 
 /// Whether the physical ligands can be completed by a phantom of priority zero.
@@ -577,9 +579,13 @@ pub(crate) fn lone_pair_centre_eligible(
 
 /// Whether a three-ligand centre with a lone pair is R, given its ligands'
 /// priority groups (highest first, each physical ligand in its own group).
-/// Reader-specific parity adjustments are already encoded in the graph's
-/// chirality and ligand order.
+/// For a raw SMILES-derived neutral three-coordinate nitrogen, account for
+/// the RDKit reader's single-ring-closure parity adjustment. A molecule
+/// already converted by the RDKit-compatible reader has no such provenance
+/// and already carries the adjusted tag.
 pub(crate) fn lone_pair_is_r(
+    mol: &Molecule,
+    center: AtomIdx,
     groups: &[Vec<NodeId>],
     position_nodes: &[NodeId],
     chirality: Chirality,
@@ -604,7 +610,12 @@ pub(crate) fn lone_pair_is_r(
     // sulfinamides and phosphines over random atom orders: the phantom takes
     // the second slot whether or not the centre has a preceding atom.
     let ranks = [ranks3[0], 1, ranks3[1], ranks3[2]];
-    Ok(is_r_from_ranks(&ranks, chirality))
+    let is_r = is_r_from_ranks(&ranks, chirality);
+    // Keep this condition aligned with `remap_nitrogen_ring_parity` in the
+    // SMILES writers: a change in ring-closure spelling must not change CIP.
+    let invert = mol.has_smiles_trivalent_nitrogen_parity(center)
+        && mol.smiles_ring_closure_count(center) == 1;
+    Ok(is_r.map(|value| value ^ invert))
 }
 
 /// Whether a tagged ring centre has three single-bonded ligands and a

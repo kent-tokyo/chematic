@@ -697,7 +697,7 @@ fn tetrahedral_geometry_is_regular(mol: &Molecule, coords: &Coords3D, atom: Atom
 /// Declared-parity-only prefix of tetrahedral verification, needing no geometry --
 /// same gates, same order, as the coords-dependent code that used to precede the
 /// geometry check inline. Plain tetrahedral centers and explicitly supported
-/// phosphorus, sulfur and selected three-coordinate selenium are in scope. Allene central atoms,
+/// nitrogen, phosphorus, sulfur and selected three-coordinate selenium are in scope. Allene central atoms,
 /// which declare axial chirality via bond directions rather than
 /// `Atom::chirality`, are handled by the double-bond path instead.
 fn supported_stereo_lone_pair(mol: &Molecule, idx: AtomIdx, all_single_ish: bool) -> bool {
@@ -738,7 +738,9 @@ fn supported_stereo_lone_pair(mol: &Molecule, idx: AtomIdx, all_single_ish: bool
         && atom.charge == 1
         && mol.neighbors(idx).count() == 3
         && all_single_ish;
-    neutral_chalcogen_lone_pair || sulfonium_lone_pair
+    neutral_chalcogen_lone_pair
+        || sulfonium_lone_pair
+        || mol.has_smiles_trivalent_nitrogen_parity(idx)
 }
 
 fn tetrahedral_constraint_for(
@@ -824,7 +826,9 @@ fn tetrahedral_constraint_for(
         // positive. Not derived from an internal "CCW/CW when viewed from n0"
         // mental model -- an earlier version of this predicate used that framing
         // and got the sign backwards twice (see git history / PR discussion).
-        requires_negative_volume: atom.chirality == Chirality::CounterClockwise,
+        requires_negative_volume: (atom.chirality == Chirality::CounterClockwise)
+            ^ (mol.has_smiles_trivalent_nitrogen_parity(idx)
+                && mol.smiles_ring_closure_count(idx) == 1),
     })
 }
 
@@ -833,6 +837,25 @@ fn verify_tetrahedral_center(mol: &Molecule, coords: &Coords3D, idx: AtomIdx) ->
         Ok(c) => c,
         Err(reason) => return StereoStatus::Unevaluable(reason),
     };
+
+    // A planar trivalent nitrogen has no well-defined pyramidal handedness.
+    // Use a dimensionless triple product of unit bond vectors so the guard is
+    // independent of coordinate scale; this is a conservative geometry screen,
+    // not a prediction of the nitrogen inversion barrier.
+    if mol.has_smiles_trivalent_nitrogen_parity(idx) {
+        let center = coords.get(idx);
+        let dirs: Option<Vec<_>> = mol
+            .neighbors(idx)
+            .map(|(neighbor, _)| coords.get(neighbor).sub(&center).try_normalize())
+            .collect();
+        let Some(dirs) = dirs else {
+            return StereoStatus::Unevaluable(StereoRejectionReason::DegenerateGeometry);
+        };
+        let triple = dirs[0].dot(&dirs[1].cross(&dirs[2]));
+        if !triple.is_finite() || triple.abs() < 0.05 {
+            return StereoStatus::Unevaluable(StereoRejectionReason::DegenerateGeometry);
+        }
+    }
 
     verify_tetrahedral_constraint(coords, &constraint)
 }

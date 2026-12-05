@@ -93,6 +93,21 @@ fn read_smiles(files: &[String]) -> Vec<(String, Molecule)> {
 
 fn atom_payload(mol: &Molecule, idx: AtomIdx) -> String {
     let a = mol.atom(idx);
+    // Compare the represented stereo, not the SMILES-specific stored tag:
+    // graph edits normalize this one-ring-closure nitrogen convention when
+    // discarding parser provenance. A change of representation alone is not
+    // an atom-payload change in the graph-edit model.
+    let chirality = if mol.has_smiles_trivalent_nitrogen_parity(idx)
+        && mol.smiles_ring_closure_count(idx) == 1
+    {
+        match a.chirality {
+            chematic_core::Chirality::Clockwise => chematic_core::Chirality::CounterClockwise,
+            chematic_core::Chirality::CounterClockwise => chematic_core::Chirality::Clockwise,
+            other => other,
+        }
+    } else {
+        a.chirality
+    };
     format!(
         "{}|{:?}|{}|{:?}|{}|{:?}|{}|{:?}|{:?}|{:?}|{:?}",
         a.element.atomic_number(),
@@ -100,7 +115,7 @@ fn atom_payload(mol: &Molecule, idx: AtomIdx) -> String {
         a.charge,
         a.hydrogen_count,
         a.aromatic,
-        a.chirality,
+        chirality,
         a.wildcard,
         a.atom_map,
         a.cip_code,
@@ -108,6 +123,32 @@ fn atom_payload(mol: &Molecule, idx: AtomIdx) -> String {
         mol.wildcard_label(idx),
     )
     .replace(' ', "")
+}
+
+#[cfg(test)]
+mod edit_payload_tests {
+    use super::*;
+
+    #[test]
+    fn bond_removal_keeps_normalized_nitrogen_stereo_payload() {
+        // Previously failed as stress-v1.smi:2488 op_rb_4 and :3326 op_rb_21.
+        for (smiles, bond) in [
+            ("CCC1C(=O)N(CC)C2SC=N[N@@]2C1=O", 4),
+            ("N(C(=O)c1sc(C)cc1)c1cc(c(c(C[N@]2CCCC2)c1)O)CN1CCCC1", 21),
+        ] {
+            let mut mol = chematic_smiles::parse(smiles).unwrap();
+            let before: Vec<_> = mol
+                .atoms()
+                .map(|(idx, _)| atom_payload(&mol, idx))
+                .collect();
+            mol.remove_bond(BondIdx(bond));
+            let after: Vec<_> = mol
+                .atoms()
+                .map(|(idx, _)| atom_payload(&mol, idx))
+                .collect();
+            assert_eq!(before, after, "{smiles} bond {bond}");
+        }
+    }
 }
 
 fn emit_mol(out: &mut impl Write, mol: &Molecule) -> std::io::Result<()> {

@@ -95,7 +95,7 @@ pub(crate) fn resolve_chirality(
     let chirality = mol.atom(atom_idx).chirality;
     let result = if stereo_order.len() == 3 {
         if crate::assign::lone_pair_centre_eligible(mol, atom_idx, stereo_order) {
-            crate::assign::lone_pair_is_r(&final_groups, &position_nodes, chirality)
+            crate::assign::lone_pair_is_r(mol, atom_idx, &final_groups, &position_nodes, chirality)
                 .ok()
                 .flatten()
         } else {
