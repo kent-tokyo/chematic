@@ -73,3 +73,7 @@ pub use molecule::{
     rdkit_embed_multiple_confs_mmff_diagnostics, rdkit_embed_multiple_confs_mmff_gradient_rescue,
     rdkit_embed_multiple_confs_mmff_rescue, rdkit_embed_multiple_confs_with_coord_map,
 };
+pub use molecule::{
+    CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
+    compact_conformer_ensemble,
+};

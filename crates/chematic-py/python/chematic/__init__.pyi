@@ -777,6 +777,28 @@ class Mol:
         may double the embedding and optimization work."""
         ...
 
+    def compact_conformer_ensemble(
+        self,
+        max_conformers: int = 10,
+        *,
+        candidates: int = 50,
+        rms_threshold: float = 1.0,
+        random_seed: int = 42,
+        max_iters: int = 500,
+        energy_window: float | None = None,
+    ) -> dict[str, Any]:
+        """Embed ``candidates`` RDKit-compatible ETKDGv3 conformers, minimize
+        them with MMFF94 (UFF when MMFF94 cannot type the molecule) and return
+        at most ``max_conformers`` distinct ones: converged first, by
+        increasing energy, skipping any within ``rms_threshold`` Å
+        (symmetry-aware heavy-atom RMSD) of one already kept.
+        ``energy_window`` drops conformers more than that many kcal/mol above
+        the lowest converged energy. Call on ``add_hydrogens()`` output.
+        Returns ``{"conformers": [{"coordinates", "energy", "converged",
+        "candidate_index"}], "embedded": int, "force_field": "MMFF94" | "UFF"}``.
+        A low energy does not promise an experimental pose."""
+        ...
+
     def etkdg_embed_multiple_confs_mmff_best_gradient(
         self,
         num_confs: int,

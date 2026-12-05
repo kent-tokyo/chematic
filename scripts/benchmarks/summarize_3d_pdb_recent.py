@@ -67,7 +67,7 @@ def main():
         for r in rows:
             o = r["arms"][arm].get("outcome")
             s["outcomes"][o] = s["outcomes"].get(o, 0) + 1
-        expected = 10 if arm.endswith("quality10") else confs
+        expected = 10 if arm.endswith("10") else confs
         s["short_ensembles"] = sum(1 for r in rows if r["arms"][arm].get("outcome") == "ok"
                                    and r["arms"][arm]["n"] < expected)
         for stage in ("rms_embedded", "rms_optimized"):

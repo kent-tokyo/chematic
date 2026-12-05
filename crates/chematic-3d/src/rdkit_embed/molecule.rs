@@ -17,6 +17,13 @@ pub use checked_fallback::{
     optimize_embedded_checked_report,
 };
 
+#[path = "molecule/compact_ensemble.rs"]
+mod compact_ensemble;
+pub use compact_ensemble::{
+    CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
+    compact_conformer_ensemble,
+};
+
 #[path = "molecule/prepared_corrected.rs"]
 mod prepared_corrected;
 pub use prepared_corrected::PreparedCorrectedEmbedding;

@@ -32,7 +32,8 @@ from pathlib import Path
 
 SEED = 42
 ITERS = 500
-ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10")
+ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10", "chematic-compact10",
+        "rdkit-v3-prune10")
 
 
 def worker(arm, smiles, confs):
@@ -46,9 +47,13 @@ def worker(arm, smiles, confs):
         out["version"] = rdkit.__version__
         mh = Chem.AddHs(Chem.MolFromSmiles(smiles))
         heavy = mh.GetNumHeavyAtoms()
-        p = AllChem.ETKDGv3() if arm == "rdkit-v3" else AllChem.ETKDGv4()
+        p = AllChem.ETKDGv4() if arm == "rdkit-v4" else AllChem.ETKDGv3()
         p.randomSeed = SEED
         p.numThreads = 1
+        if arm == "rdkit-v3-prune10":
+            # The RDKit recipe closest to compact_conformer_ensemble: prune at
+            # 1.0 Å while embedding (seed order), MMFF94, keep the 10 lowest.
+            p.pruneRmsThresh = 1.0
         t = time.perf_counter()
         ids = list(AllChem.EmbedMultipleConfs(mh, confs, p))
         out["embed_s"] = time.perf_counter() - t
@@ -68,6 +73,11 @@ def worker(arm, smiles, confs):
         out["status"] = [s for s, _ in res]
         out["energy"] = [e for _, e in res]
         out["optimized"] = grab()
+        if arm == "rdkit-v3-prune10":
+            keep = sorted(range(len(ids)), key=lambda i: (out["status"][i] != 0, out["energy"][i]))[:10]
+            for key in ("status", "energy", "optimized"):
+                out[key] = [out[key][i] for i in keep]
+            out["embedded"] = [out["embedded"][i] for i in keep]
         return out
 
     import chematic as lib
@@ -75,6 +85,21 @@ def worker(arm, smiles, confs):
     out["version"] = getattr(lib, "__version__", "?")
     mh = lib.from_smiles(smiles).add_hydrogens()
     heavy = lib.from_smiles(smiles).atom_count
+    if arm == "chematic-compact10":
+        # compact_conformer_ensemble: the same 50 ETKDGv3 candidates as
+        # ``chematic``, MMFF94, energy order, 1.0 Å symmetry-aware pruning, 10 kept.
+        if not hasattr(mh, "compact_conformer_ensemble"):
+            raise SystemExit("no-v4-api")
+        t = time.perf_counter()
+        res = mh.compact_conformer_ensemble(10, candidates=confs, max_iters=ITERS)
+        out["embed_s"] = time.perf_counter() - t
+        out["opt_s"] = 0.0
+        out["ff"] = res["force_field"]
+        out["status"] = [0 if c["converged"] else 1 for c in res["conformers"]]
+        out["energy"] = [c["energy"] for c in res["conformers"]]
+        out["embedded"] = out["optimized"] = [[list(p) for p in c["coordinates"][:heavy]]
+                                              for c in res["conformers"]]
+        return out
     if arm == "chematic-quality10":
         # Existing quality profile: 2-4 seed batches of 10, MMFF94, energy-ranked
         # selection preferring candidates >= 1 Å apart; returns 10 optimized.
