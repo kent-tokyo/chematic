@@ -15,6 +15,8 @@
     clippy::too_many_arguments
 )]
 
+pub mod aio_base_field;
+pub mod aio_combined_field;
 mod alkene_path;
 pub mod bounds;
 pub use alkene_path::{AlkenePathStereo, rdkit_alkene_path_stereo};
@@ -26,6 +28,7 @@ pub mod gaussian_torsion;
 pub mod gaussian_torsion_field;
 pub mod gaussian_torsion_patterns;
 pub mod harmonic_distance;
+pub mod linear_angle;
 mod molecule;
 pub mod planarity;
 pub mod planarity_field;
@@ -44,10 +47,12 @@ pub use constraints::{
 pub use dg::{BoundsMatrix, ChiralSet, triangle_smooth_bounds};
 pub use embed::{EmbedArgs, EmbedError, EmbedParams, embed_initial_points, embed_points};
 pub use molecule::{
-    CheckedConformer, CheckedConformerOutcome, CheckedCorrectedEmbedding,
-    CheckedEnsembleDiagnostics, CheckedEnsembleReport, ConstrainedEmbedding, CorrectedEmbedding,
-    PreparedCorrectedEmbedding, RdkitEmbedError, RdkitEmbedMmffError, RdkitEmbedOptions,
-    RdkitMmffConformer, RdkitMmffConformerDiagnostics, etkdg_embed_corrected_checked,
+    AioEmbedAttempt, AioEmbedding, AioMmffContinuation, AioMolecularOptimization, AioRejection,
+    AioSeedMmffEntry, AioSeedMmffOutcome, AioSeedMmffReport, AioValidation, CheckedConformer,
+    CheckedConformerOutcome, CheckedCorrectedEmbedding, CheckedEnsembleDiagnostics,
+    CheckedEnsembleReport, ConstrainedEmbedding, CorrectedEmbedding, PreparedCorrectedEmbedding,
+    RdkitEmbedError, RdkitEmbedMmffError, RdkitEmbedOptions, RdkitMmffConformer,
+    RdkitMmffConformerDiagnostics, continue_aio_seed_mmff_report, etkdg_embed_corrected_checked,
     etkdg_embed_corrected_relaxed_ring_nitrogen, etkdg_embed_corrected_with_retries,
     etkdg_embed_molecule_corrected, etkdg_embed_multiple_confs_corrected,
     etkdg_embed_multiple_confs_mixed_checked_diagnostics,
@@ -65,7 +70,10 @@ pub use molecule::{
     etkdg_embed_multiple_confs_mmff_corrected_with_fallback,
     etkdg_embed_multiple_confs_mmff_mixed_checked, etkdg_embed_multiple_confs_mmff_torsion_search,
     etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
-    etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked,
+    etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked, etkdg_v4_aio_embed_molecule,
+    etkdg_v4_aio_embed_molecule_fused_distances, etkdg_v4_aio_embed_seeds,
+    etkdg_v4_aio_embed_seeds_mmff_checked, etkdg_v4_aio_optimize_checked,
+    etkdg_v4_aio_optimize_from_3d, etkdg_v4_aio_optimize_from_3d_with_retries,
     optimize_embedded_checked_diagnostics, optimize_embedded_checked_report, rdkit_bounds_matrix,
     rdkit_bounds_matrix_with_constraints, rdkit_constrained_embed, rdkit_embed_initial_molecule,
     rdkit_embed_molecule, rdkit_embed_molecule_with_constraints,

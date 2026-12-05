@@ -162,6 +162,25 @@ pub(crate) fn pick_random_dist_mat(
     dist: &mut SymmMatrix,
     rng: &mut MinstdRand,
 ) -> f64 {
+    pick_random_dist_mat_with_rounding(m, dist, rng, false)
+}
+
+/// Explicit fused interpolation. The pinned macOS arm64 RDKit wheel uses
+/// this rounding; other wheels and targets have not been validated here.
+pub(super) fn pick_random_dist_mat_fused(
+    m: &BoundsMatrix,
+    dist: &mut SymmMatrix,
+    rng: &mut MinstdRand,
+) -> f64 {
+    pick_random_dist_mat_with_rounding(m, dist, rng, true)
+}
+
+fn pick_random_dist_mat_with_rounding(
+    m: &BoundsMatrix,
+    dist: &mut SymmMatrix,
+    rng: &mut MinstdRand,
+    fused: bool,
+) -> f64 {
     let npt = m.n;
     let mut largest = -1.0;
     for i in 1..npt {
@@ -170,7 +189,11 @@ pub(crate) fn pick_random_dist_mat(
             let ub = m.upper(i, j);
             let lb = m.lower(i, j);
             let rval = rng.next_f64();
-            let d = lb + rval * (ub - lb);
+            let d = if fused {
+                rval.mul_add(ub - lb, lb)
+            } else {
+                lb + rval * (ub - lb)
+            };
             dist.data[id + j] = d;
             if d > largest {
                 largest = d;
@@ -462,6 +485,27 @@ pub(crate) struct DgField {
 }
 
 impl DgField {
+    /// Distance, chiral and fourth-coordinate terms in the all-in-one v4
+    /// base field. Caller validates bounds and supplies sorted 1–2/1–3 pairs.
+    pub(super) fn new_all_in_one(
+        m: &BoundsMatrix,
+        dim: usize,
+        csets: &[ChiralSet],
+        short_pairs: &[(usize, usize)],
+        distance_scale: f64,
+    ) -> Self {
+        let (chiral_weight, fourth_weight) = if dim == 4 { (1.0, 2.15) } else { (0.0, 0.0) };
+        let mut field = Self::new(m, dim, csets, chiral_weight, fourth_weight, f64::INFINITY);
+        field
+            .dist
+            .retain(|c| short_pairs.binary_search(&(c.j, c.i)).is_err());
+        for term in &mut field.dist {
+            term.weight = 2.15 * distance_scale;
+        }
+        field.has_dist = !field.dist.is_empty();
+        field
+    }
+
     pub(crate) fn new(
         m: &BoundsMatrix,
         dim: usize,
@@ -576,6 +620,16 @@ impl DgField {
 
     /// `ForceField::calcGrad(pos, grad)` (accumulating; caller zeroes).
     pub(crate) fn grad(&self, pos: &[f64], grad: &mut [f64]) {
+        self.grad_with_correction(pos, grad, false);
+    }
+
+    /// Differentiate the chiral and fourth energies in addition to the
+    /// distance term. The default compatibility path remains unchanged.
+    pub(super) fn grad_corrected(&self, pos: &[f64], grad: &mut [f64]) {
+        self.grad_with_correction(pos, grad, true);
+    }
+
+    fn grad_with_correction(&self, pos: &[f64], grad: &mut [f64], corrected: bool) {
         let dim = self.dim;
         if self.has_dist {
             for c in &self.dist {
@@ -626,13 +680,16 @@ impl DgField {
                     p(i3, 2) - p(i4, 2),
                 ];
                 let vol = dot(v1, cross(v2, v3));
-                let pre = if vol < c.vol_lower {
+                let mut pre = if vol < c.vol_lower {
                     c.weight * (vol - c.vol_lower)
                 } else if vol > c.vol_upper {
                     c.weight * (vol - c.vol_upper)
                 } else {
                     continue;
                 };
+                if corrected {
+                    pre *= 2.0;
+                }
                 let (x, y, zz) = (0, 1, 2);
                 grad[dim * i1] += pre * (v2[y] * v3[zz] - v3[y] * v2[zz]);
                 grad[dim * i1 + 1] += pre * (v3[x] * v2[zz] - v2[x] * v3[zz]);
@@ -660,7 +717,8 @@ impl DgField {
         if self.has_fourth {
             for &(i, w) in &self.fourth {
                 let pid = i * 4 + 3;
-                grad[pid] += w * pos[pid];
+                let value = w * pos[pid];
+                grad[pid] += if corrected { 2.0 * value } else { value };
             }
         }
     }

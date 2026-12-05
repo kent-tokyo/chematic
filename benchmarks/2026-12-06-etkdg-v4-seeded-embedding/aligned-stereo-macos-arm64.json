@@ -1,0 +1,365 @@
+[
+  {
+    "index": 0,
+    "aligned_rmsd": 0.003142462457232243,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 307,
+    "aligned_rmsd": 0.051093133406870404,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 614,
+    "aligned_rmsd": 0.0021624910132106894,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 921,
+    "aligned_rmsd": 0.0,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 1535,
+    "aligned_rmsd": 4.376003992894545e-06,
+    "assigned_atom_count": 2,
+    "assigned_bond_count": 0,
+    "atom_expected": {
+      "22": "S",
+      "24": "S"
+    },
+    "atom_chematic": {
+      "22": "S",
+      "24": "S"
+    },
+    "atom_wheel": {
+      "22": "S",
+      "24": "S"
+    },
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 1842,
+    "aligned_rmsd": 0.011888939833276681,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 2,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {
+      "4": "STEREOZ",
+      "15": "STEREOZ"
+    },
+    "bond_chematic": {
+      "4": "STEREOZ",
+      "15": "STEREOZ"
+    },
+    "bond_wheel": {
+      "4": "STEREOZ",
+      "15": "STEREOZ"
+    }
+  },
+  {
+    "index": 2149,
+    "aligned_rmsd": 0.0,
+    "assigned_atom_count": 2,
+    "assigned_bond_count": 0,
+    "atom_expected": {
+      "5": "R",
+      "12": "S"
+    },
+    "atom_chematic": {
+      "5": "R",
+      "12": "S"
+    },
+    "atom_wheel": {
+      "5": "R",
+      "12": "S"
+    },
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 2456,
+    "aligned_rmsd": 0.0006741796376346262,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 2763,
+    "aligned_rmsd": 0.00011653767474179434,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 3684,
+    "aligned_rmsd": 0.009409097196174927,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 3991,
+    "aligned_rmsd": 8.17768979752106e-08,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 4298,
+    "aligned_rmsd": 4.888065438169409e-06,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 4605,
+    "aligned_rmsd": 0.010176176987518194,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 4912,
+    "aligned_rmsd": 6.594972075469233e-05,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 5526,
+    "aligned_rmsd": 3.306270815284426e-08,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 5833,
+    "aligned_rmsd": 0.0,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 6140,
+    "aligned_rmsd": 0.009944024287371822,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 6447,
+    "aligned_rmsd": 0.01209622704861292,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 6754,
+    "aligned_rmsd": 4.971371032168264e-08,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 7061,
+    "aligned_rmsd": 0.020582787686786428,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 7368,
+    "aligned_rmsd": 0.03854850486359165,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 7675,
+    "aligned_rmsd": 0.06870845977320969,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 7982,
+    "aligned_rmsd": 0.0,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 8289,
+    "aligned_rmsd": 0.031273635112305624,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 8596,
+    "aligned_rmsd": 0.001654400398013673,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 8903,
+    "aligned_rmsd": 0.0,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 9210,
+    "aligned_rmsd": 1.8005002723548747e-05,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  },
+  {
+    "index": 9517,
+    "aligned_rmsd": 3.515290168640545e-08,
+    "assigned_atom_count": 0,
+    "assigned_bond_count": 0,
+    "atom_expected": {},
+    "atom_chematic": {},
+    "atom_wheel": {},
+    "bond_expected": {},
+    "bond_chematic": {},
+    "bond_wheel": {}
+  }
+]

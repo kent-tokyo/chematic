@@ -13,11 +13,11 @@ use crate::{MolHandle, bounded_json_string, enforce_wasm_input_len, enforce_wasm
 
 const MAX_3D_ATOMS: usize = 512;
 const MAX_TORSION_CANDIDATES: u32 = 64;
-const MAX_MMFF_CONFORMERS: usize = 64;
-const MAX_MMFF_ITERATIONS: u32 = 10_000;
+pub(crate) const MAX_MMFF_CONFORMERS: usize = 64;
+pub(crate) const MAX_MMFF_ITERATIONS: u32 = 10_000;
 const MAX_STEREOISOMERS: usize = 4096;
 const MAX_ALIGNMENT_MATCHES: usize = 1_000_000;
-const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
+pub(crate) const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
 
 #[derive(Serialize)]
 struct CheckedMmffConformerJson {
@@ -131,15 +131,15 @@ fn internal_coordinate_constraints(
     }
 }
 
-fn js_error(code: &str, message: impl std::fmt::Display) -> JsValue {
+pub(crate) fn js_error(code: &str, message: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&format!("{code}: {message}"))
 }
 
-fn chemistry_error(error: impl std::fmt::Display) -> JsValue {
+pub(crate) fn chemistry_error(error: impl std::fmt::Display) -> JsValue {
     js_error("rdkit_compatibility_error", error)
 }
 
-fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
+pub(crate) fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
     enforce_wasm_molecule_size(&mol.inner)?;
     if mol.inner.atom_count() > MAX_3D_ATOMS {
         return Err(js_error(
@@ -153,7 +153,10 @@ fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
     Ok(())
 }
 
-fn parse_json<T: serde::de::DeserializeOwned>(input: &str, label: &str) -> Result<T, JsValue> {
+pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(
+    input: &str,
+    label: &str,
+) -> Result<T, JsValue> {
     enforce_wasm_input_len(label, input)?;
     serde_json::from_str(input).map_err(|error| {
         js_error(
@@ -183,7 +186,7 @@ fn parse_coords(input: &str, label: &str, atom_count: usize) -> Result<Vec<[f64;
     Ok(coords)
 }
 
-fn parse_conformers(
+pub(crate) fn parse_conformers(
     input: &str,
     label: &str,
     atom_count: usize,
@@ -700,6 +703,48 @@ impl MolHandle {
         };
         let coords = chematic_3d::rdkit_embed::rdkit_embed_molecule(&self.inner, &options)
             .map_err(chemistry_error)?;
+        bounded_json_string(&coords)
+    }
+
+    /// Experimental seeded ETKDGv4 all-in-one coordinates as JSON. Call on
+    /// an explicit-hydrogen, single-fragment molecule (at most 512 atoms).
+    /// Coordinates and success may vary by platform. This does not support
+    /// coordinate maps, internal constraints or multiple conformers.
+    pub fn etkdg_v4_aio_embed_json(
+        &self,
+        random_seed: i32,
+        max_iterations: u32,
+        corrected_gradient: bool,
+    ) -> Result<String, JsValue> {
+        use chematic_3d::rdkit_embed::aio_base_field::AioGradientMode;
+        validate_3d_size(self)?;
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error(
+                "rdkit_embed_limit",
+                format!("max_iterations must not exceed {MAX_ALIGNMENT_ITERATIONS}"),
+            ));
+        }
+        let options = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            et_version: 4,
+            use_small_ring_torsions: true,
+            ..Default::default()
+        };
+        let mode = if corrected_gradient {
+            AioGradientMode::Corrected
+        } else {
+            AioGradientMode::RdkitCompatible
+        };
+        let result =
+            chematic_3d::rdkit_embed::etkdg_v4_aio_embed_molecule(&self.inner, &options, mode)
+                .map_err(chemistry_error)?;
+        let coords = result.coordinates.ok_or_else(|| {
+            js_error(
+                "etkdg_v4_aio_failed",
+                "ETKDGv4 all-in-one embedding failed: attempt limit exhausted",
+            )
+        })?;
         bounded_json_string(&coords)
     }
 

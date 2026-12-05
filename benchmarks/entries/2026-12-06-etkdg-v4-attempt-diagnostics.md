@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 distance interpolation experiment](../2026-12-06-etkdg-v4-attempt-diagnostics/README.md) — fused rounding, native macOS wheel fixture, and paired 492-case comparison.
