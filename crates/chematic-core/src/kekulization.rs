@@ -692,13 +692,7 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // S-oxide) already has RDKit's target valence 3 and keeps a lone pair;
         // only the two-bonded one (thiopyrylium, pyrylium) needs a double bond.
         8 | 16 | 34 | 52 if atom.charge == 1 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             bonds + i32::from(atom.hydrogen_count.unwrap_or(0)) == 2
         }
         // Aromatic B contributes an empty p orbital (electron acceptor), not a lone pair.
@@ -723,35 +717,12 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // pyrrole) donates a lone pair. A two-heavy-neighbor atom with an
         // explicitly single bond to another aromatic atom (c1cc-ncc1) has
         // not gained a third substituent and still needs a ring match.
-        7 | 15
-            if atom.charge == 0
-                && mol.neighbors(idx).any(|(neighbor, bidx)| {
-                    let other = mol.atom(neighbor);
-                    let order = mol.bond(bidx).order;
-                    other.element.atomic_number() != 1
-                        && order != BondOrder::Aromatic
-                        && (order != BondOrder::Single
-                            || !other.aromatic
-                            || mol
-                                .neighbors(idx)
-                                .filter(|(n, _)| mol.atom(*n).element.atomic_number() != 1)
-                                .count()
-                                >= 3)
-                }) =>
-        {
-            false
-        }
+        7 | 15 if atom.charge == 0 && has_non_aromatic_substituent(mol, idx) => false,
         // A cation one bond order short of RDKit's target valence 4 is a
         // candidate (pyridinium `[nH+]`, `C[n+]1ccccc1`); one that already
         // reaches it (`C[n+]1(C)cccc1`, `[nH2+]1cccc1`) is not, as in RDKit.
         7 | 15 if atom.charge == 1 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             // Bonds to explicit H atoms are already counted above.
             bonds + i32::from(atom.hydrogen_count.unwrap_or(0)) == 3
         }
@@ -767,26 +738,14 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // ring bond short of the target valence 3) is a candidate, as in
         // RDKit's `sbo == dv - 1`; `[cH-]` (cyclopentadienyl) is not.
         6 if atom.charge != 0 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             let h = i32::from(atom.hydrogen_count.unwrap_or(0));
             bonds + h == 3 - i32::from(atom.charge).abs()
         }
         // Anionic aromatic silicon has default valence 4. With two aromatic
         // bonds and charge -1 its target valence is 3, so it requires a pi bond.
         14 if atom.charge < 0 => {
-            let bonds: i32 = mol
-                .neighbors(idx)
-                .map(|(_, b)| match mol.bond(b).order {
-                    BondOrder::Aromatic => 1,
-                    order => i32::from(order.order_int()),
-                })
-                .sum();
+            let bonds = aromatic_bond_valence(mol, idx);
             bonds + i32::from(atom.hydrogen_count.unwrap_or(0)) == 3 - i32::from(atom.charge).abs()
         }
         // Any anionic aromatic atom (e.g. cyclopentadienyl [cH-]) donates its lone pair.
@@ -805,6 +764,35 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // All other atoms must appear in the matching.
         _ => true,
     }
+}
+
+/// Sum of bond orders around `idx`, counting aromatic bonds as 1 (the
+/// valence RDKit compares against the target before Kekulization).
+fn aromatic_bond_valence(mol: &Molecule, idx: AtomIdx) -> i32 {
+    mol.neighbors(idx)
+        .map(|(_, b)| match mol.bond(b).order {
+            BondOrder::Aromatic => 1,
+            order => i32::from(order.order_int()),
+        })
+        .sum()
+}
+
+/// Whether a neutral N/P has a heavy substituent through a non-aromatic bond
+/// (N-methyl pyrrole). A two-heavy-neighbor atom whose only such bond is an
+/// explicit single bond to another aromatic atom (c1cc-ncc1) has not gained a
+/// third substituent and still needs a ring match.
+fn has_non_aromatic_substituent(mol: &Molecule, idx: AtomIdx) -> bool {
+    let heavy_degree = mol
+        .neighbors(idx)
+        .filter(|(n, _)| mol.atom(*n).element.atomic_number() != 1)
+        .count();
+    mol.neighbors(idx).any(|(neighbor, bidx)| {
+        let other = mol.atom(neighbor);
+        let order = mol.bond(bidx).order;
+        other.element.atomic_number() != 1
+            && order != BondOrder::Aromatic
+            && (order != BondOrder::Single || !other.aromatic || heavy_degree >= 3)
+    })
 }
 
 #[cfg(test)]
