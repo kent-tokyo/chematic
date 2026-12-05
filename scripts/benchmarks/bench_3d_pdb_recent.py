@@ -120,6 +120,12 @@ def run(arm, row, confs, timeout):
     return out
 
 
+def radius_of_gyration(coords):
+    n = len(coords)
+    centre = [sum(p[k] for p in coords) / n for k in range(3)]
+    return (sum(sum((p[k] - centre[k]) ** 2 for k in range(3)) for p in coords) / n) ** 0.5
+
+
 def score(ref, smiles, out):
     from rdkit import Chem
     from rdkit.Chem import AllChem, rdMolAlign
@@ -145,7 +151,7 @@ def score(ref, smiles, out):
                 c.SetAtomPosition(i, Point3D(*p))
             m.AddConformer(c, assignId=True)
         if len(confs) < 2:
-            return len(confs)
+            return len(confs), [[] for _ in confs]
         flat = AllChem.GetConformerRMSMatrix(m, prealigned=False)
 
         def rms(i, j):
@@ -156,7 +162,7 @@ def score(ref, smiles, out):
         for cid in range(len(confs)):
             if all(rms(cid, k) >= thresh for k in kept):
                 kept.append(cid)
-        return len(kept)
+        return len(kept), [[round(rms(i, j), 3) for j in range(i)] for i in range(len(confs))]
 
     s = {"n": len(out["embedded"]), "ff": out.get("ff"),
          "embed_s": out["embed_s"], "opt_s": out["opt_s"],
@@ -167,7 +173,10 @@ def score(ref, smiles, out):
     if energies:
         lowest = min(range(len(energies)), key=lambda i: energies[i])
         s["rms_lowest_energy"] = s["rms_optimized"][lowest]
-    s["kept_0.5"] = prune_count(out["optimized"])
+    s["kept_0.5"], s["rms_matrix"] = prune_count(out["optimized"])
+    s["energy"] = energies
+    s["status"] = out["status"]
+    s["rg"] = [radius_of_gyration(c) for c in out["optimized"]]
     return s
 
 
@@ -204,7 +213,7 @@ def main():
             out = run(arm, row, args.confs, args.timeout)
             if out["outcome"] == "ok":
                 out.update(score(ref, smiles, out))
-            for key in ("embedded", "optimized", "status", "energy"):
+            for key in ("embedded", "optimized"):
                 out.pop(key, None)
             row["arms"][arm] = out
         return row

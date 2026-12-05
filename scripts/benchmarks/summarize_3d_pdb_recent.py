@@ -19,6 +19,31 @@ def best(row, arm, key, k=None):
     return min(vals) if vals else None
 
 
+def selection_orders(a):
+    """Conformer orders from the arm's own MMFF energies and RMS matrix only.
+
+    ``seed``: as generated. ``energy``: by MMFF energy. ``eprune0.5``/``eprune1.0``:
+    energy order, greedily skipping conformers within the threshold (aligned
+    heavy-atom RMS, fixed atom order) of one already kept; skipped ones follow.
+    Thresholds were chosen on the RDKit cdk2/bzr development set before this
+    set was scored.
+    """
+    n, energy, mat = len(a["rms_optimized"]), a["energy"], a["rms_matrix"]
+
+    def rms(i, j):
+        return 0.0 if i == j else mat[max(i, j)][min(i, j)]
+
+    by_energy = sorted(range(n), key=lambda i: energy[i])
+    out = {"seed": list(range(n)), "energy": by_energy}
+    for t in (0.5, 1.0):
+        kept = []
+        for i in by_energy:
+            if all(rms(i, k) >= t for k in kept):
+                kept.append(i)
+        out[f"eprune{t}"] = kept + [i for i in by_energy if i not in kept]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs", nargs="+")
@@ -53,6 +78,16 @@ def main():
         vals = [r["arms"][arm]["rms_lowest_energy"] for r in common]
         s["rms_lowest_energy"] = {"median": statistics.median(vals),
                                   "le_1.0": sum(v <= 1.0 for v in vals), "le_2.0": sum(v <= 2.0 for v in vals)}
+        sel = {}
+        for r in common:
+            a = r["arms"][arm]
+            for name, order in selection_orders(a).items():
+                for k in (1, 3, 5, 10):
+                    sel.setdefault(name, {}).setdefault(k, []).append(
+                        min(a["rms_optimized"][i] for i in order[:k]))
+        s["selection"] = {name: {str(k): {"median": statistics.median(v), "le_1.0": sum(x <= 1.0 for x in v),
+                                          "le_1.5": sum(x <= 1.5 for x in v)}
+                                 for k, v in ks_.items()} for name, ks_ in sel.items()}
         s["kept_0.5_median"] = statistics.median(r["arms"][arm]["kept_0.5"] for r in common)
         s["converged_fraction"] = (sum(r["arms"][arm]["converged"] for r in common)
                                    / max(1, sum(r["arms"][arm]["n"] for r in common)))
@@ -90,6 +125,12 @@ def main():
     line("MMFF converged", lambda s: f"{100 * s['converged_fraction']:.1f}%")
     line("Embed s/molecule median (p90)", lambda s: "{:.3f} ({:.3f})".format(s["embed_s"]["median"], s["embed_s"]["p90"]))
     line("MMFF s/molecule median (p90)", lambda s: "{:.3f} ({:.3f})".format(s["opt_s"]["median"], s["opt_s"]["p90"]))
+    lines += ["", "First k MMFF conformers by order (median best RMSD Å / ≤1 Å count):", "",
+              "| arm | order | k=1 | k=3 | k=5 | k=10 |", "|---|---|---:|---:|---:|---:|"]
+    for a in arms:
+        for name, v in out["arms"][a]["selection"].items():
+            lines.append(f"| {a} | {name} | " + " | ".join(
+                "{:.2f} / {}".format(v[k]["median"], v[k]["le_1.0"]) for k in ("1", "3", "5", "10")) + " |")
     lines += ["", "Paired best-of-all MMFF RMSD (difference > 0.1 Å):", ""]
     for key, v in pairs.items():
         lines.append(f"- {key}: first better {v['a_better_0.1']}, second better {v['b_better_0.1']}, "
