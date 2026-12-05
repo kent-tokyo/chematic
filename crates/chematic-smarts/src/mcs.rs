@@ -628,6 +628,8 @@ struct McsState<'a> {
     excluded_source_bonds: Vec<bool>,
     /// Reachability bound for the atom objective (`None` for bonds first).
     reach_bound: Option<ReachBound>,
+    /// Scratch space for the connected-edge upper bound in bond-first search.
+    bond_reach: Option<BondReach>,
     /// Undo stacks for the exclusions `grow` makes at each level.
     undo_atoms: Vec<AtomIdx>,
     undo_bonds: Vec<BondIdx>,
@@ -687,6 +689,8 @@ impl<'a> McsState<'a> {
             bond_bound,
             excluded_source_bonds: vec![false; mols.first().map_or(0, |mol| mol.bond_count())],
             reach_bound,
+            bond_reach: (objective == McsObjective::BondCount)
+                .then(|| BondReach::new(mols[0].atom_count())),
             undo_atoms: Vec::new(),
             undo_bonds: Vec::new(),
             undo_kept: Vec::new(),
@@ -922,6 +926,73 @@ fn prepare_growth_node(state: &mut McsState<'_>, mapping: &PartialMapping) -> bo
         && !state.proven_optimal
         && state.bounds_can_improve()
         && reachable_atoms_can_improve(state, mapping)
+        && reachable_bonds_can_improve(state, mapping)
+}
+
+/// Reusable traversal storage for the connected portion of the source graph.
+struct BondReach {
+    seen: Vec<bool>,
+    stack: Vec<AtomIdx>,
+}
+
+impl BondReach {
+    fn new(atoms: usize) -> Self {
+        Self {
+            seen: vec![false; atoms],
+            stack: Vec::new(),
+        }
+    }
+}
+
+/// A connected future match cannot contain edges outside the component
+/// reachable from the current mapping over still-allowed source bonds.
+/// Counting every reachable edge (even edges incompatible with the other
+/// inputs) is an upper bound, so it cannot discard a better match.
+fn reachable_bonds_can_improve(state: &mut McsState<'_>, mapping: &PartialMapping) -> bool {
+    if state.objective != McsObjective::BondCount
+        || state.undo_bonds.is_empty()
+        || state.best.bond_count == 0
+    {
+        return true;
+    }
+    let Some(mut reach) = state.bond_reach.take() else {
+        return true;
+    };
+    reach.seen.fill(false);
+    reach.stack.clear();
+    let seed = mapping.query_to_mol[0][0];
+    reach.seen[seed.0 as usize] = true;
+    reach.stack.push(seed);
+    let mut atoms = 0usize;
+    let mut bonds = 0usize;
+    let source = state.mols[0];
+    while let Some(atom) = reach.stack.pop() {
+        atoms += 1;
+        for (neighbor, bond) in source.neighbors(atom) {
+            if state.atom_bound.is_excluded(neighbor) || !state.source_bond_allowed(bond) {
+                continue;
+            }
+            if atom.0 < neighbor.0 {
+                bonds += 1;
+            }
+            if !reach.seen[neighbor.0 as usize] {
+                reach.seen[neighbor.0 as usize] = true;
+                reach.stack.push(neighbor);
+            }
+        }
+        // Once the component can tie or beat the best result, discovering
+        // more of it cannot make this bound useful for pruning.
+        if bonds > state.best.bond_count
+            || (bonds == state.best.bond_count && atoms >= state.best.size)
+        {
+            state.bond_reach = Some(reach);
+            return true;
+        }
+    }
+    let can_improve = bonds > state.best.bond_count
+        || (bonds == state.best.bond_count && atoms >= state.best.size);
+    state.bond_reach = Some(reach);
+    can_improve
 }
 
 /// Atom-objective bound: only atoms reachable from the mapping through
