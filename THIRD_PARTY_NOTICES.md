@@ -100,6 +100,11 @@ The following source files also implement compatibility behavior or copied
 constant/pattern data from RDKit and are covered by the same BSD-3-Clause
 notice above. They must retain this notice in source and binary distributions:
 
+`crates/chematic-3d/src/rdkit_embed/linear_angle.rs` uses the existing angle
+constraint arithmetic based on RDKit's `Code/ForceField/AngleConstraints.cpp`
+from `Release_2026_09_3`, copyright (C) 2024–2026 Niels Maeder and other
+RDKit contributors, under the same BSD 3-Clause License.
+
 `crates/chematic-3d/src/rdkit_embed/harmonic_distance.rs` follows the
 flat-bottom restraint in RDKit
 [`DistanceConstraints.cpp`](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/ForceField/DistanceConstraints.cpp)

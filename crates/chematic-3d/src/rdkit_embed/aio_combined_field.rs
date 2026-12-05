@@ -1,12 +1,13 @@
 //! Experimental composition and minimization of ETKDGv4 field components.
 //!
-//! This does not add linear-angle constraints, select molecular parameters,
+//! This does not select molecular parameters,
 //! embed coordinates, or implement the complete RDKit all-in-one preset.
 
 use std::cell::Cell;
 
 use super::aio_base_field::{AioBaseField, AioBaseFieldError, AioGradientMode};
 use super::gaussian_torsion_field::{GaussianTorsionField, GaussianTorsionFieldError};
+use super::linear_angle::{LinearAngleError, LinearAngleField};
 use super::planarity_field::{PlanarityField, PlanarityFieldError};
 
 /// Errors are returned before exposing a partial result or modifying coordinates.
@@ -16,6 +17,7 @@ pub enum CombinedFieldError {
     InvalidOptions,
     Base(AioBaseFieldError),
     Planarity(PlanarityFieldError),
+    LinearAngle(LinearAngleError),
     Torsion(GaussianTorsionFieldError),
     NonFiniteSum,
     OptimizationFailed,
@@ -30,6 +32,7 @@ impl std::fmt::Display for CombinedFieldError {
             ),
             Self::Base(e) => write!(f, "base field: {e}"),
             Self::Planarity(e) => write!(f, "planarity field: {e}"),
+            Self::LinearAngle(e) => write!(f, "linear angle field: {e}"),
             Self::Torsion(e) => write!(f, "torsion field: {e}"),
             Self::NonFiniteSum => f.write_str("combined field is not finite"),
             Self::OptimizationFailed => f.write_str("optimization failed"),
@@ -59,6 +62,7 @@ pub struct CombinedMinimum {
 /// independently interpolated Gaussian torsion derivative or planarity clamps.
 pub struct CombinedField<'a> {
     pub base: &'a AioBaseField,
+    pub linear_angle: &'a LinearAngleField,
     pub planarity: &'a PlanarityField,
     pub torsion: &'a GaussianTorsionField,
     pub dimension: usize,
@@ -74,6 +78,10 @@ impl CombinedField<'_> {
             .base
             .evaluate(coordinates, self.base_gradient)
             .map_err(CombinedFieldError::Base)?;
+        let angle = self
+            .linear_angle
+            .evaluate(coordinates, self.dimension)
+            .map_err(CombinedFieldError::LinearAngle)?;
         let planar = self
             .planarity
             .evaluate(coordinates, self.dimension)
@@ -86,8 +94,11 @@ impl CombinedField<'_> {
             .torsion
             .evaluate(&points)
             .map_err(CombinedFieldError::Torsion)?;
-        let energy = base.energy + planar.energy + torsion.energy;
+        let energy = base.energy + angle.energy + planar.energy + torsion.energy;
         let mut gradient = base.gradient;
+        for (dst, src) in gradient.iter_mut().zip(angle.gradient) {
+            *dst += src;
+        }
         for (dst, src) in gradient.iter_mut().zip(planar.gradient) {
             *dst += src;
         }

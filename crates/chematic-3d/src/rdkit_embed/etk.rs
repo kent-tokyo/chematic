@@ -951,6 +951,21 @@ fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
     }
 }
 
+pub(super) fn linear_angle_value(points: [[f64; 3]; 3], force_constant: f64) -> (f64, [f64; 9]) {
+    let pos: [f64; 9] = std::array::from_fn(|i| points[i / 3][i % 3]);
+    let term = AngleC {
+        idx: [0, 1, 2],
+        min_angle: 179.0,
+        max_angle: 180.0,
+        fc: force_constant,
+    };
+    let deviation = angle_term(angle_deg(&pos, term.idx), &term);
+    let energy = term.fc * deviation * deviation;
+    let mut grad = [0.0; 9];
+    angle_gradients(&[term], &pos, &mut grad);
+    (energy, grad)
+}
+
 fn angle_gradients(terms: &[AngleC], pos: &[f64], grad: &mut [f64]) {
     for term in terms {
         let [p1, p2, p3] = term.idx.map(|i| pt(pos, i));

@@ -22,7 +22,8 @@ status 0 and decrease the field's energy on macOS arm64:
 
 These are internal objective values, not physical energies or a quality metric.
 There is no comparison to an RDKit all-in-one trajectory. In particular the
-field does not implement linear-angle terms, complete molecular parameter
+original smoke run did not include linear-angle terms. A later change adds
+those terms; the field still does not implement complete molecular parameter
 preparation, stereo acceptance, the all-in-one embedding procedure, or a public
 molecule-level embedding preset. No claim of improved conformer quality, stereo
 retention, or cross-platform parity follows from these smoke cases.
