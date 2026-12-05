@@ -1,0 +1,62 @@
+[
+  {
+    "smiles": "c1cc-ncc1",
+    "rdkit_atoms": 11,
+    "chematic_atoms": 13,
+    "same_elements": false,
+    "same_connectivity": false,
+    "expected_cip": {},
+    "rdkit_status": 0,
+    "chematic_status": "ok"
+  },
+  {
+    "smiles": "c1cc-pcc1",
+    "rdkit_atoms": 11,
+    "chematic_atoms": 13,
+    "same_elements": false,
+    "same_connectivity": false,
+    "expected_cip": {},
+    "rdkit_status": 0,
+    "chematic_status": "ok"
+  },
+  {
+    "smiles": "c1ccccc1",
+    "rdkit_atoms": 12,
+    "chematic_atoms": 12,
+    "same_elements": true,
+    "same_connectivity": true,
+    "expected_cip": {},
+    "rdkit_status": 0,
+    "chematic_status": "ok",
+    "max_coordinate_delta_angstrom": 1.8064216789070997e-11,
+    "fixed_index_rmsd_angstrom": 1.0505608895598696e-11,
+    "inferred_expected_cip": {}
+  },
+  {
+    "smiles": "[nH]1cccc1",
+    "rdkit_atoms": 10,
+    "chematic_atoms": 10,
+    "same_elements": true,
+    "same_connectivity": true,
+    "expected_cip": {},
+    "rdkit_status": 0,
+    "chematic_status": "ok",
+    "max_coordinate_delta_angstrom": 4.5421999494976717e-13,
+    "fixed_index_rmsd_angstrom": 2.9113110590185205e-13,
+    "inferred_expected_cip": {}
+  },
+  {
+    "smiles": "NN1C(=O)c2c(cc3ccc[c]c3n[C@H]3CC[C@@H](n4cc2c2ccccc24)O3)C1=O",
+    "rdkit_atoms": 47,
+    "chematic_atoms": 48,
+    "same_elements": false,
+    "same_connectivity": false,
+    "expected_cip": {
+      "14": "R",
+      "17": "S"
+    },
+    "rdkit_status": 0,
+    "chematic_status": "error",
+    "error": "RDKit embedding: unsupported input: RDKit-compatible SMILES: sanitization failed: Can't kekulize mol.  Unkekulized atoms: 4 5 6 7 8 9 10 11 12 19 20 21 22 23 24 25 26"
+  }
+]
