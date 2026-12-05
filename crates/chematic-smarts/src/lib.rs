@@ -43,6 +43,7 @@ pub use mcs::{
     McsOutcome, find_mcs, find_mcs_with_comparison_checked, find_mcs_with_config,
     find_mcs_with_config_checked, find_mcs_with_objective_checked,
     find_mcs_with_rdkit_any_heavy_checked, find_mcs_with_rdkit_any_heavy_objective_checked,
+    find_mcs_with_rdkit_view_checked,
 };
 pub use mcs_smarts::{McsSmartsError, mcs_query_to_smarts};
 pub use merge_hydrogens::{QueryHydrogenError, merge_query_hydrogens};

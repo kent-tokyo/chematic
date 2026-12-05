@@ -1,0 +1,126 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/etk.rs b/crates/chematic-3d/src/rdkit_embed/etk.rs
+index ccfd7e64a..7e05d59da 100644
+--- a/crates/chematic-3d/src/rdkit_embed/etk.rs
++++ b/crates/chematic-3d/src/rdkit_embed/etk.rs
+@@ -473,3 +473,11 @@ fn calculate_cos_y(i: P3, j: P3, k: P3, l: P3) -> f64 {
+-    let l2ji = len_sq(rji);
+-    let l2jk = len_sq(rjk);
+-    let l2jl = len_sq(rjl);
++    let fused_dot = |a: P3, b: P3| -> f64 {
++        a[2].mul_add(b[2], a[0].mul_add(b[0], a[1] * b[1]))
++    };
++    let fused_cross = |a: P3, b: P3| -> P3 {
++        [a[1].mul_add(b[2], -(a[2] * b[1])),
++         (-a[0]).mul_add(b[2], a[2] * b[0]),
++         a[0].mul_add(b[1], -(a[1] * b[0]))]
++    };
++    let l2ji = fused_dot(rji, rji);
++    let l2jk = fused_dot(rjk, rjk);
++    let l2jl = fused_dot(rjl, rjl);
+@@ -479,2 +487,2 @@ fn calculate_cos_y(i: P3, j: P3, k: P3, l: P3) -> f64 {
+-    let n = div(cross(rji, rjk), l2ji.sqrt() * l2jk.sqrt());
+-    let l2n = len_sq(n);
++    let n = div(fused_cross(rji, rjk), l2ji.sqrt() * l2jk.sqrt());
++    let l2n = fused_dot(n, n);
+@@ -484 +492 @@ fn calculate_cos_y(i: P3, j: P3, k: P3, l: P3) -> f64 {
+-    dot(n, rjl) / (l2jl.sqrt() * l2n.sqrt())
++    fused_dot(n, rjl) / (l2jl.sqrt() * l2n.sqrt())
+@@ -513 +521 @@ impl Etk3dField {
+-                        let sin_y_sq = 1.0 - cos_y * cos_y;
++                        let sin_y_sq = (-cos_y).mul_add(cos_y, 1.0);
+@@ -515,2 +523,2 @@ impl Etk3dField {
+-                        let cos2w = 2.0 * sin_y * sin_y - 1.0;
+-                        acc += t.force_constant * (t.c0 + t.c1 * sin_y + t.c2 * cos2w);
++                        let cos2w = (sin_y + sin_y).mul_add(sin_y, -1.0);
++                        acc += t.force_constant * t.c2.mul_add(cos2w, t.c1.mul_add(sin_y, t.c0));
+@@ -686,0 +695,8 @@ fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64]) {
++    let fused_dot = |a: P3, b: P3| -> f64 {
++        a[2].mul_add(b[2], a[0].mul_add(b[0], a[1] * b[1]))
++    };
++    let fused_cross = |a: P3, b: P3| -> P3 {
++        [a[1].mul_add(b[2], -(a[2] * b[1])),
++         (-a[0]).mul_add(b[2], a[2] * b[0]),
++         a[0].mul_add(b[1], -(a[1] * b[0]))]
++    };
+@@ -692,3 +708,3 @@ fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64]) {
+-        let dji = length(rji);
+-        let djk = length(rjk);
+-        let djl = length(rjl);
++        let dji = fused_dot(rji, rji).sqrt();
++        let djk = fused_dot(rjk, rjk).sqrt();
++        let djl = fused_dot(rjl, rjl).sqrt();
+@@ -698,8 +714,9 @@ fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64]) {
+-        rji = normalize(rji);
+-        rjk = normalize(rjk);
+-        rjl = normalize(rjl);
+-        let normal = normalize(cross([-rji[0], -rji[1], -rji[2]], rjk));
+-        let cos_y = dot(normal, rjl).clamp(-1.0, 1.0);
+-        let sin_y = f64::max((1.0 - cos_y * cos_y).sqrt(), 1.0e-8);
+-        let cos_theta = dot(rji, rjk).clamp(-1.0, 1.0);
+-        let sin_theta_sq = 1.0 - cos_theta * cos_theta;
++        rji = div(rji, dji);
++        rjk = div(rjk, djk);
++        rjl = div(rjl, djl);
++        let n = fused_cross([-rji[0], -rji[1], -rji[2]], rjk);
++        let normal = div(n, fused_dot(n, n).sqrt());
++        let cos_y = fused_dot(normal, rjl).clamp(-1.0, 1.0);
++        let sin_y = f64::max(((-cos_y).mul_add(cos_y, 1.0)).sqrt(), 1.0e-8);
++        let cos_theta = fused_dot(rji, rjk).clamp(-1.0, 1.0);
++        let sin_theta_sq = (-cos_theta).mul_add(cos_theta, 1.0);
+@@ -708 +725 @@ fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64]) {
+-        let vectors = [cross(rjl, rjk), cross(rji, rjl), cross(rjk, rji)];
++        let vectors = [fused_cross(rjl, rjk), fused_cross(rji, rjl), fused_cross(rjk, rji)];
+@@ -712 +729 @@ fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64]) {
+-            (vectors[0][k] / term1 - (rji[k] - rjk[k] * cos_theta) * term2) / dji
++            (-( (-rjk[k]).mul_add(cos_theta, rji[k]))).mul_add(term2, vectors[0][k] / term1) / dji
+@@ -715 +732 @@ fn inversion_gradients(terms: &[Inversion], pos: &[f64], grad: &mut [f64]) {
+-            (vectors[1][k] / term1 - (rjk[k] - rji[k] * cos_theta) * term2) / djk
++            (-((-rji[k]).mul_add(cos_theta, rjk[k]))).mul_add(term2, vectors[1][k] / term1) / djk
+@@ -731,4 +748,4 @@ fn apply_inversion_gradient(
+-        grad[3 * idx[0] + k] += factor * first[k];
+-        grad[3 * idx[1] + k] += -factor * (first[k] + third[k] + fourth[k]);
+-        grad[3 * idx[2] + k] += factor * third[k];
+-        grad[3 * idx[3] + k] += factor * fourth[k];
++        grad[3 * idx[0] + k] = factor.mul_add(first[k], grad[3 * idx[0] + k]);
++        grad[3 * idx[1] + k] = (-factor).mul_add(first[k] + third[k] + fourth[k], grad[3 * idx[1] + k]);
++        grad[3 * idx[2] + k] = factor.mul_add(third[k], grad[3 * idx[2] + k]);
++        grad[3 * idx[3] + k] = factor.mul_add(fourth[k], grad[3 * idx[3] + k]);
+@@ -1485,0 +1503,38 @@ mod wheel_torsion_probe {
++    #[test]
++    #[ignore = "manual inversion wheel differential"]
++    fn compare_wheel_inversion_energy_grad() {
++        let input = std::env::var("ETK_INVERSION_INPUT").unwrap();
++        let output = std::env::var("ETK_INVERSION_OUTPUT").unwrap();
++        let rows: Vec<Value> = serde_json::from_slice(&std::fs::read(input).unwrap()).unwrap();
++        let mut output_rows = Vec::new();
++        for row in rows {
++            let pos: Vec<f64> = serde_json::from_value(row["coords"].clone()).unwrap();
++            let idx: [usize; 4] = serde_json::from_value(row["indices"].clone()).unwrap();
++            let field = Etk3dField { contribs: vec![Contrib::Inversions(vec![inversion(idx, row["z"].as_u64().unwrap() as usize, row["carbonyl"].as_bool().unwrap(), row["scale"].as_f64().unwrap())])] };
++            let mut gradient = vec![0.0; pos.len()];
++            field.grad(&pos, &mut gradient);
++            output_rows.push(json!({"energy":field.energy(&pos), "gradient":gradient}));
++        }
++        std::fs::write(output, serde_json::to_vec(&output_rows).unwrap()).unwrap();
++    }
++
++    #[test]
++    #[ignore = "manual inversion atom selection check"]
++    fn compare_inversion_selection() {
++        let input = std::env::var("ETK_INVERSION_INPUT").unwrap();
++        let rows: Vec<Value> = serde_json::from_slice(&std::fs::read(input).unwrap()).unwrap();
++        let mut checked = std::collections::BTreeSet::new();
++        for row in &rows {
++            let smiles = row["smiles"].as_str().unwrap();
++            if !checked.insert(smiles.to_owned()) { continue; }
++            let mol = chematic_smiles::parse(smiles).unwrap();
++            let mol = chematic_chem::add_hydrogens(&mol);
++            let view = chematic_smiles::rdkit_mol_view(&mol).unwrap();
++            let details = get_experimental_torsions(&view, true, false, true, true, 2);
++            let ours: std::collections::BTreeSet<_> = details.improper_atoms.iter().map(|a| (a[1], a[4], a[5])).collect();
++            let expected: std::collections::BTreeSet<_> = rows.iter().filter(|v| v["smiles"].as_str() == Some(smiles)).map(|v| (v["indices"][1].as_u64().unwrap() as usize, v["z"].as_u64().unwrap() as usize, usize::from(v["carbonyl"].as_bool().unwrap()))).collect();
++            assert_eq!(ours, expected, "{smiles}");
++        }
++        assert_eq!(checked.len(), 4);
++    }
++

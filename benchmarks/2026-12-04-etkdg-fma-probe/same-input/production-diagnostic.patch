@@ -1,0 +1,27 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/dg.rs b/crates/chematic-3d/src/rdkit_embed/dg.rs
+index b1b76e395..75b18cd44 100644
+--- a/crates/chematic-3d/src/rdkit_embed/dg.rs
++++ b/crates/chematic-3d/src/rdkit_embed/dg.rs
+@@ -444,0 +445,22 @@ struct DistContrib {
++#[cfg(test)]
++#[test]
++fn temporary_compare_distance_energy_and_gradient() {
++    use std::io::BufRead;
++    let file = std::fs::File::open(std::env::var("ETKDG_DG_INPUT").unwrap()).unwrap();
++    for (idx, line) in std::io::BufReader::new(file).lines().enumerate() {
++        let value: serde_json::Value = serde_json::from_str(&line.unwrap()).unwrap();
++        let parse = |name: &str| -> Vec<f64> {
++            value[name].as_array().unwrap().iter().map(|v| v.as_str().unwrap().parse().unwrap()).collect()
++        };
++        let n = value["n"].as_u64().unwrap() as usize;
++        let bounds = BoundsMatrix::from_raw(n, parse("bounds"));
++        let pos = parse("coords");
++        let field = DgField::new(&bounds, 3, &[], 0.0, 0.0, 5.0);
++        assert_eq!(field.dist.len(), value["constraints"].as_u64().unwrap() as usize);
++        let energy = field.energy(&pos);
++        let mut grad = vec![0.0; pos.len()];
++        field.grad(&pos, &mut grad);
++        println!("RESULT {} {}", idx, serde_json::json!({"energy":energy, "gradient":grad}));
++    }
++}
++

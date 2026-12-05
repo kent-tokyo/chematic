@@ -14,3 +14,10 @@ fn mol_block_refuses_partial_conjugated_stereo_that_would_be_invented() {
     }
     assert!(rdkit_mol_block_2d(&parse(r"F/C=C/C=C/F").unwrap()).is_ok());
 }
+
+#[test]
+fn unspecified_double_bond_next_to_dative_is_crossed() {
+    let mol = parse("C=COC(=O)n1c([S+]([O-])CC2=NC=CC(SCC)=C->2C)nc2ccccc21").unwrap();
+    let block = rdkit_mol_block_2d(&mol).unwrap();
+    assert!(block.contains("M  V30 18 2 15 19 CFG=2\n"));
+}

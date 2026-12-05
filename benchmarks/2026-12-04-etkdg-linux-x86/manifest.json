@@ -1,0 +1,22 @@
+{
+  "platform": "Linux-6.10.14-linuxkit-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+  "wheels": [
+    {
+      "filename": "chematic-1.2.13-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "sha256": "4860926896f28aec6c8d0b5bd90e5978b9b28e336e48bce8823be5dfc1256716",
+      "pypi_sha256": "4860926896f28aec6c8d0b5bd90e5978b9b28e336e48bce8823be5dfc1256716"
+    },
+    {
+      "filename": "rdkit-2026.9.3-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "sha256": "1c983ae349d85e1947df9dd66a4406177f9a8515bf0f0752f94b39857e910020",
+      "pypi_sha256": "1c983ae349d85e1947df9dd66a4406177f9a8515bf0f0752f94b39857e910020"
+    },
+    {
+      "filename": "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+      "pypi_sha256": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507"
+    }
+  ]
+}
