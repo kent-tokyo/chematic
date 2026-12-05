@@ -56,6 +56,8 @@ mod tests_fixtures;
 mod tests_legacy;
 #[cfg(test)]
 mod tests_misc;
+#[cfg(test)]
+mod tests_pdb_fields;
 #[path = "hub/write.rs"]
 mod write;
 #[path = "hub/write_extra.rs"]
