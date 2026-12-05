@@ -479,6 +479,15 @@ class Mol:
         """Seeded corrected-gradient embedding; version 4 is sequential."""
         ...
 
+    def etkdg_embed_corrected_relaxed_ring_nitrogen(
+        self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
+    ) -> list[list[float]]:
+        """Experimental widened fused beta-lactam nitrogen bounds; one component only.
+
+        This heuristic can change coordinates and does not guarantee geometry or stereo.
+        """
+        ...
+
     def etkdg_embed_corrected_retry(
         self, random_seed: int = 42, max_iterations: int = 0, et_version: int = 2,
         max_seeds: int = 2,
@@ -622,17 +631,21 @@ class Mol:
         *,
         random_seed: int = 42,
         max_iterations: int = 0,
+        et_version: int = 2,
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
         mmff_unavailable: Literal["coordinates", "error"] = "coordinates",
     ) -> list[tuple[int, float, list[list[float]]]]:
         """Generate one corrected-gradient ensemble and optimize it with MMFF94.
 
+        Version 4 uses sequential Gaussian torsions, not all-in-one ETKDGv4.
+
         A status of 0 also requires a finite final gradient with every
         component at most 0.01 kcal/mol/angstrom in magnitude. Other
         conformers retain a nonzero minimization status. A positive
         ``repair_mmff_iters`` permits that many additional iterations to
-        repair a near-linear three-coordinate nitrogen geometry.
+        repair a near-linear three-coordinate nitrogen or supported aromatic
+        carbon geometry.
 
         If MMFF94 cannot be set up (for example an untyped Co, B, Hg or Zn
         atom), the default ``mmff_unavailable="coordinates"`` returns the
@@ -646,12 +659,28 @@ class Mol:
         """
         ...
 
+    def optimize_embedded_mmff_checked_report(
+        self,
+        conformers: list[list[list[float]]],
+        *,
+        max_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+    ) -> CheckedEnsembleReport:
+        """Minimize existing atom-ordered conformers with named outcomes.
+
+        Input shape and finiteness are checked. Enhanced, allene and other
+        non-tetrahedral stereo raise ValueError. A returned conformer is not
+        necessarily a converged MMFF minimum; inspect each row's outcome.
+        """
+        ...
+
     def etkdg_embed_multiple_confs_mmff_corrected_report(
         self,
         num_confs: int,
         *,
         random_seed: int = 42,
         max_iterations: int = 0,
+        et_version: int = 2,
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
     ) -> CheckedEnsembleReport:

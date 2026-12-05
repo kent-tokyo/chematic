@@ -1,0 +1,83 @@
+{
+  "candidate": {
+    "source_build_attested": false,
+    "source_commit": "75fc621271afcc027c6a48f0b66c87057d7fd377",
+    "wheel_scope": "local macOS arm64 CPython 3.12; unreleased",
+    "wheel_sha256": "8085efdbebba59d7a8b2e84d0986fc2bc8453c41c50c8284ef0a2bb9319afcc9"
+  },
+  "candidate_source": {
+    "archive_name": "posebusters_ligands_256.zip",
+    "downloaded_or_parsed_in_this_preflight": false,
+    "overlap_audit_completed": false,
+    "publisher_md5": "fdeac0fa6ff4aeb46ce662f3ff8753dd",
+    "sha256": null,
+    "unused_source_attested": false,
+    "url": "https://zenodo.org/records/13851241"
+  },
+  "comparator": {
+    "rdkit_version": "2026.09.3",
+    "wheel_sha256": "05650d3b9b338bc6fbf132e7d19ba018609170ac7088efaea67f9861796591ab"
+  },
+  "exposure_inventory_complete": false,
+  "exposure_sources": [
+    {
+      "path": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+      "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f"
+    },
+    {
+      "path": "scripts/fixtures/chembl_accuracy_corpus_4999.smi",
+      "sha256": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e"
+    },
+    {
+      "path": "scripts/fixtures/nci_first_5k_smiles_only.smi",
+      "sha256": "1d9fa413f33c4d2e2f2da9742cdbd7ce8f39d33b0b9fd78ce012a0b7f24e031d"
+    },
+    {
+      "path": "validation/manifests/platinum-diverse-2017-exposure.json",
+      "sha256": "e0bc31d2f661eef6783611b124a6db19588b3e2c2fda18dfe7631a108470288f"
+    },
+    {
+      "path": "validation/manifests/platinum-complete-2017-exposure.json",
+      "sha256": "7fecd772b9506eab8a39ed943df3ca4eb1bff66ef5312ad0862613020c3b5072"
+    },
+    {
+      "path": "validation/manifests/prime-2023-exposure.json",
+      "sha256": "7078f2d3b9d0d00c5c16569178836bb420617866924ba92ea941e8ace4680253"
+    },
+    {
+      "path": "validation/manifests/pipeline_v2_vs_rdkit_etkdgv3_tier_a.json",
+      "sha256": "6a478ea0f5d4ef067a4d1739e77a7209e8f76ecaa837e3f487c723dd6f465d6b"
+    },
+    {
+      "path": "validation/manifests/pipeline_v2_vs_rdkit_etkdgv3_tier_b.json",
+      "sha256": "ec93ac160aa91c3c4416d57d3000d6e344e0b75cdf5c122211364c7495dce239"
+    },
+    {
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v1.json",
+      "sha256": "d6015adee5d5202a0edec1b498ef6d442e39c50cab95a2181d7d8401cd8641b9"
+    },
+    {
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v2.json",
+      "sha256": "641d2a7e52e5ff658b35eca067ced8fcf5d44bd4c148c3a03e14c60037b4446c"
+    },
+    {
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v3.json",
+      "sha256": "a2962ce0f33fc10523cf33e642714772a708d19468814a7bd6bb551026050608"
+    },
+    {
+      "path": "validation/manifests/mmff94_stereo_safe_post_freeze_holdout_v4.json",
+      "sha256": "2c97a2e07eca4718a04af357d1883611699caf9cea2dd0b95e97a6fd4ab2afe9"
+    }
+  ],
+  "graph_module_sha256": "7b2b4717a21b497edc20c81ebefb7c4e90d3ab6cf8201450832958a1c9feab99",
+  "preconditions": [
+    "attest unused source and identify all prior exposure sources",
+    "freeze source bytes and verify publisher and SHA-256 checksums",
+    "finish coordinate-blind identifier, graph and scaffold overlap audit",
+    "adjudicate unsupported records and backend failures",
+    "freeze scorer, protocol, denominators and timeouts before reference scoring"
+  ],
+  "schema_version": 1,
+  "sealed_evaluation_ready": false,
+  "state": "draft_not_sealed"
+}
