@@ -67,10 +67,19 @@ pub fn align_coords(reference: &[[f64; 3]], mobile: &[[f64; 3]]) -> AlignResult 
 
     let reference_centroid = centroid(&reference[..n]);
     let mobile_centroid = centroid(&mobile[..n]);
-    let reference_centered = center(&reference[..n], reference_centroid);
-    let mobile_centered = center(&mobile[..n], mobile_centroid);
-    let rotation = kabsch_rotation(&reference_centered, &mobile_centered);
-    let rmsd = aligned_rmsd(&reference_centered, &mobile_centered, rotation);
+    let rotation = kabsch_rotation(
+        &reference[..n],
+        &mobile[..n],
+        reference_centroid,
+        mobile_centroid,
+    );
+    let rmsd = aligned_rmsd(
+        &reference[..n],
+        &mobile[..n],
+        reference_centroid,
+        mobile_centroid,
+        rotation,
+    );
     let translation = std::array::from_fn(|axis| {
         reference_centroid[axis]
             - (0..3)
@@ -98,26 +107,28 @@ fn centroid(coords: &[[f64; 3]]) -> [f64; 3] {
     centroid
 }
 
-fn center(coords: &[[f64; 3]], centroid: [f64; 3]) -> Vec<[f64; 3]> {
-    coords
-        .iter()
-        .map(|point| {
-            [
-                point[0] - centroid[0],
-                point[1] - centroid[1],
-                point[2] - centroid[2],
-            ]
-        })
-        .collect()
+fn centered(point: &[f64; 3], centroid: [f64; 3]) -> [f64; 3] {
+    [
+        point[0] - centroid[0],
+        point[1] - centroid[1],
+        point[2] - centroid[2],
+    ]
 }
 
 // The largest eigenvector of Horn's symmetric quaternion matrix gives the
 // optimal *proper* rotation. Unlike diagonalizing C^T C, this does not square
 // the covariance condition number. Scaling keeps the eigensolver's stopping
 // criterion meaningful for small or large coordinate units.
-fn kabsch_rotation(reference: &[[f64; 3]], mobile: &[[f64; 3]]) -> [[f64; 3]; 3] {
+fn kabsch_rotation(
+    reference: &[[f64; 3]],
+    mobile: &[[f64; 3]],
+    reference_centroid: [f64; 3],
+    mobile_centroid: [f64; 3],
+) -> [[f64; 3]; 3] {
     let mut h = [[0.0; 3]; 3];
     for (reference, mobile) in reference.iter().zip(mobile) {
+        let reference = centered(reference, reference_centroid);
+        let mobile = centered(mobile, mobile_centroid);
         for i in 0..3 {
             for j in 0..3 {
                 h[i][j] += mobile[i] * reference[j];
@@ -206,11 +217,19 @@ fn kabsch_rotation(reference: &[[f64; 3]], mobile: &[[f64; 3]]) -> [[f64; 3]; 3]
     ]
 }
 
-fn aligned_rmsd(reference: &[[f64; 3]], mobile: &[[f64; 3]], rotation: [[f64; 3]; 3]) -> f64 {
+fn aligned_rmsd(
+    reference: &[[f64; 3]],
+    mobile: &[[f64; 3]],
+    reference_centroid: [f64; 3],
+    mobile_centroid: [f64; 3],
+    rotation: [[f64; 3]; 3],
+) -> f64 {
     let sum = reference
         .iter()
         .zip(mobile)
         .map(|(reference, mobile)| {
+            let reference = centered(reference, reference_centroid);
+            let mobile = centered(mobile, mobile_centroid);
             (0..3)
                 .map(|row| {
                     let rotated = (0..3)
