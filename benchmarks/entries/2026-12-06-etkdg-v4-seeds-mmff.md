@@ -1,0 +1,1 @@
+- [2026-12-06: Checked MMFF94 selection from ETKDGv4 seeds](../2026-12-06-etkdg-v4-seeds-mmff/README.md) — seed outcomes, indexed graph checks and a small paired RDKit comparison.

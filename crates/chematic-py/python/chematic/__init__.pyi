@@ -131,6 +131,26 @@ class CheckedEnsembleReport(TypedDict):
     stereo_unevaluable: int | None
     invalid_coordinates: int | None
 
+class AioSeedMmffRow(TypedDict):
+    seed: int
+    attempts: int
+    outcome: CheckedConformerOutcome | Literal["embedding_exhausted", "stereo_rejected"]
+    minimized: bool
+    status: int | None
+    energy: float | None
+    coordinates: list[list[float]] | None
+    force_field_error: str | None
+
+class AioSeedMmffReport(TypedDict):
+    entries: list[AioSeedMmffRow]
+    best_index: int | None
+
+class AioMmffContinuation(TypedDict):
+    initial: AioSeedMmffReport
+    final: AioSeedMmffReport
+    attempted_indices: list[int]
+    accepted_indices: list[int]
+
 
 class SmartsParityOk(TypedDict):
     status: Literal["ok"]
@@ -462,12 +482,74 @@ class Mol:
         use_macrocycle_torsions: bool = True,
         enforce_chirality: bool = True,
         corrected_gradient: bool = False,
+        fused_distances: bool = False,
     ) -> list[list[float]]:
         """Experimental seeded single-fragment all-in-one ETKDGv4 embedding.
 
         Use an explicit-hydrogen molecule. Coordinates may vary by platform;
-        coordinate maps, internal constraints and ensembles are unsupported.
+        This method returns one conformer; coordinate maps and internal constraints are unsupported.
+        Fused distance sampling is opt-in and can alter the result substantially.
         """
+        ...
+
+    def etkdg_v4_aio_embed_seeds(
+        self,
+        seeds: list[int],
+        *,
+        max_iterations: int = 0,
+        use_small_ring_torsions: bool = True,
+        use_macrocycle_torsions: bool = True,
+        enforce_chirality: bool = True,
+        corrected_gradient: bool = False,
+        fused_distances: bool = False,
+    ) -> list[list[list[float]] | None]:
+        """Independent seed-ordered conformers; None denotes attempt exhaustion.
+
+        Uses one explicit-hydrogen fragment. No ranking or RMS pruning is done.
+        """
+        ...
+
+    def select_energy_ranked_diverse(
+        self,
+        conformers: list[list[list[float]]],
+        energies: list[float],
+        *,
+        max_conformers: int,
+        rmsd_threshold: float = 0.5,
+        use_symmetry: bool = True,
+    ) -> list[int]:
+        """Select energy-ordered input indices with aligned RMS pruning.
+
+        The caller must supply converged, stereo-checked conformers and
+        comparable finite energies. Zero threshold disables pruning.
+        """
+        ...
+
+    def etkdg_v4_aio_embed_seeds_mmff_checked(
+        self,
+        seeds: list[int],
+        *,
+        max_iterations: int = 0,
+        max_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+        corrected_gradient: bool = False,
+        fused_distances: bool = False,
+    ) -> AioSeedMmffReport:
+        """Return seed-ordered checked MMFF outcomes and the best converged index."""
+        ...
+
+    def etkdg_v4_aio_embed_seeds_mmff_continued(
+        self,
+        seeds: list[int],
+        *,
+        max_iterations: int = 0,
+        max_mmff_iters: int = 200,
+        continuation_mmff_iters: int = 200,
+        repair_mmff_iters: int = 0,
+        corrected_gradient: bool = False,
+        fused_distances: bool = False,
+    ) -> AioMmffContinuation:
+        """Embed once, continue unfinished MMFF minima, and return both reports."""
         ...
 
     def rdkit_embed(

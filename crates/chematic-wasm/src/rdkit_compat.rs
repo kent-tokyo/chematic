@@ -12,11 +12,11 @@ use wasm_bindgen::prelude::*;
 use crate::{MolHandle, bounded_json_string, enforce_wasm_input_len, enforce_wasm_molecule_size};
 
 const MAX_3D_ATOMS: usize = 512;
-const MAX_MMFF_CONFORMERS: usize = 64;
-const MAX_MMFF_ITERATIONS: u32 = 10_000;
+pub(crate) const MAX_MMFF_CONFORMERS: usize = 64;
+pub(crate) const MAX_MMFF_ITERATIONS: u32 = 10_000;
 const MAX_STEREOISOMERS: usize = 4096;
 const MAX_ALIGNMENT_MATCHES: usize = 1_000_000;
-const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
+pub(crate) const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
 
 #[derive(Serialize)]
 struct CheckedMmffConformerJson {
@@ -130,15 +130,15 @@ fn internal_coordinate_constraints(
     }
 }
 
-fn js_error(code: &str, message: impl std::fmt::Display) -> JsValue {
+pub(crate) fn js_error(code: &str, message: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&format!("{code}: {message}"))
 }
 
-fn chemistry_error(error: impl std::fmt::Display) -> JsValue {
+pub(crate) fn chemistry_error(error: impl std::fmt::Display) -> JsValue {
     js_error("rdkit_compatibility_error", error)
 }
 
-fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
+pub(crate) fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
     enforce_wasm_molecule_size(&mol.inner)?;
     if mol.inner.atom_count() > MAX_3D_ATOMS {
         return Err(js_error(
@@ -152,7 +152,10 @@ fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
     Ok(())
 }
 
-fn parse_json<T: serde::de::DeserializeOwned>(input: &str, label: &str) -> Result<T, JsValue> {
+pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(
+    input: &str,
+    label: &str,
+) -> Result<T, JsValue> {
     enforce_wasm_input_len(label, input)?;
     serde_json::from_str(input).map_err(|error| {
         js_error(
@@ -182,7 +185,7 @@ fn parse_coords(input: &str, label: &str, atom_count: usize) -> Result<Vec<[f64;
     Ok(coords)
 }
 
-fn parse_conformers(
+pub(crate) fn parse_conformers(
     input: &str,
     label: &str,
     atom_count: usize,

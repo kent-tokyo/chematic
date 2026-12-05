@@ -162,6 +162,25 @@ pub(crate) fn pick_random_dist_mat(
     dist: &mut SymmMatrix,
     rng: &mut MinstdRand,
 ) -> f64 {
+    pick_random_dist_mat_with_rounding(m, dist, rng, false)
+}
+
+/// Explicit fused interpolation. The pinned macOS arm64 RDKit wheel uses
+/// this rounding; other wheels and targets have not been validated here.
+pub(super) fn pick_random_dist_mat_fused(
+    m: &BoundsMatrix,
+    dist: &mut SymmMatrix,
+    rng: &mut MinstdRand,
+) -> f64 {
+    pick_random_dist_mat_with_rounding(m, dist, rng, true)
+}
+
+fn pick_random_dist_mat_with_rounding(
+    m: &BoundsMatrix,
+    dist: &mut SymmMatrix,
+    rng: &mut MinstdRand,
+    fused: bool,
+) -> f64 {
     let npt = m.n;
     let mut largest = -1.0;
     for i in 1..npt {
@@ -170,7 +189,11 @@ pub(crate) fn pick_random_dist_mat(
             let ub = m.upper(i, j);
             let lb = m.lower(i, j);
             let rval = rng.next_f64();
-            let d = lb + rval * (ub - lb);
+            let d = if fused {
+                rval.mul_add(ub - lb, lb)
+            } else {
+                lb + rval * (ub - lb)
+            };
             dist.data[id + j] = d;
             if d > largest {
                 largest = d;
