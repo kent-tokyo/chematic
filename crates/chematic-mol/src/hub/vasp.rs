@@ -17,7 +17,7 @@ type Cell = [[f64; 3]; 3];
 /// `None` when `id` is not this format.
 pub(super) fn read(id: &str, text: &str) -> Option<Result<Vec<HubStructure>, String>> {
     if id != "vasp" {
-        return super::decks::read(id, text);
+        return super::reaction::read(id, text);
     }
     Some(read_vasp(text).map(|s| vec![s]))
 }

@@ -24,7 +24,7 @@ fn reference_unspecified_double_bonds(
     };
     let classes = std::cell::OnceCell::new();
     let distinct = |subs: &[AtomIdx]| {
-        subs.len() < 2 || {
+        subs.len() < 2 || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map || {
             let classes =
                 classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));
             classes[subs[0].0 as usize] != classes[subs[1].0 as usize]

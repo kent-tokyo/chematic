@@ -24,7 +24,7 @@ Rich-document issue boundaries are listed in the
 - Rust is the reference implementation. Python and WASM/Node expose selected,
   versioned operations rather than every Rust type or RDKit method.
 
-See [release verification](validation.md#v122-published-release) for v1.2.2 and [Cleanup migration](cleanup-migration.md) for checked Cleanup error handling.
+See [release verification](validation.md#earlier-releases) for v1.2.2 and [Cleanup migration](cleanup-migration.md) for checked Cleanup error handling.
 
 ## Main bounded surfaces
 

@@ -42,14 +42,13 @@ impl StereoAssignment3D {
 /// Returns `None` if any two substituents are tied (ambiguous).
 /// Uses full multi-sphere BFS CIP from chematic_perception.
 fn rank4(mol: &Molecule, center: AtomIdx, subs: &[AtomIdx; 4]) -> Option<[u8; 4]> {
+    let cmp = cip_priority::BranchComparer::new(mol, center, subs);
     let mut order: [usize; 4] = [0, 1, 2, 3];
-    order.sort_by(|&i, &j| cip_priority::compare_branches(mol, center, subs[i], subs[j]).reverse());
+    order.sort_by(|&i, &j| cmp.compare(i, j).reverse());
 
     // Check for ties.
     for k in 0..3 {
-        if cip_priority::compare_branches(mol, center, subs[order[k]], subs[order[k + 1]])
-            == Ordering::Equal
-        {
+        if cmp.compare(order[k], order[k + 1]) == Ordering::Equal {
             return None;
         }
     }
@@ -176,22 +175,16 @@ fn assign_ez(mol: &Molecule, coords: &Coords3D, bond_idx: BondIdx) -> Option<(At
     }
 
     // Highest-priority substituent at each end (by full multi-sphere CIP).
-    let h1 = *subs_a1
-        .iter()
-        .max_by(|&&a, &&b| cip_priority::compare_branches(mol, a1, a, b))?;
-    let h2 = *subs_a2
-        .iter()
-        .max_by(|&&a, &&b| cip_priority::compare_branches(mol, a2, a, b))?;
+    let cmp1 = cip_priority::BranchComparer::new(mol, a1, &subs_a1);
+    let cmp2 = cip_priority::BranchComparer::new(mol, a2, &subs_a2);
+    let h1 = subs_a1[(0..subs_a1.len()).max_by(|&i, &j| cmp1.compare(i, j))?];
+    let h2 = subs_a2[(0..subs_a2.len()).max_by(|&i, &j| cmp2.compare(i, j))?];
 
     // If either end has two equal-priority substituents, skip.
-    if subs_a1.len() == 2
-        && cip_priority::compare_branches(mol, a1, subs_a1[0], subs_a1[1]) == Ordering::Equal
-    {
+    if subs_a1.len() == 2 && cmp1.compare(0, 1) == Ordering::Equal {
         return None;
     }
-    if subs_a2.len() == 2
-        && cip_priority::compare_branches(mol, a2, subs_a2[0], subs_a2[1]) == Ordering::Equal
-    {
+    if subs_a2.len() == 2 && cmp2.compare(0, 1) == Ordering::Equal {
         return None;
     }
 

@@ -1,0 +1,7 @@
+--- a/crates/chematic-3d/src/rdkit_embed/etk.rs
++++ b/crates/chematic-3d/src/rdkit_embed/etk.rs
+@@ -20,3 +20,3 @@
+ const KNOWN_DIST_TOL: f64 = 0.01;
+-const KNOWN_DIST_FORCE_CONSTANT: f64 = 100.0;
++const KNOWN_DIST_FORCE_CONSTANT: f64 = 1000.0;
+ const ERROR_TOL: f64 = 0.00001;

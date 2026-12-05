@@ -12,6 +12,26 @@ use chematic_core::{
     remap_square_planar_tag, remap_tetrahedral_parity,
 };
 
+/// Preserve the RDKit SMILES reader's parity for a neutral trivalent nitrogen
+/// when the writer changes how many ring-closure bonds occur at the center.
+pub(crate) fn remap_nitrogen_ring_parity(
+    mol: &Molecule,
+    idx: AtomIdx,
+    output_ring_closures: usize,
+    chirality: Chirality,
+) -> Chirality {
+    if !mol.has_smiles_trivalent_nitrogen_parity(idx)
+        || (mol.smiles_ring_closure_count(idx) == 1) == (output_ring_closures == 1)
+    {
+        return chirality;
+    }
+    match chirality {
+        Chirality::Clockwise => Chirality::CounterClockwise,
+        Chirality::CounterClockwise => Chirality::Clockwise,
+        _ => chirality,
+    }
+}
+
 /// Write the `H`/`Hn` token for a bracket atom's hydrogen count.
 ///
 /// Uses `implicit_hcount` rather than `atom.hydrogen_count` directly so that
@@ -731,11 +751,13 @@ impl<'a> SmilesWriter<'a> {
                     (Some(o), Some(w)) => remap_tetrahedral_parity(o, w).unwrap_or(false),
                     _ => permutation_is_odd(original, &written),
                 };
-                match (odd, stored) {
+                let chirality = match (odd, stored) {
                     (false, tag) => tag,
                     (true, Chirality::CounterClockwise) => Chirality::Clockwise,
                     (true, _) => Chirality::CounterClockwise,
-                }
+                };
+                let ring_count = self.atom_ring_nums.get(&idx).map_or(0, Vec::len);
+                remap_nitrogen_ring_parity(self.mol, idx, ring_count, chirality)
             }
             Chirality::SquarePlanar(_) if has_two_vacant_sites(original) => {
                 remap_nontetrahedral(stored, original, &written)
