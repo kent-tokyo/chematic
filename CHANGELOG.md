@@ -86,6 +86,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `TautomerQuery` is fast again: 1.2.13 built 20–31 broken tautomers for
+  some queries (the Kekulé pass kept aromatic atom flags), which made
+  matching 2.5–2.7× slower than 1.2.12. The Kekulé pass now clears the
+  flags, allene tautomers RDKit never lists are dropped, and a target is
+  first screened on the query's element counts and heavy-atom skeleton.
+  Matching is now 9–17% faster than 1.2.12 and 1.7–2× faster than RDKit
+  2026.09.3, with outputs identical to RDKit on 240,000 comparisons.
+
 - Conversion hub: Gaussian, Q-Chem, Jaguar, ORCA, DALTON, Gaussian
   Z-matrix and CRK decks written from a structure with formal charges (an
   SDF anion) took charge 0; they now use the sum of formal charges, and
