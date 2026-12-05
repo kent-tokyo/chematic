@@ -133,7 +133,8 @@ fn rank_input(
     let bonds: Vec<RdkitRankBond> = mol
         .bonds
         .iter()
-        .map(|b| RdkitRankBond {
+        .enumerate()
+        .map(|(bi, b)| RdkitRankBond {
             begin: b.begin as u32,
             end: b.end as u32,
             bond_type: if b.aromatic {
@@ -141,7 +142,18 @@ fn rank_input(
             } else {
                 b.bt as u32
             },
-            stereo: if isomeric { b.stereo as u32 } else { 0 },
+            // `STEREOATROPCW` = 6, `STEREOATROPCCW` = 7.
+            stereo: match (isomeric, mol.atropisomers.iter().find(|&&(x, _)| x == bi)) {
+                (false, _) => 0,
+                (true, Some(&(_, clockwise))) => {
+                    if clockwise {
+                        6
+                    } else {
+                        7
+                    }
+                }
+                (true, None) => b.stereo as u32,
+            },
             stereo_atoms: if isomeric && b.stereo_atoms.len() >= 2 {
                 Some((b.stereo_atoms[0] as u32, b.stereo_atoms[1] as u32))
             } else {
