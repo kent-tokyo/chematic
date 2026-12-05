@@ -262,7 +262,8 @@ impl Mol {
     /// If minimization violates declared stereo, the embedded coordinates are
     /// returned with status 1 when their stereo is evaluable and correct.
     /// Candidates whose embedded and optimized stereo both fail are omitted.
-    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen.
+    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen
+    /// and supported aromatic carbon centers.
     /// When MMFF94 cannot be set up (for example Co, B, Hg or Zn), the default
     /// `mmff_unavailable="coordinates"` returns the stereo-checked embedded
     /// coordinates with status -1 and NaN energy and emits a `RuntimeWarning`
@@ -449,6 +450,37 @@ fn report_to_dict<'py>(
     result.set_item("stereo_unevaluable", diagnostics.stereo_unevaluable)?;
     result.set_item("invalid_coordinates", diagnostics.invalid_coordinates)?;
     Ok(result)
+}
+
+#[pymethods]
+impl Mol {
+    /// Minimize atom-ordered conformers with tetrahedral/E-Z stereo checks.
+    /// Enhanced, allene and other non-tetrahedral stereo raise ValueError.
+    /// Coordinate components outside +/-1,000,000 angstrom raise ValueError.
+    /// Non-finite MMFF energies raise ValueError for the whole batch.
+    /// A converged MMFF minimum is not an experimental-pose guarantee.
+    #[pyo3(signature = (conformers, *, max_mmff_iters = 200, repair_mmff_iters = 0))]
+    fn optimize_embedded_mmff_checked_report<'py>(
+        &self,
+        py: Python<'py>,
+        conformers: Vec<Vec<[f64; 3]>>,
+        max_mmff_iters: u32,
+        repair_mmff_iters: u32,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::optimize_embedded_checked_report;
+        let mol = self.inner.clone();
+        let report = py
+            .detach(move || {
+                optimize_embedded_checked_report(
+                    &mol,
+                    conformers,
+                    max_mmff_iters,
+                    repair_mmff_iters,
+                )
+            })
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        report_to_dict(py, report)
+    }
 }
 
 #[pymethods]
