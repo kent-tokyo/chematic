@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 explicit-seed ensemble](../2026-12-06-etkdg-v4-seed-ensemble/README.md) — input-order results, binding checks and a small paired development-build timing.
