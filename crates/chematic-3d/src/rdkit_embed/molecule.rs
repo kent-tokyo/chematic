@@ -25,8 +25,8 @@ use checked_optimization::optimize_checked_ensemble_with_field;
 
 mod quality_retry;
 use quality_retry::{
-    refine_unfinished_quality_candidates, refine_unfinished_quality_minimum,
-    repair_linear_nitrogen, stereo_safe_retry,
+    check_quality_gradients, refine_unfinished_quality_candidates,
+    refine_unfinished_quality_minimum, repair_linear_nitrogen, stereo_safe_retry,
 };
 mod torsion_search;
 use torsion_search::{omit_identical_pool_candidates, refine_best_with_torsion_moves};
@@ -650,7 +650,7 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    etkdg_embed_multiple_confs_mmff_best_gradient_impl(mh, num_confs, o, max_iters, 0.0)
+    etkdg_embed_multiple_confs_mmff_best_gradient_impl(mh, num_confs, o, max_iters, 0.0, None)
 }
 
 fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
@@ -659,6 +659,7 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
     o: &RdkitEmbedOptions,
     max_iters: u32,
     diversity_rmsd: f64,
+    gradient_limit: Option<f64>,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
     validate_options(mh, o)?;
     if num_confs == 0 {
@@ -669,8 +670,14 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
         Err(RdkitEmbedError::Failed) => return Ok(Vec::new()),
         Err(error) => return Err(error.into()),
     };
+    let check = |mut candidates: Vec<RdkitMmffConformer>| {
+        if let Some(limit) = gradient_limit {
+            check_quality_gradients(mh, &mut candidates, limit);
+        }
+        candidates
+    };
     let compatibility = embed_prepared_multiple_confs(&prepared, num_confs, 0, o, false)?;
-    let compatibility = optimize_mmff_molecule(mh, compatibility, max_iters)?;
+    let compatibility = check(optimize_mmff_molecule(mh, compatibility, max_iters)?);
     let gradient_differs = corrected_torsion_gradient_can_differ(&prepared);
     if !gradient_differs
         && num_confs
@@ -678,11 +685,11 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
             .and_then(|count| conformer_seed(o.random_seed, count - 1).ok())
             .is_none()
     {
-        return Ok(refine_unfinished_quality_minimum(
+        return Ok(check(refine_unfinished_quality_minimum(
             mh,
             compatibility,
             max_iters,
-        ));
+        )));
     }
     let alternative = embed_prepared_multiple_confs(
         &prepared,
@@ -694,17 +701,17 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
     .map_err(RdkitEmbedMmffError::from)
     .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     let alternative = match alternative {
-        Ok(conformers) => conformers,
+        Ok(conformers) => check(conformers),
         Err(_) if !gradient_differs => {
-            return Ok(refine_unfinished_quality_minimum(
+            return Ok(check(refine_unfinished_quality_minimum(
                 mh,
                 compatibility,
                 max_iters,
-            ));
+            )));
         }
         Err(error) => return Err(error),
     };
-    let selected = refine_unfinished_quality_minimum(
+    let selected = check(refine_unfinished_quality_minimum(
         mh,
         select_quality_candidates_with_diversity(
             mh,
@@ -714,7 +721,7 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
             diversity_rmsd,
         ),
         max_iters,
-    );
+    ));
     if gradient_differs
         || num_confs
             .checked_mul(3)
@@ -729,7 +736,8 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
         .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
     match third {
         Ok(third) => {
-            let selected = refine_unfinished_quality_minimum(
+            let third = check(third);
+            let selected = check(refine_unfinished_quality_minimum(
                 mh,
                 select_quality_candidates_with_diversity(
                     mh,
@@ -739,7 +747,7 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
                     diversity_rmsd,
                 ),
                 max_iters,
-            );
+            ));
             let improved = before_third
                 .zip(lowest_finite_energy(&selected))
                 .is_some_and(|(before, after)| after < before - 0.01);
@@ -756,17 +764,17 @@ fn etkdg_embed_multiple_confs_mmff_best_gradient_impl(
                     .map_err(RdkitEmbedMmffError::from)
                     .and_then(|coords| optimize_mmff_molecule(mh, coords, max_iters));
             match fourth {
-                Ok(fourth) => Ok(refine_unfinished_quality_minimum(
+                Ok(fourth) => Ok(check(refine_unfinished_quality_minimum(
                     mh,
                     select_quality_candidates_with_diversity(
                         mh,
                         selected,
-                        fourth,
+                        check(fourth),
                         num_confs,
                         diversity_rmsd,
                     ),
                     max_iters,
-                )),
+                ))),
                 Err(_) => Ok(selected),
             }
         }
@@ -830,6 +838,7 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
         o,
         max_iters,
         diversity_rmsd,
+        None,
     )?;
     Ok(refine_unfinished_quality_candidates(
         mh,
@@ -837,6 +846,52 @@ pub fn etkdg_embed_multiple_confs_mmff_best_gradient_diverse_with_retry(
         retry_iters,
         retry_candidates,
     ))
+}
+
+/// Quality search with fixed-index diversity, bounded retries and a fresh
+/// MMFF gradient check before and after retries. A status-0 result is demoted
+/// to status 1 when any gradient component exceeds `max_gradient` kcal/mol/Å,
+/// when coordinates or energy are invalid, or when a fresh field cannot be
+/// constructed. This check uses the actual returned coordinates and is not a
+/// guarantee of valid geometry, preserved stereo or a global minimum.
+/// Demoted candidates can use the normal retry budget. Each optimized batch
+/// and intermediate retry is checked before subsequent selection. The selector
+/// still retains the lowest finite-energy candidate even when unfinished.
+/// A nonfinite or negative threshold is rejected.
+#[allow(clippy::too_many_arguments)]
+pub fn etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    retry_iters: u32,
+    retry_candidates: usize,
+    diversity_rmsd: f64,
+    max_gradient: f64,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    if !diversity_rmsd.is_finite()
+        || diversity_rmsd < 0.0
+        || !max_gradient.is_finite()
+        || max_gradient < 0.0
+    {
+        return Err(RdkitEmbedError::Unsupported(
+            "diversity_rmsd and max_gradient must be finite and nonnegative".into(),
+        )
+        .into());
+    }
+    let mut candidates = etkdg_embed_multiple_confs_mmff_best_gradient_impl(
+        mh,
+        num_confs,
+        o,
+        max_iters,
+        diversity_rmsd,
+        Some(max_gradient),
+    )?;
+    check_quality_gradients(mh, &mut candidates, max_gradient);
+    let mut candidates =
+        refine_unfinished_quality_candidates(mh, candidates, retry_iters, retry_candidates);
+    check_quality_gradients(mh, &mut candidates, max_gradient);
+    Ok(candidates)
 }
 
 /// Accuracy-oriented follow-up to the quality profile. For the lowest
@@ -854,8 +909,29 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
-    let candidates = etkdg_embed_multiple_confs_mmff_best_gradient(mh, num_confs, o, max_iters)?;
-    Ok(refine_best_with_torsion_moves(mh, candidates, max_iters))
+    torsion_search_with_gradient_limit(mh, num_confs, o, max_iters, None)
+}
+
+fn torsion_search_with_gradient_limit(
+    mh: &Molecule,
+    num_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    gradient_limit: Option<f64>,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    let candidates = if let Some(limit) = gradient_limit {
+        etkdg_embed_multiple_confs_mmff_best_gradient_checked_with_retry(
+            mh, num_confs, o, max_iters, 0, 0, 0.0, limit,
+        )?
+    } else {
+        etkdg_embed_multiple_confs_mmff_best_gradient(mh, num_confs, o, max_iters)?
+    };
+    Ok(refine_best_with_torsion_moves(
+        mh,
+        candidates,
+        max_iters,
+        gradient_limit,
+    ))
 }
 
 /// Search a larger ETKDG/MMFF94 candidate pool while returning at most
@@ -872,6 +948,54 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
     o: &RdkitEmbedOptions,
     max_iters: u32,
 ) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    torsion_search_pool_impl(mh, num_confs, candidate_confs, o, max_iters, None)
+}
+
+/// Torsion search with a fresh maximum-component MMFF gradient check in
+/// each quality batch and each candidate torsion move. An apparent status-0
+/// minimum is demoted to status 1 when its gradient exceeds `max_gradient` or
+/// cannot be evaluated; a demoted torsion move is not accepted. The lowest
+/// finite-energy candidate may still be returned unfinished. This is not a
+/// guarantee of valid geometry, stereo, or a global minimum. Enhanced stereo
+/// groups are rejected because their semantics are not checked.
+pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+    mh: &Molecule,
+    num_confs: usize,
+    candidate_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    max_gradient: f64,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
+    if !max_gradient.is_finite() || max_gradient < 0.0 {
+        return Err(RdkitEmbedError::Unsupported(
+            "max_gradient must be finite and nonnegative".into(),
+        )
+        .into());
+    }
+    if !mh.stereo_groups().is_empty() {
+        return Err(RdkitEmbedError::Unsupported(
+            "checked torsion search does not verify enhanced stereo groups".into(),
+        )
+        .into());
+    }
+    torsion_search_pool_impl(
+        mh,
+        num_confs,
+        candidate_confs,
+        o,
+        max_iters,
+        Some(max_gradient),
+    )
+}
+
+fn torsion_search_pool_impl(
+    mh: &Molecule,
+    num_confs: usize,
+    candidate_confs: usize,
+    o: &RdkitEmbedOptions,
+    max_iters: u32,
+    gradient_limit: Option<f64>,
+) -> Result<Vec<RdkitMmffConformer>, RdkitEmbedMmffError> {
     if candidate_confs < num_confs {
         return Err(RdkitEmbedError::Unsupported(
             "candidate_confs must be at least num_confs".into(),
@@ -881,12 +1005,12 @@ pub fn etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
     if num_confs == 0 {
         return Ok(Vec::new());
     }
-    let baseline = etkdg_embed_multiple_confs_mmff_torsion_search(mh, num_confs, o, max_iters)?;
+    let baseline = torsion_search_with_gradient_limit(mh, num_confs, o, max_iters, gradient_limit)?;
     if candidate_confs == num_confs {
         return Ok(baseline);
     }
     let expanded =
-        etkdg_embed_multiple_confs_mmff_torsion_search(mh, candidate_confs, o, max_iters)?;
+        torsion_search_with_gradient_limit(mh, candidate_confs, o, max_iters, gradient_limit)?;
     let expanded = omit_identical_pool_candidates(&baseline, expanded);
     Ok(select_quality_candidates(baseline, expanded, num_confs))
 }

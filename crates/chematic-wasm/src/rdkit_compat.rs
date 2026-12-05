@@ -12,6 +12,7 @@ use wasm_bindgen::prelude::*;
 use crate::{MolHandle, bounded_json_string, enforce_wasm_input_len, enforce_wasm_molecule_size};
 
 const MAX_3D_ATOMS: usize = 512;
+const MAX_TORSION_CANDIDATES: u32 = 64;
 const MAX_STEREOISOMERS: usize = 4096;
 const MAX_ALIGNMENT_MATCHES: usize = 1_000_000;
 const MAX_ALIGNMENT_ITERATIONS: u32 = 1_000_000;
@@ -645,6 +646,91 @@ impl MolHandle {
         bounded_json_string(&coords)
     }
 
+    /// Search seeded ETKDG/MMFF94 conformers with bounded torsion moves.
+    /// Call on an explicit-hydrogen molecule. `candidate_confs` must be at
+    /// least `num_confs` and at most 64; at most 512 atoms are accepted.
+    /// Both iteration limits must be at most 1,000,000.
+    ///
+    /// Set `gradient_tolerance` to a finite, nonnegative maximum MMFF
+    /// gradient component in kcal/mol/Å to recheck apparent convergence.
+    /// Omit it for the unchecked profile. The checked profile rejects
+    /// enhanced stereo groups. This is not a geometry or stereo guarantee.
+    ///
+    /// Returns JSON objects with `status`, `energy` (null when non-finite),
+    /// and `coords` in molecule atom order. Status 0 means converged; status 1
+    /// means unfinished. The lowest-energy result may still be unfinished.
+    /// This synchronous calculation can be run in a Web Worker.
+    #[allow(clippy::too_many_arguments)]
+    pub fn etkdg_mmff_torsion_search_json(
+        &self,
+        num_confs: u32,
+        candidate_confs: u32,
+        random_seed: i32,
+        max_iterations: u32,
+        max_mmff_iters: u32,
+        gradient_tolerance: Option<f64>,
+    ) -> Result<String, JsValue> {
+        use chematic_3d::rdkit_embed::{
+            RdkitEmbedOptions, etkdg_embed_multiple_confs_mmff_torsion_search_with_pool,
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked,
+        };
+        validate_3d_size(self)?;
+        if candidate_confs > MAX_TORSION_CANDIDATES || candidate_confs < num_confs {
+            return Err(js_error(
+                "etkdg_torsion_limit",
+                format!("candidate_confs must be between num_confs and {MAX_TORSION_CANDIDATES}"),
+            ));
+        }
+        if max_iterations > MAX_ALIGNMENT_ITERATIONS || max_mmff_iters > MAX_ALIGNMENT_ITERATIONS {
+            return Err(js_error("etkdg_torsion_limit", "iteration limit exceeded"));
+        }
+        let options = RdkitEmbedOptions {
+            random_seed,
+            max_iterations,
+            ..Default::default()
+        };
+        let rows = if let Some(limit) = gradient_tolerance {
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool_checked(
+                &self.inner,
+                num_confs as usize,
+                candidate_confs as usize,
+                &options,
+                max_mmff_iters,
+                limit,
+            )
+        } else {
+            etkdg_embed_multiple_confs_mmff_torsion_search_with_pool(
+                &self.inner,
+                num_confs as usize,
+                candidate_confs as usize,
+                &options,
+                max_mmff_iters,
+            )
+        }
+        .map_err(chemistry_error)?;
+        if rows
+            .iter()
+            .any(|row| row.coords.iter().flatten().any(|x| !x.is_finite()))
+        {
+            return Err(js_error("etkdg_torsion_result", "non-finite coordinates"));
+        }
+        #[derive(Serialize)]
+        struct ResultRow {
+            status: i32,
+            energy: Option<f64>,
+            coords: Vec<[f64; 3]>,
+        }
+        let result: Vec<_> = rows
+            .into_iter()
+            .map(|row| ResultRow {
+                status: row.status,
+                energy: row.energy.is_finite().then_some(row.energy),
+                coords: row.coords,
+            })
+            .collect();
+        bounded_json_string(&result)
+    }
+
     /// RDKit distance-geometry bounds matrix JSON. Row and column `i`
     /// refer to zero-based molecule atom `i`; upper bounds are above the
     /// diagonal and lower bounds below it. At most 512 atoms are accepted.
@@ -922,6 +1008,26 @@ mod tests {
         assert_eq!(coords.len(), mol.atom_count());
         assert_eq!(bounds.len(), mol.atom_count());
         assert!(bounds.iter().all(|row| row.len() == mol.atom_count()));
+    }
+
+    #[test]
+    fn torsion_search_json_returns_checked_molecule_order_coordinates() {
+        let mol = crate::mol_reactions::add_hydrogens(&molecule("CCCO"));
+        let text = mol
+            .etkdg_mmff_torsion_search_json(1, 2, 42, 0, 200, Some(0.01))
+            .unwrap();
+        let rows: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["status"], 0);
+        let coords: Vec<[f64; 3]> = serde_json::from_value(rows[0]["coords"].clone()).unwrap();
+        assert_eq!(coords.len(), mol.atom_count());
+        let field =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(&mol.inner, &coords, 100.0, true).unwrap();
+        let flat = coords.as_flattened();
+        let mut gradient = vec![0.0; flat.len()];
+        field.gradient(flat, &mut gradient);
+        assert!(gradient.iter().all(|g| g.is_finite() && g.abs() <= 0.01));
+        assert!((rows[0]["energy"].as_f64().unwrap() - field.energy(flat)).abs() < 1e-8);
     }
 
     #[test]
