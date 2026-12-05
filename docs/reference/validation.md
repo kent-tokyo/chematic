@@ -1,172 +1,19 @@
 # Validation report
 
-## v1.2.2 published release
+This page records how each published release was verified. What changed in
+each release is in the [changelog](changelog.md); measurements are in the
+[benchmark index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md).
 
-The release tag points to `d7962f9501da9ad2f2cdc5eaddf6d665d79d60bc`.
-The [channel verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.2.json)
-records the GitHub Release, 20 crates, npm tarball, 25 PyPI wheels plus one
-sdist, docs.rs and project site.
+## How a release is verified
 
-All 26 PyPI hashes match the original build. The
-[published-wheel recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455)
-passed three runtime and eleven chemistry jobs, with chemistry comparisons
-on Linux, Windows, macOS arm64 and macOS x86-64. The gate records a
-native-parsed bridgehead amine CIP difference against RDKit 2026.03.6 in the
-10,000-row lane.
-
-The [published Python benchmark](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-v122-published-comparison.md)
-uses exact wheels on one macOS arm64 host. It reports descriptor, fingerprint
-and bounded MCS results with their output checks.
-
-## v1.2.3 published release
-
-The tag points to `f63733dec7ae8a63262e9ec0c29cd916b2e7954b`.
-The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/45008595311)
-completed successfully on its second attempt after PyPI index propagation.
-It verified the hashes of 25 wheels and one source distribution, three runtime
-lanes and chemistry comparisons on Linux, Windows and both macOS architectures.
-The GitHub Release, npm and 20 crates were also published. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.3.json)
-was re-checked against the registries on 2026-11-29 (see below).
-
-## v1.2.4 published release
-
-The tag points to `c66a7294aeb82f20c30a9365884e8e16a40bb01a`. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/45158039310)
-passed on its second attempt after PyPI index propagation. It verified build
-hashes for 25 wheels and one source distribution, runtime checks, and chemistry
-comparisons on Linux, Windows and both macOS architectures. The GitHub Release,
-npm package and 20 crates were published. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.4.json)
-was re-checked against the registries on 2026-11-29 (see below).
-
-The [checked ensemble guide](checked-conformer-ensembles.md) describes the
-opt-in Python methods. The [holdout protocol](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-platinum-holdout-protocol.md)
-and [macrocycle evaluation](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-macrocycle-pdb-evaluation.md)
-report source-wheel measurements for the identified candidate artifacts;
-they do not establish those results for the published wheel.
-
-## v1.2.5 published release
-
-The tag points to `b8c3c56fc83a580e7b18b4d4391c3f6b719ae46b`. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/45724794309)
-passed on its second attempt. It ran CI, coverage, package smoke tests,
-published-wheel chemistry gates and the npm and crates.io publication jobs.
-The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.5.json)
-was re-checked against the registries on 2026-11-29 (see below).
-
-The release includes reaction SVG placement and 3D geometry fixes. Their
-regression tests cover selected examples; broader 3D quality measurements
-remain to be done.
-
-## v1.2.6 published release
-
-The tag points to `fed15fbbc151f2a88f0acdc9ea9d23a200fa6dbd`. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46156664987)
-passed on its second attempt after PyPI index propagation, including the
-published-wheel runtime and chemistry jobs. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.6.json)
-lists the verified channels.
-
-## v1.2.7 published release
-
-The tag points to `ce0bdcd10ac4bc7baf538e21833e029259312ec6`. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46221015864)
-passed on its second attempt, including the published-wheel runtime and
-chemistry jobs. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.7.json)
-lists the verified channels.
-
-## v1.2.8 published release
-
-The tag points to `4818e432f098448e438e4d339ca1ec793ceda67b`. crates.io, npm,
-PyPI, docs.rs and the project site serve 1.2.8, and every registry file
-matches its published digest and the tag commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.8.json)
-lists the verified channels. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46260770291)
-passed on its first attempt, including the published-wheel runtime and
-chemistry jobs. The
-[v1.2.8 published-wheel comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-29-v128-published-comparison.md)
-measures the published wheel against 1.2.6, 1.2.7, RDKit and COSMolKit.
-
-## v1.2.9 published release
-
-The tag points to `4987cefe866ff56e2f978ee0b88f920918bdffd7`. crates.io, npm
-and PyPI serve 1.2.9, and every registry file matches its published digest and
-the tag commit; the GitHub Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.9.json)
-lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46316589482)
-succeeded. 1.2.9 carries the fix for
-[GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v).
-
-## v1.2.10 published release
-
-The tag points to `2aebe95f3a694f5d21b3501d54fa273e5d385586`. crates.io, npm
-and PyPI serve 1.2.10, and every registry file matches its published digest and
-the tag commit; the GitHub Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.10.json)
-lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46403902857)
-succeeded after one re-run of four Windows post-publish verify jobs, which
-had failed because the PyPI index did not yet list 1.2.10.
-
-The release adds RDKit-compatible force-field restraints and fixed points,
-`pruneRmsThresh` conformer pruning, core-constrained embedding (`coordMap`,
-`ConstrainedEmbed`), `SmartsSet` for matching many SMARTS against streamed
-molecules, `SaltRemover`, Böttcher complexity and relevant-cycle counting. It
-fixes CDXML stereo round-trips, 2D drawings of cages, bridged and stretched
-ring systems, and makes chiral substructure matching compute stereo lazily.
-
-## v1.2.11 published release
-
-The tag points to `79d5efed7d2b795ce263319da02038315aaf5ac0`. crates.io, npm
-and PyPI serve 1.2.11, and every registry file matches its published digest and
-the tag commit; the GitHub Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.11.json)
-lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46573382598)
-succeeded after re-runs: Linux wheel jobs failed intermittently downloading
-maturin and were re-run one at a time, the PyPI upload was re-run once after a
-PyPI-side attestation error, and one macOS post-publish verify job was re-run
-after PyPI index lag.
-
-The release adds an MDL RXN V3000 reader and writer that keep stereo, and
-reads and writes more Open Babel formats: FASTA, Chem3D Cartesian, Biosym
-CAR, CSSR, Alchemy and PubChem compound JSON, plus outputs of fchk, XSF,
-SHELX, pw.x, CASTEP, GAMESS, Q-Chem, NWChem, Jaguar, Molpro and ADF.
-Annotated MOL/SD/CDXML I/O was checked on third-party files: it now reads
-the CTfile spellings RDKit reads and keeps query atoms. Tautomer enumeration
-follows RDKit's enamine-to-imine rules. Stereo perception, chiral matching,
-RDKit-compatible BFGS, MACCS, QED, Crippen LogP/MR and rotatable bonds are
-faster with bit-identical output.
-
-## v1.2.12 published release
-
-The tag points to `881cec5b2e238f8f83e791a15ff671c80ee859a9`. crates.io, npm
-and PyPI serve 1.2.12, and every registry file matches its published digest and
-the tag commit; the GitHub Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.12.json)
-lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/46992622931)
-succeeded after re-runs: the macOS x86_64 Python 3.9 wheel job got no hosted
-runner and was re-run, and one Linux post-publish verify job was re-run after
-PyPI index lag.
-
-The release restores full structures from InChI in the pure-Rust reader
-(bond orders, charges, mobile hydrogens, protons, isotopes and stereo; 9,983
-of 9,990 ChEMBL and NCI InChIs are written back unchanged), adds more Open
-Babel formats, PubChem XML, CML Reaction, FPS fingerprint files, mmCIF
-assembly and secondary-structure workflows and Butina clustering on
-precomputed distances. MCS ring constraints are kept in returned SMARTS,
-annotated MOL/SDF writes report what they cannot carry, and several
-fingerprints and descriptors are faster with identical output.
+Each release has a GitHub Actions release run and a channel record
+(`validation/results/release-channel-verification-v<version>.json`). From
+v1.2.8 on, the record states that crates.io, npm and PyPI serve the version,
+that every registry file matches its published digest and the tag commit, and
+that the GitHub Release metadata asset names the same commit. docs.rs and the
+project site are checked only where the record says so. Release runs often
+need one re-run because the PyPI index lags behind the upload; such re-runs
+are noted below only when something else failed.
 
 ## v1.2.13 published release
 
@@ -181,17 +28,28 @@ succeeded after re-runs: Python qualification tests were re-run after a pip
 download error, the npm publish was re-run after the publish token was
 renewed, and one Linux post-publish verify job was re-run after PyPI index lag.
 
-The release adds an any-to-any format conversion hub with Open Babel format
-IDs and bond perception from coordinates, BigSMILES for linear polymers,
-`ReactionTemplateSet` for applying many reaction templates to many molecules
-(RDKit `IsMoleculeReactant` parity on 51,562 USPTO templates), RDKit's full
-2D descriptor list, RDKit FMCS order and isotope comparisons, RDKit's C++ SA
-score and other RDKit next-release extensions. Pharmacophore fingerprints
-move to format version 2 (`version=1` reproduces 1.2.12), the accurate CIP
-engine becomes the Python default, and InChI writing matches RDKit on
-deuterium and tritium stereo. Bit vectors, mmCIF contacts, topology and 3D
-descriptors, graph matrices, diversity selection and supplier random access
-are faster with identical output.
+Main additions: an any-to-any format conversion hub, BigSMILES,
+`ReactionTemplateSet` (RDKit `IsMoleculeReactant` parity on 51,562 USPTO
+templates) and RDKit's full 2D descriptor list. See the
+[changelog](changelog.md) for the full list.
+
+## Earlier releases
+
+Newest first. "Tag" is the commit the release tag points to.
+
+| Version | Tag | Release run | Channel record | Notes |
+|---|---|---|---|---|
+| 1.2.12 | `881cec5b` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46992622931) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.12.json) | A macOS x86-64 wheel job got no runner and was re-run. docs.rs and site not checked. |
+| 1.2.11 | `79d5efed` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46573382598) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.11.json) | Linux wheel jobs re-run after maturin download failures; PyPI upload re-run after an attestation error. docs.rs and site not checked. |
+| 1.2.10 | `2aebe95f` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46403902857) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.10.json) | docs.rs and site not checked. |
+| 1.2.9 | `4987cefe` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46316589482) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.9.json) | Fixes [GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v). docs.rs and site not checked. |
+| 1.2.8 | `4818e432` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46260770291) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.8.json) | All channels including docs.rs and site verified. [Published-wheel comparison](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-29-v128-published-comparison.md). |
+| 1.2.7 | `ce0bdcd1` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46221015864) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.7.json) | Channels re-checked 2026-11-29 (below). |
+| 1.2.6 | `fed15fbb` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46156664987) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.6.json) | Channels re-checked 2026-11-29. |
+| 1.2.5 | `b8c3c56f` | [run](https://github.com/kent-tokyo/chematic/actions/runs/45724794309) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.5.json) | Channels re-checked 2026-11-29. 3D fixes are covered by selected regression tests only. |
+| 1.2.4 | `c66a7294` | [run](https://github.com/kent-tokyo/chematic/actions/runs/45158039310) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.4.json) | Channels re-checked 2026-11-29. The [holdout protocol](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-platinum-holdout-protocol.md) and [macrocycle evaluation](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-macrocycle-pdb-evaluation.md) measure candidate source wheels, not the published wheel. |
+| 1.2.3 | `f63733de` | [run](https://github.com/kent-tokyo/chematic/actions/runs/45008595311) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.3.json) | Channels re-checked 2026-11-29. |
+| 1.2.2 | `d7962f95` | [recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.2.json) | All 26 PyPI hashes match the original build. Eleven chemistry jobs on Linux, Windows and both macOS architectures; one bridgehead amine CIP difference against RDKit 2026.03.6. [Published Python benchmark](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-v122-published-comparison.md). |
 
 ## Channel re-check of v1.2.1 and v1.2.3 to v1.2.7
 
