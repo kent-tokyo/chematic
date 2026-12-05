@@ -244,6 +244,7 @@ pub(crate) fn bfgs_minimize_controlled(
         if should_cancel() {
             return interrupted(iteration - 1, Some(fp));
         }
+        let energy_before_search = fp;
         let Some((status, func_val, stale)) = linear_search_controlled(
             pos,
             fp,
@@ -275,7 +276,7 @@ pub(crate) fn bfgs_minimize_controlled(
             dgrad[i] = grad[i];
         }
         if test < TOLX {
-            let cached_energy = stale.is_none().then_some(fp);
+            let cached_energy = returned_energy(status, stale.as_deref(), energy_before_search, fp);
             return done(0, stale, cached_energy, iteration, None);
         }
         if should_cancel() {
@@ -305,6 +306,14 @@ pub(crate) fn bfgs_minimize_controlled(
         }
     }
     done(1, None, Some(fp), max_its, final_gradient_test)
+}
+
+// No trial evaluation leaves the previous point's energy valid; a rejected
+// evaluated trial instead leaves a stale distance cache that callers handle.
+fn returned_energy(status: i32, stale: Option<&[f64]>, before: f64, after: f64) -> Option<f64> {
+    stale
+        .is_none()
+        .then_some(if status == 1 { before } else { after })
 }
 
 fn initialize_bfgs_state(pos: &[f64], grad: &[f64], xi: &mut [f64], hessian: &mut [f64]) -> f64 {
@@ -860,6 +869,26 @@ mod tests {
         assert_eq!(cached.energy_at_returned_position, Some(direct));
         assert!(cached.iterations > 0);
         assert!(cached.final_gradient_test.is_some_and(|test| test < 1e-4));
+    }
+
+    #[test]
+    fn no_trial_step_keeps_the_initial_energy() {
+        let mut pos = vec![2.0];
+        let calls = std::cell::Cell::new(0);
+        let energy = |p: &[f64]| {
+            calls.set(calls.get() + 1);
+            5.0 + 1e-8 * p[0]
+        };
+        let cached =
+            bfgs_minimize_detailed_with_cached_energy(&mut pos, 1e-4, 10, energy, |_, gradient| {
+                gradient[0] = 1e-8;
+                1.0
+            });
+        assert_eq!(cached.outcome.status, 0);
+        assert_eq!(pos, [2.0]);
+        assert_eq!(calls.get(), 1, "no trial energy should be evaluated");
+        assert_eq!(cached.outcome.stale_distance_point, None);
+        assert_eq!(cached.energy_at_returned_position, Some(5.0 + 2e-8));
     }
 
     /// RDKit's line search gives up below `MOVETOL`, restores the start
