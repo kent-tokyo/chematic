@@ -1102,7 +1102,7 @@ pub(crate) fn construct_3d_force_field(
     constrained: &[bool],
     use_basic_knowledge: bool,
 ) -> Etk3dField {
-    construct_3d_force_field_with_exclusions(m, pos, d, constrained, use_basic_knowledge, &[])
+    construct_3d_force_field_with_exclusions(m, pos, d, constrained, use_basic_knowledge, &[], &[])
 }
 
 fn construct_3d_force_field_with_exclusions(
@@ -1112,11 +1112,13 @@ fn construct_3d_force_field_with_exclusions(
     constrained: &[bool],
     use_basic_knowledge: bool,
     torsion_exclusions: &[[usize; 4]],
+    internal_pairs: &[(usize, usize)],
 ) -> Etk3dField {
     let n = m.num_rows();
     let mut atom_pairs = vec![false; n * n];
     let mut improper_constrained = vec![false; n];
     let mut contribs = Vec::new();
+    let mut internal_handled = vec![false; internal_pairs.len()];
 
     let mut tors = Vec::new();
     for (t, a) in d.exp_torsion_atoms.iter().enumerate() {
@@ -1141,12 +1143,16 @@ fn construct_3d_force_field_with_exclusions(
     let mut d12 = Vec::new();
     for &(i, j) in &d.bonds_angles.bonds {
         atom_pairs[i.min(j) * n + i.max(j)] = true;
+        let internal = internal_pairs.binary_search(&(i.min(j), i.max(j))).ok();
+        if let Some(index) = internal {
+            internal_handled[index] = true;
+        }
         let dd = length(sub(pt(pos, i), pt(pos, j)));
         d12.push(DistC {
             i,
             j,
-            min_len: dd - KNOWN_DIST_TOL,
-            max_len: dd + KNOWN_DIST_TOL,
+            min_len: internal.map_or(dd - KNOWN_DIST_TOL, |_| m.lower(i, j)),
+            max_len: internal.map_or(dd + KNOWN_DIST_TOL, |_| m.upper(i, j)),
             fc: KNOWN_DIST_FORCE_CONSTANT,
         });
     }
@@ -1158,7 +1164,19 @@ fn construct_3d_force_field_with_exclusions(
     for a in &d.bonds_angles.angles {
         let (i, j, k) = (a[0], a[1], a[2]);
         atom_pairs[i.min(k) * n + i.max(k)] = true;
-        if use_basic_knowledge && a[3] != 0 {
+        let internal = internal_pairs.binary_search(&(i.min(k), i.max(k))).ok();
+        if let Some(index) = internal {
+            internal_handled[index] = true;
+        }
+        if internal.is_some() {
+            d13.push(DistC {
+                i,
+                j: k,
+                min_len: m.lower(i, k),
+                max_len: m.upper(i, k),
+                fc: KNOWN_DIST_FORCE_CONSTANT,
+            });
+        } else if use_basic_knowledge && a[3] != 0 {
             a13.push(AngleC {
                 idx: [i, j, k],
                 min_angle: 179.0,
@@ -1190,6 +1208,47 @@ fn construct_3d_force_field_with_exclusions(
     if !d13.is_empty() {
         contribs.push(Contrib::Distances(d13));
     }
+    add_remaining_distance_terms(
+        m,
+        pos,
+        d,
+        constrained,
+        internal_pairs,
+        &internal_handled,
+        &mut atom_pairs,
+        &mut contribs,
+    );
+    Etk3dField { contribs }
+}
+
+// Add user-supplied terminal-pair restraints and the remaining distance terms.
+fn add_remaining_distance_terms(
+    m: &BoundsMatrix,
+    pos: &[f64],
+    d: &CrystalFfDetails,
+    constrained: &[bool],
+    internal_pairs: &[(usize, usize)],
+    internal_handled: &[bool],
+    atom_pairs: &mut [bool],
+    contribs: &mut Vec<Contrib>,
+) {
+    let n = m.num_rows();
+    let mut internal_extra = Vec::new();
+    for (&(i, j), &handled) in internal_pairs.iter().zip(internal_handled) {
+        if !handled {
+            atom_pairs[i * n + j] = true;
+            internal_extra.push(DistC {
+                i,
+                j,
+                min_len: m.lower(i, j),
+                max_len: m.upper(i, j),
+                fc: KNOWN_DIST_FORCE_CONSTANT,
+            });
+        }
+    }
+    if !internal_extra.is_empty() {
+        contribs.push(Contrib::Distances(internal_extra));
+    }
     let mut lr = Vec::new();
     for i in 1..n {
         for j in 0..i {
@@ -1215,16 +1274,17 @@ fn construct_3d_force_field_with_exclusions(
     if !lr.is_empty() {
         contribs.push(Contrib::Distances(lr));
     }
-    Etk3dField { contribs }
 }
 
 /// Sequential ETDG minimization of Gaussian, distance and optional basic
-/// knowledge terms. External coordinate constraints are not supported.
+/// knowledge terms. Explicit internal-coordinate distance bounds remain soft
+/// restraints during this stage; coordinate maps are not supported.
 pub(crate) fn minimize_gaussian_etdg(
     pos3: &mut [f64],
     bounds: &BoundsMatrix,
     details: &CrystalFfDetails,
     exclusions: &[[usize; 4]],
+    internal_pairs: &[(usize, usize)],
     gaussian: &super::gaussian_torsion_field::GaussianTorsionField,
     force_tol: f64,
     use_basic_knowledge: bool,
@@ -1238,6 +1298,7 @@ pub(crate) fn minimize_gaussian_etdg(
         &[],
         use_basic_knowledge,
         exclusions,
+        internal_pairs,
     );
     let failed = Cell::new(false);
     let evaluate = |pos: &[f64]| {

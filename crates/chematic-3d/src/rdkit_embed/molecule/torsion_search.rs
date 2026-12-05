@@ -3,8 +3,8 @@
 use chematic_core::{AtomIdx, Coords3D, Molecule, Point3};
 
 use super::{
-    RdkitMmffConformer, optimize_mmff_conformer_at_position, select_quality_candidates,
-    stereo_safe_retry,
+    RdkitMmffConformer, check_quality_gradients, optimize_mmff_conformer_at_position,
+    select_quality_candidates, stereo_safe_retry,
 };
 use crate::mol_transforms::{get_dihedral, try_set_dihedral};
 
@@ -12,6 +12,7 @@ pub(super) fn refine_best_with_torsion_moves(
     mol: &Molecule,
     candidates: Vec<RdkitMmffConformer>,
     max_iters: u32,
+    gradient_limit: Option<f64>,
 ) -> Vec<RdkitMmffConformer> {
     if max_iters == 0 {
         return candidates;
@@ -58,7 +59,10 @@ pub(super) fn refine_best_with_torsion_moves(
                 };
                 let coords: Vec<[f64; 3]> =
                     rotated.points.iter().map(|p| [p.x, p.y, p.z]).collect();
-                let trial = optimize_mmff_conformer_at_position(&field, coords, max_iters);
+                let mut trial = optimize_mmff_conformer_at_position(&field, coords, max_iters);
+                if let Some(limit) = gradient_limit {
+                    check_quality_gradients(mol, std::slice::from_mut(&mut trial), limit);
+                }
                 if trial.status != 0
                     || !trial.energy.is_finite()
                     || trial.energy >= best.energy - 1e-6
@@ -95,4 +99,30 @@ fn heavy_neighbor(mol: &Molecule, atom: AtomIdx, excluded: AtomIdx) -> Option<At
         .map(|(neighbor, _)| neighbor)
         .filter(|&neighbor| neighbor != excluded && mol.atom(neighbor).element.atomic_number() > 1)
         .min_by_key(|neighbor| neighbor.0)
+}
+
+// Equal seed batches can produce the exact same result in both searches.
+// Keep the baseline copy so pooling does not spend return slots on duplicates.
+pub(super) fn omit_identical_pool_candidates(
+    baseline: &[RdkitMmffConformer],
+    expanded: Vec<RdkitMmffConformer>,
+) -> Vec<RdkitMmffConformer> {
+    use std::collections::HashSet;
+    let key = |candidate: &RdkitMmffConformer| {
+        (
+            candidate.status,
+            candidate.energy.to_bits(),
+            candidate
+                .coords
+                .iter()
+                .flatten()
+                .map(|x| x.to_bits())
+                .collect::<Vec<_>>(),
+        )
+    };
+    let mut seen: HashSet<_> = baseline.iter().map(key).collect();
+    expanded
+        .into_iter()
+        .filter(|candidate| seen.insert(key(candidate)))
+        .collect()
 }

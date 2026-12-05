@@ -17,6 +17,26 @@ test('format hub converts between registered formats', () => {
   assert.throws(() => w.convert_formats(WATER, 'xyz', 'orca', undefined, false, true));
 });
 
+test('format hub allows an explicit finite bond tolerance', () => {
+  const xyz = '2\nborderline\nC 0 0 0\nC 1.90 0 0\n';
+  const sdf = (tol, perceive = true) => w.convert_formats_with_tolerance(xyz, 'xyz', 'sdf', undefined, false, perceive, tol);
+  const nBonds = (text) => Number(text.split('\n')[3].slice(3, 6).trim());
+  assert.equal(sdf(0.4), w.convert_formats(xyz, 'xyz', 'sdf', undefined, false, true));
+  assert.equal(nBonds(sdf(0.4)), 1);
+  assert.equal(nBonds(sdf(0.35)), 0);
+  assert.equal(nBonds(sdf(-0.1)), 0);
+  assert.equal(sdf(0.4, false), sdf(0.35, false));
+  assert.equal(w.read_structures_json_with_tolerance(xyz, 'xyz', undefined, false, 0.4),
+    w.read_structures_json(xyz, 'xyz', undefined, false));
+  const normal = JSON.parse(w.read_structures_json_with_tolerance(xyz, 'xyz', undefined, false, 0.4))[0];
+  const narrow = JSON.parse(w.read_structures_json_with_tolerance(xyz, 'xyz', undefined, false, 0.35))[0];
+  assert.notEqual(normal.smiles, narrow.smiles);
+  for (const invalid of [NaN, Infinity, -Infinity]) {
+    assert.throws(() => sdf(invalid), /bond_tolerance must be finite/);
+    assert.throws(() => w.read_structures_json_with_tolerance(xyz, 'xyz', undefined, false, invalid), /bond_tolerance must be finite/);
+  }
+});
+
 test('explicit PDB connectivity is preserved', () => {
   const pdb = 'HETATM    1  O   UNL A   1       0.000   0.000   0.000  1.00  0.00           O1-\n' +
     'HETATM    2  C   UNL A   1       1.300   0.000   0.000  1.00  0.00           C  \n' +

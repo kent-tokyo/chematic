@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 planarity term](../2026-12-06-etkdg-v4-planarity/README.md) — standalone energy and gradient against the pinned RDKit wheel.

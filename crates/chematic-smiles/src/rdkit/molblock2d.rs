@@ -275,10 +275,23 @@ fn should_be_a_crossed_bond(mol: &Mol, b: usize, cip: &[u32]) -> bool {
     if bond.stereo != BondStereo::None {
         return false;
     }
+    let (beg, end) = (bond.begin, bond.end);
+    // Dative bonds can cause the default valence check to omit the marker,
+    // although a reader can infer E/Z from the coordinates. Preserve the
+    // explicitly unspecified state when either end has a dative neighbour.
+    if mol.degree(beg) > 1
+        && mol.degree(end) > 1
+        && [beg, end].iter().any(|&a| {
+            mol.atom_bonds[a]
+                .iter()
+                .any(|&nb| mol.bonds[nb].bt == BondType::Dative)
+        })
+    {
+        return true;
+    }
     if !is_bond_potential_stereo_bond(mol, b) {
         return false;
     }
-    let (beg, end) = (bond.begin, bond.end);
     mol.degree(beg) > 1
         && mol.degree(end) > 1
         && mol.total_valence(beg) - mol.total_degree(beg) as i32 == 1

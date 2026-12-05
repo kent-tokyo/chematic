@@ -221,6 +221,95 @@ pub(super) fn refine_unfinished_quality_minimum(
     candidates
 }
 
+/// Continue up to `retry_candidates` unfinished conformers, in ascending
+/// energy order. Preserve output order and only accept a finite, non-increasing
+/// energy geometry with evaluable declared stereo. An unfinished but improved
+/// retry retains its unfinished status.
+pub(super) fn refine_unfinished_quality_candidates(
+    mh: &Molecule,
+    mut candidates: Vec<RdkitMmffConformer>,
+    retry_iters: u32,
+    retry_candidates: usize,
+) -> Vec<RdkitMmffConformer> {
+    if retry_iters == 0 || retry_candidates == 0 {
+        return candidates;
+    }
+    let mut indices: Vec<_> = candidates
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| {
+            c.status != 0
+                && c.energy.is_finite()
+                && c.coords.len() == mh.atom_count()
+                && c.coords.iter().flatten().all(|x| x.is_finite())
+        })
+        .map(|(index, _)| index)
+        .collect();
+    indices.sort_by(|&a, &b| candidates[a].energy.total_cmp(&candidates[b].energy));
+    indices.truncate(retry_candidates);
+    for index in indices {
+        let original = &candidates[index];
+        let Ok(field) =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &original.coords, 100.0, true)
+        else {
+            continue;
+        };
+        let original_energy = field.energy(original.coords.as_flattened());
+        if !original_energy.is_finite() {
+            continue;
+        }
+        let retry =
+            optimize_mmff_conformer_at_position(&field, original.coords.clone(), retry_iters);
+        if retry.status >= 0
+            && retry.energy.is_finite()
+            && retry.energy <= original.energy
+            && retry.energy <= original_energy
+            && stereo_safe_retry(mh, &retry.coords)
+        {
+            candidates[index] = retry;
+        }
+    }
+    candidates
+}
+
+/// Demote reported convergence when a fresh MMFF field gives a non-finite or
+/// excessive gradient at the actual returned coordinates. Failed field setup
+/// and invalid coordinates are also treated as unfinished, never converged.
+pub(super) fn check_quality_gradients(
+    mh: &Molecule,
+    candidates: &mut [RdkitMmffConformer],
+    max_gradient: f64,
+) {
+    for candidate in candidates.iter_mut().filter(|c| c.status == 0) {
+        if !candidate.energy.is_finite()
+            || candidate.coords.len() != mh.atom_count()
+            || candidate.coords.iter().flatten().any(|x| !x.is_finite())
+        {
+            candidate.status = 1;
+            continue;
+        }
+        let Ok(field) =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &candidate.coords, 100.0, true)
+        else {
+            candidate.status = 1;
+            continue;
+        };
+        let flat = candidate.coords.as_flattened();
+        if !field.energy(flat).is_finite() {
+            candidate.status = 1;
+            continue;
+        }
+        let mut gradient = vec![0.0; flat.len()];
+        field.gradient(flat, &mut gradient);
+        if gradient
+            .iter()
+            .any(|g| !g.is_finite() || g.abs() > max_gradient)
+        {
+            candidate.status = 1;
+        }
+    }
+}
+
 fn lowest_unfinished_index(candidates: &[RdkitMmffConformer]) -> Option<usize> {
     candidates
         .iter()
@@ -264,6 +353,78 @@ mod tests {
             &coords.map(|point| [point[0], point[1], 0.0])
         ));
         assert!(!stereo_safe_retry(&mol, &coords[..4]));
+    }
+
+    #[test]
+    fn gradient_check_demotes_reproduced_false_convergence() {
+        let json: serde_json::Value = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/rdkit-false-convergence.json"
+        )))
+        .unwrap();
+        let mol = chematic_chem::add_hydrogens(
+            &chematic_smiles::parse(json["smiles"].as_str().unwrap()).unwrap(),
+        );
+        let coords: Vec<[f64; 3]> = serde_json::from_value(json["coords"].clone()).unwrap();
+        let energy = json["chematic_energy"].as_f64().unwrap();
+        let mut candidates = vec![RdkitMmffConformer {
+            coords: coords.clone(),
+            status: 0,
+            energy,
+        }];
+        let field =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(&mol, &coords, 100.0, true).unwrap();
+        let mut gradient = vec![0.0; 3 * coords.len()];
+        field.gradient(coords.as_flattened(), &mut gradient);
+        assert!(gradient.iter().any(|g| g.abs() > 1000.0));
+        check_quality_gradients(&mol, &mut candidates, 0.01);
+        assert_eq!(candidates[0].status, 1);
+        assert_eq!(candidates[0].coords, coords);
+        assert_eq!(candidates[0].energy, energy);
+    }
+
+    #[test]
+    fn gradient_check_fails_closed_on_bad_coordinates() {
+        let mol = chematic_smiles::parse("CC").unwrap();
+        let mut candidates = vec![
+            RdkitMmffConformer {
+                coords: vec![],
+                status: 0,
+                energy: 0.0,
+            },
+            RdkitMmffConformer {
+                coords: vec![[f64::NAN, 0.0, 0.0]; 2],
+                status: 0,
+                energy: 0.0,
+            },
+        ];
+        check_quality_gradients(&mol, &mut candidates, 0.01);
+        assert!(candidates.iter().all(|c| c.status == 1));
+    }
+
+    #[test]
+    fn gradient_demotions_change_selection_before_truncation() {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+        let options = super::super::RdkitEmbedOptions::default();
+        let good = super::super::rdkit_embed_multiple_confs_mmff(&mol, 1, &options, 500)
+            .unwrap()
+            .remove(0);
+        assert_eq!(good.status, 0);
+        let mut bad = good.clone();
+        bad.coords[0][0] += 20.0;
+        bad.energy = good.energy + 1.0;
+        let mut other = good.clone();
+        other.energy = good.energy + 2.0;
+        let mut batch = vec![good, bad, other];
+        check_quality_gradients(&mol, &mut batch, 0.01);
+        assert_eq!(
+            batch.iter().map(|c| c.status).collect::<Vec<_>>(),
+            [0, 1, 0]
+        );
+        let selected = super::super::select_quality_candidates(batch, Vec::new(), 2);
+        assert_eq!(selected.len(), 2);
+        assert!(selected.iter().all(|c| c.status == 0));
+        assert!(selected[1].energy > selected[0].energy + 1.0);
     }
 
     #[test]

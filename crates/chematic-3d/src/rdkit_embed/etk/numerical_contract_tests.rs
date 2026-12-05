@@ -416,8 +416,15 @@ fn gaussian_torsion_endpoints_are_excluded_from_long_range_distance_terms() {
         ..Default::default()
     };
     let positions = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 2.0, 0.0, 0.0, 4.0, 0.0, 0.0];
-    let regular =
-        construct_3d_force_field_with_exclusions(&bounds, &positions, &details, &[], false, &[]);
+    let regular = construct_3d_force_field_with_exclusions(
+        &bounds,
+        &positions,
+        &details,
+        &[],
+        false,
+        &[],
+        &[],
+    );
     let excluded = construct_3d_force_field_with_exclusions(
         &bounds,
         &positions,
@@ -425,12 +432,25 @@ fn gaussian_torsion_endpoints_are_excluded_from_long_range_distance_terms() {
         &[],
         false,
         &[[0, 1, 2, 3]],
+        &[],
     );
     close(
         regular.energy(&positions) - excluded.energy(&positions),
         20.0,
         1e-12,
     );
+    // An explicit internal constraint remains active even when a Gaussian
+    // torsion normally excludes the same terminal pair from distance terms.
+    let constrained = construct_3d_force_field_with_exclusions(
+        &bounds,
+        &positions,
+        &details,
+        &[],
+        false,
+        &[[0, 1, 2, 3]],
+        &[(0, 3)],
+    );
+    assert!(constrained.energy(&positions) > regular.energy(&positions));
 }
 
 #[test]
@@ -469,6 +489,7 @@ fn gaussian_minimization_rejects_undefined_initial_torsion() {
             &bounds,
             &details,
             &[[0, 1, 2, 3]],
+            &[],
             &field,
             1e-3,
             false,

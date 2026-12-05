@@ -204,3 +204,20 @@ def test_atom_compare_isotopes_matches_rdkit_compare_isotopes():
     assert smarts.count("*") == 3 and "[13*]" in smarts
     mcs = ch.find_mcs(mols, atom_compare=ch.McsAtomCompare.ISOTOPES)
     assert mcs is not None and mcs.rdkit_num_atoms() == 3
+
+
+def test_rdkit_view_mcs_matches_kekule_and_aromatic_benzene():
+    original = [ch.from_smiles(s) for s in ["C1=CC=CC=C1", "c1ccccc1"]]
+    initial = [m.smiles for m in original]
+    raw, raw_timeout = ch.find_mcs_smarts_checked(original, bond_compare="order", bond_count_first=True)
+    smarts, timed_out = ch.find_mcs_smarts_checked(original, bond_compare="order", bond_count_first=True, rdkit_view=True)
+    assert not raw_timeout and not timed_out
+    assert ch.compile_smarts(raw).atom_count < 6
+    query = ch.compile_smarts(smarts)
+    assert query.atom_count == 6
+    assert all(query.matches(m) for m in original)
+    assert not query.matches(ch.from_smiles("C1CCCCC1"))
+    assert [m.smiles for m in original] == initial
+    with pytest.raises(ch.ChematicInputError) as error:
+        ch.find_mcs_smarts_checked(original, rdkit_view=True, max_search_nodes=0)
+    assert error.value.code == "mcs_resource_limit"

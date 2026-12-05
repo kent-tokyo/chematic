@@ -133,6 +133,8 @@ struct McsConfigJson {
     maximize_bonds: bool,
     #[serde(default)]
     bond_count_first: bool,
+    #[serde(default)]
+    rdkit_view: bool,
 }
 
 impl McsConfigJson {
@@ -146,11 +148,21 @@ impl McsConfigJson {
 
     /// Run the configured search; the comparison modes override the
     /// `McsConfig` comparator fields.
-    fn search(self, mols: &[&chematic_core::Molecule]) -> chematic_smarts::McsOutcome {
+    fn search(
+        self,
+        mols: &[&chematic_core::Molecule],
+    ) -> Result<chematic_smarts::McsOutcome, chematic_perception::AromaticityError> {
         let objective = self.objective();
         let (atom, bond) = (self.atom_compare.into(), self.bond_compare.into());
+        let rdkit_view = self.rdkit_view;
         let config = self.into_mcs_config();
-        chematic_smarts::find_mcs_with_comparison_checked(mols, &config, objective, atom, bond)
+        if rdkit_view {
+            chematic_smarts::find_mcs_with_rdkit_view_checked(mols, &config, objective, atom, bond)
+        } else {
+            Ok(chematic_smarts::find_mcs_with_comparison_checked(
+                mols, &config, objective, atom, bond,
+            ))
+        }
     }
 
     fn into_mcs_config(self) -> chematic_smarts::McsConfig {

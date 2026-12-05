@@ -1,0 +1,1 @@
+- [2026-12-04: Linux x86-64 ETKDG wheel parity](../2026-12-04-etkdg-linux-x86-wheel.md) — published wheels in an emulated x86-64 container.

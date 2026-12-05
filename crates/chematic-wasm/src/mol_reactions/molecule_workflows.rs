@@ -497,7 +497,9 @@ pub fn mcs_smiles_json_with_config(
     let config: McsConfigJson =
         serde_json::from_str(config_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let mol_refs: Vec<&chematic_core::Molecule> = mols.iter().collect();
-    let outcome = config.search(&mol_refs);
+    let outcome = config
+        .search(&mol_refs)
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
     let was_timed_out = outcome.was_timed_out();
     let was_resource_limited = outcome.was_resource_limited();
     let qmol = outcome.into_query();
@@ -518,7 +520,9 @@ pub fn mcs_smiles_json_with_config(
 /// MCS SMARTS with status, preserving atom and bond query alternatives.
 ///
 /// Uses the same JSON input and configuration as `mcs_smiles_json_with_config`.
-/// Set `bondCountFirst` to maximize bonds first, then atoms.
+/// Set `bondCountFirst` to maximize bonds first, then atoms. Set `rdkitView`
+/// to search RDKit-parity aromatic and cleanup views, with fallible preparation
+/// outside the search timeout; the query describes the prepared graphs.
 /// Charge and isotope predicates are preserved. `matchChiralTag` retains
 /// absolute tetrahedral orientation with at least three common bonds and
 /// chirality presence on smaller frames. Other stereo raises a serialization error.
@@ -532,7 +536,9 @@ pub fn mcs_smarts_json_with_config(
     let config: McsConfigJson =
         serde_json::from_str(config_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
     let mol_refs: Vec<&chematic_core::Molecule> = mols.iter().collect();
-    let outcome = config.search(&mol_refs);
+    let outcome = config
+        .search(&mol_refs)
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
     let was_timed_out = outcome.was_timed_out();
     let was_resource_limited = outcome.was_resource_limited();
     let query = outcome.into_query();

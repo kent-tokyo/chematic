@@ -1,4 +1,5 @@
 """Any-to-any conversion through the format hub (chematic.convert)."""
+
 import pytest
 import chematic
 
@@ -18,6 +19,13 @@ def test_xyz_to_sdf_perceives_bonds():
     assert record["title"] == "water"
 
 
+def test_sdf_keeps_dative_bond_and_uses_v3000():
+    sdf = chematic.convert("[NH3]->[Pt]", "smi", "sdf")
+    assert "V3000" in sdf
+    [record] = chematic.read_structures(sdf, "sdf")
+    assert record["mol"].rdkit_smiles == "[NH3]->[Pt]"
+
+
 def test_auto_detection_and_smiles():
     assert chematic.detect_format("w.xyz") == "xyz"
     assert chematic.convert(WATER, "auto", "can", file_name="w.xyz") == "O\twater\n"
@@ -28,6 +36,59 @@ def test_refusals_raise():
         chematic.convert(WATER, "xyz", "orca")
     with pytest.raises(ValueError):
         chematic.convert("CCO\n", "smi", "xyz")
+
+
+# The borderline distance deliberately lies between the two tested cutoffs.
+BORDERLINE = "2\nborderline\nC 0 0 0\nC 1.90 0 0\n"
+
+
+def test_bond_tolerance_controls_coordinate_inference():
+    default = chematic.convert(BORDERLINE, "xyz", "sdf")
+    assert default == chematic.convert(BORDERLINE, "xyz", "sdf", bond_tolerance=None)
+    assert default == chematic.convert(BORDERLINE, "xyz", "sdf", bond_tolerance=0.4)
+    narrow = chematic.convert(BORDERLINE, "xyz", "sdf", bond_tolerance=0.35)
+    assert len(chematic.read_structures(default, "sdf")[0]["mol"].bond_table) == 1
+    assert len(chematic.read_structures(narrow, "sdf")[0]["mol"].bond_table) == 0
+    assert (
+        len(
+            chematic.read_structures(BORDERLINE, "xyz", bond_tolerance=0.4)[0][
+                "mol"
+            ].bond_table
+        )
+        == 1
+    )
+    assert (
+        len(
+            chematic.read_structures(BORDERLINE, "xyz", bond_tolerance=0.35)[0][
+                "mol"
+            ].bond_table
+        )
+        == 0
+    )
+    assert (
+        len(
+            chematic.read_structures(BORDERLINE, "xyz", bond_tolerance=-0.1)[0][
+                "mol"
+            ].bond_table
+        )
+        == 0
+    )
+    assert chematic.convert(
+        BORDERLINE, "xyz", "sdf", perceive_bonds=False, bond_tolerance=0.4
+    ) == chematic.convert(
+        BORDERLINE, "xyz", "sdf", perceive_bonds=False, bond_tolerance=0.35
+    )
+    assert chematic.convert(
+        "CC\n", "smi", "sdf", bond_tolerance=0.35
+    ) == chematic.convert("CC\n", "smi", "sdf")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_bond_tolerance_rejects_nonfinite_values(bad):
+    with pytest.raises(ValueError, match="bond_tolerance must be finite"):
+        chematic.convert(BORDERLINE, "xyz", "sdf", bond_tolerance=bad)
+    with pytest.raises(ValueError, match="bond_tolerance must be finite"):
+        chematic.read_structures(BORDERLINE, "xyz", bond_tolerance=bad)
 
 
 def test_pdb_formal_charges_survive_hub_conversion():
