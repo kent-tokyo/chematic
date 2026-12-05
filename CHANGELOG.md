@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: Python and WASM callers can set a finite bond-distance
+  tolerance for coordinate-based inference; the existing default remains
+  0.40 Å.
 - Conversion hub: reactions as MDL RXN (`rxn`; V2000 read and write, V3000
   read) and reaction SMILES (`rsmi`; agents, atom maps, titles, CXSMILES
   stereo groups). Components carry `reaction`, `reaction_role` and
