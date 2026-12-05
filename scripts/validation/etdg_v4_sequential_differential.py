@@ -71,11 +71,14 @@ def main():
     p.add_argument('--basic', action='store_true', help='enable basic structural knowledge')
     p.add_argument('--no-experimental', action='store_true', help='disable experimental torsions')
     p.add_argument('--corrected-probe', action='store_true', help='request the corrected probe path')
+    p.add_argument('--retry-corrected', action='store_true', help='try two corrected seeds via Python')
     p.add_argument('--exclude-seed', type=int)
     p.add_argument('--max-atoms', type=int, default=256)
     args = p.parse_args()
     if bool(args.probe_python) != bool(args.candidate_wheel):
         p.error('--probe-python and --candidate-wheel must be supplied together')
+    if args.retry_corrected and (not args.probe_python or not args.corrected_probe):
+        p.error('--retry-corrected requires --corrected-probe and a Python wheel probe')
     rdkit_root = Path(rdkit.__file__).resolve().parent
     checked_rdkit = {}
     with zipfile.ZipFile(args.rdkit_wheel) as wheel:
@@ -109,6 +112,7 @@ def main():
               'small': args.small, 'macro': not args.no_macro,
               'basic': args.basic, 'experimental': not args.no_experimental,
               'corrected_probe': args.corrected_probe,
+              'retry_corrected': args.retry_corrected,
               'rows': [], 'excluded': []}
     command = ([str(args.probe_python), str(args.probe)] if args.probe_python else [str(args.probe)])
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -125,7 +129,8 @@ def main():
             process.stdin.write(json.dumps({'smiles': smiles, 'seed': args.embed_seed,
                                             'small': args.small, 'macro': not args.no_macro,
                                             'basic': args.basic, 'exp': not args.no_experimental,
-                                            'corrected': args.corrected_probe}) + '\n')
+                                            'corrected': args.corrected_probe,
+                                            'retry': args.retry_corrected}) + '\n')
             process.stdin.flush()
             response = process.stdout.readline()
             if not response:
@@ -140,6 +145,9 @@ def main():
                 elif result['candidate_provenance'] != provenance:
                     raise ValueError('candidate provenance changed during run')
             row = {'index': index, 'smiles': smiles}
+            if args.retry_corrected and 'error' not in trial:
+                row['actual_seed'] = trial['actual_seed']
+                row['attempts'] = trial['attempts']
             expected = labels(mol)
             row['expected_stereo'] = expected
             params = AllChem.ETKDGv3()
