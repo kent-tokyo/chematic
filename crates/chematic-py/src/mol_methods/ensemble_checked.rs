@@ -262,7 +262,8 @@ impl Mol {
     /// If minimization violates declared stereo, the embedded coordinates are
     /// returned with status 1 when their stereo is evaluable and correct.
     /// Candidates whose embedded and optimized stereo both fail are omitted.
-    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen.
+    /// `repair_mmff_iters` enables a bounded retry for near-linear nitrogen
+    /// and supported aromatic carbon centers.
     /// When MMFF94 cannot be set up (for example Co, B, Hg or Zn), the default
     /// `mmff_unavailable="coordinates"` returns the stereo-checked embedded
     /// coordinates with status -1 and NaN energy and emits a `RuntimeWarning`
@@ -456,6 +457,7 @@ impl Mol {
     /// Minimize atom-ordered conformers with tetrahedral/E-Z stereo checks.
     /// Enhanced, allene and other non-tetrahedral stereo raise ValueError.
     /// Coordinate components outside +/-1,000,000 angstrom raise ValueError.
+    /// Non-finite MMFF energies raise ValueError for the whole batch.
     /// A converged MMFF minimum is not an experimental-pose guarantee.
     #[pyo3(signature = (conformers, *, max_mmff_iters = 200, repair_mmff_iters = 0))]
     fn optimize_embedded_mmff_checked_report<'py>(

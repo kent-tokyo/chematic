@@ -1,5 +1,6 @@
 """Restricted Gaussian ETDG Python binding and pinned reference examples."""
 import json
+import math
 import platform
 import unittest
 from pathlib import Path
@@ -11,7 +12,7 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
     def test_selected_coordinates_and_ensemble(self):
         path = (Path(__file__).resolve().parents[2] / 'chematic-3d/tests/fixtures/'
                 'etdg-v4-sequential/rdkit-macos-arm64-2026.09.3.json')
-        for row in json.loads(path.read_text()):
+        for row in json.loads(path.read_text(encoding="utf-8")):
             with self.subTest(smiles=row['smiles']):
                 mol = chematic.from_smiles(row['smiles']).add_hydrogens()
                 opts = dict(et_version=4, use_basic_knowledge=False, random_seed=42)
@@ -83,6 +84,11 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
                 mol.optimize_embedded_mmff_checked_report([coords, bad])
         with self.assertRaises(ValueError):
             mol.optimize_embedded_mmff_checked_report([[[0.0, 0.0, 0.0]]])
+        ethane = chematic.from_smiles('CC').add_hydrogens()
+        collapsed = [[0.0, 0.0, 0.0] for _ in range(ethane.atom_count)]
+        self.assertTrue(math.isnan(ethane.rdkit_mmff_energy(collapsed)))
+        with self.assertRaisesRegex(ValueError, 'non-finite MMFF energy'):
+            ethane.optimize_embedded_mmff_checked_report([collapsed])
         for smiles in ('CC=[C@AL1]=C(C)F', 'Cl[Pt@SP1](Cl)(N)N'):
             unsupported = chematic.from_smiles(smiles)
             with self.assertRaisesRegex(ValueError, 'cannot verify atom stereo'):
@@ -94,6 +100,33 @@ class SequentialGaussianEtdgTests(unittest.TestCase):
         self.assertEqual(unavailable['conformers'][0]['outcome'], 'mmff_unavailable')
         self.assertIsNone(unavailable['conformers'][0]['energy'])
         self.assertEqual(unavailable['conformers'][0]['coordinates'], initial)
+
+    def test_checked_retry_repairs_near_linear_aromatic_carbon(self):
+        path = (Path(__file__).resolve().parents[2] /
+                'chematic-3d/tests/fixtures/mmff-checked-stale-energy.json')
+        case = json.loads(path.read_text(encoding='utf-8'))
+        mol = chematic.from_smiles(case['smiles']).add_hydrogens()
+        args = dict(max_mmff_iters=500)
+        before = mol.optimize_embedded_mmff_checked_report([case['coords']], **args)
+        after = mol.optimize_embedded_mmff_checked_report(
+            [case['coords']], repair_mmff_iters=500, **args)
+        a, b = before['conformers'][0], after['conformers'][0]
+        self.assertLessEqual(b['energy'], a['energy'])
+        field = mol.mmff_force_field(b['coordinates'])
+        self.assertAlmostEqual(b['energy'], field.energy(), places=8)
+        if platform.system() == 'Darwin' and platform.machine() == 'arm64':
+            self.assertEqual((a['outcome'], b['outcome']), ('not_converged', 'converged'))
+            self.assertLess(b['energy'], a['energy'] - 10.0)
+            self.assertLessEqual(max(abs(v) for xyz in field.gradient() for v in xyz), 0.01)
+
+    def test_preembedded_batch_uses_each_conformers_nonbonded_pairs(self):
+        mol = chematic.from_smiles('CCCC').add_hydrogens()
+        normal = mol.etkdg_embed_corrected()
+        stretched = [[1000.0 * value for value in point] for point in normal]
+        for iterations in (0, 10):
+            solo = mol.optimize_embedded_mmff_checked_report([normal], max_mmff_iters=iterations)
+            batch = mol.optimize_embedded_mmff_checked_report([stretched, normal], max_mmff_iters=iterations)
+            self.assertEqual(batch['conformers'][1], solo['conformers'][0])
 
     def test_relaxed_ring_nitrogen_binding(self):
         mol = chematic.from_smiles('C[C@H](O)F').add_hydrogens()
