@@ -1,0 +1,7 @@
+{
+  "candidate_sha256": "07afe7d6ea0805518bb973c399427a74fada09654d511c7d4bbe2895df9c9ad7",
+  "errors_over_1e-9": 0,
+  "max_rms_error": 3.774758283725532e-15,
+  "pairs": 719,
+  "script_sha256": "607dea932f64a26282185de152a56d80d426d41bf8bc387f01d09ec86096e2a2"
+}
