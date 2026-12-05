@@ -9,7 +9,7 @@ Of 4,072 previously exposed stress rows, 4,039 had exact canonical isomeric read
 To reproduce, install the desired chematic wheel and pinned RDKit into an isolated environment and run:
 
 ```sh
-python scripts/rdkit_molblock_readback_parity.py --expected-rdkit 2025.09.3 --output /tmp/readback.json
+python scripts/validation/rdkit_molblock_readback_parity.py --expected-rdkit 2025.09.3 --output /tmp/readback.json
 ```
 
 The report records the loaded extension hash and the current checkout commit separately. Independently verify that the extension came from the intended wheel or source revision.

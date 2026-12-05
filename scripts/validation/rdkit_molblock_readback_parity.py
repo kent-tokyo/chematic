@@ -15,7 +15,7 @@ import chematic
 import rdkit
 from rdkit import Chem, RDLogger
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "validation/cosmolkit_comparison/corpora/stress-v1.smi"
 
 
