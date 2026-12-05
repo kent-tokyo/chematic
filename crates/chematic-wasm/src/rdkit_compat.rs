@@ -298,6 +298,53 @@ impl RdkitReadResult {
 
 #[wasm_bindgen]
 impl MolHandle {
+    /// Generate a schema-1 versioned 2D pharmacophore fingerprint record.
+    /// The layout is explicit: use 1 for legacy fingerprints or 2 for the
+    /// current layout. JSON is compatible with Python's record `to_dict()`.
+    pub fn pharmacophore_record_2d_json(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "number")] layout_version: JsValue,
+    ) -> Result<String, JsValue> {
+        enforce_wasm_molecule_size(&self.inner)?;
+        let version = checked_pharmacophore_record_version(&layout_version)?;
+        let bits = chematic_fp::pharmacophore_fp_2d_with_version(&self.inner, version);
+        let record = chematic_fp::PharmacophoreFingerprintRecord::from_fingerprint(
+            &bits,
+            chematic_fp::PharmacophoreDimension::TwoD,
+            version,
+            Some(env!("CARGO_PKG_VERSION").to_string()),
+        )
+        .map_err(chemistry_error)?;
+        bounded_json_string(&record)
+    }
+
+    /// Generate a schema-1 versioned 3D pharmacophore record from finite
+    /// coordinates in zero-based molecule atom order. The layout is explicit.
+    pub fn pharmacophore_record_3d_json(
+        &self,
+        coords_json: &str,
+        #[wasm_bindgen(unchecked_param_type = "number")] layout_version: JsValue,
+    ) -> Result<String, JsValue> {
+        validate_3d_size(self)?;
+        let version = checked_pharmacophore_record_version(&layout_version)?;
+        let coords = parse_coords(coords_json, "coords_json", self.inner.atom_count())?;
+        let coords = chematic_core::Coords3D {
+            points: coords
+                .into_iter()
+                .map(|[x, y, z]| chematic_core::Point3::new(x, y, z))
+                .collect(),
+        };
+        let bits = chematic_3d::pharmacophore_fp_3d_with_version(&self.inner, &coords, version);
+        let record = chematic_fp::PharmacophoreFingerprintRecord::from_fingerprint(
+            &bits,
+            chematic_fp::PharmacophoreDimension::ThreeD,
+            version,
+            Some(env!("CARGO_PKG_VERSION").to_string()),
+        )
+        .map_err(chemistry_error)?;
+        bounded_json_string(&record)
+    }
+
     /// RDKit-compatible SMARTS in input atom order.
     pub fn rdkit_smarts(
         &self,
@@ -1000,6 +1047,137 @@ impl MolHandle {
         )
         .map_err(chemistry_error)?;
         bounded_json_string(&coords)
+    }
+}
+
+fn checked_pharmacophore_record_version(
+    value: &JsValue,
+) -> Result<chematic_fp::PharmacophoreFpVersion, JsValue> {
+    match value.as_f64() {
+        Some(1.0) => Ok(chematic_fp::PharmacophoreFpVersion::V1),
+        Some(2.0) => Ok(chematic_fp::PharmacophoreFpVersion::V2),
+        _ => Err(js_error(
+            "pharmacophore_record_version",
+            "layout_version must be the number 1 or 2",
+        )),
+    }
+}
+
+/// Compare schema-1 pharmacophore JSON records, rejecting mismatched 2D/3D
+/// dimensions or bit-layout versions. Generator versions are provenance only.
+#[wasm_bindgen]
+pub fn pharmacophore_record_tanimoto_json(left: &str, right: &str) -> Result<f64, JsValue> {
+    let a: chematic_fp::PharmacophoreFingerprintRecord = parse_json(left, "left")?;
+    let b: chematic_fp::PharmacophoreFingerprintRecord = parse_json(right, "right")?;
+    a.tanimoto(&b).map_err(chemistry_error)
+}
+
+/// Exact in-memory pharmacophore index with a fixed dimension and layout.
+/// Record metadata is caller-supplied and is not authenticated. The index
+/// retains up to 1,024 records and does not store molecule identifiers.
+#[wasm_bindgen]
+pub struct PharmacophoreFingerprintIndex {
+    inner: chematic_fp::PharmacophoreFingerprintIndex,
+}
+
+#[wasm_bindgen]
+impl PharmacophoreFingerprintIndex {
+    /// Create an empty index for `2d` or `3d` records and layout 1 or 2.
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        dimension: &str,
+        #[wasm_bindgen(unchecked_param_type = "number")] layout_version: JsValue,
+    ) -> Result<PharmacophoreFingerprintIndex, JsValue> {
+        let dimension = match dimension {
+            "2d" => chematic_fp::PharmacophoreDimension::TwoD,
+            "3d" => chematic_fp::PharmacophoreDimension::ThreeD,
+            _ => {
+                return Err(js_error(
+                    "pharmacophore_index_dimension",
+                    "dimension must be 2d or 3d",
+                ));
+            }
+        };
+        Ok(Self {
+            inner: chematic_fp::PharmacophoreFingerprintIndex::new(
+                dimension,
+                checked_pharmacophore_record_version(&layout_version)?,
+            ),
+        })
+    }
+
+    /// Append a schema-1 JSON record and return its zero-based insertion index.
+    pub fn add(&mut self, record_json: &str) -> Result<usize, JsValue> {
+        if self.inner.len() >= crate::WASM_MAX_BATCH_ITEMS {
+            return Err(js_error(
+                "pharmacophore_index_limit",
+                "index exceeds 1,024 records",
+            ));
+        }
+        let record = parse_json(record_json, "record_json")?;
+        self.inner.push(record).map_err(chemistry_error)
+    }
+
+    /// Append a JSON array of schema-1 records atomically.
+    pub fn extend_json(&mut self, records_json: &str) -> Result<(), JsValue> {
+        let records: Vec<chematic_fp::PharmacophoreFingerprintRecord> =
+            parse_json(records_json, "records_json")?;
+        if records.len() > crate::WASM_MAX_BATCH_ITEMS.saturating_sub(self.inner.len()) {
+            return Err(js_error(
+                "pharmacophore_index_limit",
+                "index exceeds 1,024 records",
+            ));
+        }
+        self.inner.extend(records).map_err(chemistry_error)
+    }
+
+    /// Number of records currently in the index.
+    pub fn len(&self) -> usize {
+        self.inner.len()
+    }
+
+    /// Whether the index contains no records.
+    pub fn is_empty(&self) -> bool {
+        self.inner.is_empty()
+    }
+
+    /// Search with an inclusive threshold; returns JSON `[index, score]` rows
+    /// sorted by descending score and then ascending insertion index. Two
+    /// all-zero fingerprints score 1.0, matching chematic's byte API.
+    pub fn search_json(
+        &self,
+        query_json: &str,
+        #[wasm_bindgen(unchecked_param_type = "number")] k: JsValue,
+        #[wasm_bindgen(unchecked_param_type = "number")] threshold: JsValue,
+    ) -> Result<String, JsValue> {
+        let query = parse_json(query_json, "query_json")?;
+        let k = match k.as_f64() {
+            Some(n)
+                if n.is_finite()
+                    && n >= 0.0
+                    && n.fract() == 0.0
+                    && n <= 9_007_199_254_740_991.0 =>
+            {
+                n.min(self.inner.len() as f64) as usize
+            }
+            _ => {
+                return Err(js_error(
+                    "pharmacophore_index_k",
+                    "k must be a nonnegative safe integer",
+                ));
+            }
+        };
+        let threshold = threshold.as_f64().ok_or_else(|| {
+            js_error(
+                "pharmacophore_index_threshold",
+                "threshold must be finite and between 0 and 1",
+            )
+        })?;
+        let results = self
+            .inner
+            .search(&query, k, threshold)
+            .map_err(chemistry_error)?;
+        bounded_json_string(&results)
     }
 }
 

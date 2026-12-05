@@ -932,7 +932,13 @@ impl<'a> CanonicalWriter<'a> {
             };
         }
 
-        self.remap_stored_chirality(stored, original, &canonical)
+        let chirality = self.remap_stored_chirality(stored, original, &canonical);
+        crate::writer::remap_nitrogen_ring_parity(
+            self.mol,
+            atom,
+            self.atom_ring_nums[atom.0 as usize].len(),
+            chirality,
+        )
     }
 
     fn canonical_allene_virtual_order(&self, center: AtomIdx) -> Option<Vec<u32>> {

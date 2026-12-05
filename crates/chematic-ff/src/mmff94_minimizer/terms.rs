@@ -28,23 +28,21 @@ fn mol_neighbors(mol: &Molecule) -> Vec<Vec<usize>> {
 /// order of `adj[j]` (RDKit's adjacency order). The empirical-rule angle
 /// constants are not symmetric in floating point under `i <-> k`, so the
 /// orientation must be RDKit's.
+/// `types`/`mmff_mol` are [`assign_mmff94_numeric_types_with_view`]'s result.
 #[allow(clippy::type_complexity)]
-pub(crate) fn rdkit_angle_parts(
-    mol: &Molecule,
+pub(crate) fn rdkit_angle_parts_typed(
+    types: &[u8],
+    mmff_mol: &Molecule,
     adj: &[Vec<usize>],
-) -> Result<
-    (
-        Vec<(usize, usize, usize, f64, f64, bool)>,
-        Vec<(usize, usize, usize, f64, f64, f64, f64, f64)>,
-    ),
-    MinimizerError,
-> {
-    let (types, mmff_mol) = assign_mmff94_numeric_types_with_view(mol)?;
-    let angles = build_angle_terms_with(&mmff_mol, &types, &[], adj)
+) -> (
+    Vec<(usize, usize, usize, f64, f64, bool)>,
+    Vec<(usize, usize, usize, f64, f64, f64, f64, f64)>,
+) {
+    let angles = build_angle_terms_with(mmff_mol, types, &[], adj)
         .into_iter()
         .map(|a| (a.i, a.j, a.k, a.params.theta0, a.params.ka, a.linear))
         .collect();
-    let stbn = build_stretch_bend_terms_with(&mmff_mol, &types, &[], adj)
+    let stbn = build_stretch_bend_terms_with(mmff_mol, types, &[], adj)
         .into_iter()
         .map(|t| {
             (
@@ -52,7 +50,7 @@ pub(crate) fn rdkit_angle_parts(
             )
         })
         .collect();
-    Ok((angles, stbn))
+    (angles, stbn)
 }
 
 fn build_angle_terms(mol: &Molecule, types: &[u8], rings: &[Vec<AtomIdx>]) -> Vec<PreparedAngle> {

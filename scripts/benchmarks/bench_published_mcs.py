@@ -44,6 +44,10 @@ RELEASE_SETS = {
              {"v126": ("chematic", "1.2.6"), "v127": ("chematic", "1.2.7"),
               "v128": ("chematic", "1.2.8"), "rdkit": ("rdkit", "2026.9.2"),
               "cosmolkit": ("cosmolkit", "0.6.4")}),
+    "v1213": (("v1210", "v1212", "v1213", "rdkit", "cosmolkit"),
+              {"v1210": ("chematic", "1.2.10"), "v1212": ("chematic", "1.2.12"),
+               "v1213": ("chematic", "1.2.13"), "rdkit": ("rdkit", "2026.9.3"),
+               "cosmolkit": ("cosmolkit", "0.6.5")}),
 }
 RELEASE_SET = "v122"
 ARMS, VERSIONS = RELEASE_SETS[RELEASE_SET]

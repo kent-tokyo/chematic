@@ -2,7 +2,7 @@
 
 This file summarizes user-visible changes. Exact validation and performance claims belong to dated records tied to the artifact, corpus, comparator, options and host.
 
-Older notes are preserved in the [v1.0.42–v1.1.9 archive](docs/archive/changelog-v1.0.42-through-v1.1.9.md) and [earlier archive](docs/archive/changelog-through-v1.0.41.md). Tagged releases and [GitHub Releases](https://github.com/kent-tokyo/chematic/releases) retain publication history.
+Older notes are preserved in the [v1.2.0–v1.2.9 archive](docs/archive/changelog-v1.2.0-through-v1.2.9.md), [v1.0.42–v1.1.9 archive](docs/archive/changelog-v1.0.42-through-v1.1.9.md) and [earlier archive](docs/archive/changelog-through-v1.0.41.md). Tagged releases and [GitHub Releases](https://github.com/kent-tokyo/chematic/releases) retain publication history.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and public releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: reactions as MDL RXN (`rxn`; V2000 read and write, V3000
+  read) and reaction SMILES (`rsmi`; agents, atom maps, titles, CXSMILES
+  stereo groups). Components carry `reaction`, `reaction_role` and
+  `reaction_title` properties, so they survive a trip through SDF. On 5,007
+  USPTO-50k reactions, agreement with RDKit 2026.09.3: RXN read 5,007 with
+  atom maps (Open Babel 3.1: 0; 4,789 ignoring maps), RXN rewritten 5,007 vs
+  0 (4,816 ignoring maps), reaction SMILES to RXN 5,007 (Open Babel: none).
 - Conversion hub: GAMESS (`inp`/`gamin`), GAMESS-UK (`gukin`) and MOPAC
   internal-coordinate (`mopin`) input read and write; Molpro (`mp`), MPQC
   (`mpqcin`), ADF (`adf`) and ACES II (`acesin`) input write. Decks state
@@ -41,6 +48,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   On biaryls from the rdkit-js 10k corpus, 3,347 MolBlocks (2D, shuffled
   atom order, V3000, 3D) and 302 CXSMILES all match RDKit, and 1,311
   wedged stereocentre blocks gain no atropisomer.
+- `rdkit_mol_block_2d` writes atropisomers: the wedge or hash RDKit's
+  `MolToMolBlock` picks from the 2D coordinates
+  (`WedgeBondFromAtropisomerOneBond2d`: ring bonds first, direction from
+  the drawing), started at the axis end, and RDKit's canonical Kekulé
+  form for the tagged molecule. Compared with RDKit 2026.03.1 (the
+  depiction this writer follows) on the same molecule with its parsed
+  wedges cleared, random tags on the rdkit-js 10k corpus give identical
+  bond lines in 13,313 of 13,315 blocks whose coordinates agree (stress-v1:
+  4,374 of 4,376; in about 40% of them only the atom order of an unwedged
+  bond that RDKit's parser reversed differs). chematic does not keep which
+  bond carried a parsed wedge, so RDKit's reuse of the input wedge is not
+  reproduced.
 - `rdkit_cx_smiles` writes atropisomers as RDKit's `MolToCXSmiles` does
   without coordinates (`wU`/`wD` wedges picked by
   `WedgeBondFromAtropisomerOneBondNoConf`), and `rdkit_smiles` /
@@ -52,8 +71,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   its E/Z). With random tags on the rdkit-js 10k corpus (one axis and all
   axes per molecule), 13,589 of 13,616 RDKit CXSMILES round trips give
   RDKit's strings; stress-v1 gives 4,563 of 4,612. The rest are mostly
-  multi-fragment salts. MolBlock wedge writing and CIP P/M labels are not
-  done yet.
+  multi-fragment salts. CIP P/M labels are not done yet.
 - Conversion hub: SIESTA output (`siesta`: every `outcoor` block in Å,
   Bohr or fractional with the nearest `outcell` cell, else the initial Bohr
   echo or the echoed fdf coordinate block; floating-orbital and ghost sites
@@ -86,6 +104,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub: SDF written from a structure without coordinates (SMILES
+  input, say) drew every double bond cis or trans, and readers took that as
+  E/Z; double bonds with no declared stereo are now written "either", as the
+  Python and WASM `to_mol_block` already did. Laid-out MOL blocks also mark
+  double bonds whose substituents differ only by atom-map number.
 - Conversion hub: Gaussian, Q-Chem, Jaguar, ORCA, DALTON, Gaussian
   Z-matrix and CRK decks written from a structure with formal charges (an
   SDF anion) took charge 0; they now use the sum of formal charges, and
@@ -826,488 +849,3 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   hexagons (#1387, #1388), and adamantane-type cages use CoordGen's template
   with every bond within 10 % of the bond length (#1392). Contributed by
   @BridgEnzo.
-
-## [1.2.9] - 2026-11-29
-
-### Added
-
-- Python `chematic.AnnotatedMol` and WASM `AnnotatedMolHandle` expose the
-  metadata-preserving edit API; edits return a new object plus old-to-new
-  index maps and dropped S-groups.
-
-### Security
-
-- SMILES writing no longer overflows the native stack on graphs the parser
-  accepts ([GHSA-54g7-x72h-p42v](https://github.com/kent-tokyo/chematic/security/advisories/GHSA-54g7-x72h-p42v),
-  CWE-674). `write`, `write_with_atom_order`, `random_smiles` and
-  `write_cxsmiles` recursed once per atom along the DFS path, so a long chain
-  (e.g. `"C".repeat(20_000)`, a few kilobytes) aborted the process; the
-  canonical writer, its automorphism backtracker and the individualize-refine
-  search (`canonical_smiles`, `C.C.C...`) had the same per-atom recursion.
-  All of these walks now use explicit stacks: 100,000-atom inputs (the parser
-  maximum) are written on a 256 KiB thread stack. Output is byte-identical to
-  1.2.8 (checked on 7 corpora, ~40k molecules). Reported by electrosenpai.
-- The plain writer's ring-closure label counter is `u32` (was `u16`): more
-  than 65,535 ring closures in one call no longer panic in debug builds or
-  wrap to reused labels in release builds.
-
-### Added
-
-- 3D: per-conformer outcomes for the checked ensembles. Status `1` and `-1`
-  each have two meanings, so `status` alone cannot tell an unminimized
-  embedding from an unconverged minimization. New Python
-  `etkdg_embed_multiple_confs_mmff_corrected_report` and
-  `etkdg_embed_multiple_confs_mixed_checked_report` return a dict whose
-  rows carry `outcome` (`converged`, `not_converged`, `line_search_failed`,
-  `embedded_retained`, `mmff_unavailable`), `minimized` and an `energy` that
-  is `None` only when MMFF94 could not be set up; they never warn or raise
-  for MMFF94 setup failure. Rust: `CheckedConformerOutcome`,
-  `CheckedEnsembleReport`,
-  `etkdg_embed_multiple_confs_mmff_corrected_report` and
-  `etkdg_embed_multiple_confs_mixed_checked_report`. Coordinates, statuses
-  and energies equal the existing calls. See the
-  [migration note](docs/reference/checked-conformer-ensembles.md#migrating-from-127)
-  for the 1.2.8 default change.
-
-### Changed
-
-- 3D: the `RuntimeWarning` from `etkdg_embed_multiple_confs_mmff_corrected`
-  for unavailable MMFF94 now says the rows are not MMFF minima and names
-  `mmff_unavailable="error"` and the report method.
-
-### Fixed
-
-- Tautomer enumeration moves H from carbon onto an imine nitrogen
-  (`C-C=N` to `C=C-N(H)`) only when that nitrogen already has an H or an aryl
-  group, as RDKit's "aliphatic imine" transform does. Oximes no longer yield
-  an N-hydroxy enamine and N-alkyl imines no longer yield enamines, so
-  `TautomerQuery("CC=NO")` stops matching nitroalkenes: 0 TautomerQuery
-  mismatches against RDKit 2026.09.2 on the ChEMBL and NCI lanes (was 1 and
-  6). `canonical_tautomer` is unchanged.
-
-- MMFF94 typing no longer types a five- or six-connected phosphorus or
-  sulfur (PF₅, PCl₅, PF₆⁻, SF₆, SF₅R, OSF₄). It now returns a typed
-  `NumericTypeError`, as RDKit's `MMFFHasAllMoleculeParams` is false for
-  them, so `refine_mmff94_with_explicit_hydrogens` and the strict MMFF94
-  policy return `Err` instead of distorting the trigonal bipyramid or
-  octahedron from `generate_coords_etkdg`; callers that fall back to UFF on
-  `Err` keep the VSEPR shape. SF₄ and SiF₆²⁻/SiF₅⁻ stay typed, as in RDKit
-  (#1375).
-- Exhaustive MCS (atom objective) could return a mapping smaller than the
-  true maximum, and the size could depend on input atom order: a frontier
-  atom was excluded for the rest of a branch after one failed attachment,
-  although under non-induced matching it can still join through a later
-  atom. Only the tried edges are now excluded (#1371). The Lean 4
-  specification and differential test for graph edits and MCS report no
-  mismatches on random graph pairs (#1372).
-
-## [1.2.8] - 2026-11-29
-
-### Added
-
-- `chematic_core::annotated::AnnotatedMolecule`: a metadata-preserving edit
-  API. Renumbering, atom/bond deletion, sub-graph extraction, fragment
-  insertion and atom replacement keep molecule/atom/bond properties,
-  2D/3D conformers, S-groups, source references and all graph stereo
-  metadata; identity permutations are no-ops (RDKit `RenumberAtoms` drops
-  molecule properties and S-groups). S-groups are removed only when all their
-  members are, and that is reported. Edits are failure-atomic. Graph-only
-  primitives `Molecule::retain_atoms`, `Molecule::append_molecule` and
-  `Molecule::with_atom_replaced` return an `EditIndexMap`. See
-  [metadata-preserving edits](docs/reference/metadata-preserving-edits.md).
-- `useChirality=True` for molecule-query substructure search and edits:
-  `chematic_smarts::substruct_matches_mol_chiral` / `MolStereo`,
-  `chematic_chem::substruct_edit::{rdkit_mol_stereo,
-  substruct_matches_mol_with_chirality, *_with_chirality}`,
-  `SubstructLibrary::get_matches_with_chirality`, Python `use_chirality=` on
-  `mol_substruct_matches`, `has_mol_substruct`, the edits and
-  `SubstructLibrary`, and `rdkit_compat` `useChirality` (no longer
-  `NotImplementedError`). Tetrahedral and E/Z stereo are compared after the
-  embedding as in RDKit's final check, counting only stereo RDKit's
-  `MolFromSmiles` keeps; 0 mismatches in 310,149 ordered comparisons with
-  RDKit 2026.09.2 (see
-  [substructure queries and edits](docs/reference/substructure-edits.md)).
-- Tautomer rule 45 `oxime-nitroso` (`TautomerRuleId::OximeNitroso`):
-  enumeration reaches the nitroso tautomer of an oxime, as RDKit does.
-  `TautomerQuery` mismatches against RDKit on the NCI fixture drop from 33 to 6.
-
-### Changed
-
-- 3D: Python `etkdg_embed_multiple_confs_mmff_corrected` no longer raises when
-  MMFF94 cannot be set up (for example untyped Co, B, Hg or Zn). By default
-  (`mmff_unavailable="coordinates"`) it returns the stereo-checked embedded
-  coordinates with status `-1` and `nan` energy and emits a `RuntimeWarning`
-  naming the force-field error, like RDKit `MMFFOptimizeMolecule` returning
-  `-1`. `mmff_unavailable="error"` keeps the previous `ValueError`. Results for
-  MMFF-typable molecules are unchanged. New Rust API
-  `chematic_3d::rdkit_embed::etkdg_embed_multiple_confs_mmff_corrected_with_fallback`
-  returns the same rows with `CheckedEnsembleDiagnostics`. The four
-  MMFF-untyped rows refused in the 2026-11-28 published 3D lane now return
-  status `-1` coordinates.
-
-- `rdkit_compat` `GetSubstructMatches` takes RDKit's keyword order
-  (`uniquify`, `useChirality`, `maxMatches`); a third positional argument is
-  now `useChirality`.
-
-### Fixed
-
-- MCS: an `Exhaustive` result could be smaller than the true maximum common
-  substructure, and depend on which input came first. The atom-objective
-  search excluded a frontier atom for the rest of a branch after trying to
-  attach it to the current mapping, although with non-induced matching it can
-  still join later through another atom. It now excludes only the tried edges
-  and prunes with the atoms still reachable. On 1,778 consecutive ChEMBL
-  accuracy-corpus pairs (≤30 heavy atoms) 4 pairs gave a smaller exhaustive
-  result in one order; none do now. Found by the Lean differential test in
-  `formal/graph`. Cost: search-node counts stay about the same; the
-  reachability check runs on a bitset with undo stacks, so that pair set
-  (7 MCS runs per pair) takes about 1.24x as long on one cloud core
-  (64 s to 79 s).
-
-- 2D SVG/EPS depiction: highlighted bonds (`highlight_bonds`, WASM
-  `smiles_to_svg_highlighted` / `DepictOptions.set_highlight_bonds`) keep their
-  double, triple, aromatic and wedge drawing and use the requested
-  `highlight_color` as a wide semi-transparent underlay (SVG
-  `class="bond-highlight"`), instead of being replaced by a fixed orange
-  single line. With the default yellow highlight color the underlay stays
-  `#FF8C00` (#1362).
-- Release channel records for v1.2.1 and v1.2.3 to v1.2.7 now hold the
-  verified published state (crates.io checksums and source commit, npm
-  integrity, PyPI digests, docs.rs, GitHub Release, site deployment) instead of
-  their pre-publication placeholders; `scripts/release/verify_published_channels.py`
-  produces the registry part of the record.
-
-## [1.2.7] - 2026-11-29
-
-### Added
-
-- Depiction: atom-label text colors independent of highlights (#1327).
-  `LabelColors` (`by_element`, `by_atom`; per-atom wins) with
-  `render_svg_with_label_colors` / `render_eps_with_label_colors`, and
-  `LabelColors::accessible(LabelPaletteTheme::{Light, Dark})` presets checked
-  at >= 4.5:1 on `#FFFFFF` / `#0E2231`. WASM `DepictOptions` gains
-  `set_element_label_color`, `set_atom_label_color`,
-  `use_accessible_label_palette`, `clear_label_colors`. Defaults,
-  `RenderOptions` and `set_atom_color` (highlight) are unchanged.
-
-- CDXML / CTfile: generic query atoms `A`, `AH`, `Q`, `QH`, `X`, `XH`, `M`,
-  `MH` are kept as `chematic_core::GenericLabel`s on wildcard atoms
-  (`Molecule::generic_label`, `set_generic_label`, `wildcard_label`) instead
-  of collapsing to `*` (#1331). Strict `parse_cdxml_all` now accepts them
-  (ChemDraw's lower-case `a` reads as `A`); `write_cdxml` writes them back,
-  and the V2000/V3000 readers and writers use the matching query symbols.
-  `chematic_smarts::generic_label_query` / `query_from_molecule` give them
-  query meaning (a `Q` atom does not match carbon). The tolerant CDXML
-  diagnostic `generic_query_atom_as_wildcard` is gone; unknown labels still
-  fail strictly and report `unrecognized_generic_label` in tolerant mode.
-
-- Molecule-as-query substructure matching with RDKit `Atom::Match` /
-  `Bond::Match` semantics (`chematic_smarts::substruct_matches_mol`, Python
-  `mol_substruct_matches` / `has_mol_substruct`), and RDKit-style
-  `delete_substructs`, `replace_substructs` and `replace_sidechains` in Rust
-  (`chematic_chem::substruct_edit`) and Python. `rdkit_compat` gains
-  `DeleteSubstructs`, `ReplaceSubstructs` and `ReplaceSidechains`. See
-  [substructure queries and edits](docs/reference/substructure-edits.md).
-- `SubstructLibrary` (RDKit Pattern-fingerprint screened search over a
-  molecule collection) and `TautomerQuery` (tautomer-insensitive molecule
-  queries) in Rust (`chematic_chem::substruct_library`) and Python.
-
-### Fixed
-
-- `mmff94_charges_typed`: bond-charge increments written with the higher
-  type first (C–H, N–H, S–H, aryl C–O/F/Cl/Br/I, O–P, furan O–C) were never
-  looked up and contributed 0. Lookups now read either orientation, so these
-  bonds polarize as tabulated; the duplicated thiophene S–C row was dropped so
-  the pair stays antisymmetric.
-- Depiction: with explicit width and height, an opaque SVG background now
-  fills the whole viewport instead of leaving transparent letterbox margins
-  (#1328). The viewBox is widened to the viewport's aspect ratio; geometry is
-  not stretched and auto-sized output is unchanged.
-
-- `rdkit_compat` `Mol.HasSubstructMatch` / `GetSubstructMatches` with a `Mol`
-  query now use molecule-query semantics and report atoms in query-atom order,
-  instead of matching the query's SMILES as SMARTS.
-
-## [1.2.6] - 2026-11-28
-
-### Added
-
-- `stereo_depiction::with_stereo_depiction_on` draws a molecule's stereo on
-  caller-supplied coordinates (for example a file's own drawing): one wedge or
-  hash per tetrahedral centre, chosen and checked on those coordinates, as the
-  MOL writers do. A centre whose wedge was on a hydrogen that
-  `remove_hydrogens` dropped is drawn with a wedge again.
-
-- Python 3D diagnostics and opt-in checked methods (#1304):
-  `Mol.stereo_3d_diagnostics` and `Mol.repair_stereo_3d` report and repair
-  declared stereo on 3D coordinates; `Mol.square_planar_geometry_diagnostics`
-  and the `rdkit_embed_square_planar*` methods measure and embed declared
-  `@SP` centres; `generate_conformers_timed` keeps completed conformers when a
-  time budget expires; prepared MMFF94/UFF fields gain
-  `minimize_with_timeout_`; and
-  `etkdg_embed_multiple_confs_mixed_checked_with_fallback` /
-  `_diagnostics` report per-attempt rejection reasons. See the
-  [stereo diagnostics](docs/reference/stereo-3d-diagnostics.md),
-  [square-planar](docs/reference/square-planar-geometry.md) and
-  [checked ensemble](docs/reference/checked-conformer-ensembles.md) guides.
-
-- `parse_cdxml_all_with_report` reads a CDXML document and returns the
-  molecules together with the expanded ChemDraw abbreviations (node id, label
-  such as `Boc`, and their atoms) and diagnostics. Unlike `parse_cdxml_all`,
-  it keeps the rest of the document when it meets a feature a `Molecule`
-  cannot represent: generic labels such as `A`, `Q`, `X` and `M` become
-  wildcard atoms, and bonds such as `hydrogen` are dropped, each with a
-  diagnostic. `parse_cdxml_all` still refuses these.
-
-### Fixed
-
-- The MOL V3000 reader reports an atom `RGROUPS=(` list without its closing
-  `)` as an error. It used to read the unterminated list as if it were closed.
-
-- The CDXML reader expands ChemDraw abbreviations (`NodeType="Nickname"` and
-  `"Fragment"`, for example Boc, Ph, OTBS and template-library structures)
-  instead of failing with `unknown atom ref`. Outer bonds are rewired through
-  each `ExternalConnectionPoint`, following `BondOrdering` when there are
-  several. An abbreviation that cannot be attached is a typed error naming it
-  (`CdxmlError::unexpandable_abbreviation`).
-
-- The CDXML reader accepts ChemDraw query bond orders `any`, `1 1.5`, `2 1.5`
-  and `1 2` as the matching query bonds, and the CDXML writer writes them back.
-
-- The CDXML writer writes hashed wedges as directional `WedgedHashBegin`
-  instead of `Hash`, which the reader ignores as ambiguous, so a parse, write,
-  parse round trip no longer loses stereocentres. A wavy (unknown) double bond
-  also stays unspecified through a round trip.
-
-- The SMILES parser rejects an empty branch, `C()` or `C(=)C`, with
-  `SmilesError::UnexpectedCharacter`, as OpenSMILES and RDKit do. It used to
-  drop the branch, and with it any bond written inside it.
-
-- The CDXML reader (`parse_cdxml`, `parse_cdxml_all` and their variants) sets
-  E/Z bond directions from the drawing, so double-bond geometry reaches the
-  SMILES and MOL writers, as it already did through `parse_chemdraw_block`.
-
-- The CDXML reader finds atoms and bonds whose element name is followed by a
-  line break (`<n` then `id="..."` on the next line), as ChemDraw writes them;
-  such files used to parse as an empty molecule without an error.
-
-- `chematic_iupac::name` no longer returns wrong names for structures outside
-  its scope; it returns `NotSupported` instead. Affected: fused and cage ring
-  systems and unsaturated non-aromatic rings (decalin was "cyclodecane"),
-  enols and other unsaturated heteroatom compounds (`OC=C` was "ethanol"),
-  branched groups on amines, thiols, haloalkanes, ethers and sulfides
-  (`CCOC(C)C` was "1-ethoxypropane"), isopropyl and tert-butyl branches
-  (`CCCC(C(C)C)CCC` was "4-propylheptane"), N-substituted amides
-  (`CC(=O)NC` was "ethanamide"), phenols and anilines with two further
-  substituents ("1-hydroxy-2,4-dimethylbenzene"), and chains longer than
-  20 carbons.
-
-- `chematic_iupac::name` numbers branched alcohols from the hydroxyl end
-  (`CC(C)CC(C)O` is 4-methylpentan-2-ol, not "2-methyl-pentan-2-ol") and
-  writes substituent prefixes without a hyphen before the parent
-  ("2-methylpropan-2-ol"). Tertiary amines list N-substituents alphabetically
-  ("N-ethyl-N-methylpropanamine"), symmetric sulfides use "di"
-  ("dimethyl sulfide"), and haloalkane locants use the first point of
-  difference ("1,2,5-trichloropentane"). Four or more identical groups use
-  tetra/penta/hexa ("2,2,3,3-tetramethylbutane", was "2,2,3,3-?methyl..."),
-  stems past C10 are spelled ("undecanoic acid", was "longanoic acid"), and
-  identical hydroxy or amino groups on benzene take a multiplied suffix
-  ("benzene-1,4-diol", was "4-hydroxyphenol"). Trisubstituted benzene names
-  break locant ties alphabetically, so they no longer vary between runs
-  ("1-chloro-3,5-dimethylbenzene").
-
-- The SMILES parser rejects a ring closure that bonds an atom to itself
-  (`C11`, `n11n11`, `C%11%11`) instead of building a self-loop bond, matching
-  RDKit. The error is `SmilesError::InvalidBracketAtom` with the detail
-  `ring closure N bonds atom A to itself`.
-
-## [1.2.5] - 2026-11-26
-
-### Fixed
-
-- Reaction SVGs position components by their bounding boxes, with consistent
-  spacing and theme-aware arrows and plus signs (#1294).
-- Neutral three-coordinate boron uses trigonal-planar geometry in rule-based
-  placement, ETKDG constraints and the legacy minimizer (#1296).
-- Selected main-group centers with five or six electron domains use VSEPR
-  placement and suitable angle handling, including ring cases (#1297).
-
-## [1.2.4] - 2026-11-23
-
-### Added
-
-- Added opt-in checked Python conformer ensembles, including a mixed
-  compatibility/corrected torsion-gradient profile, declared-stereo checks
-  and bounded near-linear nitrogen repair. See the
-  [checked ensemble guide](docs/reference/checked-conformer-ensembles.md).
-
-### Fixed
-
-- Corrected aromatic substituent placement, ETKDG ring-bond handling and
-  DREIDING X–H bond parameters for either atom order (#1287).
-- Corrected hybridization of two-coordinate cationic hydrogen for UFF
-  bridging-hydrogen cases (#1282).
-- Isolated generation and scoring errors by engine in the timed conformer
-  evaluator. Previously unscored outputs require new measurements (#1282).
-
-### Validation
-
-- Recorded Linux and macOS source-wheel development and holdout evaluations
-  for conformer recovery and common-coordinate force-field comparisons.
-  The [evaluation index](benchmarks/README.md) links each protocol and
-  its limitations. These measurements are tied to their recorded candidate
-  wheels and hosts.
-
-
-## [1.2.3] - 2026-11-22
-
-### Compatibility
-
-- Rust `cleanup(&Molecule)` retains its best-effort return type. The new
-  `cleanup_checked` reports metal transformation errors. Python and WASM
-  use the checked path. See [Cleanup migration](docs/reference/cleanup-migration.md).
-
-### Fixed
-
-- Cleanup preserves metal and ligand hydrogen counts in supported cases, retains selected aromatic copper coordination across input spellings, and preserves explicit zero hydrogen on a disconnected imine. It reports unresolved metal hydrogen changes, unstable detached metals and unsupported five-ligand tetrahedral centers.
-- Bonded atom labels render charge, hydrogen count and isotope consistently in the shared SVG depiction path (#1281). EPS renders formal charges on atom labels (#1283).
-- Corrected diagnostic format strings and widened traversal arithmetic in the bundled native InChI backend (#1273–#1277, #1279).
-
-### Release checks
-
-- Accept either order of compatible manylinux wheel tags and run the published Python 3.9 chemistry gate on Ubuntu 24.04.
-- Keep the [v1.2.2 artifact verification](validation/results/release-channel-verification-v1.2.2.json) and [published comparison](benchmarks/2026-11-21-v122-published-comparison.md) as the baseline for release review.
-
-## [1.2.2] - 2026-11-21
-
-### Added
-
-- Added bounded, editable readers and writers for DL-POLY HISTORY and CONFIG/REVCON, NWChem GEOMETRY, Tinker XYZ, Molden geometry/vibrations, and nonperiodic BIOGRF 200 across documented Rust, Python, WASM/Node and CLI surfaces. Unsupported variants and lossy edits return explicit errors.
-- Extended opt-in RDKit-compatible fingerprints for Morgan, atom-pair, torsion, path, Layered and MACCS/count-simulation workflows.
-- Added a bond-first MCS objective and bounded SMARTS output for observed atom/bond alternatives.
-
-### Fixed
-
-- Strengthened CIP and stereo handling for isotope priorities, auxiliary rules, lone-pair centers, cumulenes and allene ligand order. Unresolved configurations continue to abstain.
-- Improved focused aromatic MCS search while retaining complete-ring, multi-input stereo and resource-limit checks.
-- Kept RDKit-compatible Cleanup's transformed writer contract through Python and pickle; corrected bounded acid/base, charge, aromaticity and explicit-haptic-iron cases.
-- Preserved typed source data in XYZ/ExtXYZ, V2000 MOL/SDF, CML, MolJSON and checked PDBQT conversion. Invalid or lossy values are refused or reported explicitly.
-
-### Validation
-
-- Moved Rust, Python/stub, WASM declaration and shared JSON compatibility checks to the v1.2.1 baseline.
-- A pre-publication macOS arm64 wheel gate with RDKit 2026.03.6 recorded one CIP difference in the exposed 10,000 corpus: a native-parsed bridgehead amine is R where RDKit reports S; the RDKit-parsed chematic model reports S. Published-wheel gates retain this in the denominator.
-- The v1.2.2 source Cleanup gate against RDKit 2026.09.1 matches 4,022/4,069 comparable stress rows and 9,996/10,000 broad rows. Relative to the 2026-10-24 source record, 47 and 2 previously exact rows differ. The record names every row and keeps the older result separate. Reionize matches 4,072/4,072 stress rows. These are fixed-corpus string comparisons, not chemical truth or published-wheel results.
-- Earlier frozen holdout evidence remains historical: SDF graph/properties/stereo matched on 64/64 rows; broad MCS and exact 3D coordinate parity remained incomplete. It does not validate all v1.2.2 changes.
-
-## [1.2.1] - 2026-10-23
-
-### Documentation
-
-- Consolidated the active roadmap, open-work ledger, compatibility and error
-  contracts; shortened entry documents, the cookbooks, RDKit migration table,
-  language-binding guide, MCP reference and GJF integrity contract; repaired
-  moved links; retained referenced benchmark evidence and retired 88
-  unreferenced intermediate records to the immutable `v1.0.41` history.
-
-### Fixed
-
-- SDF named properties now accept registry information before the field name
-  and retain header-shaped lines inside values. Only an empty line ends a data
-  item; headers without that separator are no longer guessed as new fields.
-- Checked CML → CML conversion now retains the exact XML source, including
-  both coordinate sets, properties and unknown extensions, with an explicit
-  opaque-semantics report shared by Rust, CLI, Python and WASM.
-- CML 2D coordinate output now retains supplied finite binary64 values instead
-  of rounding to four decimal places, preserving positions through a rewrite.
-- CML readers now decode decimal/hex XML character references and reject
-  malformed charge/isotope/2D-coordinate values, conflicting isotope aliases
-  and duplicate decoded atom IDs instead of silently changing the graph.
-  Shared XML attribute decoding also avoids double-decoding literal entity
-  spellings in CDXML/MRV attributes.
-- Checked CJSON conversion now preserves standard root molecule names as well
-  as the legacy `properties.name` alias. Conflicting names remain in exact
-  source records but refuse MOL2 conversion instead of selecting a title.
-  MOL2 → CJSON emits and verifies both matching name fields.
-
-- Checked CJSON → MOL2 now retains signed formal charges in explicit UNITY
-  attributes, independently of partial charges. Candidate charge verification
-  requires exact graph correspondence. UNITY precedes BOND for Open Babel
-  3.2.1 readback; isotope/stereo limitations and strict refusal remain explicit.
-- Accurate CIP assignment now reports `oracle_unstable` when replacing a
-  wildcard with carbon or fluorine reverses a distant tetrahedral R/S label,
-  rather than returning a confident label for an unspecified atom.
-- Fingerprint similarity search now applies inclusive Tanimoto thresholds
-  exactly; a candidate just below the requested threshold is excluded.
-- Cleanup no longer adds a spurious positive charge to a metal when a
-  disconnected bracket carbon radical remains neutral, including mixed
-  organozinc compounds.
-- MCS now constructs a common non-induced subgraph, so extra closure bonds in
-  one input no longer make the maximum depend on input order (`C1CC1` versus
-  `CCC` now returns three atoms and two bonds in either order). Python
-  `find_mcs_checked` raises a typed `mcs_resource_limit` error when a search
-  limit is reached instead of returning `was_timed_out=False`; WASM reports the
-  distinct `wasResourceLimited` state.
-
-## [1.2.0] - 2026-10-21
-
-### Added
-
-- Python `read_xbs` / `XbsScene` read bounded static gray-style XBS scenes,
-  retaining exact source, original record order and physical line numbers in
-  immutable data. Unsupported commands and unresolved references are errors;
-  drawing rules are retained without chemical bond inference.
-- Rust `check_geometry` and Python `Mol.check_geometry` inspect supplied 3D
-  coordinates without mutation, reporting bond-length outliers, nonbonded
-  clashes, skipped references and declared-stereo outcomes independently.
-- Typed `rdkit_compat.PatternFingerprint` facade for the native Pattern
-  calculator, with exact folding to power-of-two widths through 2048 and checked
-  structural mask/list/NumPy counter inputs. Counter and mask arguments remain
-  compatibility no-ops, matching the pinned RDKit implementation.
-
-- Checked Python TURBOMOLE ⇄ POSCAR geometry conversion retains 3D lattice
-  vectors, unwrapped positions and fully fixed atoms, with source text and an
-  explicit atom correspondence map. Unsupported partial constraints and restart
-  data are rejected instead of silently discarded.
-
-### Changed
-
-- Route macOS symbol stripping through Apple's linker so source-built Python
-  extensions remain loadable under macOS 27's stricter Mach-O `LINKEDIT`
-  alignment checks.
-- Update the MCP HTTP client's certificate-path validator and bundled root
-  store to the releases that remove the distrusted emSign chain.
-- Split oversized chemistry, reaction-stereo, standardization, CLI, CJSON,
-  depiction, cache-state and evidence helpers into focused modules. The
-  refactor is intended to preserve the public 1.x API and is guarded by the
-  Rust, Python and WebAssembly compatibility lanes.
-- Native RDKit-compatible cleanup uses sparse inline candidate indices and
-  borrowed adjacency, preserving correction order and internal molecule state
-  while avoiding a molecule-sized flag allocation and redundant scan.
-- Python SMILES parsing no longer computes descriptor-model, aromatic-view or
-  ring caches eagerly. The first consumer populates the same invalidated
-  caches. On the fixed 1,000-row macOS source lane this reduces parse time
-  from 5.715 ms to 3.185 ms and improves parse-plus-operation lanes while
-  moving preparation cost into first use; prepared reuse is essentially
-  unchanged. See the [dated record](benchmarks/2026-10-19-python-lazy-preparation.md).
-
-### Fixed
-
-- `rdkit_smiles_checked` now performs the bounded atom-order checks documented
-  for v1.1.9 in addition to its existing one-step fixed-point check. Failures
-  expose the first differing atom order and a typed reason. The bound is
-  configurable from 2 through 256 and defaults to 32.
-- Previous-release compatibility jobs now compare all changed publishable Rust
-  crates, Python declarations/dependencies and generated WebAssembly TypeScript
-  declarations against v1.1.9. Rust semver checks use the 1.2.0 minor-release
-  policy while still rejecting breaking public API changes.
-- RDKit-compatible Cleanup now handles three bounded metal representations
-  and seven existing-anion acid/base transfers. Exact agreement on the pinned
-  stress corpus rises from 3,923 to 3,933/4,069 with zero regressions. Generic
-  Reionize remains separate because applying it unconditionally regresses
-  neutral Cleanup rows. See the
-  [dated record](benchmarks/2026-10-19-rdkit-cleanup-acid-metal-followup.md).
-- Added a one-shot scorer and immutable row-level result for the frozen MCS,
-  SDF-attribute and stereo/3D holdouts. The score keeps success, mismatch,
-  refusal, invalid input and internal error separate and is retained as
-  historical evidence rather than tuning data.
