@@ -14,6 +14,7 @@ pub struct MoleculeBuilder {
     bond_directions: std::collections::HashMap<u32, BondOrder>,
     bond_direction_anchors: std::collections::HashMap<u32, AtomIdx>,
     unspecified_bond_stereo: std::collections::HashSet<u32>,
+    atropisomers: std::collections::HashMap<u32, crate::bond::Atropisomer>,
     smiles_ring_closure_keys: std::collections::HashMap<u32, u64>,
 }
 
@@ -40,6 +41,7 @@ impl MoleculeBuilder {
             bond_directions: std::collections::HashMap::new(),
             bond_direction_anchors: std::collections::HashMap::new(),
             unspecified_bond_stereo: std::collections::HashSet::new(),
+            atropisomers: std::collections::HashMap::new(),
             smiles_ring_closure_keys: std::collections::HashMap::new(),
         }
     }
@@ -64,6 +66,7 @@ impl MoleculeBuilder {
         b.bond_directions = mol.bond_directions.clone();
         b.bond_direction_anchors = mol.bond_direction_anchors.clone();
         b.unspecified_bond_stereo = mol.unspecified_bond_stereo.clone();
+        b.atropisomers = mol.atropisomers.clone();
         b.smiles_ring_closure_keys = mol.smiles_ring_closure_keys.clone();
         b
     }
@@ -190,6 +193,11 @@ impl MoleculeBuilder {
         self.unspecified_bond_stereo.insert(idx.0);
     }
 
+    /// Record the atropisomer configuration of bond `idx`.
+    pub fn set_atropisomer(&mut self, idx: BondIdx, atropisomer: crate::bond::Atropisomer) {
+        self.atropisomers.insert(idx.0, atropisomer);
+    }
+
     /// Remove an explicit unknown-stereo marker from bond `idx`.
     pub fn clear_bond_stereo_unspecified(&mut self, idx: BondIdx) {
         self.unspecified_bond_stereo.remove(&idx.0);
@@ -230,6 +238,7 @@ impl MoleculeBuilder {
         self.bond_directions = mol.bond_directions.clone();
         self.bond_direction_anchors = mol.bond_direction_anchors.clone();
         self.unspecified_bond_stereo = mol.unspecified_bond_stereo.clone();
+        self.atropisomers = mol.atropisomers.clone();
     }
 
     /// Read-only reference to an atom already added to the builder.
@@ -340,6 +349,7 @@ impl MoleculeBuilder {
             bond_directions: self.bond_directions,
             bond_direction_anchors: self.bond_direction_anchors,
             unspecified_bond_stereo: self.unspecified_bond_stereo,
+            atropisomers: self.atropisomers,
             smiles_ring_closure_keys: self.smiles_ring_closure_keys,
             derived: Default::default(),
         }

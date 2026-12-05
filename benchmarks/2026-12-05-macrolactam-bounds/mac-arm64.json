@@ -1,0 +1,120 @@
+{
+  "smiles": "O=C1CCCCCCCCCCN1",
+  "python": "3.12.13",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "rdkit_version": "2026.09.3",
+  "rdkit_extension_sha256": "ef106934d26ff5caecf1b34b2afb1adf58b568553c61e226a2df07c1b8c9fbc7",
+  "chematic_extension_sha256": "a17b20de5422381d46ca81fd7738be67a6842c0d6443cd26cc5ce6e465865ec5",
+  "script_sha256": "d0a6df98875bc71cbd0812649b87e986928f5ccefff70b9f0aa7c973b7e508e2",
+  "shape": [
+    34,
+    34
+  ],
+  "triangle_smoothing": false,
+  "set15bounds": true,
+  "macrocycle14config": true,
+  "reference_checks": [
+    {
+      "row": 0,
+      "col": 11,
+      "chematic": 2.9826521675519877,
+      "rdkit": 2.9826521675519877,
+      "equal_bits": true
+    },
+    {
+      "row": 11,
+      "col": 0,
+      "chematic": 2.779301132535607,
+      "rdkit": 2.779301132535607,
+      "equal_bits": true
+    },
+    {
+      "row": 10,
+      "col": 0,
+      "chematic": 2.1450447465388076,
+      "rdkit": 2.1450447465388076,
+      "equal_bits": true
+    },
+    {
+      "row": 0,
+      "col": 10,
+      "chematic": 4.346261722241414,
+      "rdkit": 4.346261722241414,
+      "equal_bits": true
+    }
+  ],
+  "differences": [
+    {
+      "row": 0,
+      "col": 31,
+      "chematic": 3.947197206860587,
+      "rdkit": 3.9471972068605865,
+      "chematic_hex": "0x1.f93dc2112a151p+1",
+      "rdkit_hex": "0x1.f93dc2112a150p+1",
+      "abs_diff": 4.440892098500626e-16
+    },
+    {
+      "row": 0,
+      "col": 32,
+      "chematic": 3.947197206860587,
+      "rdkit": 3.9471972068605865,
+      "chematic_hex": "0x1.f93dc2112a151p+1",
+      "rdkit_hex": "0x1.f93dc2112a150p+1",
+      "abs_diff": 4.440892098500626e-16
+    },
+    {
+      "row": 1,
+      "col": 31,
+      "chematic": 3.4646295849422586,
+      "rdkit": 3.464629584942258,
+      "chematic_hex": "0x1.bb78fb740a600p+1",
+      "rdkit_hex": "0x1.bb78fb740a5ffp+1",
+      "abs_diff": 4.440892098500626e-16
+    },
+    {
+      "row": 1,
+      "col": 32,
+      "chematic": 3.4646295849422586,
+      "rdkit": 3.464629584942258,
+      "chematic_hex": "0x1.bb78fb740a600p+1",
+      "rdkit_hex": "0x1.bb78fb740a5ffp+1",
+      "abs_diff": 4.440892098500626e-16
+    },
+    {
+      "row": 9,
+      "col": 12,
+      "chematic": 3.81596212131105,
+      "rdkit": 3.8159621213110495,
+      "chematic_hex": "0x1.e8717260e722ap+1",
+      "rdkit_hex": "0x1.e8717260e7229p+1",
+      "abs_diff": 4.440892098500626e-16
+    },
+    {
+      "row": 12,
+      "col": 0,
+      "chematic": 2.2816939605858533,
+      "rdkit": 2.281693960585853,
+      "chematic_hex": "0x1.240e8c361935cp+1",
+      "rdkit_hex": "0x1.240e8c361935bp+1",
+      "abs_diff": 4.440892098500626e-16
+    },
+    {
+      "row": 31,
+      "col": 0,
+      "chematic": 2.2104157925452954,
+      "rdkit": 2.210415792545295,
+      "chematic_hex": "0x1.1aeee799c5a0ap+1",
+      "rdkit_hex": "0x1.1aeee799c5a09p+1",
+      "abs_diff": 4.440892098500626e-16
+    },
+    {
+      "row": 32,
+      "col": 0,
+      "chematic": 2.2104157925452954,
+      "rdkit": 2.210415792545295,
+      "chematic_hex": "0x1.1aeee799c5a0ap+1",
+      "rdkit_hex": "0x1.1aeee799c5a09p+1",
+      "abs_diff": 4.440892098500626e-16
+    }
+  ]
+}

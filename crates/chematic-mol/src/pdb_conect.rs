@@ -121,7 +121,7 @@ fn element(text: &str) -> Option<Element> {
             .and_then(Element::from_symbol)
     })
 }
-fn charge(line: &str, number: usize) -> Result<i8, PdbConectError> {
+pub(crate) fn charge(line: &str, number: usize) -> Result<i8, PdbConectError> {
     let text = line
         .get(78..80)
         .or_else(|| line.get(78..))

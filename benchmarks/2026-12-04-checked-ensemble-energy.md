@@ -1,0 +1,15 @@
+# Energy at returned coordinates in checked ensembles
+
+The RDKit-compatible optimizer deliberately reproduces RDKit's stale distance-cache behavior after a rejected line-search trial. The checked conformer APIs and quality-oriented selection used that reported value for returned energies and ranking even when it was not the energy of the returned coordinates. This change leaves the compatibility optimizer unchanged and evaluates the energy of each checked or quality candidate at its returned coordinates, using the field prepared for that minimization. Retries and torsion candidates are evaluated before comparing their energies. This adds an MMFF energy evaluation per optimized candidate and can change returned energies, ranking and accepted retries.
+
+The [Python regression](../crates/chematic-py/tests/test_checked_ensemble_energy.py) starts from a previously optimized structure sampled from the fixed corpus. On macOS arm64, published chematic 1.2.13 and the source build containing #1500 and #1514 returned `25.141765839978767` kcal/mol for its checked output, while the same prepared field evaluated at the returned coordinates gives `25.141752022965985`. The candidate reports the latter. This is not evidence that the compatibility optimizer is incorrect: it intentionally follows the separate RDKit compatibility contract. The exact difference can vary with target and optimization trajectory.
+
+A separate seed-7 sample of 60 corpus SMILES generated up to four checked conformers per molecule with seed 42 and 200 MMFF steps. Six molecules were excluded in both runs; the remaining 54 returned 212 conformers. Across the published and candidate wheels, all 212 had identical status and coordinates, and in this sample each reported energy already matched a freshly prepared field's energy within 1e-8 kcal/mol. The fresh field is a useful cross-check for these molecules, but it can have a different nonbonded pair list from the original prepared field in general. Per-case outputs, exclusions, platform and corpus hash are in [published](2026-12-04-checked-ensemble-energy/published.json) and [candidate](2026-12-04-checked-ensemble-energy/candidate.json). These results do not establish better conformer coverage, physical quality, speed or general equivalence.
+
+The local candidate CPython 3.12 source wheel SHA-256 was `3e26a3ff20d0cbe78114bdd43b6b8d63a26545c55527f5b05eb2f96b8ca2827a`. The published 1.2.13 wheel SHA-256 was `4dbde8f3b9e2f55548ca6e6fa081022b0ecc97b698ec61ec75593d2d9d570ab6`. Reproduce each arm with its wheel and NumPy on `PYTHONPATH`:
+
+```sh
+python scripts/benchmarks/checked_ensemble_energy.py --output cases.json
+```
+
+On this macOS arm64 host, the existing `torsion_search_recovers_lower_converged_minimum` test's additional 1.2 kcal/mol improvement requirement fails on both the candidate and a clean worktree at base commit `b9dddb4d6`: the reported minimum changes from -52.5488816858 to -53.6184876558 kcal/mol, an improvement of about 1.07. The threshold was not changed. This is an existing, separately reproduced test failure, not evidence of general quality regression or improvement from this change.

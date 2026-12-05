@@ -79,7 +79,7 @@ fn quality_profile_uses_new_seeds_when_gradients_match() {
 }
 
 #[test]
-fn torsion_search_recovers_lower_converged_minimum() {
+fn torsion_search_does_not_raise_best_converged_energy() {
     let molecule = chematic_chem::add_hydrogens(
         &chematic_smiles::parse("COc1cc2nc(N3CCN(S(=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC").unwrap(),
     );
@@ -102,11 +102,60 @@ fn torsion_search_recovers_lower_converged_minimum() {
         after <= before + 1e-6,
         "torsion search: {before} -> {after}"
     );
-    // ETKDG and BFGS can enter different basins across targets. The measured
-    // macOS arm64 regression has a large margin; the portable contract is
-    // finite, converged, stereo-checked non-regression.
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    assert!(after < before - 1.2, "torsion search: {before} -> {after}");
+    // ETKDG and BFGS can enter different basins across builds and targets.
+    // A separate fixed-input test checks that a known basin can be improved.
+}
+
+#[test]
+fn torsion_search_improves_fixed_conformer() {
+    let molecule = chematic_chem::add_hydrogens(
+        &chematic_smiles::parse("COc1cc2nc(N3CCN(S(=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC").unwrap(),
+    );
+    let coords: Vec<[f64; 3]> = include_str!("../../../tests/fixtures/torsion-search-source.dat")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| {
+            let values: Vec<f64> = line
+                .split_whitespace()
+                .map(|x| x.parse().unwrap())
+                .collect();
+            values.try_into().unwrap()
+        })
+        .collect();
+    assert_eq!(coords.len(), molecule.atom_count());
+    let field =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &coords, 100.0, true).unwrap();
+    let before = field.energy(coords.as_flattened());
+    assert!((before - (-52.54888168575265)).abs() < 1e-6);
+    let source = RdkitMmffConformer {
+        status: 0,
+        energy: before,
+        coords,
+    };
+    let result = refine_best_with_torsion_moves(&molecule, vec![source], 200);
+    assert_eq!(result.len(), 1);
+    let after = &result[0];
+    assert_eq!(after.status, 0);
+    assert!(
+        after.energy < before - 0.5,
+        "torsion search: {before} -> {}",
+        after.energy
+    );
+    let rescored =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &after.coords, 100.0, true)
+            .unwrap()
+            .energy(after.coords.as_flattened());
+    assert!((rescored - after.energy).abs() < 1e-6);
+    let checked = Coords3D {
+        points: after
+            .coords
+            .iter()
+            .map(|&[x, y, z]| Point3::new(x, y, z))
+            .collect(),
+    };
+    let stereo = verify_stereo(&molecule, &checked);
+    assert_eq!(stereo.n_violations(), 0);
+    assert_eq!(stereo.n_unevaluable(), 0);
 }
 
 #[test]
@@ -341,7 +390,10 @@ fn corrected_checked_ensemble_verifies_the_returned_gradient() {
     assert_eq!(original.len(), checked.len());
     for (before, after) in original.iter().zip(&checked) {
         assert_eq!(before.coords, after.coords);
-        assert_eq!(before.energy, after.energy);
+        let field =
+            chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &after.coords, 100.0, true)
+                .unwrap();
+        assert!((field.energy(after.coords.as_flattened()) - after.energy).abs() < 1e-8);
         if after.status == 0 {
             let field =
                 chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &after.coords, 100.0, true)
@@ -976,4 +1028,39 @@ fn outcome_classifier_keeps_overloaded_statuses_apart() {
     .map(CheckedConformerOutcome::as_str)
     .into();
     assert_eq!(names.len(), 5);
+}
+
+#[test]
+fn quality_optimization_keeps_energy_at_the_returned_position() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("OC=O").unwrap());
+    let coords = vec![
+        [
+            0.8114645723961205,
+            -0.5565199639517356,
+            -0.032899019737270656,
+        ],
+        [
+            -0.4213011561770332,
+            -0.028262610369312137,
+            0.00511147989301422,
+        ],
+        [-0.6034689799517199, 1.1735975377935703, 0.05313380526027172],
+        [
+            1.4084582364914275,
+            0.22065666301556594,
+            -0.012327306322399144,
+        ],
+        [
+            -1.1951526727587973,
+            -0.8094716264880775,
+            -0.013018959093618493,
+        ],
+    ];
+    let field =
+        chematic_ff::rdkit_mmff::RdkitMmffField::new(&molecule, &coords, 100.0, true).unwrap();
+    let retry = optimize_mmff_conformer_at_position(&field, coords.clone(), 200);
+    assert!((retry.energy - field.energy(retry.coords.as_flattened())).abs() < 1e-10);
+    let batch = optimize_mmff_molecule(&molecule, vec![coords], 200).unwrap();
+    assert_eq!(batch.len(), 1);
+    assert!((batch[0].energy - field.energy(batch[0].coords.as_flattened())).abs() < 1e-10);
 }

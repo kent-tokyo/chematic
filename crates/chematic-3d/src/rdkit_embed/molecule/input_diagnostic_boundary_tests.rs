@@ -3,7 +3,7 @@
 use super::*;
 
 #[test]
-fn embedding_rejects_empty_graphs_and_unsupported_modes_with_context() {
+fn embedding_rejects_empty_graphs_with_context() {
     let empty = chematic_core::MoleculeBuilder::new().build();
     let error = rdkit_embed_molecule(&empty, &RdkitEmbedOptions::default()).unwrap_err();
     assert_eq!(
@@ -11,19 +11,52 @@ fn embedding_rejects_empty_graphs_and_unsupported_modes_with_context() {
         RdkitEmbedError::RdkitException("molecule has no atoms".into())
     );
     assert!(error.to_string().contains("molecule has no atoms"));
-    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+}
+
+#[test]
+fn plain_etdg_embeds_linear_ring_and_chiral_inputs() {
     let options = RdkitEmbedOptions {
+        use_exp_torsion_angle_prefs: true,
         use_basic_knowledge: false,
         ..RdkitEmbedOptions::default()
     };
-    let error = rdkit_embed_molecule(&molecule, &options).unwrap_err();
-    assert!(matches!(error, RdkitEmbedError::Unsupported(_)));
-    assert!(
-        error
-            .to_string()
-            .contains("plain ETDG (no basic knowledge)")
-    );
-    assert_eq!(molecule.atom_count(), 9);
+    for smiles in ["CC#CC", "c1ccccc1", "C[C@H](F)Cl"] {
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let coords = rdkit_embed_molecule(&molecule, &options).unwrap();
+        assert_eq!(coords.len(), molecule.atom_count(), "{smiles}");
+        assert!(coords.iter().flatten().all(|x| x.is_finite()), "{smiles}");
+    }
+}
+
+#[test]
+fn plain_etdg_matches_pinned_rdkit_coordinates_on_selected_examples() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/plain-etdg/rdkit-macos-arm64-2026.09.3.json"
+    ))
+    .unwrap();
+    let options = RdkitEmbedOptions {
+        use_exp_torsion_angle_prefs: true,
+        use_basic_knowledge: false,
+        ..RdkitEmbedOptions::default()
+    };
+    for row in rows.as_array().unwrap() {
+        let smiles = row["smiles"].as_str().unwrap();
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let coords = rdkit_embed_molecule(&molecule, &options).unwrap();
+        let reference = row["coords"].as_array().unwrap();
+        assert_eq!(coords.len(), reference.len(), "{smiles}");
+        let max_delta = coords
+            .iter()
+            .zip(reference)
+            .flat_map(|(actual, expected)| {
+                actual
+                    .iter()
+                    .zip(expected.as_array().unwrap())
+                    .map(|(a, e)| (a - e.as_f64().unwrap()).abs())
+            })
+            .fold(0.0_f64, f64::max);
+        assert!(max_delta < 0.01, "{smiles}: max delta {max_delta}");
+    }
 }
 
 #[test]

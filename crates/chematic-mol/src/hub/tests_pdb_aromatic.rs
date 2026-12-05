@@ -13,8 +13,7 @@ fn aromatic_benzene_writes_three_repeated_double_bonds() {
     let pdb = pdb_from_smiles("c1ccccc1").unwrap();
     let mut repeats = 0;
     for line in pdb.lines().filter(|line| line.starts_with("CONECT")) {
-        let partners = line[11..]
-            .as_bytes()
+        let partners = line.as_bytes()[11..]
             .chunks(5)
             .map(|s| {
                 std::str::from_utf8(s)
@@ -39,8 +38,7 @@ fn aromatic_heterocycle_kekulizes_and_ordinary_bonds_are_unchanged() {
         let pdb = pdb_from_smiles(smiles).unwrap();
         let mut duplicate_pairs = 0;
         for line in pdb.lines().filter(|line| line.starts_with("CONECT")) {
-            let partners: Vec<_> = line[11..]
-                .as_bytes()
+            let partners: Vec<_> = line.as_bytes()[11..]
                 .chunks(5)
                 .map(|s| std::str::from_utf8(s).unwrap())
                 .collect();
