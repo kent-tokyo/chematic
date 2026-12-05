@@ -1207,8 +1207,33 @@ fn construct_3d_force_field_with_exclusions(
     if !d13.is_empty() {
         contribs.push(Contrib::Distances(d13));
     }
+    add_remaining_distance_terms(
+        m,
+        pos,
+        d,
+        constrained,
+        internal_pairs,
+        &internal_handled,
+        &mut atom_pairs,
+        &mut contribs,
+    );
+    Etk3dField { contribs }
+}
+
+// Add user-supplied terminal-pair restraints and the remaining distance terms.
+fn add_remaining_distance_terms(
+    m: &BoundsMatrix,
+    pos: &[f64],
+    d: &CrystalFfDetails,
+    constrained: &[bool],
+    internal_pairs: &[(usize, usize)],
+    internal_handled: &[bool],
+    atom_pairs: &mut [bool],
+    contribs: &mut Vec<Contrib>,
+) {
+    let n = m.num_rows();
     let mut internal_extra = Vec::new();
-    for (&(i, j), &handled) in internal_pairs.iter().zip(&internal_handled) {
+    for (&(i, j), &handled) in internal_pairs.iter().zip(internal_handled) {
         if !handled {
             atom_pairs[i * n + j] = true;
             internal_extra.push(DistC {
@@ -1248,7 +1273,6 @@ fn construct_3d_force_field_with_exclusions(
     if !lr.is_empty() {
         contribs.push(Contrib::Distances(lr));
     }
-    Etk3dField { contribs }
 }
 
 /// Sequential ETDG minimization of Gaussian, distance and optional basic
