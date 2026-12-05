@@ -104,11 +104,24 @@ const bitInfo = JSON.parse(mol.rdkit_morgan_bit_info_json(2, 2048, false));
 const withH = add_hydrogens(parse_smiles('CCO'));
 const coords = JSON.parse(withH.rdkit_embed_json(42, 0));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));
+
+// One conformer, a pool of four candidates, seed 42, default embedding attempts,
+// at most 200 MMFF iterations, and a 0.01 kcal/mol/Å gradient limit.
+const conformers = JSON.parse(
+  withH.etkdg_mmff_torsion_search_json(1, 4, 42, 0, 200, 0.01),
+);
+console.log(conformers[0]?.status, conformers[0]?.energy, conformers[0]?.coords);
 ```
+
+Omit the final argument for the unchecked quality search. Status 0 means
+converged and status 1 unfinished; a non-finite energy is represented as null.
+The gradient check is not a geometry or stereo guarantee and rejects enhanced
+stereo groups. This synchronous search may be run in a Web Worker.
 
 PDB, XYZ, and MOL2 readers return `RdkitReadResult`; call `molecule()` for a
 handle and `coords_json()` for index-aligned coordinates. Browser limits are
-explicit: at most 512 atoms for ETKDG/bounds, 4,096 stereoisomers, and
+explicit: at most 512 atoms for ETKDG/bounds, 64 torsion-search candidates,
+4,096 stereoisomers, and
 1,000,000 alignment matches. Invalid or unsupported inputs throw a stable JS
 error instead of being silently coerced.
 
