@@ -1,0 +1,16 @@
+{
+ "set": "druglike",
+ "rdkit": "2026.09.3",
+ "molecules": 492,
+ "tol_A": 0.01,
+ "arms": {
+  "prior": {
+   "matched": 206,
+   "errors": 0
+  },
+  "fixed": {
+   "matched": 206,
+   "errors": 0
+  }
+ }
+}

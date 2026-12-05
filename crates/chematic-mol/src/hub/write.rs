@@ -342,22 +342,103 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
 fn pdb(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
     let mut out = String::new();
     let models = all.len() > 1;
+    if all.len() > 9_999 {
+        return Err("PDB MODEL numbers cannot exceed 9999".into());
+    }
     for (k, s) in all.iter().enumerate() {
-        let m = graph(s, o).map_err(|e| prefix(all.len(), k, e))?;
         let p = positions(s).map_err(|e| prefix(all.len(), k, e))?;
+        validate_pdb_fields(s, p).map_err(|e| prefix(all.len(), k, e))?;
+        let m = graph(s, o).map_err(|e| prefix(all.len(), k, e))?;
+        validate_pdb_graph(s, &m, p).map_err(|e| prefix(all.len(), k, e))?;
         if models {
             let _ = writeln!(out, "MODEL     {:>4}", k + 1);
         } else if !s.title.trim().is_empty() {
             let _ = writeln!(out, "COMPND    {}", one_line(&s.title));
         }
         pdb_atoms(&mut out, s, &m, p);
-        conect(&mut out, &m);
+        let kekule = chematic_core::kekulize(&m)
+            .map_err(|e| prefix(all.len(), k, format!("PDB aromatic bonds: {e}")))?;
+        conect(&mut out, &m, &kekule);
         if models {
             out.push_str("ENDMDL\n");
         }
     }
     out.push_str("END\n");
     Ok(out)
+}
+
+/// Refuse values that would spill into another fixed-width PDB column.
+fn validate_pdb_fields(s: &HubStructure, p: &[[f64; 3]]) -> Result<(), String> {
+    if p.len() > 99_999 {
+        return Err("PDB atom serial numbers cannot exceed 99999".into());
+    }
+    for (i, xyz) in p.iter().enumerate() {
+        for value in xyz {
+            if !value.is_finite() || format!("{value:.3}").len() > 8 {
+                return Err(format!(
+                    "atom {} has a coordinate outside the PDB 8.3 field",
+                    i + 1
+                ));
+            }
+        }
+    }
+    if let Some(residues) = &s.residues {
+        if residues.len() != p.len() {
+            return Err(format!(
+                "{} residue entries for {} atoms",
+                residues.len(),
+                p.len()
+            ));
+        }
+        for (i, residue) in residues.iter().enumerate() {
+            for (name, value, width) in [
+                ("atom name", residue.atom_name.as_str(), 4),
+                ("residue name", residue.residue_name.as_str(), 3),
+                ("chain identifier", residue.chain.as_str(), 1),
+            ] {
+                if value.len() > width || !value.bytes().all(|c| (b' '..=b'~').contains(&c)) {
+                    return Err(format!("atom {} has an invalid PDB {name}", i + 1));
+                }
+            }
+            if format!("{}", residue.residue_number).len() > 4 {
+                return Err(format!(
+                    "atom {} has a residue number outside the PDB field",
+                    i + 1
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_pdb_graph(s: &HubStructure, m: &Molecule, p: &[[f64; 3]]) -> Result<(), String> {
+    if m.atom_count() != p.len() {
+        return Err(format!(
+            "{} graph atoms for {} coordinates",
+            m.atom_count(),
+            p.len()
+        ));
+    }
+    for (i, (_, atom)) in m.atoms().enumerate() {
+        let z = if atom.wildcard {
+            0
+        } else {
+            atom.element.atomic_number()
+        };
+        if s.atomic_numbers[i] != z {
+            return Err(format!(
+                "atom {} element differs between graph and structure",
+                i + 1
+            ));
+        }
+        if !(-9..=9).contains(&atom.charge) {
+            return Err(format!(
+                "atom {} charge does not fit the PDB charge field",
+                i + 1
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// ATOM/HETATM records: residue names and atom names from the source when
@@ -404,7 +485,7 @@ fn pdb_atoms(out: &mut String, s: &HubStructure, m: &Molecule, p: &[[f64; 3]]) {
         let _ = writeln!(
             out,
             "{record}{:>5} {name} {res:>3} {chain}{number:>4}    {:>8.3}{:>8.3}{:>8.3}  1.00  0.00          {:>2}{charge:<2}",
-            (i + 1) % 100_000,
+            i + 1,
             q[0],
             q[1],
             q[2],
@@ -415,12 +496,12 @@ fn pdb_atoms(out: &mut String, s: &HubStructure, m: &Molecule, p: &[[f64; 3]]) {
 
 /// CONECT records (up to four partners per line; a double bond is listed
 /// twice, as Open Babel does).
-fn conect(out: &mut String, m: &Molecule) {
+fn conect(out: &mut String, m: &Molecule, kekule: &chematic_core::KekuleResult) {
     let n = m.atom_count();
     let mut partners: Vec<Vec<usize>> = vec![Vec::new(); n];
-    for (_, b) in m.bonds() {
+    for (idx, b) in m.bonds() {
         let (a, c) = (b.atom1.0 as usize, b.atom2.0 as usize);
-        let times = match b.order {
+        let times = match kekule.get(&idx).copied().unwrap_or(b.order) {
             chematic_core::BondOrder::Double => 2,
             chematic_core::BondOrder::Triple => 3,
             _ => 1,

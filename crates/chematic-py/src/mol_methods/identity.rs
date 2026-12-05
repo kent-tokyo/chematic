@@ -94,8 +94,11 @@ impl Mol {
     ///
     ///     mh = chematic.from_smiles("CCO").add_hydrogens()
     ///     xyz = mh.rdkit_embed(random_seed=42)
-    ///     # == Chem.AddHs(Chem.MolFromSmiles("CCO")) embedded with
-    ///     #    AllChem.EmbedMolecule(mh, randomSeed=42)
+    ///     # RDKit comparison: AllChem.EmbedMolecule(Chem.AddHs(
+    ///     #     Chem.MolFromSmiles("CCO")), randomSeed=42)
+    ///     # Plain ETDG uses experimental torsions without basic knowledge:
+    ///     etdg_xyz = mh.rdkit_embed(use_exp_torsion_angle_prefs=True,
+    ///                               use_basic_knowledge=False)
     ///
     /// The keyword arguments are ``EmbedMolecule``'s (``maxAttempts`` =
     /// ``max_iterations``, 0: RDKit's default of 10 x atoms). Raises
@@ -103,6 +106,8 @@ impl Mol {
     /// returns -1) and ``ValueError`` for inputs the port does not model
     /// (e.g. ``random_seed=-1``) or that make RDKit raise. Molecules with
     /// several fragments are embedded fragment by fragment, as RDKit does.
+    /// Floating-point differences can lead to different coordinates across
+    /// builds or platforms even when the seed and options match.
     /// chematic's own 3D methods are unchanged.
     #[pyo3(signature = (*, random_seed = 42, max_iterations = 0,
                         use_exp_torsion_angle_prefs = true, use_basic_knowledge = true,
