@@ -39,7 +39,7 @@ pub(super) fn writer(id: &str) -> Option<Writer> {
         "cdjson" => write_cdjson,
         "fract" => write_fract,
         "lpmd" => write_lpmd,
-        _ => return None,
+        _ => return super::decks::writer(id),
     })
 }
 

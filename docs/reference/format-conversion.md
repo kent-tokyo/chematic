@@ -14,6 +14,14 @@ chematic convert -i xyz -o sdf water.xyz --all-frames
 chematic formats --json
 ```
 
+## PDB bond orders
+
+When writing PDB, the hub Kekulizes aromatic bonds into single and double
+bonds and uses repeated CONECT partners for double and triple bonds. If an
+aromatic graph cannot be Kekulized, writing fails instead of converting all
+of its aromatic bonds to single bonds. PDB CONECT records cannot preserve every
+bond type or stereochemical annotation; use a richer format when those matter.
+
 ## What the conversion does
 
 Every reader produces the same structure: elements, an optional molecular
@@ -102,7 +110,7 @@ both tools and compared with the canonical SMILES of the source record:
 
 | Format | chematic | Open Babel |
 |---|---|---|
-| alc | 36 | 37 |
+| alc | 37 | 37 |
 | bgf | 37 | 37 |
 | bs | 36 | 4 |
 | c3d1 / c3d2 | 36 | 33 |
@@ -126,7 +134,7 @@ On the 26 of those records Open Babel could write to them: `dalmol` 20 vs 16,
 
 Writers were checked the other way round: chematic and Open Babel each wrote
 the same 45 records, and Open Babel read both files. Files written by chematic
-match the source at least as often for every format except `alc` (35 vs 37),
+match the source at least as often for every format (`alc` 37 vs 37),
 and more often for `hin`, `gpr`, `crk3d` (37 vs 17) and `gro` (33 vs 31).
 `pcm` (29 vs 29, MMX types as Open Babel writes them), `dalmol` and `gzmat`
 (33 vs 33) are equal; Open Babel cannot read the ORCA input, LAMMPS data,
@@ -161,6 +169,46 @@ the elements of one and does not convert Bohr in another). GULP output
 (`got`): of 5 published outputs (pymatgen, PDielec and sisl test files) the
 interatomic distances agree for both tools in 4; Open Babel writes `*` for
 every element of the fifth. Cores are atoms and shells are not.
+
+VASP POSCAR / CONTCAR (`vasp`, aliases `poscar`, `contcar`; files named
+`POSCAR*` or `CONTCAR*` are detected): VASP 5 species lines (also wrapped
+over several lines, and `Fe_pv` or `Fe/hash` labels), VASP 4 files with the
+species on the comment line (words or a formula) or after each coordinate
+row, single, negative-volume or per-axis scale factors, selective dynamics
+and CONTCAR velocity blocks. Written as VASP 5 with Cartesian coordinates,
+atoms grouped by element. Of the 81 POSCAR/CONTCAR files in
+pymatgen-test-files that ASE 3.30 reads, element order and positions agree
+with ASE for chematic in 81 and Open Babel 3.1 in 80 (it misses a VASP 4
+file whose comment line is a formula); written back and read by ASE, 81 vs
+79. chematic also reads the wrapped species file ASE refuses.
+
+Quantum-chemistry input decks: GAMESS (`inp`, alias `gamin`; C1 `$DATA`,
+`UNITS=BOHR`, `ICHARG`/`MULT`), GAMESS-UK (`gukin`; `geometry` block in Å
+or bohr, `charge`/`mult`) and MOPAC internal coordinates (`mopin`) are read
+and written; Molpro (`mp`), MPQC (`mpqcin`), ADF (`adf`) and ACES II
+(`acesin`) are written. Every deck states the charge and multiplicity of the
+structure (the stated value, else the sum of formal charges), unrestricted
+where the program needs it. Of 399 RDKit-embedded corpus molecules, 9 are
+ions or radicals: chematic's decks state the right charge and multiplicity
+for all 9 in every format, Open Babel 3.1's only in `adf` and `gjf` (its
+`inp`, `gukin`, `mopin`, `mp` and `mpqcin` decks describe the neutral
+singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
+`gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
+Babel: 33 vs 33.
+
+InChI (`inchi` read and write, `inchikey` write): one structure per
+`InChI=` line, text after it is the title (written after a tab, which Open
+Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses
+chematic's own InChI parser and works in every build; writing gives standard
+InChI and InChIKey from the vendored IUPAC library, so it needs the
+`native-inchi` feature (on by default in the CLI and in the Python wheels;
+not in WASM). For 3D input the coordinates go to the library as well, as
+RDKit and Open Babel pass them. Against RDKit 2026.09.3 on 1,000 molecules
+of the rdkit-js 10k corpus: InChI read back to SMILES 1,000 vs 1,000 for
+Open Babel 3.1; 2D SDF to InChI and InChIKey 997 vs 997; RDKit-embedded 3D
+SDF 399 vs 399; the same 399 as bare XYZ (bonds and charges perceived from
+coordinates) 381 vs 359, and every XYZ that chematic misses Open Babel
+misses too.
 
 
 The records both tools miss are zwitterions and nitro/oxime anions written to

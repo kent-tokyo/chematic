@@ -1048,7 +1048,14 @@ mod tests {
         // doTriangleSmoothing=False, useMacrocycle14config=True). The forced
         // trans amide now also constrains the exocyclic O paths
         // (`getConstrainedPaths`), so O0-C10 gets a 1-4 upper bound.
-        assert_eq!(bounds.upper(0, 11), 2.982_652_167_551_987_3);
+        // The macOS arm64 RDKit 2026.09.3 wheel rounds this upper
+        // bound one ULP above the x86-64 wheel's value.
+        let expected_upper_0_11 = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            2.982_652_167_551_987_7
+        } else {
+            2.982_652_167_551_987_3
+        };
+        assert_eq!(bounds.upper(0, 11), expected_upper_0_11);
         assert_eq!(bounds.lower(0, 11), 2.779_301_132_535_607);
         assert_eq!(bounds.lower(0, 10), 2.145_044_746_538_807_6);
         assert_eq!(bounds.upper(0, 10), 4.346_261_722_241_414);
