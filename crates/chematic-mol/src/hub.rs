@@ -35,6 +35,8 @@ mod inchi;
 mod legacy;
 #[path = "hub/misc.rs"]
 mod misc;
+#[path = "hub/reaction.rs"]
+mod reaction;
 #[path = "hub/read.rs"]
 mod read;
 #[path = "hub/read_extra.rs"]
@@ -66,6 +68,8 @@ mod tests_legacy;
 mod tests_misc;
 #[cfg(test)]
 mod tests_pdb_fields;
+#[cfg(test)]
+mod tests_reaction;
 #[cfg(test)]
 mod tests_vasp;
 #[path = "hub/vasp.rs"]

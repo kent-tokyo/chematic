@@ -11,6 +11,8 @@ use super::{HubOptions, HubStructure};
 pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
     match id {
         "smi" | "can" => smiles(all, o, id == "can"),
+        "rsmi" => super::reaction::write_rsmi(all, o),
+        "rxn" => super::reaction::write_rxn(all, o),
         "sdf" => sdf(all, o),
         "inchi" | "inchikey" => super::inchi::write(all, o, id == "inchikey"),
         "mol2" => each(all, |s| {
@@ -263,7 +265,7 @@ fn prefix(total: usize, k: usize, e: String) -> String {
 
 /// The graph SMILES are written from: hydrogens that can be implicit are
 /// removed when the option asks for it.
-fn smiles_graph(s: &HubStructure, o: &HubOptions) -> Result<Molecule, String> {
+pub(super) fn smiles_graph(s: &HubStructure, o: &HubOptions) -> Result<Molecule, String> {
     let m = graph(s, o)?.into_owned();
     let m = if o.smiles_implicit_hydrogens {
         chematic_chem::remove_hydrogens(&m)
@@ -322,23 +324,34 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
     let mut out = String::new();
     for (k, s) in all.iter().enumerate() {
         let m = graph(s, o).map_err(|e| prefix(all.len(), k, e))?;
-        let (p, flat) = positions_or_layout(s, &m).map_err(|e| prefix(all.len(), k, e))?;
         let meta = crate::MolMetadata {
             name: one_line(&s.title),
             ..crate::MolMetadata::default()
         };
+        // No coordinates: chematic's own drawing, which marks double bonds
+        // without declared E/Z "either" so the drawing does not assign one.
+        if s.positions.is_none() {
+            out.push_str(&crate::write_laid_out_mol(&m, &meta).0);
+            sdf_tail(&mut out, s);
+            continue;
+        }
+        let (p, flat) = positions_or_layout(s, &m).map_err(|e| prefix(all.len(), k, e))?;
         let block = if flat {
             crate::write_mol_with_coords(&m, &meta, &tuples2(&p))
         } else {
             crate::write_mol_with_conformer(&m, &meta, &coords3d(&p))
         };
         out.push_str(&block);
-        for (key, value) in &s.properties {
-            let _ = write!(out, "> <{key}>\n{value}\n\n");
-        }
-        out.push_str("$$$$\n");
+        sdf_tail(&mut out, s);
     }
     Ok(out)
+}
+
+fn sdf_tail(out: &mut String, s: &HubStructure) {
+    for (key, value) in &s.properties {
+        let _ = write!(out, "> <{key}>\n{value}\n\n");
+    }
+    out.push_str("$$$$\n");
 }
 
 fn pdb(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {

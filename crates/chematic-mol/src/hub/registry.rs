@@ -133,6 +133,8 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("pwscf", &[], "Quantum ESPRESSO pw.x output"),
     rw!("qcin", &[], "Q-Chem input"),
     r!("qcout", &[], "Q-Chem output"),
+    rw!("rsmi", &[], "Reaction SMILES"),
+    rw!("rxn", &[], "MDL RXN"),
     rw!("sdf", &["sd", "mol", "mdl"], "MDL MOL / SD file"),
     r!("siesta", &[], "SIESTA output"),
     rw!("smi", &["smiles"], "SMILES"),
