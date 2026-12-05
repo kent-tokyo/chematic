@@ -47,10 +47,18 @@ eligible = [(i, e) for i, e in enumerate(report["entries"])
 indices = with_h.select_energy_ranked_diverse(
     [e["coordinates"] for _, e in eligible],
     [e["energy"] for _, e in eligible],
-    max_conformers=2, rmsd_threshold=0.5,
+    max_conformers=4, rmsd_threshold=0.5,
 )
+if indices:
+    lowest_energy = eligible[indices[0]][1]["energy"]
+    indices = [i for i in indices
+               if eligible[i][1]["energy"] <= lowest_energy + 2.0]
 seed_indices = [eligible[i][0] for i in indices]
 ```
+
+This example filters the selected set to within 2 kcal/mol of its lowest
+MMFF energy. The threshold is illustrative; the retained poses and useful
+window depend on the application.
 
 Returned indices refer to the supplied conformer list. Filter for convergence
 and required stereochemistry first. RMS pruning can also discard a useful pose;

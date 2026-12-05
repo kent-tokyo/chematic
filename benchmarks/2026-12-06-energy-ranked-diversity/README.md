@@ -46,3 +46,39 @@ The scripts validate the saved inputs; the second also checks the reference
 library hash and macOS arm64 architecture. Use the appropriate Python
 environment for each command. `candidate.json.gz` and `compare.json.gz`
 contain the actual selection and comparison, including every seed index.
+
+## Energy-window follow-up
+
+A second exploratory screen filters the *same* saved candidates to those no
+more than a given MMFF energy above the lowest eligible energy, inclusive.
+It compares keeping that entire window to retaining the already computed
+0.5 Å diverse subset inside the window. A reference-near pose means a retained
+candidate has experimental-pose RMSD ≤ 1 Å; it does not mean that a downstream
+method can identify that candidate without the reference. Counts below cover
+all 402 cases, including 10 without an eligible candidate. Thresholds were
+explored on this same exposed sample, not selected on independent data.
+
+| Energy window (kcal/mol) | Raw poses | Pruned poses | Raw near cases | Pruned near cases | Near cases lost by pruning |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.0 | 392 | 392 | 94 | 94 | 0 |
+| 0.25 | 591 | 473 | 101 | 101 | 0 |
+| 0.5 | 659 | 521 | 107 | 107 | 0 |
+| 1.0 | 727 | 570 | 111 | 111 | 0 |
+| 2.0 | 844 | 670 | 117 | 117 | 0 |
+| 5.0 | 1,048 | 850 | 133 | 132 | 1 |
+| 10.0 | 1,242 | 1,022 | 138 | 137 | 1 |
+
+A window can reduce the number of candidates while still leaving multiple
+poses to evaluate. No selected threshold is established as generally optimal;
+pruning can discard a reference-near candidate. The window and RMS threshold
+should be checked on independently collected data and on the downstream task.
+The [script](energy-window.py) verifies all four input hashes, eligibility,
+seed ordering and the earlier independent selection reference; the
+[per-case results](energy-window.json.gz) retain selected indices and
+near-pose flags. On the same runtime, repeating the script produced identical
+JSON. Boundary tests cover inclusive thresholds, ties and empty input:
+
+```sh
+python benchmarks/2026-12-06-energy-ranked-diversity/energy-window.py /tmp/energy-window.json
+python -m unittest discover -s benchmarks/2026-12-06-energy-ranked-diversity -p test_energy_window.py
+```
