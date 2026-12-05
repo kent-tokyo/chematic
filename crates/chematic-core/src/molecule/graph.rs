@@ -3,6 +3,21 @@
 // ---------------------------------------------------------------------------
 
 impl Molecule {
+    // Builders that reconstruct a graph do not retain SMILES ring-closure
+    // provenance. Convert its nitrogen parity convention before copying atoms.
+    fn atom_for_provenance_free_rebuild(&self, idx: AtomIdx) -> Atom {
+        let mut atom = self.atom(idx).clone();
+        if self.has_smiles_trivalent_nitrogen_parity(idx)
+            && self.smiles_ring_closure_count(idx) == 1
+        {
+            atom.chirality = match atom.chirality {
+                crate::Chirality::Clockwise => crate::Chirality::CounterClockwise,
+                crate::Chirality::CounterClockwise => crate::Chirality::Clockwise,
+                other => other,
+            };
+        }
+        atom
+    }
     /// Format element counts in Hill order: C, H, then alphabetically.
     fn format_hill_order_formula(counts: &std::collections::BTreeMap<&str, u32>) -> String {
         let mut counts = counts.clone();
@@ -46,9 +61,9 @@ impl Molecule {
         b: AtomIdx,
         order: BondOrder,
     ) -> Result<(Molecule, BondIdx), MolError> {
-        let mut builder = MoleculeBuilder::from_molecule(self);
-        let bond_idx = builder.add_bond(a, b, order)?;
-        Ok((builder.build(), bond_idx))
+        let mut result = self.clone();
+        let bond_idx = result.add_bond(a, b, order)?;
+        Ok((result, bond_idx))
     }
 
     /// Return a new `Molecule` with the formal charge of atom `idx` changed.
@@ -124,11 +139,11 @@ impl Molecule {
         }
 
         let mut builder = MoleculeBuilder::new();
-        for (aidx, atom) in self.atoms() {
+        for (aidx, _) in self.atoms() {
             if aidx == idx {
                 continue;
             }
-            let new_idx = builder.add_atom(atom.clone());
+            let new_idx = builder.add_atom(self.atom_for_provenance_free_rebuild(aidx));
             builder.set_tag(new_idx, self.atom_tag(aidx).map(core::num::NonZeroU16::get));
         }
         // Track old→new BOND index so `bond_directions` (keyed by bond index,
@@ -337,8 +352,8 @@ impl Molecule {
     pub fn with_bond_removed(&self, idx: BondIdx) -> Molecule {
         let mut builder = MoleculeBuilder::new();
         let mut bond_remap = vec![None; self.bond_count()];
-        for (_, atom) in self.atoms() {
-            builder.add_atom(atom.clone());
+        for (aidx, _) in self.atoms() {
+            builder.add_atom(self.atom_for_provenance_free_rebuild(aidx));
         }
         for (bidx, bond) in self.bonds() {
             if bidx == idx {

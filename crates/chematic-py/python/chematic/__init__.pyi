@@ -39,6 +39,7 @@ from ._pdb_atom_records import (
 )
 
 from ._pharmacophore_records import PharmacophoreFingerprintRecord as PharmacophoreFingerprintRecord
+from ._pharmacophore_records import PharmacophoreFingerprintIndex as PharmacophoreFingerprintIndex
 
 from ._pdb_models import (
     PdbModelFile as PdbModelFile,
@@ -6895,6 +6896,7 @@ def convert(
     file_name: Optional[str] = None,
     all_frames: bool = False,
     perceive_bonds: bool = True,
+    pdb_explicit_connectivity: bool = False,
 ) -> str:
     """Convert between any two registered formats, like ``obabel -i<in> -o<out>``.
 
@@ -6904,7 +6906,9 @@ def convert(
     content. Coordinate-only input written to a graph format gets bonds,
     bond orders and 3D stereo perceived from the geometry unless
     ``perceive_bonds=False``. Program outputs give their last geometry
-    unless ``all_frames=True``. Refusals raise ValueError.
+    unless ``all_frames=True``. ``pdb_explicit_connectivity=True`` uses only
+    PDB CONECT bonds, including an empty or partial list, and applies the
+    strict single-model PDB profile. Refusals raise ValueError.
     """
     ...
 
@@ -6915,6 +6919,7 @@ def read_structures(
     file_name: Optional[str] = None,
     all_frames: bool = False,
     perceive_bonds: bool = True,
+    pdb_explicit_connectivity: bool = False,
 ) -> list[dict[str, Any]]:
     """Read every structure of a file in any registered format.
 
@@ -6922,6 +6927,7 @@ def read_structures(
     ``two_dimensional``, ``cell``, ``formal_charges``, ``partial_charges``, ``charge``,
     ``multiplicity``, ``energy_hartree``, ``properties``, ``residues`` and
     ``mol`` (the molecular graph; bonds perceived for coordinate formats).
+    ``pdb_explicit_connectivity=True`` uses only explicit PDB CONECT bonds.
     """
     ...
 

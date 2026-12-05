@@ -105,14 +105,74 @@ fn end_bonds(m: &Mol, end: usize, axis: usize) -> Vec<usize> {
 /// A wedge picked for an atropisomer: its start atom and whether it is a
 /// wedge (`true`, `BEGINWEDGE`) or a hash.
 #[derive(Clone, Copy)]
-struct Wedge {
-    start: usize,
-    up: bool,
+pub(super) struct Wedge {
+    pub(super) start: usize,
+    pub(super) up: bool,
 }
 
-/// `wedgeBondsFromAtropisomers(mol, nullptr, wedgeBonds)` after
-/// `pickBondsToWedge`'s chiral-centre picks.
-fn atropisomer_wedges(m: &Mol, orient: &mut [(usize, usize)]) -> BTreeMap<usize, Wedge> {
+/// Each bond's (begin, end) in RDKit's molecule: an axis its CXSMILES
+/// parser reversed starts at the recorded end.
+pub(super) fn bond_orientation(m: &Mol) -> Vec<(usize, usize)> {
+    let mut orient: Vec<(usize, usize)> = m.bonds.iter().map(|b| (b.begin, b.end)).collect();
+    for &(axis, begin) in &m.atropisomer_begins {
+        orient[axis] = (begin, m.bonds[axis].other(begin));
+    }
+    orient
+}
+
+/// RDKit's `REALLY_SMALL_BOND_LEN`.
+const REALLY_SMALL: f64 = 1e-7;
+
+/// `getAtropIsomerEndVect` in a 2D frame: the in-plane offset (y in the
+/// axis frame) of each end's lower-numbered neighbour, or `None` when RDKit
+/// gives up on the axis.
+fn end_offsets(
+    m: &Mol,
+    xy: &[[f64; 2]],
+    ends: [usize; 2],
+    others: &[Vec<usize>; 2],
+) -> Option<[f64; 2]> {
+    let (p0, p1) = (xy[ends[0]], xy[ends[1]]);
+    let (dx, dy) = (p1[0] - p0[0], p1[1] - p0[1]);
+    let len = dx.hypot(dy);
+    if len < REALLY_SMALL {
+        return None;
+    }
+    // yAxis = (-x.y, x.x)
+    let (yx, yy) = (-dy / len, dx / len);
+    let mut out = [0.0; 2];
+    for (slot, &end) in ends.iter().enumerate() {
+        let along = |b: usize| {
+            let q = xy[m.bonds[b].other(end)];
+            (q[0] - xy[end][0]) * yx + (q[1] - xy[end][1]) * yy
+        };
+        let mut y = along(others[slot][0]);
+        if let Some(&second) = others[slot].get(1) {
+            let other = along(second);
+            if y.abs() < REALLY_SMALL {
+                y = -other;
+            } else if y * other > REALLY_SMALL {
+                return None;
+            }
+        }
+        if y.abs() < REALLY_SMALL {
+            return None;
+        }
+        out[slot] = y;
+    }
+    Some(out)
+}
+
+/// `wedgeBondsFromAtropisomers(mol, conf, wedgeBonds)` after
+/// `pickBondsToWedge`'s chiral-centre picks: without coordinates
+/// (`WedgeBondFromAtropisomerOneBondNoConf`) or with a 2D conformer
+/// (`WedgeBondFromAtropisomerOneBond2d`). `orient` holds each bond's
+/// (begin, end) and follows the picked wedges, which start at their axis end.
+pub(super) fn atropisomer_wedges(
+    m: &Mol,
+    orient: &mut [(usize, usize)],
+    xy: Option<&[[f64; 2]]>,
+) -> BTreeMap<usize, Wedge> {
     let mut taken: std::collections::BTreeSet<usize> = super::molblock2d::pick_bonds_to_wedge(m)
         .into_keys()
         .collect();
@@ -127,15 +187,39 @@ fn atropisomer_wedges(m: &Mol, orient: &mut [(usize, usize)]) -> BTreeMap<usize,
         if others.iter().any(Vec::is_empty) {
             continue;
         }
+        let offsets = match xy {
+            Some(xy) => match end_offsets(m, xy, ends, &others) {
+                Some(o) => Some(o),
+                None => continue,
+            },
+            None => None,
+        };
+        let up_for = |which_end: usize, which_bond: usize| match offsets {
+            // getBondDirForAtropisomerNoConf
+            None => (usize::from(clockwise) + which_bond + which_end).is_multiple_of(2),
+            // getBondDirForAtropisomer2d
+            Some(o) => {
+                (usize::from(!clockwise)
+                    + which_bond
+                    + which_end
+                    + usize::from(o[1 - which_end] < 0.0))
+                    % 2
+                    == 1
+            }
+        };
         // A wedge already starting at either end (another axis picked it)
-        // is reused, its direction set for this axis.
+        // is reused. RDKit sets the bond's direction for this axis, which
+        // the CXSMILES writer reads; the MOL block writer reads the first
+        // axis's `WedgeInfo` and keeps its direction.
         let mut reused = false;
         for (which_end, list) in others.iter().enumerate() {
             for (which_bond, &b) in list.iter().enumerate() {
                 if let Some(w) = wedges.get_mut(&b)
                     && w.start == ends[which_end]
                 {
-                    w.up = (usize::from(clockwise) + which_bond + which_end) % 2 == 0;
+                    if offsets.is_none() {
+                        w.up = up_for(which_end, which_bond);
+                    }
                     reused = true;
                 }
             }
@@ -143,35 +227,8 @@ fn atropisomer_wedges(m: &Mol, orient: &mut [(usize, usize)]) -> BTreeMap<usize,
         if reused {
             continue;
         }
-        // (end, slot, ring count, single, wedge)
-        let mut best: Option<(usize, usize, usize, bool, bool)> = None;
-        for (which_end, list) in others.iter().enumerate() {
-            for (which_bond, &b) in list.iter().enumerate() {
-                let cand = &m.bonds[b];
-                if !matches!(cand.bt, BondType::Single | BondType::Aromatic) || taken.contains(&b) {
-                    continue;
-                }
-                let rings = m.num_bond_rings(b);
-                let single = cand.bt == BondType::Single;
-                let up = (usize::from(clockwise) + which_bond + which_end) % 2 == 0;
-                let better = match best {
-                    None => true,
-                    Some((_, _, best_rings, best_single, best_up)) => {
-                        if rings != best_rings {
-                            rings < best_rings
-                        } else if best_single != single {
-                            single
-                        } else {
-                            !best_up && up
-                        }
-                    }
-                };
-                if better {
-                    best = Some((which_end, which_bond, rings, single, up));
-                }
-            }
-        }
-        if let Some((which_end, which_bond, ..)) = best {
+        let best = pick_wedge_bond(m, &others, &taken, xy.is_some(), &up_for);
+        if let Some((which_end, which_bond)) = best {
             let b = others[which_end][which_bond];
             taken.insert(b);
             // The wedge starts at its begin atom: `setBeginAtom` reverses it.
@@ -180,12 +237,74 @@ fn atropisomer_wedges(m: &Mol, orient: &mut [(usize, usize)]) -> BTreeMap<usize,
                 b,
                 Wedge {
                     start: ends[which_end],
-                    up: (usize::from(clockwise) + which_bond + which_end) % 2 == 0,
+                    up: up_for(which_end, which_bond),
                 },
             );
         }
     }
     wedges
+}
+
+/// The end bond `WedgeBondFromAtropisomerOneBond*` picks for a new wedge,
+/// as (end, slot): single or aromatic and not taken, then the fewest rings
+/// (2D: ring bonds first, then the largest ring up to 8), a single bond,
+/// and a wedge over a hash.
+fn pick_wedge_bond(
+    m: &Mol,
+    others: &[Vec<usize>; 2],
+    taken: &std::collections::BTreeSet<usize>,
+    two_d: bool,
+    up_for: &dyn Fn(usize, usize) -> bool,
+) -> Option<(usize, usize)> {
+    // (end, slot, ring count, ring size, single, wedge)
+    let mut best: Option<(usize, usize, usize, usize, bool, bool)> = None;
+    for (which_end, list) in others.iter().enumerate() {
+        for (which_bond, &b) in list.iter().enumerate() {
+            let cand = &m.bonds[b];
+            if !matches!(cand.bt, BondType::Single | BondType::Aromatic) || taken.contains(&b) {
+                continue;
+            }
+            // The 2D picker leaves bonds carrying a `/` or `\` alone.
+            if two_d && cand.dir.is_set() {
+                continue;
+            }
+            let mut rings = m.num_bond_rings(b);
+            let mut size = 0;
+            if two_d {
+                // Prefer larger rings (up to 8) between equal counts.
+                if rings == 0 {
+                    rings = 10;
+                } else {
+                    size = m.rings.as_ref().map_or(0, |r| r.min_bond_ring_size(b));
+                    if size > 8 {
+                        size = 0;
+                    }
+                }
+            }
+            let single = cand.bt == BondType::Single;
+            let up = up_for(which_end, which_bond);
+            // The largest ring size seen is only updated by the
+            // ring-count branch, as in RDKit.
+            let pick = match best {
+                None => Some(size),
+                Some((_, _, best_rings, largest, best_single, best_up)) => {
+                    if rings > best_rings {
+                        None
+                    } else if rings < best_rings || size > largest {
+                        Some(size)
+                    } else if best_single != single {
+                        single.then_some(largest)
+                    } else {
+                        (!best_up && up).then_some(largest)
+                    }
+                }
+            };
+            if let Some(largest) = pick {
+                best = Some((which_end, which_bond, rings, largest, single, up));
+            }
+        }
+    }
+    best.map(|(e, s, ..)| (e, s))
 }
 
 /// The `wD:`/`wU:` part of `get_bond_config_block` without coordinates:
@@ -195,11 +314,8 @@ pub(super) fn atropisomer_wedge_block(m: &Mol, atoms: &[usize], bonds: &[usize])
     if m.atropisomers.is_empty() {
         return String::new();
     }
-    let mut orient: Vec<(usize, usize)> = m.bonds.iter().map(|b| (b.begin, b.end)).collect();
-    for &(axis, begin) in &m.atropisomer_begins {
-        orient[axis] = (begin, m.bonds[axis].other(begin));
-    }
-    let wedges = atropisomer_wedges(m, &mut orient);
+    let mut orient = bond_orientation(m);
+    let wedges = atropisomer_wedges(m, &mut orient, None);
     let pos = |a: usize| atoms.iter().position(|&x| x == a).unwrap_or(atoms.len());
     let mut down = Vec::new();
     let mut up = Vec::new();

@@ -17,10 +17,11 @@ chematic formats --json
 ## PDB bond orders
 
 When writing PDB, the hub Kekulizes aromatic bonds into single and double
-bonds and uses repeated CONECT partners for double and triple bonds. If an
-aromatic graph cannot be Kekulized, writing fails instead of converting all
-of its aromatic bonds to single bonds. PDB CONECT records cannot preserve every
-bond type or stereochemical annotation; use a richer format when those matter.
+bonds and uses repeated CONECT partners for double, triple and quadruple bonds.
+If an aromatic graph cannot be Kekulized, writing fails. PDB CONECT cannot
+represent directed dative, zero-order or query bonds, so the writer rejects
+those bonds instead of converting them to single bonds. PDB does not retain
+every stereochemical annotation; use a richer format when those matter.
 
 ## What the conversion does
 
@@ -35,8 +36,9 @@ total charge, multiplicity, energy, residue labels and properties.
   sulfonyl, phosphoryl and quaternary-N patterns get formal charges; a stated
   negative total charge goes to atoms left one bond short. `--no-bond-perception`
   turns this off.
-- **PDB.** The hub currently infers bonds from coordinates and does not use
-  PDB `CONECT` records. Standard amino-acid and nucleotide residues take their double bonds
+- **PDB.** By default the hub infers bonds from coordinates and does not use
+  PDB `CONECT` records. The explicit-connectivity option described below uses
+  only listed bonds. Standard amino-acid and nucleotide residues take their double bonds
   from residue templates (the RDKit `StandardPDBDoubleBond` rules). PDB files
   without hydrogens are read with implicit hydrogens from bond angles and
   lengths; other formats are not (an XYZ `C O` pair stays a radical, as in
@@ -58,6 +60,31 @@ total charge, multiplicity, energy, residue labels and properties.
   separate `hub_read` → `hub_write` graph projection and conversions to other
   formats do not provide this preservation guarantee; use the annotation-aware
   CTfile APIs when inspecting or editing S-groups and haptic annotations.
+
+## PDB explicit connectivity
+
+Use `pdb_explicit_connectivity=True` with Python `convert` or `read_structures`,
+`HubOptions::pdb_explicit_connectivity = true` in Rust, or the CLI flag
+`--pdb-explicit-connectivity` to read only the explicit `CONECT` graph. WASM
+exposes `convert_pdb_with_explicit_connectivity(text, output_format)`. This
+choice applies regardless of `perceive_bonds`. A missing or partial CONECT list
+is treated as exactly that graph, so unlisted atoms and pairs remain unbonded.
+PDB files often contain partial CONECT records, particularly for proteins. Check
+that the explicit graph is suitable for the intended conversion before using it.
+
+The option uses the existing strict PDB CONECT parser. It accepts a single
+unmodelled structure without alternate locations, requires explicit element
+columns and valid serials, and refuses malformed or conflicting connectivity.
+It does not infer stereo from coordinates or resolve extended CONECT fields.
+The parser defaults cap the input at 256 MiB, 10,000 atoms, 30,000 bonds and
+180,000 CONECT targets. WASM also applies its smaller input and output limits.
+Non-PDB input is rejected when the option is selected. The default inference
+path remains available for the wider PDB profile.
+
+```python
+import chematic
+sdf = chematic.convert(pdb_text, "pdb", "sdf", pdb_explicit_connectivity=True)
+```
 
 ## Accuracy against Open Babel
 
@@ -174,6 +201,20 @@ for all 9 in every format, Open Babel 3.1's only in `adf` and `gjf` (its
 singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
 `gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
 Babel: 33 vs 33.
+
+Reactions: MDL RXN (`rxn`, V2000 read and write, V3000 read) and reaction
+SMILES (`rsmi`, one reaction per line with an optional CXSMILES stereo-group
+field and a title). A reaction travels through the hub as its components,
+each tagged with the SD properties `reaction` (number), `reaction_role`
+(`reactant`, `agent` or `product`) and `reaction_title`, so an SDF written
+from a reaction can be written as a reaction again; structures without the
+tags are refused. RXN agents follow the products and are counted in the
+third count-line field. On the 5,007 USPTO-50k test reactions written by
+RDKit 2026.09.3 as RXN and compared with RDKit's own reading: chematic reads
+all 5,007 with atom maps, Open Babel 3.1 none (it drops the maps) and 4,789
+ignoring maps; RXN rewritten by each tool and read by RDKit: 5,007 vs 0 with
+maps, 5,007 vs 4,816 without; reaction SMILES to RXN: 5,007 for chematic,
+while Open Babel's wheel converts none.
 
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
