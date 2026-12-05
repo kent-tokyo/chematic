@@ -1388,7 +1388,7 @@ pub use aio_acceptance::{AioRejection, AioValidation};
 mod aio_embed;
 pub use aio_embed::{
     AioEmbedAttempt, AioEmbedding, etkdg_v4_aio_embed_molecule,
-    etkdg_v4_aio_embed_molecule_fused_distances,
+    etkdg_v4_aio_embed_molecule_fused_distances, etkdg_v4_aio_embed_seeds,
 };
 
 #[path = "molecule/aio_prepared.rs"]

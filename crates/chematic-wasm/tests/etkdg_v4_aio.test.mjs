@@ -25,10 +25,20 @@ for (const smiles of ['CCCCO', 'CC#CC', 'C[C@H](F)Cl', 'F/C=C/F']) {
   mol.free();
 }
 const mol = wasm.add_hydrogens(wasm.parse_smiles('CCCCO'));
+for (const fused of [false, true]) {
+  const batch = JSON.parse(mol.etkdg_v4_aio_embed_seeds_json('[42,43,42]', 0, false, fused));
+  const single = seed => JSON.parse(fused ? mol.etkdg_v4_aio_embed_fused_json(seed, 0, false) : mol.etkdg_v4_aio_embed_json(seed, 0, false));
+  assert.deepEqual(batch, [single(42), single(43), single(42)]);
+}
+assert.deepEqual(JSON.parse(mol.etkdg_v4_aio_embed_seeds_json('[]', 0, false, false)), []);
+assert.throws(() => mol.etkdg_v4_aio_embed_seeds_json('[42,-1]', 0, false, false), /rdkit_compatibility_error/);
+assert.throws(() => mol.etkdg_v4_aio_embed_seeds_json(JSON.stringify(Array(65).fill(42)), 0, false, false), /rdkit_embed_limit/);
+assert.throws(() => mol.etkdg_v4_aio_embed_seeds_json('bad', 0, false, false), /rdkit_invalid_json/);
 const corrected = JSON.parse(mol.etkdg_v4_aio_embed_json(42, 0, true));
 assert.ok(corrected.flat().every(Number.isFinite));
 assert.throws(() => mol.etkdg_v4_aio_embed_json(-1, 0, false), /rdkit_compatibility_error/);
 assert.throws(() => mol.etkdg_v4_aio_embed_json(42, 1_000_001, false), /rdkit_embed_limit/);
 const fragments = wasm.add_hydrogens(wasm.parse_smiles('C.C'));
 assert.throws(() => fragments.etkdg_v4_aio_embed_json(42, 0, false), /rdkit_compatibility_error/);
+assert.throws(() => fragments.etkdg_v4_aio_embed_seeds_json('[42]', 0, false, false), /rdkit_compatibility_error/);
 console.log('ETKDGv4 all-in-one WASM binding tests passed');

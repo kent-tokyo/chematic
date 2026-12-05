@@ -1,6 +1,54 @@
 use super::*;
 
 #[test]
+fn explicit_seed_batch_matches_independent_single_calls() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](F)CCO").unwrap());
+    let options = RdkitEmbedOptions {
+        random_seed: -1, // The explicit seed list, not this field, controls the batch.
+        max_iterations: 2,
+        use_small_ring_torsions: true,
+        ..Default::default()
+    };
+    let seeds = [42, 43, 42, 0];
+    for fused in [false, true] {
+        let batch = etkdg_v4_aio_embed_seeds(
+            &mol,
+            &seeds,
+            &options,
+            AioGradientMode::RdkitCompatible,
+            fused,
+        )
+        .unwrap();
+        assert_eq!(batch.len(), seeds.len());
+        for (result, seed) in batch.iter().zip(seeds) {
+            let mut single_options = options.clone();
+            single_options.random_seed = seed;
+            let single = if fused {
+                etkdg_v4_aio_embed_molecule_fused_distances(
+                    &mol,
+                    &single_options,
+                    AioGradientMode::RdkitCompatible,
+                )
+            } else {
+                etkdg_v4_aio_embed_molecule(&mol, &single_options, AioGradientMode::RdkitCompatible)
+            }
+            .unwrap();
+            assert_eq!(result.attempts, single.attempts);
+            assert_eq!(result.coordinates, single.coordinates);
+        }
+    }
+    assert!(
+        etkdg_v4_aio_embed_seeds(&mol, &[], &options, AioGradientMode::Corrected, false,)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        etkdg_v4_aio_embed_seeds(&mol, &[42, -1], &options, AioGradientMode::Corrected, false,)
+            .is_err()
+    );
+}
+
+#[test]
 fn fixed_seed_is_reproducible_and_returns_checked_conformers() {
     for smiles in [
         "CCCCO",

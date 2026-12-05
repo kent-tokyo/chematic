@@ -467,8 +467,25 @@ class Mol:
         """Experimental seeded single-fragment all-in-one ETKDGv4 embedding.
 
         Use an explicit-hydrogen molecule. Coordinates may vary by platform;
-        coordinate maps, internal constraints and ensembles are unsupported.
+        This method returns one conformer; coordinate maps and internal constraints are unsupported.
         Fused distance sampling is opt-in and can alter the result substantially.
+        """
+        ...
+
+    def etkdg_v4_aio_embed_seeds(
+        self,
+        seeds: list[int],
+        *,
+        max_iterations: int = 0,
+        use_small_ring_torsions: bool = True,
+        use_macrocycle_torsions: bool = True,
+        enforce_chirality: bool = True,
+        corrected_gradient: bool = False,
+        fused_distances: bool = False,
+    ) -> list[list[list[float]] | None]:
+        """Independent seed-ordered conformers; None denotes attempt exhaustion.
+
+        Uses one explicit-hydrogen fragment. No ranking or RMS pruning is done.
         """
         ...
 

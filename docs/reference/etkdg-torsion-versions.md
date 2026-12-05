@@ -1,6 +1,6 @@
 # Experimental torsion parameter versions
 
-`RdkitEmbedOptions::et_version` selects experimental torsion parameters for the RDKit-compatible embedding APIs. Versions 1 and 2 use cosine-series parameters. Version 4 uses sequential Gaussian torsions and supports experimental torsions and basic knowledge independently. The sequential path corresponds to RDKit's `useLegacyImplementation=True` and is **not** RDKit's all-in-one `ETKDGv4` preset. Nonempty coordinate maps and internal-coordinate constraints are rejected for version 4. A separate experimental all-in-one path is available for one explicit-hydrogen fragment and one conformer; coordinate maps, internal constraints and ensembles are not supported by that path.
+`RdkitEmbedOptions::et_version` selects experimental torsion parameters for the RDKit-compatible embedding APIs. Versions 1 and 2 use cosine-series parameters. Version 4 uses sequential Gaussian torsions and supports experimental torsions and basic knowledge independently. The sequential path corresponds to RDKit's `useLegacyImplementation=True` and is **not** RDKit's all-in-one `ETKDGv4` preset. Nonempty coordinate maps and internal-coordinate constraints are rejected for version 4. A separate experimental all-in-one path is available for one explicit-hydrogen fragment; coordinate maps and internal constraints are unsupported.
 
 
 The all-in-one experiment is exposed as `etkdg_v4_aio_embed_molecule` in Rust,
@@ -12,6 +12,14 @@ mode; the energy-derived base gradient is opt-in. Success and coordinates may
 vary by platform. These names are separate from the sequential APIs, and the
 [fixed-corpus measurement](../../benchmarks/2026-12-06-etkdg-v4-python-wasm/README.md)
 does not establish general parity or conformer quality.
+
+Rust `etkdg_v4_aio_embed_seeds`, Python `mol.etkdg_v4_aio_embed_seeds`, and
+WASM `mol.etkdg_v4_aio_embed_seeds_json` take explicit nonnegative seeds and
+return results in the same order, retaining failed attempts as missing
+coordinates (`None` or `null` in the bindings). They share molecular
+preparation; duplicate seeds repeat the result. The seed schedule is not
+RDKit's ensemble schedule. These calls do not rank conformers, perform MMFF
+minimization, or apply RMS pruning. WASM accepts at most 64 seeds.
 
 An additional `fused_distances=True` Python option, Rust
 `etkdg_v4_aio_embed_molecule_fused_distances`, and WASM

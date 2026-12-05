@@ -152,7 +152,10 @@ pub(crate) fn validate_3d_size(mol: &MolHandle) -> Result<(), JsValue> {
     Ok(())
 }
 
-fn parse_json<T: serde::de::DeserializeOwned>(input: &str, label: &str) -> Result<T, JsValue> {
+pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(
+    input: &str,
+    label: &str,
+) -> Result<T, JsValue> {
     enforce_wasm_input_len(label, input)?;
     serde_json::from_str(input).map_err(|error| {
         js_error(
