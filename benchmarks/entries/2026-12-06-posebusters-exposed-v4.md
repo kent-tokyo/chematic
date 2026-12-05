@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 on overlap-excluded PoseBusters ligands](../2026-12-06-posebusters-exposed-v4/README.md) — 138 exposed development cases, MMFF and paired-seed comparisons.

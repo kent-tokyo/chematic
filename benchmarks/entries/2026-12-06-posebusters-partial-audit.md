@@ -1,0 +1,1 @@
+- [2026-12-06: Partial PoseBusters overlap audit](../2026-12-06-posebusters-partial-audit/README.md) — prior raw scaffolds and Platinum identifiers; nonmatches remain unverified.
