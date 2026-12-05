@@ -501,10 +501,11 @@ impl Mmff94EnergyModel {
 /// builder. The general [`Mmff94EnergyModel`] also constructs its own angle,
 /// stretch-bend and non-bonded tables; rebuilding those here was redundant
 /// because [`crate::rdkit_mmff`] must create them in RDKit contribution order.
-pub(crate) fn rdkit_prepared_parts(
-    mol: &Molecule,
-) -> Result<(crate::rdkit_mmff::PreparedParts, Vec<u8>, Molecule), MinimizerError> {
-    let (types, mmff_mol) = assign_mmff94_numeric_types_with_view(mol)?;
+/// `types`/`mmff_mol` are [`assign_mmff94_numeric_types_with_view`]'s result.
+pub(crate) fn rdkit_prepared_parts_typed(
+    types: Vec<u8>,
+    mmff_mol: Molecule,
+) -> (crate::rdkit_mmff::PreparedParts, Vec<u8>, Molecule) {
     let bonds = build_bond_terms(&mmff_mol, &types);
     let torsions = build_torsion_terms(&mmff_mol, &types);
     let oops = build_oop_terms(&mmff_mol, &types);
@@ -519,7 +520,7 @@ pub(crate) fn rdkit_prepared_parts(
             .map(|t| (t.i, t.j, t.k, t.l, t.params.v1, t.params.v2, t.params.v3))
             .collect(),
     };
-    Ok((parts, types, mmff_mol))
+    (parts, types, mmff_mol)
 }
 
 /// Compute total MMFF94 energy for a given geometry (kcal/mol).

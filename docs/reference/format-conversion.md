@@ -36,8 +36,9 @@ total charge, multiplicity, energy, residue labels and properties.
   sulfonyl, phosphoryl and quaternary-N patterns get formal charges; a stated
   negative total charge goes to atoms left one bond short. `--no-bond-perception`
   turns this off.
-- **PDB.** The hub currently infers bonds from coordinates and does not use
-  PDB `CONECT` records. Standard amino-acid and nucleotide residues take their double bonds
+- **PDB.** By default the hub infers bonds from coordinates and does not use
+  PDB `CONECT` records. The explicit-connectivity option described below uses
+  only listed bonds. Standard amino-acid and nucleotide residues take their double bonds
   from residue templates (the RDKit `StandardPDBDoubleBond` rules). PDB files
   without hydrogens are read with implicit hydrogens from bond angles and
   lengths; other formats are not (an XYZ `C O` pair stays a radical, as in
@@ -59,6 +60,31 @@ total charge, multiplicity, energy, residue labels and properties.
   separate `hub_read` → `hub_write` graph projection and conversions to other
   formats do not provide this preservation guarantee; use the annotation-aware
   CTfile APIs when inspecting or editing S-groups and haptic annotations.
+
+## PDB explicit connectivity
+
+Use `pdb_explicit_connectivity=True` with Python `convert` or `read_structures`,
+`HubOptions::pdb_explicit_connectivity = true` in Rust, or the CLI flag
+`--pdb-explicit-connectivity` to read only the explicit `CONECT` graph. WASM
+exposes `convert_pdb_with_explicit_connectivity(text, output_format)`. This
+choice applies regardless of `perceive_bonds`. A missing or partial CONECT list
+is treated as exactly that graph, so unlisted atoms and pairs remain unbonded.
+PDB files often contain partial CONECT records, particularly for proteins. Check
+that the explicit graph is suitable for the intended conversion before using it.
+
+The option uses the existing strict PDB CONECT parser. It accepts a single
+unmodelled structure without alternate locations, requires explicit element
+columns and valid serials, and refuses malformed or conflicting connectivity.
+It does not infer stereo from coordinates or resolve extended CONECT fields.
+The parser defaults cap the input at 256 MiB, 10,000 atoms, 30,000 bonds and
+180,000 CONECT targets. WASM also applies its smaller input and output limits.
+Non-PDB input is rejected when the option is selected. The default inference
+path remains available for the wider PDB profile.
+
+```python
+import chematic
+sdf = chematic.convert(pdb_text, "pdb", "sdf", pdb_explicit_connectivity=True)
+```
 
 ## Accuracy against Open Babel
 

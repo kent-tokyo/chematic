@@ -16,3 +16,17 @@ test('format hub converts between registered formats', () => {
   assert.equal(record.smiles, 'O');
   assert.throws(() => w.convert_formats(WATER, 'xyz', 'orca', undefined, false, true));
 });
+
+test('explicit PDB connectivity is preserved', () => {
+  const pdb = 'HETATM    1  O   UNL A   1       0.000   0.000   0.000  1.00  0.00           O1-\n' +
+    'HETATM    2  C   UNL A   1       1.300   0.000   0.000  1.00  0.00           C  \n' +
+    'HETATM    3  H   UNL A   1       0.800   0.000   0.000  1.00  0.00           H  \n' +
+    'CONECT    1    2    2\nCONECT    2    1    1\nEND\n';
+  const sdf = w.convert_pdb_with_explicit_connectivity(pdb, 'sdf');
+  const [result] = JSON.parse(w.read_structures_json(sdf, 'sdf', undefined, false));
+  assert.equal(result.atomic_numbers.length, 3);
+  const mol = w.mol_from_sdf_block(sdf);
+  assert.equal(mol.bond_count(), 1);
+  assert.equal(mol.formal_charge_sum(), -1);
+  assert.throws(() => w.convert_pdb_with_explicit_connectivity(pdb.replace('    2    2', '  999    2'), 'sdf'));
+});
