@@ -1,0 +1,1 @@
+- [2026-12-06: Wheel-assisted ETKDG 4D initial coordinates](../2026-12-06-etkdg-native-initial4/README.md) — pinned native initial-coordinate comparison on 47 druglike cases and two macrocycles.
