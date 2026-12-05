@@ -3,7 +3,65 @@
 use super::*;
 
 #[test]
-fn embedding_rejects_empty_graphs_and_unsupported_modes_with_context() {
+fn embedding_rejects_unsupported_experimental_torsion_versions() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
+    for version in [0, 3, u32::MAX] {
+        let options = RdkitEmbedOptions {
+            et_version: version,
+            ..RdkitEmbedOptions::default()
+        };
+        let error = rdkit_embed_molecule(&molecule, &options).unwrap_err();
+        assert!(
+            matches!(error, RdkitEmbedError::Unsupported(_)),
+            "{version}: {error}"
+        );
+        assert!(error.to_string().contains("ETversion"));
+        assert!(matches!(
+            rdkit_embed_multiple_confs(&molecule, 0, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            etkdg_embed_molecule_corrected(&molecule, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            PreparedCorrectedEmbedding::new(&molecule, &options),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            rdkit_embed_molecule_with_coord_map(&molecule, &options, &[]),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+        assert!(matches!(
+            rdkit_embed_molecule_with_constraints(
+                &molecule,
+                &options,
+                &InternalCoordinateConstraints::default()
+            ),
+            Err(RdkitEmbedError::Unsupported(_))
+        ));
+    }
+    for version in [1, 2, 4] {
+        let options = RdkitEmbedOptions {
+            et_version: version,
+            ..RdkitEmbedOptions::default()
+        };
+        assert!(
+            rdkit_embed_molecule(&molecule, &options).is_ok(),
+            "{version}"
+        );
+    }
+    let distance_only = RdkitEmbedOptions {
+        et_version: 4,
+        use_exp_torsion_angle_prefs: false,
+        use_basic_knowledge: false,
+        ..RdkitEmbedOptions::default()
+    };
+    assert!(rdkit_embed_molecule(&molecule, &distance_only).is_ok());
+}
+
+#[test]
+fn embedding_rejects_empty_graphs_with_context() {
     let empty = chematic_core::MoleculeBuilder::new().build();
     let error = rdkit_embed_molecule(&empty, &RdkitEmbedOptions::default()).unwrap_err();
     assert_eq!(
@@ -11,19 +69,52 @@ fn embedding_rejects_empty_graphs_and_unsupported_modes_with_context() {
         RdkitEmbedError::RdkitException("molecule has no atoms".into())
     );
     assert!(error.to_string().contains("molecule has no atoms"));
-    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+}
+
+#[test]
+fn plain_etdg_embeds_linear_ring_and_chiral_inputs() {
     let options = RdkitEmbedOptions {
+        use_exp_torsion_angle_prefs: true,
         use_basic_knowledge: false,
         ..RdkitEmbedOptions::default()
     };
-    let error = rdkit_embed_molecule(&molecule, &options).unwrap_err();
-    assert!(matches!(error, RdkitEmbedError::Unsupported(_)));
-    assert!(
-        error
-            .to_string()
-            .contains("plain ETDG (no basic knowledge)")
-    );
-    assert_eq!(molecule.atom_count(), 9);
+    for smiles in ["CC#CC", "c1ccccc1", "C[C@H](F)Cl"] {
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let coords = rdkit_embed_molecule(&molecule, &options).unwrap();
+        assert_eq!(coords.len(), molecule.atom_count(), "{smiles}");
+        assert!(coords.iter().flatten().all(|x| x.is_finite()), "{smiles}");
+    }
+}
+
+#[test]
+fn plain_etdg_matches_pinned_rdkit_coordinates_on_selected_examples() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/plain-etdg/rdkit-macos-arm64-2026.09.3.json"
+    ))
+    .unwrap();
+    let options = RdkitEmbedOptions {
+        use_exp_torsion_angle_prefs: true,
+        use_basic_knowledge: false,
+        ..RdkitEmbedOptions::default()
+    };
+    for row in rows.as_array().unwrap() {
+        let smiles = row["smiles"].as_str().unwrap();
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let coords = rdkit_embed_molecule(&molecule, &options).unwrap();
+        let reference = row["coords"].as_array().unwrap();
+        assert_eq!(coords.len(), reference.len(), "{smiles}");
+        let max_delta = coords
+            .iter()
+            .zip(reference)
+            .flat_map(|(actual, expected)| {
+                actual
+                    .iter()
+                    .zip(expected.as_array().unwrap())
+                    .map(|(a, e)| (a - e.as_f64().unwrap()).abs())
+            })
+            .fold(0.0_f64, f64::max);
+        assert!(max_delta < 0.01, "{smiles}: max delta {max_delta}");
+    }
 }
 
 #[test]
@@ -200,4 +291,61 @@ fn quality_candidate_selection_is_finite_stable_and_bounded() {
     assert_eq!(selected[1].energy, 3.0);
     assert_eq!(selected[2].energy, 4.0);
     assert_eq!(lowest_finite_energy(&selected), Some(2.0));
+}
+
+#[test]
+fn sequential_gaussian_etdg_matches_selected_rdkit_wheel_coordinates() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../tests/fixtures/etdg-v4-sequential/rdkit-macos-arm64-2026.09.3.json"
+    ))
+    .unwrap();
+    for row in rows.as_array().unwrap() {
+        let smiles = row["smiles"].as_str().unwrap();
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+        let options = RdkitEmbedOptions {
+            et_version: 4,
+            use_basic_knowledge: false,
+            ..RdkitEmbedOptions::default()
+        };
+        let coordinates = rdkit_embed_molecule(&molecule, &options).unwrap();
+        let reference = row["coords"].as_array().unwrap();
+        assert_eq!(coordinates.len(), reference.len(), "{smiles}");
+        let delta = coordinates
+            .iter()
+            .zip(reference)
+            .flat_map(|(a, b)| {
+                a.iter()
+                    .zip(b.as_array().unwrap())
+                    .map(|(x, y)| (x - y.as_f64().unwrap()).abs())
+            })
+            .fold(0.0_f64, f64::max);
+        assert!(delta < 0.01, "{smiles}: delta {delta}");
+    }
+}
+
+#[test]
+fn gaussian_etdg_supports_basic_knowledge_but_rejects_constraints() {
+    let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCCO").unwrap());
+    let full = RdkitEmbedOptions {
+        et_version: 4,
+        ..RdkitEmbedOptions::default()
+    };
+    assert!(rdkit_embed_molecule(&molecule, &full).is_ok());
+    let restricted = RdkitEmbedOptions {
+        et_version: 4,
+        use_basic_knowledge: false,
+        ..RdkitEmbedOptions::default()
+    };
+    assert!(matches!(
+        rdkit_embed_molecule_with_constraints(
+            &molecule,
+            &restricted,
+            &InternalCoordinateConstraints::default()
+        ),
+        Err(RdkitEmbedError::Unsupported(_))
+    ));
+    assert!(matches!(
+        rdkit_embed_molecule_with_coord_map(&molecule, &restricted, &[(0, [0.0, 0.0, 0.0])]),
+        Err(RdkitEmbedError::Unsupported(_))
+    ));
 }

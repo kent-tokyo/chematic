@@ -431,6 +431,8 @@ and `gaussTorsionPreferences_v4_macrocycles.h` and numerical values obtained
 from the RDKit wheel. The matching tables in
 `crates/chematic-3d/src/rdkit_embed/gaussian_torsion_data/` contain SMARTS and
 coefficients converted from those same three headers, retaining their ordering.
+`gaussian_torsion_field.rs` aggregates those Gaussian terms into molecular
+energies and Cartesian gradients using the same reference contribution order.
 The Gaussian source and data headers identify Copyright
 (C) 2026 ETH Zurich and other RDKit contributors; author Niels Maeder.
 `TorsionPreferences.cpp` identifies Copyright (C) 2017-2026 Sereina Riniker
