@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 aggregated planarity](../2026-12-06-etkdg-v4-planarity-field/README.md) — ordered overlapping terms compared with the pinned RDKit wheel.

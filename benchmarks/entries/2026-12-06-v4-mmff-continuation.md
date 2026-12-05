@@ -1,0 +1,1 @@
+- [2026-12-06: Bounded continuation of unfinished MMFF minima](../2026-12-06-v4-mmff-continuation/README.md) — opt-in API and exposed 138-case paired continuation.

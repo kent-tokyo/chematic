@@ -3,6 +3,9 @@
 //! and angle constraints), `EmbeddingOps::minimizeWithExpTorsions` and the
 //! planarity check (`construct3DImproperForceField`).
 
+mod k_checks;
+pub(super) use k_checks::basic_knowledge_accepted;
+
 use std::sync::OnceLock;
 
 use chematic_smarts::QueryMolecule;
@@ -295,6 +298,59 @@ pub(super) fn prepare_gaussian_v4_terms(
     ),
     String,
 > {
+    prepare_gaussian_v4_terms_scaled(
+        view,
+        forced_torsions,
+        use_exp_torsions,
+        use_basic_knowledge,
+        use_small_ring_torsions,
+        use_macrocycle_torsions,
+        false,
+    )
+}
+
+/// All-in-one uses a smaller experimental/forced and aromatic-ring weight
+/// than the sequential ETKDGv4 field.
+pub(super) fn prepare_gaussian_v4_aio_terms(
+    view: &RdkitMolView,
+    forced_torsions: &[ForcedTorsion],
+    use_exp_torsions: bool,
+    use_basic_knowledge: bool,
+    use_small_ring_torsions: bool,
+    use_macrocycle_torsions: bool,
+) -> Result<
+    (
+        super::gaussian_torsion_field::GaussianTorsionField,
+        Vec<[usize; 4]>,
+    ),
+    String,
+> {
+    prepare_gaussian_v4_terms_scaled(
+        view,
+        forced_torsions,
+        use_exp_torsions,
+        use_basic_knowledge,
+        use_small_ring_torsions,
+        use_macrocycle_torsions,
+        true,
+    )
+}
+
+fn prepare_gaussian_v4_terms_scaled(
+    view: &RdkitMolView,
+    forced_torsions: &[ForcedTorsion],
+    use_exp_torsions: bool,
+    use_basic_knowledge: bool,
+    use_small_ring_torsions: bool,
+    use_macrocycle_torsions: bool,
+    all_in_one: bool,
+) -> Result<
+    (
+        super::gaussian_torsion_field::GaussianTorsionField,
+        Vec<[usize; 4]>,
+    ),
+    String,
+> {
     use super::gaussian_torsion::GaussianPeak;
     use super::gaussian_torsion_field::{GaussianTorsionField, GaussianTorsionTerm};
     use super::gaussian_torsion_patterns::match_v4_experimental_torsions_with_done;
@@ -326,7 +382,7 @@ pub(super) fn prepare_gaussian_v4_terms(
                     },
                     width: 0.251,
                 }],
-                scale: 1.0,
+                scale: if all_in_one { 0.05 } else { 1.0 },
             });
         }
     }
@@ -341,7 +397,7 @@ pub(super) fn prepare_gaussian_v4_terms(
         terms.extend(matches.into_iter().map(|m| GaussianTorsionTerm {
             atoms: m.atoms,
             peaks: m.peaks,
-            scale: 1.0,
+            scale: if all_in_one { 0.05 } else { 1.0 },
         }));
     }
     if use_basic_knowledge {
@@ -369,7 +425,7 @@ pub(super) fn prepare_gaussian_v4_terms(
                         position: 0.0,
                         width: 0.251,
                     }],
-                    scale: 100.0,
+                    scale: if all_in_one { 0.75 } else { 100.0 },
                 });
             }
         }
@@ -949,6 +1005,21 @@ fn distance_gradients(terms: &[DistC], pos: &[f64], grad: &mut [f64]) {
             grad[3 * term.j + k] -= value;
         }
     }
+}
+
+pub(super) fn linear_angle_value(points: [[f64; 3]; 3], force_constant: f64) -> (f64, [f64; 9]) {
+    let pos: [f64; 9] = std::array::from_fn(|i| points[i / 3][i % 3]);
+    let term = AngleC {
+        idx: [0, 1, 2],
+        min_angle: 179.0,
+        max_angle: 180.0,
+        fc: force_constant,
+    };
+    let deviation = angle_term(angle_deg(&pos, term.idx), &term);
+    let energy = term.fc * deviation * deviation;
+    let mut grad = [0.0; 9];
+    angle_gradients(&[term], &pos, &mut grad);
+    (energy, grad)
 }
 
 fn angle_gradients(terms: &[AngleC], pos: &[f64], grad: &mut [f64]) {

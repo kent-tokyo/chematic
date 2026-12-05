@@ -47,8 +47,9 @@ Each record describes its artifact, input set, options and failures. The
   universal topology, ensemble-quality, platform-bitwise, or full MMFF94
   parity for the general 3D APIs.
 - **Torsion tables:** The Rust and Python embedding APIs support ET versions 1
-  and 2, plus a restricted sequential version-4 ETDG path. Full ETKDGv4 is
-  not implemented. See [torsion version behavior](etkdg-torsion-versions.md).
+  and 2, plus a restricted sequential version-4 ETDG path. An experimental
+  all-in-one v4 API handles one explicit-hydrogen fragment and one conformer;
+  the full ETKDGv4 interface is not implemented. See [torsion version behavior](etkdg-torsion-versions.md).
 - **Formats:** chematic has selected materials and simulation formats in
   addition to common molecule formats. Read/write and binding coverage vary;
   use the [format matrix](format-capabilities.md) rather than assuming every

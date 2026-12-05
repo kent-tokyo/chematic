@@ -1,0 +1,1 @@
+- [2026-12-06: Experimental combined ETKDGv4 component minimization](../2026-12-06-etkdg-v4-combined-field/README.md) — component summation and three molecular smoke cases; not complete all-in-one embedding.

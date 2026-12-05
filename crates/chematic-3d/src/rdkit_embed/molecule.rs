@@ -1121,6 +1121,7 @@ struct PreparedFragment {
     source_atoms: Vec<usize>,
     view: RdkitMolView,
     bounds: BoundsMatrix,
+    forced_torsions: Vec<ForcedTorsion>,
     details: Option<CrystalFfDetails>,
     gaussian: Option<(GaussianTorsionField, Vec<[usize; 4]>)>,
     chiral: Vec<ChiralSet>,
@@ -1260,6 +1261,7 @@ fn prepare_fragment(
         source_atoms,
         view,
         bounds,
+        forced_torsions,
         details,
         gaussian,
         chiral,
@@ -1377,6 +1379,33 @@ fn embed_prepared_fragment(
         None => Err(RdkitEmbedError::Failed),
     }
 }
+
+#[path = "molecule/aio_acceptance.rs"]
+mod aio_acceptance;
+pub use aio_acceptance::{AioRejection, AioValidation};
+
+#[path = "molecule/aio_embed.rs"]
+mod aio_embed;
+#[path = "molecule/aio_seed_mmff.rs"]
+mod aio_seed_mmff;
+pub use aio_embed::{
+    AioEmbedAttempt, AioEmbedding, etkdg_v4_aio_embed_molecule,
+    etkdg_v4_aio_embed_molecule_fused_distances, etkdg_v4_aio_embed_seeds,
+};
+pub use aio_seed_mmff::{
+    AioMmffContinuation, AioSeedMmffEntry, AioSeedMmffOutcome, AioSeedMmffReport,
+    continue_aio_seed_mmff_report, etkdg_v4_aio_embed_seeds_mmff_checked,
+};
+
+#[path = "molecule/aio_prepared.rs"]
+mod aio_prepared;
+
+#[path = "molecule/aio_optimize.rs"]
+mod aio_optimize;
+pub use aio_optimize::{
+    AioMolecularOptimization, etkdg_v4_aio_optimize_checked, etkdg_v4_aio_optimize_from_3d,
+    etkdg_v4_aio_optimize_from_3d_with_retries,
+};
 
 #[path = "molecule/bounds_matrix.rs"]
 mod bounds_matrix;
