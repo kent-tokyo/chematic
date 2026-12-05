@@ -1137,6 +1137,19 @@ pub fn rdkit_hydrogen_suppressed(mol: &Molecule) -> Option<Molecule> {
 /// model `mol`.
 pub fn rdkit_hybridizations(mol: &Molecule) -> Option<Vec<u8>> {
     let (m, _) = rdkit_mol_from_smiles(mol).ok()?;
+    hybridization_codes(&m, mol)
+}
+
+/// RDKit's hybridizations with every graph hydrogen kept, as
+/// `MolFromSmiles(..., removeHs=False)` sees them (a CXSMILES whose
+/// coordinate block covers its `[H]` atoms).
+pub(crate) fn rdkit_hybridizations_keeping_hs(mol: &Molecule) -> Option<Vec<u8>> {
+    let mut m = parse::from_chematic(mol).ok()?;
+    sanitize::sanitize_keeping_hs(&mut m).ok()?;
+    hybridization_codes(&m, mol)
+}
+
+fn hybridization_codes(m: &mol::Mol, mol: &Molecule) -> Option<Vec<u8>> {
     if m.atoms.len() != mol.atom_count() {
         return None;
     }

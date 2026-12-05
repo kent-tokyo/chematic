@@ -101,6 +101,8 @@ pub struct Molecule {
     /// directional bond markers so real coordinates on an ordinary graph can
     /// still express E/Z instead of being treated as unknown.
     unspecified_bond_stereo: std::collections::HashSet<u32>,
+    /// Atropisomer (axial) configurations, keyed by bond index.
+    atropisomers: std::collections::HashMap<u32, crate::bond::Atropisomer>,
     /// SMILES ring-closure bonds, keyed by bond index: the ring label in the
     /// high 32 bits and the label's occurrence in the low 32. Recorded by the
     /// SMILES parser so [`Molecule::rdkit_bond_order`] can list bonds the way
@@ -119,10 +121,14 @@ include!("molecule/cache.rs");
 include!("molecule/renumber.rs");
 include!("molecule/edit.rs");
 include!("molecule/checked_stereo_groups.rs");
+include!("molecule/atropisomer.rs");
 include!("molecule/builder.rs");
 
 #[cfg(test)]
 mod clear_tests;
+
+#[cfg(test)]
+mod atropisomer_tests;
 
 #[cfg(test)]
 include!("molecule_tests.rs");
