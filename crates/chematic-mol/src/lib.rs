@@ -156,6 +156,7 @@ pub use cssr::{
 };
 pub mod adf;
 mod exact_decimal;
+mod numeric_token;
 pub use adf::{
     AdfError, AdfFrame, AdfFrameSource, AdfLimits, AdfOutput, parse_adf_output,
     parse_adf_output_with_limits,

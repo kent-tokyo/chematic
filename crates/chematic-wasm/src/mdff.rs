@@ -4,18 +4,7 @@ use wasm_bindgen::prelude::*;
 /// Read an MDFF POSFF/CONTFF geometry record without a companion IONS.POT file.
 #[wasm_bindgen]
 pub fn parse_mdff_json(text: &str) -> Result<String, JsValue> {
-    if text.len() > WASM_MAX_INPUT_BYTES {
-        return Err(JsValue::from_str("MDFF input limit exceeded"));
-    }
-    let record = chematic_mol::parse_mdff(text).map_err(|e| JsValue::from_str(&e))?;
-    if record.atoms.len() > WASM_MAX_ATOMS {
-        return Err(JsValue::from_str("MDFF atom limit exceeded"));
-    }
-    let out = serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    if out.len() > WASM_MAX_OUTPUT_BYTES {
-        return Err(JsValue::from_str("MDFF output limit exceeded"));
-    }
-    Ok(out)
+    crate::bounded_record::read_json("MDFF", text, chematic_mol::parse_mdff, |r| r.atoms.len())
 }
 
 /// Read geometry and optional IONS.POT as JSON.

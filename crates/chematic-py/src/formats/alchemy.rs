@@ -16,13 +16,8 @@ pub(super) fn parse_alchemy<'py>(
 
 /// Write a record from `parse_alchemy`.
 #[pyfunction]
-pub(super) fn write_alchemy(py: Python<'_>, record: &Bound<'_, PyDict>) -> PyResult<String> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+pub(super) fn write_alchemy(record: &Bound<'_, PyDict>) -> PyResult<String> {
+    let json = json_dumps_strict(record.as_any())?;
     let record = chematic_mol::AlchemyRecord::from_json(&json).map_err(failure)?;
     chematic_mol::write_alchemy(&record).map_err(failure)
 }

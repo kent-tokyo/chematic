@@ -144,8 +144,8 @@ mod tests {
             AioValidation::Accepted
         );
         let mut reflected = positions.clone();
-        for xyz in reflected.chunks_exact_mut(4) {
-            xyz[0] = -xyz[0];
+        for x in reflected.iter_mut().step_by(4) {
+            *x = -*x;
         }
         assert_eq!(
             validate(&reflected, 4, fragment, &options, detail),

@@ -1,0 +1,65 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/dg.rs b/crates/chematic-3d/src/rdkit_embed/dg.rs
+index b1b76e39..af24b450 100644
+--- a/crates/chematic-3d/src/rdkit_embed/dg.rs
++++ b/crates/chematic-3d/src/rdkit_embed/dg.rs
+@@ -741,3 +741,26 @@ mod symm_mul_tests {
+         }
+     }
+ }
++
++// Local diagnostic only: not a production change.
++#[cfg(test)]
++#[test]
++fn temporary_macro4_fullfield_iterations() {
++    let rows: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("MACRO4_STATE").unwrap()).unwrap()).unwrap();
++    let mut out=Vec::new();
++    for row in rows.as_array().unwrap() {
++        let n=row["n"].as_u64().unwrap() as usize;
++        let bounds=BoundsMatrix::from_raw(n,row["bounds"].as_array().unwrap().iter().map(|x|x.as_f64().unwrap()).collect());
++        let initial:Vec<f64>=row["initial"].as_array().unwrap().iter().map(|x|x.as_f64().unwrap()).collect();
++        let sets:Vec<ChiralSet>=row["chiral"].as_array().unwrap().iter().map(|c|ChiralSet {
++            idx: c["idx"].as_array().unwrap().iter().map(|x|x.as_u64().unwrap() as usize).collect::<Vec<_>>().try_into().unwrap(),
++            vol_lower:c["lower"].as_f64().unwrap(),vol_upper:c["upper"].as_f64().unwrap(),in_fused_small_rings:false
++        }).collect();
++        let field=DgField::new(&bounds,4,&sets,1.0,0.1,5.0);
++        for its in [1,2,10,100,400] {
++            let mut pos=initial.clone();let status=field.minimize(&mut pos,its,0.001);
++            out.push(serde_json::json!({"index":row["index"],"iterations":its,"status":status,"coords":pos}));
++        }
++    }
++    std::fs::write(std::env::var("MACRO4_OUTPUT").unwrap(),serde_json::to_string(&out).unwrap()).unwrap();
++}
+diff --git a/crates/chematic-3d/src/rdkit_embed/molecule.rs b/crates/chematic-3d/src/rdkit_embed/molecule.rs
+index e12cd3dc..54427339 100644
+--- a/crates/chematic-3d/src/rdkit_embed/molecule.rs
++++ b/crates/chematic-3d/src/rdkit_embed/molecule.rs
+@@ -1393,3 +1393,29 @@ mod input_diagnostic_boundary_tests;
+ #[cfg(test)]
+ #[path = "molecule/relaxed_ring_nitrogen_tests.rs"]
+ mod relaxed_ring_nitrogen_tests;
++
++// Local diagnostic only: not a production change.
++#[cfg(test)]
++#[test]
++fn temporary_macro4_actual_initial() {
++    use super::dg::{DgField, SymmMatrix, compute_initial_coords, pick_random_dist_mat};
++    use super::rng::MinstdRand;
++    let data: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("MACRO4_CASES").unwrap()).unwrap()).unwrap();
++    let mut out = Vec::new();
++    for index in [8, 339] {
++        let row = data["rows"].as_array().unwrap().iter().find(|r| r["index"].as_u64()==Some(index)).unwrap();
++        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(row["smiles"].as_str().unwrap()).unwrap());
++        let prepared = prepare_fragments(&mol, &RdkitEmbedOptions::default()).unwrap();
++        assert_eq!(prepared.len(), 1); let frag = &prepared[0];
++        let n = frag.view.num_atoms(); assert!(!frag.chiral.is_empty());
++        let mut dist = SymmMatrix::new(n); let mut rng = MinstdRand::new(42);
++        pick_random_dist_mat(&frag.bounds, &mut dist, &mut rng);
++        let mut pos = vec![0.0; 4*n]; assert!(compute_initial_coords(&dist, &mut pos, 4, &mut rng, true, 1).unwrap());
++        let field = DgField::new(&frag.bounds, 4, &frag.chiral, 1.0, 0.1, 5.0);
++        let energy = field.energy(&pos); let mut gradient=vec![0.0;4*n]; field.grad(&pos, &mut gradient);
++        let mut final_pos=pos.clone(); let status=field.minimize(&mut final_pos, 400, 0.001);
++        let chiral: Vec<_> = frag.chiral.iter().map(|c| serde_json::json!({"idx":c.idx,"lower":c.vol_lower,"upper":c.vol_upper})).collect();
++        out.push(serde_json::json!({"index":index,"n":n,"bounds":frag.bounds.raw(),"initial":pos,"chiral":chiral,"energy":energy,"gradient":gradient,"status":status,"after_400":final_pos}));
++    }
++    std::fs::write(std::env::var("MACRO4_STATE").unwrap(),serde_json::to_string(&out).unwrap()).unwrap();
++}

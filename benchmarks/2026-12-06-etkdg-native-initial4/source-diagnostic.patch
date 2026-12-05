@@ -1,0 +1,32 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/molecule.rs b/crates/chematic-3d/src/rdkit_embed/molecule.rs
+index e12cd3dc..3be0be5a 100644
+--- a/crates/chematic-3d/src/rdkit_embed/molecule.rs
++++ b/crates/chematic-3d/src/rdkit_embed/molecule.rs
+@@ -1393,3 +1393,27 @@ mod input_diagnostic_boundary_tests;
+ #[cfg(test)]
+ #[path = "molecule/relaxed_ring_nitrogen_tests.rs"]
+ mod relaxed_ring_nitrogen_tests;
++
++// Local scratch probe: serialized source-side first attempt, no minimization.
++#[cfg(test)]
++#[test]
++fn temporary_wheel_4d_initial_probe() {
++    use super::dg::{SymmMatrix, compute_initial_coords, pick_random_dist_mat};
++    use super::rng::MinstdRand;
++    let rows: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(std::env::var("NATIVE4_CASES").unwrap()).unwrap()).unwrap();
++    let mut out = Vec::new();
++    for row in rows["arms"]["chematic"]["cases"].as_array().unwrap() {
++        let index = row["index"].as_u64().unwrap();
++        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(row["smiles"].as_str().unwrap()).unwrap());
++        let fragments = prepare_fragments(&mol, &RdkitEmbedOptions::default()).unwrap();
++        if fragments.len() != 1 {out.push(serde_json::json!({"index":index,"status":"fragmented"}));continue;}
++        let frag=&fragments[0];
++        if frag.chiral.is_empty() {out.push(serde_json::json!({"index":index,"status":"no_chiral_sets"}));continue;}
++        let n=frag.view.num_atoms();let mut d=SymmMatrix::new(n);let mut rng=MinstdRand::new(42);
++        pick_random_dist_mat(&frag.bounds,&mut d,&mut rng);
++        let mut pos=vec![0.0;4*n];
++        let ok=compute_initial_coords(&d,&mut pos,4,&mut rng,true,1).unwrap();
++        out.push(serde_json::json!({"index":index,"status":if ok {"ok"} else {"initial_failed"},"n":n,"bounds":frag.bounds.raw(),"initial":pos,"chiral_count":frag.chiral.len()}));
++    }
++    std::fs::write(std::env::var("NATIVE4_OUTPUT").unwrap(),serde_json::to_string(&out).unwrap()).unwrap();
++}

@@ -1,0 +1,1 @@
+- [2026-12-06: 4D distance-field minimization diagnostic](../2026-12-06-etkdg-4d-distance/README.md) — same synthetic 4D coordinates and bounds in the RDKit wheel and chematic source.

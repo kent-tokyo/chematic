@@ -3,6 +3,7 @@
 //! Decimal tokens are authoritative: nominal precision, signed zero and opaque
 //! parenthesized uncertainty digits survive edits and serialization. Fractional
 //! positions are dimensionless; no wrapping, bond perception or cell defaults.
+use crate::numeric_token::{is_plain_decimal, underflowed_to_zero};
 use serde::{Deserialize, Serialize};
 mod reader;
 pub use reader::{parse_fract, parse_fract_with_limits};
@@ -80,39 +81,6 @@ impl From<FractNumber> for String {
 fn nominal(token: &str) -> &str {
     token.split_once('(').map_or(token, |(v, _)| v)
 }
-fn decimal(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    let mut i = usize::from(matches!(bytes.first(), Some(b'+' | b'-')));
-    let mut digits = 0;
-    while bytes.get(i).is_some_and(u8::is_ascii_digit) {
-        i += 1;
-        digits += 1;
-    }
-    if bytes.get(i) == Some(&b'.') {
-        i += 1;
-        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
-            i += 1;
-            digits += 1;
-        }
-    }
-    if digits == 0 {
-        return false;
-    }
-    if matches!(bytes.get(i), Some(b'e' | b'E')) {
-        i += 1;
-        if matches!(bytes.get(i), Some(b'+' | b'-')) {
-            i += 1;
-        }
-        let start = i;
-        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
-            i += 1;
-        }
-        if i == start {
-            return false;
-        }
-    }
-    i == bytes.len()
-}
 fn checked_number(token: &str) -> Result<f64, FractError> {
     if token.len() > 256 {
         return Err(error(0, "numeric token exceeds 256 bytes"));
@@ -127,12 +95,11 @@ fn checked_number(token: &str) -> Result<f64, FractError> {
         }
     }
     let raw = nominal(token);
-    if !decimal(raw) {
+    if !is_plain_decimal(raw) {
         return Err(error(0, "invalid decimal token"));
     }
     let value: f64 = raw.parse().map_err(|_| error(0, "invalid nominal value"))?;
-    let mantissa = raw.split(['e', 'E']).next().unwrap_or("");
-    if !value.is_finite() || (value == 0. && mantissa.bytes().any(|b| matches!(b, b'1'..=b'9'))) {
+    if !value.is_finite() || underflowed_to_zero(raw, value) {
         return Err(error(0, "non-finite or underflowed nominal value"));
     }
     Ok(value)

@@ -1,0 +1,1 @@
+- [2026-12-06: Near-degenerate rigid alignment](../2026-12-06-alignment-conditioning/README.md) — near-planar regression, NumPy SVD comparisons, and measured alignment speed tradeoff.

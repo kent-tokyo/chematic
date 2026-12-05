@@ -753,6 +753,10 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         }
         // Any anionic aromatic atom (e.g. cyclopentadienyl [cH-]) donates its lone pair.
         _ if atom.charge < 0 => false,
+        // An explicitly double bond in a simple neutral aromatic-carbon ring
+        // is not an exocyclic substituent. The implicit aromatic bonds at both
+        // ends still need a Kekule assignment (e.g. `c1ccc=cc1`).
+        6 if atom.charge == 0 && has_explicit_aromatic_ring_double(mol, idx) => true,
         // Any atom (typically C) that already has an exocyclic π bond (e.g. `c(=O)` in
         // a heterocyclic carbonyl) cannot also carry a ring double bond — its π-slot is
         // occupied by the exocyclic bond. Such atoms contribute via conjugation, like
@@ -767,6 +771,60 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // All other atoms must appear in the matching.
         _ => true,
     }
+}
+
+/// True only when an explicit double bond connects aromatic atoms and is on
+/// a non-fused neutral carbon-only aromatic cycle. An exocyclic double bond, including
+/// one joining two aromatic fragments, must keep the existing donor behavior.
+fn has_explicit_aromatic_ring_double(mol: &Molecule, idx: AtomIdx) -> bool {
+    let eligible_endpoint = |atom: AtomIdx| {
+        let data = mol.atom(atom);
+        data.aromatic
+            && data.element.atomic_number() == 6
+            && data.charge == 0
+            && data.hydrogen_count.unwrap_or(0) == 0
+            && mol.degree(atom) == 2
+    };
+    if !eligible_endpoint(idx) {
+        return false;
+    }
+    mol.neighbors(idx).any(|(other, double)| {
+        if mol.bond(double).order != BondOrder::Double || !eligible_endpoint(other) {
+            return false;
+        }
+        let mut visited = vec![false; mol.atom_count()];
+        let mut queue = VecDeque::from([idx]);
+        visited[idx.0 as usize] = true;
+        while let Some(current) = queue.pop_front() {
+            // A third aromatic neighbor can be a fusion or an inter-ring
+            // linkage. Leave those systems on the established path.
+            if mol
+                .neighbors(current)
+                .filter(|(n, _)| mol.atom(*n).aromatic)
+                .count()
+                != 2
+            {
+                return false;
+            }
+            if current == other {
+                return true;
+            }
+            for (next, bond) in mol.neighbors(current) {
+                if bond == double
+                    || !mol.atom(next).aromatic
+                    || mol.atom(next).element.atomic_number() != 6
+                    || mol.atom(next).charge != 0
+                {
+                    continue;
+                }
+                if !visited[next.0 as usize] {
+                    visited[next.0 as usize] = true;
+                    queue.push_back(next);
+                }
+            }
+        }
+        false
+    })
 }
 
 /// Sum of bond orders around `idx`, counting aromatic bonds as 1 (the

@@ -13,13 +13,8 @@ pub(super) fn parse_mdff<'py>(
 
 /// Write an MDFF POSFF/CONTFF geometry record without a companion IONS.POT file.
 #[pyfunction]
-pub(super) fn write_mdff(py: Python<'_>, record: &Bound<'_, PyDict>) -> PyResult<String> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+pub(super) fn write_mdff(record: &Bound<'_, PyDict>) -> PyResult<String> {
+    let json = json_dumps_strict(record.as_any())?;
     let record: chematic_mol::MdffRecord =
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_mdff(&record).map_err(PyValueError::new_err)
@@ -44,15 +39,9 @@ pub(super) fn parse_mdff_with_ions<'py>(
 /// Write a geometry and its optional IONS.POT companion.
 #[pyfunction]
 pub(super) fn write_mdff_with_ions(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
 ) -> PyResult<(String, Option<String>)> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+    let json = json_dumps_strict(record.as_any())?;
     let record: chematic_mol::MdffRecord =
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_mdff_with_ions(&record).map_err(PyValueError::new_err)
@@ -78,15 +67,9 @@ pub(super) fn parse_mdff_labeled_with_ions<'py>(
 /// Write opaque MDFF type labels and an optional IONS.POT companion.
 #[pyfunction]
 pub(super) fn write_mdff_labeled_with_ions(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
 ) -> PyResult<(String, Option<String>)> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+    let json = json_dumps_strict(record.as_any())?;
     let record: chematic_mol::MdffLabeledRecord =
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_mdff_labeled_with_ions(&record).map_err(PyValueError::new_err)

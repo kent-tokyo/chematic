@@ -15,6 +15,15 @@ fn append_extended_cip_entries<'py>(
         entry.set_item("descriptor", code.as_str())?;
         entries.push(entry);
     }
+    for (idx, code) in chematic_chem::assign_atropisomer_cip(mol) {
+        let entry = PyDict::new(py);
+        let bond = mol.bond(idx);
+        entry.set_item("atom_idx", bond.atom1.0)?;
+        entry.set_item("bond_idx", idx.0)?;
+        entry.set_item("bond_atoms", (bond.atom1.0, bond.atom2.0))?;
+        entry.set_item("descriptor", code.as_str())?;
+        entries.push(entry);
+    }
     for axis in chematic_chem::assign_cumulene_ez(mol) {
         let entry = PyDict::new(py);
         let atoms: Vec<_> = axis.atoms.iter().map(|atom| atom.0).collect();
@@ -224,6 +233,8 @@ impl Mol {
     /// double bond's index and its two atoms).
     /// Configured odd cumulenes in ``"accurate"`` mode carry ``"cumulene_atoms"``
     /// (the full chain in order, starting at ``atom_idx``).
+    /// Atropisomer axes in ``"accurate"`` mode get ``"P"``/``"M"`` (``"p"``/``"m"``
+    /// when pseudoasymmetric), keyed like a double bond.
     /// Only assigned stereogenic units are returned.
     ///
     /// ``mode`` selects the CIP engine:

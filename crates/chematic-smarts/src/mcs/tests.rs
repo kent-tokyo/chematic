@@ -2,6 +2,46 @@ use super::*;
 use chematic_smiles::parse;
 
 #[test]
+fn bond_reach_bound_counts_cycles_and_preserves_ties() {
+    let mol = parse("C1CC1C").unwrap();
+    let mols = [&mol, &mol];
+    let config = SearchConfig::new(&McsConfig::default());
+    let mut state = McsState::new(&mols, &config, false, McsObjective::BondCount);
+    let mapping = PartialMapping::from_seed(&mols, AtomIdx(0), &[AtomIdx(0)]);
+
+    // Cutting the tail leaves a three-atom, three-bond cycle.
+    let tail = mol.neighbors(AtomIdx(3)).next().unwrap().1;
+    state.bond_bound.as_mut().unwrap().set_excluded(tail, true);
+    state.undo_bonds.push(tail);
+    state.best.bond_count = 3;
+    state.best.size = 3;
+    assert!(reachable_bonds_can_improve(&mut state, &mapping));
+    // The same number of bonds cannot improve a larger atom count.
+    state.best.size = 4;
+    assert!(!reachable_bonds_can_improve(&mut state, &mapping));
+    state.best.bond_count = 2;
+    assert!(reachable_bonds_can_improve(&mut state, &mapping));
+
+    // Cutting a cycle edge still leaves the other route to that atom.
+    state.bond_bound.as_mut().unwrap().set_excluded(tail, false);
+    let cycle_edge = mol
+        .neighbors(AtomIdx(0))
+        .find(|(a, _)| *a == AtomIdx(1))
+        .unwrap()
+        .1;
+    state
+        .bond_bound
+        .as_mut()
+        .unwrap()
+        .set_excluded(cycle_edge, true);
+    state.undo_bonds.clear();
+    state.undo_bonds.push(cycle_edge);
+    state.best.bond_count = 3;
+    state.best.size = 4;
+    assert!(reachable_bonds_can_improve(&mut state, &mapping));
+}
+
+#[test]
 fn test_empty_input() {
     let result = find_mcs(&[]);
     assert_eq!(result.atom_count(), 0);

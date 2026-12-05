@@ -169,14 +169,7 @@ fn number(s: &str, line: usize) -> Result<f64, DlpolyHistoryError> {
         .replace(['D', 'd'], "e")
         .parse()
         .map_err(|_| error(line, "invalid real field"))?;
-    if !n.is_finite()
-        || (n == 0.0
-            && s.split(['e', 'E', 'd', 'D'])
-                .next()
-                .unwrap_or("")
-                .bytes()
-                .any(|b| matches!(b, b'1'..=b'9')))
-    {
+    if !n.is_finite() || crate::numeric_token::underflowed_to_zero(s, n) {
         return Err(error(line, "nonfinite or underflowing real field"));
     }
     Ok(n)

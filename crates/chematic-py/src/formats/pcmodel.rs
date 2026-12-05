@@ -13,13 +13,7 @@ pub(super) fn parse_pcmodel<'py>(
 /// Write a bounded PCModel record.
 #[pyfunction]
 pub(super) fn write_pcmodel(record: &Bound<'_, PyDict>) -> PyResult<String> {
-    let kwargs = PyDict::new(record.py());
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = record
-        .py()
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+    let json = json_dumps_strict(record.as_any())?;
     let record: chematic_mol::PcmodelRecord =
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_pcmodel(&record).map_err(PyValueError::new_err)

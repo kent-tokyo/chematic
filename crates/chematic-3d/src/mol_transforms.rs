@@ -221,7 +221,7 @@ pub fn set_bond_angle(
     let mut result = coords.clone();
     for atom in find_rotated_atoms(mol, center, moved) {
         let relative = coords.get(atom).sub(&center_pos);
-        let rotated = super::constraints::rotate_around_axis(relative, axis, delta);
+        let rotated = super::dg::rotate_around_axis(relative, axis, delta);
         result.set(atom, center_pos.add(&rotated));
     }
     Ok(result)
@@ -468,7 +468,7 @@ pub fn try_set_dihedral(
     for idx in rotated {
         let p = coords.get(idx);
         let relative = p.sub(&pc);
-        let rotated_relative = super::constraints::rotate_around_axis(relative, axis, delta);
+        let rotated_relative = super::dg::rotate_around_axis(relative, axis, delta);
         let new_p = pc.add(&rotated_relative);
         new_coords.set(idx, new_p);
     }

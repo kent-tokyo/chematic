@@ -174,14 +174,11 @@ fn constrain(mask: &mut [bool; 3], value: &str, line: usize) -> Result<(), Fhiai
 }
 
 fn number(text: &str, line: usize) -> Result<f64, FhiaimsError> {
-    let value = text
-        .replace(['D', 'd'], "e")
-        .parse::<f64>()
-        .map_err(|_| error(line, "invalid real number"))?;
-    if !value.is_finite() {
-        return Err(error(line, "non-finite real number"));
-    }
-    Ok(value)
+    use crate::numeric_token::{FortranRealError, parse_fortran_real};
+    parse_fortran_real(text).map_err(|e| match e {
+        FortranRealError::Invalid => error(line, "invalid real number"),
+        FortranRealError::NonFinite => error(line, "non-finite real number"),
+    })
 }
 fn triple(fields: &[&str], line: usize) -> Result<[f64; 3], FhiaimsError> {
     Ok([

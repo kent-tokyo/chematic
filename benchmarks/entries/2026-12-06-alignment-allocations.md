@@ -1,0 +1,1 @@
+- [2026-12-06: Allocation-free 3D alignment](../2026-12-06-alignment-allocations/README.md) — bitwise comparison and paired timing of centered-coordinate allocation removal.

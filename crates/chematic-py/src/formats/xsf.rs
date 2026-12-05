@@ -4,16 +4,8 @@ fn failure(e: chematic_mol::XsfError) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
 
-fn record_from_dict(
-    py: Python<'_>,
-    record: &Bound<'_, PyDict>,
-) -> PyResult<chematic_mol::XsfRecord> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+fn record_from_dict(record: &Bound<'_, PyDict>) -> PyResult<chematic_mol::XsfRecord> {
+    let json = json_dumps_strict(record.as_any())?;
     chematic_mol::parse_xsf_json(&json, &chematic_mol::XsfLimits::default()).map_err(failure)
 }
 
@@ -31,8 +23,8 @@ pub(super) fn parse_xsf<'py>(
 
 /// Write a record from `parse_xsf`.
 #[pyfunction]
-pub(super) fn write_xsf(py: Python<'_>, record: &Bound<'_, PyDict>) -> PyResult<String> {
-    chematic_mol::write_xsf(&record_from_dict(py, record)?).map_err(failure)
+pub(super) fn write_xsf(record: &Bound<'_, PyDict>) -> PyResult<String> {
+    chematic_mol::write_xsf(&record_from_dict(record)?).map_err(failure)
 }
 
 /// Atomic numbers, Angstrom positions, cell and forces of one frame of a
@@ -44,7 +36,7 @@ pub(super) fn xsf_frame_geometry<'py>(
     record: &Bound<'py, PyDict>,
     frame: usize,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let geometry = record_from_dict(py, record)?
+    let geometry = record_from_dict(record)?
         .frame_geometry(frame)
         .map_err(failure)?;
     let numbers: Vec<u8> = geometry

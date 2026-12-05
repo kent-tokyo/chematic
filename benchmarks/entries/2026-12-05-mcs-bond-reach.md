@@ -1,0 +1,1 @@
+- [2026-12-05: MCS connected-bond bound](../2026-12-05-mcs-bond-reach/README.md) — correctness and paired timings on previously exposed development cases.
