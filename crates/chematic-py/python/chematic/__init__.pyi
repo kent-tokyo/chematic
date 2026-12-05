@@ -2127,6 +2127,12 @@ class Mol:
         ``[H]`` atoms removed as RDKit's reader removes them, then all
         hydrogens added after the heavy atoms."""
         ...
+    def rdkit_atropisomers(self) -> list[tuple[int, int, str]]:
+        """Atropisomer (axial) bonds as RDKit 2026.09.3 stores them:
+        ``[(begin_atom, end_atom, "CW" | "CCW")]`` in bond order, the sense
+        taken from the lower-numbered other neighbour of each end. Read from
+        MolBlock wedges or 3D coordinates and CXSMILES ``wU``/``wD``."""
+        ...
     def add_hydrogens(self) -> Mol:
         """Return a copy with all implicit hydrogens made explicit."""
         ...

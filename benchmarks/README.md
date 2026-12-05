@@ -12,8 +12,10 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 | Question | Best entry | Boundary |
 |---|---|---|
 | Does enlarging the torsion candidate pool keep the smaller search's minimum? | [Torsion pool retention](2026-12-04-torsion-pool-retention.md) | 13 ChEMBL development molecules, seed 42, macOS arm64, RDKit 2026.9.3 |
+| What bonds are inferred from the same neutral generated XYZ geometries? | [XYZ bond inference](2026-12-04-hub-xyz-bonds.md) | 200 RDKit-generated geometries; published chematic 1.2.13, Open Babel 3.2.1 and RDKit 2026.9.3 on macOS arm64 |
 | Did the current public Python artifacts pass chemistry gates? | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted chemistry jobs; pass/fail evidence, not a speed result or retained row packet |
 | Does seeded ETKDG reproduce RDKit 2026.9.3 coordinates, and how does the 3D slow tail compare on macrocycles and bridged, cage and small-ring molecules? | [ETKDG parity and 3D tail](2026-12-03-etkdg-parity.md) | One Linux x86-64 host; published 1.2.10/1.2.12, RDKit 2026.9.3, COSMolKit 0.6.5 and the RDKit 2026.09.3 port branch |
+| How does negative-energy BFGS convergence compare with RDKit? | [BFGS convergence](2026-12-04-bfgs-negative-energy.md) · [case data](2026-12-04-bfgs-negative-energy.json) · [first-step data](2026-12-04-mmff-first-step.json) | Shared-coordinate MMFF94 comparison and seeded ETKDG on macOS arm64 |
 | Does the 3D V2000 writer retain explicit valence and hydrogen counts? | [3D V2000 valence](2026-12-04-v2000-3d-valence.md) | Charged fixture and 194 RDKit-generated structures, macOS arm64 |
 | Do Morgan fingerprint densities match RDKit for the tested ferrocene derivative? | [Ferrocene Morgan density](2026-12-04-morgan-density-ferrocene.md) | Targeted fingerprint checks and 10k descriptor differential on macOS arm64 |
 | How much faster are repeated SMARTS, library construction, replacement and several fingerprints on `main` than the 1.2.11 wheel? | [SMARTS, library, replacement](../docs/benchmarks/2026-12-02-speed-paired/README.md) · [pharmacophore, Bertz, MHFP](../docs/benchmarks/2026-12-02-three-fingerprints/README.md) · [MAP4, Layered, MACCS](../docs/benchmarks/2026-12-02-map4-layered-maccs/README.md) | 3,000-row ChEMBL and NCI samples, 20 paired fresh-process runs, CPython 3.12 macOS arm64, one thread; identical outputs, source candidates not published wheels |
@@ -112,3 +114,5 @@ A retained historical record is not evidence about current source.
 - [Preview geometry diagnostics development comparison](2026-11-27-preview-geometry-development.md)
 
 - [Prepared embedding development comparison](2026-11-27-prepared-embedding-development.md)
+
+- [SDF source retention](2026-12-04-hub-sdf-source.md): seven CTfile fixtures and macOS wheel comparisons.
