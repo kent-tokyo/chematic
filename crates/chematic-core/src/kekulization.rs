@@ -716,19 +716,11 @@ pub fn atom_must_be_matched(mol: &Molecule, idx: AtomIdx) -> bool {
         // Anionic aromatic N/P ([n-]) also donates its lone pair; the extra electron
         // occupies the lone-pair slot rather than a ring π bond (same as [nH]).
         7 | 15 if atom.charge < 0 => false,
-        // Neutral N/P with a non-aromatic substituent (e.g. N-methyl in caffeine) is a lone-pair
-        // donor: the substituent "replaces" the H, and the atom contributes its lone pair to
-        // aromaticity rather than a π bond (same as [nH] in pyrrole).
-        // Charged N/P (pyridinium [n+], N-oxide) must still be matched even with a substituent.
-        7 | 15
-            if atom.charge == 0
-                && mol.neighbors(idx).any(|(neighbor, bidx)| {
-                    mol.atom(neighbor).element.atomic_number() != 1
-                        && mol.bond(bidx).order != BondOrder::Aromatic
-                }) =>
-        {
-            false
-        }
+        // Neutral N/P with a non-aromatic substituent (e.g. N-methyl
+        // pyrrole) donates a lone pair. A two-heavy-neighbor atom with an
+        // explicitly single bond to another aromatic atom (c1cc-ncc1) has
+        // not gained a third substituent and still needs a ring match.
+        7 | 15 if atom.charge == 0 && has_non_aromatic_substituent(mol, idx) => false,
         // A cation one bond order short of RDKit's target valence 4 is a
         // candidate (pyridinium `[nH+]`, `C[n+]1ccccc1`); one that already
         // reaches it (`C[n+]1(C)cccc1`, `[nH2+]1cccc1`) is not, as in RDKit.
@@ -810,6 +802,24 @@ fn boron_hydride_is_saturated(mol: &Molecule, idx: AtomIdx) -> bool {
     let hydrogens = usize::from(atom.hydrogen_count.unwrap_or(0)) + graph_hydrogens;
     let target = if atom.charge == 0 { 1 } else { 2 };
     aromatic_bonds == 2 && !other_bonds && hydrogens == target
+}
+
+/// Whether a neutral N/P has a heavy substituent through a non-aromatic bond
+/// (N-methyl pyrrole). A two-heavy-neighbor atom whose only such bond is an
+/// explicit single bond to another aromatic atom (c1cc-ncc1) has not gained a
+/// third substituent and still needs a ring match.
+fn has_non_aromatic_substituent(mol: &Molecule, idx: AtomIdx) -> bool {
+    let heavy_degree = mol
+        .neighbors(idx)
+        .filter(|(n, _)| mol.atom(*n).element.atomic_number() != 1)
+        .count();
+    mol.neighbors(idx).any(|(neighbor, bidx)| {
+        let other = mol.atom(neighbor);
+        let order = mol.bond(bidx).order;
+        other.element.atomic_number() != 1
+            && order != BondOrder::Aromatic
+            && (order != BondOrder::Single || !other.aromatic || heavy_degree >= 3)
+    })
 }
 
 #[cfg(test)]

@@ -40,6 +40,7 @@ mod morgan_environment;
 pub mod path;
 pub mod pattern;
 pub mod pharmacophore_fp;
+pub mod pharmacophore_record;
 pub mod rdkit_atom_pair;
 pub mod rdkit_avalon;
 mod rdkit_count_simulation;
@@ -129,6 +130,10 @@ pub use pharmacophore_fp::{
     PHARMACOPHORE_2D_V2_BINS, PHARMACOPHORE_FEATURE_PAIRS, PHARMACOPHORE_FEATURE_TYPES,
     PharmacophoreFpVersion, pharmacophore_feature_counts, pharmacophore_fp_2d,
     pharmacophore_fp_2d_with_version, pharmacophore_pair_index, tanimoto_pharmacophore_2d,
+};
+pub use pharmacophore_record::{
+    PharmacophoreDimension, PharmacophoreFingerprintIndex, PharmacophoreFingerprintRecord,
+    PharmacophoreRecordError,
 };
 pub use rdkit_morgan_config::{
     RdkitMorganConfig, RdkitMorganFingerprint, RdkitMorganFpSize, RdkitMorganRadius,

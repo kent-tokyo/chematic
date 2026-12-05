@@ -5,12 +5,14 @@ use std::fmt::Write as _;
 use chematic_core::Molecule;
 
 use super::graph::{coords3d, elements, graph, positions, positions_or_layout, tuples2, tuples3};
+use super::write_more::charge_multiplicity;
 use super::{HubOptions, HubStructure};
 
 pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
     match id {
         "smi" | "can" => smiles(all, o, id == "can"),
         "sdf" => sdf(all, o),
+        "inchi" | "inchikey" => super::inchi::write(all, o, id == "inchikey"),
         "mol2" => each(all, |s| {
             let m = graph(s, o)?;
             let (p, _) = positions_or_layout(s, &m)?;
@@ -106,8 +108,8 @@ fn write_coordinates(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<S
         "gjf" => single(all, "gjf", |s| {
             let p = positions(s)?;
             let options = crate::GjfWriteOptions {
-                charge: s.charge.unwrap_or(0),
-                multiplicity: s.multiplicity.unwrap_or(1),
+                charge: charge_multiplicity(s, o).0,
+                multiplicity: charge_multiplicity(s, o).1,
                 units: crate::GjfCoordinateUnits::Angstrom,
                 title: if s.title.trim().is_empty() {
                     "Title".to_string()
@@ -358,7 +360,7 @@ fn pdb(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
         pdb_atoms(&mut out, s, &m, p);
         let kekule = chematic_core::kekulize(&m)
             .map_err(|e| prefix(all.len(), k, format!("PDB aromatic bonds: {e}")))?;
-        conect(&mut out, &m, &kekule);
+        conect(&mut out, &m, &kekule).map_err(|e| prefix(all.len(), k, e))?;
         if models {
             out.push_str("ENDMDL\n");
         }
@@ -496,7 +498,11 @@ fn pdb_atoms(out: &mut String, s: &HubStructure, m: &Molecule, p: &[[f64; 3]]) {
 
 /// CONECT records (up to four partners per line; a double bond is listed
 /// twice, as Open Babel does).
-fn conect(out: &mut String, m: &Molecule, kekule: &chematic_core::KekuleResult) {
+fn conect(
+    out: &mut String,
+    m: &Molecule,
+    kekule: &chematic_core::KekuleResult,
+) -> Result<(), String> {
     let n = m.atom_count();
     let mut partners: Vec<Vec<usize>> = vec![Vec::new(); n];
     for (idx, b) in m.bonds() {
@@ -504,7 +510,17 @@ fn conect(out: &mut String, m: &Molecule, kekule: &chematic_core::KekuleResult) 
         let times = match kekule.get(&idx).copied().unwrap_or(b.order) {
             chematic_core::BondOrder::Double => 2,
             chematic_core::BondOrder::Triple => 3,
-            _ => 1,
+            chematic_core::BondOrder::Quadruple => 4,
+            chematic_core::BondOrder::Single
+            | chematic_core::BondOrder::Up
+            | chematic_core::BondOrder::Down => 1,
+            order => {
+                return Err(format!(
+                    "PDB CONECT cannot represent {order:?} bond between atoms {} and {}",
+                    a + 1,
+                    c + 1
+                ));
+            }
         };
         for _ in 0..times {
             partners[a].push(c);
@@ -521,4 +537,5 @@ fn conect(out: &mut String, m: &Molecule, kekule: &chematic_core::KekuleResult) 
             out.push('\n');
         }
     }
+    Ok(())
 }
