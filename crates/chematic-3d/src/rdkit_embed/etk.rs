@@ -768,7 +768,8 @@ impl Etk3dField {
 
 #[derive(Clone, Copy)]
 enum TorsionGradientMode {
-    /// RDKit 2026.09.3's gradient, bit for bit (RDKit fixed the sixth
+    /// Follow the gradient expression and operation order in RDKit 2026.09.3.
+    /// Cross-build bitwise equality is not guaranteed (RDKit fixed the sixth
     /// Fourier term of 2026.09.1, issue #8715, in 2026.09.2).
     Rdkit2026_09,
     /// Differentiate the sixth Fourier term in [`torsion_energy_m6`] exactly.
@@ -1477,3 +1478,7 @@ fn minimize_with_exp_torsions_mode(
 #[cfg(test)]
 #[path = "etk/numerical_contract_tests.rs"]
 mod numerical_contract_tests;
+
+#[cfg(test)]
+#[path = "etk/wheel_torsion_probe.rs"]
+mod wheel_torsion_probe;

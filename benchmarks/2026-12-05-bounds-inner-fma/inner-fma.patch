@@ -1,0 +1,11 @@
+diff --git a/crates/chematic-3d/src/rdkit_embed/bounds.rs b/crates/chematic-3d/src/rdkit_embed/bounds.rs
+--- a/crates/chematic-3d/src/rdkit_embed/bounds.rs
++++ b/crates/chematic-3d/src/rdkit_embed/bounds.rs
+@@ -245 +245,6 @@
+-    let res = madd(-2.0 * d1 * d2, angle.cos(), d1 * d1 + d2 * d2);
++    let squares = if cfg!(target_arch = "aarch64") {
++        d1.mul_add(d1, d2 * d2)
++    } else {
++        d1 * d1 + d2 * d2
++    };
++    let res = madd(-2.0 * d1 * d2, angle.cos(), squares);

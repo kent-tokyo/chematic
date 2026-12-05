@@ -40,6 +40,7 @@ mod layered_config;
 pub(crate) mod ogb;
 mod path_enumeration;
 mod properties;
+mod quality_search_methods;
 mod rooted;
 mod sasa_checked;
 mod square_planar_geometry;

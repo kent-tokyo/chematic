@@ -222,3 +222,49 @@ fn tautomer_query_use_chirality_checks_only_stable_stereo() {
     let tq = TautomerQuery::new(&p("C[C@H](F)Cl"));
     assert!(!tq.is_substruct_of_with_chirality(&p("C[C@@H](F)Cl"), true));
 }
+
+#[test]
+fn kekule_run_yields_rdkit_tautomer_count() {
+    // RDKit 2026.09.3 TautomerQuery tautomer counts (4-pyridone: RDKit also
+    // lists O=C1C=CN=CC1, which the rule table does not reach). The
+    // Kekulé run once kept stale aromatic atom flags and produced 20+ broken
+    // tautomers per query; allenes are dropped as RDKit never lists them.
+    for (smiles, expected) in [
+        ("Oc1ccccn1", 3),
+        ("Oc1ccccc1", 2),
+        ("CC(=O)CC(C)=O", 5),
+        ("O=c1cc[nH]cc1", 2),
+        ("c1nc[nH]n1", 2),
+        ("c1ccc2[nH]ncc2c1", 2),
+        ("Nc1ncccn1", 2),
+    ] {
+        let tq = TautomerQuery::new(&parse(smiles).unwrap());
+        let got: Vec<String> = tq
+            .tautomers()
+            .iter()
+            .map(chematic_smiles::canonical_smiles)
+            .collect();
+        assert_eq!(got.len(), expected, "{smiles}: {got:?}");
+        // No double bond between two aromatic atoms (a stale Kekulé flag).
+        assert!(
+            tq.tautomers().iter().all(|t| t.bonds().all(|(_, b)| {
+                !(b.order == BondOrder::Double
+                    && t.atom(b.atom1).aromatic
+                    && t.atom(b.atom2).aromatic)
+            })),
+            "{smiles}: stale aromatic flags {got:?}"
+        );
+    }
+}
+
+#[test]
+fn tautomer_query_element_screen() {
+    let tq = TautomerQuery::new(&parse("O=c1cc[nH]cc1").unwrap());
+    assert!(tq.is_substruct_of(&parse("Oc1ccncc1").unwrap()));
+    assert!(!tq.is_substruct_of(&parse("Oc1ccccc1").unwrap()));
+    assert!(!tq.is_substruct_of(&parse("c1ccncc1").unwrap()));
+    assert!(
+        tq.substruct_matches(&parse("Oc1ccncc1").unwrap(), 0)
+            .is_empty()
+    );
+}

@@ -1,0 +1,511 @@
+{
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13",
+  "rdkit": "2026.09.3",
+  "chematic": "1.2.13",
+  "rdkit_module": "/private/tmp/chematic-1213-review/rdkit-2026.9.3/rdkit/__init__.py",
+  "chematic_module": "/private/tmp/chematic-1213-review/chematic-1.2.13/chematic/__init__.py",
+  "chematic_extension_sha256": "c59d42fb82467c7bfff10ea024af69c235c056b405e74d89a0185e0d539e825c",
+  "script_sha256": "6a0c1af6caa3e86eebc3e3b48bc67cad0930e0a78754a5c6280c308ce2b3c236",
+  "source_smiles": "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21",
+  "rdkit_original_nitrogen_cip": "S",
+  "chematic_original_cip": [
+    {
+      "atom_idx": 7,
+      "descriptor": "R"
+    },
+    {
+      "atom_idx": 9,
+      "descriptor": "R"
+    },
+    {
+      "atom_idx": 12,
+      "descriptor": "R"
+    }
+  ],
+  "rdkit_3d_nitrogen_cip": null,
+  "chematic_3d_diagnostics": {
+    "reported": 3,
+    "satisfied": 2,
+    "violated": 0,
+    "unevaluable": 1,
+    "atom_stereo": [
+      {
+        "atom": 7,
+        "status": "satisfied",
+        "reason": null
+      },
+      {
+        "atom": 9,
+        "status": "unevaluable",
+        "reason": "UnsupportedCoordination"
+      },
+      {
+        "atom": 12,
+        "status": "satisfied",
+        "reason": null
+      }
+    ],
+    "double_bond_stereo": []
+  },
+  "mapped_random_seed": 981,
+  "mapped_random_count": 64,
+  "mapped_random_rows": [
+    {
+      "smiles": "[CH2:7]1[N:6]=[C:5]([c:4]2[c:16]3[cH:17][cH:18][cH:19][cH:20][c:21]3[n:2]([CH3:1])[cH:3]2)[O:15][C@:8]21[C@H:13]1[CH2:14][N@@:10]([CH2:9]2)[CH2:11][CH2:12]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[c:4]1([c:16]2[c:21]([n:2]([cH:3]1)[CH3:1])[cH:20][cH:19][cH:18][cH:17]2)[C:5]1=[N:6][CH2:7][C@@:8]2([CH2:9][N@@:10]3[CH2:11][CH2:12][C@@H:13]2[CH2:14]3)[O:15]1",
+      "nitrogen_index": 15,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:7]1[C@@:8]2([O:15][C:5]([c:4]3[c:16]4[c:21]([n:2]([CH3:1])[cH:3]3)[cH:20][cH:19][cH:18][cH:17]4)=[N:6]1)[C@@H:13]1[CH2:12][CH2:11][N@:10]([CH2:9]2)[CH2:14]1",
+      "nitrogen_index": 18,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[c:16]12[cH:17][cH:18][cH:19][cH:20][c:21]2[n:2]([CH3:1])[cH:3][c:4]1[C:5]1[O:15][C@@:8]2([CH2:7][N:6]=1)[CH2:9][N@:10]1[CH2:14][C@H:13]2[CH2:12][CH2:11]1",
+      "nitrogen_index": 16,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:3]1[n:2]([CH3:1])[c:21]2[c:16]([cH:17][cH:18][cH:19][cH:20]2)[c:4]1[C:5]1=[N:6][CH2:7][C@:8]2([O:15]1)[CH2:9][N@:10]1[CH2:14][C@H:13]2[CH2:12][CH2:11]1",
+      "nitrogen_index": 16,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[n:2]1([CH3:1])[cH:3][c:4]([c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]12)[C:5]1[O:15][C@:8]2([CH2:7][N:6]=1)[C@@H:13]1[CH2:12][CH2:11][N@@:10]([CH2:14]1)[CH2:9]2",
+      "nitrogen_index": 18,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[CH3:1][n:2]1[c:21]2[c:16]([cH:17][cH:18][cH:19][cH:20]2)[c:4]([cH:3]1)[C:5]1=[N:6][CH2:7][C@@:8]2([O:15]1)[C@@H:13]1[CH2:12][CH2:11][N@@:10]([CH2:14]1)[CH2:9]2",
+      "nitrogen_index": 18,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[N@:10]12[CH2:9][C@:8]3([O:15][C:5]([c:4]4[cH:3][n:2]([c:21]5[cH:20][cH:19][cH:18][cH:17][c:16]54)[CH3:1])=[N:6][CH2:7]3)[C@H:13]([CH2:12][CH2:11]2)[CH2:14]1",
+      "nitrogen_index": 0,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[C@@:8]12([O:15][C:5]([c:4]3[c:16]4[c:21]([n:2]([cH:3]3)[CH3:1])[cH:20][cH:19][cH:18][cH:17]4)=[N:6][CH2:7]2)[CH2:9][N@@:10]2[CH2:11][CH2:12][C@@H:13]1[CH2:14]2",
+      "nitrogen_index": 16,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:11]1[N@:10]2[CH2:9][C@@:8]3([CH2:7][N:6]=[C:5]([c:4]4[cH:3][n:2]([CH3:1])[c:21]5[c:16]4[cH:17][cH:18][cH:19][cH:20]5)[O:15]3)[C@@H:13]([CH2:14]2)[CH2:12]1",
+      "nitrogen_index": 1,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:20]1[cH:19][cH:18][cH:17][c:16]2[c:21]1[n:2]([CH3:1])[cH:3][c:4]2[C:5]1[O:15][C@:8]2([CH2:9][N@@:10]3[CH2:11][CH2:12][C@@H:13]2[CH2:14]3)[CH2:7][N:6]=1",
+      "nitrogen_index": 14,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[c:16]12[c:4]([C:5]3=[N:6][CH2:7][C@:8]4([O:15]3)[CH2:9][N@:10]3[CH2:14][C@H:13]4[CH2:12][CH2:11]3)[cH:3][n:2]([c:21]1[cH:20][cH:19][cH:18][cH:17]2)[CH3:1]",
+      "nitrogen_index": 8,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[N:6]1[CH2:7][C@:8]2([C@H:13]3[CH2:14][N@:10]([CH2:11][CH2:12]3)[CH2:9]2)[O:15][C:5]=1[c:4]1[c:16]2[c:21]([n:2]([CH3:1])[cH:3]1)[cH:20][cH:19][cH:18][cH:17]2",
+      "nitrogen_index": 5,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[cH:19]1[cH:18][cH:17][c:16]2[c:4]([C:5]3[O:15][C@:8]4([CH2:9][N@:10]5[CH2:14][C@H:13]4[CH2:12][CH2:11]5)[CH2:7][N:6]=3)[cH:3][n:2]([c:21]2[cH:20]1)[CH3:1]",
+      "nitrogen_index": 9,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:7]1[N:6]=[C:5]([O:15][C@@:8]12[C@@H:13]1[CH2:12][CH2:11][N@:10]([CH2:9]2)[CH2:14]1)[c:4]1[c:16]2[c:21]([cH:20][cH:19][cH:18][cH:17]2)[n:2]([CH3:1])[cH:3]1",
+      "nitrogen_index": 8,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[O:15]1[C:5]([c:4]2[cH:3][n:2]([c:21]3[cH:20][cH:19][cH:18][cH:17][c:16]32)[CH3:1])=[N:6][CH2:7][C@:8]12[C@H:13]1[CH2:14][N@@:10]([CH2:9]2)[CH2:11][CH2:12]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[O:15]1[C@@:8]2([CH2:7][N:6]=[C:5]1[c:4]1[cH:3][n:2]([CH3:1])[c:21]3[c:16]1[cH:17][cH:18][cH:19][cH:20]3)[CH2:9][N@@:10]1[CH2:11][CH2:12][C@@H:13]2[CH2:14]1",
+      "nitrogen_index": 16,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[n:2]1([CH3:1])[cH:3][c:4]([C:5]2[O:15][C@@:8]3([C@@H:13]4[CH2:12][CH2:11][N@:10]([CH2:9]3)[CH2:14]4)[CH2:7][N:6]=2)[c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]12",
+      "nitrogen_index": 10,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[c:4]1([c:16]2[c:21]([cH:20][cH:19][cH:18][cH:17]2)[n:2]([cH:3]1)[CH3:1])[C:5]1=[N:6][CH2:7][C@:8]2([O:15]1)[CH2:9][N@@:10]1[CH2:11][CH2:12][C@@H:13]2[CH2:14]1",
+      "nitrogen_index": 16,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:18]1[cH:17][c:16]2[c:4]([cH:3][n:2]([c:21]2[cH:20][cH:19]1)[CH3:1])[C:5]1=[N:6][CH2:7][C@:8]2([O:15]1)[CH2:9][N@@:10]1[CH2:11][CH2:12][C@@H:13]2[CH2:14]1",
+      "nitrogen_index": 16,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:7]1[N:6]=[C:5]([O:15][C@:8]21[C@@H:13]1[CH2:12][CH2:11][N@:10]([CH2:9]2)[CH2:14]1)[c:4]1[c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]2[n:2]([CH3:1])[cH:3]1",
+      "nitrogen_index": 8,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[n:2]1([c:21]2[c:16]([cH:17][cH:18][cH:19][cH:20]2)[c:4]([C:5]2[O:15][C@:8]3([CH2:9][N@:10]4[CH2:14][C@H:13]3[CH2:12][CH2:11]4)[CH2:7][N:6]=2)[cH:3]1)[CH3:1]",
+      "nitrogen_index": 12,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH3:1][n:2]1[c:21]2[cH:20][cH:19][cH:18][cH:17][c:16]2[c:4]([C:5]2=[N:6][CH2:7][C@@:8]3([O:15]2)[C@@H:13]2[CH2:12][CH2:11][N@@:10]([CH2:14]2)[CH2:9]3)[cH:3]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[CH3:1][n:2]1[cH:3][c:4]([C:5]2=[N:6][CH2:7][C@:8]3([O:15]2)[CH2:9][N@@:10]2[CH2:11][CH2:12][C@@H:13]3[CH2:14]2)[c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]21",
+      "nitrogen_index": 10,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[c:21]12[cH:20][cH:19][cH:18][cH:17][c:16]1[c:4]([cH:3][n:2]2[CH3:1])[C:5]1=[N:6][CH2:7][C@@:8]2([CH2:9][N@:10]3[CH2:14][C@H:13]2[CH2:12][CH2:11]3)[O:15]1",
+      "nitrogen_index": 15,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:12]1[C@@H:13]2[CH2:14][N@@:10]([CH2:9][C@:8]32[CH2:7][N:6]=[C:5]([O:15]3)[c:4]2[c:16]3[c:21]([n:2]([CH3:1])[cH:3]2)[cH:20][cH:19][cH:18][cH:17]3)[CH2:11]1",
+      "nitrogen_index": 3,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[CH2:9]1[C@:8]2([C@H:13]3[CH2:14][N@:10]1[CH2:11][CH2:12]3)[CH2:7][N:6]=[C:5]([c:4]1[c:16]3[cH:17][cH:18][cH:19][cH:20][c:21]3[n:2]([cH:3]1)[CH3:1])[O:15]2",
+      "nitrogen_index": 4,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:11]1[N@:10]2[CH2:9][C@:8]3([O:15][C:5](=[N:6][CH2:7]3)[c:4]3[cH:3][n:2]([c:21]4[c:16]3[cH:17][cH:18][cH:19][cH:20]4)[CH3:1])[C@@H:13]([CH2:14]2)[CH2:12]1",
+      "nitrogen_index": 1,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[O:15]1[C@:8]2([CH2:7][N:6]=[C:5]1[c:4]1[c:16]3[c:21]([cH:20][cH:19][cH:18][cH:17]3)[n:2]([cH:3]1)[CH3:1])[C@H:13]1[CH2:14][N@@:10]([CH2:9]2)[CH2:11][CH2:12]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[CH3:1][n:2]1[c:21]2[cH:20][cH:19][cH:18][cH:17][c:16]2[c:4]([cH:3]1)[C:5]1=[N:6][CH2:7][C@:8]2([C@@H:13]3[CH2:12][CH2:11][N@@:10]([CH2:14]3)[CH2:9]2)[O:15]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[CH2:14]1[C@H:13]2[CH2:12][CH2:11][N@:10]1[CH2:9][C@:8]21[O:15][C:5](=[N:6][CH2:7]1)[c:4]1[c:16]2[c:21]([cH:20][cH:19][cH:18][cH:17]2)[n:2]([cH:3]1)[CH3:1]",
+      "nitrogen_index": 4,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:12]1[C@H:13]2[C@:8]3([CH2:9][N@@:10]([CH2:11]1)[CH2:14]2)[O:15][C:5](=[N:6][CH2:7]3)[c:4]1[cH:3][n:2]([c:21]2[c:16]1[cH:17][cH:18][cH:19][cH:20]2)[CH3:1]",
+      "nitrogen_index": 4,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[n:2]1([cH:3][c:4]([C:5]2[O:15][C@@:8]3([CH2:7][N:6]=2)[CH2:9][N@:10]2[CH2:14][C@H:13]3[CH2:12][CH2:11]2)[c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]21)[CH3:1]",
+      "nitrogen_index": 9,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:17]1[cH:18][cH:19][cH:20][c:21]2[c:16]1[c:4]([C:5]1=[N:6][CH2:7][C@:8]3([O:15]1)[CH2:9][N@:10]1[CH2:14][C@H:13]3[CH2:12][CH2:11]1)[cH:3][n:2]2[CH3:1]",
+      "nitrogen_index": 13,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH3:1][n:2]1[cH:3][c:4]([c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]21)[C:5]1[O:15][C@:8]2([CH2:7][N:6]=1)[C@H:13]1[CH2:14][N@@:10]([CH2:9]2)[CH2:11][CH2:12]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[C@H:13]12[CH2:14][N@:10]([CH2:11][CH2:12]1)[CH2:9][C@:8]12[CH2:7][N:6]=[C:5]([O:15]1)[c:4]1[c:16]2[c:21]([n:2]([CH3:1])[cH:3]1)[cH:20][cH:19][cH:18][cH:17]2",
+      "nitrogen_index": 2,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[cH:20]1[c:21]2[n:2]([cH:3][c:4]([c:16]2[cH:17][cH:18][cH:19]1)[C:5]1[O:15][C@@:8]2([C@H:13]3[CH2:14][N@:10]([CH2:11][CH2:12]3)[CH2:9]2)[CH2:7][N:6]=1)[CH3:1]",
+      "nitrogen_index": 14,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[N@:10]12[CH2:14][C@H:13]([C@:8]3([CH2:7][N:6]=[C:5]([c:4]4[c:16]5[cH:17][cH:18][cH:19][cH:20][c:21]5[n:2]([CH3:1])[cH:3]4)[O:15]3)[CH2:9]2)[CH2:12][CH2:11]1",
+      "nitrogen_index": 0,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[c:16]12[cH:17][cH:18][cH:19][cH:20][c:21]1[n:2]([cH:3][c:4]2[C:5]1[O:15][C@@:8]2([CH2:7][N:6]=1)[CH2:9][N@:10]1[CH2:14][C@H:13]2[CH2:12][CH2:11]1)[CH3:1]",
+      "nitrogen_index": 15,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:12]1[C@H:13]2[C@@:8]3([O:15][C:5](=[N:6][CH2:7]3)[c:4]3[cH:3][n:2]([CH3:1])[c:21]4[cH:20][cH:19][cH:18][cH:17][c:16]34)[CH2:9][N@@:10]([CH2:11]1)[CH2:14]2",
+      "nitrogen_index": 18,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[O:15]1[C@:8]2([CH2:7][N:6]=[C:5]1[c:4]1[c:16]3[cH:17][cH:18][cH:19][cH:20][c:21]3[n:2]([cH:3]1)[CH3:1])[C@H:13]1[CH2:14][N@@:10]([CH2:9]2)[CH2:11][CH2:12]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[cH:18]1[cH:19][cH:20][c:21]2[c:16]([cH:17]1)[c:4]([C:5]1=[N:6][CH2:7][C@@:8]3([CH2:9][N@:10]4[CH2:14][C@H:13]3[CH2:12][CH2:11]4)[O:15]1)[cH:3][n:2]2[CH3:1]",
+      "nitrogen_index": 12,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[c:21]12[n:2]([CH3:1])[cH:3][c:4]([C:5]3=[N:6][CH2:7][C@:8]4([O:15]3)[CH2:9][N@@:10]3[CH2:11][CH2:12][C@@H:13]4[CH2:14]3)[c:16]1[cH:17][cH:18][cH:19][cH:20]2",
+      "nitrogen_index": 11,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[c:21]12[cH:20][cH:19][cH:18][cH:17][c:16]2[c:4]([C:5]2[O:15][C@:8]3([CH2:9][N@@:10]4[CH2:11][CH2:12][C@@H:13]3[CH2:14]4)[CH2:7][N:6]=2)[cH:3][n:2]1[CH3:1]",
+      "nitrogen_index": 11,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[C@H:13]12[C@@:8]3([O:15][C:5](=[N:6][CH2:7]3)[c:4]3[c:16]4[cH:17][cH:18][cH:19][cH:20][c:21]4[n:2]([cH:3]3)[CH3:1])[CH2:9][N@:10]([CH2:14]1)[CH2:11][CH2:12]2",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[cH:17]1[c:16]2[c:21]([cH:20][cH:19][cH:18]1)[n:2]([CH3:1])[cH:3][c:4]2[C:5]1=[N:6][CH2:7][C@@:8]2([O:15]1)[C@H:13]1[CH2:14][N@@:10]([CH2:9]2)[CH2:11][CH2:12]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[N:6]1[CH2:7][C@:8]2([O:15][C:5]=1[c:4]1[cH:3][n:2]([c:21]3[cH:20][cH:19][cH:18][cH:17][c:16]31)[CH3:1])[CH2:9][N@@:10]1[CH2:11][CH2:12][C@@H:13]2[CH2:14]1",
+      "nitrogen_index": 16,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:17]1[cH:18][cH:19][cH:20][c:21]2[c:16]1[c:4]([C:5]1[O:15][C@@:8]3([CH2:7][N:6]=1)[CH2:9][N@@:10]1[CH2:11][CH2:12][C@@H:13]3[CH2:14]1)[cH:3][n:2]2[CH3:1]",
+      "nitrogen_index": 13,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:18]1[cH:19][cH:20][c:21]2[c:16]([c:4]([cH:3][n:2]2[CH3:1])[C:5]2=[N:6][CH2:7][C@@:8]3([CH2:9][N@:10]4[CH2:14][C@H:13]3[CH2:12][CH2:11]4)[O:15]2)[cH:17]1",
+      "nitrogen_index": 14,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:18]1[cH:19][cH:20][c:21]2[c:16]([cH:17]1)[c:4]([cH:3][n:2]2[CH3:1])[C:5]1=[N:6][CH2:7][C@:8]2([C@@H:13]3[CH2:12][CH2:11][N@:10]([CH2:9]2)[CH2:14]3)[O:15]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[c:16]12[cH:17][cH:18][cH:19][cH:20][c:21]2[n:2]([cH:3][c:4]1[C:5]1=[N:6][CH2:7][C@:8]2([C@H:13]3[CH2:14][N@@:10]([CH2:9]2)[CH2:11][CH2:12]3)[O:15]1)[CH3:1]",
+      "nitrogen_index": 15,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[C@H:13]12[CH2:12][CH2:11][N@@:10]([CH2:14]2)[CH2:9][C@@:8]12[CH2:7][N:6]=[C:5]([c:4]1[c:16]3[c:21]([n:2]([cH:3]1)[CH3:1])[cH:20][cH:19][cH:18][cH:17]3)[O:15]2",
+      "nitrogen_index": 3,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[c:4]1([c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]2[n:2]([CH3:1])[cH:3]1)[C:5]1=[N:6][CH2:7][C@@:8]2([CH2:9][N@@:10]3[CH2:11][CH2:12][C@@H:13]2[CH2:14]3)[O:15]1",
+      "nitrogen_index": 15,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:14]1[C@H:13]2[CH2:12][CH2:11][N@:10]1[CH2:9][C@@:8]12[O:15][C:5](=[N:6][CH2:7]1)[c:4]1[c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]2[n:2]([cH:3]1)[CH3:1]",
+      "nitrogen_index": 4,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[c:4]1([C:5]2[O:15][C@@:8]3([CH2:7][N:6]=2)[CH2:9][N@:10]2[CH2:14][C@H:13]3[CH2:12][CH2:11]2)[cH:3][n:2]([c:21]2[c:16]1[cH:17][cH:18][cH:19][cH:20]2)[CH3:1]",
+      "nitrogen_index": 7,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[CH2:9]1[N@:10]2[CH2:14][C@@H:13]([CH2:12][CH2:11]2)[C@@:8]21[CH2:7][N:6]=[C:5]([c:4]1[cH:3][n:2]([c:21]3[cH:20][cH:19][cH:18][cH:17][c:16]13)[CH3:1])[O:15]2",
+      "nitrogen_index": 1,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:20]1[c:21]2[n:2]([CH3:1])[cH:3][c:4]([C:5]3[O:15][C@:8]4([CH2:9][N@@:10]5[CH2:11][CH2:12][C@@H:13]4[CH2:14]5)[CH2:7][N:6]=3)[c:16]2[cH:17][cH:18][cH:19]1",
+      "nitrogen_index": 10,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:3]1[c:4]([C:5]2=[N:6][CH2:7][C@@:8]3([O:15]2)[C@@H:13]2[CH2:12][CH2:11][N@@:10]([CH2:14]2)[CH2:9]3)[c:16]2[c:21]([cH:20][cH:19][cH:18][cH:17]2)[n:2]1[CH3:1]",
+      "nitrogen_index": 10,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[C:5]1([O:15][C@@:8]2([C@H:13]3[CH2:14][N@:10]([CH2:11][CH2:12]3)[CH2:9]2)[CH2:7][N:6]=1)[c:4]1[c:16]2[c:21]([cH:20][cH:19][cH:18][cH:17]2)[n:2]([CH3:1])[cH:3]1",
+      "nitrogen_index": 5,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[c:16]12[c:21]([n:2]([cH:3][c:4]1[C:5]1=[N:6][CH2:7][C@@:8]3([O:15]1)[C@H:13]1[CH2:14][N@:10]([CH2:11][CH2:12]1)[CH2:9]3)[CH3:1])[cH:20][cH:19][cH:18][cH:17]2",
+      "nitrogen_index": 12,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[cH:18]1[cH:19][cH:20][c:21]2[c:16]([c:4]([cH:3][n:2]2[CH3:1])[C:5]2=[N:6][CH2:7][C@@:8]3([O:15]2)[C@@H:13]2[CH2:12][CH2:11][N@@:10]([CH2:14]2)[CH2:9]3)[cH:17]1",
+      "nitrogen_index": 17,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[CH2:14]1[C@H:13]2[CH2:12][CH2:11][N@:10]1[CH2:9][C@@:8]12[O:15][C:5]([c:4]2[cH:3][n:2]([CH3:1])[c:21]3[cH:20][cH:19][cH:18][cH:17][c:16]23)=[N:6][CH2:7]1",
+      "nitrogen_index": 4,
+      "rdkit": "S",
+      "chematic": "R"
+    },
+    {
+      "smiles": "[cH:20]1[cH:19][cH:18][cH:17][c:16]2[c:4]([C:5]3[O:15][C@:8]4([CH2:7][N:6]=3)[C@H:13]3[CH2:14][N@@:10]([CH2:9]4)[CH2:11][CH2:12]3)[cH:3][n:2]([c:21]12)[CH3:1]",
+      "nitrogen_index": 13,
+      "rdkit": "S",
+      "chematic": "S"
+    },
+    {
+      "smiles": "[CH3:1][n:2]1[cH:3][c:4]([C:5]2[O:15][C@:8]3([CH2:9][N@@:10]4[CH2:11][CH2:12][C@@H:13]3[CH2:14]4)[CH2:7][N:6]=2)[c:16]2[cH:17][cH:18][cH:19][cH:20][c:21]21",
+      "nitrogen_index": 8,
+      "rdkit": "S",
+      "chematic": "R"
+    }
+  ],
+  "chematic_random_rows": [
+    {
+      "seed": 1,
+      "smiles": "C5[C@H]4CC[N@]5C[C@]34CN=C(c1cn(C)c2ccccc12)O3",
+      "rdkit_nitrogen_labels": [
+        [
+          4,
+          "S"
+        ]
+      ]
+    },
+    {
+      "seed": 2,
+      "smiles": "c1cc2c(cn(C)c2cc1)C5=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O5",
+      "rdkit_nitrogen_labels": [
+        [
+          15,
+          "S"
+        ]
+      ]
+    },
+    {
+      "seed": 3,
+      "smiles": "[N@]45C[C@@]3(CN=C(c1cn(C)c2ccccc12)O3)[C@H](CC4)C5",
+      "rdkit_nitrogen_labels": [
+        [
+          0,
+          "R"
+        ]
+      ]
+    },
+    {
+      "seed": 4,
+      "smiles": "c1cccc2c(cn(C)c12)C5=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O5",
+      "rdkit_nitrogen_labels": [
+        [
+          15,
+          "S"
+        ]
+      ]
+    },
+    {
+      "seed": 5,
+      "smiles": "C4[C@@]3(CN=C(c1cn(C)c2ccccc12)O3)[C@@H]5CC[N@@]4C5",
+      "rdkit_nitrogen_labels": [
+        [
+          19,
+          "S"
+        ]
+      ]
+    },
+    {
+      "seed": 6,
+      "smiles": "c1c2c(cn(C)c2ccc1)C5=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O5",
+      "rdkit_nitrogen_labels": [
+        [
+          15,
+          "S"
+        ]
+      ]
+    },
+    {
+      "seed": 7,
+      "smiles": "c1(cn(C)c2ccccc12)C5=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O5",
+      "rdkit_nitrogen_labels": [
+        [
+          15,
+          "S"
+        ]
+      ]
+    }
+  ]
+}

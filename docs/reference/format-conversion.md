@@ -61,6 +61,27 @@ total charge, multiplicity, energy, residue labels and properties.
   formats do not provide this preservation guarantee; use the annotation-aware
   CTfile APIs when inspecting or editing S-groups and haptic annotations.
 
+## Adjusting coordinate-based bond inference
+
+Python `convert` and `read_structures` accept `bond_tolerance` as a finite
+number in Å, added to each pair's covalent-radius sum. `None` or omission
+uses the existing 0.40 Å default. A negative value tightens the cutoff;
+NaN and infinities raise `ValueError`. The setting applies only when a graph
+must be inferred from coordinates and bond perception is enabled. It does not
+change a graph already supplied by the input format.
+
+```python
+sdf = chematic.convert(xyz_text, "xyz", "sdf", bond_tolerance=0.35)
+records = chematic.read_structures(xyz_text, "xyz", bond_tolerance=0.35)
+```
+
+WASM provides `convert_formats_with_tolerance` and
+`read_structures_json_with_tolerance` for the same setting; the existing
+functions continue to use the default. Nonfinite values are rejected. Rust
+callers can set `HubOptions::bond_tolerance` directly. Distance inference is
+ambiguous, so compare the resulting graph with a trusted source where possible;
+a single cutoff does not ensure correctness for every input.
+
 ## PDB explicit connectivity
 
 Use `pdb_explicit_connectivity=True` with Python `convert` or `read_structures`,
@@ -201,6 +222,18 @@ for all 9 in every format, Open Babel 3.1's only in `adf` and `gjf` (its
 singlet). Reading back the 45 force-field records Open Babel wrote: `inp`,
 `gukin` and `mopin` 36 vs 33 each; written by each tool and read by Open
 Babel: 33 vs 33.
+
+Stereo in the 2D drawing formats: CML is written with `atomParity` for
+tetrahedral centres (including sulfoxides) and `bondStereo` C/T for double
+bonds in Open Babel's convention, plus W/H wedges when it holds a drawing
+(Open Babel reads only those when 2D coordinates are present), with
+Kekulé bonds; the hub reads `atomParity` and C/T back. MRV and KET are
+written with wedges and with double bonds that have no declared E/Z marked
+"either" (MRV `conventionValue="3"`, KET stereo 3) when chematic draws the
+structure, and both are read back. Of 400 drug-like molecules from SMILES,
+written and read back with stereo intact: CML 399 (read by Open Babel;
+Open Babel's own 2D CML 327), MRV 400 (read by RDKit), CDXML 400 (Open
+Babel's 327), SDF 400 (Open Babel 400).
 
 Reactions: MDL RXN (`rxn`, V2000 read and write, V3000 read) and reaction
 SMILES (`rsmi`, one reaction per line with an optional CXSMILES stereo-group
