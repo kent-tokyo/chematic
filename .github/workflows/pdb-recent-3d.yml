@@ -133,10 +133,15 @@ jobs:
           cp -n artifacts/pdb-recent-dataset/* validation/benchmark_corpora/
           python scripts/benchmarks/summarize_3d_pdb_recent.py artifacts/shard-*/shard-*.json \
             --json "$out/summary.json" --markdown "$out/summary.md"
-          python - "$out/rows.json" artifacts/shard-*/shard-*.json <<'EOF'
-          import json, sys
+          python - "$out/rows.json.gz" artifacts/shard-*/shard-*.json <<'EOF'
+          import gzip, json, sys
           rows = [r for p in sys.argv[2:] for r in json.load(open(p))["rows"]]
-          json.dump(sorted(rows, key=lambda r: r["name"]), open(sys.argv[1], "w"))
+          for r in rows:
+              for a in r["arms"].values():
+                  if "rms_matrix" in a:
+                      a["rms_matrix"] = [[round(x, 2) for x in row] for row in a["rms_matrix"]]
+          with gzip.open(sys.argv[1], "wt") as fh:
+              json.dump(sorted(rows, key=lambda r: r["name"]), fh, separators=(",", ":"))
           EOF
           cat artifacts/wheel-head/source-sha.txt artifacts/wheel-v4/source-sha.txt > "$out/wheel-sources.txt"
           git config user.name 'github-actions[bot]'
