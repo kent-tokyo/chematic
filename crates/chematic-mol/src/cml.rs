@@ -14,7 +14,7 @@
 //! # Supported attributes
 //!
 //! `<atom>`: `id`, `elementType`, `x2`, `y2`, `formalCharge`, `isotope`,
-//!           `hydrogenCount`, `isotopeNumber`
+//!           `hydrogenCount`, `isotopeNumber`, `mrvMap` (Marvin's atom map)
 //!
 //! `<bond>`: `atomRefs2` (two atom ids separated by a space), `order`
 //!           ("1" / "2" / "3" / "A" / "S" / "D" / "T")
@@ -163,6 +163,7 @@ struct CmlAtomData {
     element: Element,
     charge: i8,
     isotope: Option<u16>,
+    atom_map: Option<u16>,
     hydrogen_count: Option<usize>,
     x2: f64,
     y2: f64,
@@ -256,6 +257,7 @@ fn parse_cml_atom(attrs: &HashMap<String, String>) -> Result<CmlAtomData, CmlErr
         element,
         charge: cml_value(attrs, "formalCharge")?.unwrap_or(0),
         isotope: cml_isotope(attrs)?,
+        atom_map: cml_value::<u16>(attrs, "mrvMap")?.filter(|&m| m > 0),
         hydrogen_count: cml_value(attrs, "hydrogenCount")?,
         x2,
         y2,
@@ -357,6 +359,7 @@ fn build_cml(
         let mut atom = Atom::new(source.element);
         atom.charge = source.charge;
         atom.isotope = source.isotope;
+        atom.atom_map = source.atom_map;
         atom.hydrogen_count = match source.hydrogen_count {
             Some(total) => {
                 let remainder = total.checked_sub(explicit_h[index]).ok_or_else(|| {

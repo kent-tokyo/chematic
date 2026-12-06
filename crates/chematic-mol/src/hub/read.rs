@@ -244,6 +244,8 @@ fn cml_one(text: &str) -> Result<Vec<HubStructure>, String> {
     for s in &mut v {
         if let Some(m) = s.molecule.as_mut() {
             super::cml_stereo::apply(text, m);
+            // `hydrogenCount` on every atom, as Open Babel writes it.
+            super::inchi::plain_hydrogens(m);
         }
     }
     Ok(v)

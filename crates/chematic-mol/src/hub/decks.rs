@@ -27,7 +27,7 @@ pub(super) fn writer(id: &str) -> Option<Writer> {
         "mpqcin" => write_mpqc,
         "adf" => write_adf,
         "acesin" => write_aces,
-        _ => return None,
+        _ => return super::simple::writer(id),
     })
 }
 
@@ -38,7 +38,7 @@ pub(super) fn read(id: &str, text: &str) -> Option<Result<Vec<HubStructure>, Str
             "inp" => read_gamess(text),
             "gukin" => read_gukin(text),
             "mopin" => read_mopin(text),
-            _ => return None,
+            _ => return super::cmlr::read(id, text),
         }
         .map(|s| vec![s]),
     )

@@ -436,7 +436,7 @@ fn residue_structure(
     s
 }
 
-fn pdb_atom_name(name: &str, element: Element) -> String {
+pub(super) fn pdb_atom_name(name: &str, element: Element) -> String {
     // PDB column 13-16 convention: one-letter elements start in column 14.
     if element.symbol().len() == 1 && name.len() < 4 {
         format!(" {name:<3}")
