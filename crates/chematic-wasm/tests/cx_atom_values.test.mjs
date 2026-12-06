@@ -22,3 +22,15 @@ const entityRoundtrip = JSON.parse(wasm.parse_cxsmiles_json(wasm.normalize_cxsmi
 assert.deepEqual(entityRoundtrip.atomLabels, entityParsed.atomLabels);
 assert.deepEqual(entityRoundtrip.atomProps, entityParsed.atomProps);
 assert.deepEqual(entityRoundtrip.atomValues, entityParsed.atomValues);
+
+for (const unknown of ['CC |Sg:n:0,1:foo|', 'CO |$a;b$,m:0:1|', 'CC |^1:0,1|', 'CC |^9:0|']) {
+    assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(unknown), /unsupported or unrecognized CX field/);
+}
+assert.equal(JSON.parse(wasm.parse_cxsmiles_json('CC |m:0:1|')).atomCount, 2);
+
+for (const invalid of ['CO |$a;b;c$|', 'CO |$a&#999999999;;O$|',
+                       'CO |atomProp:2.key.value|', 'CO |atomProp:0.key|',
+                       'CO |atomProp:0..value|', 'CO |atomProp:0.key.&#0;|',
+                       'CO |^1:2|', 'CO |^1:0,^2:0|']) {
+    assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(invalid));
+}
