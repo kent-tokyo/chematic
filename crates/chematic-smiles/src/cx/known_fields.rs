@@ -22,7 +22,7 @@ pub fn cx_validate_known_fields(input: &str) -> Result<(), &'static str> {
         if field.is_empty() {
             continue;
         }
-        if wedge_field(&field).is_some() {
+        if wedge_field(&field).is_some() || field.starts_with("C:") {
             continuation = Some('p');
         } else if stereo_group_field(&field).is_some() {
             continuation = Some('n');

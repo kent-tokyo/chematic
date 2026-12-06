@@ -47,3 +47,13 @@ for (const source of ['C~O |Z:0|', 'CC(~O)N |Z:1|', 'C1CCCCC1 |Z:5|', 'C~C~O |Z:
 for (const source of ['CCC |Z:0,0|', 'CC |Z:|', 'CC |Z:0,w:0.0|']) {
   assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(source));
 }
+
+for (const source of ['N[Cu+2] |C:0.0|', 'N[Cu+2] |C:1.0|', 'CN[Cu+2] |C:1.1,Z:0|']) {
+  const output = wasm.normalize_cxsmiles_wavy_checked(source);
+  assert.match(output, /<\-|\->/);
+}
+for (const source of ['N[Cu+2] |C:0.99|', 'N[Cu+2] |C:9.0|', 'N[Cu+2] |C:0|',
+                      'N[Cu+2] |C:|', 'N[Cu+2] |C:0.0,1.0|', 'N[Cu+2] |C:0.0,Z:0|',
+                      'N[Cu+2] |Z:0,C:0.0|']) {
+  assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(source));
+}
