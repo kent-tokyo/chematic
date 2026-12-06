@@ -9,7 +9,9 @@ use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, 
 use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
 use std::collections::{HashMap, HashSet};
 
+mod atom_validation;
 mod atom_values;
+pub use atom_validation::cx_validate_atom_metadata;
 mod geometry;
 mod known_fields;
 pub use atom_values::cx_atom_values;

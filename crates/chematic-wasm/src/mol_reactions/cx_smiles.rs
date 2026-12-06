@@ -98,6 +98,8 @@ pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
     let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     enforce_wasm_molecule_size(&cx.mol)?;
+    chematic_smiles::cx_validate_atom_metadata(s, cx.mol.atom_count())
+        .map_err(JsValue::from_str)?;
     let coordinates =
         chematic_smiles::cx_coordinates(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
     let wedges = chematic_smiles::cx_wedges(s, &cx.mol).map_err(JsValue::from_str)?;
