@@ -42,7 +42,41 @@ on a GitHub-hosted Linux x86-64 runner (4 vCPU, four molecules at a time).
 
 ## Findings
 
-RESULTS_PLACEHOLDER
+Counts are ligands (of 298 scored in every arm) with at least one conformer
+within 1 Å heavy-atom RMSD of the crystal pose, after MMFF94.
+
+| Arm | Conformers returned | First 1 | First 5 | First 10 | All | Time / molecule, median |
+|---|---:|---:|---:|---:|---:|---:|
+| `rdkit-v3` | 50 | 80 | 152 | 182 | 233 | 1.88 s |
+| `rdkit-v4` | 50 | 68 | 138 | 170 | 232 | 1.85 s |
+| `rdkit-v3-prune10` | ≤ 10 | 88 | 164 | 186 | 186 | 0.94 s |
+| `chematic` | 50 | 80 | 152 | 182 | 233 | 1.47 s |
+| `chematic-v4` | 50 | 69 | 160 | 183 | 233 | 1.77 s |
+| `chematic-quality10` | 10 | 81 | 165 | 185 | 185 | 0.79 s |
+| **`chematic-compact10`** | ≤ 10 | 87 | **180** | **201** | 201 | 1.43 s |
+
+1. **chematic's ETKDGv3 is RDKit's.** Best RMSD agreed within 0.01 Å on
+   297 of 297 molecules; every metric is identical. chematic's embed plus
+   MMFF94 took 1.47 s per molecule against RDKit's 1.88 s (MMFF94 0.78 vs
+   1.10 s).
+2. **ETKDGv4 does not beat ETKDGv3 on this set,** in RDKit or in chematic's
+   experimental port: first conformer 68–69 vs 80, all 50 within one or two
+   ligands. chematic's v4 matches RDKit's v4 (paired best RMSD: 53 better,
+   47 worse by > 0.1 Å, 143 within 0.01 Å).
+3. **The compact ensemble wins at a fixed output size.** From the same 50
+   candidates, ranking minima by energy and pruning at 1.0 Å after
+   minimization gives a near-crystal pose in the first 5 for 180 ligands
+   (RDKit's first 5: 152; its prune-while-embedding recipe: 164) and in the
+   10 returned for 201 (182; 186). It is faster than RDKit's
+   embed-50-and-minimize flow on the same runner but slower than RDKit's
+   prune-while-embedding recipe, which minimizes only the survivors.
+4. **No selection reaches a full ensemble.** All 50 MMFF94 conformers hold a
+   near pose for 233 ligands; reduce to 10 only when downstream cost matters.
+5. The lowest-energy conformer alone is within 1 Å for 87–88 ligands in
+   every arm: MMFF94 energy is a weak pose ranker.
+
+Two ligands (boron and selenium) have no MMFF94 types; the quality profile
+raises for them and the other arms use UFF.
 
 ## Caveats
 
