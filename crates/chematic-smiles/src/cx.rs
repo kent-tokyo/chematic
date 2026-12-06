@@ -2,12 +2,24 @@
 //!
 //! This module preserves the CX fields that are commonly lost during ordinary
 //! SMILES round-trips: atom labels, atom properties, atom radicals, and
-//! zero-order bonds (`Z:`). The molecular graph remains a normal [`Molecule`];
+//! zero-order bonds (`Z:`) and coordinate bonds (`C:`). The molecular graph remains a normal [`Molecule`];
 //! CX-only atom metadata is carried by [`CxSmiles`].
 
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, StereoGroupKind};
 use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
 use std::collections::{HashMap, HashSet};
+
+mod atom_validation;
+mod atom_values;
+mod bond_validation;
+pub use atom_validation::cx_validate_atom_metadata;
+pub use bond_validation::cx_validate_bond_fields;
+mod dative;
+mod geometry;
+mod known_fields;
+pub use atom_values::cx_atom_values;
+pub use geometry::{write_cxsmiles_with_atom_values, write_cxsmiles_with_geometry};
+pub use known_fields::cx_validate_known_fields;
 
 use crate::{SmilesError, parse, write, write_with_atom_order};
 
@@ -22,7 +34,17 @@ pub struct CxAtomProp {
     pub value: String,
 }
 
-/// A parsed CXSMILES molecule plus CX metadata.
+/// A directional CX wedge, with source atom and bond indices.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CxWedge {
+    pub atom: AtomIdx,
+    pub bond: BondIdx,
+    pub up: bool,
+}
+
+/// A parsed CXSMILES molecule plus selected CX metadata.
+/// Molfile atom values (`$_AV`) are not stored here; use `cx_atom_values` and
+/// `write_cxsmiles_with_atom_values` to retain them in checked output.
 pub struct CxSmiles {
     /// Parsed molecular graph.
     pub mol: Molecule,
@@ -184,122 +206,28 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
 /// Write retained wavy start atoms as RDKit `w:atom.bond` pairs.
 ///
 /// The origins must correspond to `wavy_bonds` and still be endpoints of
-/// those bonds. This checked writer rejects direct double-bond waves, zero
-/// bonds, enhanced stereo groups and atropisomers because it cannot preserve
+/// those bonds. This checked writer rejects direct double-bond waves,
+/// enhanced stereo groups and atropisomers because it cannot preserve
 /// them losslessly. Coordinates and unrecognized input fields are not stored
 /// by `CxSmiles`. The caller must keep indices aligned after graph edits.
 pub fn write_cxsmiles_with_wavy_origins(
     cx: &CxSmiles,
     origins: &[Option<AtomIdx>],
 ) -> Result<String, &'static str> {
-    if origins.len() != cx.wavy_bonds.len() {
-        return Err("wavy origins do not match bonds");
+    if !cx.mol.stereo_groups().is_empty() {
+        return Err("legacy wavy writer does not preserve stereo groups");
     }
-    if !cx.mol.stereo_groups().is_empty()
-        || cx.mol.has_atropisomers()
-        || cx.mol.bonds().any(|(_, b)| b.order == BondOrder::Zero)
-    {
-        return Err("unsupported stereo group, axis or zero bond");
-    }
-    let mut seen = HashSet::new();
-    for (&bond, &origin) in cx.wavy_bonds.iter().zip(origins) {
-        if !seen.insert(bond) || bond.0 as usize >= cx.mol.bond_count() {
-            return Err("duplicate or invalid wavy bond");
-        }
-        let origin = origin.ok_or("wavy start atom is missing")?;
-        let entry = cx.mol.bond(bond);
-        if entry.atom1 != origin && entry.atom2 != origin {
-            return Err("wavy start atom is not a bond endpoint");
-        }
-        if entry.order == BondOrder::Double {
-            return Err("wavy double bond cannot be preserved losslessly");
-        }
-    }
-    let (mut base, order) = write_with_atom_order(&cx.mol);
-    let mut inverse = vec![0usize; order.len()];
-    for (i, atom) in order.iter().enumerate() {
-        inverse[atom.0 as usize] = i;
-    }
-    let parsed = parse(&base).map_err(|_| "cannot reparse emitted SMILES")?;
-    if parsed.atom_count() != cx.mol.atom_count() || parsed.bond_count() != cx.mol.bond_count() {
-        return Err("emitted graph differs from input");
-    }
-    let key = |a: AtomIdx, b: AtomIdx| (a.0.min(b.0), a.0.max(b.0));
-    let mut mapped = HashMap::new();
-    for (index, bond) in parsed.bonds() {
-        let (Some(&a), Some(&b)) = (
-            order.get(bond.atom1.0 as usize),
-            order.get(bond.atom2.0 as usize),
-        ) else {
-            return Err("cannot map emitted atom");
-        };
-        if mapped.insert(key(a, b), index.0).is_some() {
-            return Err("ambiguous emitted bonds");
-        }
-    }
-    let mut fields = Vec::new();
-    if cx.atom_labels.iter().any(Option::is_some) {
-        let labels = order
-            .iter()
-            .map(|a| {
-                cx.atom_labels
-                    .get(a.0 as usize)
-                    .and_then(|x| x.as_deref())
-                    .unwrap_or("")
-            })
-            .map(escape_cx_value)
-            .collect::<Vec<_>>()
-            .join(";");
-        fields.push(format!("${labels}$"));
-    }
-    if !cx.atom_props.is_empty() {
-        let props = cx
-            .atom_props
-            .iter()
-            .map(|p| {
-                let index = inverse
-                    .get(p.atom.0 as usize)
-                    .ok_or("invalid property atom")?;
-                Ok(format!(
-                    "{}.{}.{}",
-                    index,
-                    escape_cx_value(&p.key),
-                    escape_cx_value(&p.value)
-                ))
-            })
-            .collect::<Result<Vec<_>, &'static str>>()?;
-        fields.push(format!("atomProp:{}", props.join(":")));
-    }
-    for class in 1..=7u8 {
-        let atoms = order
-            .iter()
-            .enumerate()
-            .filter_map(|(i, a)| {
-                (cx.atom_radicals.get(a.0 as usize) == Some(&Some(class))).then_some(i.to_string())
-            })
-            .collect::<Vec<_>>();
-        if !atoms.is_empty() {
-            fields.push(format!("^{class}:{}", atoms.join(",")));
-        }
-    }
-    if !cx.wavy_bonds.is_empty() {
-        let mut waves = Vec::new();
-        for (&bond, &origin) in cx.wavy_bonds.iter().zip(origins) {
-            let entry = cx.mol.bond(bond);
-            let index = mapped
-                .get(&key(entry.atom1, entry.atom2))
-                .ok_or("cannot map wavy bond")?;
-            let atom = origin.ok_or("wavy start atom is missing")?;
-            waves.push(format!("{}.{index}", inverse[atom.0 as usize]));
-        }
-        fields.push(format!("w:{}", waves.join(",")));
-    }
-    if !fields.is_empty() {
-        base.push_str(" |");
-        base.push_str(&fields.join(","));
-        base.push('|');
-    }
-    Ok(base)
+    write_cxsmiles_with_coordinates(cx, origins, None)
+}
+
+/// Write retained coordinates and wavy origins in emitted atom order.
+/// Coordinates must match the current graph and contain only finite values.
+pub fn write_cxsmiles_with_coordinates(
+    cx: &CxSmiles,
+    origins: &[Option<AtomIdx>],
+    coordinates: Option<&[Point3]>,
+) -> Result<String, &'static str> {
+    write_cxsmiles_with_geometry(cx, origins, coordinates, &[])
 }
 
 fn split_cx(input: &str) -> (&str, Option<&str>) {
@@ -328,6 +256,9 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
     let mut unknown_centers = HashSet::new();
 
     for field in split_cx_fields(cx) {
+        if dative::parse_field(&field, &mut last_mv, &mut out.mol) {
+            continue;
+        }
         if let Some((wedge, rest)) = wedge_field(&field) {
             push_wedge(rest, wedge, &mut wedges, &out.mol);
             last_mv = Some(if wedge == Wedge::Up { 'U' } else { 'D' });
@@ -369,7 +300,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
             continue;
         }
         if field.starts_with('$') && field.ends_with('$') {
-            parse_labels(&field[1..field.len() - 1], out);
+            parse_cx_dollar_field(&field, out);
             last_mv = None;
         } else if let Some(rest) = field.strip_prefix("atomProp:") {
             parse_atom_props(rest, out);
@@ -412,6 +343,12 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
     if !groups.is_empty() {
         out.mol.set_stereo_groups(groups);
     }
+    mark_cx_wavy_double_bonds(out);
+    let coords = parse_coordinates(cx, out.mol.atom_count());
+    perceive_cx_atropisomers(&mut out.mol, &wedges, coords.as_deref());
+}
+
+fn mark_cx_wavy_double_bonds(out: &mut CxSmiles) {
     let mut unknown_doubles = Vec::new();
     for &wavy in &out.wavy_bonds {
         let bond = out.mol.bond(wavy);
@@ -431,8 +368,6 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
     for bond in unknown_doubles {
         out.mol.set_bond_stereo_unspecified(bond);
     }
-    let coords = parse_coordinates(cx, out.mol.atom_count());
-    perceive_cx_atropisomers(&mut out.mol, &wedges, coords.as_deref());
 }
 
 /// A `wU:` or `wD:` field: its wedge kind and the first `atom.bond` text.
@@ -475,6 +410,133 @@ fn push_wedge(
     }
 }
 
+/// Verify that group membership in the input survived CX parsing.
+/// Invalid atoms and members removed because of wavy markers are rejected.
+pub fn cx_validate_stereo_groups(input: &str, mol: &Molecule) -> Result<(), &'static str> {
+    let (_, Some(cx)) = split_cx(input) else {
+        return Ok(());
+    };
+    let mut groups: Vec<(StereoGroupKind, Vec<AtomIdx>)> = Vec::new();
+    let mut active: Option<usize> = None;
+    for field in split_cx_fields(cx) {
+        let atom = if let Some((kind, rest)) = stereo_group_field(&field) {
+            let index = groups
+                .iter()
+                .position(|(k, _)| *k == kind)
+                .unwrap_or_else(|| {
+                    groups.push((kind, Vec::new()));
+                    groups.len() - 1
+                });
+            active = Some(index);
+            Some(rest)
+        } else if active.is_some() && !field.is_empty() && field.bytes().all(|b| b.is_ascii_digit())
+        {
+            Some(field.as_str())
+        } else {
+            active = None;
+            None
+        };
+        if let Some(atom) = atom {
+            let index: u32 = atom.parse().map_err(|_| "invalid CX stereo group atom")?;
+            if index as usize >= mol.atom_count() {
+                return Err("invalid CX stereo group atom");
+            }
+            groups[active.expect("set above")].1.push(AtomIdx(index));
+        }
+    }
+    let expected: Vec<_> = groups
+        .into_iter()
+        .map(|(kind, atoms)| StereoGroup::new(kind, atoms))
+        .collect();
+    if expected != mol.stereo_groups() {
+        return Err("CX stereo group membership was not preserved");
+    }
+    Ok(())
+}
+
+/// Parse CX wedge start atoms and bonds strictly, rejecting malformed or duplicate entries.
+pub fn cx_wedges(input: &str, mol: &Molecule) -> Result<Vec<CxWedge>, &'static str> {
+    let (_, Some(cx)) = split_cx(input) else {
+        return Ok(Vec::new());
+    };
+    let mut output = Vec::new();
+    let mut seen = HashSet::new();
+    let mut active: Option<bool> = None;
+    for field in split_cx_fields(cx) {
+        let pair = if let Some(value) = field.strip_prefix("wU:") {
+            active = Some(true);
+            Some(value)
+        } else if let Some(value) = field.strip_prefix("wD:") {
+            active = Some(false);
+            Some(value)
+        } else if active.is_some() && is_atom_bond_pair(&field) {
+            Some(field.as_str())
+        } else {
+            active = None;
+            None
+        };
+        if let Some(value) = pair {
+            let (a, b) = value.split_once('.').ok_or("invalid CX wedge pair")?;
+            let atom = AtomIdx(a.parse().map_err(|_| "invalid CX wedge atom")?);
+            let bond = BondIdx(b.parse().map_err(|_| "invalid CX wedge bond")?);
+            if bond.0 as usize >= mol.bond_count() || !seen.insert(bond) {
+                return Err("duplicate or invalid CX wedge bond");
+            }
+            let entry = mol.bond(bond);
+            if entry.atom1 != atom && entry.atom2 != atom {
+                return Err("CX wedge atom is not a bond endpoint");
+            }
+            output.push(CxWedge {
+                atom,
+                bond,
+                up: active.expect("set above"),
+            });
+        }
+    }
+    Ok(output)
+}
+
+/// Extract a leading CX coordinate block without silently accepting malformed data.
+/// Empty components represent zero; the number of triples must equal atom_count.
+pub fn cx_coordinates(input: &str, atom_count: usize) -> Result<Option<Vec<Point3>>, &'static str> {
+    let (_, Some(cx)) = split_cx(input) else {
+        return Ok(None);
+    };
+    let cx = cx.trim_start();
+    let Some(body) = cx.strip_prefix('(') else {
+        return Ok(None);
+    };
+    let end = body.find(')').ok_or("unterminated CX coordinates")?;
+    let rest = &body[end + 1..];
+    if !rest.is_empty() && !rest.starts_with(',') {
+        return Err("invalid CX coordinate separator");
+    }
+    let mut points = Vec::new();
+    for item in body[..end].split(';') {
+        let parts: Vec<_> = item.split(',').collect();
+        if parts.len() != 3 {
+            return Err("invalid CX coordinate triple");
+        }
+        let mut xyz = [0.0; 3];
+        for (i, part) in parts.iter().enumerate() {
+            let value = part.trim();
+            xyz[i] = if value.is_empty() {
+                0.0
+            } else {
+                value.parse().map_err(|_| "invalid CX coordinate")?
+            };
+            if !f64::is_finite(xyz[i]) {
+                return Err("non-finite CX coordinate");
+            }
+        }
+        points.push(Point3::new(xyz[0], xyz[1], xyz[2]));
+    }
+    if points.len() != atom_count {
+        return Err("CX coordinate count differs from atom count");
+    }
+    Ok(Some(points))
+}
+
 /// The CX coordinate block `(x,y,z;...)`, which RDKit writes first.
 fn parse_coordinates(cx: &str, atom_count: usize) -> Option<Vec<Point3>> {
     let body = cx.trim_start().strip_prefix('(')?;
@@ -510,6 +572,22 @@ fn perceive_cx_atropisomers(
             mol.set_bond_order(bond, BondOrder::Single);
         }
     }
+    // RDKit assigns from the original wedges once while parsing, then
+    // sanitizes the graph. Kekulization can consume a wedged bond when it is
+    // forced to become double; a later clean stereo assignment retries using
+    // only the surviving directions. Restrict this replay to the modeled
+    // no-coordinate input and leave other cases on their existing path.
+    let survivors = if coords.is_none()
+        && (wedges.len() > 1
+            || wedges
+                .iter()
+                .any(|&(_, bond, _)| mol.bond(bond).order == BondOrder::Double))
+    {
+        let pairs: Vec<_> = wedges.iter().map(|&(a, b, _)| (a, b)).collect();
+        crate::rdkit::cx_wedges_after_kekulization(mol, &pairs)
+    } else {
+        None
+    };
     let wedges: HashMap<BondIdx, (AtomIdx, Wedge)> =
         wedges.iter().map(|&(a, b, w)| (b, (a, w))).collect();
     let frame = match coords {
@@ -522,6 +600,44 @@ fn perceive_cx_atropisomers(
         .unwrap_or_default();
     for (bond, atropisomer) in detect_atropisomers(mol, &wedges, &sp2, frame) {
         mol.set_atropisomer(bond, atropisomer);
+    }
+    if let Some(survivors) = survivors
+        && !survivors.is_empty()
+        && let Ok(sanitized) = chematic_perception::apply_aromaticity_rdkit_parity_experimental(mol)
+    {
+        let surviving: HashMap<_, _> = survivors
+            .into_iter()
+            .filter_map(|bond| wedges.get(&bond).map(|&wedge| (bond, wedge)))
+            .collect();
+        let aromatized_wedge = surviving.keys().any(|&bond| {
+            mol.bond(bond).order == BondOrder::Double
+                && sanitized.bond(bond).order == BondOrder::Aromatic
+        });
+        if surviving.len() == wedges.len() && !aromatized_wedge {
+            return;
+        }
+        // Only axes nominated by a remaining wedge are replaced on the
+        // clean pass. A tag fixed solely by a removed wedge is left intact.
+        let mut candidates = HashSet::new();
+        for (&wedged, &(start, _)) in &surviving {
+            if !matches!(
+                sanitized.bond(wedged).order,
+                BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Aromatic
+            ) {
+                continue;
+            }
+            for (_, bond) in sanitized.neighbors(start) {
+                if bond != wedged {
+                    candidates.insert(bond);
+                }
+            }
+        }
+        for bond in candidates {
+            mol.clear_atropisomer(bond);
+        }
+        for (bond, atropisomer) in detect_atropisomers(&sanitized, &surviving, &sp2, frame) {
+            mol.set_atropisomer(bond, atropisomer);
+        }
     }
 }
 
@@ -584,10 +700,20 @@ fn split_cx_fields(cx: &str) -> Vec<String> {
     fields
 }
 
+fn parse_cx_dollar_field(field: &str, out: &mut CxSmiles) {
+    // Values are separate from labels; the legacy CxSmiles struct cannot store them.
+    if !field.starts_with("$_AV:") {
+        parse_labels(&field[1..field.len() - 1], out);
+    }
+}
+
 fn parse_labels(labels: &str, out: &mut CxSmiles) {
-    for (i, label) in labels.split(';').enumerate().take(out.atom_labels.len()) {
+    // Keep legacy backslash escapes while recognizing RDKit numeric entities.
+    let values = atom_values::decode_cx_fragments(labels, true, true)
+        .unwrap_or_else(|_| labels.split(';').map(unescape_cx_value).collect());
+    for (i, label) in values.into_iter().enumerate().take(out.atom_labels.len()) {
         if !label.is_empty() {
-            out.atom_labels[i] = Some(unescape_cx_value(label));
+            out.atom_labels[i] = Some(label);
         }
     }
 }
@@ -735,25 +861,17 @@ fn splitn_unescaped(s: &str, delim: char, n: usize) -> Vec<&str> {
 }
 
 fn escape_cx_value(value: &str) -> String {
-    // Escape characters that act as delimiters in the CXSMILES CX block:
-    //   '\'  — escape character itself
-    //   ';'  — atom separator in the $label$ field
-    //   ','  — CX field separator
-    //   '|'  — CX block delimiter
-    //   '.'  — part separator within atomProp:idx.key.value  (RDKit PR #9273)
-    //   ':'  — entry separator between atomProp triples       (RDKit PR #9273)
-    // Without escaping '.' and ':', keys/values containing these characters
-    // cause data corruption on round-trip (parser mis-splits the field).
-    value
-        .replace('\\', "\\\\")
-        .replace(';', "\\;")
-        .replace(',', "\\,")
-        .replace('|', "\\|")
-        .replace('.', "\\.")
-        .replace(':', "\\:")
+    atom_values::encode_cx_atom_value(value)
 }
 
 fn unescape_cx_value(value: &str) -> String {
+    atom_values::decode_cx_fragments(value, false, true)
+        .ok()
+        .and_then(|mut values| values.pop())
+        .unwrap_or_else(|| unescape_cx_value_legacy(value))
+}
+
+fn unescape_cx_value_legacy(value: &str) -> String {
     let mut out = String::new();
     let mut escape = false;
     for ch in value.chars() {
@@ -1194,5 +1312,188 @@ mod tests {
         assert_eq!(invalid.atom_radicals, vec![None, None]);
         let labels = parse_cxsmiles("CC |^1:0,$a;b$,1|").unwrap();
         assert_eq!(labels.atom_radicals, vec![Some(1), None]);
+    }
+
+    #[test]
+    fn cx_conflicting_wedges_are_rechecked_after_kekulization() {
+        let inputs = [
+            (
+                "O=C(O)c1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1 |wU:9.20,19.28,6.30|",
+                [(6, 7), (9, 10), (19, 20)],
+            ),
+            (
+                "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccccn3)[nH]2)cc1 |wU:9.17,17.25,6.27|",
+                [(6, 7), (9, 10), (17, 18)],
+            ),
+            (
+                "N#Cc1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1 |wU:8.19,18.27,5.29|",
+                [(5, 6), (8, 9), (18, 19)],
+            ),
+            (
+                "NC(=O)c1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1 |wU:9.16,16.28,6.30|",
+                [(6, 7), (9, 10), (16, 17)],
+            ),
+            (
+                "OCc1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1 |wU:8.15,15.27,5.29|",
+                [(5, 6), (8, 9), (15, 16)],
+            ),
+        ];
+        for (input, expected) in inputs {
+            let mol = parse_cxsmiles(input).unwrap().mol;
+            let mut actual: Vec<_> = mol
+                .atropisomers()
+                .into_iter()
+                .map(|(idx, _)| {
+                    let b = mol.bond(idx);
+                    assert_eq!(mol.atropisomer_rdkit_clockwise(idx), Some(true));
+                    (b.atom1.0.min(b.atom2.0), b.atom1.0.max(b.atom2.0))
+                })
+                .collect();
+            actual.sort_unstable();
+            assert_eq!(actual, expected, "{input}");
+        }
+    }
+
+    #[test]
+    fn cx_wedge_on_kekule_double_is_rechecked_after_aromatization() {
+        // The direction at bond 9.10 is on a Kekule double in the input but
+        // is aromatic after RDKit sanitization. It can then nominate axis 4-9.
+        let input =
+            "OC(=O)C1=C(C=CC=C1)C2=C3C=CC(=O)C(=C3OC4=C2C=CC(=C4Br)O)Br |wD:9.10,10.17,1.0|";
+        let mol = parse_cxsmiles(input).unwrap().mol;
+        let mut actual: Vec<_> = mol
+            .atropisomers()
+            .into_iter()
+            .map(|(idx, _)| {
+                let b = mol.bond(idx);
+                (
+                    (b.atom1.0.min(b.atom2.0), b.atom1.0.max(b.atom2.0)),
+                    mol.atropisomer_rdkit_clockwise(idx),
+                )
+            })
+            .collect();
+        actual.sort_unstable_by_key(|x| x.0);
+        assert_eq!(actual, [((1, 3), Some(true)), ((4, 9), Some(false))]);
+    }
+    #[test]
+    fn cx_coordinates_follow_emitted_atom_order_and_waves() {
+        let input = "CC(O)F |(1,2,3;4,5,6;7,8,9;10,11,12),w:1.0|";
+        let (cx, origins) = parse_cxsmiles_with_wavy_origins(input).unwrap();
+        let points = cx_coordinates(input, cx.mol.atom_count()).unwrap().unwrap();
+        let (_, order) = write_with_atom_order(&cx.mol);
+        let output = write_cxsmiles_with_coordinates(&cx, &origins, Some(&points)).unwrap();
+        let (reparsed, waves) = parse_cxsmiles_with_wavy_origins(&output).unwrap();
+        let after = cx_coordinates(&output, reparsed.mol.atom_count())
+            .unwrap()
+            .unwrap();
+        for (i, atom) in order.iter().enumerate() {
+            assert_eq!(after[i], points[atom.0 as usize]);
+        }
+        assert_eq!(waves.len(), 1);
+        assert!(waves[0].is_some());
+        assert!(write_cxsmiles_with_coordinates(&cx, &origins, Some(&points[..3])).is_err());
+    }
+
+    #[test]
+    fn cx_coordinate_validation_and_wedge_detection() {
+        assert!(cx_coordinates("CC |(1,2,3)|", 2).is_err());
+        assert!(cx_coordinates("C |(nan,0,0)|", 1).is_err());
+        assert!(cx_coordinates("C |(oops,0,0)|", 1).is_err());
+        assert!(cx_coordinates("C |(1,2)|", 1).is_err());
+        let v = cx_coordinates("C |(1,2,)|", 1).unwrap().unwrap();
+        assert_eq!(v[0], Point3::new(1.0, 2.0, 0.0));
+        let mol = parse("CC").unwrap();
+        assert_eq!(
+            cx_wedges("CC |(0,0,0;1,0,0),wU:0.0|", &mol).unwrap().len(),
+            1
+        );
+        assert!(cx_wedges("CC |$wU:0.0;$|", &mol).unwrap().is_empty());
+        assert!(cx_wedges("CC |wU:2.0|", &mol).is_err());
+        assert!(cx_wedges("CC |wU:0.0,wD:1.0|", &mol).is_err());
+    }
+    #[test]
+    fn cx_coordinates_are_reordered_for_a_reordered_graph() {
+        use chematic_core::{Atom, Element, MoleculeBuilder};
+        let mut builder = MoleculeBuilder::new();
+        let c = builder.add_atom(Atom::new(Element::C));
+        let o = builder.add_atom(Atom::new(Element::O));
+        let f = builder.add_atom(Atom::new(Element::F));
+        let n = builder.add_atom(Atom::new(Element::N));
+        let wedge_bond = builder.add_bond(c, n, BondOrder::Single).unwrap();
+        builder.add_bond(c, f, BondOrder::Single).unwrap();
+        builder.add_bond(c, o, BondOrder::Single).unwrap();
+        let cx = CxSmiles::new(builder.build());
+        let points: Vec<_> = (0..4).map(|i| Point3::new(i as f64, 0.0, 0.0)).collect();
+        let (_, order) = write_with_atom_order(&cx.mol);
+        assert_ne!(order, vec![c, o, f, n]);
+        let wedges = [CxWedge {
+            atom: n,
+            bond: wedge_bond,
+            up: false,
+        }];
+        let output = write_cxsmiles_with_geometry(&cx, &[], Some(&points), &wedges).unwrap();
+        let parsed = parse_cxsmiles(&output).unwrap();
+        let after_wedges = cx_wedges(&output, &parsed.mol).unwrap();
+        assert_eq!(after_wedges.len(), 1);
+        let mapped_wedge = after_wedges[0];
+        assert_eq!(order[mapped_wedge.atom.0 as usize], n);
+        let mapped_bond = parsed.mol.bond(mapped_wedge.bond);
+        let ends = [
+            order[mapped_bond.atom1.0 as usize],
+            order[mapped_bond.atom2.0 as usize],
+        ];
+        assert!(ends.contains(&c) && ends.contains(&n));
+        assert!(!mapped_wedge.up);
+        let after = cx_coordinates(&output, 4).unwrap().unwrap();
+        for (i, atom) in order.iter().enumerate() {
+            assert_eq!(after[i], points[atom.0 as usize]);
+        }
+    }
+    #[test]
+    fn cx_enhanced_groups_preserve_members_and_reject_parser_loss() {
+        let input = "C[C@H](F)C(O)Cl |&1:1,w:3.3|";
+        let (cx, origins) = parse_cxsmiles_with_wavy_origins(input).unwrap();
+        cx_validate_stereo_groups(input, &cx.mol).unwrap();
+        let output = write_cxsmiles_with_geometry(&cx, &origins, None, &[]).unwrap();
+        let (again, _) = parse_cxsmiles_with_wavy_origins(&output).unwrap();
+        assert_eq!(again.mol.stereo_groups(), cx.mol.stereo_groups());
+        let conflict = "C[C@H](F)[C@H](O)Cl |&1:1,3,w:3.3|";
+        let (cx, _) = parse_cxsmiles_with_wavy_origins(conflict).unwrap();
+        assert!(cx_validate_stereo_groups(conflict, &cx.mol).is_err());
+        let unconfigured = "C[C@H](F)C(O)Cl |&1:1,3|";
+        let (cx, origins) = parse_cxsmiles_with_wavy_origins(unconfigured).unwrap();
+        assert!(write_cxsmiles_with_geometry(&cx, &origins, None, &[]).is_err());
+        let invalid = "C[C@H](F)C(O)Cl |&1:99|";
+        let (cx, _) = parse_cxsmiles_with_wavy_origins(invalid).unwrap();
+        assert!(cx_validate_stereo_groups(invalid, &cx.mol).is_err());
+    }
+    #[test]
+    fn cx_enhanced_group_atom_follows_reordered_graph() {
+        use chematic_core::{Atom, Chirality, Element, MoleculeBuilder};
+        let mut builder = MoleculeBuilder::new();
+        let first = builder.add_atom(Atom::new(Element::C));
+        let oxygen = builder.add_atom(Atom::new(Element::O));
+        let fluorine = builder.add_atom(Atom::new(Element::F));
+        let mut center = Atom::new(Element::C);
+        center.chirality = Chirality::Clockwise;
+        let center = builder.add_atom(center);
+        builder.add_bond(first, center, BondOrder::Single).unwrap();
+        builder
+            .add_bond(center, fluorine, BondOrder::Single)
+            .unwrap();
+        builder.add_bond(center, oxygen, BondOrder::Single).unwrap();
+        let mut mol = builder.build();
+        mol.set_stereo_groups(vec![StereoGroup::new(
+            StereoGroupKind::And(1),
+            vec![center],
+        )]);
+        let cx = CxSmiles::new(mol);
+        let (_, order) = write_with_atom_order(&cx.mol);
+        assert_ne!(order, vec![first, oxygen, fluorine, center]);
+        let output = write_cxsmiles_with_geometry(&cx, &[], None, &[]).unwrap();
+        let parsed = parse_cxsmiles(&output).unwrap();
+        let group = &parsed.mol.stereo_groups()[0];
+        assert_eq!(group.kind, StereoGroupKind::And(1));
+        assert_eq!(order[group.atom_indices[0].0 as usize], center);
     }
 }

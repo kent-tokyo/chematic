@@ -1,0 +1,729 @@
+{
+  "mode": "and_group",
+  "rdkit": "2026.09.3",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "triage_sha256": "dbf39f1e4a9e84355b736306d25833c028311c9134500a5787158391cc409229",
+  "extension_sha256": "0e19e920be061ea15fe44d7afb09fda9636342707ae482fcf5688a18c9509c3b",
+  "note": "132 exposed identity failures; RDKit generates coordinates and validates candidate wavy bonds; excludes RDKit inputs not returning exact canonical isomeric smiles; same-reader verification only",
+  "rows": [
+    {
+      "i": 2,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 12,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 13,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 14,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 15,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 17,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 19,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 20,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 40,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 49,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 62,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 63,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 64,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 65,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 66,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 77,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 93,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 94,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 95,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 96,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 106,
+      "group_size": 5,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.025
+    },
+    {
+      "i": 107,
+      "group_size": 3,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.019
+    },
+    {
+      "i": 109,
+      "status": "embed_failed"
+    },
+    {
+      "i": 110,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 111,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 112,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 113,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 114,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 115,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 117,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 118,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 119,
+      "group_size": 3,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.025
+    },
+    {
+      "i": 120,
+      "group_size": 4,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.026
+    },
+    {
+      "i": 121,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 125,
+      "status": "embed_failed"
+    },
+    {
+      "i": 126,
+      "status": "embed_failed"
+    },
+    {
+      "i": 127,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.011
+    },
+    {
+      "i": 128,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 130,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 132,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 133,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 134,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 135,
+      "status": "embed_failed"
+    },
+    {
+      "i": 136,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 137,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 138,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 139,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 140,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 141,
+      "status": "embed_failed"
+    },
+    {
+      "i": 142,
+      "status": "embed_failed"
+    },
+    {
+      "i": 143,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 144,
+      "status": "embed_failed"
+    },
+    {
+      "i": 146,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 148,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 149,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 152,
+      "status": "embed_failed"
+    },
+    {
+      "i": 153,
+      "group_size": 4,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.021
+    },
+    {
+      "i": 154,
+      "group_size": 4,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.036
+    },
+    {
+      "i": 155,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 160,
+      "status": "embed_failed"
+    },
+    {
+      "i": 163,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.014
+    },
+    {
+      "i": 164,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.007
+    },
+    {
+      "i": 166,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 167,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 170,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.009
+    },
+    {
+      "i": 171,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.01
+    },
+    {
+      "i": 172,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 173,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 174,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 177,
+      "group_size": 3,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.016
+    },
+    {
+      "i": 180,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 181,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 182,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 185,
+      "group_size": 3,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.022
+    },
+    {
+      "i": 187,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 190,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 191,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 194,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.007
+    },
+    {
+      "i": 195,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.01
+    },
+    {
+      "i": 196,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 210,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 211,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 212,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 214,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 215,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 217,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 223,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 224,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 225,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 226,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 240,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 241,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 273,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 275,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 276,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 277,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.053
+    },
+    {
+      "i": 282,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 284,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.047
+    },
+    {
+      "i": 285,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 287,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.01
+    },
+    {
+      "i": 288,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.055
+    },
+    {
+      "i": 290,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 292,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 293,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.012
+    },
+    {
+      "i": 299,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 300,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 301,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 314,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.046
+    },
+    {
+      "i": 315,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 316,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 319,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.059
+    },
+    {
+      "i": 321,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 323,
+      "status": "unsupported_unknown_type"
+    },
+    {
+      "i": 328,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 329,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 339,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 341,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 342,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 351,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.008
+    },
+    {
+      "i": 352,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.009
+    },
+    {
+      "i": 356,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 357,
+      "group_size": 2,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.013
+    },
+    {
+      "i": 360,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 367,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.096
+    },
+    {
+      "i": 370,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 371,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 372,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 389,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 393,
+      "group_size": 1,
+      "status": "returned",
+      "group_exact": true,
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": true,
+      "seconds": 0.079
+    },
+    {
+      "i": 394,
+      "status": "too_large_or_invalid"
+    },
+    {
+      "i": 395,
+      "status": "no_specified_stereo"
+    },
+    {
+      "i": 396,
+      "status": "no_specified_stereo"
+    }
+  ],
+  "script_sha256": "223143925f90b521ba616ec3ba4ad0bcc96c60b9b10a9b5cc9a82f99d4b5d009"
+}
