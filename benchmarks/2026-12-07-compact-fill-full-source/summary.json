@@ -1,0 +1,46 @@
+{
+  "counts": {
+    "additional_conformers": 541,
+    "close_heavy": 0,
+    "conformers_with_declared_stereo": 1633,
+    "conformers_without_declared_stereo": 1036,
+    "fill_within_1a": 206,
+    "force_field_MMFF94": 298,
+    "force_field_UFF": 1,
+    "force_field_unsupported": 1,
+    "graph_verified": 300,
+    "inputs_with_additions": 163,
+    "matches_simulation": 298,
+    "molecules_with_declared_atoms": 167,
+    "molecules_with_declared_bonds": 10,
+    "ok": 299,
+    "primary_within_1a": 195,
+    "returned_conformers": 2669,
+    "status_zero": 2665,
+    "stereo_unevaluable": 0,
+    "stereo_violated": 0
+  },
+  "gains": [
+    "15FA_A1DVC",
+    "45TX_A1MJY",
+    "9S2Q_A1JLG",
+    "9RMF_A1JPF",
+    "15AV_A1PQL",
+    "15AN_A1DTS",
+    "9TZS_A1JYD",
+    "15RA_A1PSO",
+    "15KX_A1DSA",
+    "9SE9_A1JNH",
+    "15RU_A1PR0"
+  ],
+  "issues": [
+    {
+      "error": "ValueError: RDKit-compatible MMFF94: MMFF94 unavailable (MMFF94 type assignment failed: MMFF94 numeric type error: unsupported element Element(34) at atom 5); UFF is missing parameters for one or more atoms",
+      "name": "9U45_A1EN2",
+      "outcome": "force_field_unsupported",
+      "stage": "fill"
+    }
+  ],
+  "pairwise_findings": [],
+  "simulation_mismatches": []
+}
