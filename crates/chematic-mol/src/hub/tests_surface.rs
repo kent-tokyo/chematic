@@ -226,3 +226,42 @@ fn png_and_paint_draw_the_depiction() {
     let converted = hub_convert_bytes(b"CCO", "smi", "png", &HubOptions::default()).unwrap();
     assert!(converted.starts_with(b"\x89PNG"));
 }
+
+#[test]
+fn rinchi_orders_the_sides_and_marks_the_direction() {
+    let o = HubOptions::default();
+    let forward = hub_read("rsmi", "CCO.CC(=O)O>OS(=O)(=O)O>CCOC(C)=O.O", &o).unwrap();
+    let back = hub_read("rsmi", "CCOC(C)=O.O>>CCO.CC(=O)O", &o).unwrap();
+    match (
+        hub_write("rinchi", &forward, &o),
+        hub_write("rinchi", &back, &o),
+    ) {
+        (Ok(f), Ok(b)) => {
+            assert_eq!(
+                f,
+                "RInChI=1.00.1S/C2H4O2/c1-2(3)4/h1H3,(H,3,4)!C2H6O/c1-2-3/h3H,2H2,1H3\
+                 <>C4H8O2/c1-3-6-4(2)5/h3H2,1-2H3!H2O/h1H2<>H2O4S/c1-5(2,3)4/h(H2,1,2,3,4)/d+\n"
+            );
+            assert!(b.ends_with("H2O/h1H2/d-\n"), "{b}");
+            assert!(!b.contains("H2O4S"));
+        }
+        (f, _) => assert!(f.unwrap_err().to_string().contains("native-inchi")),
+    }
+    assert!(hub_write("rinchi", &smiles("CCO"), &o).is_err());
+}
+
+#[test]
+fn pov_scene_needs_no_include_file() {
+    let scene = write("pov", &[water()]);
+    assert!(!scene.contains("#include"));
+    assert_eq!(scene.matches("  sphere {").count(), 3);
+    // Two half-bonds per bond, each in its atom's colour.
+    assert_eq!(scene.matches("  cylinder {").count(), 4);
+    assert!(
+        scene.contains("sphere { <0.0000, 0.0000, -0.0000>, 0.380"),
+        "{scene}"
+    );
+    assert!(scene.contains("color rgb <1.000, 1.000, 1.000>"));
+    let flat = write("pov", &smiles("C#CC=C"));
+    assert!(flat.contains("1.8*BondRadius") && flat.contains("1.4*BondRadius"));
+}

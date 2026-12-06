@@ -1310,6 +1310,7 @@ fn assign_ez(mol: &Molecule, bond_idx: BondIdx) -> Option<(AtomIdx, CipCode)> {
     // A ring of fewer than eight atoms holds its double bond cis: no E/Z
     // (RDKit drops such stereo too).
     if bond.order != BondOrder::Double
+        || mol.bond_stereo_is_unspecified(bond_idx)
         || !end_has_marked_substituent(mol, bond.atom1, bond.atom2)
         || !end_has_marked_substituent(mol, bond.atom2, bond.atom1)
         || double_bond_in_small_ring(mol, bond_idx)
