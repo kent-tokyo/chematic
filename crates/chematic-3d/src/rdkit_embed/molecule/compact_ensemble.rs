@@ -21,6 +21,8 @@
 //! experimental pose; the set is meant for downstream scoring.
 
 use super::*;
+use crate::conformer_prune::prune_with_limit;
+#[cfg(test)]
 use crate::conformer_prune::rdkit_prune_conformers_by_rms;
 
 /// Settings for [`compact_conformer_ensemble`].
@@ -197,10 +199,15 @@ pub fn compact_conformer_ensemble(
         order.retain(|&i| optimized[i].2 <= lowest + window);
     }
     let ranked: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
-    let kept = rdkit_prune_conformers_by_rms(mh, &ranked, options.rms_threshold, true);
+    let kept = prune_with_limit(
+        mh,
+        &ranked,
+        options.rms_threshold,
+        true,
+        options.max_conformers,
+    );
     let conformers = kept
         .into_iter()
-        .take(options.max_conformers)
         .map(|k| {
             let i = order[k];
             CompactConformer {

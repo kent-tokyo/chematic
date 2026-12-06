@@ -404,6 +404,31 @@ fn test_no_ez_no_stereo_bond() {
 }
 
 #[test]
+fn explicitly_unspecified_double_bond_has_no_cip_label() {
+    let mut mol = parse("C/C=C/C=C/C").unwrap();
+    let doubles: Vec<_> = mol
+        .bonds()
+        .filter_map(|(idx, bond)| (bond.order == BondOrder::Double).then_some(idx))
+        .collect();
+    assert_eq!(doubles.len(), 2);
+    for mode in [CipMode::LegacyFast, CipMode::Accurate] {
+        assert_eq!(assign_ez_bonds_with_mode(&mol, mode).len(), 2);
+    }
+    mol.set_bond_stereo_unspecified(doubles[0]);
+    for mode in [CipMode::LegacyFast, CipMode::Accurate] {
+        let labels = assign_ez_bonds_with_mode(&mol, mode);
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0].0, doubles[1]);
+        let assignments = assign_cip_with_mode(&mol, mode).unwrap();
+        assert!(!assignments.assignments.iter().any(|(atom, code)| {
+            *atom == mol.bond(doubles[0]).atom1 && matches!(code, CipCode::E | CipCode::Z)
+        }));
+    }
+    mol.clear_bond_stereo_unspecified(doubles[0]);
+    assert_eq!(assign_ez_bonds(&mol).len(), 2);
+}
+
+#[test]
 fn test_ez_terminal_no_crash() {
     // C=C/F — one alkene carbon is terminal (only implicit H's, no
     // stereo bond); should not crash.

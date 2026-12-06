@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Conformer quality against unseen PDB ligand poses: chematic vs RDKit.
+"""Conformer quality against recent PDB ligand poses: chematic vs RDKit.
 
 Input: the SDF written by ``fetch_pdb_recent_ligands.py`` (crystal heavy-atom
-poses of chemical components first released after every development set).
+poses of recently released chemical components). A release date does not
+establish that the molecular graphs or scaffolds are independent of development.
 Each molecule is embedded from its SMILES alone, so the crystal pose is only
 used for scoring.
 

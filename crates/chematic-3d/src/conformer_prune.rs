@@ -110,7 +110,7 @@ pub fn rdkit_prune_conformers_by_rms(
     prune_with_limit(mol, conformers, threshold, use_symmetry, conformers.len())
 }
 
-fn prune_with_limit(
+pub(crate) fn prune_with_limit(
     mol: &Molecule,
     conformers: &[Vec<[f64; 3]>],
     threshold: f64,
@@ -266,6 +266,30 @@ mod tests {
             vec![0]
         );
         assert!(rdkit_prune_conformers_by_rms(&m, &[], 1.0, true).is_empty());
+    }
+
+    #[test]
+    fn bounded_pruning_matches_prefix_of_full_pruning() {
+        let m = mol("CCCOCC");
+        let mut confs = crate::rdkit_embed::rdkit_embed_multiple_confs(
+            &m,
+            24,
+            &crate::rdkit_embed::RdkitEmbedOptions::default(),
+        )
+        .unwrap();
+        confs.push(rotate(&confs[0], 0.8));
+        for symmetry in [false, true] {
+            for threshold in [0.0, 0.1, 0.8, 100.0] {
+                let full = rdkit_prune_conformers_by_rms(&m, &confs, threshold, symmetry);
+                for limit in [0, 1, 2, 5, 10, 30] {
+                    assert_eq!(
+                        prune_with_limit(&m, &confs, threshold, symmetry, limit),
+                        full.iter().copied().take(limit).collect::<Vec<_>>(),
+                        "symmetry={symmetry}, threshold={threshold}, limit={limit}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
