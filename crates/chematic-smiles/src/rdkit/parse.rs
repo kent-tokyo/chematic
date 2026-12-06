@@ -21,6 +21,12 @@ fn unsupported(what: impl Into<String>) -> RdkitSmilesError {
     RdkitSmilesError::Unsupported(what.into())
 }
 
+fn apply_unspecified_double_stereo(mol: &Molecule, bond: BondIdx, output: &mut Bond) {
+    if output.bt == BondType::Double && mol.bond_stereo_is_unspecified(bond) {
+        output.stereo = BondStereo::Any;
+    }
+}
+
 /// Direction on a chematic bond, normalized to its stored atom1 -> atom2
 /// orientation. MOL/SDF readers keep a geometric E/Z marker in the side
 /// table while leaving the chemical bond order as `Single`; SMILES input may
@@ -148,9 +154,7 @@ pub(crate) fn from_chematic_ordered(
         let mut b = Bond::new(begin, end, bt);
         b.aromatic = aromatic;
         b.dir = dir;
-        if bt == BondType::Double && mol.bond_stereo_is_unspecified(bidx) {
-            b.stereo = BondStereo::Any;
-        }
+        apply_unspecified_double_stereo(mol, bidx, &mut b);
         let idx = out.add_bond(b);
         debug_assert_eq!(idx, k);
     }
