@@ -294,7 +294,9 @@ pub(super) fn cdxml(text: &str) -> Result<Vec<HubStructure>, String> {
     let all = crate::parse_cdxml_all(text).map_err(|e| e.to_string())?;
     Ok(all
         .into_iter()
-        .map(|(m, c)| {
+        .map(|(mut m, c)| {
+            // `NumHydrogens` on labelled atoms, as ChemDraw writes them.
+            super::inchi::plain_hydrogens(&mut m);
             // CDXML points, y down -> Å with a median bond of 1.5 Å, y up.
             let mut lengths: Vec<f64> = m
                 .bonds()
