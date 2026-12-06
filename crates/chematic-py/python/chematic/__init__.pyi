@@ -4022,8 +4022,8 @@ def from_cxsmiles(s: str | bytes) -> tuple[Mol, dict]:
 def normalize_cxsmiles_wavy_checked(s: str | bytes) -> str:
     """Write supported wavy pairs, rejecting metadata the writer cannot preserve.
 
-    Coordinates and supported wedge fields are retained. Unrecognized CX fields
-    are not retained.
+    Coordinates, supported wedge fields and atom stereo groups are retained.
+    Unrecognized CX fields are not retained.
     """
     ...
 

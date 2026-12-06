@@ -200,6 +200,9 @@ pub fn write_cxsmiles_with_wavy_origins(
     cx: &CxSmiles,
     origins: &[Option<AtomIdx>],
 ) -> Result<String, &'static str> {
+    if !cx.mol.stereo_groups().is_empty() {
+        return Err("legacy wavy writer does not preserve stereo groups");
+    }
     write_cxsmiles_with_coordinates(cx, origins, None)
 }
 
@@ -231,11 +234,21 @@ pub fn write_cxsmiles_with_geometry(
     if origins.len() != cx.wavy_bonds.len() {
         return Err("wavy origins do not match bonds");
     }
-    if !cx.mol.stereo_groups().is_empty()
-        || cx.mol.has_atropisomers()
-        || cx.mol.bonds().any(|(_, b)| b.order == BondOrder::Zero)
-    {
-        return Err("unsupported stereo group, axis or zero bond");
+    if cx.mol.has_atropisomers() || cx.mol.bonds().any(|(_, b)| b.order == BondOrder::Zero) {
+        return Err("unsupported axis or zero bond");
+    }
+    if cx.mol.stereo_groups().iter().enumerate().any(|(i, group)| {
+        group.atom_indices.is_empty()
+            || group.atom_indices.iter().any(|a| {
+                a.0 as usize >= cx.mol.atom_count()
+                    || cx.mol.atom(*a).chirality == chematic_core::Chirality::None
+            })
+            || cx
+                .mol
+                .stereo_group_bond_indices(i)
+                .is_some_and(|b| !b.is_empty())
+    }) {
+        return Err("unsupported empty, unconfigured or bond-member stereo group");
     }
     let mut seen = HashSet::new();
     for (&bond, &origin) in cx.wavy_bonds.iter().zip(origins) {
@@ -355,6 +368,24 @@ pub fn write_cxsmiles_with_geometry(
             waves.push(format!("{}.{index}", inverse[atom.0 as usize]));
         }
         fields.push(format!("w:{}", waves.join(",")));
+    }
+    for group in cx.mol.stereo_groups() {
+        let prefix = match group.kind {
+            StereoGroupKind::Absolute => "a".to_owned(),
+            StereoGroupKind::Or(n) => format!("o{n}"),
+            StereoGroupKind::And(n) => format!("&{n}"),
+        };
+        let atoms = group
+            .atom_indices
+            .iter()
+            .map(|a| {
+                inverse
+                    .get(a.0 as usize)
+                    .map(usize::to_string)
+                    .ok_or("invalid stereo group atom")
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        fields.push(format!("{prefix}:{}", atoms.join(",")));
     }
     for wedge in wedges {
         let bond = cx.mol.bond(wedge.bond);
@@ -544,6 +575,50 @@ fn push_wedge(
     if b.atom1 == AtomIdx(atom) || b.atom2 == AtomIdx(atom) {
         wedges.push((AtomIdx(atom), BondIdx(bond), wedge));
     }
+}
+
+/// Verify that group membership in the input survived CX parsing.
+/// Invalid atoms and members removed because of wavy markers are rejected.
+pub fn cx_validate_stereo_groups(input: &str, mol: &Molecule) -> Result<(), &'static str> {
+    let (_, Some(cx)) = split_cx(input) else {
+        return Ok(());
+    };
+    let mut groups: Vec<(StereoGroupKind, Vec<AtomIdx>)> = Vec::new();
+    let mut active: Option<usize> = None;
+    for field in split_cx_fields(cx) {
+        let atom = if let Some((kind, rest)) = stereo_group_field(&field) {
+            let index = groups
+                .iter()
+                .position(|(k, _)| *k == kind)
+                .unwrap_or_else(|| {
+                    groups.push((kind, Vec::new()));
+                    groups.len() - 1
+                });
+            active = Some(index);
+            Some(rest)
+        } else if active.is_some() && !field.is_empty() && field.bytes().all(|b| b.is_ascii_digit())
+        {
+            Some(field.as_str())
+        } else {
+            active = None;
+            None
+        };
+        if let Some(atom) = atom {
+            let index: u32 = atom.parse().map_err(|_| "invalid CX stereo group atom")?;
+            if index as usize >= mol.atom_count() {
+                return Err("invalid CX stereo group atom");
+            }
+            groups[active.expect("set above")].1.push(AtomIdx(index));
+        }
+    }
+    let expected: Vec<_> = groups
+        .into_iter()
+        .map(|(kind, atoms)| StereoGroup::new(kind, atoms))
+        .collect();
+    if expected != mol.stereo_groups() {
+        return Err("CX stereo group membership was not preserved");
+    }
+    Ok(())
 }
 
 /// Parse CX wedge start atoms and bonds strictly, rejecting malformed or duplicate entries.
@@ -1401,5 +1476,23 @@ mod tests {
         for (i, atom) in order.iter().enumerate() {
             assert_eq!(after[i], points[atom.0 as usize]);
         }
+    }
+    #[test]
+    fn cx_enhanced_groups_preserve_members_and_reject_parser_loss() {
+        let input = "C[C@H](F)C(O)Cl |&1:1,w:3.3|";
+        let (cx, origins) = parse_cxsmiles_with_wavy_origins(input).unwrap();
+        cx_validate_stereo_groups(input, &cx.mol).unwrap();
+        let output = write_cxsmiles_with_geometry(&cx, &origins, None, &[]).unwrap();
+        let (again, _) = parse_cxsmiles_with_wavy_origins(&output).unwrap();
+        assert_eq!(again.mol.stereo_groups(), cx.mol.stereo_groups());
+        let conflict = "C[C@H](F)[C@H](O)Cl |&1:1,3,w:3.3|";
+        let (cx, _) = parse_cxsmiles_with_wavy_origins(conflict).unwrap();
+        assert!(cx_validate_stereo_groups(conflict, &cx.mol).is_err());
+        let unconfigured = "C[C@H](F)C(O)Cl |&1:1,3|";
+        let (cx, origins) = parse_cxsmiles_with_wavy_origins(unconfigured).unwrap();
+        assert!(write_cxsmiles_with_geometry(&cx, &origins, None, &[]).is_err());
+        let invalid = "C[C@H](F)C(O)Cl |&1:99|";
+        let (cx, _) = parse_cxsmiles_with_wavy_origins(invalid).unwrap();
+        assert!(cx_validate_stereo_groups(invalid, &cx.mol).is_err());
     }
 }

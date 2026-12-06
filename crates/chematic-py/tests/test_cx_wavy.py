@@ -71,3 +71,46 @@ def test_cx_ring_closure_bond_indices_with_coordinates():
     after = Chem.MolFromSmiles(output)
     assert after is not None and Chem.MolToSmiles(after) == Chem.MolToSmiles(source)
     assert after.GetNumConformers() == 1
+
+
+@pytest.mark.parametrize('kind', ['&1', 'o1', 'a'])
+def test_enhanced_stereo_group_with_coordinates_and_wave(kind):
+    Chem = pytest.importorskip('rdkit.Chem')
+    prefix = ('C[C@H](F)C(O)Cl |(1.40432,-0.164007,0.149146;'
+              '0.198588,0.326738,-0.609466;0.137733,1.70435,-0.355314;'
+              '-1.09235,-0.270811,-0.0987908;-1.21638,0.092116,1.22857;'
+              '-1.1382,-2.03632,-0.2716),wU:1.0,w:3.3,')
+    source = prefix + kind + ':1|'
+    before = Chem.MolFromSmiles(source)
+    assert before is not None
+    output = chematic.normalize_cxsmiles_wavy_checked(source)
+    after = Chem.MolFromSmiles(output)
+    assert after is not None and after.GetNumConformers() == 1
+    assert Chem.MolToSmiles(after) == Chem.MolToSmiles(before)
+    assert [(str(g.GetGroupType()), len(g.GetAtoms())) for g in after.GetStereoGroups()] == [
+        (str(g.GetGroupType()), len(g.GetAtoms())) for g in before.GetStereoGroups()
+    ]
+    assert Chem.MolToCXSmiles(after) == Chem.MolToCXSmiles(before)
+
+
+def test_enhanced_stereo_group_rejects_removed_member():
+    with pytest.raises(ValueError):
+        chematic.normalize_cxsmiles_wavy_checked('C[C@H](F)[C@H](O)Cl |&1:1,3,w:3.3|')
+    with pytest.raises(ValueError):
+        chematic.normalize_cxsmiles_wavy_checked('C[C@H](F)C(O)Cl |&1:1,3|')
+
+
+@pytest.mark.parametrize('source', [
+    'C[C@H](F)[C@@H](O)Cl |&1:1,3|',
+    'C[C@H](F)[C@@H](O)Cl |o1:1,3|',
+    'C[C@H](F)[C@@H](O)Cl |a:1,3|',
+    'C[C@H](F)[C@@H](O)Cl |&1:1,o1:3|',
+    'C[C@H]1CCC[C@H]1F |&1:1,5|',
+    'F[C@H]1CC[C@@H](O)C1 |o1:1,4|',
+])
+def test_enhanced_stereo_groups_rdkit_readback(source):
+    Chem = pytest.importorskip('rdkit.Chem')
+    expected = Chem.MolFromSmiles(source)
+    actual = Chem.MolFromSmiles(chematic.normalize_cxsmiles_wavy_checked(source))
+    assert expected is not None and actual is not None
+    assert Chem.MolToCXSmiles(actual) == Chem.MolToCXSmiles(expected)
