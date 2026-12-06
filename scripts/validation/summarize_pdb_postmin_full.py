@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate shard membership and summarize both arms of the exposed PDB run."""
 import collections
+import gzip
 import json
 import math
 import statistics
@@ -8,9 +9,13 @@ import sys
 from pathlib import Path
 
 from rdkit import Chem
+from rdkit import rdBase
+from rdkit.Chem import AllChem
 
 SDF = Path("validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.sdf")
 ARMS = ("rdkit-v3-postmin10", "chematic-compact10")
+if rdBase.rdkitVersion != "2026.09.3":
+    raise ValueError("the parameter audit requires RDKit 2026.09.3")
 refs = list(Chem.SDMolSupplier(str(SDF)))
 if len(refs) != 300 or any(m is None for m in refs):
     raise ValueError("expected exactly 300 readable reference molecules")
@@ -21,7 +26,12 @@ if len(set(names)) != len(names):
 rows = []
 for shard in range(10):
     path = Path(sys.argv[1]) / f"seed42-shard{shard}.json"
-    data = json.loads(path.read_text())
+    if path.exists():
+        data = json.loads(path.read_text())
+    else:
+        path = Path(str(path) + ".gz")
+        with gzip.open(path, "rt") as stream:
+            data = json.load(stream)
     if (data["confs"], data["seed"], data["mmff_iters"]) != (50, 42, 500):
         raise ValueError(f"unexpected run parameters: {path}")
     expected = refs[shard::10]
@@ -43,13 +53,15 @@ for shard in range(10):
                     raise ValueError(f"invalid result in {row['name']} / {arm}")
         rows.append(row)
 
-summary = {"input": len(rows), "arms": {}, "paired": {}}
+common = [r for r in rows if all(r["arms"][a]["outcome"] == "ok" for a in ARMS)]
+summary = {"input": len(rows), "common_successes": len(common), "arms": {}, "paired": {}}
 for arm in ARMS:
     data = [r["arms"][arm] for r in rows]
     ok = [r for r in data if r["outcome"] == "ok"]
     if any(not r["rms_optimized"] or not all(math.isfinite(v) for v in r["rms_optimized"]) for r in ok):
         raise ValueError(f"empty or nonfinite RMS values in {arm}")
     times = sorted(r["embed_s"] + r["opt_s"] for r in ok)
+    common_times = sorted(r["arms"][arm]["embed_s"] + r["arms"][arm]["opt_s"] for r in common)
     summary["arms"][arm] = {
         "outcomes": dict(collections.Counter(r["outcome"] for r in data)),
         "force_fields": dict(collections.Counter(r["ff"] for r in ok)),
@@ -59,6 +71,8 @@ for arm in ARMS:
         "short_ensembles": sum(r["n"] < 10 for r in ok),
         "total_seconds_median": statistics.median(times) if times else None,
         "total_seconds_p95": times[min(len(times)-1, int(0.95 * (len(times)-1) + 0.5))] if times else None,
+        "common_seconds_median": statistics.median(common_times) if common_times else None,
+        "common_seconds_p95": common_times[min(len(common_times)-1, int(0.95 * (len(common_times)-1) + 0.5))] if common_times else None,
     }
 
 for row in rows:
@@ -71,4 +85,14 @@ for row in rows:
 summary["failures"] = [{"name": r["name"], "arms": {a: r["arms"][a] for a in ARMS
                        if r["arms"][a]["outcome"] != "ok"}} for r in rows
                        if any(r["arms"][a]["outcome"] != "ok" for a in ARMS)]
+summary["rdkit_uff_parameter_audit"] = []
+for row in rows:
+    rdkit_result = row["arms"][ARMS[0]]
+    if rdkit_result.get("ff") == "UFF":
+        mol = Chem.MolFromSmiles(row["smiles"])
+        if mol is None:
+            raise ValueError(f"RDKit could not parse {row['name']}")
+        mol = Chem.AddHs(mol)
+        summary["rdkit_uff_parameter_audit"].append({
+            "name": row["name"], "all_uff_parameters": bool(AllChem.UFFHasAllMoleculeParams(mol))})
 print(json.dumps(summary, indent=2, sort_keys=True))

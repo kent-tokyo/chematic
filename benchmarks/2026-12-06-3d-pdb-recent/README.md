@@ -105,6 +105,12 @@ in `opt_s`. RDKit uses up to 1,000 matches and symmetrizes conjugated terminal
 groups. Match enumeration and numerical alignment can still differ from
 chematic. This arm is not in the historical results above.
 
+An exposed-set [300-ligand published-wheel run](published-macos-300/README.md)
+records 199 versus 195 inputs within 1 Å (RDKit versus compact, seed 42).
+RDKit returned one additional selenium-containing ensemble despite its own
+UFF parameter check reporting missing parameters; it must not be treated as a
+fully parameterized result. The recorded runner does not refuse this case.
+
 For example, run `--arms rdkit-v3-postmin10,chematic-compact10 --confs 50
 --jobs 1 --seed 42`. Repeat with other `--seed` values and summarize each seed
 separately. The summarizer rejects shards with different seeds or candidate
