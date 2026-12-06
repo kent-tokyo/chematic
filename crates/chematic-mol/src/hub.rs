@@ -514,6 +514,14 @@ pub struct HubMol2StructureReport {
     /// Unconfigured S/P atoms with four neighbors after implicit hydrogens
     /// are expanded in a flat layout. Some readers infer stereo from geometry.
     pub flat_unconfigured_four_neighbor_s_or_p: Vec<u32>,
+    /// Source atoms detected as potential tetrahedral centers without a
+    /// configuration. A reader may assign them from the output coordinates.
+    /// This detector is not a complete survey of all stereogenic atoms.
+    pub unconfigured_potential_stereo_atoms: Vec<u32>,
+    /// Number of potential E/Z bonds without a resolved configuration.
+    /// Coordinates may cause a reader to assign one. This is a count, not
+    /// a guarantee that all stereogenic bond classes were detected.
+    pub unconfigured_potential_ez_count: usize,
     /// True when the writer uses a flat drawing, including a generated layout.
     pub flat_coordinates: bool,
 }
@@ -577,6 +585,17 @@ pub fn hub_convert_to_mol2_with_report(
                         .then_some(i.0)
                 })
                 .collect(),
+            unconfigured_potential_stereo_atoms: chematic_chem::potential_stereocenter_indices(
+                &mol,
+            )
+            .into_iter()
+            .filter(|&i| {
+                let atom = mol.atom(i);
+                atom.chirality == Chirality::None && atom.cip_code.is_none()
+            })
+            .map(|i| i.0)
+            .collect(),
+            unconfigured_potential_ez_count: chematic_chem::ez_completeness(&mol).unspecified,
             flat_coordinates: flat,
         });
     }

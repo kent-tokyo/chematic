@@ -16,7 +16,11 @@ return MOL2 text with one report per source structure. The report identifies
 isotopes and atom maps that the hub writer does not encode, specified atom
 stereo and bond directions that depend on coordinate interpretation, and flat
 unconfigured four-neighbor sulfur or phosphorus centers where a reader may
-infer stereo. Indices refer to the source graph before hydrogens are added.
+infer stereo. It also identifies unconfigured potential atom stereocenters
+and counts unresolved potential E/Z bonds, either of which a reader may assign
+from coordinates. These detectors do not cover every stereogenic structure;
+the E/Z field is a count rather than a list of bond indices. Atom and bond
+indices refer to the source graph before hydrogens are added.
 
 The report covers selected graph fields. Input parsing can already discard
 metadata, and the report does not certify a round trip or cover every loss.

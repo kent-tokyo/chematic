@@ -17,3 +17,13 @@ def test_mol2_report_matches_conversion_and_names_source_atoms():
 def test_phosphorus_with_hydrogen_is_flagged():
     result = chematic.convert_to_mol2_with_report('NC(N)=NCCCC(N)[PH](=O)O', 'smi')
     assert len(result['structures'][0]['flat_unconfigured_four_neighbor_s_or_p']) == 1
+
+
+def test_unconfigured_atom_and_double_bond_risks():
+    for smiles, atoms, ez_count in [
+        ('CC(F)Cl', [1], 0), ('CS(=O)CC', [1], 0),
+        ('CC=CC', [], 1), ('C/C=C/C', [], 0),
+    ]:
+        report, = chematic.convert_to_mol2_with_report(smiles, 'smi')['structures']
+        assert report['unconfigured_potential_stereo_atoms'] == atoms
+        assert report['unconfigured_potential_ez_count'] == ez_count

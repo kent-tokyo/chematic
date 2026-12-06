@@ -13,4 +13,12 @@ assert.equal(result.structures[0].directional_bonds.length, 2);
 assert.equal(result.structures[0].flat_unconfigured_four_neighbor_s_or_p.length, 1);
 const phosphorus = JSON.parse(wasm.convert_to_mol2_with_report_json('NC(N)=NCCCC(N)[PH](=O)O', 'smi', undefined, false, true));
 assert.equal(phosphorus.structures[0].flat_unconfigured_four_neighbor_s_or_p.length, 1);
+for (const [smiles, atoms, ezCount] of [
+  ['CC(F)Cl', [1], 0], ['CS(=O)CC', [1], 0],
+  ['CC=CC', [], 1], ['C/C=C/C', [], 0],
+]) {
+  const report = JSON.parse(wasm.convert_to_mol2_with_report_json(smiles, 'smi', undefined, false, true)).structures[0];
+  assert.deepEqual(report.unconfigured_potential_stereo_atoms, atoms);
+  assert.equal(report.unconfigured_potential_ez_count, ezCount);
+}
 console.log('MOL2 report WASM checks passed');

@@ -52,3 +52,40 @@ fn implicit_hydrogen_counts_towards_phosphorus_neighbors() {
         1
     );
 }
+
+#[test]
+fn mol2_report_distinguishes_unconfigured_atom_and_ez_candidates() {
+    let options = HubOptions::default();
+    for (smiles, atom_indices, ez_count) in [
+        ("CC(F)Cl", vec![1], 0),
+        ("C[C@H](F)Cl", vec![], 0),
+        ("CS(=O)CC", vec![1], 0),
+        ("CC=CC", vec![], 1),
+        ("C/C=C/C", vec![], 0),
+        ("CC(C)C", vec![], 0),
+        ("O=C=O", vec![], 0),
+    ] {
+        let output = hub_convert_to_mol2_with_report(smiles, "smi", &options).unwrap();
+        let report = &output.structures[0];
+        assert_eq!(
+            report.unconfigured_potential_stereo_atoms, atom_indices,
+            "{smiles}"
+        );
+        assert_eq!(report.unconfigured_potential_ez_count, ez_count, "{smiles}");
+        let serialized = serde_json::to_value(&output).unwrap();
+        assert_eq!(
+            serialized["structures"][0]["unconfigured_potential_stereo_atoms"],
+            serde_json::json!(atom_indices),
+            "{smiles}"
+        );
+        assert_eq!(
+            serialized["structures"][0]["unconfigured_potential_ez_count"],
+            serde_json::json!(ez_count),
+            "{smiles}"
+        );
+        assert_eq!(
+            output.text,
+            hub_convert(smiles, "smi", "mol2", &options).unwrap()
+        );
+    }
+}
