@@ -26,6 +26,18 @@ def test_charged_wildcard_exact_mass(smiles, expected):
     assert math.isclose(actual, expected, rel_tol=0, abs_tol=1e-11)
 
 
+@pytest.mark.parametrize(("smiles", "chi0n", "chi0v"), [
+    ("[BH4-]", 1.5258789064276357e-5, 1.5258789064276357e-5),
+    ("[*H2]", 1.5258789066052714e-5, 0.0),
+    ("[AlH4-]", 1.5258789064276357e-5, 4.577636719282907e-5),
+    ("[BH4-][Na+]", 1.0000152587890643, 3.0000152587890643),
+])
+def test_chi_connectivity_unsigned_valence_delta(smiles, chi0n, chi0v):
+    actual = chematic.from_smiles(smiles).rdkit_descriptors()
+    assert math.isclose(actual["Chi0n"], chi0n, rel_tol=0, abs_tol=1e-12)
+    assert math.isclose(actual["Chi0v"], chi0v, rel_tol=0, abs_tol=1e-12)
+
+
 # RDKit 2026.09.3 values for aspirin.
 ASPIRIN = {
     "MaxAbsEStateIndex": 10.611948223733938,

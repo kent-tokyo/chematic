@@ -904,7 +904,9 @@ fn rdkit_hk_deltas(mol: &Molecule) -> Vec<f64> {
                 0.0
             } else {
                 let outer = RDKIT_N_OUTER_ELECS[n as usize - 1] as i32;
-                let num = outer - i32::from(implicit_hcount(mol, idx));
+                // Match the unsigned outer-electron subtraction used by RDKit
+                // when hydrogen count exceeds the outer-electron count.
+                let num = (outer as u32).wrapping_sub(u32::from(implicit_hcount(mol, idx)));
                 if n <= 10 {
                     num as f64
                 } else {

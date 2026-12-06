@@ -25,6 +25,50 @@ fn every_descriptor_is_computed_for_aspirin() {
     }
 }
 
+#[test]
+fn chi_connectivity_wraps_negative_unsigned_valence_delta() {
+    // RDKit 2026.09.3's unsigned subtraction behavior. This is a numerical
+    // compatibility convention, not a claim about physical interpretation.
+    for (smiles, chi0n, chi0v, chi1n, chi1v) in [
+        (
+            "[BH4-]",
+            1.5258789064276357e-5,
+            1.5258789064276357e-5,
+            0.0,
+            0.0,
+        ),
+        ("[*H2]", 1.5258789066052714e-5, 0.0, 0.0, 0.0),
+        (
+            "[AlH4-]",
+            1.5258789064276357e-5,
+            4.577636719282907e-5,
+            0.0,
+            0.0,
+        ),
+        (
+            "[BH4-][Na+]",
+            1.0000152587890643,
+            3.0000152587890643,
+            1.5258789064276357e-5,
+            4.577636719282907e-5,
+        ),
+    ] {
+        let result = values(smiles);
+        for (name, expected) in [
+            ("Chi0n", chi0n),
+            ("Chi0v", chi0v),
+            ("Chi1n", chi1n),
+            ("Chi1v", chi1v),
+        ] {
+            assert!(
+                (result[name] - expected).abs() < 1e-12,
+                "{smiles} {name}: {}",
+                result[name]
+            );
+        }
+    }
+}
+
 /// Reference values: RDKit 2026.09.3 `Descriptors.CalcMolDescriptors`.
 #[test]
 fn aspirin_matches_rdkit() {
