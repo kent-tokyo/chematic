@@ -65,8 +65,51 @@ timed out. This deadline includes interpreter startup, imports, parsing and
 worker output serialization, in addition to generation and selection, while
 excluding parent-side scoring. The arms have different import/startup costs;
 these values do not measure equal compute time in a warmed application, and
-should not be used alone as a conformer-algorithm speed comparison. Timeout
-workers return no partial ensemble.
+should not be used alone as a conformer-algorithm speed comparison. The RDKit
+worker also extracted coordinates for all candidates before selection, even
+though only selected coordinates were needed. This extra work was inside the
+deadline. Timeout workers return no partial ensemble. The later warmed deadline
+protocol addresses these measurement differences.
+
+## One-second warmed deadline
+
+`bench_3d_warm_deadline.py` starts a separate worker per molecule and arm,
+imports both libraries and runs each arm once on ethanol before signalling
+readiness. Its one-second deadline starts after readiness and includes request
+transfer, SMILES parsing, embedding, force-field minimization, selection,
+extraction of selected coordinates and response serialization. The parent
+scores returned coordinates after the deadline. The worker extracts only
+selected RDKit coordinates and does not produce pre-optimization coordinates;
+a regression test confirms the selected coordinates, status and energy agree
+with the original worker. Molecules run serially, with arm order alternating
+by record. Each timed-out worker is killed and returns no partial ensemble.
+
+| Seed | Arm | Returned within 1 s | Returned and within 1 Å | Timeout |
+|---|---|---:|---:|---:|
+| 42 | RDKit post-minimum | 14 / 19 | 12 / 19 | 5 / 19 |
+| 42 | chematic compact | 16 / 19 | 13 / 19 | 3 / 19 |
+| 43 | RDKit post-minimum | 13 / 19 | 10 / 19 | 6 / 19 |
+| 43 | chematic compact | 16 / 19 | 12 / 19 | 3 / 19 |
+
+The median response times among completed jobs were 0.610 and 0.418 seconds
+for seed 42, and 0.572 and 0.424 seconds for seed 43, respectively. These
+medians exclude timeouts and cannot describe the whole input set. All returned
+ensembles had the same per-conformer crystal RMSDs as their corresponding
+unlimited runs. This is an equal wall-clock deadline for the same 50-candidate
+request, not a CPU-time quota or a comparison of incremental algorithms.
+The 1 s threshold was chosen after seeing the fixed-count seed-42 timings.
+These exploratory runs used the same host and packages above; background load
+was not controlled. Stereo inversion and geometric validity remain unscored.
+
+The raw results, including failures and hashes of the loaded native
+extensions and benchmark scripts, are `warm-deadline-seed42.json` and
+`warm-deadline-seed43.json`. With the selected SDF decompressed as in the
+reproduction section, run:
+
+```sh
+python scripts/benchmarks/bench_3d_warm_deadline.py /tmp/selected.sdf \
+  --output /tmp/warm42.json --deadline 1 --confs 50 --seed 42
+```
 
 ## Provenance and reproduction
 
@@ -75,13 +118,16 @@ The wheel SHA-256 values are
 (chematic) and
 `945d9e3178bee7474706dd558e12669b92662b7e8ebfafbdef169727bdc968bb`
 (RDKit). The loaded chematic and RDKit extension binaries were checked against
-the respective wheels. The benchmark script's SHA-256 is
+the respective wheels. The original benchmark script's SHA-256 is
 `cfead911c5db1e02440768786a0ba5cf81b01ea5a7007b2cd15d9b860c4619ff`.
+That version is in commit `4cb3cab90b6365f74613a65cdc4b420e3bb5f218`;
+the current script also supports extracting only selected RDKit coordinates.
 Raw outputs are `seed42.json`, `seed43.json`, and `deadline-seed42.json`.
 
 ```sh
 gzip -dc benchmarks/2026-12-06-3d-new-scaffolds/selected.sdf.gz > /tmp/selected.sdf
-python scripts/benchmarks/bench_3d_pdb_recent.py /tmp/selected.sdf \
+git show 4cb3cab90b6365f74613a65cdc4b420e3bb5f218:scripts/benchmarks/bench_3d_pdb_recent.py > /tmp/pdb-benchmark-original.py
+python /tmp/pdb-benchmark-original.py /tmp/selected.sdf \
   --output /tmp/seed42.json --confs 50 --seed 42 --jobs 1 --timeout 120 \
   --arms rdkit-v3-postmin10,chematic-compact10
 ```
