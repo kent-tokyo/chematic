@@ -306,5 +306,21 @@ mod tests {
         ] {
             assert!(parse_table(data).is_err());
         }
+        for (data, reason) in [
+            ("[C:1][C:2][C:2][C:4]\t1\t0\t1\n", "duplicate atom map"),
+            ("[C:1][C:2][C:3][C:4]\t1\tx\t1\n", "invalid coefficient"),
+            (
+                "[C:1][C:2][C:3][C:4]\t1,2\t0\t1\n",
+                "unequal coefficient counts",
+            ),
+        ] {
+            let error = parse_table(data).err().expect(reason).to_string();
+            assert!(error.contains(reason), "{error}");
+            assert!(error.starts_with("Gaussian torsion pattern error: line 1"));
+        }
+        let molecule = chematic_smiles::parse("CCCC").unwrap();
+        let view = chematic_smiles::rdkit_mol_view(&molecule).unwrap();
+        let mut short = vec![false; view.num_bonds() + 1];
+        assert!(match_v4_experimental_torsions_with_done(&view, true, true, &mut short).is_err());
     }
 }

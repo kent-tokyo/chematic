@@ -321,6 +321,43 @@ mod tests {
     }
 
     #[test]
+    fn every_supported_element_has_a_contact_radius() {
+        for smiles in ["FC(Cl)(Br)C(I)CN", "C[Si](C)(C)CP(C)CSC", "C[Se]CB(O)O"] {
+            let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+            let opts = RdkitEmbedOptions {
+                random_seed: 11,
+                et_version: 4,
+                ..Default::default()
+            };
+            let checked = etkdg_embed_corrected_checked(&mol, &opts, 3)
+                .unwrap_or_else(|e| panic!("{smiles}: {e}"));
+            assert!(checked.attempts >= 1 && checked.attempts <= 3, "{smiles}");
+            assert_eq!(checked.coordinates.is_some(), checked.seed.is_some());
+        }
+    }
+
+    #[test]
+    fn exhausted_budget_reports_every_failed_attempt() {
+        // A bridged lactam this small has no embeddable geometry.
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("O=C1N2CCC1C2").unwrap());
+        let opts = RdkitEmbedOptions {
+            random_seed: 42,
+            et_version: 4,
+            ..Default::default()
+        };
+        let checked = etkdg_embed_corrected_checked(&mol, &opts, 2).unwrap();
+        assert_eq!((checked.coordinates, checked.seed), (None, None));
+        assert_eq!(checked.attempts, 2);
+        assert_eq!(
+            checked.embedding_failures
+                + checked.geometry_rejections
+                + checked.stereo_rejections
+                + checked.unevaluable_stereo,
+            2
+        );
+    }
+
+    #[test]
     fn contact_screen_excludes_one_two_and_one_three_pairs() {
         let chain3 = chematic_smiles::parse("CCC").unwrap();
         let close_13 = Coords3D {

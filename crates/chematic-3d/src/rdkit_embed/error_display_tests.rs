@@ -253,3 +253,9 @@ fn harmonic_distance_overflow_is_reported() {
         );
     }
 }
+
+#[test]
+fn unsupported_torsion_version_names_the_version() {
+    let message = super::etk::UnsupportedTorsionVersion(7).to_string();
+    assert!(message.contains("ETversion 7"), "{message}");
+}

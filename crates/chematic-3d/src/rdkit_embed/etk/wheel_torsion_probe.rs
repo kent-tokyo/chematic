@@ -43,11 +43,18 @@ fn minimize_cases(doc: &Value, iteration_budgets: &[u32]) -> Vec<Value> {
     }
     cases
 }
+fn run_probe_files(
+    input: &std::path::Path,
+    output: &std::path::Path,
+    probe: impl Fn(&Value) -> Vec<Value>,
+) {
+    let doc: Value = serde_json::from_slice(&std::fs::read(input).unwrap()).unwrap();
+    std::fs::write(output, serde_json::to_vec(&probe(&doc)).unwrap()).unwrap();
+}
 fn run_probe(probe: impl Fn(&Value) -> Vec<Value>) {
     let input = std::env::var("ETK_TORSION_INPUT").unwrap();
     let output = std::env::var("ETK_TORSION_OUTPUT").unwrap();
-    let doc: Value = serde_json::from_slice(&std::fs::read(input).unwrap()).unwrap();
-    std::fs::write(output, serde_json::to_vec(&probe(&doc)).unwrap()).unwrap();
+    run_probe_files(input.as_ref(), output.as_ref(), probe);
 }
 #[test]
 #[ignore = "manual differential probe; requires ETK_TORSION_INPUT and ETK_TORSION_OUTPUT"]
@@ -87,6 +94,15 @@ fn probe_cases_report_aggregate_and_per_term_torsions() {
         cases[0]["aggregate"]["gradient"].as_array().unwrap().len(),
         12
     );
+
+    let dir = std::env::temp_dir().join(format!("wheel-torsion-probe-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (input, output) = (dir.join("in.json"), dir.join("out.json"));
+    std::fs::write(&input, serde_json::to_vec(&doc).unwrap()).unwrap();
+    run_probe_files(&input, &output, energy_grad_cases);
+    let written: Value = serde_json::from_slice(&std::fs::read(&output).unwrap()).unwrap();
+    assert_eq!(written, Value::Array(cases));
+    std::fs::remove_dir_all(&dir).unwrap();
 
     let minimized = minimize_cases(&doc, &[1, 32]);
     assert_eq!(minimized.len(), 2);
