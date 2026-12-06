@@ -21,16 +21,10 @@ fn output_limit(value: &Bound<'_, PyAny>) -> PyResult<usize> {
 #[pyfunction]
 #[pyo3(signature = (input, *, max_output_bytes=67_108_864))]
 pub(super) fn write_orca_input_checked(
-    py: Python<'_>,
     input: &Bound<'_, PyDict>,
     #[pyo3(from_py_with=output_limit)] max_output_bytes: usize,
 ) -> PyResult<String> {
-    let options = PyDict::new(py);
-    options.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (input,), Some(&options))?
-        .extract()?;
+    let json = json_dumps_strict(input.as_any())?;
     chematic_mol::write_orca_input_json_checked_with_limits(
         &json,
         &chematic_mol::OrcaWriteLimits {

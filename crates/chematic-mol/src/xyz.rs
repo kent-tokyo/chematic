@@ -498,10 +498,7 @@ fn parse_one_frame(text: &str) -> Result<(XyzFrame, &str), XyzError> {
 /// longer be trusted, so `next()` returns `None` on every subsequent call
 /// rather than risk mis-parsing garbage as a frame.
 pub struct XyzReader<'a> {
-    remaining: &'a str,
-    limits: XyzParseLimits,
-    input_validated: bool,
-    frames_read: usize,
+    frames: frame_stream::TextFrames<'a>,
 }
 
 impl<'a> XyzReader<'a> {
@@ -513,10 +510,7 @@ impl<'a> XyzReader<'a> {
     /// Create an in-memory XYZ reader with explicit resource limits.
     pub fn with_limits(input: &'a str, limits: XyzParseLimits) -> Self {
         Self {
-            remaining: input,
-            limits,
-            input_validated: false,
-            frames_read: 0,
+            frames: frame_stream::TextFrames::new(input, limits),
         }
     }
 }
@@ -525,57 +519,7 @@ impl<'a> Iterator for XyzReader<'a> {
     type Item = Result<XyzFrame, XyzError>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if !self.input_validated {
-            self.input_validated = true;
-            if let Err(error) = validate_xyz_input_limits(self.remaining, &self.limits) {
-                self.remaining = "";
-                return Some(Err(error));
-            }
-        }
-        // A run of blank lines between frames is not part of the spec (each
-        // frame is self-delimited by its own count line, no separator) but
-        // is tolerated here -- some multi-frame XYZ writers leave a
-        // trailing blank line at EOF.
-        if self.remaining.trim().is_empty() {
-            return None;
-        }
-        let leading_blank =
-            self.remaining.len() - self.remaining.trim_start_matches(['\n', '\r']).len();
-        self.remaining = &self.remaining[leading_blank..];
-
-        let count_line = next_line(self.remaining)
-            .map(|(line, _)| line)
-            .unwrap_or("");
-        if let Ok(declared) = count_line.trim().parse::<usize>()
-            && declared > self.limits.max_atoms_per_frame
-        {
-            self.remaining = "";
-            return Some(Err(XyzError::ResourceLimit {
-                resource: "atoms per frame",
-                actual: declared,
-                limit: self.limits.max_atoms_per_frame,
-            }));
-        }
-        self.frames_read = self.frames_read.saturating_add(1);
-        if self.frames_read > self.limits.max_frames {
-            self.remaining = "";
-            return Some(Err(XyzError::ResourceLimit {
-                resource: "frames",
-                actual: self.frames_read,
-                limit: self.limits.max_frames,
-            }));
-        }
-
-        match parse_one_frame(self.remaining) {
-            Ok((frame, rest)) => {
-                self.remaining = rest;
-                Some(Ok(frame))
-            }
-            Err(e) => {
-                self.remaining = "";
-                Some(Err(e))
-            }
-        }
+        self.frames.next_frame(parse_one_frame)
     }
 }
 
@@ -586,13 +530,7 @@ impl<'a> Iterator for XyzReader<'a> {
 /// materialized as an [`XyzFrame`]. Input, line, atom, and frame limits are
 /// enforced before the frame is yielded.
 pub struct XyzFileReader<R: std::io::BufRead> {
-    reader: R,
-    block: String,
-    line: String,
-    limits: XyzParseLimits,
-    bytes_read: usize,
-    frames_read: usize,
-    done: bool,
+    frames: frame_stream::BufFrames<R>,
 }
 
 impl<R: std::io::BufRead> XyzFileReader<R> {
@@ -604,45 +542,8 @@ impl<R: std::io::BufRead> XyzFileReader<R> {
     /// Wrap a buffered XYZ source and enforce input, line, atom, and frame limits.
     pub fn with_limits(reader: R, limits: XyzParseLimits) -> Self {
         Self {
-            reader,
-            block: String::new(),
-            line: String::new(),
-            limits,
-            bytes_read: 0,
-            frames_read: 0,
-            done: false,
+            frames: frame_stream::BufFrames::new(reader, limits),
         }
-    }
-
-    fn read_line(&mut self) -> Result<bool, XyzError> {
-        self.line.clear();
-        let bytes =
-            self.reader
-                .read_line(&mut self.line)
-                .map_err(|error| XyzError::InvalidAtomLine {
-                    line: 0,
-                    detail: format!("I/O error: {error}"),
-                })?;
-        if bytes == 0 {
-            return Ok(false);
-        }
-        self.bytes_read = self.bytes_read.saturating_add(bytes);
-        if self.bytes_read > self.limits.max_input_bytes {
-            return Err(XyzError::ResourceLimit {
-                resource: "input bytes",
-                actual: self.bytes_read,
-                limit: self.limits.max_input_bytes,
-            });
-        }
-        let length = self.line.trim_end_matches(['\n', '\r']).len();
-        if length > self.limits.max_line_bytes {
-            return Err(XyzError::ResourceLimit {
-                resource: "line bytes",
-                actual: length,
-                limit: self.limits.max_line_bytes,
-            });
-        }
-        Ok(true)
     }
 }
 
@@ -650,81 +551,7 @@ impl<R: std::io::BufRead> Iterator for XyzFileReader<R> {
     type Item = Result<XyzFrame, XyzError>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.done {
-            return None;
-        }
-
-        // Skip optional blank separators between trajectory frames.
-        loop {
-            match self.read_line() {
-                Ok(true) if !self.line.trim().is_empty() => break,
-                Ok(true) => continue,
-                Ok(false) => {
-                    self.done = true;
-                    return None;
-                }
-                Err(error) => {
-                    self.done = true;
-                    return Some(Err(error));
-                }
-            }
-        }
-
-        let count_line = self.line.clone();
-        let declared = match count_line.trim().parse::<usize>() {
-            Ok(count) => count,
-            Err(_) => {
-                self.done = true;
-                return Some(Err(XyzError::InvalidCountLine {
-                    line: 1,
-                    raw: count_line.trim_end().to_string(),
-                }));
-            }
-        };
-        if declared > self.limits.max_atoms_per_frame {
-            self.done = true;
-            return Some(Err(XyzError::ResourceLimit {
-                resource: "atoms per frame",
-                actual: declared,
-                limit: self.limits.max_atoms_per_frame,
-            }));
-        }
-        self.frames_read = self.frames_read.saturating_add(1);
-        if self.frames_read > self.limits.max_frames {
-            self.done = true;
-            return Some(Err(XyzError::ResourceLimit {
-                resource: "frames",
-                actual: self.frames_read,
-                limit: self.limits.max_frames,
-            }));
-        }
-
-        self.block.clear();
-        self.block.push_str(&count_line);
-        for _ in 0..declared.saturating_add(1) {
-            match self.read_line() {
-                Ok(true) => self.block.push_str(&self.line),
-                Ok(false) => {
-                    self.done = true;
-                    return Some(Err(XyzError::AtomCountMismatch {
-                        declared,
-                        found: self.block.lines().count().saturating_sub(2),
-                    }));
-                }
-                Err(error) => {
-                    self.done = true;
-                    return Some(Err(error));
-                }
-            }
-        }
-
-        match parse_one_frame(&self.block) {
-            Ok((frame, _)) => Some(Ok(frame)),
-            Err(error) => {
-                self.done = true;
-                Some(Err(error))
-            }
-        }
+        self.frames.next_frame(parse_one_frame)
     }
 }
 
@@ -763,11 +590,7 @@ pub struct XyzBatchProgress {
 /// created. Cancellation stops before the next batch is read.
 pub struct XyzBatchReader<R: std::io::BufRead> {
     inner: XyzFileReader<R>,
-    batch_size: usize,
-    cancelled: bool,
-    exhausted: bool,
-    frames_emitted: usize,
-    batches_emitted: usize,
+    state: frame_stream::BatchState,
 }
 
 impl<R: std::io::BufRead> XyzBatchReader<R> {
@@ -777,38 +600,27 @@ impl<R: std::io::BufRead> XyzBatchReader<R> {
     }
 
     pub fn with_limits(reader: R, batch_size: usize, limits: XyzParseLimits) -> Self {
-        assert!(batch_size > 0, "batch_size must be greater than zero");
         Self {
             inner: XyzFileReader::with_limits(reader, limits),
-            batch_size,
-            cancelled: false,
-            exhausted: false,
-            frames_emitted: 0,
-            batches_emitted: 0,
+            state: frame_stream::BatchState::new(batch_size),
         }
     }
 
     pub fn cancel(&mut self) {
-        self.cancelled = true;
+        self.state.cancelled = true;
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.cancelled
+        self.state.cancelled
     }
 
     pub fn progress(&self) -> XyzBatchProgress {
         XyzBatchProgress {
             schema_version: 1,
-            status: if self.cancelled {
-                "cancelled"
-            } else if self.exhausted {
-                "complete"
-            } else {
-                "running"
-            },
-            batch_size: self.batch_size,
-            frames_emitted: self.frames_emitted,
-            batches_emitted: self.batches_emitted,
+            status: self.state.status(),
+            batch_size: self.state.batch_size,
+            frames_emitted: self.state.frames_emitted,
+            batches_emitted: self.state.batches_emitted,
         }
     }
 
@@ -821,25 +633,8 @@ impl<R: std::io::BufRead> Iterator for XyzBatchReader<R> {
     type Item = XyzBatch;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.cancelled || self.exhausted {
-            return None;
-        }
-        let mut frames = Vec::with_capacity(self.batch_size);
-        while frames.len() < self.batch_size {
-            match self.inner.next() {
-                Some(frame) => frames.push(frame),
-                None => {
-                    self.exhausted = true;
-                    break;
-                }
-            }
-        }
-        if frames.is_empty() {
-            return None;
-        }
-        let sequence = self.batches_emitted;
-        self.frames_emitted += frames.len();
-        self.batches_emitted += 1;
+        let inner = &mut self.inner;
+        let (sequence, frames) = self.state.pull(|| inner.next())?;
         Some(XyzBatch { sequence, frames })
     }
 }
@@ -850,13 +645,7 @@ impl<R: std::io::BufRead> Iterator for XyzBatchReader<R> {
 /// its atom count, so a trajectory can be processed without loading the
 /// complete file into memory.
 pub struct ExtxyzFileReader<R: std::io::BufRead> {
-    reader: R,
-    block: String,
-    line: String,
-    limits: XyzParseLimits,
-    bytes_read: usize,
-    frames_read: usize,
-    done: bool,
+    frames: frame_stream::BufFrames<R>,
 }
 
 impl<R: std::io::BufRead> ExtxyzFileReader<R> {
@@ -866,45 +655,8 @@ impl<R: std::io::BufRead> ExtxyzFileReader<R> {
 
     pub fn with_limits(reader: R, limits: XyzParseLimits) -> Self {
         Self {
-            reader,
-            block: String::new(),
-            line: String::new(),
-            limits,
-            bytes_read: 0,
-            frames_read: 0,
-            done: false,
+            frames: frame_stream::BufFrames::new(reader, limits),
         }
-    }
-
-    fn read_line(&mut self) -> Result<bool, XyzError> {
-        self.line.clear();
-        let bytes =
-            self.reader
-                .read_line(&mut self.line)
-                .map_err(|error| XyzError::InvalidAtomLine {
-                    line: 0,
-                    detail: format!("I/O error: {error}"),
-                })?;
-        if bytes == 0 {
-            return Ok(false);
-        }
-        self.bytes_read = self.bytes_read.saturating_add(bytes);
-        if self.bytes_read > self.limits.max_input_bytes {
-            return Err(XyzError::ResourceLimit {
-                resource: "input bytes",
-                actual: self.bytes_read,
-                limit: self.limits.max_input_bytes,
-            });
-        }
-        let length = self.line.trim_end_matches(['\n', '\r']).len();
-        if length > self.limits.max_line_bytes {
-            return Err(XyzError::ResourceLimit {
-                resource: "line bytes",
-                actual: length,
-                limit: self.limits.max_line_bytes,
-            });
-        }
-        Ok(true)
     }
 }
 
@@ -912,79 +664,7 @@ impl<R: std::io::BufRead> Iterator for ExtxyzFileReader<R> {
     type Item = Result<XyzFrame, XyzError>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.done {
-            return None;
-        }
-        loop {
-            match self.read_line() {
-                Ok(true) if !self.line.trim().is_empty() => break,
-                Ok(true) => continue,
-                Ok(false) => {
-                    self.done = true;
-                    return None;
-                }
-                Err(error) => {
-                    self.done = true;
-                    return Some(Err(error));
-                }
-            }
-        }
-
-        let count_line = self.line.clone();
-        let declared = match count_line.trim().parse::<usize>() {
-            Ok(count) => count,
-            Err(_) => {
-                self.done = true;
-                return Some(Err(XyzError::InvalidCountLine {
-                    line: 1,
-                    raw: count_line.trim_end().to_string(),
-                }));
-            }
-        };
-        if declared > self.limits.max_atoms_per_frame {
-            self.done = true;
-            return Some(Err(XyzError::ResourceLimit {
-                resource: "atoms per frame",
-                actual: declared,
-                limit: self.limits.max_atoms_per_frame,
-            }));
-        }
-        self.frames_read = self.frames_read.saturating_add(1);
-        if self.frames_read > self.limits.max_frames {
-            self.done = true;
-            return Some(Err(XyzError::ResourceLimit {
-                resource: "frames",
-                actual: self.frames_read,
-                limit: self.limits.max_frames,
-            }));
-        }
-
-        self.block.clear();
-        self.block.push_str(&count_line);
-        for _ in 0..declared.saturating_add(1) {
-            match self.read_line() {
-                Ok(true) => self.block.push_str(&self.line),
-                Ok(false) => {
-                    self.done = true;
-                    return Some(Err(XyzError::AtomCountMismatch {
-                        declared,
-                        found: self.block.lines().count().saturating_sub(2),
-                    }));
-                }
-                Err(error) => {
-                    self.done = true;
-                    return Some(Err(error));
-                }
-            }
-        }
-
-        match parse_one_frame_ext(&self.block) {
-            Ok((frame, _)) => Some(Ok(frame)),
-            Err(error) => {
-                self.done = true;
-                Some(Err(error))
-            }
-        }
+        self.frames.next_frame(parse_one_frame_ext)
     }
 }
 
@@ -1017,11 +697,7 @@ pub struct ExtxyzBatchProgress {
 /// Pull-based bounded batch reader over an Extended XYZ source.
 pub struct ExtxyzBatchReader<R: std::io::BufRead> {
     inner: ExtxyzFileReader<R>,
-    batch_size: usize,
-    cancelled: bool,
-    exhausted: bool,
-    frames_emitted: usize,
-    batches_emitted: usize,
+    state: frame_stream::BatchState,
 }
 
 impl<R: std::io::BufRead> ExtxyzBatchReader<R> {
@@ -1031,38 +707,27 @@ impl<R: std::io::BufRead> ExtxyzBatchReader<R> {
     }
 
     pub fn with_limits(reader: R, batch_size: usize, limits: XyzParseLimits) -> Self {
-        assert!(batch_size > 0, "batch_size must be greater than zero");
         Self {
             inner: ExtxyzFileReader::with_limits(reader, limits),
-            batch_size,
-            cancelled: false,
-            exhausted: false,
-            frames_emitted: 0,
-            batches_emitted: 0,
+            state: frame_stream::BatchState::new(batch_size),
         }
     }
 
     pub fn cancel(&mut self) {
-        self.cancelled = true;
+        self.state.cancelled = true;
     }
 
     pub fn is_cancelled(&self) -> bool {
-        self.cancelled
+        self.state.cancelled
     }
 
     pub fn progress(&self) -> ExtxyzBatchProgress {
         ExtxyzBatchProgress {
             schema_version: 1,
-            status: if self.cancelled {
-                "cancelled"
-            } else if self.exhausted {
-                "complete"
-            } else {
-                "running"
-            },
-            batch_size: self.batch_size,
-            frames_emitted: self.frames_emitted,
-            batches_emitted: self.batches_emitted,
+            status: self.state.status(),
+            batch_size: self.state.batch_size,
+            frames_emitted: self.state.frames_emitted,
+            batches_emitted: self.state.batches_emitted,
         }
     }
 
@@ -1075,25 +740,8 @@ impl<R: std::io::BufRead> Iterator for ExtxyzBatchReader<R> {
     type Item = ExtxyzBatch;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.cancelled || self.exhausted {
-            return None;
-        }
-        let mut frames = Vec::with_capacity(self.batch_size);
-        while frames.len() < self.batch_size {
-            match self.inner.next() {
-                Some(frame) => frames.push(frame),
-                None => {
-                    self.exhausted = true;
-                    break;
-                }
-            }
-        }
-        if frames.is_empty() {
-            return None;
-        }
-        let sequence = self.batches_emitted;
-        self.frames_emitted += frames.len();
-        self.batches_emitted += 1;
+        let inner = &mut self.inner;
+        let (sequence, frames) = self.state.pull(|| inner.next())?;
         Some(ExtxyzBatch { sequence, frames })
     }
 }
@@ -1152,6 +800,7 @@ pub fn write_xyz(frame: &XyzFrame) -> String {
 
 mod extxyz;
 mod extxyz_validation;
+mod frame_stream;
 pub use extxyz::*;
 
 #[cfg(test)]

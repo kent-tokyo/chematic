@@ -18,16 +18,10 @@ fn failure(e: chematic_mol::Gromos96Error) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
 fn record_from_py(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
     limits: &chematic_mol::Gromos96ParseLimits,
 ) -> PyResult<chematic_mol::Gromos96Document> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (record,), Some(&kwargs))?
-        .extract()?;
+    let json = json_dumps_strict(record.as_any())?;
     chematic_mol::parse_gromos96_json(&json, limits).map_err(failure)
 }
 /// Read bounded GROMOS96 geometry, retaining validated blocks, atom labels, raw fixed-width fields and comments.
@@ -55,7 +49,6 @@ pub(super) fn parse_gromos96<'py>(
 #[pyfunction]
 #[pyo3(signature=(record, *, max_input_bytes=None, max_atoms=None, max_line_len=None, max_frames=None))]
 pub(super) fn write_gromos96(
-    py: Python<'_>,
     record: &Bound<'_, PyDict>,
     max_input_bytes: Option<usize>,
     max_atoms: Option<usize>,
@@ -63,7 +56,7 @@ pub(super) fn write_gromos96(
     max_frames: Option<usize>,
 ) -> PyResult<String> {
     let l = limits(max_input_bytes, max_atoms, max_line_len, max_frames);
-    let r = record_from_py(py, record, &l)?;
+    let r = record_from_py(record, &l)?;
     chematic_mol::write_gromos96_with_limits(&r, &l).map_err(failure)
 }
 /// Explicit binary64 coordinate projection; reject overflow/underflow to zero.
@@ -78,7 +71,7 @@ pub(super) fn gromos96_geometry_angstrom<'py>(
     max_frames: Option<usize>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let l = limits(max_input_bytes, max_atoms, max_line_len, max_frames);
-    let geometry = record_from_py(py, record, &l)?
+    let geometry = record_from_py(record, &l)?
         .geometry_angstrom_with_limits(&l)
         .map_err(failure)?;
     let json =

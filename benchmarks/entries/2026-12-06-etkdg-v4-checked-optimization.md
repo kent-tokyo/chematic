@@ -1,0 +1,1 @@
+- [2026-12-06: Checked ETKDGv4 optimization from shared initial coordinates](../2026-12-06-etkdg-v4-checked-optimization/README.md) — 30 evaluated fixed-corpus molecules and component-wise coordinate differences against the macOS wheel.

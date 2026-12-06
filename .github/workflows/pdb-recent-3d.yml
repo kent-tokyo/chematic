@@ -26,7 +26,6 @@ concurrency:
 env:
   DATASET: validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.sdf
   MANIFEST: validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.manifest.json
-  V4_REF: codex/etkdg-v4-base-force-field
 
 jobs:
   dataset:
@@ -59,13 +58,10 @@ jobs:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      matrix:
-        source: [head, v4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ matrix.source == 'head' && (github.event.pull_request.head.sha || github.sha) || env.V4_REF }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
@@ -75,7 +71,7 @@ jobs:
           git rev-parse HEAD > dist/source-sha.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: wheel-${{ matrix.source }}
+          name: wheel-head
           path: dist/
           if-no-files-found: error
 
@@ -100,12 +96,10 @@ jobs:
       - name: Install toolkits
         run: |
           python -m pip install 'rdkit==2026.9.3' 'numpy<3' artifacts/wheel-head/chematic-*.whl
-          python -m venv v4env
-          v4env/bin/pip install 'numpy<3' artifacts/wheel-v4/chematic-*.whl
       - name: Score conformers
         run: |
           python scripts/benchmarks/bench_3d_pdb_recent.py artifacts/pdb-recent-dataset/$(basename "$DATASET") \
-            --confs 50 --jobs 4 --shard ${{ matrix.shard }}/4 --interp chematic-v4=$PWD/v4env/bin/python \
+            --confs 50 --jobs 4 --shard ${{ matrix.shard }}/4 \
             --output shard-${{ matrix.shard }}.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -143,7 +137,7 @@ jobs:
           with gzip.open(sys.argv[1], "wt") as fh:
               json.dump(sorted(rows, key=lambda r: r["name"]), fh, separators=(",", ":"))
           EOF
-          cat artifacts/wheel-head/source-sha.txt artifacts/wheel-v4/source-sha.txt > "$out/wheel-sources.txt"
+          cp artifacts/wheel-head/source-sha.txt "$out/wheel-source.txt"
           git config user.name 'github-actions[bot]'
           git config user.email '41898+github-actions[bot]@users.noreply.github.com'
           git add "$out" validation/benchmark_corpora

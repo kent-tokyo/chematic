@@ -1,36 +1,17 @@
-use crate::{WASM_MAX_ATOMS, WASM_MAX_INPUT_BYTES, WASM_MAX_OUTPUT_BYTES};
 use wasm_bindgen::prelude::*;
 
 /// Read a bounded Cacao Cartesian record as JSON.
 #[wasm_bindgen]
 pub fn parse_cacao_json(text: &str) -> Result<String, JsValue> {
-    if text.len() > WASM_MAX_INPUT_BYTES {
-        return Err(JsValue::from_str("Cacao input limit exceeded"));
-    }
-    let record = chematic_mol::parse_cacao(text).map_err(|e| JsValue::from_str(&e))?;
-    if record.atoms.len() > WASM_MAX_ATOMS {
-        return Err(JsValue::from_str("Cacao atom limit exceeded"));
-    }
-    let out = serde_json::to_string(&record).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    if out.len() > WASM_MAX_OUTPUT_BYTES {
-        return Err(JsValue::from_str("Cacao output limit exceeded"));
-    }
-    Ok(out)
+    crate::bounded_record::read_json("Cacao", text, chematic_mol::parse_cacao, |r| r.atoms.len())
 }
 /// Write a bounded Cacao Cartesian record from JSON.
 #[wasm_bindgen]
 pub fn write_cacao_json(text: &str) -> Result<String, JsValue> {
-    if text.len() > WASM_MAX_INPUT_BYTES {
-        return Err(JsValue::from_str("Cacao input limit exceeded"));
-    }
-    let record: chematic_mol::CacaoRecord =
-        serde_json::from_str(text).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    if record.atoms.len() > WASM_MAX_ATOMS {
-        return Err(JsValue::from_str("Cacao atom limit exceeded"));
-    }
-    let out = chematic_mol::write_cacao(&record).map_err(|e| JsValue::from_str(&e))?;
-    if out.len() > WASM_MAX_OUTPUT_BYTES {
-        return Err(JsValue::from_str("Cacao output limit exceeded"));
-    }
-    Ok(out)
+    crate::bounded_record::write_json(
+        "Cacao",
+        text,
+        |r: &chematic_mol::CacaoRecord| chematic_mol::write_cacao(r),
+        |r| r.atoms.len(),
+    )
 }

@@ -22,6 +22,7 @@
 //! ```
 
 use crate::coords::{Coords3D, Point3};
+use crate::dg::{ideal_bond_len, rotate_around_axis};
 #[allow(unused_imports)]
 use crate::fmath::DetMath;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
@@ -174,60 +175,8 @@ impl ConstraintSet {
 }
 
 // ---------------------------------------------------------------------------
-// Ideal Parameters (Reuse from dg.rs / minimize.rs)
+// Ideal Parameters (bond lengths come from dg.rs)
 // ---------------------------------------------------------------------------
-
-/// Get ideal bond length from element pair and bond order.
-fn get_ideal_bond_length(mol: &Molecule, a: AtomIdx, b: AtomIdx) -> f64 {
-    let ea = mol.atom(a).element;
-    let eb = mol.atom(b).element;
-
-    let order = mol
-        .bond_between(a, b)
-        .map(|(_, bond)| bond.order)
-        .unwrap_or(BondOrder::Single);
-
-    let (lo, hi) = if ea.atomic_number() <= eb.atomic_number() {
-        (ea.atomic_number(), eb.atomic_number())
-    } else {
-        (eb.atomic_number(), ea.atomic_number())
-    };
-
-    match (lo, hi, order) {
-        // C–C
-        (6, 6, BondOrder::Single) | (6, 6, BondOrder::Up) | (6, 6, BondOrder::Down) => 1.54,
-        (6, 6, BondOrder::Double) => 1.34,
-        (6, 6, BondOrder::Triple) => 1.20,
-        (6, 6, BondOrder::Aromatic) => 1.40,
-        // C–N
-        (6, 7, BondOrder::Single) | (6, 7, BondOrder::Up) | (6, 7, BondOrder::Down) => 1.47,
-        (6, 7, BondOrder::Double) => 1.27,
-        (6, 7, BondOrder::Triple) => 1.16,
-        (6, 7, BondOrder::Aromatic) => 1.34,
-        // C–O
-        (6, 8, BondOrder::Single) | (6, 8, BondOrder::Up) | (6, 8, BondOrder::Down) => 1.43,
-        (6, 8, BondOrder::Double) => 1.22,
-        (6, 8, BondOrder::Aromatic) => 1.36,
-        // C–S
-        (6, 16, _) => 1.82,
-        // C–F
-        (6, 9, _) => 1.35,
-        // C–Cl
-        (6, 17, _) => 1.77,
-        // C–Br
-        (6, 35, _) => 1.94,
-        // C–I
-        (6, 53, _) => 2.14,
-        // C–H
-        (1, 6, _) => 1.09,
-        // N–H
-        (1, 7, _) => 1.01,
-        // O–H
-        (1, 8, _) => 0.96,
-        // Default
-        _ => 1.54,
-    }
-}
 
 /// Get ideal valence angle based on atom hybridization.
 fn get_ideal_angle(mol: &Molecule, center: AtomIdx) -> f64 {
@@ -268,7 +217,7 @@ pub fn build_constraints(mol: &Molecule) -> ConstraintSet {
     for (_, bond) in mol.bonds() {
         let a1 = bond.atom1;
         let a2 = bond.atom2;
-        let ideal_dist = get_ideal_bond_length(mol, a1, a2);
+        let ideal_dist = ideal_bond_len(mol, a1, a2);
         bonds.push(BondConstraint::new(a1, a2, ideal_dist));
     }
 
@@ -334,19 +283,6 @@ pub(crate) fn compute_angle(coords: &Coords3D, a: AtomIdx, center: AtomIdx, b: A
 
     let cos_angle = (va.dot(&vb) / (na * nb)).clamp(-1.0, 1.0);
     cos_angle.dacos()
-}
-
-/// Rotate vector `v` around unit axis `axis` by angle `theta` (radians).
-/// Uses Rodrigues' rotation formula.
-pub(crate) fn rotate_around_axis(v: Point3, axis: Point3, theta: f64) -> Point3 {
-    let cos_t = theta.dcos();
-    let sin_t = theta.dsin();
-    let dot = axis.dot(&v);
-
-    let term1 = v.scale(cos_t);
-    let term2 = axis.cross(&v).scale(sin_t);
-    let term3 = axis.scale(dot * (1.0 - cos_t));
-    term1.add(&term2).add(&term3)
 }
 
 // ---------------------------------------------------------------------------

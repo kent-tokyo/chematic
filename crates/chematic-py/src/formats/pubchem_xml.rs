@@ -13,13 +13,8 @@ pub(super) fn parse_pubchem_xml<'py>(
 
 /// Apply supported coordinate edits to the preserved PubChem XML source.
 #[pyfunction]
-pub(super) fn write_pubchem_xml(py: Python<'_>, document: &Bound<'_, PyDict>) -> PyResult<String> {
-    let kwargs = PyDict::new(py);
-    kwargs.set_item("allow_nan", false)?;
-    let json: String = py
-        .import("json")?
-        .call_method("dumps", (document,), Some(&kwargs))?
-        .extract()?;
+pub(super) fn write_pubchem_xml(document: &Bound<'_, PyDict>) -> PyResult<String> {
+    let json = json_dumps_strict(document.as_any())?;
     let doc: chematic_mol::PubchemXmlDocument =
         serde_json::from_str(&json).map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_mol::write_pubchem_xml(&doc).map_err(PyValueError::new_err)

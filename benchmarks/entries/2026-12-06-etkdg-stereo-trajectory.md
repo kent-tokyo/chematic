@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDG 4D stereochemical minimization diagnostic](../2026-12-06-etkdg-stereo-trajectory/README.md) — shared source-derived initial states in two exposed macrocycles.

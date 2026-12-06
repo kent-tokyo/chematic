@@ -29,7 +29,7 @@ Seed 42, one thread, MMFF94 500 iterations (UFF where MMFF94 cannot type).
 | `rdkit-v4` | same with RDKit `ETKDGv4()` |
 | `rdkit-v3-prune10` | RDKit recipe: ETKDGv3 with `pruneRmsThresh=1.0` while embedding, MMFF94, keep the 10 lowest energies |
 | `chematic` | `rdkit_embed_multiple_confs(50)` + `rdkit_mmff_optimize` |
-| `chematic-v4` | experimental all-in-one ETKDGv4 (`etkdg_v4_aio_embed_seeds`, branch of #1594), 50 seeds + MMFF94 |
+| `chematic-v4` | experimental all-in-one ETKDGv4 (`etkdg_v4_aio_embed_seeds`, #1594), 50 seeds + MMFF94 |
 | `chematic-quality10` | existing quality profile `etkdg_embed_multiple_confs_mmff_best_gradient(10, diversity_rmsd=1.0)` |
 | `chematic-compact10` | new `compact_conformer_ensemble(10, candidates=50)` |
 

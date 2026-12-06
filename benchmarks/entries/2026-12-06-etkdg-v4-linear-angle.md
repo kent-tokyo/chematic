@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 linear-angle contribution](../2026-12-06-etkdg-v4-linear-angle/README.md) — wheel energy and gradient checks and a linear-molecule minimization smoke test.

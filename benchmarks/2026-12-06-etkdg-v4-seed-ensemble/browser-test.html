@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><pre id="result">running</pre><script type="module">
+import init, {parse_smiles, add_hydrogens} from './chematic_wasm.js';
+const result = document.querySelector('#result');
+try {
+  await init();
+  for (const smiles of ['CCCCO', 'CC#CC', 'C[C@H](F)Cl', 'F/C=C/F']) {
+    const mol = add_hydrogens(parse_smiles(smiles));
+    for (const fused of [false, true]) {
+      const batch = JSON.parse(mol.etkdg_v4_aio_embed_seeds_json('[42,43,42]', 0, false, fused));
+      const one = seed => JSON.parse(fused ? mol.etkdg_v4_aio_embed_fused_json(seed, 0, false) : mol.etkdg_v4_aio_embed_json(seed, 0, false));
+      if (JSON.stringify(batch) !== JSON.stringify([one(42), one(43), one(42)])) throw new Error(`batch mismatch: ${smiles}`);
+    }
+    mol.free();
+  }
+  result.textContent = 'PASS: seed batches match individual calls in browser WASM';
+} catch (e) { result.textContent = 'FAIL: ' + String(e); }
+</script>

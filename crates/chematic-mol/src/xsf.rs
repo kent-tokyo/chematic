@@ -17,6 +17,7 @@
 //! The format has no bonds, and none are invented. Writing then reading a
 //! record gives the same record; the layout is canonical, not the source's.
 
+use crate::numeric_token::underflowed_to_zero;
 use serde::{Deserialize, Serialize};
 
 use chematic_core::Element;
@@ -164,8 +165,7 @@ pub(crate) fn number(token: &str, line: usize) -> Result<f64, XsfError> {
             .all(|b| b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.' | b'e' | b'E'));
     let value: f64 = if valid { token.parse().ok() } else { None }
         .ok_or_else(|| error(line, format!("invalid number '{token}'")))?;
-    let mantissa = token.split(['e', 'E']).next().unwrap_or("");
-    if !value.is_finite() || (value == 0.0 && mantissa.bytes().any(|b| matches!(b, b'1'..=b'9'))) {
+    if !value.is_finite() || underflowed_to_zero(token, value) {
         return Err(error(
             line,
             format!("non-finite or underflowed number '{token}'"),

@@ -22,10 +22,13 @@ use std::sync::Arc;
 type PyUffTerm = (String, Vec<usize>, Vec<f64>);
 type PyExplicitHydrogenMmffResult = (Vec<[f64; 3]>, Vec<[f64; 3]>, f64, bool, usize, f64);
 
+mod aio_embed;
+mod aio_seed_mmff;
 mod analysis;
 mod atom_environment;
 mod bond_fragment;
 mod compact_ensemble;
+mod conformer_selection;
 mod coord_map_embed;
 mod core_replacement;
 mod descriptors;

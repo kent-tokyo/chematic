@@ -100,10 +100,16 @@ The following source files also implement compatibility behavior or copied
 constant/pattern data from RDKit and are covered by the same BSD-3-Clause
 notice above. They must retain this notice in source and binary distributions:
 
-`crates/chematic-3d/src/rdkit_embed/planarity.rs` follows RDKit's
-[`PlanarityContribs.cpp`](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/GraphMol/ForceFieldHelpers/CrystalFF/PlanarityContribs.cpp)
-from `Release_2026_09_3`, copyright (C) 2026 Niels Maeder and other RDKit
+`crates/chematic-3d/src/rdkit_embed/molecule/aio_acceptance.rs` and
+`crates/chematic-3d/src/rdkit_embed/etk/k_checks.rs` follow the acceptance
+checks in RDKit's `Code/GraphMol/DistGeomHelpers/Embedder.cpp` from
+`Release_2026_09_3`, copyright (C) 2004–2026 Greg Landrum and other RDKit
 contributors, under the same BSD 3-Clause License.
+
+`crates/chematic-3d/src/rdkit_embed/linear_angle.rs` uses the existing angle
+constraint arithmetic based on RDKit's `Code/ForceField/AngleConstraints.cpp`
+from `Release_2026_09_3`, copyright (C) 2024–2026 Niels Maeder and other
+RDKit contributors, under the same BSD 3-Clause License.
 
 `crates/chematic-3d/src/rdkit_embed/harmonic_distance.rs` follows the
 flat-bottom restraint in RDKit
@@ -111,6 +117,26 @@ flat-bottom restraint in RDKit
 from `Release_2026_09_3`, copyright (C) 2024–2026 Niels Maeder and other
 RDKit contributors, under the same BSD 3-Clause License. Its all-dimensions
 gradient mode additionally differentiates the fourth coordinate.
+
+`crates/chematic-3d/src/rdkit_embed/aio_base_field.rs` and its base-field
+construction follow RDKit's `Code/DistGeom/DistGeomUtils.cpp`, copyright
+(C) 2004–2026 Greg Landrum and other RDKit contributors, and force constants
+from `Code/GraphMol/ForceFieldHelpers/CrystalFF/TorsionPreferences.h`, copyright
+(C) 2017–2026 Sereina Riniker and other RDKit contributors, from
+`Release_2026_09_3`, under the same BSD 3-Clause License.
+
+`crates/chematic-3d/src/rdkit_embed/planarity.rs` follows RDKit's
+[`PlanarityContribs.cpp`](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/GraphMol/ForceFieldHelpers/CrystalFF/PlanarityContribs.cpp)
+from `Release_2026_09_3`, copyright (C) 2026 Niels Maeder and other RDKit
+contributors, under the same BSD 3-Clause License.
+
+`crates/chematic-3d/src/rdkit_embed/planarity_field.rs` follows the
+planarity-term ordering and Gaussian all-in-one force constant in
+[`DistGeomUtils.cpp`](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/DistGeom/DistGeomUtils.cpp)
+and [`TorsionPreferences.h`](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/GraphMol/ForceFieldHelpers/CrystalFF/TorsionPreferences.h)
+from the same release, copyright (C) 2004–2026 Greg Landrum and other RDKit
+contributors, and copyright (C) 2017–2026 Sereina Riniker and other RDKit
+contributors, respectively, under the same BSD 3-Clause License.
 
 The v1.0.40-v1.0.41 compatibility work was checked against RDKit tag
 `Release_2026_03_1` (commit

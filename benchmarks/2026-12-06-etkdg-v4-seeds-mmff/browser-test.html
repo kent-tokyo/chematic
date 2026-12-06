@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><pre id="result">running</pre><script type="module">
+import init, {parse_smiles, add_hydrogens} from './chematic_wasm.js';
+const result = document.querySelector('#result');
+try {
+  await init();
+  const mol = add_hydrogens(parse_smiles('C[C@H](F)CCO'));
+  const report = JSON.parse(mol.etkdg_v4_aio_embed_seeds_mmff_checked_json('[42,43,42]', 0, 500, 0, false, false));
+  if (report.entries.length !== 3 || report.entries[0].seed !== 42 || report.entries[1].seed !== 43 || JSON.stringify(report.entries[0]) !== JSON.stringify(report.entries[2])) throw new Error('seed order or repeat mismatch');
+  if (report.best_index === null || report.entries[report.best_index].outcome !== 'converged') throw new Error('no checked minimum');
+  const energies = report.entries.filter(row => row.outcome === 'converged').map(row => row.energy);
+  if (report.entries[report.best_index].energy !== Math.min(...energies)) throw new Error('best energy mismatch');
+  mol.free();
+  const boron = add_hydrogens(parse_smiles('CB(C)C'));
+  const unavailable = JSON.parse(boron.etkdg_v4_aio_embed_seeds_mmff_checked_json('[42]', 0, 200, 0, false, false));
+  if (unavailable.best_index !== null || unavailable.entries[0].outcome !== 'mmff_unavailable') throw new Error('missing MMFF handling');
+  boron.free();
+  result.textContent = 'PASS: checked seed MMFF ranking in browser WASM';
+} catch (e) { result.textContent = 'FAIL: ' + String(e); }
+</script>

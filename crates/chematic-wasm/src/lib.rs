@@ -3,6 +3,7 @@
 //! Exposes a small, ergonomic API for parsing SMILES and computing molecular
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
+mod bounded_record;
 mod dlpoly_history;
 pub use dlpoly_history::*;
 mod qchem_input;
@@ -130,6 +131,10 @@ mod pdb_conect;
 pub use chemdraw::*;
 pub use pdb_conect::*;
 mod compact_ensemble;
+mod aio_embed_fused;
+mod aio_embed_seeds;
+mod aio_seed_mmff;
+mod conformer_selection;
 mod mol_reactions;
 mod nucleic_acid;
 mod pipeline_v2;

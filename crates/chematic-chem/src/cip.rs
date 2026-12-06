@@ -1423,6 +1423,8 @@ fn assign_ez_accurate(
     Some((mol.bond(bond_idx).atom1, code))
 }
 
+mod atropisomer_cip;
+pub use atropisomer_cip::{AtropisomerCip, assign_atropisomer_cip};
 mod double_bond_cip;
 pub use double_bond_cip::{DoubleBondCip, assign_accurate_double_bond_cip};
 use double_bond_cip::{absolute_bond_labels, assign_configured_double_bond};

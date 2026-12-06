@@ -1,0 +1,1 @@
+- [2026-12-06: Explicit double bonds in aromatic carbon rings](../2026-12-06-explicit-aromatic-double/README.md) — paired InChI comparisons and bounded ring regression tests.

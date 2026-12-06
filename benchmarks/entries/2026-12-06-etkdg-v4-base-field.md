@@ -1,0 +1,1 @@
+- [2026-12-06: ETKDGv4 base force-field components](../2026-12-06-etkdg-v4-base-field/README.md) — synthetic wheel-component comparison and energy-gradient checks; not an embedding benchmark.
