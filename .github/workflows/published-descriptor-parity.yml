@@ -1,6 +1,10 @@
 name: Published descriptor parity
 
 on:
+  pull_request:
+    paths:
+      - .github/workflows/published-descriptor-parity.yml
+      - scripts/validation/rdkit_descriptor_list_differential.py
   workflow_dispatch:
     inputs:
       version:
@@ -23,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Install published wheels
         env:
-          CHEMATIC_VERSION: ${{ inputs.version }}
+          CHEMATIC_VERSION: ${{ inputs.version || '1.3.0' }}
         run: |
           python -m pip download --only-binary=:all: --no-deps -d wheels "chematic==$CHEMATIC_VERSION" "rdkit==2026.9.3"
           shasum -a 256 wheels/*.whl | tee wheel-sha256.txt
