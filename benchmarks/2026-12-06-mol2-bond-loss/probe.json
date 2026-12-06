@@ -1,0 +1,27 @@
+{
+  "extension_sha256": "beda40fa3384912b4e80e93fd4a140b013a404b383394b2f17fdb3ba06cdfce9",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit": "2026.09.3",
+  "rows": [
+    {
+      "mol2_bond_type": "SINGLE",
+      "mol2_sha256": "ea0293e64c78b6121993dedf22f822a36b6050351df687c6d7d6062aac2b73ba",
+      "smiles": "[NH3]->[Cu+2]",
+      "source_bond_type": "DATIVE"
+    },
+    {
+      "mol2_bond_type": "UNSPECIFIED",
+      "mol2_sha256": "d7b91b86d040e976144d45767abd79add812273fc74cb00bba75f6cdcd68422c",
+      "smiles": "[C]$[C]",
+      "source_bond_type": "QUADRUPLE"
+    },
+    {
+      "mol2_bond_type": "UNSPECIFIED",
+      "mol2_sha256": "d7b91b86d040e976144d45767abd79add812273fc74cb00bba75f6cdcd68422c",
+      "smiles": "[C]~[C]",
+      "source_bond_type": "UNSPECIFIED"
+    }
+  ],
+  "script_sha256": "441be963f86dfeda0c04892339e138849062cc29bbaaa983c3cd317c9d8e67ac"
+}

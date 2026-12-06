@@ -508,6 +508,12 @@ pub struct HubMol2StructureReport {
     /// Directional bond marks are not written directly; readers may infer
     /// geometry from coordinates.
     pub directional_bonds: Vec<u32>,
+    /// Dative bond type and donor-to-acceptor direction are not encoded by
+    /// the hub MOL2 writer. Indices refer to source bonds.
+    pub projected_dative_bonds: Vec<u32>,
+    /// Quadruple, zero and query bond types use a non-exact MOL2 projection
+    /// whose interpretation can vary by reader.
+    pub generic_mol2_bond_type_bonds: Vec<u32>,
     /// Atropisomer configurations and enhanced stereo groups are not written.
     pub atropisomer_bonds: Vec<u32>,
     pub enhanced_stereo_groups: usize,
@@ -573,6 +579,25 @@ pub fn hub_convert_to_mol2_with_report(
                 .filter_map(|(i, b)| {
                     (matches!(b.order, BondOrder::Up | BondOrder::Down)
                         || mol.bond_direction(i).is_some())
+                    .then_some(i.0)
+                })
+                .collect(),
+            projected_dative_bonds: mol
+                .bonds()
+                .filter_map(|(i, b)| (b.order == BondOrder::Dative).then_some(i.0))
+                .collect(),
+            generic_mol2_bond_type_bonds: mol
+                .bonds()
+                .filter_map(|(i, b)| {
+                    matches!(
+                        b.order,
+                        BondOrder::Quadruple
+                            | BondOrder::Zero
+                            | BondOrder::QueryAny
+                            | BondOrder::QuerySingleOrDouble
+                            | BondOrder::QuerySingleOrAromatic
+                            | BondOrder::QueryDoubleOrAromatic
+                    )
                     .then_some(i.0)
                 })
                 .collect(),
