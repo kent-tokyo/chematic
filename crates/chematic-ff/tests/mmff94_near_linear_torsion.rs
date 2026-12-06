@@ -264,3 +264,23 @@ fn consistent_plane_optimizer_rejects_invalid_coordinates_even_without_iteration
             < 0
     );
 }
+
+#[test]
+fn consistent_plane_stall_recovery_preserves_fixed_atoms() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("mmff94_near_linear_amine.json")).unwrap();
+    let smiles = fixture["smiles"].as_str().unwrap();
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+    let mut field =
+        RdkitMmffField::with_terms(&mol, &coords, MmffVariant::Mmff94, 100.0, true, [true; 7])
+            .unwrap();
+    field.restraints_mut().add_fixed_point(0).unwrap();
+    let mut positions = coords.as_flattened().to_vec();
+    let initial = field.energy(&positions);
+    let result = field.optimize_with_consistent_planes(&mut positions, 500);
+    assert_eq!(result.status, 0, "{result:?}");
+    assert!(result.energy < initial);
+    assert_eq!(&positions[..3], &coords[0]);
+    assert_eq!(result.energy, field.energy(&positions));
+}
