@@ -59,6 +59,26 @@ pub fn smiles_to_mol2_3d_checked(
     Ok(out)
 }
 
+/// Return JSON with `text`, `format`, and `mol2_rejection` (null on success).
+/// Other readers may interpret the output differently.
+#[wasm_bindgen]
+pub fn smiles_to_mol2_or_mol_checked(
+    smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> Result<String, JsValue> {
+    enforce_wasm_input_len("smiles", smiles)?;
+    let result = chematic_mol::hub_smiles_to_mol2_or_mol_checked(smiles, random_seed, max_seeds)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let out = serde_json::json!({"text": result.text, "format": result.format,
+                                 "mol2_rejection": result.mol2_rejection})
+    .to_string();
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(out)
+}
+
 /// Convert formats with a caller-specified finite bond tolerance in Å.
 #[wasm_bindgen]
 pub fn convert_formats_with_tolerance(
