@@ -39,3 +39,16 @@ def test_untyped_uff_does_not_return_an_incomplete_force_field():
     assert not mh.rdkit_uff_has_all_params()
     with pytest.raises(ValueError, match="UFF is missing parameters"):
         mh.compact_conformer_ensemble(1, candidates=1)
+
+
+def test_no_embedded_conformer_does_not_claim_a_force_field():
+    mh = chematic.from_smiles("C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10").add_hydrogens()
+    try:
+        result = mh.compact_conformer_ensemble(1, candidates=1)
+    except ValueError as exc:
+        # If another platform embeds it, neither field can type the complex.
+        assert "UFF is missing parameters" in str(exc)
+    else:
+        assert result["embedded"] == 0
+        assert result["conformers"] == []
+        assert result["force_field"] == "NOT_EVALUATED"

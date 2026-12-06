@@ -24,6 +24,19 @@ const xenonH = add_hydrogens(xenon);
 assert.throws(() => xenonH.compact_conformer_ensemble_json(1, 1, 1.0, 42, 500), /UFF is missing parameters/);
 xenon.free();
 xenonH.free();
+const iron = parse_smiles("C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10");
+const ironH = add_hydrogens(iron);
+try {
+  const empty = JSON.parse(ironH.compact_conformer_ensemble_json(1, 1, 1.0, 42, 100));
+  assert.equal(empty.embedded, 0);
+  assert.equal(empty.forceField, "NOT_EVALUATED");
+  assert.deepEqual(empty.conformers, []);
+} catch (err) {
+  // Some platforms may embed the molecule; then incomplete UFF is rejected.
+  assert.match(String(err), /UFF is missing parameters/);
+}
+ironH.free();
+iron.free();
 mol.free();
 mh.free();
 console.log("compact conformer ensemble WASM: OK");

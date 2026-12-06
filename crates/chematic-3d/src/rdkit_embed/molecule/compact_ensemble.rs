@@ -54,15 +54,18 @@ impl Default for CompactEnsembleOptions {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum CompactEnsembleForceField {
+    /// No candidate embedded, so no force field was prepared or used.
+    NotEvaluated,
     Mmff94,
     /// MMFF94 could not type the molecule (for example B or Se).
     Uff,
 }
 
 impl CompactEnsembleForceField {
-    /// `"MMFF94"` or `"UFF"`.
+    /// `"NOT_EVALUATED"`, `"MMFF94"` or `"UFF"`.
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::NotEvaluated => "NOT_EVALUATED",
             Self::Mmff94 => "MMFF94",
             Self::Uff => "UFF",
         }
@@ -170,7 +173,7 @@ pub fn compact_conformer_ensemble(
         return Ok(CompactEnsemble {
             conformers: Vec::new(),
             embedded: 0,
-            force_field: CompactEnsembleForceField::Mmff94,
+            force_field: CompactEnsembleForceField::NotEvaluated,
         });
     }
     let (optimized, force_field) = minimize_all(mh, embedded, options.max_iters)?;
@@ -283,6 +286,35 @@ mod tests {
         let error = compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options)
             .expect_err("incomplete UFF must not produce a scored ensemble");
         assert!(error.to_string().contains("UFF"), "{error}");
+    }
+
+    #[test]
+    fn no_embedding_reports_no_force_field() {
+        // The deterministic seed fails to embed this unsupported Fe complex;
+        // an empty output must not claim that MMFF was prepared or used.
+        let mh = mol("C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10");
+        let options = CompactEnsembleOptions {
+            candidates: 1,
+            max_conformers: 1,
+            ..Default::default()
+        };
+        match compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options) {
+            Ok(ensemble) => {
+                assert_eq!(ensemble.embedded, 0);
+                assert!(ensemble.conformers.is_empty());
+                assert_eq!(
+                    ensemble.force_field,
+                    CompactEnsembleForceField::NotEvaluated
+                );
+                assert_eq!(ensemble.force_field.as_str(), "NOT_EVALUATED");
+            }
+            Err(RdkitEmbedMmffError::ForceField(reason)) => {
+                // If a platform embeds the complex, both force fields still
+                // lack its parameters, and no partial score may be returned.
+                assert!(reason.contains("UFF is missing parameters"));
+            }
+            Err(error) => panic!("unexpected error: {error}"),
+        }
     }
 
     #[test]

@@ -894,7 +894,7 @@ class Mol:
         ``energy_window`` drops conformers more than that many kcal/mol above
         the lowest converged energy. Call on ``add_hydrogens()`` output.
         Returns ``{"conformers": [{"coordinates", "energy", "converged",
-        "candidate_index"}], "embedded": int, "force_field": "MMFF94" | "UFF"}``.
+        "candidate_index"}], "embedded": int, "force_field": "MMFF94" | "UFF" | "NOT_EVALUATED"}``.
         A low energy does not promise an experimental pose."""
         ...
 

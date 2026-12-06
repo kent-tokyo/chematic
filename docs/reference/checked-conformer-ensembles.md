@@ -316,6 +316,9 @@ screens). Call them on a molecule with explicit hydrogens.
 2. Minimize every candidate with RDKit-compatible MMFF94, or UFF when MMFF94
    cannot type the molecule (`force_field` says which). If UFF also lacks
    parameters for any atom, return an error instead of an incomplete energy.
+   If no candidate embeds, no field is prepared and `force_field` is
+   `"NOT_EVALUATED"` (WASM: `forceField`).
+   This replaces the earlier `"MMFF94"` value for an empty ensemble.
 3. Visit converged candidates by increasing energy, then unconverged ones,
    optionally dropping those more than `energy_window` kcal/mol above the
    lowest converged energy. Keep a candidate only when its symmetry-aware
