@@ -522,6 +522,10 @@ pub struct HubMol2StructureReport {
     /// Coordinates may cause a reader to assign one. This is a count, not
     /// a guarantee that all stereogenic bond classes were detected.
     pub unconfigured_potential_ez_count: usize,
+    /// Whether the RDKit-style default stereoisomer flippers have more than
+    /// one assignment, or `None` when that model cannot process the graph.
+    /// This is a molecule-level warning and does not locate stereo elements.
+    pub rdkit_style_multiple_stereo_assignments: Option<bool>,
     /// True when the writer uses a flat drawing, including a generated layout.
     pub flat_coordinates: bool,
 }
@@ -596,6 +600,11 @@ pub fn hub_convert_to_mol2_with_report(
             .map(|i| i.0)
             .collect(),
             unconfigured_potential_ez_count: chematic_chem::ez_completeness(&mol).unspecified,
+            rdkit_style_multiple_stereo_assignments: chematic_smiles::rdkit_stereoisomer_count(
+                &mol,
+            )
+            .ok()
+            .map(|n| n > 1),
             flat_coordinates: flat,
         });
     }

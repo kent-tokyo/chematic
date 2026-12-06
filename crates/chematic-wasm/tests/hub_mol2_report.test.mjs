@@ -21,4 +21,12 @@ for (const [smiles, atoms, ezCount] of [
   assert.deepEqual(report.unconfigured_potential_stereo_atoms, atoms);
   assert.equal(report.unconfigured_potential_ez_count, ezCount);
 }
+for (const [smiles, expected] of [
+  ['CC1CCC(C(C)(C)[N+](C)(C)C)CC1', true],
+  ['CCCCCCCC[N+]12CN3CN(CN(C3)C1)C2', true],
+  ['C[C@H](F)Cl', false],
+]) {
+  const report = JSON.parse(wasm.convert_to_mol2_with_report_json(smiles, 'smi', undefined, false, true)).structures[0];
+  assert.equal(report.rdkit_style_multiple_stereo_assignments, expected);
+}
 console.log('MOL2 report WASM checks passed');

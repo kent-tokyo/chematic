@@ -78,3 +78,39 @@ python scripts/validation/mol2_report_openbabel_risk.py compare \
   benchmarks/2026-12-06-mol2-report/openbabel-882-reference.json.gz /tmp/risk-summary.json \
   --reports /tmp/risk-reports.jsonl
 ```
+
+## RDKit-style enumeration ambiguity
+
+The additional `rdkit_style_multiple_stereo_assignments` field reports whether
+the existing RDKit-compatible default stereoisomer flipper model finds more
+than one assignment. It returns `null` if the model cannot process the source
+or the count overflows; `false` is not a proof that no reader can add stereo.
+It is a molecule-level flag, does not identify atoms or bonds, can include
+stereo-group ambiguity and may warn even when a particular reader preserves
+the source.
+
+On the same 882 exposed cases, the pre-existing Python binding for that exact
+enumeration-count function reported multiple assignments for all 249 rows
+in the additional-stereo category, including the four missed by the earlier
+candidate fields. It also flagged 12 of the 614 exact read-backs, versus five
+with the earlier fields. It could evaluate all 882 cases. All 19 rows in the
+source-stereo-incompatible category remained covered by the existing
+configured-atom report; four also had the enumeration flag. These are
+row-level observations about a development set, not sensitivity estimates or
+proof that each flagged assignment corresponds to a reader-added tag.
+
+`openbabel-882-rdkit-ambiguity.json.gz` records each enumeration result and
+the previous fields' category. This run used the unpublished local CPython
+3.13 source debug wheel from PR #1658, SHA-256
+`44122bac0d01c4ee02b5d08b254054a1137034fc011d2d2ec1b3eea6f9bfc854`,
+whose enumeration, stereo-perception and SMILES parsing sources match this
+branch. It tested the existing counting function; it did not exercise the new
+report field through a rebuilt Python or WASM binding. The uncompressed result
+SHA-256 is `27399d6375e9a00eaa3a784fdc637ab3f085c1ca73e4e7693534da96e2d8e32d`.
+
+```sh
+python scripts/validation/mol2_report_rdkit_ambiguity.py \
+  benchmarks/2026-12-06-mol2-report/openbabel-882-reference.json.gz \
+  benchmarks/2026-12-06-mol2-report/openbabel-882-risk-summary.json.gz \
+  /tmp/rdkit-ambiguity.json
+```

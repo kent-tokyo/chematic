@@ -89,3 +89,29 @@ fn mol2_report_distinguishes_unconfigured_atom_and_ez_candidates() {
         );
     }
 }
+
+#[test]
+fn rdkit_style_ambiguity_can_report_ring_coupled_candidates() {
+    let options = HubOptions::default();
+    for (smiles, multiple) in [
+        ("CC(F)Cl", true),
+        ("C[C@H](F)Cl", false),
+        ("CC=CC", true),
+        ("C/C=C/C", false),
+        ("CC(C)C", false),
+        ("CC1CCC(C(C)(C)[N+](C)(C)C)CC1", true),
+        ("CCCCCCCC[N+]12CN3CN(CN(C3)C1)C2", true),
+    ] {
+        let result = hub_convert_to_mol2_with_report(smiles, "smi", &options).unwrap();
+        assert_eq!(
+            result.structures[0].rdkit_style_multiple_stereo_assignments,
+            Some(multiple),
+            "{smiles}"
+        );
+        assert_eq!(
+            serde_json::to_value(&result).unwrap()["structures"][0]["rdkit_style_multiple_stereo_assignments"],
+            serde_json::json!(multiple),
+            "{smiles}"
+        );
+    }
+}

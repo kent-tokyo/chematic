@@ -27,3 +27,13 @@ def test_unconfigured_atom_and_double_bond_risks():
         report, = chematic.convert_to_mol2_with_report(smiles, 'smi')['structures']
         assert report['unconfigured_potential_stereo_atoms'] == atoms
         assert report['unconfigured_potential_ez_count'] == ez_count
+
+
+def test_ring_coupled_stereo_ambiguity():
+    for smiles, expected in [
+        ('CC1CCC(C(C)(C)[N+](C)(C)C)CC1', True),
+        ('CCCCCCCC[N+]12CN3CN(CN(C3)C1)C2', True),
+        ('C[C@H](F)Cl', False),
+    ]:
+        report, = chematic.convert_to_mol2_with_report(smiles, 'smi')['structures']
+        assert report['rdkit_style_multiple_stereo_assignments'] is expected

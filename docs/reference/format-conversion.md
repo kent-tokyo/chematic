@@ -18,9 +18,12 @@ stereo and bond directions that depend on coordinate interpretation, and flat
 unconfigured four-neighbor sulfur or phosphorus centers where a reader may
 infer stereo. It also identifies unconfigured potential atom stereocenters
 and counts unresolved potential E/Z bonds, either of which a reader may assign
-from coordinates. These detectors do not cover every stereogenic structure;
-the E/Z field is a count rather than a list of bond indices. Atom and bond
-indices refer to the source graph before hydrogens are added.
+from coordinates. A separate RDKit-style molecule-level field reports whether
+its default stereo enumeration has multiple assignments; `null` means that
+model could not analyze the source. These detectors do not cover every
+stereogenic structure; the E/Z field is a count rather than a list of bond
+indices. Atom and bond indices refer to the source graph before hydrogens are
+added.
 
 The report covers selected graph fields. Input parsing can already discard
 metadata, and the report does not certify a round trip or cover every loss.
