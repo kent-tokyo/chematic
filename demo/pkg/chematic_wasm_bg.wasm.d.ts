@@ -282,6 +282,7 @@ export const molhandle_chi3: (a: number) => number;
 export const molhandle_chi3v: (a: number) => number;
 export const molhandle_chi4: (a: number) => number;
 export const molhandle_chi4v: (a: number) => number;
+export const molhandle_compact_conformer_ensemble_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const molhandle_cyp3a4_inhibition_risk: (a: number) => number;
 export const molhandle_depict_png: (a: number) => [number, number];
 export const molhandle_depict_svg: (a: number) => [number, number];

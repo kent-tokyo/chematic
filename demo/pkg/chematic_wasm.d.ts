@@ -391,6 +391,17 @@ export class MolHandle {
      */
     chi4v(): number;
     /**
+     * Embed `candidates` RDKit-compatible ETKDGv3 conformers, minimize them
+     * with MMFF94 (UFF when MMFF94 cannot type the molecule) and return at
+     * most `max_conformers` distinct low-energy ones as JSON
+     * `{conformers: [{coordinates, energy, converged, candidateIndex}],
+     * embedded, forceField}`. Converged conformers come first by increasing
+     * energy; one within `rms_threshold` Å (symmetry-aware heavy-atom RMSD)
+     * of a kept conformer is skipped. Call on an explicit-hydrogen molecule.
+     * At most 512 atoms, 200 candidates and 10,000 iterations.
+     */
+    compact_conformer_ensemble_json(max_conformers: number, candidates: number, rms_threshold: number, random_seed: number, max_iters: number): string;
+    /**
      * CYP3A4 metabolic inhibition risk score (0.0–1.0).
      */
     cyp3a4_inhibition_risk(): number;
@@ -4823,6 +4834,7 @@ export interface InitOutput {
     readonly molhandle_chi3v: (a: number) => number;
     readonly molhandle_chi4: (a: number) => number;
     readonly molhandle_chi4v: (a: number) => number;
+    readonly molhandle_compact_conformer_ensemble_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_cyp3a4_inhibition_risk: (a: number) => number;
     readonly molhandle_depict_png: (a: number) => [number, number];
     readonly molhandle_depict_svg: (a: number) => [number, number];

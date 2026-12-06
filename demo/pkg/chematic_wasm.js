@@ -1185,6 +1185,40 @@ export class MolHandle {
         return ret;
     }
     /**
+     * Embed `candidates` RDKit-compatible ETKDGv3 conformers, minimize them
+     * with MMFF94 (UFF when MMFF94 cannot type the molecule) and return at
+     * most `max_conformers` distinct low-energy ones as JSON
+     * `{conformers: [{coordinates, energy, converged, candidateIndex}],
+     * embedded, forceField}`. Converged conformers come first by increasing
+     * energy; one within `rms_threshold` Å (symmetry-aware heavy-atom RMSD)
+     * of a kept conformer is skipped. Call on an explicit-hydrogen molecule.
+     * At most 512 atoms, 200 candidates and 10,000 iterations.
+     * @param {number} max_conformers
+     * @param {number} candidates
+     * @param {number} rms_threshold
+     * @param {number} random_seed
+     * @param {number} max_iters
+     * @returns {string}
+     */
+    compact_conformer_ensemble_json(max_conformers, candidates, rms_threshold, random_seed, max_iters) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_compact_conformer_ensemble_json(this.__wbg_ptr, max_conformers, candidates, rms_threshold, random_seed, max_iters);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
      * CYP3A4 metabolic inhibition risk score (0.0–1.0).
      * @returns {number}
      */

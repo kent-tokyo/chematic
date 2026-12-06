@@ -8,14 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
 ### Added
 
+- Standard InChI as RDKit gives it from SMILES: opt-in Rust and Python
+  profiles that first apply RDKit's hydrogen removal
+  (`standard_inchi_rdkit_hydrogen_model`) or its full SMILES sanitization
+  (`standard_inchi_rdkit_smiles_model`), with matching InChIKey methods.
+  The graph-preserving `standard_inchi` is unchanged. On the 4,072-input
+  stress set, exact matches with RDKit's InChI rose from 3,851 to 3,856 of
+  3,859 with the hydrogen model, with no regressions.
 - 3D: `compact_conformer_ensemble` (Rust, Python `Mol.compact_conformer_ensemble`,
   WASM `compact_conformer_ensemble_json`) embeds 50 RDKit-compatible ETKDGv3
   candidates, minimizes them with MMFF94 (UFF fallback) and returns up to 10
   distinct low-energy conformers (energy order, 1.0 Å symmetry-aware RMS
-  pruning). On 298 PDB ligands first released after 2026-06-01 and never used
-  in development, the 10 returned conformers include one within 1 Å of the
+  pruning). On 298 recently released PDB ligands (first released after
+  2026-06-01), the 10 returned conformers include one within 1 Å of the
   crystal pose for 201 ligands, against 182 for RDKit 2026.09.3's first 10
   ETKDGv3 conformers and 186 for RDKit's prune-while-embedding recipe
   ([record](benchmarks/2026-12-06-3d-pdb-recent/README.md)).

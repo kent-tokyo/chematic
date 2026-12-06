@@ -21,7 +21,8 @@ The source adds conversion-hub formats (reactions as RXN and reaction SMILES,
 InChI, VASP, quantum-chemistry input decks, SIESTA, GULP, ABINIT and more),
 reads and writes atropisomers as RDKit 2026.09.3 does and gives them CIP P/M
 labels, assigns stereo from 3D CTAB coordinates as RDKit does, adds plain ETDG
-embedding and ETKDG version 4 building blocks, an opt-in RDKit-view MCS and
+embedding, ETKDG version 4 building blocks, compact low-energy conformer
+ensembles, an opt-in RDKit-view MCS and
 fixes the 1.2.13 `TautomerQuery` slowdown. Rust, Python and WASM public APIs
 were compared with v1.2.13: nothing was removed, and the only Rust change that
 can break existing code is two fields added to the conversion-hub structs
