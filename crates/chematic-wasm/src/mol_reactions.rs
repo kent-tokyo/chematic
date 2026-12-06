@@ -199,6 +199,19 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
     let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     enforce_wasm_molecule_size(&cx.mol)?;
+    let coordinates = chematic_smiles::cx_coordinates(s, cx.mol.atom_count())
+        .map_err(JsValue::from_str)?
+        .map(|points| {
+            format!(
+                "[{}]",
+                points
+                    .iter()
+                    .map(|p| format!("[{},{},{}]", p.x, p.y, p.z))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        })
+        .unwrap_or_else(|| "null".into());
     let atom_props = cx
         .atom_props
         .iter()
@@ -234,7 +247,7 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
         .collect::<Vec<_>>()
         .join(",");
     Ok(format!(
-        r#"{{"smiles":"{}","cxsmiles":"{}","atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"zeroBonds":[{}],"wavyBonds":[{}]}}"#,
+        r#"{{"smiles":"{}","cxsmiles":"{}","atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"zeroBonds":[{}],"wavyBonds":[{}],"coordinates":{}}}"#,
         escape_json_string(&chematic_smiles::write(&cx.mol)),
         escape_json_string(&chematic_smiles::write_cxsmiles(&cx)),
         cx.mol.atom_count(),
@@ -243,19 +256,26 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
         atom_props,
         json_option_u8_array(&cx.atom_radicals),
         zero_bonds,
-        waves
+        waves,
+        coordinates
     ))
 }
 
 /// Normalize supported wavy pairs; rejects metadata the checked writer cannot preserve.
-/// Coordinates and unknown CX fields are not retained by the parser.
+/// Coordinates are retained. Wedge fields are rejected; unknown fields are not retained.
 #[wasm_bindgen]
 pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
     enforce_wasm_input_len("cxsmiles", s)?;
     let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     enforce_wasm_molecule_size(&cx.mol)?;
-    chematic_smiles::write_cxsmiles_with_wavy_origins(&cx, &origins).map_err(JsValue::from_str)
+    if chematic_smiles::cx_contains_wedges(s) {
+        return Err(JsValue::from_str("CX wedge fields cannot be preserved"));
+    }
+    let coordinates =
+        chematic_smiles::cx_coordinates(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
+    chematic_smiles::write_cxsmiles_with_coordinates(&cx, &origins, coordinates.as_deref())
+        .map_err(JsValue::from_str)
 }
 
 /// Parse and re-serialize CXSMILES, preserving supported CX metadata.

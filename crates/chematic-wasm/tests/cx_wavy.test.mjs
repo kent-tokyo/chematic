@@ -14,3 +14,11 @@ assert.deepEqual(JSON.parse(wasm.parse_cxsmiles_json('CC |w:0|')).wavyBonds, [[0
 assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CC |w:0|'));
 assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('C/C=C/C |w:1.1|'));
 console.log('CX wavy WASM checks passed');
+
+const coordsInput = 'CC(O)F |(1,2,3;4,5,6;7,8,9;10,11,12),w:1.0|';
+const coordMeta = JSON.parse(wasm.parse_cxsmiles_json(coordsInput));
+assert.deepEqual(coordMeta.coordinates, [[1,2,3],[4,5,6],[7,8,9],[10,11,12]]);
+const coordOutput = wasm.normalize_cxsmiles_wavy_checked(coordsInput);
+assert.equal(JSON.parse(wasm.parse_cxsmiles_json(coordOutput)).coordinates.length, 4);
+assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CC |(0,0,0;1,0,0),wU:0.0|'));
+assert.throws(() => wasm.parse_cxsmiles_json('CC |(nan,0,0;1,0,0)|'));

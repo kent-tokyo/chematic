@@ -376,6 +376,7 @@ impl PySmilesBatchStream {
 /// - ``atom_props``: list of ``{"atom_idx", "key", "value"}`` dicts
 /// - ``atom_radicals``: list of radical class integers (or ``None`` per atom)
 /// - ``wavy_bonds``: list of ``(bond_index, start_atom_index_or_None)`` pairs
+/// - ``coordinates``: list of 3D triples in atom order, or ``None``
 ///
 /// Raises ``ValueError`` on parse failure. CXSMILES without a CX extension
 /// block behaves like :func:`from_smiles` (all CX fields are empty).
@@ -392,7 +393,11 @@ fn from_cxsmiles<'py>(
     let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
 
+    let coordinates = chematic_smiles::cx_coordinates(s, cx.mol.atom_count())
+        .map_err(PyValueError::new_err)?
+        .map(|points| points.iter().map(|p| (p.x, p.y, p.z)).collect::<Vec<_>>());
     let d = PyDict::new(py);
+    d.set_item("coordinates", coordinates)?;
     let labels: Vec<Option<&str>> = cx.atom_labels.iter().map(|l| l.as_deref()).collect();
     d.set_item("atom_labels", labels)?;
     let props: Vec<Bound<'py, PyDict>> = cx
@@ -431,14 +436,21 @@ fn from_cxsmiles<'py>(
 ///
 /// Raises ValueError for metadata the checked writer cannot preserve, including
 /// bond-only waves, direct double-bond waves, zero bonds and enhanced groups.
-/// The parser does not retain coordinates or unrecognized CX fields.
+/// Coordinates are retained; wedge and unrecognized CX fields are not retained.
+/// This function rejects wedge fields rather than silently dropping them.
 #[pyfunction]
 fn normalize_cxsmiles_wavy_checked(
     #[pyo3(from_py_with = serialized_text)] s: &str,
 ) -> PyResult<String> {
     let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
-    chematic_smiles::write_cxsmiles_with_wavy_origins(&cx, &origins).map_err(PyValueError::new_err)
+    if chematic_smiles::cx_contains_wedges(s) {
+        return Err(PyValueError::new_err("CX wedge fields cannot be preserved"));
+    }
+    let coordinates =
+        chematic_smiles::cx_coordinates(s, cx.mol.atom_count()).map_err(PyValueError::new_err)?;
+    chematic_smiles::write_cxsmiles_with_coordinates(&cx, &origins, coordinates.as_deref())
+        .map_err(PyValueError::new_err)
 }
 
 /// Parse a MOL/SDF block and return a Mol.

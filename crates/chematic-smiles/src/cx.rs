@@ -192,6 +192,25 @@ pub fn write_cxsmiles_with_wavy_origins(
     cx: &CxSmiles,
     origins: &[Option<AtomIdx>],
 ) -> Result<String, &'static str> {
+    write_cxsmiles_with_coordinates(cx, origins, None)
+}
+
+/// Write retained coordinates and wavy origins in emitted atom order.
+/// Coordinates must match the current graph and contain only finite values.
+pub fn write_cxsmiles_with_coordinates(
+    cx: &CxSmiles,
+    origins: &[Option<AtomIdx>],
+    coordinates: Option<&[Point3]>,
+) -> Result<String, &'static str> {
+    if let Some(points) = coordinates {
+        if points.len() != cx.mol.atom_count()
+            || points
+                .iter()
+                .any(|p| !p.x.is_finite() || !p.y.is_finite() || !p.z.is_finite())
+        {
+            return Err("invalid CX coordinates");
+        }
+    }
     if origins.len() != cx.wavy_bonds.len() {
         return Err("wavy origins do not match bonds");
     }
@@ -238,6 +257,17 @@ pub fn write_cxsmiles_with_wavy_origins(
         }
     }
     let mut fields = Vec::new();
+    if let Some(points) = coordinates {
+        let positions = order
+            .iter()
+            .map(|a| {
+                let p = &points[a.0 as usize];
+                format!("{},{},{}", p.x, p.y, p.z)
+            })
+            .collect::<Vec<_>>()
+            .join(";");
+        fields.push(format!("({positions})"));
+    }
     if cx.atom_labels.iter().any(Option::is_some) {
         let labels = order
             .iter()
@@ -467,6 +497,57 @@ fn push_wedge(
     if b.atom1 == AtomIdx(atom) || b.atom2 == AtomIdx(atom) {
         wedges.push((AtomIdx(atom), BondIdx(bond), wedge));
     }
+}
+
+/// Whether CX wedge fields are present; checked normalization cannot retain them.
+pub fn cx_contains_wedges(input: &str) -> bool {
+    let (_, Some(cx)) = split_cx(input) else {
+        return false;
+    };
+    split_cx_fields(cx)
+        .iter()
+        .any(|field| field.starts_with("wU:") || field.starts_with("wD:"))
+}
+
+/// Extract a leading CX coordinate block without silently accepting malformed data.
+/// Empty components represent zero; the number of triples must equal atom_count.
+pub fn cx_coordinates(input: &str, atom_count: usize) -> Result<Option<Vec<Point3>>, &'static str> {
+    let (_, Some(cx)) = split_cx(input) else {
+        return Ok(None);
+    };
+    let cx = cx.trim_start();
+    let Some(body) = cx.strip_prefix('(') else {
+        return Ok(None);
+    };
+    let end = body.find(')').ok_or("unterminated CX coordinates")?;
+    let rest = &body[end + 1..];
+    if !rest.is_empty() && !rest.starts_with(',') {
+        return Err("invalid CX coordinate separator");
+    }
+    let mut points = Vec::new();
+    for item in body[..end].split(';') {
+        let parts: Vec<_> = item.split(',').collect();
+        if parts.len() != 3 {
+            return Err("invalid CX coordinate triple");
+        }
+        let mut xyz = [0.0; 3];
+        for (i, part) in parts.iter().enumerate() {
+            let value = part.trim();
+            xyz[i] = if value.is_empty() {
+                0.0
+            } else {
+                value.parse().map_err(|_| "invalid CX coordinate")?
+            };
+            if !f64::is_finite(xyz[i]) {
+                return Err("non-finite CX coordinate");
+            }
+        }
+        points.push(Point3::new(xyz[0], xyz[1], xyz[2]));
+    }
+    if points.len() != atom_count {
+        return Err("CX coordinate count differs from atom count");
+    }
+    Ok(Some(points))
 }
 
 /// The CX coordinate block `(x,y,z;...)`, which RDKit writes first.
@@ -1167,5 +1248,56 @@ mod tests {
             atropisomer_tags(&format!("{BIARYL} |(0,0,;1,0,),wU:7.6|")),
             cw
         );
+    }
+    #[test]
+    fn cx_coordinates_follow_emitted_atom_order_and_waves() {
+        let input = "CC(O)F |(1,2,3;4,5,6;7,8,9;10,11,12),w:1.0|";
+        let (cx, origins) = parse_cxsmiles_with_wavy_origins(input).unwrap();
+        let points = cx_coordinates(input, cx.mol.atom_count()).unwrap().unwrap();
+        let (_, order) = write_with_atom_order(&cx.mol);
+        let output = write_cxsmiles_with_coordinates(&cx, &origins, Some(&points)).unwrap();
+        let (reparsed, waves) = parse_cxsmiles_with_wavy_origins(&output).unwrap();
+        let after = cx_coordinates(&output, reparsed.mol.atom_count())
+            .unwrap()
+            .unwrap();
+        for (i, atom) in order.iter().enumerate() {
+            assert_eq!(after[i], points[atom.0 as usize]);
+        }
+        assert_eq!(waves.len(), 1);
+        assert!(waves[0].is_some());
+        assert!(write_cxsmiles_with_coordinates(&cx, &origins, Some(&points[..3])).is_err());
+    }
+
+    #[test]
+    fn cx_coordinate_validation_and_wedge_detection() {
+        assert!(cx_coordinates("CC |(1,2,3)|", 2).is_err());
+        assert!(cx_coordinates("C |(nan,0,0)|", 1).is_err());
+        assert!(cx_coordinates("C |(oops,0,0)|", 1).is_err());
+        assert!(cx_coordinates("C |(1,2)|", 1).is_err());
+        let v = cx_coordinates("C |(1,2,)|", 1).unwrap().unwrap();
+        assert_eq!(v[0], Point3::new(1.0, 2.0, 0.0));
+        assert!(cx_contains_wedges("CC |(0,0,0;1,0,0),wU:0.0|"));
+        assert!(!cx_contains_wedges("CC |$wU:0.0;$|"));
+    }
+    #[test]
+    fn cx_coordinates_are_reordered_for_a_reordered_graph() {
+        use chematic_core::{Atom, Element, MoleculeBuilder};
+        let mut builder = MoleculeBuilder::new();
+        let c = builder.add_atom(Atom::new(Element::C));
+        let o = builder.add_atom(Atom::new(Element::O));
+        let f = builder.add_atom(Atom::new(Element::F));
+        let n = builder.add_atom(Atom::new(Element::N));
+        builder.add_bond(c, n, BondOrder::Single).unwrap();
+        builder.add_bond(c, f, BondOrder::Single).unwrap();
+        builder.add_bond(c, o, BondOrder::Single).unwrap();
+        let cx = CxSmiles::new(builder.build());
+        let points: Vec<_> = (0..4).map(|i| Point3::new(i as f64, 0.0, 0.0)).collect();
+        let (_, order) = write_with_atom_order(&cx.mol);
+        assert_ne!(order, vec![c, o, f, n]);
+        let output = write_cxsmiles_with_coordinates(&cx, &[], Some(&points)).unwrap();
+        let after = cx_coordinates(&output, 4).unwrap().unwrap();
+        for (i, atom) in order.iter().enumerate() {
+            assert_eq!(after[i], points[atom.0 as usize]);
+        }
     }
 }
