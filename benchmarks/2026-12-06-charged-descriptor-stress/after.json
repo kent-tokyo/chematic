@@ -1,0 +1,662 @@
+{
+  "cases": [
+    {
+      "differences": [
+        [
+          "Chi0n",
+          "1.5258789064276357e-05",
+          "nan"
+        ],
+        [
+          "Chi0v",
+          "1.5258789064276357e-05",
+          "nan"
+        ]
+      ],
+      "index": 375,
+      "smiles": "[BH4-]"
+    },
+    {
+      "differences": [
+        [
+          "MaxPartialCharge",
+          "1.0497905163076842",
+          "1.2259309435093417"
+        ],
+        [
+          "MinPartialCharge",
+          "-0.5313281215650048",
+          "-0.6822004646823905"
+        ],
+        [
+          "MaxAbsPartialCharge",
+          "1.0497905163076842",
+          "1.2259309435093417"
+        ],
+        [
+          "MinAbsPartialCharge",
+          "0.5313281215650048",
+          "0.6822004646823905"
+        ]
+      ],
+      "index": 457,
+      "smiles": "[OH2]->[Mg](<-[OH2])(<-[OH2])<-[OH2]"
+    },
+    {
+      "differences": [
+        [
+          "BCUT2D_MWHI",
+          "nan",
+          "31.19090692679015"
+        ],
+        [
+          "BCUT2D_MWLOW",
+          "nan",
+          "10.051747707312446"
+        ],
+        [
+          "BCUT2D_CHGHI",
+          "nan",
+          "2.2845417200454854"
+        ],
+        [
+          "BCUT2D_CHGLO",
+          "nan",
+          "-2.120316600477348"
+        ],
+        [
+          "BCUT2D_LOGPHI",
+          "nan",
+          "2.3298784832486996"
+        ],
+        [
+          "BCUT2D_LOGPLOW",
+          "nan",
+          "-2.2448566871810547"
+        ],
+        [
+          "BCUT2D_MRHI",
+          "nan",
+          "7.511900821528894"
+        ],
+        [
+          "BCUT2D_MRLOW",
+          "nan",
+          "-0.5219948000333181"
+        ]
+      ],
+      "index": 1326,
+      "smiles": "O=P(O)(O)CN[C@@H](CCc1ccccc1)c1n[n+2]n[nH]1"
+    },
+    {
+      "differences": [
+        [
+          "PEOE_VSA14",
+          "158.45285308519937",
+          "170.58558722212257"
+        ],
+        [
+          "PEOE_VSA6",
+          "18.19910120538483",
+          "6.06636706846161"
+        ]
+      ],
+      "index": 1556,
+      "smiles": "[Li]<-[O]=C1CCC(c2cc[cH:19]cc2)(C2CCN(Cc3ccccc3)CC2)C(=O)N1"
+    },
+    {
+      "differences": [
+        [
+          "MinPartialCharge",
+          "-0.5068481952513739",
+          "-0.6350259845798999"
+        ],
+        [
+          "MaxAbsPartialCharge",
+          "0.5068481952513739",
+          "0.6350259845798999"
+        ],
+        [
+          "PEOE_VSA10",
+          "17.789050395903022",
+          "11.49902366656781"
+        ],
+        [
+          "PEOE_VSA11",
+          "11.566489892729878",
+          "17.85651662206509"
+        ]
+      ],
+      "index": 2285,
+      "smiles": "CC1O[C@@H](O->[C@H]2C[C@](O)(CO)Cc3c(O)c4c(c(O)c32)C(=O)c2ccccc2C4=O)C[C@@H](O)[C@@H]1N=[N+]=[N-]"
+    },
+    {
+      "differences": [
+        [
+          "MaxPartialCharge",
+          "0.32716234146735856",
+          "0.3271386093968289"
+        ],
+        [
+          "MinPartialCharge",
+          "-0.6086693291535926",
+          "-0.6086871036950777"
+        ],
+        [
+          "MaxAbsPartialCharge",
+          "0.6086693291535926",
+          "0.6086871036950777"
+        ],
+        [
+          "MinAbsPartialCharge",
+          "0.32716234146735856",
+          "0.3271386093968289"
+        ],
+        [
+          "BCUT2D_CHGHI",
+          "2.2658429925741284",
+          "2.265500812832624"
+        ],
+        [
+          "BCUT2D_CHGLO",
+          "-2.1719307929224656",
+          "-2.173564171208713"
+        ],
+        [
+          "BCUT2D_LOGPHI",
+          "2.261299926605753",
+          "2.2623439362383064"
+        ],
+        [
+          "BCUT2D_LOGPLOW",
+          "-2.1890249570512066",
+          "-2.1899216462376634"
+        ],
+        [
+          "HallKierAlpha",
+          "-2.559999999999999",
+          "-2.3799999999999994"
+        ],
+        [
+          "Kappa1",
+          "16.303143426248415",
+          "16.476813461230996"
+        ],
+        [
+          "Kappa2",
+          "6.9078178155262036",
+          "7.022491930492355"
+        ],
+        [
+          "Kappa3",
+          "3.3471100629414883",
+          "3.4166400267129515"
+        ],
+        [
+          "PEOE_VSA10",
+          "5.693927994848461",
+          "0.0"
+        ],
+        [
+          "PEOE_VSA2",
+          "4.794537184071822",
+          "9.77851570501903"
+        ],
+        [
+          "PEOE_VSA3",
+          "9.551078168738563",
+          "4.567099647791355"
+        ],
+        [
+          "PEOE_VSA6",
+          "18.19910120538483",
+          "12.13273413692322"
+        ],
+        [
+          "PEOE_VSA7",
+          "25.122838405075452",
+          "31.18920547353706"
+        ],
+        [
+          "PEOE_VSA9",
+          "11.033401435232523",
+          "16.727329430080985"
+        ],
+        [
+          "Phi",
+          "4.692464358704904",
+          "4.821178732155103"
+        ],
+        [
+          "fr_pyridine",
+          "0.0",
+          "1.0"
+        ]
+      ],
+      "index": 2659,
+      "smiles": "CC(=O)OC(C)n1c([S+]([O-])Cc2c#cccn2)nc2ccccc21"
+    },
+    {
+      "differences": [
+        [
+          "MaxPartialCharge",
+          "0.9649405228873329",
+          "0.9715573565682616"
+        ],
+        [
+          "MinPartialCharge",
+          "-0.22091917063709907",
+          "-0.3347498042348709"
+        ],
+        [
+          "MaxAbsPartialCharge",
+          "0.9649405228873329",
+          "0.9715573565682616"
+        ],
+        [
+          "MinAbsPartialCharge",
+          "0.22091917063709907",
+          "0.3347498042348709"
+        ],
+        [
+          "PEOE_VSA1",
+          "0.0",
+          "5.316788604006331"
+        ],
+        [
+          "PEOE_VSA3",
+          "5.316788604006331",
+          "0.0"
+        ]
+      ],
+      "index": 3569,
+      "smiles": "CC(C)c1ccccc1N1[C+3]C<-NCC1.[Fe]"
+    },
+    {
+      "differences": [
+        [
+          "PEOE_VSA1",
+          "31.774539204969088",
+          "26.45775060096276"
+        ],
+        [
+          "PEOE_VSA14",
+          "189.04740819107153",
+          "200.7850184180039"
+        ],
+        [
+          "PEOE_VSA8",
+          "19.038486817465095",
+          "12.617665194539086"
+        ]
+      ],
+      "index": 3944,
+      "smiles": "CCCC[C@H](NC(=O)[C@H](CC(C)C)NC(=O)[C@H](Cc1c[nH]cn1)NC(=O)[C@H](Cc1ccccc1)NC(=O)[C@@H](CCSC)NC(=O)[C@@H](N)Cc1ccc(O)cc1)C(=O)N[C@@H](CC(=O)O)C(N)=[O]->[Na]"
+    },
+    {
+      "differences": [
+        [
+          "MaxPartialCharge",
+          "0.3496783637293655",
+          "0.3490802244144538"
+        ],
+        [
+          "MinPartialCharge",
+          "-0.2710991220450464",
+          "-0.27111803815084484"
+        ],
+        [
+          "MaxAbsPartialCharge",
+          "0.3496783637293655",
+          "0.3490802244144538"
+        ],
+        [
+          "MinAbsPartialCharge",
+          "0.2710991220450464",
+          "0.27111803815084484"
+        ],
+        [
+          "HallKierAlpha",
+          "-2.4905194805194792",
+          "-2.3105194805194795"
+        ],
+        [
+          "Kappa1",
+          "19.276036379330233",
+          "19.451038128936215"
+        ],
+        [
+          "Kappa2",
+          "8.032276630867473",
+          "8.147396379538453"
+        ],
+        [
+          "Kappa3",
+          "4.099477775874599",
+          "4.171089446493957"
+        ],
+        [
+          "PEOE_VSA10",
+          "11.884229846296638",
+          "6.196843571613076"
+        ],
+        [
+          "PEOE_VSA6",
+          "59.76102725039329",
+          "53.69466018193168"
+        ],
+        [
+          "PEOE_VSA7",
+          "35.03791670277603",
+          "28.97154963431442"
+        ],
+        [
+          "PEOE_VSA8",
+          "21.96416162792343",
+          "38.99237924036443"
+        ],
+        [
+          "PEOE_VSA9",
+          "9.918116789259102",
+          "10.710019588424888"
+        ],
+        [
+          "Phi",
+          "5.734461353535018",
+          "5.869456208517011"
+        ],
+        [
+          "fr_benzene",
+          "2.0",
+          "3.0"
+        ]
+      ],
+      "index": 4071,
+      "smiles": "O=c1cnn(-c2c#cc(Sc3ccc4ccccc4c3)c(Cl)c2)c(=O)[nH]1.[Fe]"
+    }
+  ],
+  "chematic": "1.2.13",
+  "corpus_sha256": "879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277",
+  "counts": {
+    "compared": 1083,
+    "rdkit_input_rejected": 14,
+    "rows_with_difference": 9,
+    "selected": 1083
+  },
+  "differences_by_descriptor": {
+    "BCUT2D_CHGHI": 2,
+    "BCUT2D_CHGLO": 2,
+    "BCUT2D_LOGPHI": 2,
+    "BCUT2D_LOGPLOW": 2,
+    "BCUT2D_MRHI": 1,
+    "BCUT2D_MRLOW": 1,
+    "BCUT2D_MWHI": 1,
+    "BCUT2D_MWLOW": 1,
+    "Chi0n": 1,
+    "Chi0v": 1,
+    "HallKierAlpha": 2,
+    "Kappa1": 2,
+    "Kappa2": 2,
+    "Kappa3": 2,
+    "MaxAbsPartialCharge": 5,
+    "MaxPartialCharge": 4,
+    "MinAbsPartialCharge": 4,
+    "MinPartialCharge": 5,
+    "PEOE_VSA1": 2,
+    "PEOE_VSA10": 3,
+    "PEOE_VSA11": 1,
+    "PEOE_VSA14": 2,
+    "PEOE_VSA2": 1,
+    "PEOE_VSA3": 2,
+    "PEOE_VSA6": 3,
+    "PEOE_VSA7": 2,
+    "PEOE_VSA8": 2,
+    "PEOE_VSA9": 2,
+    "Phi": 2,
+    "fr_benzene": 1,
+    "fr_pyridine": 1
+  },
+  "errors": [],
+  "extension_sha256": "265304f7e61d653003f2a7c3645736a02ee7df43a441d3fab93667c466f693a3",
+  "metals_atomic_numbers": [
+    3,
+    4,
+    11,
+    12,
+    13,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    47,
+    48,
+    78,
+    79,
+    80
+  ],
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13",
+  "rdkit": "2026.09.3",
+  "script_sha256": "72f92e2f281de7000c67fb93b47012fe94fae3b9ccfca6c569ee66c9f81b2632",
+  "unavailable_by_descriptor": {
+    "AvgIpc": 1,
+    "BalabanJ": 1,
+    "BertzCT": 1,
+    "Chi0": 1,
+    "Chi0n": 1,
+    "Chi0v": 1,
+    "Chi1": 1,
+    "Chi1n": 1,
+    "Chi1v": 1,
+    "Chi2n": 1,
+    "Chi2v": 1,
+    "Chi3n": 1,
+    "Chi3v": 1,
+    "Chi4n": 1,
+    "Chi4v": 1,
+    "EState_VSA1": 1,
+    "EState_VSA10": 1,
+    "EState_VSA11": 1,
+    "EState_VSA2": 1,
+    "EState_VSA3": 1,
+    "EState_VSA4": 1,
+    "EState_VSA5": 1,
+    "EState_VSA6": 1,
+    "EState_VSA7": 1,
+    "EState_VSA8": 1,
+    "EState_VSA9": 1,
+    "ExactMolWt": 1,
+    "FpDensityMorgan1": 1,
+    "FpDensityMorgan2": 1,
+    "FpDensityMorgan3": 1,
+    "FractionCSP3": 1,
+    "HallKierAlpha": 1,
+    "HeavyAtomCount": 1,
+    "HeavyAtomMolWt": 1,
+    "Ipc": 1,
+    "Kappa1": 1,
+    "Kappa2": 1,
+    "Kappa3": 1,
+    "LabuteASA": 1,
+    "MaxAbsEStateIndex": 1,
+    "MaxAbsPartialCharge": 1,
+    "MaxEStateIndex": 1,
+    "MaxPartialCharge": 1,
+    "MinAbsEStateIndex": 1,
+    "MinAbsPartialCharge": 1,
+    "MinEStateIndex": 1,
+    "MinPartialCharge": 1,
+    "MolLogP": 1,
+    "MolMR": 1,
+    "MolWt": 1,
+    "NHOHCount": 1,
+    "NOCount": 1,
+    "NumAliphaticCarbocycles": 1,
+    "NumAliphaticHeterocycles": 1,
+    "NumAliphaticRings": 1,
+    "NumAmideBonds": 1,
+    "NumAromaticCarbocycles": 1,
+    "NumAromaticHeterocycles": 1,
+    "NumAromaticRings": 1,
+    "NumAtomStereoCenters": 1,
+    "NumBridgeheadAtoms": 1,
+    "NumHAcceptors": 1,
+    "NumHDonors": 1,
+    "NumHeteroatoms": 1,
+    "NumHeterocycles": 1,
+    "NumRadicalElectrons": 1,
+    "NumRotatableBonds": 1,
+    "NumSaturatedCarbocycles": 1,
+    "NumSaturatedHeterocycles": 1,
+    "NumSaturatedRings": 1,
+    "NumSpiroAtoms": 1,
+    "NumUnspecifiedAtomStereoCenters": 1,
+    "NumValenceElectrons": 1,
+    "PEOE_VSA1": 1,
+    "PEOE_VSA10": 1,
+    "PEOE_VSA11": 1,
+    "PEOE_VSA12": 1,
+    "PEOE_VSA13": 1,
+    "PEOE_VSA14": 1,
+    "PEOE_VSA2": 1,
+    "PEOE_VSA3": 1,
+    "PEOE_VSA4": 1,
+    "PEOE_VSA5": 1,
+    "PEOE_VSA6": 1,
+    "PEOE_VSA7": 1,
+    "PEOE_VSA8": 1,
+    "PEOE_VSA9": 1,
+    "Phi": 1,
+    "RingCount": 1,
+    "SMR_VSA1": 1,
+    "SMR_VSA10": 1,
+    "SMR_VSA2": 1,
+    "SMR_VSA3": 1,
+    "SMR_VSA4": 1,
+    "SMR_VSA5": 1,
+    "SMR_VSA6": 1,
+    "SMR_VSA7": 1,
+    "SMR_VSA8": 1,
+    "SMR_VSA9": 1,
+    "SPS": 1,
+    "SlogP_VSA1": 1,
+    "SlogP_VSA10": 1,
+    "SlogP_VSA11": 1,
+    "SlogP_VSA12": 1,
+    "SlogP_VSA2": 1,
+    "SlogP_VSA3": 1,
+    "SlogP_VSA4": 1,
+    "SlogP_VSA5": 1,
+    "SlogP_VSA6": 1,
+    "SlogP_VSA7": 1,
+    "SlogP_VSA8": 1,
+    "SlogP_VSA9": 1,
+    "TPSA": 1,
+    "VSA_EState1": 1,
+    "VSA_EState10": 1,
+    "VSA_EState2": 1,
+    "VSA_EState3": 1,
+    "VSA_EState4": 1,
+    "VSA_EState5": 1,
+    "VSA_EState6": 1,
+    "VSA_EState7": 1,
+    "VSA_EState8": 1,
+    "VSA_EState9": 1,
+    "fr_Al_COO": 1,
+    "fr_Al_OH": 1,
+    "fr_Al_OH_noTert": 1,
+    "fr_ArN": 1,
+    "fr_Ar_COO": 1,
+    "fr_Ar_N": 1,
+    "fr_Ar_NH": 1,
+    "fr_Ar_OH": 1,
+    "fr_COO": 1,
+    "fr_COO2": 1,
+    "fr_C_O": 1,
+    "fr_C_O_noCOO": 1,
+    "fr_C_S": 1,
+    "fr_HOCCN": 1,
+    "fr_Imine": 1,
+    "fr_NH0": 1,
+    "fr_NH1": 1,
+    "fr_NH2": 1,
+    "fr_N_O": 1,
+    "fr_Ndealkylation1": 1,
+    "fr_Ndealkylation2": 1,
+    "fr_Nhpyrrole": 1,
+    "fr_SH": 1,
+    "fr_aldehyde": 1,
+    "fr_alkyl_carbamate": 1,
+    "fr_alkyl_halide": 1,
+    "fr_allylic_oxid": 1,
+    "fr_amide": 1,
+    "fr_amidine": 1,
+    "fr_aniline": 1,
+    "fr_aryl_methyl": 1,
+    "fr_azide": 1,
+    "fr_azo": 1,
+    "fr_barbitur": 1,
+    "fr_benzene": 1,
+    "fr_benzodiazepine": 1,
+    "fr_bicyclic": 1,
+    "fr_diazo": 1,
+    "fr_dihydropyridine": 1,
+    "fr_epoxide": 1,
+    "fr_ester": 1,
+    "fr_ether": 1,
+    "fr_furan": 1,
+    "fr_guanido": 1,
+    "fr_halogen": 1,
+    "fr_hdrzine": 1,
+    "fr_hdrzone": 1,
+    "fr_imidazole": 1,
+    "fr_imide": 1,
+    "fr_isocyan": 1,
+    "fr_isothiocyan": 1,
+    "fr_ketone": 1,
+    "fr_ketone_Topliss": 1,
+    "fr_lactam": 1,
+    "fr_lactone": 1,
+    "fr_methoxy": 1,
+    "fr_morpholine": 1,
+    "fr_nitrile": 1,
+    "fr_nitro": 1,
+    "fr_nitro_arom": 1,
+    "fr_nitro_arom_nonortho": 1,
+    "fr_nitroso": 1,
+    "fr_oxazole": 1,
+    "fr_oxime": 1,
+    "fr_para_hydroxylation": 1,
+    "fr_phenol": 1,
+    "fr_phenol_noOrthoHbond": 1,
+    "fr_phos_acid": 1,
+    "fr_phos_ester": 1,
+    "fr_piperdine": 1,
+    "fr_piperzine": 1,
+    "fr_priamide": 1,
+    "fr_prisulfonamd": 1,
+    "fr_pyridine": 1,
+    "fr_quatN": 1,
+    "fr_sulfide": 1,
+    "fr_sulfonamd": 1,
+    "fr_sulfone": 1,
+    "fr_term_acetylene": 1,
+    "fr_tetrazole": 1,
+    "fr_thiazole": 1,
+    "fr_thiocyan": 1,
+    "fr_thiophene": 1,
+    "fr_unbrch_alkane": 1,
+    "fr_urea": 1,
+    "qed": 1
+  },
+  "wheel_sha256": "e3b16d09a7ab6edfd831ae536e6d17bff13048ddbff5cad2a5f0ee7b4c296104"
+}

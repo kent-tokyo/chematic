@@ -14,6 +14,18 @@ def test_names_and_order():
     assert all(isinstance(v, float) for v in d.values())
 
 
+@pytest.mark.parametrize(("smiles", "expected"), [
+    ("[*-]", 0.00054857991),
+    ("[*+]", -0.00054857991),
+    ("[13*-]", 0.00054857991),
+    ("C[*-]", 15.02402367591),
+    ("[NH4+].[*-]", 18.034374128),
+])
+def test_charged_wildcard_exact_mass(smiles, expected):
+    actual = chematic.from_smiles(smiles).rdkit_descriptors()["ExactMolWt"]
+    assert math.isclose(actual, expected, rel_tol=0, abs_tol=1e-11)
+
+
 # RDKit 2026.09.3 values for aspirin.
 ASPIRIN = {
     "MaxAbsEStateIndex": 10.611948223733938,
