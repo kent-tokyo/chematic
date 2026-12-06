@@ -284,3 +284,27 @@ fn consistent_plane_stall_recovery_preserves_fixed_atoms() {
     assert_eq!(&positions[..3], &coords[0]);
     assert_eq!(result.energy, field.energy(&positions));
 }
+
+#[test]
+fn consistent_plane_optimizer_accepts_a_field_without_terms() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCO").unwrap());
+    let positions: Vec<[f64; 3]> = (0..mol.atom_count())
+        .map(|i| [i as f64 * 1.1, (i % 2) as f64 * 0.7, 0.0])
+        .collect();
+    let field = RdkitMmffField::with_terms(
+        &mol,
+        &positions,
+        MmffVariant::Mmff94,
+        100.0,
+        true,
+        [false; 7],
+    )
+    .unwrap();
+    let mut flat = positions.as_flattened().to_vec();
+    let result = field.optimize_with_consistent_planes(&mut flat, 10);
+    assert_eq!(result.status, 0);
+    assert_eq!(result.energy, 0.0);
+    assert_eq!(result.iterations, 0);
+    assert_eq!(result.final_gradient_test, Some(0.0));
+    assert_eq!(flat, positions.as_flattened());
+}

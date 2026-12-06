@@ -197,6 +197,10 @@ fn outcome_and_force_field_labels() {
     assert_eq!(CompactEnsembleForceField::Mmff94.as_str(), "MMFF94");
     assert_eq!(CompactEnsembleForceField::Uff.as_str(), "UFF");
     assert_eq!(
+        CompactEnsembleForceField::NotEvaluated.as_str(),
+        "NOT_EVALUATED"
+    );
+    assert_eq!(
         AioSeedMmffOutcome::EmbeddingExhausted.as_str(),
         "embedding_exhausted"
     );
@@ -312,6 +316,25 @@ fn all_in_one_and_compact_paths_report_unembeddable_input() {
     assert!(aio.coordinates.is_none());
     assert_eq!(aio.attempts.len(), 2);
     assert!(!aio.attempts.contains(&AioEmbedAttempt::Accepted));
+    let report = super::molecule::etkdg_v4_aio_embed_seeds_mmff_checked(
+        &strained,
+        &[3, 4],
+        &options,
+        AioGradientMode::RdkitCompatible,
+        false,
+        50,
+        0,
+    )
+    .unwrap();
+    assert_eq!(report.entries.len(), 2);
+    for entry in &report.entries {
+        assert_eq!(
+            entry.outcome,
+            super::molecule::AioSeedMmffOutcome::EmbeddingExhausted
+        );
+        assert!(entry.conformer.is_none());
+    }
+    assert!(report.best_index.is_none());
     let compact = compact_conformer_ensemble(
         &strained,
         &options,
