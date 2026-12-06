@@ -70,6 +70,12 @@ pub fn planar_cumulene_at(mol: &Molecule, terminal: AtomIdx) -> Option<PlanarCum
     if atoms.len() < 4 || !atoms.len().is_multiple_of(2) {
         return None;
     }
+    if atoms.windows(2).any(|pair| {
+        mol.bond_between(pair[0], pair[1])
+            .is_some_and(|(bond, _)| mol.bond_stereo_is_unspecified(bond))
+    }) {
+        return None;
+    }
     let last = marked_end(mol, *atoms.last()?)?;
     let middle = atoms.len() / 2;
     let middle_bond = mol.bond_between(atoms[middle - 1], atoms[middle])?.0;

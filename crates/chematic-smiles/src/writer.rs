@@ -64,6 +64,7 @@ pub(crate) fn flanks_marked_double_bond(mol: &Molecule, bidx: BondIdx) -> bool {
         mol.neighbors(end).any(|(far, db)| {
             db != bidx
                 && mol.bond(db).order == BondOrder::Double
+                && !mol.bond_stereo_is_unspecified(db)
                 && mol
                     .neighbors(far)
                     .any(|(_, sb)| sb != db && sb != bidx && raw_bond_direction(mol, sb).is_some())

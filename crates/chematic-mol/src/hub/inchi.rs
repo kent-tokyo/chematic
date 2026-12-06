@@ -4,6 +4,8 @@
 //! Writing produces standard IUPAC InChI through the vendored InChI
 //! library, which the `native-inchi` feature builds.
 
+use std::fmt::Write as _;
+
 use chematic_core::{AtomIdx, Element, Molecule};
 
 use super::{HubOptions, HubStructure};
@@ -118,6 +120,109 @@ pub(super) fn write(all: &[HubStructure], o: &HubOptions, key: bool) -> Result<S
             out.push_str(title);
         }
         out.push('\n');
+    }
+    Ok(out)
+}
+
+/// Open Babel's `k` format: each structure's InChI and title, and for every
+/// structure after the first whether its InChI is the first one's.
+pub(super) fn compare(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    let mut out = String::new();
+    let mut first: Option<(String, &str)> = None;
+    for s in all {
+        let id = identifier(s, o, false)?;
+        let title = s.title.lines().next().unwrap_or("").trim();
+        let _ = writeln!(out, "{id} {title}");
+        match &first {
+            None => first = Some((id, title)),
+            Some((id0, title0)) => {
+                let verdict = difference(id0, &id);
+                let _ = writeln!(out, "Molecules {title0} and {title}  {verdict}");
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// How two InChIs differ, by the first layer (in InChI order) that does,
+/// in Open Babel's words. Isotopic layers count as one.
+pub(super) fn difference(a: &str, b: &str) -> &'static str {
+    if a == b {
+        return "are identical";
+    }
+    fn layers(inchi: &str) -> (&str, Vec<(char, &str)>) {
+        let body = inchi.split_once('/').map_or(inchi, |(_, rest)| rest);
+        let (formula, rest) = body.split_once('/').unwrap_or((body, ""));
+        let mut out = Vec::new();
+        let mut rest = rest;
+        while let Some(key) = rest.chars().next() {
+            if key == 'i' {
+                out.push(('i', rest));
+                break;
+            }
+            let (layer, next) = rest.split_once('/').unwrap_or((rest, ""));
+            out.push((key, layer));
+            rest = next;
+        }
+        (formula, out)
+    }
+    let (fa, la) = layers(a);
+    let (fb, lb) = layers(b);
+    if fa != fb {
+        return "are different";
+    }
+    fn get<'a>(l: &[(char, &'a str)], k: char) -> Option<&'a str> {
+        l.iter().find(|(c, _)| *c == k).map(|(_, v)| *v)
+    }
+    for (key, words) in [
+        ('c', "have different connection tables"),
+        ('h', "have different bond orders, or radical character"),
+        ('q', "have different charges"),
+        ('p', "have different numbers of attached protons"),
+        ('b', "have different double bond stereochemistry"),
+        ('t', "have different sp3 stereochemistry"),
+        ('m', "have different sp3 stereochemistry"),
+        ('s', "have different sp3 stereochemistry"),
+        ('i', "have different isotopic composition"),
+    ] {
+        if get(&la, key) != get(&lb, key) {
+            return words;
+        }
+    }
+    "are different"
+}
+
+/// RInChI 1.00 of each reaction: the standard InChIs of each side, sorted
+/// and joined with `!`; the two sides in string order with `/d+` when the
+/// reactants come first and `/d-` when the products do; agents last.
+pub(super) fn rinchi(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    let mut out = String::new();
+    for r in super::reaction::reactions(all)? {
+        let group = |part: &[&HubStructure]| -> Result<String, String> {
+            let mut ids = part
+                .iter()
+                .map(|s| {
+                    identifier(s, o, false).map(|id| id.trim_start_matches("InChI=1S/").to_string())
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            ids.sort();
+            Ok(ids.join("!"))
+        };
+        let (reactants, agents, products) = (
+            group(&r.parts[0])?,
+            group(&r.parts[1])?,
+            group(&r.parts[2])?,
+        );
+        let (first, second, direction) = if reactants <= products {
+            (reactants, products, '+')
+        } else {
+            (products, reactants, '-')
+        };
+        let _ = write!(out, "RInChI=1.00.1S/{first}<>{second}");
+        if !agents.is_empty() {
+            let _ = write!(out, "<>{agents}");
+        }
+        let _ = writeln!(out, "/d{direction}");
     }
     Ok(out)
 }

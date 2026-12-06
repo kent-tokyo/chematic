@@ -8,6 +8,44 @@ way `obabel -i X -o Y` does. Format IDs follow Open Babel's names and aliases
 `chematic formats` (or `chematic.formats()`, `conversion_formats_json()`)
 lists every ID with its aliases and whether it reads, writes or both.
 
+## Checked 3D MOL2 from SMILES
+
+Rust `hub_smiles_to_mol2_3d_checked`, Python `smiles_to_mol2_3d_checked`,
+and the WASM function with the same name generate a screened conformer and
+check the resulting MOL2 with chematic's RDKit-compatible reader. A mismatch
+or unsupported input is an error. This opt-in operation creates coordinates;
+the ordinary conversion continues to produce a 2D layout when no coordinates
+are supplied. Generated coordinates do not represent an experimental pose.
+
+The geometry screen is heuristic. The read-back check uses an in-process
+reader, and other MOL2 readers can assign stereo differently. Some partially
+specified molecules are rejected because a 3D reader infers additional
+stereocenters. This check does not establish general format interoperability.
+
+## MOL2 loss and stereo risks
+
+Rust `hub_convert_to_mol2_with_report`, Python
+`convert_to_mol2_with_report` and WASM `convert_to_mol2_with_report_json`
+return MOL2 text with one report per source structure. The report identifies
+isotopes and atom maps that the hub writer does not encode, specified atom
+stereo and bond directions that depend on coordinate interpretation, dative
+bonds and other bond orders projected to non-exact MOL2 representations, and flat
+unconfigured four-neighbor sulfur or phosphorus centers where a reader may
+infer stereo. It also identifies unconfigured potential atom stereocenters
+and counts unresolved potential E/Z bonds, either of which a reader may assign
+from coordinates. A separate RDKit-style molecule-level field reports whether
+its default stereo enumeration has multiple assignments; `null` means that
+model could not analyze the source. These detectors do not cover every
+stereogenic structure; the E/Z field is a count rather than a list of bond
+indices. Atom and bond indices refer to the source graph before hydrogens are
+added.
+
+The report covers selected graph fields. Input parsing can already discard
+metadata, and the report does not certify a round trip or cover every loss.
+Coordinates may encode stereo in 3D, while a flat drawing cannot encode a
+tetrahedral configuration. Different MOL2 readers can interpret the same
+coordinates differently. The existing conversion APIs remain available.
+
 ```sh
 chematic convert -i auto -o can dvb_gopt.log      # program sniffed from the banner
 chematic convert -i xyz -o sdf water.xyz --all-frames
@@ -365,6 +403,49 @@ uses 1.83 Å for bromine, chematic Bondi's 1.85 Å); `fh` rebuilds every
 interatomic distance within 0.05 Å for 120 (Open Babel 119); Open Babel's
 `cof` files are read correctly for 119 (Open Babel 119) and Open Babel
 reads chematic's for 119.
+
+ZINDO input (`zin`, write): Open Babel's INDO/S deck with coordinates and
+atomic numbers; the electron count is the valence electrons (s and p, plus d
+for transition metals) less the charge, a closed-shell ion is written as RHF
+and anything else as ROHF with the structure's multiplicity, and the CI
+window never starts below orbital 1. Identical to Open Babel 3.1 for 117 of
+120 RDKit-embedded drug-like molecules; the 3 others contain iodine, which
+Open Babel gives no valence electrons.
+
+InChI comparison (`k`, write; needs `native-inchi`): each structure's InChI
+and title, then for every later structure whether it matches the first, or
+the first InChI layer where it differs (connection table, hydrogens,
+charge, protons, double-bond or sp3 stereo, isotopes), worded as Open Babel
+does. Identical to Open Babel on 400 molecules and on 11 pairs that differ
+in each layer.
+
+Surfaces (`pointcloud`, `stl`, write; need coordinates): van der Waals radii
+(1.1 Å for hydrogen). `pointcloud` places about one point per Å² on each
+atom sphere on a Fibonacci lattice and keeps the points no other atom
+buries, so the output is reproducible (Open Babel's points are random and
+denser). `stl` is a binary STL with one 1,280-triangle sphere per atom and
+outward facet normals (Open Babel writes about 20,000 triangles per atom
+with zero normals).
+
+Reaction InChI (`rinchi`, write; needs `native-inchi`): RInChI 1.00 of each
+reaction, from the standard InChIs of its components: each side sorted and
+joined with `!`, the two sides in string order with `/d+` when the
+reactants come first and `/d-` when the products do, agents as a third
+group. Identical to Open Babel 3.1 for all 5,007 USPTO-50k reactions tested.
+
+POV-Ray (`pov`, write): one self-contained POV-Ray 3.7 scene of every
+structure, ball and stick, with camera and lights set around it (Open
+Babel's file needs its `babel_povray3.inc`). Balls are a quarter of the van
+der Waals radius; bonds are split at the middle into the two atoms'
+colours, thicker for double and triple bonds. POV-Ray's axes are
+left-handed, so z is negated to keep the structure's handedness.
+
+Depictions (`paint`, `png`, write): the same 2D drawing as the SVG writer,
+as Open Babel's painter commands (`NewCanvas`, `SetPenColor`, `DrawLine`,
+`DrawPolygon`, `SetFontSize`, `DrawText`, y down) or as a PNG of one
+structure. `stl` and `png` are binary: the bytes API (`hub_write_bytes`,
+`hub_convert_bytes`) and the CLI write them as they are, the text API as
+base64.
 
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
