@@ -61,9 +61,23 @@ def main():
     rows.sort(key=lambda r: r["name"])
     names = sorted({a for r in rows for a in r["arms"]}, key=lambda a: (not a.startswith("rdkit"), a))
     arms = [a for a in names
-            if any(r["arms"].get(a, {}).get("outcome") not in (None, "unsupported") for r in rows)]
-    common = [r for r in rows if all(r["arms"][a].get("outcome") == "ok" for a in arms)]
+            if any(r["arms"].get(a, {}).get("outcome") is not None for r in rows)]
+    common = [r for r in rows if arms and all(r["arms"][a].get("outcome") == "ok" for a in arms)]
     out = {"molecules": len(rows), "common": len(common), "confs": confs, "seed": seed, "arms": {}}
+    if not common:
+        lines = [f"Molecules: {len(rows)}; scored in every arm: 0; {confs} conformers per arm.",
+                 "", "No common successful molecules; recovery and timing are unavailable."]
+        for arm in arms:
+            outcomes = {}
+            for row in rows:
+                value = row["arms"][arm].get("outcome")
+                outcomes[value] = outcomes.get(value, 0) + 1
+            out["arms"][arm] = {"outcomes": outcomes}
+            lines.append(f"- {arm}: " + ", ".join(f"{key} {value}" for key, value in sorted(outcomes.items())))
+        Path(args.json).write_text(json.dumps(out, indent=1))
+        Path(args.markdown).write_text("\n".join(lines) + "\n")
+        print("\n".join(lines))
+        return
     ks = [k for k in (1, 5, 10) if k < confs] + [confs]
     for arm in arms:
         s = {"outcomes": {}}
@@ -124,7 +138,7 @@ def main():
 
     line("Outcomes", lambda s: ", ".join(f"{k} {v}" for k, v in sorted(s["outcomes"].items())))
     line("Short ensembles", lambda s: str(s["short_ensembles"]))
-    for stage, label in (("rms_embedded", "embedded"), ("rms_optimized", "MMFF")):
+    for stage, label in (("rms_embedded", "embedded"), ("rms_optimized", "optimized")):
         for k in ks:
             line(f"Best of {k} ({label}): median Å / ≤1 Å / ≤2 Å",
                  lambda s, k=k, st=stage: "not available" if s[f"{st}_best{k}"] is None else "{:.2f} / {} / {}".format(
@@ -132,16 +146,16 @@ def main():
     line("Lowest-energy conformer: median Å / ≤1 Å", lambda s: "{:.2f} / {}".format(
         s["rms_lowest_energy"]["median"], s["rms_lowest_energy"]["le_1.0"]))
     line("Conformers kept at 0.5 Å (median)", lambda s: f"{s['kept_0.5_median']}")
-    line("MMFF converged", lambda s: f"{100 * s['converged_fraction']:.1f}%")
+    line("Returned conformers with status 0", lambda s: f"{100 * s['converged_fraction']:.1f}%")
     line("Embed s/molecule median (p90)", lambda s: "{:.3f} ({:.3f})".format(s["embed_s"]["median"], s["embed_s"]["p90"]))
-    line("MMFF s/molecule median (p90)", lambda s: "{:.3f} ({:.3f})".format(s["opt_s"]["median"], s["opt_s"]["p90"]))
-    lines += ["", "First k MMFF conformers by order (median best RMSD Å / ≤1 Å count):", "",
+    line("Optimization s/molecule median (p90)", lambda s: "{:.3f} ({:.3f})".format(s["opt_s"]["median"], s["opt_s"]["p90"]))
+    lines += ["", "First k optimized conformers by order (median best RMSD Å / ≤1 Å count):", "",
               "| arm | order | k=1 | k=3 | k=5 | k=10 |", "|---|---|---:|---:|---:|---:|"]
     for a in arms:
         for name, v in out["arms"][a]["selection"].items():
             lines.append(f"| {a} | {name} | " + " | ".join(
                 "{:.2f} / {}".format(v[k]["median"], v[k]["le_1.0"]) for k in ("1", "3", "5", "10")) + " |")
-    lines += ["", "Paired best-of-all MMFF RMSD (difference > 0.1 Å):", ""]
+    lines += ["", "Paired best-of-all optimized RMSD (difference > 0.1 Å):", ""]
     for key, v in pairs.items():
         lines.append(f"- {key}: first better {v['a_better_0.1']}, second better {v['b_better_0.1']}, "
                      f"within 0.01 Å {v['identical_0.01']}")

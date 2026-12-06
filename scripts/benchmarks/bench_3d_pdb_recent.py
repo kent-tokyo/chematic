@@ -36,6 +36,7 @@ from pathlib import Path
 
 SEED = 42
 ITERS = 500
+FF_UNSUPPORTED = "force-field-unsupported: neither MMFF94 nor UFF has complete parameters"
 ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10", "chematic-compact10",
         "rdkit-v3-prune10")
 
@@ -94,6 +95,8 @@ def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
             res = AllChem.MMFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
             out["ff"] = "MMFF94"
         else:
+            if not AllChem.UFFHasAllMoleculeParams(mh):
+                raise SystemExit(FF_UNSUPPORTED)
             res = AllChem.UFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
             out["ff"] = "UFF"
         out["opt_s"] = time.perf_counter() - t
@@ -134,7 +137,12 @@ def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
         if not hasattr(mh, "compact_conformer_ensemble"):
             raise SystemExit("no-v4-api")
         t = time.perf_counter()
-        res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS)
+        try:
+            res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS)
+        except ValueError as exc:
+            if "MMFF94 unavailable" in str(exc) and "UFF is missing parameters for one or more atoms" in str(exc):
+                raise SystemExit(FF_UNSUPPORTED) from exc
+            raise
         out["embed_s"] = time.perf_counter() - t
         out["opt_s"] = 0.0
         out["ff"] = res["force_field"]
@@ -175,6 +183,8 @@ def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
         try:
             res.append(mh.rdkit_mmff_optimize(coords, max_iters=ITERS))
         except ValueError:
+            if not mh.rdkit_uff_has_all_params():
+                raise SystemExit(FF_UNSUPPORTED)
             out["ff"] = "UFF"
             res = [mh.rdkit_uff_optimize(c, max_iters=ITERS) for c in embedded]
             break
@@ -199,7 +209,9 @@ def run(arm, row, confs, timeout, seed=SEED):
         return {"outcome": "timeout", "wall_s": time.perf_counter() - t}
     if p.returncode:
         tail = (p.stderr.strip().splitlines() or [""])[-1][:300]
-        return {"outcome": "unsupported" if "no-v4-api" in tail else "error", "error": tail}
+        outcome = ("force_field_unsupported" if tail == FF_UNSUPPORTED else
+                   "unsupported" if "no-v4-api" in tail else "error")
+        return {"outcome": outcome, "error": tail}
     out = json.loads(p.stdout)
     out["outcome"] = "ok" if out["embedded"] else "embedding_failed"
     return out

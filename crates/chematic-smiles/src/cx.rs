@@ -9,7 +9,7 @@ use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, 
 use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
 use std::collections::HashMap;
 
-use crate::{SmilesError, parse, write};
+use crate::{SmilesError, parse, write_with_atom_order};
 
 /// One CX atom property entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,15 +96,33 @@ pub fn parse_cxsmiles(input: &str) -> Result<CxSmiles, SmilesError> {
 }
 
 /// Write a CXSMILES string, including supported CX fields when present.
+/// If bond-index mapping fails, this legacy infallible writer retains the
+/// source indices. Use `write_cxsmiles_bond_indices_checked` to detect that.
 pub fn write_cxsmiles(cx: &CxSmiles) -> String {
-    let mut base = write(&cx.mol);
+    write_cxsmiles_inner(cx, false).expect("unchecked CX writer is infallible")
+}
+
+/// Write CXSMILES while rejecting an unresolvable bond-index mapping.
+/// This checks only bond-index mapping, not loss of unsupported CX metadata.
+/// Wavy entries use the legacy bond-only form, not RDKit atom.bond pairs.
+pub fn write_cxsmiles_bond_indices_checked(cx: &CxSmiles) -> Result<String, &'static str> {
+    write_cxsmiles_inner(cx, true)
+}
+
+fn write_cxsmiles_inner(cx: &CxSmiles, checked: bool) -> Result<String, &'static str> {
+    let (mut base, order) = write_with_atom_order(&cx.mol);
+    let mut inverse = vec![0usize; order.len()];
+    for (position, atom) in order.iter().enumerate() {
+        inverse[atom.0 as usize] = position;
+    }
     let mut fields = Vec::new();
 
     if cx.atom_labels.iter().any(|label| label.is_some()) {
-        let labels = (0..cx.mol.atom_count())
-            .map(|i| {
+        let labels = order
+            .iter()
+            .map(|atom| {
                 cx.atom_labels
-                    .get(i)
+                    .get(atom.0 as usize)
                     .and_then(|v| v.as_deref())
                     .unwrap_or("")
             })
@@ -121,7 +139,10 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
             .map(|p| {
                 format!(
                     "{}.{}.{}",
-                    p.atom.0,
+                    inverse
+                        .get(p.atom.0 as usize)
+                        .copied()
+                        .unwrap_or(p.atom.0 as usize),
                     escape_cx_value(&p.key),
                     escape_cx_value(&p.value)
                 )
@@ -132,21 +153,56 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
     }
 
     for class in 1..=7u8 {
-        let atoms = cx
-            .atom_radicals
+        let atoms = order
             .iter()
             .enumerate()
-            .filter_map(|(i, radical)| (*radical == Some(class)).then_some(i.to_string()))
+            .filter_map(|(i, atom)| {
+                (cx.atom_radicals.get(atom.0 as usize) == Some(&Some(class)))
+                    .then_some(i.to_string())
+            })
             .collect::<Vec<_>>();
         if !atoms.is_empty() {
             fields.push(format!("^{class}:{}", atoms.join(",")));
         }
     }
 
-    let zero_bonds = cx
+    // Bond indices in CX refer to the parsed output order, which can differ
+    // from the source graph's insertion order after DFS or ring closures.
+    // The legacy API is infallible; retain its previous indices if the
+    // generated SMILES cannot be reparsed or mapped unambiguously.
+    if checked
+        && cx
+            .wavy_bonds
+            .iter()
+            .any(|b| b.0 as usize >= cx.mol.bond_count())
+    {
+        return Err("invalid CX wavy bond index");
+    }
+    let source_zero_bonds: Vec<_> = cx
         .mol
         .bonds()
-        .filter_map(|(bidx, bond)| (bond.order == BondOrder::Zero).then_some(bidx.0.to_string()))
+        .filter_map(|(index, bond)| (bond.order == BondOrder::Zero).then_some(index))
+        .collect();
+    let needs_bond_mapping = !cx.wavy_bonds.is_empty() || !source_zero_bonds.is_empty();
+    let bond_order = if needs_bond_mapping {
+        let mapping = cx_emitted_bond_indices(&cx.mol, &base, &order);
+        if checked && mapping.is_none() {
+            return Err("cannot map emitted CX bond indices");
+        }
+        mapping
+    } else {
+        None
+    };
+    let emitted_index = |bond: BondIdx| {
+        bond_order
+            .as_ref()
+            .and_then(|map| map.get(bond.0 as usize))
+            .copied()
+            .unwrap_or(bond.0)
+    };
+    let zero_bonds = source_zero_bonds
+        .into_iter()
+        .map(|bidx| emitted_index(bidx).to_string())
         .collect::<Vec<_>>();
     if !zero_bonds.is_empty() {
         fields.push(format!("Z:{}", zero_bonds.join(",")));
@@ -156,7 +212,7 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
         let indices = cx
             .wavy_bonds
             .iter()
-            .map(|bidx| bidx.0.to_string())
+            .map(|&bidx| emitted_index(bidx).to_string())
             .collect::<Vec<_>>()
             .join(",");
         fields.push(format!("w:{indices}"));
@@ -167,7 +223,39 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
         base.push_str(&fields.join(","));
         base.push('|');
     }
-    base
+    Ok(base)
+}
+
+/// Map source bond indices to the bond indices assigned by parsing output.
+fn cx_emitted_bond_indices(mol: &Molecule, base: &str, atoms: &[AtomIdx]) -> Option<Vec<u32>> {
+    let parsed = parse(base).ok()?;
+    if atoms.len() != mol.atom_count()
+        || parsed.atom_count() != mol.atom_count()
+        || parsed.bond_count() != mol.bond_count()
+    {
+        return None;
+    }
+    let key = |a: AtomIdx, b: AtomIdx| (a.0.min(b.0), a.0.max(b.0));
+    let mut originals = HashMap::new();
+    for (index, bond) in mol.bonds() {
+        if originals
+            .insert(key(bond.atom1, bond.atom2), index)
+            .is_some()
+        {
+            return None;
+        }
+    }
+    let mut mapping = vec![None; mol.bond_count()];
+    for (output, bond) in parsed.bonds() {
+        let a = *atoms.get(bond.atom1.0 as usize)?;
+        let b = *atoms.get(bond.atom2.0 as usize)?;
+        let source = originals.get(&key(a, b))?;
+        let entry = mapping.get_mut(source.0 as usize)?;
+        if entry.replace(output.0).is_some() {
+            return None;
+        }
+    }
+    mapping.into_iter().collect()
 }
 
 fn split_cx(input: &str) -> (&str, Option<&str>) {

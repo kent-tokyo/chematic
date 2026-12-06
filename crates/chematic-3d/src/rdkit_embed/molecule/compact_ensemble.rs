@@ -1,9 +1,11 @@
 //! Compact conformer ensembles: many candidates in, a few distinct
 //! low-energy conformers out.
 //!
-//! Embedding is [`rdkit_embed_multiple_confs`] (RDKit ETKDGv3, same seeds and
-//! coordinates). Every candidate is minimized with RDKit-compatible MMFF94,
-//! or UFF when MMFF94 cannot type the molecule. Candidates are then visited by
+//! Embedding is [`rdkit_embed_multiple_confs`] (an RDKit ETKDGv3-compatible
+//! procedure). Identical seeds do not guarantee identical coordinates across
+//! implementations or platforms. Every candidate is minimized with
+//! RDKit-compatible MMFF94, or UFF when MMFF94 cannot type the molecule.
+//! Candidates are then visited by
 //! increasing energy (converged ones first) and one is kept only when its
 //! symmetry-aware heavy-atom RMSD to every kept conformer is at least the
 //! threshold, the same test as RDKit's `pruneRmsThresh`
