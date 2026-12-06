@@ -23,8 +23,28 @@ fn main() {
     if args.get(4).map(String::as_str) == Some("all") {
         options.frames = chematic_mol::HubFrames::All;
     }
-    match chematic_mol::hub_convert(&text, &input, &args[2], &options) {
-        Ok(out) => print!("{out}"),
+    if args[2] == "cdxml2cdx" {
+        use std::io::Write as _;
+        match chematic_mol::cdxml_to_cdx(&text) {
+            Ok(b) => {
+                let _ = std::io::stdout().write_all(&b);
+            }
+            Err(e) => println!("ERROR: {e}"),
+        }
+        return;
+    }
+    if args[2] == "cdx2cdxml" {
+        match chematic_mol::cdx_to_cdxml(&bytes) {
+            Ok(t) => print!("{t}"),
+            Err(e) => println!("ERROR: {e}"),
+        }
+        return;
+    }
+    match chematic_mol::hub_convert_bytes(&bytes, &input, &args[2], &options) {
+        Ok(out) => {
+            use std::io::Write as _;
+            let _ = std::io::stdout().write_all(&out);
+        }
         Err(e) => println!("ERROR: {e}"),
     }
 }

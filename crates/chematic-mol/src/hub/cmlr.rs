@@ -13,6 +13,7 @@ use super::{HubOptions, HubStructure};
 pub(super) fn read(id: &str, text: &str) -> Option<Result<Vec<HubStructure>, String>> {
     match id {
         "cmlr" => Some(read_cmlr(text)),
+        "cdx" => Some(super::cdx::read_base64(text)),
         _ => super::simple::read(id, text),
     }
 }

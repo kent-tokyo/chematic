@@ -290,7 +290,7 @@ fn cml_graph(text: &str) -> Result<Vec<HubStructure>, String> {
     Ok(vec![HubStructure::from_molecule(m, None, String::new())])
 }
 
-fn cdxml(text: &str) -> Result<Vec<HubStructure>, String> {
+pub(super) fn cdxml(text: &str) -> Result<Vec<HubStructure>, String> {
     let all = crate::parse_cdxml_all(text).map_err(|e| e.to_string())?;
     Ok(all
         .into_iter()

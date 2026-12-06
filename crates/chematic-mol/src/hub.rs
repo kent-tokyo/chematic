@@ -21,6 +21,8 @@
 
 use chematic_core::{Element, Molecule};
 
+#[path = "hub/cdx.rs"]
+mod cdx;
 #[path = "hub/cml_stereo.rs"]
 mod cml_stereo;
 #[path = "hub/cmlr.rs"]
@@ -62,6 +64,8 @@ mod simple;
 #[cfg(test)]
 #[path = "hub/tests.rs"]
 mod tests;
+#[cfg(test)]
+mod tests_cdx;
 #[cfg(test)]
 mod tests_decks;
 #[cfg(test)]
@@ -464,4 +468,95 @@ pub fn hub_convert(
         return Ok(retained);
     }
     hub_write(out.id, &structures, options)
+}
+
+/// Whether `format` names a binary format (read and written as base64 by
+/// the text API).
+fn is_binary(format: &str) -> bool {
+    hub_format(format).is_some_and(|f| f.id == "cdx")
+}
+
+/// [`hub_read`] for a file's bytes: binary formats (`cdx`) as they are,
+/// text formats as UTF-8.
+pub fn hub_read_bytes(
+    format: &str,
+    bytes: &[u8],
+    options: &HubOptions,
+) -> Result<Vec<HubStructure>, HubError> {
+    if !is_binary(format) {
+        let text = std::str::from_utf8(bytes).map_err(|e| HubError::Read {
+            format: format.to_string(),
+            message: format!("input is not UTF-8: {e}"),
+        })?;
+        return hub_read(format, text, options);
+    }
+    if bytes.len() > options.max_input_bytes {
+        return Err(HubError::TooLarge {
+            bytes: bytes.len(),
+            limit: options.max_input_bytes,
+        });
+    }
+    let failed = |message| HubError::Read {
+        format: "cdx".into(),
+        message,
+    };
+    let cdxml = cdx::to_cdxml(bytes).map_err(failed)?;
+    let structures = read::cdxml(&cdxml).map_err(failed)?;
+    if structures.is_empty() {
+        return Err(HubError::Empty {
+            format: "cdx".into(),
+        });
+    }
+    Ok(structures)
+}
+
+/// [`hub_write`] as a file's bytes: binary formats (`cdx`) raw, text
+/// formats as UTF-8.
+pub fn hub_write_bytes(
+    format: &str,
+    structures: &[HubStructure],
+    options: &HubOptions,
+) -> Result<Vec<u8>, HubError> {
+    let text = hub_write(format, structures, options)?;
+    if !is_binary(format) {
+        return Ok(text.into_bytes());
+    }
+    // The hub's own base64 always decodes.
+    Ok(cdx::base64_decode(&text).unwrap_or_default())
+}
+
+/// [`hub_convert`] on a file's bytes, so binary formats (`cdx`) can be
+/// read and written.
+pub fn hub_convert_bytes(
+    input: &[u8],
+    input_format: &str,
+    output_format: &str,
+    options: &HubOptions,
+) -> Result<Vec<u8>, HubError> {
+    if !is_binary(input_format) && !is_binary(output_format) {
+        let text = std::str::from_utf8(input).map_err(|e| HubError::Read {
+            format: input_format.to_string(),
+            message: format!("input is not UTF-8: {e}"),
+        })?;
+        return hub_convert(text, input_format, output_format, options).map(String::into_bytes);
+    }
+    let out = hub_format(output_format)
+        .ok_or_else(|| HubError::UnknownFormat(output_format.to_string()))?;
+    if !out.write {
+        return Err(HubError::NotWritable(out.id.to_string()));
+    }
+    let structures = hub_read_bytes(input_format, input, options)?;
+    hub_write_bytes(out.id, &structures, options)
+}
+
+/// A ChemDraw CDX file as CDXML text (pages, groups, fragments, nodes,
+/// bonds and text; graphics and reaction arrows are left out).
+pub fn cdx_to_cdxml(bytes: &[u8]) -> Result<String, String> {
+    cdx::to_cdxml(bytes)
+}
+
+/// CDXML text (pages, groups, fragments, nodes, bonds and text) as a
+/// ChemDraw CDX file.
+pub fn cdxml_to_cdx(text: &str) -> Result<Vec<u8>, String> {
+    cdx::from_cdxml(text)
 }
