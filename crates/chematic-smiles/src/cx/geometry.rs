@@ -7,6 +7,26 @@ pub fn write_cxsmiles_with_geometry(
     coordinates: Option<&[Point3]>,
     wedges: &[CxWedge],
 ) -> Result<String, &'static str> {
+    write_cxsmiles_with_atom_values(cx, origins, coordinates, wedges, None)
+}
+
+/// Write geometry and optional decoded atom values in emitted atom order.
+/// Conflicting molFileValue atom properties are rejected.
+pub fn write_cxsmiles_with_atom_values(
+    cx: &CxSmiles,
+    origins: &[Option<AtomIdx>],
+    coordinates: Option<&[Point3]>,
+    wedges: &[CxWedge],
+    values: Option<&[Option<String>]>,
+) -> Result<String, &'static str> {
+    if let Some(values) = values {
+        if values.len() != cx.mol.atom_count() {
+            return Err("CX atom value count differs from atom count");
+        }
+        if cx.atom_props.iter().any(|p| p.key == "molFileValue") {
+            return Err("conflicting CX atom value and molFileValue property");
+        }
+    }
     validate_cx_geometry(cx, origins, coordinates, wedges)?;
     let (mut base, order) = write_with_atom_order(&cx.mol);
     let mut inverse = vec![0usize; order.len()];
@@ -15,6 +35,19 @@ pub fn write_cxsmiles_with_geometry(
     }
     let mapped = cx_geometry_bond_map(cx, &base, &order)?;
     let mut fields = cx_geometry_atom_fields(cx, &order, &inverse, coordinates)?;
+    if let Some(values) = values {
+        let encoded = order
+            .iter()
+            .map(|a| {
+                values[a.0 as usize]
+                    .as_deref()
+                    .map(atom_values::encode_cx_atom_value)
+                    .unwrap_or_default()
+            })
+            .collect::<Vec<_>>()
+            .join(";");
+        fields.push(format!("$_AV:{encoded}$"));
+    }
     cx_geometry_stereo_fields(cx, origins, wedges, &inverse, &mapped, &mut fields)?;
     if !fields.is_empty() {
         base.push_str(" |");
