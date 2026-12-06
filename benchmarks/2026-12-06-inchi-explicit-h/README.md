@@ -20,8 +20,10 @@ The release wheel SHA-256 used was
 `standard_inchi_rdkit_hydrogen_model` applies the existing RDKit-compatible
 SMILES hydrogen suppression before standard InChI generation when graph
 hydrogens are present. Rust callers use the function with `native-inchi`;
-Python callers use the property of the same name on `Mol`. Sanitization or
-projection failures return an error. The original `standard_inchi` remains
+Python callers use the property of the same name on `Mol`. The matching
+`standard_inchikey_rdkit_hydrogen_model` property returns the key for that
+profile; `standard_inchikey` continues to use the graph-preserving profile.
+Sanitization or projection failures return an error. The original `standard_inchi` remains
 graph-preserving and the molecule is not mutated. This profile is intended
 for molecules originating as SMILES and does not promise general RDKit
 sanitization or stereochemistry equivalence.

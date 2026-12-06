@@ -6,7 +6,7 @@
     "old_match": 9999,
     "rows": 9999
   },
-  "extension_sha256": "4c155b2a04fa0ca59bfca25395cf3e3f0ab733d4afe9eef32b3dc38563bd9c74",
+  "extension_sha256": "df5f6017f5f5b4cb18bd3f767cbf87d2a621f0c38a9e62e3c6673342c09070f8",
   "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
   "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
   "reference_metadata": {

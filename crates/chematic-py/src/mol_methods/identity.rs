@@ -794,6 +794,24 @@ impl Mol {
         ))
     }
 
+    /// Standard InChIKey of the RDKit-compatible SMILES hydrogen model.
+    #[cfg(feature = "native-inchi")]
+    #[getter]
+    fn standard_inchikey_rdkit_hydrogen_model(&self) -> pyo3::PyResult<String> {
+        let inchi = chematic_inchi::standard_inchi_rdkit_hydrogen_model(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?;
+        chematic_inchi::standard_inchi_key(&inchi)
+            .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
+    }
+
+    #[cfg(not(feature = "native-inchi"))]
+    #[getter]
+    fn standard_inchikey_rdkit_hydrogen_model(&self) -> pyo3::PyResult<String> {
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "standard_inchikey_rdkit_hydrogen_model requires the native-inchi feature",
+        ))
+    }
+
     #[cfg(not(feature = "native-inchi"))]
     #[getter]
     fn standard_inchi(&self) -> pyo3::PyResult<String> {

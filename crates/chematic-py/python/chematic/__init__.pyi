@@ -1244,6 +1244,14 @@ class Mol:
         ...
 
     @property
+    def standard_inchikey_rdkit_hydrogen_model(self) -> str:
+        """Standard InChIKey of the RDKit-compatible SMILES hydrogen model.
+
+        Requires ``native-inchi`` and raises ``RuntimeError`` on failure.
+        """
+        ...
+
+    @property
     def standard_inchikey(self) -> str:
         """Standard IUPAC InChIKey (27 characters) via the vendored InChI C library.
         Requires the ``native-inchi`` Cargo feature. Raises ``RuntimeError`` on failure."""
