@@ -230,3 +230,37 @@ fn consistent_plane_optimizer_improves_ordinary_geometry() {
     assert_eq!(&position[..3], &coords[0]);
     assert_eq!(result.status, 0, "{result:?}");
 }
+
+#[test]
+fn consistent_plane_optimizer_rejects_invalid_coordinates_even_without_iterations() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCC").unwrap());
+    let positions = vec![[0.0, 0.0, 0.0]; mol.atom_count()];
+    let field = RdkitMmffField::with_terms(
+        &mol,
+        &positions,
+        MmffVariant::Mmff94,
+        100.0,
+        true,
+        [true; 7],
+    )
+    .unwrap();
+    for budget in [0, 1, 10] {
+        let mut coincident = positions.as_flattened().to_vec();
+        assert!(
+            field
+                .optimize_with_consistent_planes(&mut coincident, budget)
+                .status
+                < 0
+        );
+    }
+    let mut short = vec![0.0; 3];
+    assert!(field.optimize_with_consistent_planes(&mut short, 1).status < 0);
+    let mut nonfinite = positions.as_flattened().to_vec();
+    nonfinite[0] = f64::NAN;
+    assert!(
+        field
+            .optimize_with_consistent_planes(&mut nonfinite, 0)
+            .status
+            < 0
+    );
+}

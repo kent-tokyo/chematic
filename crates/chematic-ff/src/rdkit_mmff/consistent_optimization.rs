@@ -46,6 +46,14 @@ impl RdkitMmffField {
         pos: &mut [f64],
         max_iters: u32,
     ) -> RdkitMmffOptimization {
+        if pos.len() != self.n * 3 || pos.iter().any(|x| !x.is_finite()) {
+            return RdkitMmffOptimization {
+                status: -1,
+                energy: f64::NAN,
+                iterations: 0,
+                final_gradient_test: None,
+            };
+        }
         if self.is_empty() {
             return RdkitMmffOptimization {
                 status: 0,
@@ -69,12 +77,27 @@ impl RdkitMmffField {
             },
         );
         let mut result = self.optimization_from_cached(pos, cached);
+        if pos.iter().any(|x| !x.is_finite()) {
+            result.status = -1;
+            result.energy = f64::NAN;
+            result.final_gradient_test = None;
+            return result;
+        }
         result.energy = self.energy(pos);
-        if result.status == 0 && result.final_gradient_test.is_none() {
+        if !result.energy.is_finite() {
+            result.status = -1;
+            result.final_gradient_test = None;
+            return result;
+        }
+        if result.status >= 0 {
             let mut gradient = vec![0.0; pos.len()];
             self.gradient_with_consistent_planes(pos, &mut gradient);
-            if !result.energy.is_finite() || gradient.iter().any(|g| !g.is_finite()) {
+            if gradient.iter().any(|g| !g.is_finite()) {
                 result.status = -1;
+                result.final_gradient_test = None;
+                return result;
+            }
+            if result.status != 0 || result.final_gradient_test.is_some() {
                 return result;
             }
             let scale = crate::rdkit_bfgs::scale_gradient(&mut gradient);
