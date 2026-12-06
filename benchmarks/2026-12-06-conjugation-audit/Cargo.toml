@@ -1,0 +1,15 @@
+[package]
+name = "chematic-conjugation-audit"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[[bin]]
+name = "chematic-conjugation-audit"
+path = "probe.rs"
+
+[dependencies]
+chematic-core = { path = "../../crates/chematic-core" }
+chematic-smiles = { path = "../../crates/chematic-smiles" }
+chematic-smarts = { path = "../../crates/chematic-smarts" }

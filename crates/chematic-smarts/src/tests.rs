@@ -477,6 +477,21 @@ mod integration_tests {
         );
     }
 
+    #[test]
+    fn test_hybridization_queries_respect_coordination_stereo() {
+        assert_eq!(
+            match_count("[Co^5]", "[CH3][Co@OH1]([NH2])([NH2])([NH2])([NH2])[Cl]"),
+            1
+        );
+        assert_eq!(
+            match_count("[Fe^4]", "[CH3][Fe@TB2]([F])([Cl])([Br])[I]"),
+            1
+        );
+        assert_eq!(match_count("[Pt^3]", "[F][Pt@SP1]([Cl])[Br]"), 0);
+        assert_eq!(match_count("[C^3]", "C[C@SP1](F)(Cl)Br"), 1);
+        assert_eq!(match_count("[Pt^3]", "[F][Pt@]([Cl])([Br])[I]"), 1);
+    }
+
     /// `[+0]` matches neutral atoms (explicit zero charge).
     #[test]
     fn test_charge_explicit_zero() {
