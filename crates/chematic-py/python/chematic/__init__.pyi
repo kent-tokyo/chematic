@@ -676,7 +676,8 @@ class Mol:
     ) -> tuple[list[list[float]], float]:
         """RDKit's ``AllChem.ConstrainedEmbed``: embed with ``coord_map``,
         superimpose on the targets, UFF clean-up, superimpose again. Returns
-        ``(coords, rms)``."""
+        ``(coords, rms)``. Raises ``ValueError`` when any atom lacks UFF
+        parameters rather than minimizing a partial force field."""
         ...
 
     def rdkit_embed_multiple_confs_mmff(
