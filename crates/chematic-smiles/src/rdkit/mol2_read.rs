@@ -809,6 +809,28 @@ pub(crate) fn mol_from_mol2_block(
     )
 }
 
+/// Read `@<TRIPOS>UNITY_ATOM_ATTR` formal charges, or guess them like RDKit
+/// when the section is absent (or, with `fallback`, carries no charge).
+fn apply_mol2_formal_charges(
+    s: &mut Stream<'_>,
+    p: &mut Parsed,
+    charge_start: usize,
+    cleanup_substructures: bool,
+    fallback: bool,
+) -> Result<(), RdkitSmilesError> {
+    let read = charge_start != 0 && {
+        s.seek(charge_start);
+        read_formal_charges_from_attr(s, &mut p.mol)?
+    };
+    if charge_start == 0 || (fallback && !read) {
+        if cleanup_substructures && !clean_up_mol2_substructures(p)? {
+            return Err(fails("Mol2 substructure cleanup failed"));
+        }
+        guess_formal_charges(p)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn mol_from_mol2_block_with_charge_fallback(
     text: &str,
     sanitize: bool,
@@ -914,18 +936,13 @@ pub(crate) fn mol_from_mol2_block_with_charge_fallback(
         }
     }
 
-    let formal_charges_read = if charge_start == 0 {
-        false
-    } else {
-        s.seek(charge_start);
-        read_formal_charges_from_attr(&mut s, &mut p.mol)?
-    };
-    if charge_start == 0 || (fallback_when_no_formal_charge && !formal_charges_read) {
-        if cleanup_substructures && !clean_up_mol2_substructures(&mut p)? {
-            return Err(fails("Mol2 substructure cleanup failed"));
-        }
-        guess_formal_charges(&mut p)?;
-    }
+    apply_mol2_formal_charges(
+        &mut s,
+        &mut p,
+        charge_start,
+        cleanup_substructures,
+        fallback_when_no_formal_charge,
+    )?;
 
     let Parsed {
         mut mol,

@@ -7095,6 +7095,23 @@ def smiles_to_mol2_3d_checked(smiles: str | bytes, *, random_seed: int = 42, max
     """
     ...
 
+def convert_to_mol2_with_report(
+    text: str | bytes,
+    input_format: str,
+    *,
+    file_name: Optional[str] = None,
+    all_frames: bool = False,
+    perceive_bonds: bool = True,
+    bond_tolerance: Optional[float] = None,
+    pdb_explicit_connectivity: bool = False,
+) -> dict[str, Any]:
+    """Return MOL2 text and selected source-graph losses and stereo risks.
+
+    The report does not cover all information lost during parsing or writing.
+    Atom and bond indices refer to each source graph, before adding hydrogens.
+    """
+    ...
+
 def smiles_to_mol2_or_mol_checked(smiles: str | bytes, *, random_seed: int = 42, max_seeds: int = 2) -> tuple[str, str, Optional[str]]:
     """Return (text, format, mol2_rejection): checked 3D MOL2 or 2D V2000 MOL.
 

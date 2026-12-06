@@ -79,6 +79,39 @@ pub(super) fn smiles_to_mol2_3d_checked(
         .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+/// Convert to MOL2 and return the text with selected source-graph risks.
+/// This is not an exhaustive record of metadata lost during parsing or writing.
+#[pyfunction]
+#[pyo3(signature = (text, input_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn convert_to_mol2_with_report<'py>(
+    py: Python<'py>,
+    #[pyo3(from_py_with = serialized_text)] text: &str,
+    input_format: &str,
+    file_name: Option<&str>,
+    all_frames: bool,
+    perceive_bonds: bool,
+    bond_tolerance: Option<f64>,
+    pdb_explicit_connectivity: bool,
+) -> PyResult<Bound<'py, PyDict>> {
+    let input = if input_format.eq_ignore_ascii_case("auto") {
+        chematic_mol::hub_detect_format(file_name, text)
+            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
+    } else {
+        input_format
+    };
+    let options = hub_options(
+        all_frames,
+        perceive_bonds,
+        bond_tolerance,
+        pdb_explicit_connectivity,
+    )?;
+    let report = chematic_mol::hub_convert_to_mol2_with_report(text, input, &options)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let json = serde_json::to_string(&report).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    materials::json_loads(py, &json)
+}
+
 /// Return checked 3D MOL2, or checked 2D V2000 if MOL2 fails.
 /// The result is (text, format, mol2_rejection), with a reason on fallback.
 /// The in-process identity checks cannot guarantee other readers agree.

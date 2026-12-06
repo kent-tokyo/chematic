@@ -164,6 +164,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     w!("png", &[], "PNG depiction (binary; base64 in the text API)"),
     w!("pointcloud", &[], "Points on the van der Waals surface"),
     r!("pos", &[], "POS cartesian coordinates"),
+    w!("pov", &[], "POV-Ray scene (ball and stick)"),
     rw!("pqr", &[], "PQR"),
     rw!("pqs", &[], "PQS input"),
     r!("prep", &["prepi", "prepc"], "Amber PREP"),
@@ -176,6 +177,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
         &[],
         "Open Babel-style report: distances, charges, angles, torsions"
     ),
+    w!("rinchi", &[], "Reaction InChI (RInChI 1.00)"),
     rw!("rsmi", &[], "Reaction SMILES"),
     rw!("rxn", &[], "MDL RXN"),
     rw!("sdf", &["sd", "mol", "mdl"], "MDL MOL / SD file"),

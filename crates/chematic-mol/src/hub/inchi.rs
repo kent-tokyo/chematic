@@ -191,3 +191,38 @@ pub(super) fn difference(a: &str, b: &str) -> &'static str {
     }
     "are different"
 }
+
+/// RInChI 1.00 of each reaction: the standard InChIs of each side, sorted
+/// and joined with `!`; the two sides in string order with `/d+` when the
+/// reactants come first and `/d-` when the products do; agents last.
+pub(super) fn rinchi(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    let mut out = String::new();
+    for r in super::reaction::reactions(all)? {
+        let group = |part: &[&HubStructure]| -> Result<String, String> {
+            let mut ids = part
+                .iter()
+                .map(|s| {
+                    identifier(s, o, false).map(|id| id.trim_start_matches("InChI=1S/").to_string())
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            ids.sort();
+            Ok(ids.join("!"))
+        };
+        let (reactants, agents, products) = (
+            group(&r.parts[0])?,
+            group(&r.parts[1])?,
+            group(&r.parts[2])?,
+        );
+        let (first, second, direction) = if reactants <= products {
+            (reactants, products, '+')
+        } else {
+            (products, reactants, '-')
+        };
+        let _ = write!(out, "RInChI=1.00.1S/{first}<>{second}");
+        if !agents.is_empty() {
+            let _ = write!(out, "<>{agents}");
+        }
+        let _ = writeln!(out, "/d{direction}");
+    }
+    Ok(out)
+}

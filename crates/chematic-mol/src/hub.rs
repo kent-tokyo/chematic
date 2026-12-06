@@ -553,16 +553,165 @@ pub fn hub_smiles_to_mol2_3d_checked(
     structure.two_dimensional = false;
     structure.implicit_hydrogens = false;
     let text = hub_write("mol2", &structures, &options)?;
-    let actual =
-        chematic_smiles::rdkit_mol_from_mol2_block_with_charge_fallback(&text, true, true, true)
-            .map_err(|e| fail(format!("MOL2 read-back: {e}")))?
-            .smiles;
+    let actual = chematic_smiles::rdkit::rdkit_mol_from_mol2_block_with_charge_fallback(
+        &text, true, true, true,
+    )
+    .map_err(|e| fail(format!("MOL2 read-back: {e}")))?
+    .smiles;
     if actual != expected {
         return Err(fail(format!(
             "MOL2 read-back identity differs: expected {expected}, got {actual}"
         )));
     }
     Ok(text)
+}
+
+/// Selected metadata and stereo risks when writing one structure as MOL2.
+///
+/// Indices are zero-based in the source graph before implicit hydrogens are
+/// added. This is not an exhaustive loss report: source formats may discard
+/// information during parsing, and MOL2 readers differ in their interpretation.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct HubMol2StructureReport {
+    /// Mass numbers are not written by the hub MOL2 writer.
+    pub isotope_atoms: Vec<u32>,
+    /// Atom-map numbers are not written by the hub MOL2 writer.
+    pub atom_map_atoms: Vec<u32>,
+    /// Input atom stereo has no explicit MOL2 descriptor. A 3D geometry may
+    /// encode it, while a flat layout cannot encode a tetrahedral center.
+    pub configured_stereo_atoms: Vec<u32>,
+    /// Directional bond marks are not written directly; readers may infer
+    /// geometry from coordinates.
+    pub directional_bonds: Vec<u32>,
+    /// Dative bond type and donor-to-acceptor direction are not encoded by
+    /// the hub MOL2 writer. Indices refer to source bonds.
+    pub projected_dative_bonds: Vec<u32>,
+    /// Quadruple, zero and query bond types use a non-exact MOL2 projection
+    /// whose interpretation can vary by reader.
+    pub generic_mol2_bond_type_bonds: Vec<u32>,
+    /// Atropisomer configurations and enhanced stereo groups are not written.
+    pub atropisomer_bonds: Vec<u32>,
+    pub enhanced_stereo_groups: usize,
+    /// Unconfigured S/P atoms with four neighbors after implicit hydrogens
+    /// are expanded in a flat layout. Some readers infer stereo from geometry.
+    pub flat_unconfigured_four_neighbor_s_or_p: Vec<u32>,
+    /// Source atoms detected as potential tetrahedral centers without a
+    /// configuration. A reader may assign them from the output coordinates.
+    /// This detector is not a complete survey of all stereogenic atoms.
+    pub unconfigured_potential_stereo_atoms: Vec<u32>,
+    /// Number of potential E/Z bonds without a resolved configuration.
+    /// Coordinates may cause a reader to assign one. This is a count, not
+    /// a guarantee that all stereogenic bond classes were detected.
+    pub unconfigured_potential_ez_count: usize,
+    /// Whether the RDKit-style default stereoisomer flippers have more than
+    /// one assignment, or `None` when that model cannot process the graph.
+    /// This is a molecule-level warning and does not locate stereo elements.
+    pub rdkit_style_multiple_stereo_assignments: Option<bool>,
+    /// True when the writer uses a flat drawing, including a generated layout.
+    pub flat_coordinates: bool,
+}
+
+/// A hub MOL2 conversion and selected source-graph loss/risk information.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct HubMol2ConversionReport {
+    pub text: String,
+    pub structures: Vec<HubMol2StructureReport>,
+}
+
+/// Convert to MOL2 and report selected source-graph fields not explicitly
+/// represented by this writer. This does not assess all metadata loss or
+/// validate a round-trip through an external reader.
+pub fn hub_convert_to_mol2_with_report(
+    text: &str,
+    input_format: &str,
+    options: &HubOptions,
+) -> Result<HubMol2ConversionReport, HubError> {
+    use chematic_core::{BondOrder, Chirality, Element};
+    let structures = hub_read(input_format, text, options)?;
+    let output = hub_write("mol2", &structures, options)?;
+    let mut reports = Vec::with_capacity(structures.len());
+    for source in &structures {
+        let mol = graph::graph(source, options).map_err(|message| HubError::Write {
+            format: "mol2".into(),
+            message,
+        })?;
+        let flat = source.positions.is_none() || source.two_dimensional;
+        reports.push(HubMol2StructureReport {
+            isotope_atoms: mol
+                .atoms()
+                .filter_map(|(i, a)| a.isotope.map(|_| i.0))
+                .collect(),
+            atom_map_atoms: mol
+                .atoms()
+                .filter_map(|(i, a)| a.atom_map.map(|_| i.0))
+                .collect(),
+            configured_stereo_atoms: mol
+                .atoms()
+                .filter_map(|(i, a)| (a.chirality != Chirality::None).then_some(i.0))
+                .collect(),
+            directional_bonds: mol
+                .bonds()
+                .filter_map(|(i, b)| {
+                    (matches!(b.order, BondOrder::Up | BondOrder::Down)
+                        || mol.bond_direction(i).is_some())
+                    .then_some(i.0)
+                })
+                .collect(),
+            projected_dative_bonds: mol
+                .bonds()
+                .filter_map(|(i, b)| (b.order == BondOrder::Dative).then_some(i.0))
+                .collect(),
+            generic_mol2_bond_type_bonds: mol
+                .bonds()
+                .filter_map(|(i, b)| {
+                    matches!(
+                        b.order,
+                        BondOrder::Quadruple
+                            | BondOrder::Zero
+                            | BondOrder::QueryAny
+                            | BondOrder::QuerySingleOrDouble
+                            | BondOrder::QuerySingleOrAromatic
+                            | BondOrder::QueryDoubleOrAromatic
+                    )
+                    .then_some(i.0)
+                })
+                .collect(),
+            atropisomer_bonds: mol.atropisomers().into_iter().map(|(i, _)| i.0).collect(),
+            enhanced_stereo_groups: mol.stereo_groups().len(),
+            flat_unconfigured_four_neighbor_s_or_p: mol
+                .atoms()
+                .filter_map(|(i, a)| {
+                    (flat
+                        && matches!(a.element, Element::S | Element::P)
+                        && mol.degree(i) + usize::from(chematic_core::implicit_hcount(&mol, i))
+                            == 4
+                        && a.chirality == Chirality::None)
+                        .then_some(i.0)
+                })
+                .collect(),
+            unconfigured_potential_stereo_atoms: chematic_chem::potential_stereocenter_indices(
+                &mol,
+            )
+            .into_iter()
+            .filter(|&i| {
+                let atom = mol.atom(i);
+                atom.chirality == Chirality::None && atom.cip_code.is_none()
+            })
+            .map(|i| i.0)
+            .collect(),
+            unconfigured_potential_ez_count: chematic_chem::ez_completeness(&mol).unspecified,
+            rdkit_style_multiple_stereo_assignments: chematic_smiles::rdkit_stereoisomer_count(
+                &mol,
+            )
+            .ok()
+            .map(|n| n > 1),
+            flat_coordinates: flat,
+        });
+    }
+    Ok(HubMol2ConversionReport {
+        text: output,
+        structures: reports,
+    })
 }
 
 /// A checked conversion whose format is either `mol2` or V2000 `mol`.
