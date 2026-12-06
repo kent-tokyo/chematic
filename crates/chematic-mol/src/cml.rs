@@ -676,10 +676,6 @@ pub(crate) fn write_cml_stereo(
         if let Some(iso) = atom.isotope {
             parts.push(format!("isotopeNumber=\"{iso}\""));
         }
-        if let Some(map) = atom.atom_map {
-            // Marvin's attribute; CML itself has no per-atom map number.
-            parts.push(format!("mrvMap=\"{map}\""));
-        }
         let h = usize::from(implicit_hcount(mol, idx))
             + mol
                 .neighbors(idx)

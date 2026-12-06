@@ -19,35 +19,8 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
         "inchi" | "inchikey" => super::inchi::write(all, o, id == "inchikey"),
         "mol2" => each(all, |s| super::mol2_out::write(s, o)),
         "cml" => each(all, |s| {
-            // Kekulé bonds, as Open Babel writes CML: its reader takes
-            // order "A" with hydrogenCount as radicals.
-            let mut m = graph(s, o)?.into_owned();
-            let _ = chematic_perception::kekulize_inplace(&mut m);
-            let name = (!s.title.is_empty()).then_some(s.title.as_str());
-            if let Some(p) = s.positions.as_ref().filter(|_| !s.two_dimensional) {
-                let xyz = tuples3(p);
-                return Ok(crate::cml::write_cml_stereo(
-                    &m,
-                    None,
-                    Some(&xyz),
-                    name,
-                    Some(&m),
-                ));
-            }
-            if s.positions.is_none() {
-                // No coordinates, as Open Babel writes SMILES input: a
-                // laid-out drawing would fix every undeclared double bond's
-                // E/Z for the reader. Stereo goes as parities.
-                return Ok(crate::cml::write_cml_stereo(&m, None, None, name, Some(&m)));
-            }
-            let (d, xy) = drawing(s, &m)?;
-            Ok(crate::cml::write_cml_stereo(
-                &m,
-                Some(&xy),
-                None,
-                name,
-                Some(&d),
-            ))
+            let m = graph(s, o)?;
+            Ok(with_atom_maps(&m, cml(s, o)?))
         }),
         "cjson" => single(all, "cjson", |s| {
             let m = graph(s, o)?;
@@ -593,4 +566,50 @@ fn conect(
         }
     }
     Ok(())
+}
+
+/// Hub CML: Kekulé bonds, as Open Babel writes CML (its reader takes order
+/// "A" with hydrogenCount as radicals); stereo as parities, and wedges on a
+/// drawing.
+fn cml(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
+    let mut m = graph(s, o)?.into_owned();
+    let _ = chematic_perception::kekulize_inplace(&mut m);
+    let name = (!s.title.is_empty()).then_some(s.title.as_str());
+    if let Some(p) = s.positions.as_ref().filter(|_| !s.two_dimensional) {
+        let xyz = tuples3(p);
+        return Ok(crate::cml::write_cml_stereo(
+            &m,
+            None,
+            Some(&xyz),
+            name,
+            Some(&m),
+        ));
+    }
+    if s.positions.is_none() {
+        // No coordinates, as Open Babel writes SMILES input: a
+        // laid-out drawing would fix every undeclared double bond's
+        // E/Z for the reader. Stereo goes as parities.
+        return Ok(crate::cml::write_cml_stereo(&m, None, None, name, Some(&m)));
+    }
+    let (d, xy) = drawing(s, &m)?;
+    Ok(crate::cml::write_cml_stereo(
+        &m,
+        Some(&xy),
+        None,
+        name,
+        Some(&d),
+    ))
+}
+
+/// Atom maps as Marvin's `mrvMap` attribute: CML has none of its own, and
+/// the hub's CML reader takes it back.
+fn with_atom_maps(m: &Molecule, cml: String) -> String {
+    let mut out = cml;
+    for (i, a) in m.atoms() {
+        if let Some(map) = a.atom_map {
+            let id = format!("<atom id=\"a{}\" ", i.0 + 1);
+            out = out.replacen(&id, &format!("{id}mrvMap=\"{map}\" "), 1);
+        }
+    }
+    out
 }
