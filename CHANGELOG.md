@@ -23,6 +23,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   each InChI layer. chematic's ZINDO decks keep the structure's
   multiplicity (Open Babel always writes 1), its STL facets have outward
   normals (Open Babel's are zero) and its point clouds are reproducible.
+- Conversion hub: `rinchi` (Reaction InChI 1.00, write; needs
+  `native-inchi`) and `pov` (a POV-Ray 3.7 ball-and-stick scene that needs
+  no include file). RInChI is identical to Open Babel 3.1 for all 5,007
+  USPTO-50k reactions tested; the POV-Ray scene keeps the structure's
+  handedness in POV-Ray's left-handed axes.
 
 ### Fixed
 
