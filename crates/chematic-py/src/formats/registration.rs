@@ -21,6 +21,7 @@ fn register_primary_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_cdjson_graph,
         canonicalize_smiles_batch_json,
         from_cxsmiles,
+        normalize_cxsmiles_wavy_checked,
         from_condensed,
         from_mol_block,
         from_mol_block_with_coords,

@@ -375,6 +375,7 @@ impl PySmilesBatchStream {
 /// - ``atom_labels``: list of atom label strings (or ``None`` per atom)
 /// - ``atom_props``: list of ``{"atom_idx", "key", "value"}`` dicts
 /// - ``atom_radicals``: list of radical class integers (or ``None`` per atom)
+/// - ``wavy_bonds``: list of ``(bond_index, start_atom_index_or_None)`` pairs
 ///
 /// Raises ``ValueError`` on parse failure. CXSMILES without a CX extension
 /// block behaves like :func:`from_smiles` (all CX fields are empty).
@@ -388,8 +389,8 @@ fn from_cxsmiles<'py>(
     py: Python<'py>,
     #[pyo3(from_py_with = serialized_text)] s: &str,
 ) -> PyResult<(Mol, Bound<'py, PyDict>)> {
-    let cx =
-        chematic_smiles::parse_cxsmiles(s).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
 
     let d = PyDict::new(py);
     let labels: Vec<Option<&str>> = cx.atom_labels.iter().map(|l| l.as_deref()).collect();
@@ -408,6 +409,13 @@ fn from_cxsmiles<'py>(
     d.set_item("atom_props", props)?;
     let radicals: Vec<Option<u8>> = cx.atom_radicals.clone();
     d.set_item("atom_radicals", radicals)?;
+    let waves: Vec<(u32, Option<u32>)> = cx
+        .wavy_bonds
+        .iter()
+        .zip(origins)
+        .map(|(bond, atom)| (bond.0, atom.map(|a| a.0)))
+        .collect();
+    d.set_item("wavy_bonds", waves)?;
 
     Ok((
         Mol {
@@ -417,6 +425,20 @@ fn from_cxsmiles<'py>(
         },
         d,
     ))
+}
+
+/// Normalize CXSMILES using the checked wavy-bond writer.
+///
+/// Raises ValueError for metadata the checked writer cannot preserve, including
+/// bond-only waves, direct double-bond waves, zero bonds and enhanced groups.
+/// The parser does not retain coordinates or unrecognized CX fields.
+#[pyfunction]
+fn normalize_cxsmiles_wavy_checked(
+    #[pyo3(from_py_with = serialized_text)] s: &str,
+) -> PyResult<String> {
+    let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    chematic_smiles::write_cxsmiles_with_wavy_origins(&cx, &origins).map_err(PyValueError::new_err)
 }
 
 /// Parse a MOL/SDF block and return a Mol.
