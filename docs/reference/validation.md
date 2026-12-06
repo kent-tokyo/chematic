@@ -15,35 +15,23 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
-## v1.3.1 release candidate
+## v1.3.1 published release
+
+The tag points to `7b5c92e12911dfb23a2622026e9de257f4cc4425`. crates.io, npm
+and PyPI serve 1.3.1, and every registry file matches its published digest and
+the tag commit; the GitHub Release metadata asset names the same commit. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.1.json)
+lists these channels as verified. docs.rs and the project site were not
+checked from the cloud host. The
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/47667613164)
+passed, including the published-wheel chemistry gate.
 
 A patch release for one 1.3.0 regression: MOL/SDF and CDXML output drew the
 wedge of a stereo bridgehead nitrogen read from SMILES for the other
 configuration (1 of 1,687 stereo rows of the exposed 10k corpus in the 1.3.0
 published-wheel gate). It also adds the conversion hub's `zin`, `k`,
-`pointcloud`, `stl`, `paint` and `png` writers. Public APIs were compared
-with v1.3.0.
-
-## v1.3.0 published release
-
-The tag points to `d4a73971990883906b0998450249571ec07b10bf`. crates.io, npm
-and PyPI serve 1.3.0, and every registry file matches its published digest and
-the tag commit; the GitHub Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.0.json)
-lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. In the
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/47641175656)
-the published-wheel chemistry gate found one MOL writer regression (fixed in
-1.3.1) and one improved CIP count on all four platforms, so the GitHub Release
-was created by hand from the same scripts with a known-issue note. A first
-v1.3.0 tag on `015f1990` stopped at the coverage gate before anything was
-published and was deleted.
-
-Main additions: more conversion-hub formats (reactions, InChI, VASP,
-quantum-chemistry decks, CDX and others), atropisomer read/write and CIP P/M
-labels, RDKit-compatible stereo from 3D CTAB coordinates, compact low-energy
-conformer ensembles and ETKDG version 4 building blocks. See the
-[changelog](changelog.md) for the full list.
+`pointcloud`, `stl`, `paint`, `png`, `rinchi` and `pov` writers. Public APIs
+were compared with v1.3.0.
 
 ## Earlier releases
 
@@ -51,6 +39,7 @@ Newest first. "Tag" is the commit the release tag points to.
 
 | Version | Tag | Release run | Channel record | Notes |
 |---|---|---|---|---|
+| 1.3.0 | `d4a73971` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47641175656) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.0.json) | Published-wheel gate found the bridgehead-nitrogen MOL writer regression (fixed in 1.3.1); GitHub Release created by hand with a known-issue note. A first tag on `015f1990` stopped at the coverage gate and was deleted. docs.rs and site not checked. |
 | 1.2.13 | `9d9513e9` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47283738510) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.13.json) | Python tests and npm publish re-run (pip error, token renewal). docs.rs and site not checked. |
 | 1.2.12 | `881cec5b` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46992622931) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.12.json) | A macOS x86-64 wheel job got no runner and was re-run. docs.rs and site not checked. |
 | 1.2.11 | `79d5efed` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46573382598) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.11.json) | Linux wheel jobs re-run after maturin download failures; PyPI upload re-run after an attestation error. docs.rs and site not checked. |

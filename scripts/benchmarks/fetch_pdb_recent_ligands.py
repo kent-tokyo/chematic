@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Build an unseen 3D reference set from recently released PDB ligands.
+"""Build a 3D reference set from recently released PDB ligands.
 
 Selection (all decided before any conformer was generated):
 
 * chemical components whose CCD entry was first released on or after
-  ``--since`` (default 2026-06-01), so no chematic or RDKit development set
-  can contain them;
+  ``--since`` (default 2026-06-01). Release date alone does not prove that a
+  molecular graph or scaffold was absent from earlier development sets;
 * ``NON-POLYMER`` components of formula weight 150-800 made only of
   H, B, C, N, O, F, Si, P, S, Cl, Br, Se, I;
-* for each component, the best-resolution X-ray entry (<= ``--resolution``
-  Å) that contains it; its first instance from the RCSB ModelServer;
+* for each component, try the three best-resolution X-ray entries
+  (<= ``--resolution`` Å) in order; use the first matching instance from
+  the RCSB ModelServer;
 * bond orders assigned from the CCD SMILES. Instances whose heavy atoms do
   not match the CCD graph (missing atoms, covalent leaving groups,
   alternate locations) are skipped, as are disconnected components and
@@ -51,8 +52,7 @@ def http(url, payload=None, tries=4):
                 return resp.read()
         except Exception as exc:  # noqa: BLE001 - network retry
             if attempt == tries - 1:
-                print(f"giving up on {url}: {exc}", file=sys.stderr)
-                return None
+                raise RuntimeError(f"giving up on {url}: {exc}") from exc
             time.sleep(2 ** attempt)
 
 
@@ -87,17 +87,26 @@ def comp_info(ids):
       rcsb_chem_comp_descriptor{SMILES SMILES_stereo}}}"""
     out = {}
     for start in range(0, len(ids), 100):
-        raw = http(GRAPHQL, {"query": query, "variables": {"ids": ids[start:start + 100]}})
-        if not raw:
-            continue
-        for item in json.loads(raw).get("data", {}).get("chem_comps") or []:
-            if not item:
-                continue
+        batch = ids[start:start + 100]
+        raw = http(GRAPHQL, {"query": query, "variables": {"ids": batch}})
+        response = json.loads(raw)
+        if response.get("errors") or response.get("data", {}).get("chem_comps") is None:
+            raise RuntimeError("incomplete chemical component GraphQL response")
+        seen = set()
+        for item in response["data"]["chem_comps"]:
+            if not item or not (item.get("chem_comp") or {}).get("id"):
+                raise RuntimeError("missing chemical component in GraphQL response")
+            comp_id = item["chem_comp"]["id"]
+            if comp_id in seen:
+                raise RuntimeError(f"duplicate chemical component: {comp_id}")
+            seen.add(comp_id)
             desc = item.get("rcsb_chem_comp_descriptor") or {}
-            out[item["chem_comp"]["id"]] = {
+            out[comp_id] = {
                 "smiles": desc.get("SMILES_stereo") or desc.get("SMILES"),
                 "release_date": (item.get("rcsb_chem_comp_info") or {}).get("initial_release_date"),
             }
+        if seen != set(batch):
+            raise RuntimeError("chemical component GraphQL response did not cover the search results")
     return out
 
 
@@ -112,12 +121,29 @@ def entries_with(comp, resolution):
     query = """query($ids:[String!]!){entries(entry_ids:$ids){
       rcsb_id rcsb_entry_info{resolution_combined}
       rcsb_accession_info{initial_release_date}}}"""
-    raw = http(GRAPHQL, {"query": query, "variables": {"ids": ids[:50]}})
     rows = []
-    for item in (json.loads(raw).get("data", {}).get("entries") or []) if raw else []:
-        res = (item.get("rcsb_entry_info") or {}).get("resolution_combined") or [99.0]
-        rows.append((min(res), item["rcsb_id"],
-                     (item.get("rcsb_accession_info") or {}).get("initial_release_date")))
+    # Search results are not ordered by resolution. Query every hit in bounded
+    # batches before sorting, otherwise a better structure after hit 50 is lost.
+    for start in range(0, len(ids), 100):
+        batch = ids[start:start + 100]
+        raw = http(GRAPHQL, {"query": query, "variables": {"ids": batch}})
+        response = json.loads(raw)
+        entries = response.get("data", {}).get("entries")
+        if response.get("errors") or entries is None:
+            raise RuntimeError("incomplete entry GraphQL response")
+        seen = set()
+        for item in entries:
+            if not item or not item.get("rcsb_id"):
+                raise RuntimeError("missing entry in GraphQL response")
+            entry_id = item["rcsb_id"]
+            res = (item.get("rcsb_entry_info") or {}).get("resolution_combined")
+            if not res or entry_id in seen:
+                raise RuntimeError(f"missing resolution or duplicate entry: {entry_id}")
+            seen.add(entry_id)
+            rows.append((min(res), entry_id,
+                         (item.get("rcsb_accession_info") or {}).get("initial_release_date")))
+        if seen != set(batch):
+            raise RuntimeError("entry GraphQL response did not cover the search results")
     return sorted(rows)
 
 

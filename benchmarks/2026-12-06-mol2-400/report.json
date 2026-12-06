@@ -1,0 +1,776 @@
+{
+  "added_atom_types": {
+    "P:CHI_SQUAREPLANAR": 3,
+    "S:CHI_SQUAREPLANAR": 29
+  },
+  "counts": {
+    "atom_stereo_added": 32,
+    "atom_stereo_lost": 73,
+    "exact": 307,
+    "nonisomeric_smiles_difference": 3
+  },
+  "differences": [
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 8,
+      "input": "CS(=O)(=O)c1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1",
+      "output": "C[S@SP1](=O)(=O)c1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 22,
+      "input": "COc1cc2nc(N3CCN(S(=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC",
+      "output": "COc1cc2nc(N3CCN([S@SP3](=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 50,
+      "input": "COc1cc2nc(N3CCN(S(=O)(=O)c4ccc(C)cc4)CC3)nc(N)c2cc1OC",
+      "output": "COc1cc2nc(N3CCN([S@SP3](=O)(=O)c4ccc(C)cc4)CC3)nc(N)c2cc1OC"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 73,
+      "input": "CN1CCC[C@H]1CN1CCN(Cc2ccncc2)CC1",
+      "output": "CN1CCCC1CN1CCN(Cc2ccncc2)CC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 74,
+      "input": "CN1CCC[C@H]1CN1CCN(Cc2cccnc2)CC1",
+      "output": "CN1CCCC1CN1CCN(Cc2cccnc2)CC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 90,
+      "input": "C=C(C=O)C[C@H]1C[C@H](O)[C@]2(C)O[C@@H]3C[C@@H]4O[C@@H]5C[C@]6(C)O[C@]7(C)CC[C@@H]8O[C@@H]9C[C@]%10(C)O[C@@H]%11C(C)=CC(=O)O[C@H]%11C[C@H]%10O[C@H]9C[C@@H](C)[C@H]8O[C@H]7C[C@H]6O[C@@]5(C)C/C=C\\[C@H]4O[C@H]3C[C@H]2O1",
+      "output": "C=C(C=O)CC1CC(O)C2(C)OC3CC4OC5CC6(C)OC7(C)CCC8OC9CC%10(C)OC%11C(C)=CC(=O)OC%11CC%10OC9CC(C)C8OC7CC6OC5(C)C/C=C\\C4OC3CC2O1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 91,
+      "input": "CN1CCC[C@H]1c1cccnc1",
+      "output": "CN1CCCC1c1cccnc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 92,
+      "input": "c1cncc([C@@H]2CCCN2)c1",
+      "output": "c1cncc(C2CCCN2)c1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 97,
+      "input": "c1cncc(CN2CCN(C[C@@H]3CCCN3)CC2)c1",
+      "output": "c1cncc(CN2CCN(CC3CCCN3)CC2)c1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 98,
+      "input": "c1cc(CN2CCN(C[C@@H]3CCCN3)CC2)ccn1",
+      "output": "c1cc(CN2CCN(CC3CCCN3)CC2)ccn1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 106,
+      "input": "C[C@]12CCC3C(CC=C4C[C@@H](O)[C@H]5COC[C@]43C5)C1CC[C@@H]2OC1CC1",
+      "output": "CC12CCC3C(CC=C4CC(O)C5COCC43C5)C1CCC2OC1CC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 107,
+      "input": "C[C@]12CCC(=O)C=C1C(=O)CC1C2CC[C@@]2(C)C1CC[C@@H]2OC1CC1",
+      "output": "CC12CCC(=O)C=C1C(=O)CC1C2CCC2(C)C(OC3CC3)CCC12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 119,
+      "input": "C[C@]12CCC(=O)C=C1CCC1C2CC[C@@]2(C)C1CC[C@@H]2OC1CC1",
+      "output": "CC12CCC(=O)C=C1CCC1C2CCC2(C)C(OC3CC3)CCC12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 120,
+      "input": "CC1(C)C2=CCC3C(CC[C@@]4(C)C3CC[C@@H]4OC3CC3)[C@@]2(C)CC[C@@H]1O",
+      "output": "CC1(C)C2=CCC3C(CCC4(C)C(OC5CC5)CCC34)C2(C)CCC1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 127,
+      "input": "CC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@@H]12",
+      "output": "CC(=O)/C=C/CC1C(=O)N2C(C(=O)O)C(C)(C)[S@SP2](=O)(=O)C12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 131,
+      "input": "CC[C@H](NC(=O)[C@H](CC1CCCCC1)NC(=O)[C@@H](NC(=O)[C@H](CC(C)C)NC(=O)c1cnccn1)[C@@H](C)CC)C(=O)C(=O)N[C@@H](CCCCN)C(=O)O",
+      "output": "CCC(NC(=O)C(CC1CCCCC1)NC(=O)C(NC(=O)C(CC(C)C)NC(=O)c1cnccn1)C(C)CC)C(=O)C(=O)NC(CCCCN)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 145,
+      "input": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1",
+      "output": "Cc1nccn1CCCCc1ccc(CC(=O)NC(CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 150,
+      "input": "O=C([C@@H]1CCCN1)N1CCN(Cc2cccnc2)CC1",
+      "output": "O=C(C1CCCN1)N1CCN(Cc2cccnc2)CC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 151,
+      "input": "O=C([C@@H]1CCCN1)N1CCN(Cc2ccccn2)CC1",
+      "output": "O=C(C1CCCN1)N1CCN(Cc2ccccn2)CC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 153,
+      "input": "C[C@]12CC[C@H](O)CC1=CCC1C2CC[C@@]2(C)C1CC[C@@H]2OC1CC1",
+      "output": "CC12CCC(O)CC1=CCC1C2CCC2(C)C(OC3CC3)CCC12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 154,
+      "input": "C[C@]12CCC3C(CCC4=CC(=O)[C@H]5COC[C@]43C5)C1CC[C@@H]2OC1CC1",
+      "output": "CC12CCC3C(CCC4=CC(=O)C5COCC43C5)C1CCC2OC1CC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 158,
+      "input": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCCN)c2)cc1",
+      "output": "Cc1nccn1CCCCc1ccc(CC(=O)NC(CO)Cc2ccc(OCCC3CCCCC3)c(CCCCN)c2)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 159,
+      "input": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1",
+      "output": "Cc1nccn1CCCCc1ccc(CC(=O)NC(CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 161,
+      "input": "N[C@@H](CCC(=O)Nc1ccc([N+](=O)[O-])cc1)C(=O)O",
+      "output": "NC(CCC(=O)Nc1ccc([N+](=O)[O-])cc1)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 162,
+      "input": "COC(=O)[C@@H](N)CO",
+      "output": "COC(=O)C(N)CO"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 163,
+      "input": "CON(C)C(=O)/C=C/CC1C(=O)N2[C@@H]1[S+]([O-])C(C)(C)[C@@H]2C(=O)O",
+      "output": "CON(C)C(=O)/C=C/CC1C(=O)N2C1[S+]([O-])C(C)(C)C2C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 164,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)C(C/C=C/C=O)[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(C/C=C/C=O)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 165,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)C[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)CC2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 168,
+      "input": "CC(C)C[C@H](NC(=O)[C@H](C)N)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@@H](C)C(=O)N[C@@H](CO)C(=O)N[C@@H](CCCCN)C(=O)N[C@@H](CC(C)C)C(=O)N[C@@H](CO)C(N)=O",
+      "output": "CC(C)CC(NC(=O)C(C)N)C(=O)NC(Cc1ccc(O)cc1)C(=O)NC(C)C(=O)NC(CO)C(=O)NC(CCCCN)C(=O)NC(CC(C)C)C(=O)NC(CO)C(N)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 169,
+      "input": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@@H](CO)C(=O)N[C@@H](CCCCN)C(=O)NCCC2CCCCC2)cc1",
+      "output": "Cc1nccn1CCCCc1ccc(CC(=O)NC(CO)C(=O)NC(CCCCN)C(=O)NCCC2CCCCC2)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 170,
+      "input": "CC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@H]12",
+      "output": "CC(=O)/C=C/CC1C(=O)N2C(C(=O)O)C(C)(C)[S@SP2](=O)(=O)C12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 171,
+      "input": "COC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@H]12",
+      "output": "COC(=O)/C=C/CC1C(=O)N2C(C(=O)O)C(C)(C)[S@SP2](=O)(=O)C12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 176,
+      "input": "C[C@]1(Cn2ccnn2)[C@H](C(=O)O)N2C(=O)C[C@H]2S1(=O)=O",
+      "output": "CC1(Cn2ccnn2)C(C(=O)O)N2C(=O)CC2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 177,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(CC4CCCN4)nn3)[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(Cc3cn(CC4CCCN4)nn3)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 178,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(O)cc4)nn3)[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(Cc3cn(-c4ccc(O)cc4)nn3)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 183,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(F)cc4)nn3)[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(Cc3cn(-c4ccc(F)cc4)nn3)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 184,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(N)cc4)nn3)[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(Cc3cn(-c4ccc(N)cc4)nn3)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 185,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(CC(N)Cc4ccc(O)cc4)nn3)[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(Cc3cn(CC(N)Cc4ccc(O)cc4)nn3)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 193,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccccc4)nn3)[C@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(Cc3cn(-c4ccccc4)nn3)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 194,
+      "input": "CC1(C)[C@H](C(=O)O)N2C(=O)C(C/C=C/C#N)[C@@H]2S1(=O)=O",
+      "output": "CC1(C)C(C(=O)O)N2C(=O)C(C/C=C/C#N)C2[S@SP1]1(=O)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 195,
+      "input": "COC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@@H]12",
+      "output": "COC(=O)/C=C/CC1C(=O)N2C(C(=O)O)C(C)(C)[S@SP2](=O)(=O)C12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 255,
+      "input": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2cccc([N+](=O)[O-])c2)cc1",
+      "output": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NC(C(=O)O)c2cccc([N+](=O)[O-])c2)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 277,
+      "input": "CC(=O)OC1CC2(O)C3CCC4CC(OC=O)CCC4(C)C3CCC2(C)[C@H]1C1=CC(=O)OC1",
+      "output": "CC(=O)OC1CC2(O)C3CCC4CC(OC=O)CCC4(C)C3CCC2(C)C1C1=CC(=O)OC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 281,
+      "input": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCCN)CCCCN)C(C)(C)C)C(=O)O",
+      "output": "CC(C)CC(NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCCN)CCCCN)C(C)(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 282,
+      "input": "CN[C@@H](CCCNC(=N)N)C(=O)N[C@@H](CCCCN)C(=O)N1CCC[C@H]1C(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)N[C@H](C(=O)N[C@@H](CC(C)C)C(=O)O)C(C)(C)C",
+      "output": "CNC(CCCNC(=N)N)C(=O)NC(CCCCN)C(=O)N1CCCC1C(=O)NC(Cc1c[nH]c2ccccc12)C(=O)NC(C(=O)NC(CC(C)C)C(=O)O)C(C)(C)C"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 284,
+      "input": "CC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)[C@H](C4=CC(=O)OC4)C(=O)CC32O)C1",
+      "output": "CC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)C(C4=CC(=O)OC4)C(=O)CC32O)C1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 287,
+      "input": "C/N=C(/NC(N)=O)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "output": "C/N=C(/NC(N)=O)NC1c2cc(C#N)ccc2OC(C)(C)C1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 288,
+      "input": "COC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)[C@@H](C4=CC(=O)OC4)C(O)CC32O)C1",
+      "output": "COC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)C(C4=CC(=O)OC4)C(O)CC32O)C1"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 289,
+      "input": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3O)cccc12",
+      "output": "CN(C)c1cccc2c([S@SP3](=O)(=O)Nc3ncc(Br)nc3O)cccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 292,
+      "input": "CNC(=N)NCCCC(N)P(=O)(O)O",
+      "output": "CNC(=N)NCCCC(N)[P@SP1](=O)(O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 293,
+      "input": "C/N=C(/NC(C)=O)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "output": "C/N=C(/NC(C)=O)NC1c2cc(C#N)ccc2OC(C)(C)C1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 295,
+      "input": "COc1nc(Br)cnc1NS(=O)(=O)c1cccc2ccccc12",
+      "output": "COc1nc(Br)cnc1N[S@SP3](=O)(=O)c1cccc2ccccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 299,
+      "input": "NC(N)=NCCCC(N)P(=O)(O)O",
+      "output": "NC(N)=NCCCC(N)[P@SP1](=O)(O)O"
+    },
+    {
+      "flags": [
+        "nonisomeric_smiles_difference"
+      ],
+      "i": 300,
+      "input": "NC(N)=NCCCC(N)[PH](=O)O",
+      "output": "[H][P@TB5](=O)(O)C(N)CCCN=C(N)N"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 312,
+      "input": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCN=C(N)N)C(C)(C)C",
+      "output": "CCOC(=O)C(CC(C)C)NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCCN)NCC(N)CCCN=C(N)N)C(C)(C)C"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 313,
+      "input": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C",
+      "output": "CCOC(=O)C(CC(C)C)NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCCN)NCC(N)CCCCN)C(C)(C)C"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 314,
+      "input": "CC12CCC(OC=O)CC1CCC1C2CCC2(C)[C@@H](C3=CC(=O)OC3)C(O)CC12O",
+      "output": "CC12CCC(OC=O)CC1CCC1C2CCC2(C)C(C3=CC(=O)OC3)C(O)CC12O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost",
+        "atom_stereo_added"
+      ],
+      "i": 317,
+      "input": "CN(C(=O)[C@H](Cc1ccc(CN)cc1)NS(=O)(=O)c1ccc2ccccc2c1)C1CCCC1",
+      "output": "CN(C(=O)C(Cc1ccc(CN)cc1)N[S@SP3](=O)(=O)c1ccc2ccccc2c1)C1CCCC1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 319,
+      "input": "COC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)[C@@H](C4=CC(=O)OC4)C(OC(=O)OC)CC32O)C1",
+      "output": "COC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)C(C4=CC(=O)OC4)C(OC(=O)OC)CC32O)C1"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 322,
+      "input": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3C#N)cccc12",
+      "output": "CN(C)c1cccc2c([S@SP3](=O)(=O)Nc3ncc(Br)nc3C#N)cccc12"
+    },
+    {
+      "flags": [
+        "nonisomeric_smiles_difference"
+      ],
+      "i": 323,
+      "input": "CNC(=N)NCCCC(N)[PH](=O)O",
+      "output": "[H][P@TB3](=O)(O)C(N)CCCNC(=N)NC"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 325,
+      "input": "CN(C)c1cccc2c(S(=O)(=O)Nc3ccc(Br)nn3)cccc12",
+      "output": "CN(C)c1cccc2c([S@SP3](=O)(=O)Nc3ccc(Br)nn3)cccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 326,
+      "input": "CN(C)c1cccc2c(S(=O)(=O)Nc3ccc(Cl)nn3)cccc12",
+      "output": "CN(C)c1cccc2c([S@SP3](=O)(=O)Nc3ccc(Cl)nn3)cccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 327,
+      "input": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@@H]1CCCN1C(=O)[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "output": "CC(C)CC(NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(N)CCCCN)C(C)(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 329,
+      "input": "N/C(=N/CCCC(N)P(=O)(O)O)N[N+](=O)[O-]",
+      "output": "N/C(=N/CCCC(N)[P@SP1](=O)(O)O)N[N+](=O)[O-]"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 332,
+      "input": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCN=C(N)N)CCCN=C(N)N)C(C)(C)C)C(=O)O",
+      "output": "CC(C)CC(NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCN=C(N)N)CCCN=C(N)N)C(C)(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 333,
+      "input": "CC[C@H](C)[C@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(=O)N[C@@H](CC(C)C)C(=O)O",
+      "output": "CCC(C)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCCN)NCC(N)CCCCN)C(=O)NC(CC(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 334,
+      "input": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NCCCCCCN)C(C)(C)C",
+      "output": "CCOC(=O)C(CC(C)C)NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCCN)NCCCCCCN)C(C)(C)C"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 335,
+      "input": "CNc1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3OC)cccc12",
+      "output": "CNc1cccc2c([S@SP3](=O)(=O)Nc3ncc(Br)nc3OC)cccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 336,
+      "input": "COc1nc(C)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "output": "COc1nc(C)cnc1N[S@SP3](=O)(=O)c1cccc2c(N(C)C)cccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 337,
+      "input": "CC(C)[C@H](NC(=O)[C@H](CS)NC(=O)[C@@H](NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@H](CCCCN)NC(=O)CNC(=O)[C@H](CC(N)=O)NC(=O)[C@H](CS)NC(=O)[C@H](Cc1ccc(O)cc1)NC(=O)[C@H](Cc1ccccc1)NC(=O)[C@@H](N)CCCCN)C(C)C)C(=O)N[C@@H](CS)C(=O)N[C@@H](CCCN=C(N)N)C(N)=O",
+      "output": "CC(C)C(NC(=O)C(CS)NC(=O)C(NC(=O)C(CCCN=C(N)N)NC(=O)C(CCCCN)NC(=O)CNC(=O)C(CC(N)=O)NC(=O)C(CS)NC(=O)C(Cc1ccc(O)cc1)NC(=O)C(Cc1ccccc1)NC(=O)C(N)CCCCN)C(C)C)C(=O)NC(CS)C(=O)NC(CCCN=C(N)N)C(N)=O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 338,
+      "input": "CC(C)[C@@H]1NC(=O)CNC(=O)[C@H](CO)NC(=O)[C@@H]2CS[C@H]3CC[C@H](NC(=O)[C@@H](O)NC(=O)CNC(=O)[C@@H](C(C)C)NC(=O)[C@H](CC(=O)O)NC(=O)CNC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@@H](C)NC1=O)C(=O)N32",
+      "output": "CC1NC(=O)C(C(C)C)NC(=O)CNC(=O)C(CO)NC(=O)C2CSC3CCC(NC(=O)C(O)NC(=O)CNC(=O)C(C(C)C)NC(=O)C(CC(=O)O)NC(=O)CNC(=O)C(CCCN=C(N)N)NC1=O)C(=O)N32"
+    },
+    {
+      "flags": [
+        "nonisomeric_smiles_difference"
+      ],
+      "i": 339,
+      "input": "N/C(=N/CCCC(N)[PH](=O)O)N[N+](=O)[O-]",
+      "output": "[H][P@TB3](=O)(O)C(N)CCC/N=C(/N)N[N+](=O)[O-]"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 351,
+      "input": "CNC(=O)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "output": "CNC(=O)NC1c2cc(C#N)ccc2OC(C)(C)C1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 352,
+      "input": "C/N=C(/NC#N)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "output": "C/N=C(/NC#N)NC1c2cc(C#N)ccc2OC(C)(C)C1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 354,
+      "input": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCN)CCCN)C(C)(C)C)C(=O)O",
+      "output": "CC(C)CC(NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCN)CCCN)C(C)(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 357,
+      "input": "C[C@]12CCC3c4ccc(O)cc4CCC3C1CC[C@@H]2O",
+      "output": "CC12CCC3c4ccc(O)cc4CCC3C1CCC2O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 361,
+      "input": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)N[C@H](CCC(=O)O)C(=O)O)c(F)c1",
+      "output": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NC(CCC(=O)O)C(=O)O)c(F)c1"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 363,
+      "input": "Cc1ccc(NS(=O)(=O)c2cccc3c(N(C)C)cccc23)nn1",
+      "output": "Cc1ccc(N[S@SP3](=O)(=O)c2cccc3c(N(C)C)cccc23)nn1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 366,
+      "input": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2ccccc2)cc1",
+      "output": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NC(C(=O)O)c2ccccc2)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 367,
+      "input": "CC1OC(OC2CCC3(C)C(CCC4C3CCC3(C)[C@@H](C5=CC(=O)OC5)C(OC=O)CC43O)C2)CC(O)C1O",
+      "output": "CC1OC(OC2CCC3(C)C(CCC4C3CCC3(C)C(C5=CC(=O)OC5)C(OC=O)CC43O)C2)CC(O)C1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 369,
+      "input": "COc1nc(Cl)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "output": "COc1nc(Cl)cnc1N[S@SP3](=O)(=O)c1cccc2c(N(C)C)cccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 374,
+      "input": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2cccc(O)c2)cc1",
+      "output": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NC(C(=O)O)c2cccc(O)c2)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 379,
+      "input": "NCC(=O)N[C@@H](CCCN=C(N)N)C(=O)NCC(=O)N[C@@H](CC(=O)O)C(=O)N[C@@H](CO)C(=O)N1CCC[C@H]1C(=O)O",
+      "output": "NCC(=O)NC(CCCN=C(N)N)C(=O)NCC(=O)NC(CC(=O)O)C(=O)NC(CO)C(=O)N1CCCC1C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 380,
+      "input": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1ccc(O)cc1)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "output": "CC(C)CC(NC(=O)C(NC(=O)C(Cc1ccc(O)cc1)NC(=O)C1CCCN1C(=O)C(CCCCN)NCC(N)CCCCN)C(C)(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 381,
+      "input": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "output": "CC(C)CC(NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCCN)NCC(N)CCCCN)C(C)(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 382,
+      "input": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCN=C(N)N)C(C)(C)C)C(=O)O",
+      "output": "CC(C)CC(NC(=O)C(NC(=O)C(Cc1c[nH]c2ccccc12)NC(=O)C1CCCN1C(=O)C(CCCCN)NCC(N)CCCN=C(N)N)C(C)(C)C)C(=O)O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 391,
+      "input": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)N[C@@H](C(=O)O)C(C)C)c(F)c1",
+      "output": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NC(C(=O)O)C(C)C)c(F)c1"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 393,
+      "input": "CC1OC(OC2CCC3(C)C(CCC4C3CCC3(C)[C@@H](C5=CC(=O)OC5)C(O)CC43O)C2)CC(O)C1O",
+      "output": "CC1OC(OC2CCC3(C)C(CCC4C3CCC3(C)C(C5=CC(=O)OC5)C(O)CC43O)C2)CC(O)C1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 394,
+      "input": "CC1OC(OC2C(O)CC(OC3CCC4(C)C(CCC5C4CCC4(C)[C@@H](C6=CC(=O)OC6)C(O)CC54O)C3)OC2C)CC(O)C1O",
+      "output": "CC1OC(OC2C(O)CC(OC3CCC4(C)C(CCC5C4CCC4(C)C(C6=CC(=O)OC6)C(O)CC54O)C3)OC2C)CC(O)C1O"
+    },
+    {
+      "flags": [
+        "atom_stereo_lost"
+      ],
+      "i": 397,
+      "input": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@H](Cc2ccc([N+](=O)[O-])cc2)C(=O)O)cc1",
+      "output": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NC(Cc2ccc([N+](=O)[O-])cc2)C(=O)O)cc1"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 398,
+      "input": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3OCc3ccccc3)cccc12",
+      "output": "CN(C)c1cccc2c([S@SP3](=O)(=O)Nc3ncc(Br)nc3OCc3ccccc3)cccc12"
+    },
+    {
+      "flags": [
+        "atom_stereo_added"
+      ],
+      "i": 399,
+      "input": "CCOc1nc(Br)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "output": "CCOc1nc(Br)cnc1N[S@SP3](=O)(=O)c1cccc2c(N(C)C)cccc12"
+    }
+  ],
+  "export_sha256": "7d4da64cf95e052525c2be7fa193bc4bd0b797e71a980cdf6cbb9c97cffbf14a",
+  "rdkit": "2026.09.3",
+  "rows": 400
+}
