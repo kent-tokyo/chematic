@@ -89,7 +89,7 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
 }
 
 /// Normalize supported wavy pairs; rejects metadata the checked writer cannot preserve.
-/// Atom values, coordinates, supported wedges and atom stereo groups are retained.
+/// Atom values, coordinates, zero bonds, supported wedges and atom stereo groups are retained.
 /// Unknown field classes are rejected; not all known-field payloads are validated.
 #[wasm_bindgen]
 pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
