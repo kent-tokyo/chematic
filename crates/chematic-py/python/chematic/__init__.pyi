@@ -4004,6 +4004,7 @@ def from_cxsmiles(s: str | bytes) -> tuple[Mol, dict]:
     - ``atom_radicals``: list of radical class integers (or ``None`` per atom)
     - ``wavy_bonds``: list of ``(bond_index, start_atom_index_or_None)`` pairs
     - ``coordinates``: list of 3D triples in atom order, or ``None``
+    - ``wedges``: list of ``(start_atom, bond, is_up)`` triples
 
     CXSMILES without a CX extension block behaves like :func:`from_smiles`
     (all CX fields contain ``None`` entries).
@@ -4021,7 +4022,7 @@ def from_cxsmiles(s: str | bytes) -> tuple[Mol, dict]:
 def normalize_cxsmiles_wavy_checked(s: str | bytes) -> str:
     """Write supported wavy pairs, rejecting metadata the writer cannot preserve.
 
-    Coordinates are retained; wedge fields are rejected. Unrecognized CX fields
+    Coordinates and supported wedge fields are retained. Unrecognized CX fields
     are not retained.
     """
     ...

@@ -20,5 +20,12 @@ const coordMeta = JSON.parse(wasm.parse_cxsmiles_json(coordsInput));
 assert.deepEqual(coordMeta.coordinates, [[1,2,3],[4,5,6],[7,8,9],[10,11,12]]);
 const coordOutput = wasm.normalize_cxsmiles_wavy_checked(coordsInput);
 assert.equal(JSON.parse(wasm.parse_cxsmiles_json(coordOutput)).coordinates.length, 4);
-assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CC |(0,0,0;1,0,0),wU:0.0|'));
+assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CC |(0,0,0;1,0,0),wU:2.0|'));
 assert.throws(() => wasm.parse_cxsmiles_json('CC |(nan,0,0;1,0,0)|'));
+
+const mixed = 'C[C@H](F)C(O)Cl |(1.40432,-0.164007,0.149146;0.198588,0.326738,-0.609466;0.137733,1.70435,-0.355314;-1.09235,-0.270811,-0.0987908;-1.21638,0.092116,1.22857;-1.1382,-2.03632,-0.2716),wU:1.0,w:3.3|';
+const mixedParsed = JSON.parse(wasm.parse_cxsmiles_json(mixed));
+assert.deepEqual(mixedParsed.wedges, [[1,0,true]]);
+const mixedResult = JSON.parse(wasm.parse_cxsmiles_json(wasm.normalize_cxsmiles_wavy_checked(mixed)));
+assert.equal(mixedResult.wedges.length, 1);
+assert.equal(mixedResult.wavyBonds.length, 1);

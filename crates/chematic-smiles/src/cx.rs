@@ -22,6 +22,14 @@ pub struct CxAtomProp {
     pub value: String,
 }
 
+/// A directional CX wedge, with source atom and bond indices.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CxWedge {
+    pub atom: AtomIdx,
+    pub bond: BondIdx,
+    pub up: bool,
+}
+
 /// A parsed CXSMILES molecule plus CX metadata.
 pub struct CxSmiles {
     /// Parsed molecular graph.
@@ -202,14 +210,23 @@ pub fn write_cxsmiles_with_coordinates(
     origins: &[Option<AtomIdx>],
     coordinates: Option<&[Point3]>,
 ) -> Result<String, &'static str> {
-    if let Some(points) = coordinates {
-        if points.len() != cx.mol.atom_count()
+    write_cxsmiles_with_geometry(cx, origins, coordinates, &[])
+}
+
+/// Write coordinates, waves and directed wedge metadata in emitted graph order.
+pub fn write_cxsmiles_with_geometry(
+    cx: &CxSmiles,
+    origins: &[Option<AtomIdx>],
+    coordinates: Option<&[Point3]>,
+    wedges: &[CxWedge],
+) -> Result<String, &'static str> {
+    if let Some(points) = coordinates
+        && (points.len() != cx.mol.atom_count()
             || points
                 .iter()
-                .any(|p| !p.x.is_finite() || !p.y.is_finite() || !p.z.is_finite())
-        {
-            return Err("invalid CX coordinates");
-        }
+                .any(|p| !p.x.is_finite() || !p.y.is_finite() || !p.z.is_finite()))
+    {
+        return Err("invalid CX coordinates");
     }
     if origins.len() != cx.wavy_bonds.len() {
         return Err("wavy origins do not match bonds");
@@ -232,6 +249,21 @@ pub fn write_cxsmiles_with_coordinates(
         }
         if entry.order == BondOrder::Double {
             return Err("wavy double bond cannot be preserved losslessly");
+        }
+    }
+    for wedge in wedges {
+        if wedge.bond.0 as usize >= cx.mol.bond_count() || !seen.insert(wedge.bond) {
+            return Err("duplicate or invalid CX wedge bond");
+        }
+        let bond = cx.mol.bond(wedge.bond);
+        if bond.atom1 != wedge.atom && bond.atom2 != wedge.atom {
+            return Err("CX wedge atom is not a bond endpoint");
+        }
+        if !matches!(
+            bond.order,
+            BondOrder::Single | BondOrder::Up | BondOrder::Down
+        ) {
+            return Err("unsupported CX wedge bond order");
         }
     }
     let (mut base, order) = write_with_atom_order(&cx.mol);
@@ -323,6 +355,21 @@ pub fn write_cxsmiles_with_coordinates(
             waves.push(format!("{}.{index}", inverse[atom.0 as usize]));
         }
         fields.push(format!("w:{}", waves.join(",")));
+    }
+    for wedge in wedges {
+        let bond = cx.mol.bond(wedge.bond);
+        let index = mapped
+            .get(&key(bond.atom1, bond.atom2))
+            .ok_or("cannot map CX wedge bond")?;
+        let atom = inverse
+            .get(wedge.atom.0 as usize)
+            .ok_or("cannot map CX wedge atom")?;
+        fields.push(format!(
+            "{}:{}.{}",
+            if wedge.up { "wU" } else { "wD" },
+            atom,
+            index
+        ));
     }
     if !fields.is_empty() {
         base.push_str(" |");
@@ -499,14 +546,46 @@ fn push_wedge(
     }
 }
 
-/// Whether CX wedge fields are present; checked normalization cannot retain them.
-pub fn cx_contains_wedges(input: &str) -> bool {
+/// Parse CX wedge start atoms and bonds strictly, rejecting malformed or duplicate entries.
+pub fn cx_wedges(input: &str, mol: &Molecule) -> Result<Vec<CxWedge>, &'static str> {
     let (_, Some(cx)) = split_cx(input) else {
-        return false;
+        return Ok(Vec::new());
     };
-    split_cx_fields(cx)
-        .iter()
-        .any(|field| field.starts_with("wU:") || field.starts_with("wD:"))
+    let mut output = Vec::new();
+    let mut seen = HashSet::new();
+    let mut active: Option<bool> = None;
+    for field in split_cx_fields(cx) {
+        let pair = if let Some(value) = field.strip_prefix("wU:") {
+            active = Some(true);
+            Some(value)
+        } else if let Some(value) = field.strip_prefix("wD:") {
+            active = Some(false);
+            Some(value)
+        } else if active.is_some() && is_atom_bond_pair(&field) {
+            Some(field.as_str())
+        } else {
+            active = None;
+            None
+        };
+        if let Some(value) = pair {
+            let (a, b) = value.split_once('.').ok_or("invalid CX wedge pair")?;
+            let atom = AtomIdx(a.parse().map_err(|_| "invalid CX wedge atom")?);
+            let bond = BondIdx(b.parse().map_err(|_| "invalid CX wedge bond")?);
+            if bond.0 as usize >= mol.bond_count() || !seen.insert(bond) {
+                return Err("duplicate or invalid CX wedge bond");
+            }
+            let entry = mol.bond(bond);
+            if entry.atom1 != atom && entry.atom2 != atom {
+                return Err("CX wedge atom is not a bond endpoint");
+            }
+            output.push(CxWedge {
+                atom,
+                bond,
+                up: active.expect("set above"),
+            });
+        }
+    }
+    Ok(output)
 }
 
 /// Extract a leading CX coordinate block without silently accepting malformed data.
@@ -1276,8 +1355,14 @@ mod tests {
         assert!(cx_coordinates("C |(1,2)|", 1).is_err());
         let v = cx_coordinates("C |(1,2,)|", 1).unwrap().unwrap();
         assert_eq!(v[0], Point3::new(1.0, 2.0, 0.0));
-        assert!(cx_contains_wedges("CC |(0,0,0;1,0,0),wU:0.0|"));
-        assert!(!cx_contains_wedges("CC |$wU:0.0;$|"));
+        let mol = parse("CC").unwrap();
+        assert_eq!(
+            cx_wedges("CC |(0,0,0;1,0,0),wU:0.0|", &mol).unwrap().len(),
+            1
+        );
+        assert!(cx_wedges("CC |$wU:0.0;$|", &mol).unwrap().is_empty());
+        assert!(cx_wedges("CC |wU:2.0|", &mol).is_err());
+        assert!(cx_wedges("CC |wU:0.0,wD:1.0|", &mol).is_err());
     }
     #[test]
     fn cx_coordinates_are_reordered_for_a_reordered_graph() {
@@ -1287,14 +1372,31 @@ mod tests {
         let o = builder.add_atom(Atom::new(Element::O));
         let f = builder.add_atom(Atom::new(Element::F));
         let n = builder.add_atom(Atom::new(Element::N));
-        builder.add_bond(c, n, BondOrder::Single).unwrap();
+        let wedge_bond = builder.add_bond(c, n, BondOrder::Single).unwrap();
         builder.add_bond(c, f, BondOrder::Single).unwrap();
         builder.add_bond(c, o, BondOrder::Single).unwrap();
         let cx = CxSmiles::new(builder.build());
         let points: Vec<_> = (0..4).map(|i| Point3::new(i as f64, 0.0, 0.0)).collect();
         let (_, order) = write_with_atom_order(&cx.mol);
         assert_ne!(order, vec![c, o, f, n]);
-        let output = write_cxsmiles_with_coordinates(&cx, &[], Some(&points)).unwrap();
+        let wedges = [CxWedge {
+            atom: n,
+            bond: wedge_bond,
+            up: false,
+        }];
+        let output = write_cxsmiles_with_geometry(&cx, &[], Some(&points), &wedges).unwrap();
+        let parsed = parse_cxsmiles(&output).unwrap();
+        let after_wedges = cx_wedges(&output, &parsed.mol).unwrap();
+        assert_eq!(after_wedges.len(), 1);
+        let mapped_wedge = after_wedges[0];
+        assert_eq!(order[mapped_wedge.atom.0 as usize], n);
+        let mapped_bond = parsed.mol.bond(mapped_wedge.bond);
+        let ends = [
+            order[mapped_bond.atom1.0 as usize],
+            order[mapped_bond.atom2.0 as usize],
+        ];
+        assert!(ends.contains(&c) && ends.contains(&n));
+        assert!(!mapped_wedge.up);
         let after = cx_coordinates(&output, 4).unwrap().unwrap();
         for (i, atom) in order.iter().enumerate() {
             assert_eq!(after[i], points[atom.0 as usize]);

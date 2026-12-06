@@ -1,0 +1,187 @@
+{
+  "rdkit": "2026.09.3",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "triage_sha256": "dbf39f1e4a9e84355b736306d25833c028311c9134500a5787158391cc409229",
+  "extension_sha256": "0722ea2bc6646c78d45a7f86d9f57535cb9f614b4dcabe992cc2907e4723142f",
+  "note": "first 24 exposed identity failures; RDKit generates coordinates and hand-selected wavy bonds; excludes RDKit inputs not returning exact canonical isomeric smiles; same-reader verification only",
+  "rows": [
+    {
+      "i": 2,
+      "status": "rdkit_input_not_exact"
+    },
+    {
+      "i": 12,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.006
+    },
+    {
+      "i": 13,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.005
+    },
+    {
+      "i": 14,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.005
+    },
+    {
+      "i": 15,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.005
+    },
+    {
+      "i": 17,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.005
+    },
+    {
+      "i": 19,
+      "status": "rdkit_input_not_exact"
+    },
+    {
+      "i": 20,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.014
+    },
+    {
+      "i": 40,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.014
+    },
+    {
+      "i": 49,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.014
+    },
+    {
+      "i": 62,
+      "status": "rdkit_input_not_exact"
+    },
+    {
+      "i": 63,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.007
+    },
+    {
+      "i": 64,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.008
+    },
+    {
+      "i": 65,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.007
+    },
+    {
+      "i": 66,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.008
+    },
+    {
+      "i": 77,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.015
+    },
+    {
+      "i": 93,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.03
+    },
+    {
+      "i": 94,
+      "status": "rdkit_input_not_exact"
+    },
+    {
+      "i": 95,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.03
+    },
+    {
+      "i": 96,
+      "status": "returned",
+      "exact": true,
+      "conformers": 1,
+      "best_max_coordinate_difference": 0.0,
+      "has_wedge": false,
+      "seconds": 0.007
+    },
+    {
+      "i": 106,
+      "status": "rdkit_input_not_exact"
+    },
+    {
+      "i": 107,
+      "status": "rdkit_input_not_exact"
+    },
+    {
+      "i": 109,
+      "status": "embed_failed"
+    },
+    {
+      "i": 110,
+      "status": "rdkit_input_not_exact"
+    }
+  ],
+  "script_sha256": "c001b8c67dc429c7c34cc86bb5236b7c24d4b4a2974008b787aa512d4735b551"
+}

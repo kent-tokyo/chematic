@@ -27,7 +27,7 @@ def test_coordinate_and_wavy_round_trip():
     assert len(after['coordinates']) == 4
     assert len(after['wavy_bonds']) == 1
     with pytest.raises(ValueError):
-        chematic.normalize_cxsmiles_wavy_checked('CC |(0,0,0;1,0,0),wU:0.0|')
+        chematic.normalize_cxsmiles_wavy_checked('CC |(0,0,0;1,0,0),wU:2.0|')
     with pytest.raises(ValueError):
         chematic.from_cxsmiles('CC |(nan,0,0;1,0,0)|')
 
@@ -39,3 +39,16 @@ def test_coordinate_wavy_readback_with_rdkit():
     mol = Chem.MolFromSmiles(output)
     assert mol is not None and mol.GetNumConformers() == 1
     assert Chem.MolToSmiles(mol) == 'CC(O)F'
+
+
+def test_specified_and_unspecified_centers_with_coordinates():
+    Chem = pytest.importorskip('rdkit.Chem')
+    source = 'C[C@H](F)C(O)Cl |(1.40432,-0.164007,0.149146;0.198588,0.326738,-0.609466;0.137733,1.70435,-0.355314;-1.09235,-0.270811,-0.0987908;-1.21638,0.092116,1.22857;-1.1382,-2.03632,-0.2716),wU:1.0,w:3.3|'
+    _, meta = chematic.from_cxsmiles(source)
+    assert meta['wedges'] == [(1, 0, True)]
+    output = chematic.normalize_cxsmiles_wavy_checked(source)
+    mol = Chem.MolFromSmiles(output)
+    assert mol is not None and mol.GetNumConformers() == 1
+    assert Chem.MolToSmiles(mol) == 'C[C@H](F)C(O)Cl'
+    _, after = chematic.from_cxsmiles(output)
+    assert len(after['wedges']) == 1 and len(after['wavy_bonds']) == 1
