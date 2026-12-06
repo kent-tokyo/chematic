@@ -178,6 +178,32 @@ pub fn standard_inchi_rdkit_hydrogen_model(mol: &Molecule) -> Result<String, Inc
     standard_inchi(&suppressed)
 }
 
+/// Generate standard InChI from the port's sanitized RDKit SMILES model.
+///
+/// Unlike [`standard_inchi`], this opt-in profile can change the molecule's
+/// hydrogen and aromatic-bond representation. It is intended for molecules
+/// read from SMILES, not for preserving arbitrary file metadata. Failure to
+/// sanitize or project the model is an error; parity is not guaranteed for
+/// every input. The model does not preserve enhanced stereo groups,
+/// atropisomer annotations or allene stereo. InChI equality does not establish
+/// that such distinctions were represented. The input molecule is not modified.
+pub fn standard_inchi_rdkit_smiles_model(mol: &Molecule) -> Result<String, InchiError> {
+    // The model's projection does not represent an isolated hydrogen radical.
+    // Its one-atom graph has no aromaticity, bonds or stereo to normalize.
+    if mol.atom_count() == 1
+        && mol
+            .atoms()
+            .all(|(_, a)| !a.wildcard && a.element.atomic_number() == 1)
+    {
+        chematic_smiles::rdkit_sanitized_model(mol)
+            .map_err(|e| InchiError::InvalidInput(format!("RDKit SMILES model: {e}")))?;
+        return standard_inchi(mol);
+    }
+    let model = chematic_smiles::rdkit_sanitized_molecule(mol)
+        .map_err(|e| InchiError::InvalidInput(format!("RDKit SMILES model: {e}")))?;
+    standard_inchi(&model)
+}
+
 /// [`standard_inchi`] with atom coordinates (Å, one per atom in index
 /// order) passed to the InChI library as well, as RDKit and Open Babel do
 /// for a molecule read from a file. The library then also finds the

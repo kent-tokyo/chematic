@@ -1,9 +1,43 @@
 """Cross-record controls for the prioritized Cleanup audit."""
 import copy
+import hashlib
 import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.checks.evidence import check_standardization_source_evidence as gate
+
+
+class CleanupWitnessExportTest(unittest.TestCase):
+    def test_only_the_exact_export_is_excluded(self):
+        before, after = "prefix\n", "suffix\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = root / gate._MODEL_VIEW
+            model.parent.mkdir(parents=True)
+            model.write_text(before + gate._MODEL_VIEW_WRAPPER + after)
+            baseline_model = hashlib.sha256((before + after).encode()).hexdigest()
+            with patch.object(gate, "ROOT", root), patch.object(
+                gate, "_MODEL_VIEW_BASE_SHA256", baseline_model
+            ):
+                for relative, (added, original) in gate._EXPORT_ONLY.items():
+                    with self.subTest(relative=relative):
+                        source = root / relative
+                        expected = hashlib.sha256((before + original + after).encode()).hexdigest()
+                        source.write_text(before + added + after)
+                        self.assertEqual(gate.cleanup_witness_digest(relative), expected)
+                        source.write_text(before + added + "changed\n" + after)
+                        self.assertNotEqual(gate.cleanup_witness_digest(relative), expected)
+                        source.write_text(before + added + after)
+                        model.write_text(before + gate._MODEL_VIEW_WRAPPER + "changed\n" + after)
+                        with self.assertRaises(AssertionError):
+                            gate.cleanup_witness_digest(relative)
+                        model.write_text(before + gate._MODEL_VIEW_WRAPPER.replace("false", "true") + after)
+                        with self.assertRaises(AssertionError):
+                            gate.cleanup_witness_digest(relative)
+                        model.write_text(before + gate._MODEL_VIEW_WRAPPER + after)
 
 
 class PriorityCleanupEvidenceTests(unittest.TestCase):

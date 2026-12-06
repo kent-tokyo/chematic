@@ -1493,6 +1493,7 @@ mod model_view_contract_tests;
 mod model_view;
 #[cfg(test)]
 use model_view::rdkit_model_molecule;
+pub use model_view::rdkit_sanitized_molecule;
 pub use model_view::{
     prepare_rdkit_scalar_model, with_rdkit_model_molecule, with_rdkit_model_scalar,
     with_rdkit_model_scalar_shortcut,
