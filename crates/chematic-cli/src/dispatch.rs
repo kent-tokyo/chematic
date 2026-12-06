@@ -370,49 +370,16 @@ fn run_conversion(command: Command) -> Result<(), String> {
             all_frames,
             no_bond_perception,
             pdb_explicit_connectivity,
-        } => {
-            let text = read_limited_input(input.as_ref(), max_input_bytes)?;
-            let input_format = if input_format.eq_ignore_ascii_case("auto") {
-                let name = input.as_ref().map(|p| p.to_string_lossy().into_owned());
-                chematic_mol::hub_detect_format(name.as_deref(), &text)
-                    .ok_or("could not detect the input format; pass --input-format")?
-                    .to_string()
-            } else {
-                input_format
-            };
-            let output_format = if output_format.eq_ignore_ascii_case("auto") {
-                let name = output
-                    .as_ref()
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .ok_or("--output-format auto needs an --output file name")?;
-                chematic_mol::hub_detect_format(Some(&name), "")
-                    .ok_or("could not tell the output format from the file name")?
-                    .to_string()
-            } else {
-                output_format
-            };
-            let legacy = conversion_format::format_name(&input_format).is_some()
-                && conversion_format::format_name(&output_format).is_some();
-            let converted =
-                if legacy && !all_frames && !no_bond_perception && !pdb_explicit_connectivity {
-                    convert_text(&text, &input_format, &output_format)?
-                } else {
-                    let options = chematic_mol::HubOptions {
-                        frames: if all_frames {
-                            chematic_mol::HubFrames::All
-                        } else {
-                            chematic_mol::HubFrames::Last
-                        },
-                        perceive_bonds: !no_bond_perception,
-                        pdb_explicit_connectivity,
-                        max_input_bytes,
-                        ..chematic_mol::HubOptions::default()
-                    };
-                    chematic_mol::hub_convert(&text, &input_format, &output_format, &options)
-                        .map_err(|e| e.to_string())?
-                };
-            write_output(output.as_ref(), &converted)
-        }
+        } => hub_cli::convert(hub_cli::ConvertArgs {
+            input_format,
+            output_format,
+            input,
+            output,
+            max_input_bytes,
+            all_frames,
+            no_bond_perception,
+            pdb_explicit_connectivity,
+        }),
         Command::Formats { json } => {
             let text = if json {
                 let rows: Vec<serde_json::Value> = chematic_mol::HUB_FORMATS

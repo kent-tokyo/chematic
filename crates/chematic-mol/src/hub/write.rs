@@ -28,13 +28,16 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
             Ok(crate::write_cjson(&m, &tuples3(&p)))
         }),
         "cdxml" => single(all, "cdxml", |s| {
-            let m = graph(s, o)?;
-            let (p, _) = positions_or_layout(s, &m)?;
+            let (m, p) = chemdraw(s, &*graph(s, o)?)?;
             // Å, y up -> CDXML points (14.4 pt bonds for 1.5 Å), y down.
             let k = 14.4 / 1.5;
-            let pts: Vec<(f64, f64)> = p.iter().map(|q| (q[0] * k, -q[1] * k)).collect();
+            let pts: Vec<(f64, f64)> = p.iter().map(|q| (q.0 * k, -q.1 * k)).collect();
             Ok(crate::write_cdxml(&m, &pts))
         }),
+        "cdx" => {
+            let cdxml = write("cdxml", all, o)?;
+            Ok(super::cdx::base64_encode(&super::cdx::from_cdxml(&cdxml)?))
+        }
         "pdb" => pdb(all, o),
         "pdbqt" => single(all, "pdbqt", |s| {
             let m = graph(s, o)?;
@@ -347,6 +350,25 @@ fn sdf(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
         sdf_tail(&mut out, s);
     }
     Ok(out)
+}
+
+/// `m` drawn as ChemDraw draws it: wedges from the stereocentres (not
+/// SMILES bond directions), Kekulé rings (Open Babel's CDX reader loses
+/// hydrogens on aromatic bonds) and hydrogen counts on labelled atoms.
+fn chemdraw(s: &HubStructure, m: &Molecule) -> Result<(Molecule, Vec<(f64, f64)>), String> {
+    let (mut m, p) = drawing(s, m)?;
+    let _ = chematic_perception::kekulize_inplace(&mut m);
+    let labelled: Vec<_> = m
+        .atoms()
+        .filter(|(_, a)| a.element != chematic_core::Element::C && !a.wildcard)
+        .filter(|(_, a)| a.hydrogen_count.is_none())
+        .map(|(i, _)| i)
+        .collect();
+    for i in labelled {
+        let h = m.implicit_hydrogen_count(i);
+        m.set_hydrogen_count(i, Some(h));
+    }
+    Ok((m, p))
 }
 
 /// `m` drawn for a 2D format: wedges from the stereocentres, and with no

@@ -278,6 +278,23 @@ undeclared double bond for the reader. On the first 1,000 USPTO-50k test
 reactions, written and read back: chematic 1,000 with atom maps, Open Babel
 993 without (it keeps none); each reading the other's files: 993 both ways.
 
+ChemDraw binary CDX (`cdx`, read and write): the CDXML object tree with
+binary tags, translated to CDXML and back so the CDXML reader and writer
+serve both. Pages, groups, fragments, nodes, bonds and text are kept;
+graphics, arrows and reaction steps are left out. Use the byte API
+(`hub_read_bytes`, `hub_write_bytes`, `hub_convert_bytes`) or the CLI for
+files; the text API reads and writes CDX as base64. `cdx_to_cdxml` and
+`cdxml_to_cdx` expose the translation. ChemDraw output (CDXML and CDX) has
+wedges only at stereocentres, Kekulé rings and hydrogen counts on labelled
+atoms. Checks: 400 drug-like molecules written by RDKit 2026.09.3 as CDXML
+and encoded as CDX are read by RDKit exactly as the CDXML (400/400), by
+chematic with stereo 400 and by Open Babel 3.1 56; CDX written by chematic
+is read correctly by RDKit 400 and Open Babel 399. RDKit's 119 ChemDraw
+test files (USPTO patent drawings, mostly Markush): RDKit reads the CDXML
+translation of 42 of the 49 it reads as it reads the CDX; the rest are
+generic groups and abbreviations, which the CDXML reader refuses rather
+than guesses.
+
 ChemDraw connection tables (`ct`, read and write): title, counts, `x y z
 symbol` atoms and `a b order` bonds in 3-character columns (so atom
 numbers above 99 are read as Open Babel writes them). The table has no

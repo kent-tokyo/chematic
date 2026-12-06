@@ -185,3 +185,37 @@ fn explicit_pdb_connectivity_preserves_declared_edges() {
     ]);
     assert!(!ok);
 }
+
+#[test]
+fn converts_binary_chemdraw_cdx_both_ways() {
+    let input = tmp("cdx-in.smi", "C[C@H](N)C(=O)O alanine\n");
+    let cdx = input.with_extension("cdx");
+    let (ok, _, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "smi",
+        "--output-format",
+        "auto",
+        "-i",
+        input.to_str().unwrap(),
+        "-o",
+        cdx.to_str().unwrap(),
+    ]);
+    assert!(ok, "{err}");
+    let bytes = std::fs::read(&cdx).unwrap();
+    assert!(bytes.starts_with(b"VjCD0100"));
+    // Detected from the magic bytes, whatever the file is called.
+    let renamed = cdx.with_extension("bin");
+    std::fs::write(&renamed, &bytes).unwrap();
+    let (ok, out, err) = chematic(&[
+        "convert",
+        "--input-format",
+        "auto",
+        "--output-format",
+        "smi",
+        "-i",
+        renamed.to_str().unwrap(),
+    ]);
+    assert!(ok, "{err}");
+    assert!(out.starts_with("C[C@H](N)C(=O)O"), "{out}");
+}

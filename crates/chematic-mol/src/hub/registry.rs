@@ -55,6 +55,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("car", &["arc"], "Biosym / Materials Studio CAR"),
     r!("castep", &[], "CASTEP output"),
     rw!("cdjson", &[], "ChemDoodle JSON"),
+    rw!("cdx", &[], "ChemDraw CDX (binary; base64 in the text API)"),
     rw!("cdxml", &[], "ChemDraw CDXML"),
     rw!("cif", &[], "Crystallographic Information File"),
     rw!("cjson", &[], "Chemical JSON"),

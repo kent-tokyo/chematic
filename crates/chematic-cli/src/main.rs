@@ -13,6 +13,7 @@ mod format_record;
 mod fract;
 mod gpr;
 mod gromos96;
+mod hub_cli;
 mod lpmd;
 mod unixyz;
 mod viewmol;
@@ -636,28 +637,7 @@ fn v3000_has_unmodeled_query_semantics(
 }
 
 fn read_limited_input(path: Option<&PathBuf>, max_input_bytes: usize) -> Result<String, String> {
-    if max_input_bytes > MAX_INPUT_BYTES {
-        return Err(format!(
-            "requested input limit exceeds CLI maximum ({MAX_INPUT_BYTES} bytes)"
-        ));
-    }
-    let mut bytes = Vec::new();
-    let read_result = match path {
-        Some(path) => {
-            let file = fs::File::open(path).map_err(|e| format!("read {}: {e}", path.display()))?;
-            file.take(max_input_bytes.saturating_add(1) as u64)
-                .read_to_end(&mut bytes)
-        }
-        None => io::stdin()
-            .take(max_input_bytes.saturating_add(1) as u64)
-            .read_to_end(&mut bytes),
-    };
-    read_result.map_err(|e| format!("read input: {e}"))?;
-    if bytes.len() > max_input_bytes {
-        return Err(format!(
-            "input exceeds --max-input-bytes ({max_input_bytes})"
-        ));
-    }
+    let bytes = hub_cli::read_limited_bytes(path, max_input_bytes)?;
     String::from_utf8(bytes).map_err(|e| format!("batch input is not UTF-8: {e}"))
 }
 
@@ -758,17 +738,7 @@ fn add_batch_manifest(value: &mut serde_json::Value, operation: &str, limits: &B
 }
 
 fn write_output(path: Option<&PathBuf>, text: &str) -> Result<(), String> {
-    if text.len() > MAX_OUTPUT_BYTES {
-        return Err(format!(
-            "output exceeds maximum size of {MAX_OUTPUT_BYTES} bytes"
-        ));
-    }
-    match path {
-        Some(path) => fs::write(path, text).map_err(|e| format!("write {}: {e}", path.display())),
-        None => io::stdout()
-            .write_all(text.as_bytes())
-            .map_err(|e| format!("write stdout: {e}")),
-    }
+    hub_cli::write_output_bytes(path, text.as_bytes())
 }
 
 fn descriptors_json(smiles: &str) -> Result<String, String> {

@@ -34,6 +34,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   reaction schemes). First 1,000 USPTO-50k reactions written and read back
   as CML: 1,000 with atom maps (Open Babel 3.1: 993, no maps). Open Babel's
   CT files for 400 drug-like molecules: chematic reads 397, Open Babel none.
+- Conversion hub: ChemDraw binary CDX (`cdx`, read and write; Open Babel
+  only reads it). `hub_read_bytes`, `hub_write_bytes` and
+  `hub_convert_bytes` take and return a file's bytes; the text API carries
+  CDX as base64 (so Python and WASM `hub_convert` read and write it as
+  base64).
+  `cdx_to_cdxml` and `cdxml_to_cdx` translate between the two encodings.
+  `chematic convert` reads and writes `.cdx` files and detects them by
+  their header. 400 drug-like molecules written by RDKit 2026.09.3 as CDXML
+  and encoded as CDX: chematic reads 400 with stereo, Open Babel 3.1 56;
+  RDKit reads the CDX as it reads the CDXML, 400 of 400. CDX written by
+  chematic: RDKit reads 400 correctly, Open Babel 399.
 
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the
@@ -167,6 +178,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   2D/3D, v1/v2 layout) and compares them with checked Tanimoto similarity.
 
 ### Fixed
+
+- Conversion hub CDXML output: SMILES bond directions (`/`, `\`) were
+  written as wedges, and rings as aromatic (1.5) bonds without hydrogen
+  counts. Output now has wedges only at stereocentres, Kekulé rings and
+  hydrogen counts on labelled atoms, as ChemDraw writes them; chematic
+  reads back its own drawing of 400 drug-like molecules with every E/Z
+  right (394 before).
 
 - Conversion hub, CML: SMILES and other input without coordinates is now
   written without them, as Open Babel does, instead of as a layout that
