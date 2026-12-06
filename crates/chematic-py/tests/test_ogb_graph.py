@@ -41,8 +41,9 @@ def test_sdf_record_retains_explicitly_unknown_double_bond_stereo():
     record = next(iter(chematic.iter_sdf_str(block + "\n$$$$\n")))
     graph = record.ogb_graph_features()
     np.testing.assert_array_equal(graph["edge_feat"][2:4, 1], [5, 5])
-    # A bare Mol has no source-record diagnostic for this CTAB marker.
-    np.testing.assert_array_equal(record.mol.ogb_graph_features()["edge_feat"][2:4, 1], [0, 0])
+    # The molecule now retains the unknown-double marker, so extracting it
+    # from the SDF record preserves OGB's STEREOANY category as well.
+    np.testing.assert_array_equal(record.mol.ogb_graph_features()["edge_feat"][2:4, 1], [5, 5])
 
 
 def test_v3000_sdf_record_retains_unknown_double_bond_stereo(tmp_path):

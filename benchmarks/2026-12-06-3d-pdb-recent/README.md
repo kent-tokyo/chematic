@@ -19,6 +19,13 @@ found one exact and one normalized graph match to earlier development sets among
 the 300, so the set is recent rather than strictly unseen. Platinum and PoseBusters are
 already exposed in this repository, so they could not serve here.
 
+The fetcher used for this historical set inspected only the first 50 search
+hits for each component before ordering by resolution. Consequently, the
+selected structure is the best available among those inspected, subject to
+the later graph checks, and is not guaranteed to be the best among all PDB
+hits. The fetcher now requests metadata for every hit in batches; this fix
+does not change the historical SDF or the results below.
+
 Each molecule is embedded from its SMILES alone; the crystal pose is used only
 for scoring (symmetry-aware heavy-atom RMSD, `rdMolAlign.GetBestRMS`).
 

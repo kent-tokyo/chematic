@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Conformer quality against unseen PDB ligand poses: chematic vs RDKit.
+"""Conformer quality against recent PDB ligand poses: chematic vs RDKit.
 
 Input: the SDF written by ``fetch_pdb_recent_ligands.py`` (crystal heavy-atom
-poses of chemical components first released after every development set).
+poses of recently released chemical components). A release date does not
+establish that the molecular graphs or scaffolds are independent of development.
 Each molecule is embedded from its SMILES alone, so the crystal pose is only
 used for scoring.
 
@@ -61,7 +62,7 @@ def postmin_selection(mol, statuses, energies, limit=10, threshold=1.0):
     return kept
 
 
-def worker(arm, smiles, confs, seed=SEED):
+def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
     out = {}
     if arm.startswith("rdkit"):
         import rdkit
@@ -83,10 +84,12 @@ def worker(arm, smiles, confs, seed=SEED):
         ids = list(AllChem.EmbedMultipleConfs(mh, confs, p))
         out["embed_s"] = time.perf_counter() - t
 
-        def grab():
-            return [[list(mh.GetConformer(i).GetAtomPosition(a)) for a in range(heavy)] for i in ids]
+        def grab(indices=None):
+            chosen = range(len(ids)) if indices is None else indices
+            return [[list(mh.GetConformer(ids[i]).GetAtomPosition(a)) for a in range(heavy)] for i in chosen]
 
-        out["embedded"] = grab()
+        if not (optimized_only and arm == "rdkit-v3-postmin10"):
+            out["embedded"] = grab()
         t = time.perf_counter()
         if AllChem.MMFFHasAllMoleculeParams(mh):
             res = AllChem.MMFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
@@ -99,7 +102,6 @@ def worker(arm, smiles, confs, seed=SEED):
         out["opt_s"] = time.perf_counter() - t
         out["status"] = [s for s, _ in res]
         out["energy"] = [e for _, e in res]
-        out["optimized"] = grab()
         if arm == "rdkit-v3-postmin10":
             # Match the compact selection order after optimizing the same
             # number of unpruned candidates. Include selection in the cost.
@@ -107,8 +109,16 @@ def worker(arm, smiles, confs, seed=SEED):
             heavy_mol = Chem.RemoveHs(mh)
             keep = postmin_selection(heavy_mol, out["status"], out["energy"])
             out["opt_s"] += time.perf_counter() - t
-            for key in ("status", "energy", "optimized", "embedded"):
+            out["optimized"] = grab(keep)
+            if optimized_only:
+                out["embedded"] = out["optimized"]
+                out["embedded_available"] = False
+            else:
+                out["embedded"] = [out["embedded"][i] for i in keep]
+            for key in ("status", "energy"):
                 out[key] = [out[key][i] for i in keep]
+        else:
+            out["optimized"] = grab()
         if arm == "rdkit-v3-prune10":
             keep = sorted(range(len(ids)), key=lambda i: (out["status"][i] != 0, out["energy"][i]))[:10]
             for key in ("status", "energy", "optimized"):
