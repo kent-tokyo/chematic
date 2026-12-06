@@ -7087,6 +7087,14 @@ def convert(
     """
     ...
 
+def smiles_to_mol2_3d_checked(smiles: str | bytes, *, random_seed: int = 42, max_seeds: int = 2) -> str:
+    """Generate screened 3D MOL2 and check chematic's read-back identity.
+
+    Unsupported cases and failed checks raise ValueError. Other readers may
+    interpret stereo differently. Generated coordinates are not experimental.
+    """
+    ...
+
 def read_structures(
     text: str | bytes,
     input_format: str,

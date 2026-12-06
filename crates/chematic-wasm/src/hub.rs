@@ -42,6 +42,23 @@ pub fn convert_formats(
     )
 }
 
+/// Generate screened 3D MOL2 from one SMILES and check chematic's read-back.
+/// Other MOL2 readers may interpret the output differently.
+#[wasm_bindgen]
+pub fn smiles_to_mol2_3d_checked(
+    smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> Result<String, JsValue> {
+    enforce_wasm_input_len("smiles", smiles)?;
+    let out = chematic_mol::hub_smiles_to_mol2_3d_checked(smiles, random_seed, max_seeds)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(out)
+}
+
 /// Convert formats with a caller-specified finite bond tolerance in Å.
 #[wasm_bindgen]
 pub fn convert_formats_with_tolerance(
