@@ -241,7 +241,8 @@ pub struct RdkitMmffOptimization {
     pub status: i32,
     /// Energy reported with RDKit's post-minimization distance-cache semantics.
     pub energy: f64,
-    /// Number of completed BFGS iterations.
+    /// Completed optimizer iterations; consistent-plane optimization also
+    /// counts each accepted gradient repair step.
     pub iterations: u32,
     /// RDKit's normalized gradient convergence test at the returned point.
     ///

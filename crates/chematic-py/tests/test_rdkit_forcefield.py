@@ -140,15 +140,15 @@ def test_consistent_plane_gradient_near_linear_amine():
     assert abs(compatible - numeric) > 1000
 
 
-def test_consistent_plane_minimizer_reports_stall_and_current_energy():
+def test_consistent_plane_minimizer_recovers_stall_and_reports_current_energy():
     fixture_path = Path(__file__).resolve().parents[2] / "chematic-ff/tests/mmff94_near_linear_amine.json"
     fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
     mol = chematic.from_smiles(fixture["smiles"]).add_hydrogens()
     field = mol.mmff_force_field(fixture["coords"])
     initial = field.energy()
     status, energy = field.minimize_with_consistent_planes_(500)
-    assert status == 1
-    assert energy <= initial
+    assert status == 0
+    assert energy < initial
     assert energy == field.energy()
     uff = mol.uff_force_field(fixture["coords"])
     with pytest.raises(ValueError, match="requires an MMFF"):

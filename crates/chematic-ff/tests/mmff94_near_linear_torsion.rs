@@ -176,16 +176,26 @@ fn consistent_plane_optimizer_returns_energy_at_its_coordinates() {
             .unwrap();
     let mut position = coords.as_flattened().to_vec();
     let initial = field.energy(&position);
+    let mut limited = position.clone();
+    let bounded = field.optimize_with_consistent_planes(&mut limited, 1);
+    assert_eq!(bounded.status, 1);
+    assert!(bounded.iterations <= 1);
+    assert_eq!(bounded.energy, field.energy(&limited));
+    for budget in 2..=8 {
+        let mut candidate = coords.as_flattened().to_vec();
+        let partial = field.optimize_with_consistent_planes(&mut candidate, budget);
+        assert!(partial.iterations <= budget);
+        assert!(partial.energy <= initial, "budget {budget}: {partial:?}");
+        assert_eq!(partial.energy, field.energy(&candidate));
+    }
     let result = field.optimize_with_consistent_planes(&mut position, 500);
     assert!(position.iter().all(|v| v.is_finite()));
     assert!(result.energy.is_finite());
     assert_eq!(result.energy, field.energy(&position));
-    assert!(result.energy <= initial, "{result:?}, initial {initial}");
-    assert_eq!(
-        result.status, 1,
-        "a stalled high-gradient search must not claim convergence: {result:?}"
-    );
-    assert!(result.final_gradient_test.unwrap() >= 1e-4);
+    assert!(result.energy < initial, "{result:?}, initial {initial}");
+    assert_eq!(result.status, 0, "{result:?}");
+    assert!(result.iterations <= 500);
+    assert!(result.final_gradient_test.unwrap() < 1e-4);
 }
 
 #[test]
