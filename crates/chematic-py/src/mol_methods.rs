@@ -55,6 +55,7 @@ mod tautomer_control;
 mod three_d;
 mod transformations;
 mod uff_methods;
+mod uff_terminal_rescue;
 
 // ---------------------------------------------------------------------------
 // Helpers

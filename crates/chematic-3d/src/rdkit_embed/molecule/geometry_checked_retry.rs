@@ -43,7 +43,7 @@ fn radius(z: u8) -> Option<f64> {
     }
 }
 
-fn validate_supported(mol: &Molecule) -> Result<(), RdkitEmbedError> {
+pub(super) fn validate_supported(mol: &Molecule) -> Result<(), RdkitEmbedError> {
     let n = mol.atom_count();
     if n == 0 || n > MAX_GEOMETRY_CHECK_ATOMS {
         return Err(RdkitEmbedError::Unsupported(
@@ -179,7 +179,7 @@ pub fn etkdg_embed_corrected_checked(
     Ok(out)
 }
 
-fn has_heavy_clash(mol: &Molecule, points: &Coords3D) -> bool {
+pub(super) fn has_heavy_clash(mol: &Molecule, points: &Coords3D) -> bool {
     for i in 0..mol.atom_count() {
         let a = AtomIdx(i as u32);
         let za = mol.atom(a).element.atomic_number();
