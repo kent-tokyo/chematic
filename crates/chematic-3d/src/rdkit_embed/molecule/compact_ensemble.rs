@@ -21,9 +21,9 @@
 //! experimental pose; the set is meant for downstream scoring.
 
 use super::*;
-use crate::conformer_prune::prune_with_limit;
 #[cfg(test)]
 use crate::conformer_prune::rdkit_prune_conformers_by_rms;
+use crate::conformer_prune::{prune_with_fill, prune_with_limit};
 
 /// Settings for [`compact_conformer_ensemble`].
 #[derive(Clone, Debug)]
@@ -249,29 +249,26 @@ fn compact_inner(
         order.retain(|&i| optimized[i].2 <= lowest + window);
     }
     let ranked: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
-    let mut kept = prune_with_limit(
-        mh,
-        &ranked,
-        options.rms_threshold,
-        true,
-        options.max_conformers,
-    );
-    let primary_count = kept.len();
-    if let Some(fill) = fill_rms_threshold
-        && primary_count < options.max_conformers
-    {
-        let mut is_primary = vec![false; ranked.len()];
-        for &index in &kept {
-            is_primary[index] = true;
-        }
-        let mut fill_order = kept.clone();
-        fill_order.extend((0..ranked.len()).filter(|&i| !is_primary[i]));
-        let fill_ranked: Vec<_> = fill_order.iter().map(|&i| ranked[i].clone()).collect();
-        kept = prune_with_limit(mh, &fill_ranked, fill, true, options.max_conformers)
-            .into_iter()
-            .map(|i| fill_order[i])
-            .collect();
-    }
+    let (kept, primary_count) = if let Some(fill) = fill_rms_threshold {
+        prune_with_fill(
+            mh,
+            &ranked,
+            options.rms_threshold,
+            fill,
+            true,
+            options.max_conformers,
+        )
+    } else {
+        let kept = prune_with_limit(
+            mh,
+            &ranked,
+            options.rms_threshold,
+            true,
+            options.max_conformers,
+        );
+        let count = kept.len();
+        (kept, count)
+    };
     let conformers = kept
         .into_iter()
         .map(|k| {
