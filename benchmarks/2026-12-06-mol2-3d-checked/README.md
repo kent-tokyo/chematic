@@ -36,3 +36,25 @@ The corpus SHA-256 is
 `f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f`.
 The tested local wheel SHA-256 is
 `9a78cacacb3b240151759210c7e3cc6ffef42569f84f1f0f057040b2e5f26202`.
+
+## Full exposed 400-row check
+
+The same source-build wheel and seed were run on every row of the exposed
+400-molecule set, with each row isolated in a subprocess and a 60-second wall
+timeout. The API returned 246 MOL2 records, and independent RDKit read all 246
+with identical canonical isomeric SMILES. Of 154 rejected inputs, 129 had an
+in-process identity mismatch, 24 failed in-process MOL2 read-back and one
+failed embedding or input validation. There were no timeouts or worker errors.
+`full400.json` contains each result and rejection message. This does not show
+that all 246 preserve stereochemistry in every MOL2 reader or on unseen input.
+
+The 24 read-back errors in this experiment report tetravalent neutral nitrogen
+in the in-process port. They merit further investigation against the pinned
+RDKit version. The results do not establish their underlying cause.
+
+Reproduce from the same local source build:
+
+```sh
+RAYON_NUM_THREADS=1 python scripts/validation/mol2_3d_full_differential.py \
+  validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi /tmp/full400.json
+```
