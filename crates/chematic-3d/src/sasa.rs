@@ -655,6 +655,20 @@ pub fn calc_mol_sasa_with_probe(mol: &Molecule, coords: &Coords3D, probe_radius:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packed_sphere_matches_default_directions_at_runtime() {
+        // `PACKED` is built at compile time; rebuilding it here checks the
+        // same lane layout the SIMD kernel reads.
+        let packed = packed_directions();
+        for (i, (x, y, z)) in packed.iter().enumerate() {
+            let p = DEFAULT_SPHERE_DIRECTIONS[i];
+            assert_eq!(x.to_array(), [p.x as f32; 4]);
+            assert_eq!(y.to_array(), [p.y as f32; 4]);
+            assert_eq!(z.to_array(), [p.z as f32; 4]);
+            assert_eq!(PACKED[i].0.to_array(), x.to_array());
+        }
+    }
     use chematic_smiles::parse;
 
     #[test]
