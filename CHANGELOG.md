@@ -193,6 +193,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   writes Python's versioned pharmacophore fingerprint records (schema 1,
   2D/3D, v1/v2 layout) and compares them with checked Tanimoto similarity.
 
+- Opt-in MMFF minimization with consistent plane gradients (Rust and
+  Python): near-linear geometries where RDKit-compatible plane-gradient
+  floors disagree with the energy derivative now converge (a near-linear
+  amine fixture goes from 172.85 to 36.40 kcal/mol). The default
+  RDKit-compatible minimizer is unchanged.
+
 ### Fixed
 
 - Conversion hub CDXML output: SMILES bond directions (`/`, `\`) were
@@ -309,6 +315,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - MCS: a malformed query graph whose adjacency is not symmetric is rejected
   with `InvalidGraph`.
 
+- `compact_conformer_ensemble` and constrained embedding no longer report
+  success with a UFF field that silently omits atoms without parameters
+  (`C[Xe]` returned a near-zero energy); such molecules are refused. When
+  no candidate embeds, the ensemble's `force_field` is now
+  `NOT_EVALUATED` instead of `MMFF94`.
+- Descriptors: charged dummy atoms are included in exact-mass electron
+  corrections, and connectivity descriptors no longer return NaN for
+  negative valence deltas such as `[BH4-]`.
+- SMARTS hybridization and conjugation: dative bonds count only at the
+  acceptor (water donating to magnesium was misclassified, which changed
+  Gasteiger charges), triple bonds on aromatic ring atoms keep their order,
+  compatible coordination stereo is honoured, wildcards are not
+  conjugation candidates, radical electrons use the right valence, and
+  conjugation uses RDKit's default valences with an aromatic-valence
+  fallback when Kekulization fails.
+
 ### Changed
 
 - MMFF94 field setup and 3D stereo assignment are faster (1.2.13 was
@@ -326,6 +348,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   unaffected, while struct literals that list every field must add the new
   fields. No public Rust item was removed, and the Python and WASM APIs
   only gain functions and options.
+- `compact_conformer_ensemble` results with no embedded candidate report
+  `force_field` `NOT_EVALUATED`; clients that enumerate the value must
+  accept it.
 
 ## [1.2.13] - 2026-12-04
 
