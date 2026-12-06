@@ -13,7 +13,7 @@ use chematic_core::{
 
 use super::RdkitSmilesError;
 use super::mol::{
-    Atom, Bond, BondDir, BondType, ChiralTag, Mol, StereoGroupType, count_swaps,
+    Atom, Bond, BondDir, BondStereo, BondType, ChiralTag, Mol, StereoGroupType, count_swaps,
     insert_implicit_nbors,
 };
 
@@ -148,6 +148,9 @@ pub(crate) fn from_chematic_ordered(
         let mut b = Bond::new(begin, end, bt);
         b.aromatic = aromatic;
         b.dir = dir;
+        if bt == BondType::Double && mol.bond_stereo_is_unspecified(bidx) {
+            b.stereo = BondStereo::Any;
+        }
         let idx = out.add_bond(b);
         debug_assert_eq!(idx, k);
     }
