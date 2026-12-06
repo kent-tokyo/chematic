@@ -428,6 +428,9 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     if atom.aromatic
         && (2..=3).contains(&total_degree)
         && outer_electrons(z).is_some_and(|n| n >= 4)
+        && !mol
+            .neighbors(idx)
+            .any(|(_, bond)| mol.bond(bond).order == BondOrder::Triple)
     {
         return Some(2);
     }
@@ -525,6 +528,8 @@ mod tests {
             ("[OH2]->[Mg]", "31"),
             ("[OH2]->[Mg](<-[OH2])(<-[OH2])<-[OH2]", "33333"),
             ("[NH3]->[Mg+2]", "33"),
+            ("c1c#cccc1", "211222"),
+            ("c1cc#ccn1", "221122"),
         ] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let got: String = (0..mol.atom_count())

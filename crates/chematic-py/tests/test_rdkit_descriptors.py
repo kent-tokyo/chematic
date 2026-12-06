@@ -52,6 +52,14 @@ def test_dative_donor_hybridization_and_partial_charges():
     assert math.isclose(values["MaxPartialCharge"], charges[1], rel_tol=0, abs_tol=1e-12)
 
 
+@pytest.mark.parametrize(("smiles", "sp_atoms"), [
+    ("c1c#cccc1", [[1], [2]]),
+    ("c1cc#ccn1", [[2], [3]]),
+])
+def test_aromatic_triple_bond_atoms_are_sp(smiles, sp_atoms):
+    assert sorted(chematic.from_smiles(smiles).find_matches("[*^1]")) == sp_atoms
+
+
 # RDKit 2026.09.3 values for aspirin.
 ASPIRIN = {
     "MaxAbsEStateIndex": 10.611948223733938,
