@@ -144,6 +144,30 @@ fn accurate_ez_uses_distal_alkenes_to_rank_tied_ligands() {
 }
 
 #[test]
+fn accurate_ez_abstains_when_distal_geometry_is_unknown() {
+    let smiles = r"C/C=C\C/C(=C\[C@H](C=C(C/C=C\C)C/C=C\C)O)/C/C=C/C";
+    let original = parse(smiles).unwrap();
+    let target = original.bond_between(AtomIdx(4), AtomIdx(5)).unwrap().0;
+    let distal = original.bond_between(AtomIdx(1), AtomIdx(2)).unwrap().0;
+    assert!(
+        assign_ez_bonds_with_mode(&original, CipMode::Accurate).contains(&(target, CipCode::Z))
+    );
+    let opposite = parse(&smiles.replacen(r"C/C=C\C", "C/C=C/C", 1)).unwrap();
+    assert!(
+        !assign_ez_bonds_with_mode(&opposite, CipMode::Accurate)
+            .iter()
+            .any(|(bond, _)| *bond == target)
+    );
+    let mut mol = original.clone();
+    mol.set_bond_stereo_unspecified(distal);
+    assert!(
+        !assign_ez_bonds_with_mode(&mol, CipMode::Accurate)
+            .iter()
+            .any(|(bond, _)| *bond == target)
+    );
+}
+
+#[test]
 fn accurate_ez_ranks_implicit_hydrogen_against_explicit_isotopes() {
     for (left, left_flip) in [
         ("H", None),
@@ -401,6 +425,31 @@ fn test_no_ez_no_stereo_bond() {
         .iter()
         .any(|(_, c)| matches!(c, CipCode::E | CipCode::Z));
     assert!(!has_ez, "plain C=C should have no E/Z");
+}
+
+#[test]
+fn explicitly_unspecified_double_bond_has_no_cip_label() {
+    let mut mol = parse("C/C=C/C=C/C").unwrap();
+    let doubles: Vec<_> = mol
+        .bonds()
+        .filter_map(|(idx, bond)| (bond.order == BondOrder::Double).then_some(idx))
+        .collect();
+    assert_eq!(doubles.len(), 2);
+    for mode in [CipMode::LegacyFast, CipMode::Accurate] {
+        assert_eq!(assign_ez_bonds_with_mode(&mol, mode).len(), 2);
+    }
+    mol.set_bond_stereo_unspecified(doubles[0]);
+    for mode in [CipMode::LegacyFast, CipMode::Accurate] {
+        let labels = assign_ez_bonds_with_mode(&mol, mode);
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0].0, doubles[1]);
+        let assignments = assign_cip_with_mode(&mol, mode).unwrap();
+        assert!(!assignments.assignments.iter().any(|(atom, code)| {
+            *atom == mol.bond(doubles[0]).atom1 && matches!(code, CipCode::E | CipCode::Z)
+        }));
+    }
+    mol.clear_bond_stereo_unspecified(doubles[0]);
+    assert_eq!(assign_ez_bonds(&mol).len(), 2);
 }
 
 #[test]

@@ -50,17 +50,20 @@ def main():
     ap.add_argument("--json", required=True)
     ap.add_argument("--markdown", required=True)
     args = ap.parse_args()
-    rows, confs = [], None
+    rows, confs, seed = [], None, None
     for path in args.inputs:
         data = json.loads(Path(path).read_text())
+        if confs is not None and (data["confs"] != confs or data["seed"] != seed):
+            ap.error("all shards must use the same candidate count and seed")
         confs = data["confs"]
+        seed = data["seed"]
         rows += data["rows"]
     rows.sort(key=lambda r: r["name"])
     names = sorted({a for r in rows for a in r["arms"]}, key=lambda a: (not a.startswith("rdkit"), a))
     arms = [a for a in names
             if any(r["arms"].get(a, {}).get("outcome") not in (None, "unsupported") for r in rows)]
     common = [r for r in rows if all(r["arms"][a].get("outcome") == "ok" for a in arms)]
-    out = {"molecules": len(rows), "common": len(common), "confs": confs, "arms": {}}
+    out = {"molecules": len(rows), "common": len(common), "confs": confs, "seed": seed, "arms": {}}
     ks = [k for k in (1, 5, 10) if k < confs] + [confs]
     for arm in arms:
         s = {"outcomes": {}}
@@ -73,6 +76,9 @@ def main():
         for stage in ("rms_embedded", "rms_optimized"):
             for k in ks:
                 vals = [best(r, arm, stage, k) for r in common]
+                if any(v is None for v in vals):
+                    s[f"{stage}_best{k}"] = None
+                    continue
                 s[f"{stage}_best{k}"] = {
                     "median": statistics.median(vals), "p90": pct(vals, 0.9),
                     "le_0.5": sum(v <= 0.5 for v in vals), "le_1.0": sum(v <= 1.0 for v in vals),
@@ -95,7 +101,9 @@ def main():
                                    / max(1, sum(r["arms"][arm]["n"] for r in common)))
         for t in ("embed_s", "opt_s"):
             vals = [r["arms"][arm][t] for r in common]
-            s[t] = {"median": statistics.median(vals), "p90": pct(vals, 0.9), "total": sum(vals)}
+            s[t] = {"median": statistics.median(vals), "p90": pct(vals, 0.9), "p95": pct(vals, 0.95), "total": sum(vals)}
+        totals = [r["arms"][arm]["embed_s"] + r["arms"][arm]["opt_s"] for r in common]
+        s["total_s"] = {"median": statistics.median(totals), "p95": pct(totals, 0.95)}
         out["arms"][arm] = s
     pairs = {}
     for a in arms:
@@ -119,7 +127,7 @@ def main():
     for stage, label in (("rms_embedded", "embedded"), ("rms_optimized", "MMFF")):
         for k in ks:
             line(f"Best of {k} ({label}): median Å / ≤1 Å / ≤2 Å",
-                 lambda s, k=k, st=stage: "{:.2f} / {} / {}".format(
+                 lambda s, k=k, st=stage: "not available" if s[f"{st}_best{k}"] is None else "{:.2f} / {} / {}".format(
                      s[f"{st}_best{k}"]["median"], s[f"{st}_best{k}"]["le_1.0"], s[f"{st}_best{k}"]["le_2.0"]))
     line("Lowest-energy conformer: median Å / ≤1 Å", lambda s: "{:.2f} / {}".format(
         s["rms_lowest_energy"]["median"], s["rms_lowest_energy"]["le_1.0"]))
