@@ -11,10 +11,10 @@ use super::*;
 #[wasm_bindgen]
 pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
     enforce_wasm_input_len("cxsmiles", s)?;
-    let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
+    let (cx, origins) = chematic_smiles::cx::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     enforce_wasm_molecule_size(&cx.mol)?;
-    let coordinates = chematic_smiles::cx_coordinates(s, cx.mol.atom_count())
+    let coordinates = chematic_smiles::cx::cx_coordinates(s, cx.mol.atom_count())
         .map_err(JsValue::from_str)?
         .map(|points| {
             format!(
@@ -27,13 +27,13 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
             )
         })
         .unwrap_or_else(|| "null".into());
-    let wedges = chematic_smiles::cx_wedges(s, &cx.mol)
+    let wedges = chematic_smiles::cx::cx_wedges(s, &cx.mol)
         .map_err(JsValue::from_str)?
         .iter()
         .map(|w| format!("[{},{},{}]", w.atom.0, w.bond.0, w.up))
         .collect::<Vec<_>>()
         .join(",");
-    let values = chematic_smiles::cx_atom_values(s, cx.mol.atom_count())
+    let values = chematic_smiles::cx::cx_atom_values(s, cx.mol.atom_count())
         .map_err(JsValue::from_str)?
         .map(|values| json_option_string_array(&values))
         .unwrap_or_else(|| "null".into());
@@ -94,20 +94,20 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
     enforce_wasm_input_len("cxsmiles", s)?;
-    chematic_smiles::cx_validate_known_fields(s).map_err(JsValue::from_str)?;
-    let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
+    chematic_smiles::cx::cx_validate_known_fields(s).map_err(JsValue::from_str)?;
+    let (cx, origins) = chematic_smiles::cx::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     enforce_wasm_molecule_size(&cx.mol)?;
-    chematic_smiles::cx_validate_atom_metadata(s, cx.mol.atom_count())
+    chematic_smiles::cx::cx_validate_atom_metadata(s, cx.mol.atom_count())
         .map_err(JsValue::from_str)?;
-    chematic_smiles::cx_validate_bond_fields(s, &cx.mol).map_err(JsValue::from_str)?;
+    chematic_smiles::cx::cx_validate_bond_fields(s, &cx.mol).map_err(JsValue::from_str)?;
     let coordinates =
-        chematic_smiles::cx_coordinates(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
-    let wedges = chematic_smiles::cx_wedges(s, &cx.mol).map_err(JsValue::from_str)?;
-    chematic_smiles::cx_validate_stereo_groups(s, &cx.mol).map_err(JsValue::from_str)?;
+        chematic_smiles::cx::cx_coordinates(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
+    let wedges = chematic_smiles::cx::cx_wedges(s, &cx.mol).map_err(JsValue::from_str)?;
+    chematic_smiles::cx::cx_validate_stereo_groups(s, &cx.mol).map_err(JsValue::from_str)?;
     let values =
-        chematic_smiles::cx_atom_values(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
-    chematic_smiles::write_cxsmiles_with_atom_values(
+        chematic_smiles::cx::cx_atom_values(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
+    chematic_smiles::cx::write_cxsmiles_with_atom_values(
         &cx,
         &origins,
         coordinates.as_deref(),

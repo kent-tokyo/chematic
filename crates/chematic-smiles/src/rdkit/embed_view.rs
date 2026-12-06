@@ -425,3 +425,47 @@ mod tests {
         }
     }
 }
+
+/// Wedges retained after RDKit-style sanitization kekulizes a CXSMILES graph.
+/// The model deliberately declines explicit-H and nonstandard bonds until
+/// their atom-removal / cleanup index remapping is modeled here.
+pub(crate) fn cx_wedges_after_kekulization(
+    mol: &Molecule,
+    wedges: &[(chematic_core::AtomIdx, chematic_core::BondIdx)],
+) -> Option<Vec<chematic_core::BondIdx>> {
+    use chematic_core::{BondOrder, Element};
+    if mol.atoms().any(|(_, atom)| atom.element == Element::H)
+        || mol.bonds().any(|(_, bond)| {
+            !matches!(
+                bond.order,
+                BondOrder::Single
+                    | BondOrder::Double
+                    | BondOrder::Triple
+                    | BondOrder::Aromatic
+                    | BondOrder::Up
+                    | BondOrder::Down
+            )
+        })
+    {
+        return None;
+    }
+    let order = mol.rdkit_bond_order();
+    let mut graph = super::parse::from_chematic(mol).ok()?;
+    let mut directions = vec![None; graph.bonds.len()];
+    for &(atom, bond) in wedges {
+        let index = order.iter().position(|&candidate| candidate == bond)?;
+        directions[index] = Some(atom.0 as usize);
+    }
+    super::sanitize::clean_up(&mut graph).ok()?;
+    super::sanitize::clean_up_organometallics(&mut graph).ok()?;
+    graph.update_property_cache(true).ok()?;
+    graph.find_rings().ok()?;
+    super::kekulize::kekulize_cx_wedges(&mut graph, &mut directions).ok()?;
+    Some(
+        order
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, bond)| directions[i].map(|_| bond))
+            .collect(),
+    )
+}

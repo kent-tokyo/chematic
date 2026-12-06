@@ -1,8 +1,6 @@
 use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Element, MoleculeBuilder};
-use chematic_smiles::{
-    parse_cxsmiles, parse_cxsmiles_with_wavy_origins, rdkit_canonical_smiles,
-    write_cxsmiles_with_wavy_origins,
-};
+use chematic_smiles::cx::{parse_cxsmiles_with_wavy_origins, write_cxsmiles_with_wavy_origins};
+use chematic_smiles::{parse_cxsmiles, rdkit_canonical_smiles};
 
 #[test]
 fn wavy_pairs_roundtrip_and_reject_invalid_states() {

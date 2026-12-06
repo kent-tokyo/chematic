@@ -438,26 +438,7 @@ fn kekulize_worker(
     }
     // `lessByRank`: by rank, then index (canonical=false: ranks are the indices).
     let key = |a: usize| (ranks.map_or(a as u32, |r| r[a]), a);
-    let mut sorted = all_atms.to_vec();
-    if let Some(wedges) = wedges.as_deref() {
-        let mut wedge_ends = vec![false; n];
-        for (i, &start) in wedges.iter().enumerate() {
-            if let Some(start) = start {
-                let bond = &mol.bonds[i];
-                let end = if bond.begin == start {
-                    bond.end
-                } else {
-                    bond.begin
-                };
-                if in_all[end] {
-                    wedge_ends[end] = true;
-                }
-            }
-        }
-        sorted.sort_unstable_by_key(|&a| (!wedge_ends[a], key(a)));
-    } else {
-        sorted.sort_unstable_by_key(|&a| key(a));
-    }
+    let sorted = kekulize_atom_order(mol, all_atms, &in_all, wedges.as_deref(), key);
     let mut btmoves: VecDeque<usize> = VecDeque::new();
     let mut num_bt = 0usize;
     let mut nbrs: Vec<usize> = Vec::new();
@@ -477,7 +458,6 @@ fn kekulize_worker(
         if let Some(o) = options.get(&curr) {
             opts = o.clone();
         } else {
-            opts = VecDeque::new();
             nbrs.clear();
             nbrs.extend(
                 mol.nbrs(curr)
@@ -485,26 +465,12 @@ fn kekulize_worker(
             );
             nbrs.sort_unstable_by_key(|&a| key(a));
             lstack.clear();
-            let mut wedged_options = Vec::new();
-            for &nb in &nbrs {
-                let nb_bond = mol.bond_between(curr, nb).expect("bonded");
-                if !astack.contains(&nb) {
-                    lstack.push(nb);
-                }
-                if c_cand
-                    && d_bnd_cands[nb]
-                    && (mol.bonds[nb_bond].aromatic
-                        || mol.atoms[curr].anum == 0
-                        || mol.atoms[nb].anum == 0)
-                {
-                    if wedges.as_deref().is_some_and(|w| w[nb_bond].is_some()) {
-                        wedged_options.push(nb);
-                    } else {
-                        opts.push_back(nb);
-                    }
-                }
-            }
-            opts.extend(wedged_options);
+            lstack.extend(nbrs.iter().copied().filter(|nb| !astack.contains(nb)));
+            opts = if c_cand {
+                double_bond_options(mol, curr, &nbrs, &d_bnd_cands, wedges.as_deref())
+            } else {
+                VecDeque::new()
+            };
             astack.extend(lstack.iter().copied());
         }
         if c_cand {
@@ -558,6 +524,67 @@ fn kekulize_worker(
         }
     }
     true
+}
+
+/// Atom visiting order for `kekulize_worker`: RDKit's `lessByRank`, with
+/// wedge end atoms first when CX wedges are being tracked.
+fn kekulize_atom_order(
+    mol: &Mol,
+    all_atms: &[usize],
+    in_all: &[bool],
+    wedges: Option<&[Option<usize>]>,
+    key: impl Fn(usize) -> (u32, usize),
+) -> Vec<usize> {
+    let mut sorted = all_atms.to_vec();
+    let Some(wedges) = wedges else {
+        sorted.sort_unstable_by_key(|&a| key(a));
+        return sorted;
+    };
+    let mut wedge_ends = vec![false; in_all.len()];
+    for (i, start) in wedges.iter().enumerate() {
+        let Some(start) = *start else { continue };
+        let bond = &mol.bonds[i];
+        let end = if bond.begin == start {
+            bond.end
+        } else {
+            bond.begin
+        };
+        if in_all[end] {
+            wedge_ends[end] = true;
+        }
+    }
+    sorted.sort_unstable_by_key(|&a| (!wedge_ends[a], key(a)));
+    sorted
+}
+
+/// Neighbors of a double-bond candidate atom that can take the double bond,
+/// in rank order with wedged bonds tried last.
+fn double_bond_options(
+    mol: &Mol,
+    curr: usize,
+    nbrs: &[usize],
+    d_bnd_cands: &[bool],
+    wedges: Option<&[Option<usize>]>,
+) -> VecDeque<usize> {
+    let mut opts = VecDeque::new();
+    let mut wedged_options = Vec::new();
+    for &nb in nbrs {
+        let nb_bond = mol.bond_between(curr, nb).expect("bonded");
+        let eligible = d_bnd_cands[nb]
+            && (mol.bonds[nb_bond].aromatic
+                || mol.atoms[curr].anum == 0
+                || mol.atoms[nb].anum == 0);
+        if !eligible {
+            continue;
+        }
+        if wedges.is_some_and(|w| w[nb_bond].is_some()) {
+            wedged_options.push(nb);
+        } else {
+            opts.push_back(nb);
+        }
+    }
+    opts.extend(wedged_options);
+    opts
 }
 
 fn permute_dummies_and_kekulize(

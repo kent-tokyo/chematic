@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 mod atom_validation;
 mod atom_values;
+mod block_fields;
 mod bond_validation;
 pub use atom_validation::cx_validate_atom_metadata;
 pub use bond_validation::cx_validate_bond_fields;
@@ -290,10 +291,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
             last_mv = Some('g');
             continue;
         }
-        if last_mv == Some('g')
-            && !field.is_empty()
-            && field.trim().chars().all(|c| c.is_ascii_digit())
-        {
+        if last_mv == Some('g') && block_fields::is_digit_token(&field) {
             if let Some(pos) = current_group {
                 push_group_atom(field.trim(), &mut groups[pos].1, out.mol.atom_count());
             }
@@ -314,7 +312,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
         } else if let Some(rest) = field.strip_prefix('^') {
             current_radical = parse_radicals(rest, out);
             last_mv = current_radical.map(|_| 'r');
-        } else if !field.is_empty() && field.trim().chars().all(|c| c.is_ascii_digit()) {
+        } else if block_fields::is_digit_token(&field) {
             // Bare digit token — continuation of a split multi-value field.
             // split_cx_fields splits `w:0,2` at the comma, yielding `["w:0","2"]`.
             match last_mv {
@@ -331,18 +329,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
             last_mv = None;
         }
     }
-    let groups: Vec<StereoGroup> = groups
-        .into_iter()
-        .map(|(kind, mut atoms)| {
-            atoms.retain(|atom| !unknown_centers.contains(atom));
-            (kind, atoms)
-        })
-        .filter(|(_, atoms)| !atoms.is_empty())
-        .map(|(kind, atoms)| StereoGroup::new(kind, atoms))
-        .collect();
-    if !groups.is_empty() {
-        out.mol.set_stereo_groups(groups);
-    }
+    block_fields::apply_cx_stereo_groups(out, groups, &unknown_centers);
     mark_cx_wavy_double_bonds(out);
     let coords = parse_coordinates(cx, out.mol.atom_count());
     perceive_cx_atropisomers(&mut out.mol, &wedges, coords.as_deref());
