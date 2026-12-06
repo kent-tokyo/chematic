@@ -410,22 +410,6 @@ pub fn rdkit_mol_view(mol: &Molecule) -> Result<RdkitMolView, RdkitSmilesError> 
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::normalize_embedding_ring;
-
-    #[test]
-    fn embedding_ring_order_matches_ring_decomposer_convention() {
-        for (mut ring, expected) in [
-            (vec![13, 12, 18, 17, 15, 14], vec![12, 13, 14, 15, 17, 18]),
-            (vec![6, 21, 20, 9, 8, 7], vec![6, 7, 8, 9, 20, 21]),
-        ] {
-            normalize_embedding_ring(&mut ring);
-            assert_eq!(ring, expected);
-        }
-    }
-}
-
 /// MOL2 reader with RDKit 2026.09.3's formal-charge fallback: an attribute
 /// section without any `AtomExpr` formal charge does not disable substructure
 /// cleanup and charge guessing. Other behavior follows
@@ -456,4 +440,20 @@ pub fn rdkit_mol_from_mol2_block_with_charge_fallback(
         coords,
         smiles,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_embedding_ring;
+
+    #[test]
+    fn embedding_ring_order_matches_ring_decomposer_convention() {
+        for (mut ring, expected) in [
+            (vec![13, 12, 18, 17, 15, 14], vec![12, 13, 14, 15, 17, 18]),
+            (vec![6, 21, 20, 9, 8, 7], vec![6, 7, 8, 9, 20, 21]),
+        ] {
+            normalize_embedding_ring(&mut ring);
+            assert_eq!(ring, expected);
+        }
+    }
 }
