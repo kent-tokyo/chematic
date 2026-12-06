@@ -1,13 +1,15 @@
 //! Text reports written from structures: fingerprints as chemfp's FPS
 //! (`fps`), Open Babel's similarity listing (`fpt`) and its per-atom
-//! molecule report (`molreport`).
+//! molecule report (`molreport`), its MNA and MolPrint2D descriptors
+//! (`mna`, `mpd`), titles (`txt`), nothing (`nul`) and bounding box (`box`).
 
 use std::fmt::Write as _;
 
-use chematic_core::{AtomIdx, BondOrder, Element, Molecule};
+use chematic_core::{AtomIdx, BondOrder, Element};
 use chematic_fp::{FpsHeader, FpsWriter, RdkitMorganConfig, rdkit_morgan_bitvec};
 
-use super::graph::graph;
+use super::graph::{graph, positions_or_layout};
+use super::ob_types;
 use super::write_more::first_line;
 use super::{HubOptions, HubStructure};
 
@@ -25,6 +27,21 @@ pub(super) fn write(
         "fps" => fps(all, o),
         "fpt" => fpt(all, o),
         "molreport" => all.iter().map(|s| molreport(s, o)).collect(),
+        // Open Babel separates the molecules with `$$$$`.
+        "mna" => all
+            .iter()
+            .map(|s| mna(s, o))
+            .collect::<Result<Vec<_>, _>>()
+            .map(|v| v.join("$$$$\n")),
+        "mpd" => all.iter().map(|s| mpd(s, o)).collect(),
+        // Open Babel boxes the first structure only.
+        "box" => all.first().map_or(Ok(String::new()), |s| corners(s, o)),
+        "report" => all.iter().map(|s| super::report::write(s, o)).collect(),
+        "txt" => Ok(all
+            .iter()
+            .map(|s| format!("{}\n", first_line(&s.title)))
+            .collect()),
+        "nul" => Ok(String::new()),
         _ => return None,
     })
 }
@@ -81,189 +98,8 @@ fn fpt(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
     Ok(out)
 }
 
-/// Open Babel's hybridization number: 1 sp, 2 sp2, 3 sp3, 0 otherwise.
-fn hybridization(code: u8) -> u8 {
-    if (1..=3).contains(&code) { code } else { 0 }
-}
-
-/// Open Babel's atom type name: the SYBYL type without its dot
-/// (`C.ar` -> `Car`, `N.pl3` -> `Npl`), refined for the functional groups
-/// Open Babel names on their own (carboxylic acids, nitro and guanidine
-/// nitrogens, sulfones, phosphates, charged atoms).
-fn ob_type(m: &Molecule, a: AtomIdx, in_ring: &[bool]) -> String {
-    let atom = m.atom(a);
-    let group = match atom.element {
-        Element::C => carbon(m, a),
-        Element::N if !atom.aromatic => nitrogen(m, a, in_ring),
-        Element::O => oxygen(m, a),
-        Element::P => phosphorus(m, a),
-        Element::S => Some(sulfur(m, a)),
-        _ => None,
-    };
-    if let Some(t) = group {
-        return t.into();
-    }
-    let t = super::mol2_out::sybyl_type(m, a);
-    match t.as_str() {
-        "N.pl3" => "Npl".into(),
-        "C.cat" => "C+".into(),
-        _ => t.replace('.', ""),
-    }
-}
-
-/// Neighbours of `a` with their bond orders.
-fn around(m: &Molecule, a: AtomIdx) -> impl Iterator<Item = (AtomIdx, BondOrder)> + '_ {
-    m.neighbors(a).map(|(n, b)| (n, m.bond(b).order))
-}
-
-/// Single bonds, including the directional ones of SMILES `/` and `\\`.
-fn is_single(o: BondOrder) -> bool {
-    matches!(o, BondOrder::Single | BondOrder::Up | BondOrder::Down)
-}
-
-/// Oxygen neighbours of `a` with no other neighbour.
-fn terminal_o(m: &Molecule, a: AtomIdx) -> usize {
-    around(m, a)
-        .filter(|&(n, _)| m.atom(n).element == Element::O && m.degree(n) == 1)
-        .count()
-}
-
-/// A neighbour of element `e` on a double bond.
-fn double_to(m: &Molecule, a: AtomIdx, e: Element) -> bool {
-    around(m, a).any(|(n, o)| o == BondOrder::Double && m.atom(n).element == e)
-}
-
-fn carbon(m: &Molecule, a: AtomIdx) -> Option<&'static str> {
-    let atom = m.atom(a);
-    match atom.charge {
-        1.. => Some("C+"),
-        ..=-1 => Some("C-"),
-        _ if !atom.aromatic && double_to(m, a, Element::O) && terminal_o(m, a) >= 2 => Some("Cac"),
-        // Open Babel types a guanidine carbon as a cation.
-        _ if !atom.aromatic
-            && double_to(m, a, Element::N)
-            && around(m, a)
-                .filter(|&(n, _)| m.atom(n).element == Element::N)
-                .count()
-                == 3 =>
-        {
-            Some("C+")
-        }
-        _ => None,
-    }
-}
-
-fn oxygen(m: &Molecule, a: AtomIdx) -> Option<&'static str> {
-    let carboxyl = m.degree(a) == 1
-        && around(m, a).any(|(c, _)| {
-            m.atom(c).element == Element::C
-                && !m.atom(c).aromatic
-                && around(m, c).any(|(_, o)| o == BondOrder::Double)
-                && terminal_o(m, c) >= 2
-        });
-    // Open Babel calls an oxygen next to a double bond sp2, except in an
-    // ester.
-    let conjugated = around(m, a).any(|(x, o)| {
-        is_single(o)
-            && !m.atom(x).aromatic
-            && matches!(m.atom(x).element, Element::C | Element::N | Element::O)
-            && around(m, x).any(|(_, o)| o == BondOrder::Double)
-    });
-    let ester = m.degree(a) == 2
-        && around(m, a).any(|(c, _)| {
-            m.atom(c).element == Element::C
-                && (double_to(m, c, Element::O) || double_to(m, c, Element::S))
-        });
-    match () {
-        _ if carboxyl => Some("O.co2"),
-        _ if m.atom(a).charge < 0 => Some("O-"),
-        _ if conjugated && !ester => Some("O2"),
-        _ => None,
-    }
-}
-
-/// Nitro, amide, N-oxide and guanidine/amidine nitrogens, the later rule
-/// winning as in Open Babel's typer.
-fn nitrogen(m: &Molecule, a: AtomIdx, in_ring: &[bool]) -> Option<&'static str> {
-    let single = |n: AtomIdx| around(m, n).filter(|&(_, o)| is_single(o));
-    if terminal_o(m, a) >= 2 {
-        return Some("Ntr");
-    }
-    let amide = single(a).any(|(c, _)| {
-        m.atom(c).element == Element::C
-            && !m.atom(c).aromatic
-            && (double_to(m, c, Element::O) || double_to(m, c, Element::S))
-    });
-    if amide {
-        return Some("Nam");
-    }
-    let double = around(m, a).any(|(_, o)| o == BondOrder::Double);
-    if !double && single(a).any(|(o, _)| m.atom(o).element == Element::O) {
-        return Some("Nox");
-    }
-    let acyclic_n = |c: AtomIdx| {
-        around(m, c)
-            .filter(|&(n, _)| m.atom(n).element == Element::N && !in_ring[n.0 as usize])
-            .collect::<Vec<_>>()
-    };
-    let guanidine = around(m, a).any(|(c, _)| {
-        if m.atom(c).element != Element::C || m.atom(c).aromatic {
-            return false;
-        }
-        let ns = acyclic_n(c);
-        let doubles = ns.iter().filter(|&&(_, o)| o == BondOrder::Double).count();
-        let terminal = ns.iter().filter(|&&(n, _)| m.degree(n) == 1).count();
-        doubles == 1
-            && (ns.len() == 3 && !in_ring[a.0 as usize] || terminal == 2 && m.degree(a) == 1)
-    });
-    if guanidine {
-        return Some("Ng+");
-    }
-    match (m.atom(a).charge, m.degree(a)) {
-        (1.., 4) => Some("N3+"),
-        // A sulfonamide nitrogen stays sp3 for Open Babel.
-        (0, _)
-            if !double
-                && around(m, a).any(|(s, _)| {
-                    m.atom(s).element == Element::S && double_to(m, s, Element::O)
-                })
-                && !around(m, a).any(|(x, _)| {
-                    m.atom(x).element != Element::S
-                        && (m.atom(x).aromatic || around(m, x).any(|(_, o)| o == BondOrder::Double))
-                }) =>
-        {
-            Some("N3")
-        }
-        _ => None,
-    }
-}
-
-fn phosphorus(m: &Molecule, a: AtomIdx) -> Option<&'static str> {
-    match (m.degree(a), terminal_o(m, a)) {
-        (4, 3..) | (3, 2..) => Some("Pac"),
-        _ if m.atom(a).charge > 0 && m.degree(a) == 4 => Some("P3+"),
-        _ => None,
-    }
-}
-
-fn sulfur(m: &Molecule, a: AtomIdx) -> &'static str {
-    let atom = m.atom(a);
-    let double_o = around(m, a)
-        .filter(|&(n, o)| o == BondOrder::Double && m.atom(n).element == Element::O)
-        .count();
-    match (m.degree(a), terminal_o(m, a)) {
-        (4, 3..) | (3, 2..) => "Sac",
-        (4, _) if double_o == 2 => "So2",
-        (3, _) if double_o >= 1 => "Sox",
-        (1, _) if around(m, a).any(|(_, o)| o == BondOrder::Double) => "S2",
-        _ if atom.aromatic => "S2",
-        (3, _) if atom.charge > 0 => "S3+",
-        _ => "S3",
-    }
-}
-
 /// Open Babel writes a formula's charge as repeated signs (`C2H8N2++`).
-fn ob_formula(f: &str) -> String {
+pub(super) fn ob_formula(f: &str) -> String {
     let Some(k) = f.rfind(['+', '-']) else {
         return f.to_string();
     };
@@ -284,10 +120,7 @@ fn molreport(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
     let _ = writeln!(out, "MASS: {:.4}", chematic_chem::molecular_weight(&m));
     let charges = chematic_chem::gasteiger_charges(&m);
     let hyb = chematic_chem::hybridization_per_atom(&m);
-    let in_ring: Vec<bool> = chematic_perception::ring_membership(&m)
-        .iter()
-        .map(|r| !r.is_empty())
-        .collect();
+    let types = ob_types::types(&m);
     for (a, atom) in m.atoms() {
         let k = a.0 as usize;
         let _ = writeln!(
@@ -295,8 +128,8 @@ fn molreport(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
             "ATOM: {:>9} {:>3} TYPE: {:<6} HYB: {:>2} CHARGE: {:>8.4}",
             k + 1,
             atom.element.symbol(),
-            ob_type(&m, a, &in_ring),
-            hybridization(hyb.get(k).copied().unwrap_or(0)),
+            types[k],
+            ob_types::hybridization(hyb.get(k).copied().unwrap_or(0)),
             charges.get(k).copied().unwrap_or(0.0),
         );
     }
@@ -315,6 +148,185 @@ fn molreport(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
             bond.atom1.0 + 1,
             bond.atom2.0 + 1,
             order
+        );
+    }
+    Ok(out)
+}
+
+/// Multilevel Neighbourhoods of Atoms (level 2), one line per atom with
+/// hydrogens added: `-` marks an atom outside rings, and neighbours are
+/// listed ring atoms first, then by atomic number.
+fn mna(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
+    let m = chematic_chem::add_hydrogens(&*graph(s, o)?);
+    let order = written_order(&m, s.positions.is_none());
+    let ring: Vec<bool> = chematic_perception::ring_membership(&m)
+        .iter()
+        .map(|r| !r.is_empty())
+        .collect();
+    let label = |a: AtomIdx| {
+        let dash = if ring[a.0 as usize] { "" } else { "-" };
+        format!("{dash}{}", m.atom(a).element.symbol())
+    };
+    let sorted = |a: AtomIdx| {
+        let mut v = order[a.0 as usize].clone();
+        v.sort_by_key(|n| (!ring[n.0 as usize], m.atom(*n).element.atomic_number()));
+        v
+    };
+    let level1 = |a: AtomIdx| {
+        let inner: String = sorted(a).into_iter().map(label).collect();
+        format!("{}({inner})", label(a))
+    };
+    let mut out = format!("# Title = {}\n", first_line(&s.title));
+    for (a, _) in m.atoms() {
+        let inner: String = sorted(a).into_iter().map(level1).collect();
+        let _ = writeln!(out, "{}({inner})", label(a));
+    }
+    Ok(out)
+}
+
+/// Each atom's neighbours in Open Babel's order: bond order, except that a
+/// structure read from SMILES (`smiles`) lists a ring-closure partner where
+/// its digit stands, after the atom it hangs from and before its branches.
+fn written_order(m: &chematic_core::Molecule, smiles: bool) -> Vec<Vec<AtomIdx>> {
+    let n = m.atom_count();
+    // The bond that brought each atom into the SMILES string.
+    let mut tree = vec![None; n];
+    for (b, bond) in m.bonds() {
+        let (lo, hi) = (bond.atom1.min(bond.atom2), bond.atom1.max(bond.atom2));
+        if tree[hi.0 as usize].is_none() && smiles {
+            tree[hi.0 as usize] = Some((b, lo));
+        }
+    }
+    (0..n)
+        .map(|k| {
+            let a = AtomIdx(k as u32);
+            let mut v: Vec<(u8, chematic_core::BondIdx, AtomIdx)> = m
+                .neighbors(a)
+                .map(|(x, b)| {
+                    let rank = match (tree[k], tree[x.0 as usize]) {
+                        _ if !smiles => 0,
+                        (Some((t, _)), _) if t == b => 0,
+                        (_, Some((t, _))) if t == b => 2,
+                        _ => 1,
+                    };
+                    (rank, b, x)
+                })
+                .collect();
+            v.sort();
+            v.into_iter().map(|(_, _, x)| x).collect()
+        })
+        .collect()
+}
+
+/// MolPrint2D: for each heavy atom its type number, then how many heavy
+/// atoms of each type lie one and two bonds away (`distance-count-type`),
+/// counting each two-bond path.
+fn mpd(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
+    let m = graph(s, o)?;
+    let numbers: Vec<u8> = ob_types::types(&m)
+        .iter()
+        .map(|t| ob_types::mpd_number(t))
+        .collect();
+    let heavy = |a: AtomIdx| m.atom(a).element != Element::H;
+    let mut out = first_line(&s.title).to_string();
+    out.push('\t');
+    for (a, _) in m.atoms().filter(|&(a, _)| heavy(a)) {
+        let mut groups = std::collections::BTreeMap::new();
+        let mut count = |d: u8, x: AtomIdx| {
+            *groups.entry((d, numbers[x.0 as usize])).or_insert(0usize) += 1;
+        };
+        for (n, _) in m.neighbors(a).filter(|&(n, _)| heavy(n)) {
+            count(1, n);
+            // Open Babel walks every path: a ring neighbour two bonds
+            // away through another neighbour counts again.
+            for (x, _) in m.neighbors(n).filter(|&(x, _)| x != a && heavy(x)) {
+                count(2, x);
+            }
+        }
+        let _ = write!(out, "{};", numbers[a.0 as usize]);
+        for ((d, t), c) in groups {
+            let _ = write!(out, "{d}-{c}-{t};");
+        }
+        out.push('\t');
+    }
+    out.push('\n');
+    Ok(out)
+}
+
+/// The eight corners of the structure's bounding box, 1 Å clear of every
+/// atom, as PDB `ATOM` records joined by `CONECT` edges.
+fn corners(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
+    let p = match &s.positions {
+        Some(p) => p.clone(),
+        None => positions_or_layout(s, &*graph(s, o)?)?.0,
+    };
+    let mut lo = [f64::INFINITY; 3];
+    let mut hi = [f64::NEG_INFINITY; 3];
+    for q in &p {
+        for k in 0..3 {
+            lo[k] = lo[k].min(q[k] - 1.0);
+            hi[k] = hi[k].max(q[k] + 1.0);
+        }
+    }
+    if p.is_empty() {
+        (lo, hi) = ([-1.0; 3], [1.0; 3]);
+    }
+    let mut out = String::from("HEADER    CORNERS OF BOX\n");
+    let center: Vec<f64> = (0..3).map(|k| (lo[k] + hi[k]) / 2.0).collect();
+    let _ = writeln!(
+        out,
+        "{:<29}{:>11.3}{:>11.3}{:>11.3}",
+        "REMARK    CENTER (X Y Z)", center[0], center[1], center[2]
+    );
+    let _ = writeln!(
+        out,
+        "{:<29}{:>11.3}{:>11.3}{:>11.3}",
+        "REMARK    DIMENSIONS (X Y Z)",
+        hi[0] - lo[0],
+        hi[1] - lo[1],
+        hi[2] - lo[2]
+    );
+    let pick = |x: bool, k: usize| if x { hi[k] } else { lo[k] };
+    let box_corners = [
+        (0, 0, 0),
+        (1, 0, 0),
+        (1, 0, 1),
+        (0, 0, 1),
+        (0, 1, 0),
+        (1, 1, 0),
+        (1, 1, 1),
+        (0, 1, 1),
+    ];
+    for (k, &(x, y, z)) in box_corners.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "ATOM  {:>5}  DUA BOX     1    {:>8.3}{:>8.3}{:>8.3}",
+            k + 1,
+            pick(x == 1, 0),
+            pick(y == 1, 1),
+            pick(z == 1, 2)
+        );
+    }
+    for (k, nbrs) in [
+        [2, 4, 5],
+        [1, 3, 6],
+        [2, 4, 7],
+        [1, 3, 8],
+        [1, 6, 8],
+        [2, 5, 7],
+        [3, 6, 8],
+        [4, 5, 7],
+    ]
+    .iter()
+    .enumerate()
+    {
+        let _ = writeln!(
+            out,
+            "CONECT{:>5}{:>5}{:>5}{:>5}",
+            k + 1,
+            nbrs[0],
+            nbrs[1],
+            nbrs[2]
         );
     }
     Ok(out)

@@ -53,6 +53,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   FPS bits equal RDKit 2026.09.3's Morgan bits for all 400 (Open Babel's
   `fps` has no Morgan type), and the molreport formula matches Open Babel
   3.1 for 400 and every atom type for 395.
+- Conversion hub: Open Babel's descriptor and text writers `mna`
+  (Multilevel Neighborhoods of Atoms), `mpd` (MolPrint2D), `fix` (SMILES in
+  input atom order), `txt` (titles), `nul`, `box` (bounding box corners)
+  and `report` (distance matrix, charges, bond angles, torsions). Against
+  Open Babel 3.1 on 400 drug-like molecules: `mna` identical for 397, `mpd`
+  for 395, `txt` for 400; `fix` keeps every input atom order (400, Open
+  Babel 367). On 120 of them embedded in 3D by RDKit: `box` identical, and
+  the `report` distances, angles and torsions identical for 120.
 
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the

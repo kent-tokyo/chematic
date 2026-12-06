@@ -45,6 +45,8 @@ mod misc;
 mod mol2_charges;
 #[path = "hub/mol2_out.rs"]
 mod mol2_out;
+#[path = "hub/ob_types.rs"]
+mod ob_types;
 #[path = "hub/reaction.rs"]
 mod reaction;
 #[path = "hub/read.rs"]
@@ -59,6 +61,8 @@ mod read_qc;
 mod read_qc_more;
 #[path = "hub/registry.rs"]
 mod registry;
+#[path = "hub/report.rs"]
+mod report;
 #[path = "hub/reports.rs"]
 mod reports;
 #[path = "hub/simple.rs"]
@@ -84,6 +88,9 @@ mod tests_legacy;
 mod tests_misc;
 #[cfg(test)]
 mod tests_mol2_out;
+#[cfg(test)]
+#[path = "hub/tests_ob_reports.rs"]
+mod tests_ob_reports;
 #[cfg(test)]
 mod tests_pdb_fields;
 #[cfg(test)]
