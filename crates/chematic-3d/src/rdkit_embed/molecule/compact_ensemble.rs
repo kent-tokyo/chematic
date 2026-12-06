@@ -1,0 +1,287 @@
+//! Compact conformer ensembles: many candidates in, a few distinct
+//! low-energy conformers out.
+//!
+//! Embedding is [`rdkit_embed_multiple_confs`] (RDKit ETKDGv3, same seeds and
+//! coordinates). Every candidate is minimized with RDKit-compatible MMFF94,
+//! or UFF when MMFF94 cannot type the molecule. Candidates are then visited by
+//! increasing energy (converged ones first) and one is kept only when its
+//! symmetry-aware heavy-atom RMSD to every kept conformer is at least the
+//! threshold, the same test as RDKit's `pruneRmsThresh`
+//! ([`crate::rdkit_prune_conformers_by_rms`]).
+//!
+//! On 298 PDB ligands whose chemical components were first released after
+//! 2026-06-01 (never used in development), 50 candidates reduced to 10 at
+//! 1.0 Å put a conformer within 1 Å of the crystal pose in the returned set
+//! for 204 ligands, against 182 for the first 10 conformers of RDKit's
+//! `EmbedMultipleConfs` and 161 for its 10 lowest-energy ones
+//! (`benchmarks/2026-12-06-3d-pdb-recent`). The threshold was chosen on a
+//! separate development set. A low MMFF energy is not a promise of an
+//! experimental pose; the set is meant for downstream scoring.
+
+use super::*;
+use crate::conformer_prune::rdkit_prune_conformers_by_rms;
+
+/// Settings for [`compact_conformer_ensemble`].
+#[derive(Clone, Debug)]
+pub struct CompactEnsembleOptions {
+    /// ETKDG candidates to embed and minimize (RDKit `numConfs`).
+    pub candidates: usize,
+    /// Upper bound on the returned conformers.
+    pub max_conformers: usize,
+    /// Minimum heavy-atom RMSD (Å) between returned conformers; zero keeps
+    /// near duplicates.
+    pub rms_threshold: f64,
+    /// Force-field iterations per candidate.
+    pub max_iters: u32,
+    /// Drop candidates more than this many kcal/mol above the lowest
+    /// converged energy. `None` keeps every energy.
+    pub energy_window: Option<f64>,
+}
+
+impl Default for CompactEnsembleOptions {
+    fn default() -> Self {
+        Self {
+            candidates: 50,
+            max_conformers: 10,
+            rms_threshold: 1.0,
+            max_iters: 500,
+            energy_window: None,
+        }
+    }
+}
+
+/// Force field used to minimize a compact ensemble.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum CompactEnsembleForceField {
+    Mmff94,
+    /// MMFF94 could not type the molecule (for example B or Se).
+    Uff,
+}
+
+impl CompactEnsembleForceField {
+    /// `"MMFF94"` or `"UFF"`.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Mmff94 => "MMFF94",
+            Self::Uff => "UFF",
+        }
+    }
+}
+
+/// One conformer of a [`CompactEnsemble`].
+#[derive(Clone, Debug)]
+pub struct CompactConformer {
+    /// Coordinates for every atom of the input molecule.
+    pub coords: Vec<[f64; 3]>,
+    /// Energy at `coords`, kcal/mol, in the ensemble's force field.
+    pub energy: f64,
+    /// Whether the minimizer converged within the iteration budget.
+    pub converged: bool,
+    /// Position among the embedded candidates (seed order).
+    pub candidate_index: usize,
+}
+
+/// Result of [`compact_conformer_ensemble`].
+#[derive(Clone, Debug)]
+pub struct CompactEnsemble {
+    /// Kept conformers, lowest energy first among converged ones, then
+    /// unconverged ones by energy.
+    pub conformers: Vec<CompactConformer>,
+    /// Candidates that embedded successfully.
+    pub embedded: usize,
+    pub force_field: CompactEnsembleForceField,
+}
+
+fn invalid(message: &str) -> RdkitEmbedMmffError {
+    RdkitEmbedError::Unsupported(message.into()).into()
+}
+
+/// Minimized coordinates, minimizer status and energy at the coordinates.
+type Minimized = (Vec<[f64; 3]>, i32, f64);
+
+fn minimize_all(
+    mh: &Molecule,
+    embedded: Vec<Vec<[f64; 3]>>,
+    max_iters: u32,
+) -> (Vec<Minimized>, CompactEnsembleForceField) {
+    let first = embedded[0].clone();
+    if let Ok(field) = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &first, 100.0, true) {
+        let optimized = optimize_mmff_conformers(&field, embedded, max_iters)
+            .into_iter()
+            .map(|c| {
+                let energy = field.energy(c.coords.as_flattened());
+                (c.coords, c.status, energy)
+            })
+            .collect();
+        return (optimized, CompactEnsembleForceField::Mmff94);
+    }
+    let field = chematic_ff::rdkit_uff::RdkitUffField::new(mh, &first, 10.0, true);
+    let run = |coords: Vec<[f64; 3]>| {
+        let mut pos = coords.as_flattened().to_vec();
+        let (status, _) = field.optimize(&mut pos, max_iters);
+        let energy = field.energy(&pos);
+        let coords = pos.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
+        (coords, status, energy)
+    };
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    let optimized = embedded.into_par_iter().map(run).collect();
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    let optimized = embedded.into_iter().map(run).collect();
+    (optimized, CompactEnsembleForceField::Uff)
+}
+
+/// Embed `options.candidates` RDKit-compatible ETKDGv3 conformers, minimize
+/// them, and return at most `options.max_conformers` distinct low-energy ones.
+///
+/// `mh` must carry explicit hydrogens (from `add_hydrogens`). Candidates
+/// with a non-finite energy are dropped; unconverged candidates and
+/// line-search failures rank after every converged one.
+/// Returns an empty ensemble when no candidate embeds.
+pub fn compact_conformer_ensemble(
+    mh: &Molecule,
+    embed: &RdkitEmbedOptions,
+    options: &CompactEnsembleOptions,
+) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
+    if options.candidates == 0 || options.max_conformers == 0 {
+        return Err(invalid("candidates and max_conformers must be positive"));
+    }
+    if !options.rms_threshold.is_finite() || options.rms_threshold < 0.0 {
+        return Err(invalid("rms_threshold must be finite and nonnegative"));
+    }
+    if options
+        .energy_window
+        .is_some_and(|w| !w.is_finite() || w < 0.0)
+    {
+        return Err(invalid("energy_window must be finite and nonnegative"));
+    }
+    let embedded = rdkit_embed_multiple_confs(mh, options.candidates, embed)?;
+    let count = embedded.len();
+    if embedded.is_empty() {
+        return Ok(CompactEnsemble {
+            conformers: Vec::new(),
+            embedded: 0,
+            force_field: CompactEnsembleForceField::Mmff94,
+        });
+    }
+    let (optimized, force_field) = minimize_all(mh, embedded, options.max_iters);
+    let mut order: Vec<usize> = (0..optimized.len())
+        .filter(|&i| optimized[i].2.is_finite())
+        .collect();
+    order.sort_by(|&a, &b| {
+        let (sa, sb) = (optimized[a].1 != 0, optimized[b].1 != 0);
+        sa.cmp(&sb)
+            .then(optimized[a].2.total_cmp(&optimized[b].2))
+            .then(a.cmp(&b))
+    });
+    if let Some(window) = options.energy_window
+        && let Some(lowest) = order
+            .iter()
+            .find(|&&i| optimized[i].1 == 0)
+            .map(|&i| optimized[i].2)
+    {
+        order.retain(|&i| optimized[i].2 <= lowest + window);
+    }
+    let ranked: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
+    let kept = rdkit_prune_conformers_by_rms(mh, &ranked, options.rms_threshold, true);
+    let conformers = kept
+        .into_iter()
+        .take(options.max_conformers)
+        .map(|k| {
+            let i = order[k];
+            CompactConformer {
+                coords: optimized[i].0.clone(),
+                energy: optimized[i].2,
+                converged: optimized[i].1 == 0,
+                candidate_index: i,
+            }
+        })
+        .collect();
+    Ok(CompactEnsemble {
+        conformers,
+        embedded: count,
+        force_field,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mol(smiles: &str) -> Molecule {
+        chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn returns_distinct_low_energy_conformers() {
+        let mh = mol("CCCCOc1ccc(CC(=O)NCCN2CCOCC2)cc1");
+        let options = CompactEnsembleOptions {
+            candidates: 20,
+            max_conformers: 5,
+            ..Default::default()
+        };
+        let ensemble =
+            compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options).unwrap();
+        assert_eq!(ensemble.embedded, 20);
+        assert_eq!(ensemble.force_field, CompactEnsembleForceField::Mmff94);
+        let confs = &ensemble.conformers;
+        assert!(!confs.is_empty() && confs.len() <= 5);
+        let converged: Vec<f64> = confs
+            .iter()
+            .filter(|c| c.converged)
+            .map(|c| c.energy)
+            .collect();
+        assert!(converged.windows(2).all(|w| w[0] <= w[1]));
+        let coords: Vec<Vec<[f64; 3]>> = confs.iter().map(|c| c.coords.clone()).collect();
+        // Every pair is at least the threshold apart, so pruning keeps all.
+        assert_eq!(
+            rdkit_prune_conformers_by_rms(&mh, &coords, 1.0, true).len(),
+            confs.len()
+        );
+    }
+
+    #[test]
+    fn falls_back_to_uff_without_mmff_types() {
+        let mh = mol("OB(O)c1ccccc1CCO");
+        let options = CompactEnsembleOptions {
+            candidates: 6,
+            max_conformers: 3,
+            ..Default::default()
+        };
+        let ensemble =
+            compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options).unwrap();
+        assert_eq!(ensemble.force_field, CompactEnsembleForceField::Uff);
+        assert!(!ensemble.conformers.is_empty());
+    }
+
+    #[test]
+    fn energy_window_and_validation() {
+        let mh = mol("CCCCCCO");
+        let embed = RdkitEmbedOptions::default();
+        let tight = CompactEnsembleOptions {
+            candidates: 10,
+            rms_threshold: 0.0,
+            energy_window: Some(0.0),
+            ..Default::default()
+        };
+        let ensemble = compact_conformer_ensemble(&mh, &embed, &tight).unwrap();
+        let lowest = ensemble.conformers[0].energy;
+        assert!(ensemble.conformers.iter().all(|c| c.energy <= lowest));
+        for bad in [
+            CompactEnsembleOptions {
+                candidates: 0,
+                ..Default::default()
+            },
+            CompactEnsembleOptions {
+                rms_threshold: f64::NAN,
+                ..Default::default()
+            },
+            CompactEnsembleOptions {
+                energy_window: Some(-1.0),
+                ..Default::default()
+            },
+        ] {
+            assert!(compact_conformer_ensemble(&mh, &embed, &bad).is_err());
+        }
+    }
+}
