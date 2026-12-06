@@ -8,7 +8,7 @@
 //! Plain terminal H atoms report no hybridization, as for H atoms added by
 //! RDKit's `AddHs`.
 
-use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, implicit_hcount};
+use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Molecule, implicit_hcount};
 
 /// Outer-shell electrons of a main-group element (`None` otherwise).
 fn outer_electrons(z: u8) -> Option<i32> {
@@ -41,7 +41,7 @@ fn outer_electrons(z: u8) -> Option<i32> {
 
 /// RDKit 2026.03.6's allowed-valence list (`GetValenceList`); `None` for
 /// elements it lists as `[-1]` (any valence: transition metals and the rest).
-fn rdkit_valence_list(z: u8) -> Option<&'static [i32]> {
+pub(crate) fn rdkit_valence_list(z: u8) -> Option<&'static [i32]> {
     Some(match z {
         1 | 9 | 17 | 35 => &[1],
         2 | 10 | 18 | 36 | 86 => &[0],
@@ -103,17 +103,15 @@ pub(crate) fn rdkit_radical_electrons(mol: &Molecule, idx: AtomIdx) -> i32 {
     let Some(nouter) = outer_electrons(mol.atom(idx).element.atomic_number()) else {
         return 0;
     };
-    let total_valence = i32::from(crate::match_vf2::total_valence(mol, idx));
+    let total_valence = i32::from(crate::match_vf2::smarts_total_valence(mol, idx));
     rdkit_radicals(mol, idx, nouter, total_valence)
 }
 
 /// RDKit's default (first) valence for the elements conjugation looks at.
 fn default_valence(mol: &Molecule, idx: AtomIdx) -> i32 {
-    let element = mol.atom(idx).element;
-    element
-        .normal_valences()
-        .first()
-        .map_or(-1, |&v| i32::from(v))
+    rdkit_valence_list(mol.atom(idx).element.atomic_number())
+        .and_then(|v| v.first().copied())
+        .unwrap_or(-1)
 }
 
 /// Per-atom facts the model reads repeatedly, computed once per molecule
@@ -255,6 +253,12 @@ fn conjugation_candidate(f: &Facts, idx: AtomIdx) -> bool {
 
 fn conjugation_candidate_uncached(f: &Facts, idx: AtomIdx) -> bool {
     let atom = f.mol.atom(idx);
+    // The placeholder's internal element must not make it a carbon-like
+    // conjugation candidate: RDKit treats atomic-number-zero atoms as having
+    // no available pi electrons, including aromatic wildcards.
+    if atom.wildcard {
+        return false;
+    }
     let z = atom.element.atomic_number();
     // A neutral atom above its lowest allowed valence is hypervalent and
     // never conjugated.
@@ -399,6 +403,36 @@ fn orbital_count(f: &Facts, idx: AtomIdx, total_degree: i32) -> i32 {
     }
 }
 
+fn hydrogen_hybridization(f: &Facts, idx: AtomIdx) -> Option<u8> {
+    let mol = f.mol;
+    let atom = mol.atom(idx);
+    if atom.charge == 1 && mol.degree(idx) == 2 {
+        return Some(1);
+    }
+    let plain = atom.isotope.is_none() && atom.charge == 0 && mol.degree(idx) == 1 && {
+        let (nb, _) = mol.neighbors(idx).next().unwrap();
+        mol.atom(nb).element.atomic_number() != 1
+    };
+    (!plain).then_some(0)
+}
+
+/// RDKit 2026.09.3 assigns hybridization from a compatible stereo class
+/// before using valence and conjugation. SP2D has no SMARTS ^0..^5 code.
+/// `None` means the stereo class decides nothing; `Some(h)` is the answer.
+fn stereo_class_hybridization(chirality: Chirality, total_degree: i32) -> Option<Option<u8>> {
+    match chirality {
+        Chirality::Clockwise | Chirality::CounterClockwise if total_degree == 4 => Some(Some(3)),
+        Chirality::SquarePlanar(_) | Chirality::SquarePlanarUnnumbered
+            if (2..=4).contains(&total_degree) =>
+        {
+            Some(None)
+        }
+        Chirality::TrigonalBipyramidal(_) if (2..=5).contains(&total_degree) => Some(Some(4)),
+        Chirality::Octahedral(_) if (2..=6).contains(&total_degree) => Some(Some(5)),
+        _ => None,
+    }
+}
+
 fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     let mol = f.mol;
     let atom = mol.atom(idx);
@@ -410,16 +444,12 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     // RDKit. A plain terminal H added by `AddHs` is unspecified, while
     // terminal or isolated H retained from SMILES is S.
     if z == 1 {
-        if atom.charge == 1 && mol.degree(idx) == 2 {
-            return Some(1);
-        }
-        let plain = atom.isotope.is_none() && atom.charge == 0 && mol.degree(idx) == 1 && {
-            let (nb, _) = mol.neighbors(idx).next().unwrap();
-            mol.atom(nb).element.atomic_number() != 1
-        };
-        return (!plain).then_some(0);
+        return hydrogen_hybridization(f, idx);
     }
     let total_degree = heavy_degree(f, idx) + total_hs(f, idx);
+    if let Some(from_stereo) = stereo_class_hybridization(atom.chirality, total_degree) {
+        return from_stereo;
+    }
     // An aromatic atom with two or three connections has three orbitals or
     // a conjugated lone pair: SP2 in RDKit's model. Answering here skips the
     // Kekulé valence lookup the general rule needs for aromatic atoms.
@@ -476,6 +506,52 @@ mod tests {
     use super::*;
 
     #[test]
+    fn conjugation_when_global_kekulization_fails() {
+        let base = "c1cc[n](->[Ru+2](<-[n]2ccccc2-c2ccccn2)<-[n]2ccccc2-c2ccccn2)cc1";
+        for (suffix, expected) in [
+            (".c1cc[nH]c1", vec![4, 4, 4, 3, 4]),
+            (".c1cc[nH+]cc1", vec![4, 4, 4, 4, 4, 4]),
+            (".c1cc[c]cc1", vec![4, 4, 4, 3, 4, 4]),
+            (".c1cc[o+]cc1", vec![4, 4, 4, 3, 4, 4]),
+        ] {
+            let parsed = chematic_smiles::parse(&format!("{base}{suffix}")).unwrap();
+            let mol = chematic_smiles::rdkit_parsed_molecule(&parsed).unwrap();
+            assert!(chematic_core::kekulize(&mol).is_err());
+            for (index, &value) in expected.iter().enumerate() {
+                let idx = AtomIdx((31 + index) as u32);
+                assert_eq!(
+                    crate::match_vf2::smarts_total_valence(&mol, idx),
+                    value,
+                    "{suffix} {index}"
+                );
+            }
+            for i in [10, 11, 22, 23] {
+                assert_eq!(crate::match_vf2::smarts_total_valence(&mol, AtomIdx(i)), 4);
+                assert_eq!(rdkit_radical_electrons(&mol, AtomIdx(i)), 0);
+            }
+            for (left, right) in [(10, 11), (22, 23)] {
+                let bond = mol
+                    .neighbors(AtomIdx(left))
+                    .find(|(n, _)| n.0 == right)
+                    .unwrap()
+                    .1;
+                assert!(
+                    rdkit_bond_is_conjugated(&mol, bond),
+                    "{suffix}: {left}-{right}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn radical_count_respects_dative_direction() {
+        let donor = chematic_smiles::parse("[C]1->CC=CC=C1").unwrap();
+        assert_eq!(rdkit_radical_electrons(&donor, AtomIdx(0)), 3);
+        let normal = chematic_smiles::parse("[C]1CC=CC=C1").unwrap();
+        assert_eq!(rdkit_radical_electrons(&normal, AtomIdx(0)), 2);
+    }
+
+    #[test]
     fn hybridization_matches_rdkit() {
         // (SMILES, per-atom RDKit 2026.03.6 `^n` code; `-` = unspecified).
         for (smiles, want) in [
@@ -530,6 +606,18 @@ mod tests {
             ("[NH3]->[Mg+2]", "33"),
             ("c1c#cccc1", "211222"),
             ("c1cc#ccn1", "221122"),
+            // RDKit 2026.09.3: stereo class takes precedence over orbital
+            // counting when its coordination number is compatible.
+            ("[CH3][Co@OH1]([NH2])([NH2])([NH2])([NH2])[Cl]", "3533333"),
+            ("[CH3][Fe@TB2]([F])([Cl])([Br])[I]", "343333"),
+            ("[F][Pt@SP1]([Cl])[Br]", "3-33"),
+            ("C[C@SP1](F)(Cl)Br", "3-333"),
+            ("[F][Pt@]([Cl])([Br])[I]", "33333"),
+            ("*=CN(C)C", "-2333"),
+            ("CO*1ccccc1", "33-22222"),
+            ("*C(=O)N(C)C", "-22233"),
+            ("[C]1->CC=CC=C1", "332222"),
+            ("[C](O)=[Sn]", "222"),
         ] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let got: String = (0..mol.atom_count())

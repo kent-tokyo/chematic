@@ -1,0 +1,179 @@
+{
+  "counts": {
+    "canonical_rejected": 1,
+    "rdkit_rejected": 14,
+    "compared": 4056,
+    "chematic_rejected": 1,
+    "different": 11
+  },
+  "cases": [
+    {
+      "index": 456,
+      "smiles": "c1cc[n](->[Ru+2](<-[n]2ccccc2-c2ccccn2)<-[n]2ccccc2-c2ccccn2)cc1",
+      "bonds": [
+        [
+          10,
+          11,
+          true,
+          false
+        ],
+        [
+          22,
+          23,
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "index": 979,
+      "smiles": "c1cc[n](->[Ru+2](<-[n]2ccccc2-c2ccccn2)<-[n]2ccccc2-c2ccccn2)cc1",
+      "bonds": [
+        [
+          10,
+          11,
+          true,
+          false
+        ],
+        [
+          22,
+          23,
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "index": 1404,
+      "smiles": "CN1CCC23c4c5ccc(O)c4OC2[C](=[Sn])C=CC3C1[13CH2]5",
+      "bonds": [
+        [
+          14,
+          15,
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "index": 1510,
+      "smiles": "*=C(c1ccccc1)c1ccc2c(c1)C(C)C(=O)O2.Cl",
+      "bonds": [
+        [
+          0,
+          1,
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "index": 1555,
+      "smiles": "CC(C)C[C@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](Cc1ccccc1)NC(=O)[C@H](CO)NC(=O)[C@@H]1CCCN1)C(=O)N[C@@H](CCC(N)=O)[C](O)=[Sn]",
+      "bonds": [
+        [
+          47,
+          48,
+          true,
+          false
+        ],
+        [
+          47,
+          49,
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "index": 1681,
+      "smiles": "CCCOc1ccc(Cl)cc1[C](=[Sn])n1ccnc1.[KH]",
+      "bonds": [
+        [
+          11,
+          12,
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "index": 2048,
+      "smiles": "CC1=NN(CCCN2CCN(c3cccc(Cl)c3)CC2)[C](=[Sn])c2noc(C)c21",
+      "bonds": [
+        [
+          3,
+          20,
+          true,
+          false
+        ],
+        [
+          20,
+          21,
+          true,
+          false
+        ]
+      ]
+    },
+    {
+      "index": 2407,
+      "smiles": "CO*1ccc2c(c1)c(CCNC(C)=O)c1n2CCCc2ccccc2-1",
+      "bonds": [
+        [
+          1,
+          2,
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "index": 3080,
+      "smiles": "*=CN(C)CCc1c[nH]c2cc3c(cc12)CCCO3",
+      "bonds": [
+        [
+          0,
+          1,
+          false,
+          true
+        ],
+        [
+          1,
+          2,
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "index": 3263,
+      "smiles": "CCCCC(C)[C]1->CC=CC(=C1O)C(C)C",
+      "bonds": [
+        [
+          6,
+          11,
+          false,
+          true
+        ]
+      ]
+    },
+    {
+      "index": 3522,
+      "smiles": "CC[CH2][Li][CH2]/C=C\\C\\C=C/C=C/C=C/[C@@H](Sc1cccc([C](O)=[Sn])c1)[C@@H](O)CCCC(=O)O",
+      "bonds": [
+        [
+          21,
+          22,
+          true,
+          false
+        ],
+        [
+          21,
+          23,
+          true,
+          false
+        ]
+      ]
+    }
+  ]
+}

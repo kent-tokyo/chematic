@@ -1122,7 +1122,7 @@ fn eval_valence(idx: AtomIdx, ctx: &EvalCtx<'_>, v: u8) -> bool {
 
 /// Daylight/RDKit total valence: bond orders of the Kekulé form plus all
 /// hydrogens, so benzene carbon is `v4` and pyrrole nitrogen `v3`. When the
-/// aromatic system cannot be kekulized an aromatic bond counts 1.
+/// aromatic system cannot be kekulized, use RDKit-style aromatic valence.
 pub(crate) fn total_valence(mol: &Molecule, idx: AtomIdx) -> u8 {
     total_valence_with(mol, idx, false)
 }
@@ -1143,6 +1143,9 @@ fn total_valence_with(mol: &Molecule, idx: AtomIdx, dative_acceptor_only: bool) 
             || chematic_core::kekulize(mol).ok(),
         )
     });
+    if kekule.as_ref().is_some_and(|orders| orders.is_none()) {
+        return aromatic_valence_without_kekule(mol, idx, dative_acceptor_only);
+    }
     let bond_sum: u8 = mol
         .neighbors(idx)
         .map(|(_, bid)| {
@@ -1162,6 +1165,61 @@ fn total_valence_with(mol: &Molecule, idx: AtomIdx, dative_acceptor_only: bool) 
         })
         .sum();
     bond_sum + implicit_hcount(mol, idx)
+}
+
+/// Compute aromatic valence in half-bond units when whole-molecule Kekulé
+/// assignment fails. Explicit bracket H participates in RDKit's aromatic
+/// allowed-valence adjustment; implicit H is added after that adjustment.
+fn aromatic_valence_without_kekule(mol: &Molecule, idx: AtomIdx, dative_acceptor_only: bool) -> u8 {
+    let atom = mol.atom(idx);
+    let total_h = u32::from(implicit_hcount(mol, idx));
+    let explicit_h = u32::from(atom.hydrogen_count.unwrap_or(0)).min(total_h);
+    let mut accum = explicit_h * 2;
+    let mut minimum = accum;
+    for (_, bid) in mol.neighbors(idx) {
+        let bond = mol.bond(bid);
+        let units = if dative_acceptor_only && bond.order == BondOrder::Dative {
+            u32::from(bond.atom1 != idx) * 2
+        } else if bond.order == BondOrder::Aromatic {
+            3
+        } else {
+            u32::from(bond_order_int(bond.order)) * 2
+        };
+        accum += units;
+        minimum += if bond.order == BondOrder::Aromatic {
+            2
+        } else {
+            units
+        };
+    }
+    let z = if atom.wildcard {
+        0
+    } else {
+        atom.element.atomic_number()
+    };
+    let original_valences = crate::hybridization::rdkit_valence_list(z);
+    let effective_z = if original_valences.is_some() {
+        (i32::from(z) - i32::from(atom.charge)).clamp(0, 118) as u8
+    } else {
+        z
+    };
+    if atom.aromatic
+        && let Some(valences) = crate::hybridization::rdkit_valence_list(effective_z)
+        && let Some(&first) = valences.first()
+        && first >= 0
+        && accum > first as u32 * 2
+    {
+        let allowed = valences
+            .iter()
+            .copied()
+            .take_while(|&v| v >= 0 && v as u32 * 2 <= accum)
+            .last()
+            .unwrap_or(first) as u32;
+        if minimum <= allowed * 2 && accum <= allowed * 2 + 3 {
+            accum = allowed * 2;
+        }
+    }
+    (accum.div_ceil(2) + total_h.saturating_sub(explicit_h)).min(u32::from(u8::MAX)) as u8
 }
 
 /// Ring bond count: bonds where both endpoints share at least one SSSR ring.

@@ -397,8 +397,10 @@ export class MolHandle {
      * `{conformers: [{coordinates, energy, converged, candidateIndex}],
      * embedded, forceField}`. Converged conformers come first by increasing
      * energy; one within `rms_threshold` Å (symmetry-aware heavy-atom RMSD)
-     * of a kept conformer is skipped. Call on an explicit-hydrogen molecule.
+     * of a kept conformer is skipped. `forceField` is `NOT_EVALUATED` when
+     * no candidate embeds. Call on an explicit-hydrogen molecule.
      * At most 512 atoms, 200 candidates and 10,000 iterations.
+     * Returns an error if neither force field has parameters for every atom.
      */
     compact_conformer_ensemble_json(max_conformers: number, candidates: number, rms_threshold: number, random_seed: number, max_iters: number): string;
     /**

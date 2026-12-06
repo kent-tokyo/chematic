@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "error": "'NoneType' object has no attribute 'GetNumAtoms'",
+      "index": 1326
+    }
+  ],
+  "counts": {
+    "atom_count_mismatch": 1,
+    "compared": 4056,
+    "error": 1,
+    "rdkit_rejected": 14
+  }
+}
