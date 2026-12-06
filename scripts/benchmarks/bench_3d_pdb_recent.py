@@ -12,6 +12,8 @@ afterwards, UFF if MMFF94 cannot type the molecule):
 * ``rdkit-v3``   RDKit ``EmbedMultipleConfs`` with ``ETKDGv3()``
 * ``rdkit-v4``   RDKit ``EmbedMultipleConfs`` with ``ETKDGv4()``
 * ``chematic``   ``mol.rdkit_embed_multiple_confs`` (ETKDGv3-compatible)
+* ``rdkit-v3-postmin10`` (opt-in) minimize every candidate, sort by convergence
+  and energy, then prune symmetry-aware heavy-atom RMSD to at most ten
 * ``chematic-v4`` ``mol.etkdg_v4_aio_embed_seeds`` (seeds 42..), only when
   the installed wheel has it
 
@@ -23,6 +25,7 @@ pruning (diversity); time per molecule.
 """
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -36,7 +39,28 @@ ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10",
         "rdkit-v3-prune10")
 
 
-def worker(arm, smiles, confs):
+def postmin_selection(mol, statuses, energies, limit=10, threshold=1.0):
+    """Rank finite minima by convergence/energy and prune heavy-atom RMSD.
+
+    RDKit computes the symmetry-aware alignment without moving the stored
+    conformers. Self-matches are capped at 1000, as in compact pruning.
+    """
+    from rdkit.Chem import rdMolAlign
+
+    order = sorted((i for i, energy in enumerate(energies) if math.isfinite(energy)),
+                   key=lambda i: (statuses[i] != 0, energies[i], i))
+    kept = []
+    for i in order:
+        if all(rdMolAlign.GetBestAlignmentTransform(
+            mol, mol, prbCid=i, refCid=j, maxMatches=1000,
+            symmetrizeConjugatedTerminalGroups=True)[0] >= threshold for j in kept):
+            kept.append(i)
+            if len(kept) == limit:
+                break
+    return kept
+
+
+def worker(arm, smiles, confs, seed=SEED):
     out = {}
     if arm.startswith("rdkit"):
         import rdkit
@@ -48,7 +72,7 @@ def worker(arm, smiles, confs):
         mh = Chem.AddHs(Chem.MolFromSmiles(smiles))
         heavy = mh.GetNumHeavyAtoms()
         p = AllChem.ETKDGv4() if arm == "rdkit-v4" else AllChem.ETKDGv3()
-        p.randomSeed = SEED
+        p.randomSeed = seed
         p.numThreads = 1
         if arm == "rdkit-v3-prune10":
             # The RDKit recipe closest to compact_conformer_ensemble: prune at
@@ -73,6 +97,15 @@ def worker(arm, smiles, confs):
         out["status"] = [s for s, _ in res]
         out["energy"] = [e for _, e in res]
         out["optimized"] = grab()
+        if arm == "rdkit-v3-postmin10":
+            # Match the compact selection order after optimizing the same
+            # number of unpruned candidates. Include selection in the cost.
+            t = time.perf_counter()
+            heavy_mol = Chem.RemoveHs(mh)
+            keep = postmin_selection(heavy_mol, out["status"], out["energy"])
+            out["opt_s"] += time.perf_counter() - t
+            for key in ("status", "energy", "optimized", "embedded"):
+                out[key] = [out[key][i] for i in keep]
         if arm == "rdkit-v3-prune10":
             keep = sorted(range(len(ids)), key=lambda i: (out["status"][i] != 0, out["energy"][i]))[:10]
             for key in ("status", "energy", "optimized"):
@@ -91,7 +124,7 @@ def worker(arm, smiles, confs):
         if not hasattr(mh, "compact_conformer_ensemble"):
             raise SystemExit("no-v4-api")
         t = time.perf_counter()
-        res = mh.compact_conformer_ensemble(10, candidates=confs, max_iters=ITERS)
+        res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS)
         out["embed_s"] = time.perf_counter() - t
         out["opt_s"] = 0.0
         out["ff"] = res["force_field"]
@@ -99,13 +132,14 @@ def worker(arm, smiles, confs):
         out["energy"] = [c["energy"] for c in res["conformers"]]
         out["embedded"] = out["optimized"] = [[list(p) for p in c["coordinates"][:heavy]]
                                               for c in res["conformers"]]
+        out["embedded_available"] = False
         return out
     if arm == "chematic-quality10":
         # Existing quality profile: 2-4 seed batches of 10, MMFF94, energy-ranked
         # selection preferring candidates >= 1 Å apart; returns 10 optimized.
         t = time.perf_counter()
         try:
-            res = mh.etkdg_embed_multiple_confs_mmff_best_gradient(10, max_mmff_iters=ITERS, diversity_rmsd=1.0)
+            res = mh.etkdg_embed_multiple_confs_mmff_best_gradient(10, random_seed=seed, max_mmff_iters=ITERS, diversity_rmsd=1.0)
         except TypeError:
             raise SystemExit("no-v4-api")
         out["embed_s"] = time.perf_counter() - t
@@ -114,14 +148,15 @@ def worker(arm, smiles, confs):
         out["status"] = [r[0] for r in res]
         out["energy"] = [r[1] for r in res]
         out["embedded"] = out["optimized"] = [[list(p) for p in r[2][:heavy]] for r in res]
+        out["embedded_available"] = False
         return out
     t = time.perf_counter()
     if arm == "chematic":
-        embedded = list(mh.rdkit_embed_multiple_confs(confs, random_seed=SEED))
+        embedded = list(mh.rdkit_embed_multiple_confs(confs, random_seed=seed))
     else:
         if not hasattr(mh, "etkdg_v4_aio_embed_seeds"):
             raise SystemExit("no-v4-api")
-        embedded = [c for c in mh.etkdg_v4_aio_embed_seeds(list(range(SEED, SEED + confs))) if c is not None]
+        embedded = [c for c in mh.etkdg_v4_aio_embed_seeds(list(range(seed, seed + confs))) if c is not None]
     out["embed_s"] = time.perf_counter() - t
     out["embedded"] = [[list(p) for p in c[:heavy]] for c in embedded]
     t = time.perf_counter()
@@ -143,12 +178,12 @@ def worker(arm, smiles, confs):
 INTERP = {}
 
 
-def run(arm, row, confs, timeout):
+def run(arm, row, confs, timeout, seed=SEED):
     env = os.environ.copy()
     env["RAYON_NUM_THREADS"] = "1"
     t = time.perf_counter()
     try:
-        p = subprocess.run([INTERP.get(arm, sys.executable), "-s", __file__, "--worker", arm, row["smiles"], str(confs)],
+        p = subprocess.run([INTERP.get(arm, sys.executable), "-s", __file__, "--worker", arm, row["smiles"], str(confs), str(seed)],
                            env=env, capture_output=True, text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return {"outcome": "timeout", "wall_s": time.perf_counter() - t}
@@ -207,7 +242,7 @@ def score(ref, smiles, out):
     s = {"n": len(out["embedded"]), "ff": out.get("ff"),
          "embed_s": out["embed_s"], "opt_s": out["opt_s"],
          "converged": sum(1 for x in out["status"] if x == 0)}
-    s["rms_embedded"] = rmsds(out["embedded"])
+    s["rms_embedded"] = rmsds(out["embedded"]) if out.get("embedded_available", True) else None
     s["rms_optimized"] = rmsds(out["optimized"])
     energies = out["energy"]
     if energies:
@@ -222,12 +257,13 @@ def score(ref, smiles, out):
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
-        print(json.dumps(worker(sys.argv[2], sys.argv[3], int(sys.argv[4]))))
+        print(json.dumps(worker(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else SEED)))
         return
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("sdf")
     ap.add_argument("--output", required=True)
     ap.add_argument("--confs", type=int, default=50)
+    ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--timeout", type=float, default=300)
@@ -250,7 +286,7 @@ def main():
         row = {"name": ref.GetProp("_Name"), "smiles": smiles,
                "heavy_atoms": ref.GetNumAtoms(), "arms": {}}
         for arm in arms:
-            out = run(arm, row, args.confs, args.timeout)
+            out = run(arm, row, args.confs, args.timeout, args.seed)
             if out["outcome"] == "ok":
                 out.update(score(ref, smiles, out))
             for key in ("embedded", "optimized"):
@@ -264,7 +300,7 @@ def main():
             rows.append(row)
             print(i, row["name"], {a: round(min(v.get("rms_optimized") or [99]), 2)
                                    for a, v in row["arms"].items()}, file=sys.stderr, flush=True)
-    Path(args.output).write_text(json.dumps({"confs": args.confs, "seed": SEED, "mmff_iters": ITERS,
+    Path(args.output).write_text(json.dumps({"confs": args.confs, "seed": args.seed, "mmff_iters": ITERS,
                                              "rows": rows}, indent=0))
 
 

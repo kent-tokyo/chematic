@@ -90,3 +90,29 @@ raises for them and the other arms use UFF.
 - The 1.0 Å threshold and energy ordering were chosen on RDKit's `cdk2.sdf`
   and `bzr.sdf` before this set was scored. This set is now exposed; tune
   further thresholds on new data.
+
+## Post-minimization RDKit comparison
+
+The benchmark also offers an opt-in `rdkit-v3-postmin10` arm. It embeds the
+same requested number of unpruned ETKDGv3 candidates, minimizes all of them,
+sorts finite energies with converged candidates first, then greedily selects
+up to ten by symmetry-aware heavy-atom RMSD at 1 Å. Selection time is included
+in `opt_s`. RDKit uses up to 1,000 matches and symmetrizes conjugated terminal
+groups. Match enumeration and numerical alignment can still differ from
+chematic. This arm is not in the historical results above.
+
+For example, run `--arms rdkit-v3-postmin10,chematic-compact10 --confs 50
+--jobs 1 --seed 42`. Repeat with other `--seed` values and summarize each seed
+separately. The summarizer rejects shards with different seeds or candidate
+counts. It records median and p95 combined generation/optimization/selection
+time for molecules successful in every selected arm, alongside the outcome
+counts. It does not count failures as successful poses. Record machine, package
+versions, and the distinction between source and published artifacts separately.
+The original PDB set has been exposed to development and is a regression set,
+not an independent holdout. Time-budget-matched tests, stereo inversion, and
+force-field failure classification remain separate work.
+
+The compact and quality APIs return optimized coordinates only. New results
+mark their pre-optimization RMSD as unavailable. Earlier output files copied
+the optimized coordinates into the embedded field for those arms, so their
+embedded-stage rows must not be interpreted as pre-optimization measurements.
