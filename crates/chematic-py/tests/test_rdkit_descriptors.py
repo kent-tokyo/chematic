@@ -69,6 +69,13 @@ def test_aromatic_triple_bond_descriptor_values():
     assert values["fr_benzene"] == 0
 
 
+def test_qed_descriptor_list_preserves_aromatic_triple_bond():
+    mol = chematic.from_smiles("CC1=c2c#cc(N)cc2=NS(N(C)C)=C1")
+    expected = 0.6824683878918587  # RDKit 2026.09.3
+    assert math.isclose(mol.qed, expected, rel_tol=0, abs_tol=1e-12)
+    assert math.isclose(mol.rdkit_descriptors()["qed"], expected, rel_tol=0, abs_tol=1e-12)
+
+
 # RDKit 2026.09.3 values for aspirin.
 ASPIRIN = {
     "MaxAbsEStateIndex": 10.611948223733938,

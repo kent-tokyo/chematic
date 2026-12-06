@@ -319,7 +319,9 @@ fn compute(input: &Molecule, model: &Molecule, mol: &Molecule) -> Values {
         .collect();
     let heavy = anum.iter().filter(|&&z| z > 1).count();
     estate_values(&mut v, mol);
-    v.insert("qed", crate::qed::qed(mol));
+    // QED constructs its own RDKit parity view. Use the preserved bond order
+    // only when needed; keep the existing fast path for other molecules.
+    v.insert("qed", crate::qed::qed(hybrid_source));
     v.insert(
         "SPS",
         chematic_smiles::rdkit::rdkit_spacial_score(input).unwrap_or(f64::NAN),
