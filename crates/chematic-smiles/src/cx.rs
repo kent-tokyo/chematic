@@ -7,7 +7,7 @@
 
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, StereoGroupKind};
 use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::{SmilesError, parse, write};
 
@@ -32,11 +32,13 @@ pub struct CxSmiles {
     pub atom_props: Vec<CxAtomProp>,
     /// Optional radical class indexed by atom order.
     pub atom_radicals: Vec<Option<u8>>,
-    /// Bond indices (0-based) marked as "wavy" (STEREOANY / unknown E/Z stereo).
+    /// Bond indices (0-based) marked as "wavy" in the input.
     ///
-    /// Corresponds to the `|w:N,...|` field in CXSMILES (RDKit PR #9316).
-    /// A wavy bond means the double bond has unspecified or unknown E/Z geometry
-    /// (drawn as a wavy line in 2D depictions rather than a cis/trans wedge).
+    /// Accepts RDKit `|w:atom.bond,...|` and legacy `|w:bond,...|` syntax.
+    /// The start atom is not retained. Adjacent double bonds are marked as
+    /// explicitly unspecified in the molecular graph.
+    /// The existing writer emits legacy bond-only syntax and does not promise
+    /// a lossless round trip of wavy bond origins or reordered bond indices.
     pub wavy_bonds: Vec<BondIdx>,
 }
 
@@ -192,6 +194,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
     let mut current_group: Option<usize> = None;
     // `wU:atom.bond` / `wD:atom.bond`: wedges RDKit reads atropisomers from.
     let mut wedges: Vec<(AtomIdx, BondIdx, Wedge)> = Vec::new();
+    let mut unknown_centers = HashSet::new();
 
     for field in split_cx_fields(cx) {
         if let Some((wedge, rest)) = wedge_field(&field) {
@@ -206,6 +209,10 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
         } && is_atom_bond_pair(&field)
         {
             push_wedge(&field, wedge, &mut wedges, &out.mol);
+            continue;
+        }
+        if last_mv == Some('w') && is_atom_bond_pair(&field) {
+            parse_wavy_bonds(&field, out, &mut unknown_centers);
             continue;
         }
         if let Some((kind, rest)) = stereo_group_field(&field) {
@@ -240,7 +247,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
             parse_zero_bonds(rest, out);
             last_mv = Some('Z');
         } else if let Some(rest) = field.strip_prefix('w').and_then(|s| s.strip_prefix(':')) {
-            parse_wavy_bonds(rest, out);
+            parse_wavy_bonds(rest, out, &mut unknown_centers);
             last_mv = Some('w');
         } else if let Some(rest) = field.strip_prefix('^') {
             parse_radicals(rest, out);
@@ -249,7 +256,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
             // Bare digit token — continuation of a split multi-value field.
             // split_cx_fields splits `w:0,2` at the comma, yielding `["w:0","2"]`.
             match last_mv {
-                Some('w') => parse_wavy_bonds(field.trim(), out),
+                Some('w') => parse_wavy_bonds(field.trim(), out, &mut unknown_centers),
                 Some('Z') => parse_zero_bonds(field.trim(), out),
                 _ => last_mv = None,
             }
@@ -259,11 +266,34 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
     }
     let groups: Vec<StereoGroup> = groups
         .into_iter()
+        .map(|(kind, mut atoms)| {
+            atoms.retain(|atom| !unknown_centers.contains(atom));
+            (kind, atoms)
+        })
         .filter(|(_, atoms)| !atoms.is_empty())
         .map(|(kind, atoms)| StereoGroup::new(kind, atoms))
         .collect();
     if !groups.is_empty() {
         out.mol.set_stereo_groups(groups);
+    }
+    let mut unknown_doubles = Vec::new();
+    for &wavy in &out.wavy_bonds {
+        let bond = out.mol.bond(wavy);
+        if bond.order == BondOrder::Double {
+            unknown_doubles.push(wavy);
+        } else if matches!(
+            bond.order,
+            BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Aromatic
+        ) {
+            for end in [bond.atom1, bond.atom2] {
+                unknown_doubles.extend(out.mol.neighbors(end).filter_map(|(_, idx)| {
+                    (out.mol.bond(idx).order == BondOrder::Double).then_some(idx)
+                }));
+            }
+        }
+    }
+    for bond in unknown_doubles {
+        out.mol.set_bond_stereo_unspecified(bond);
     }
     let coords = parse_coordinates(cx, out.mol.atom_count());
     perceive_cx_atropisomers(&mut out.mol, &wedges, coords.as_deref());
@@ -464,15 +494,39 @@ fn parse_zero_bonds(rest: &str, out: &mut CxSmiles) {
     out.mol = mol;
 }
 
-/// Parse `|w:N,M,...|` — bond indices of wavy (STEREOANY) double bonds.
-fn parse_wavy_bonds(rest: &str, out: &mut CxSmiles) {
+/// Parse RDKit atom.bond pairs or legacy bond-only indices.
+fn parse_wavy_bonds(rest: &str, out: &mut CxSmiles, unknown_centers: &mut HashSet<AtomIdx>) {
     for item in rest.split(',') {
-        let Ok(idx) = item.trim().parse::<u32>() else {
+        let item = item.trim();
+        let (origin, raw_bond) = match item.split_once('.') {
+            Some((atom, bond)) => match atom.parse::<u32>() {
+                Ok(atom) => (Some(AtomIdx(atom)), bond),
+                Err(_) => continue,
+            },
+            None => (None, item),
+        };
+        let Ok(idx) = raw_bond.parse::<u32>() else {
             continue;
         };
-        if (idx as usize) < out.mol.bond_count() {
-            out.wavy_bonds.push(BondIdx(idx));
+        if (idx as usize) >= out.mol.bond_count() {
+            continue;
         }
+        let bond = out.mol.bond(BondIdx(idx));
+        if let Some(atom) = origin {
+            if atom != bond.atom1 && atom != bond.atom2 {
+                continue;
+            }
+            if matches!(
+                bond.order,
+                BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Aromatic
+            ) && out.mol.atom(atom).chirality != chematic_core::Chirality::None
+            {
+                out.mol.set_chirality(atom, chematic_core::Chirality::None);
+                out.mol.clear_stereo_neighbor_order(atom);
+                unknown_centers.insert(atom);
+            }
+        }
+        out.wavy_bonds.push(BondIdx(idx));
     }
 }
 
