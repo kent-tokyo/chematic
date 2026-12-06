@@ -410,22 +410,6 @@ pub fn rdkit_mol_view(mol: &Molecule) -> Result<RdkitMolView, RdkitSmilesError> 
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::normalize_embedding_ring;
-
-    #[test]
-    fn embedding_ring_order_matches_ring_decomposer_convention() {
-        for (mut ring, expected) in [
-            (vec![13, 12, 18, 17, 15, 14], vec![12, 13, 14, 15, 17, 18]),
-            (vec![6, 21, 20, 9, 8, 7], vec![6, 7, 8, 9, 20, 21]),
-        ] {
-            normalize_embedding_ring(&mut ring);
-            assert_eq!(ring, expected);
-        }
-    }
-}
-
 /// Wedges retained after RDKit-style sanitization kekulizes a CXSMILES graph.
 /// The model deliberately declines explicit-H and nonstandard bonds until
 /// their atom-removal / cleanup index remapping is modeled here.
@@ -468,4 +452,20 @@ pub(crate) fn cx_wedges_after_kekulization(
             .filter_map(|(i, bond)| directions[i].map(|_| bond))
             .collect(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_embedding_ring;
+
+    #[test]
+    fn embedding_ring_order_matches_ring_decomposer_convention() {
+        for (mut ring, expected) in [
+            (vec![13, 12, 18, 17, 15, 14], vec![12, 13, 14, 15, 17, 18]),
+            (vec![6, 21, 20, 9, 8, 7], vec![6, 7, 8, 9, 20, 21]),
+        ] {
+            normalize_embedding_ring(&mut ring);
+            assert_eq!(ring, expected);
+        }
+    }
 }
