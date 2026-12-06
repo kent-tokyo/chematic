@@ -173,6 +173,7 @@ fn register_remaining_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse_molpro_output,
         convert,
         smiles_to_mol2_3d_checked,
+        smiles_to_mol2_rdkit_checked,
         read_structures,
         formats,
         detect_format,

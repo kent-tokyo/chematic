@@ -59,6 +59,24 @@ pub fn smiles_to_mol2_3d_checked(
     Ok(out)
 }
 
+/// Return JSON with `text` and `planar` after an in-process MOL2 read-back.
+/// A planar layout is not a 3D conformer; Open Babel may infer unspecified stereo.
+#[wasm_bindgen]
+pub fn smiles_to_mol2_rdkit_checked(
+    smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> Result<String, JsValue> {
+    enforce_wasm_input_len("smiles", smiles)?;
+    let result = chematic_mol::hub_smiles_to_mol2_rdkit_checked(smiles, random_seed, max_seeds)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let out = serde_json::json!({"text": result.text, "planar": result.planar}).to_string();
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(out)
+}
+
 /// Convert formats with a caller-specified finite bond tolerance in Å.
 #[wasm_bindgen]
 pub fn convert_formats_with_tolerance(

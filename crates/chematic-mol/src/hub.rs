@@ -565,6 +565,73 @@ pub fn hub_smiles_to_mol2_3d_checked(
     Ok(text)
 }
 
+/// A checked MOL2 conversion and the kind of coordinates it contains.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedMol2 {
+    /// MOL2 text, checked against chematic's in-process reader.
+    pub text: String,
+    /// `true` for a planar layout; `false` for a screened 3D conformer.
+    pub planar: bool,
+}
+
+/// Convert one plain SMILES to MOL2, trying a planar layout before 3D.
+///
+/// Each returned record has the same canonical identity on chematic's
+/// RDKit-compatible read-back. A planar layout is not a 3D conformer.
+/// Other readers can interpret the output differently: Open Babel may infer
+/// unspecified stereo from the planar layout. Rejected inputs and
+/// coordinate-dependent stereo that cannot be checked are not returned.
+pub fn hub_smiles_to_mol2_rdkit_checked(
+    smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> Result<CheckedMol2, HubError> {
+    let fail = |message: String| HubError::Write {
+        format: "mol2".into(),
+        message,
+    };
+    if !(1..=16).contains(&max_seeds)
+        || random_seed < 0
+        || random_seed.checked_mul(max_seeds as i32).is_none()
+    {
+        return Err(fail("invalid 3D seed schedule".into()));
+    }
+    let token = smiles.trim();
+    if token.is_empty() || token.chars().any(char::is_whitespace) || token.contains('|') {
+        return Err(fail(
+            "expected one plain SMILES token without title or CX fields".into(),
+        ));
+    }
+    if token.contains('.') {
+        return Err(fail("disconnected SMILES are not supported".into()));
+    }
+    let options = HubOptions::default();
+    let structures = hub_read("smi", token, &options)?;
+    if structures.len() != 1 {
+        return Err(fail("expected exactly one SMILES record".into()));
+    }
+    let graph = graph::graph(&structures[0], &options).map_err(&fail)?;
+    if graph.has_atropisomers() {
+        return Err(fail(
+            "MOL2 conversion does not verify atropisomer stereo".into(),
+        ));
+    }
+    let expected = chematic_smiles::rdkit_canonical_smiles(&graph)
+        .map_err(|e| fail(format!("input identity: {e}")))?;
+    if let Ok(text) = hub_write("mol2", &structures, &options)
+        && let Ok(actual) =
+            chematic_smiles::rdkit_mol_from_mol2_block_with_charge_fallback(&text, true, true, true)
+        && actual.smiles == expected
+    {
+        return Ok(CheckedMol2 { text, planar: true });
+    }
+    let text = hub_smiles_to_mol2_3d_checked(token, random_seed, max_seeds)?;
+    Ok(CheckedMol2 {
+        text,
+        planar: false,
+    })
+}
+
 /// Whether `format` names a binary format (read and written as base64 by
 /// the text API).
 fn is_binary(format: &str) -> bool {

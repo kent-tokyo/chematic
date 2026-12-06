@@ -1,0 +1,2475 @@
+{
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "counts": {
+    "different": 91,
+    "exact": 216
+  },
+  "extension_sha256": "9ac751ea01315d8aa10b39ae2991177ad34b3a6195dc6ea1761a56a5b0715953",
+  "openbabel": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit": "2026.09.3",
+  "rdkit_extension_sha256": "94a639de8f7ef752db930971e6b5eb1f096dead39a339194d0f717dfd48a4664",
+  "rows": [
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1Cl",
+      "i": 0,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(C#N)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(C#N)cc1",
+      "i": 1,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1[C@@H](O)c1ccc(Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(O)c1ccc(Cl)cc1",
+      "i": 2,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "i": 3,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1",
+      "i": 4,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1",
+      "i": 5,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(Br)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(Br)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 6,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(c1ccc(Cl)cc1Cl)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccc(Cl)cc1Cl)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 7,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+      "actual_matches_source_chiral": true,
+      "expected": "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+      "i": 9,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CSc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "CSc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1",
+      "i": 10,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 11,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C1O/C(=C/Br)CC[C@@H]1c1cccc2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1O/C(=C/Br)CCC1c1cccc2ccccc12",
+      "i": 12,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=C1O/C(=C/I)CC[C@@H]1c1cccc2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1O/C(=C/I)CCC1c1cccc2ccccc12",
+      "i": 13,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C#C/C=C1\\CC[C@@H](c2cccc3ccccc23)C(=O)O1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#C/C=C1\\CCC(c2cccc3ccccc23)C(=O)O1",
+      "i": 14,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=C1O/C(=C\\I)CC[C@@H]1c1cccc2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1O/C(=C\\I)CCC1c1cccc2ccccc12",
+      "i": 15,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 16,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1cnn(-c2ccc([C@@H](O)c3ccc(Cl)cc3)c(Cl)c2)c(=O)[nH]1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1cnn(-c2ccc(C(O)c3ccc(Cl)cc3)c(Cl)c2)c(=O)[nH]1",
+      "i": 17,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1cc(-n2ncc(=O)[nH]c2=O)ccc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccccc1)c1cc(-n2ncc(=O)[nH]c2=O)ccc1Cl",
+      "i": 18,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1[C@@H](O)c1ccccc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(O)c1ccccc1",
+      "i": 19,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)[C@H]4C[C@@H]4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4CC4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 20,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "i": 21,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)-c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)-c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 23,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2cccc(-c3cccc(C[n+]4ccc(N)c5ccccc54)c3)c2)c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Nc1cc[n+](Cc2cccc(-c3cccc(C[n+]4ccc(N)c5ccccc54)c3)c2)c2ccccc12",
+      "i": 24,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(CCc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Nc1cc[n+](Cc2ccc(CCc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 25,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(/C=C\\c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Nc1cc[n+](Cc2ccc(/C=C\\c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 26,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "c1ccc(C[n+]2ccc(NCCCCCCCCCCNc3cc[n+](Cc4ccccc4)c4ccccc34)c3ccccc32)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc(C[n+]2ccc(NCCCCCCCCCCNc3cc[n+](Cc4ccccc4)c4ccccc34)c3ccccc32)cc1",
+      "i": 27,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C1=C\\c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCNc2cc[n+](c3ccccc23)Cc2ccc/1cc2",
+      "actual_matches_source_chiral": true,
+      "expected": "C1=C\\c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCNc2cc[n+](c3ccccc23)Cc2ccc/1cc2",
+      "i": 28,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)CCc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)CCc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 29,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)Cc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)Cc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 30,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc3c(c2)Cc2cc(C[n+]4ccc(N)c5ccccc54)ccc2-3)c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Nc1cc[n+](Cc2ccc3c(c2)Cc2cc(C[n+]4ccc(N)c5ccccc54)ccc2-3)c2ccccc12",
+      "i": 31,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(-c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Nc1cc[n+](Cc2ccc(-c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 32,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1Cl",
+      "i": 33,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc3c(c2)Cc2cc(ccc2-3)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc3c(c2)Cc2cc(ccc2-3)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 34,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(Cc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Nc1cc[n+](Cc2ccc(Cc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 35,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COC(=O)/C=C/C(=O)Nc1ccc(CCCCC(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COC(=O)/C=C/C(=O)Nc1ccc(CCCCC(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "i": 36,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)CCc4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)CCc4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 37,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "i": 38,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4cccc(F)c4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4cccc(F)c4)CC3)nc(N)c2cc1OC",
+      "i": 39,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)[C@H]4C[C@H]5C=C[C@@H]4C5)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4CC5C=CC4C5)CC3)nc(N)c2cc1OC",
+      "i": 40,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "C/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "i": 41,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 42,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(F)cc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(F)cc4)CC3)nc(N)c2cc1OC",
+      "i": 43,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Cl)cc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Cl)cc4)CC3)nc(N)c2cc1OC",
+      "i": 44,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C(F)=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C(F)=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 45,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)Nc4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)Nc4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 46,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COC(=O)/C=C/C(=O)Nc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COC(=O)/C=C/C(=O)Nc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "i": 47,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/C4CCCCC4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/C4CCCCC4)CC3)nc(N)c2cc1OC",
+      "i": 48,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)C4=C[C@H]5C=C[C@@H]4CC5)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4=CC5C=CC4CC5)CC3)nc(N)c2cc1OC",
+      "i": 49,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 51,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(c1ccc(-n2ncc(=O)[nH]c2=O)cc1)c1cccs1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccc(-n2ncc(=O)[nH]c2=O)cc1)c1cccs1",
+      "i": 52,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1Cc1ccccc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1Cc1ccccc1",
+      "i": 53,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(Cl)c1C(=O)c1ccc(Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(Cl)c1C(=O)c1ccc(Cl)cc1",
+      "i": 54,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1cccc(-n2ncc(=O)[nH]c2=O)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccccc1)c1cccc(-n2ncc(=O)[nH]c2=O)c1",
+      "i": 55,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(=O)c1ccc(Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(=O)c1ccc(Cl)cc1",
+      "i": 56,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(Cl)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1C",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(Cl)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1C",
+      "i": 57,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 58,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 59,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(C)c(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)c(C)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(C)c(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)c(C)c1",
+      "i": 60,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 61,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1[C@@H](O)c1ccc(Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(O)c1ccc(Cl)cc1",
+      "i": 62,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "c1cncc(CN2CCN(C[C@H]3CCCCN3)CC2)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1cncc(CN2CCN(CC3CCCCN3)CC2)c1",
+      "i": 63,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "c1cc(CN2CCN(C[C@H]3CCCCN3)CC2)ccn1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1cc(CN2CCN(CC3CCCCN3)CC2)ccn1",
+      "i": 64,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CN1CCCC[C@@H]1CN1CCN(Cc2ccncc2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "CN1CCCCC1CN1CCN(Cc2ccncc2)CC1",
+      "i": 65,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CN1CCCC[C@@H]1CN1CCN(Cc2cccnc2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "CN1CCCCC1CN1CCN(Cc2cccnc2)CC1",
+      "i": 66,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Br)cc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Br)cc4)CC3)nc(N)c2cc1OC",
+      "i": 67,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCCC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 68,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 69,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1cnn(-c2ccc(-c3ccc4oc5ccc(Cl)cc5c(=O)c4c3)cc2)c(=O)[nH]1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1cnn(-c2ccc(-c3ccc4oc5ccc(Cl)cc5c(=O)c4c3)cc2)c(=O)[nH]1",
+      "i": 70,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4ccc(N=C=S)c(I)c4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4ccc(N=C=S)c(I)c4)CC3)nc(N)c2cc1OC",
+      "i": 71,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(NC(=S)N5CC5)cc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(NC(=S)N5CC5)cc4)CC3)nc(N)c2cc1OC",
+      "i": 72,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4ccco4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4ccco4)CC3)nc(N)c2cc1OC",
+      "i": 75,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COC(=O)/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "COC(=O)/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "i": 76,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)[C@H]4O[C@@H]4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4OC4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 77,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/C(=O)c4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/C(=O)c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 78,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4ccc5ccccc5c4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4ccc5ccccc5c4)CC3)nc(N)c2cc1OC",
+      "i": 79,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(N=[N+]=[N-])cc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(N=[N+]=[N-])cc4)CC3)nc(N)c2cc1OC",
+      "i": 80,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4cccc(CCl)c4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4cccc(CCl)c4)CC3)nc(N)c2cc1OC",
+      "i": 81,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(N=C=S)cc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(N=C=S)cc4)CC3)nc(N)c2cc1OC",
+      "i": 82,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(NC(=O)CBr)cc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(NC(=O)CBr)cc4)CC3)nc(N)c2cc1OC",
+      "i": 83,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2ccc(O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2c(O)c(O)ccc2c2ccc(O)cc12",
+      "i": 84,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2ccccc2c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2ccccc2c2ccccc12",
+      "i": 85,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2c(O)c(O)ccc2c2ccccc12",
+      "i": 86,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2ccccc2c2cc(O)c(O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2ccccc2c2cc(O)c(O)cc12",
+      "i": 87,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2cc(O)c(O)cc2c2cc(O)c(O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2cc(O)c(O)cc2c2cc(O)c(O)cc12",
+      "i": 88,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)COc4ccccc4)CC3)nc(N)c2cc1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc2nc(N3CCN(C(=O)COc4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 89,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCC(C)(C)NC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(C)(C)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 93,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)N[C@@H](C)CC(C)C)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)CC(C)C)C2)cc(OC)c1OC",
+      "i": 94,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCC[C@@H](C)NC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCC(C)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 95,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=C([C@H]1CCCCN1)N1CCN(Cc2cccnc2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(C1CCCCN1)N1CCN(Cc2cccnc2)CC1",
+      "i": 96,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2cc(F)ccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2c(O)c(O)ccc2c2cc(F)ccc12",
+      "i": 99,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2c(Cl)c(Cl)ccc2c2cc(O)c(O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2c(Cl)c(Cl)ccc2c2cc(O)c(O)cc12",
+      "i": 100,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(O)c(O)c2oc(=O)c3ccc(F)cc3c12",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(O)c(O)c2oc(=O)c3ccc(F)cc3c12",
+      "i": 101,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "ONC1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "actual_matches_source_chiral": true,
+      "expected": "ONC1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "i": 102,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "i": 103,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2c(F)c(F)ccc2c2cc(O)c(O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2c(F)c(F)ccc2c2cc(O)c(O)cc12",
+      "i": 104,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2cc(O)c(O)cc2c2cc(F)ccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2cc(O)c(O)cc2c2cc(F)ccc12",
+      "i": 105,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2cc(O)c(O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2c(O)c(O)ccc2c2cc(O)c(O)cc12",
+      "i": 108,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)NCC(C)(C)C)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NCC(C)(C)C)C2)cc(OC)c1OC",
+      "i": 109,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)NC(C)(C)C)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)(C)C)C2)cc(OC)c1OC",
+      "i": 110,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCCCCCC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 111,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCCCCCCCC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 112,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(C)=O)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(C)=O)C2)cc(OC)c1OC",
+      "i": 113,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCCCCCCNC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCCCCCNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 114,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCCCCCCCCCCCCCCCC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCCCCCCCCCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 115,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cn1c(CC(=O)O)cc(CO)c1C(=O)c1ccc(Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1c(CC(=O)O)cc(CO)c1C(=O)c1ccc(Cl)cc1",
+      "i": 116,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)COc3ccc(Cl)cc3)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)COc3ccc(Cl)cc3)C2)cc(OC)c1OC",
+      "i": 117,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)COc3ccc(F)cc3)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)COc3ccc(F)cc3)C2)cc(OC)c1OC",
+      "i": 118,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C[C@H]1COc2c(N3CCN(C)CC3)c(F)cc3c(=O)c(C(=O)O)cn1c23",
+      "actual_matches_source_chiral": true,
+      "expected": "CC1COc2c(N3CCN(C)CC3)c(F)cc3c(=O)c(C(=O)O)cn1c23",
+      "i": 121,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCn1cc(C(=O)O)c(=O)c2ccc(C)nc21",
+      "actual_matches_source_chiral": true,
+      "expected": "CCn1cc(C(=O)O)c(=O)c2ccc(C)nc21",
+      "i": 122,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)cc3c(=O)oc4c(O)c(O)cc1c4c23",
+      "actual_matches_source_chiral": true,
+      "expected": "O=c1oc2c(O)c(O)cc3c(=O)oc4c(O)c(O)cc1c4c23",
+      "i": 123,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(O)c(O)c2oc(=O)c3cc(O)c(O)cc3c12",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(O)c(O)c2oc(=O)c3cc(O)c(O)cc3c12",
+      "i": 124,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)C3CCCCC3)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)C3CCCCC3)C2)cc(OC)c1OC",
+      "i": 125,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCC(CC)C(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(CC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 126,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C=Cn1cc(C(=O)O)c(=O)c2cc(F)c(N3CC[C@@H](CNCC)C3)c(F)c21",
+      "actual_matches_source_chiral": true,
+      "expected": "C=Cn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCC(CNCC)C3)c(F)c21",
+      "i": 128,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCN(CC)CCN(Cc1ccc(-c2ccc(C(F)(F)F)cc2)cc1)C(=O)Cn1c(SCc2ccc(F)cc2)nc(=O)c2c1CCC2",
+      "actual_matches_source_chiral": true,
+      "expected": "CCN(CC)CCN(Cc1ccc(-c2ccc(C(F)(F)F)cc2)cc1)C(=O)Cn1c(SCc2ccc(F)cc2)nc(=O)c2c1CCC2",
+      "i": 129,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COCCc1ccc(OC[C@@H](O)CN(C[C@@H](O)COc2ccc(CCOC)cc2)[C@@H](C)COC[C@@H](C)OC[C@@H](C)OC[C@@H](C)N(C[C@@H](O)COc2ccc(CCOC)cc2)C[C@@H](O)COc2ccc(CCOC)cc2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COCCc1ccc(OCC(O)CN(CC(O)COc2ccc(CCOC)cc2)C(C)COCC(C)OCC(C)OCC(C)N(CC(O)COc2ccc(CCOC)cc2)CC(O)COc2ccc(CCOC)cc2)cc1",
+      "i": 130,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCCCN(CCCCC)C(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCCN(CCCCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 132,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCCN(CCCC)C(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCN(CCCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 133,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 134,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCN(CCC)C(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCN(CCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 135,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCN(CC)C(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCN(CC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 136,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(NC(=O)OC[C@H]2CN(C(=O)c3cc(OC)c(OC)c(OC)c3)CCN2C(=O)c2cc(OC)c(OC)c(OC)c2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(NC(=O)OCC2CN(C(=O)c3cc(OC)c(OC)c(OC)c3)CCN2C(=O)c2cc(OC)c(OC)c(OC)c2)cc(OC)c1OC",
+      "i": 137,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCC(CC)NC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(CC)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 138,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CC[C@@H](C)CNC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(C)CNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 139,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCC[C@@H](CC)CNC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCC(CC)CNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 140,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)NCCC(C)C)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NCCC(C)C)C2)cc(OC)c1OC",
+      "i": 141,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)N[C@@H](C)C(C)C)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)C(C)C)C2)cc(OC)c1OC",
+      "i": 142,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)c3ccccc3Cl)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)c3ccccc3Cl)C2)cc(OC)c1OC",
+      "i": 143,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCCCCC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 144,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)C(C)(C)C)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)C(C)(C)C)C2)cc(OC)c1OC",
+      "i": 146,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+      "i": 147,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C([C@H]1CCCCN1)N1CCN(Cc2ccncc2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(C1CCCCN1)N1CCN(Cc2ccncc2)CC1",
+      "i": 148,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=C([C@H]1CCCCN1)N1CCN(Cc2ccccn2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(C1CCCCN1)N1CCN(Cc2ccccn2)CC1",
+      "i": 149,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)[C@@H](COC(=O)CC(C)(C)C)C2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)CC(C)(C)C)C2)cc(OC)c1OC",
+      "i": 152,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCC(CC)C(=O)OC[C@H]1CN(Cc2cc(OC)c(OC)c(OC)c2)CCN1Cc1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(CC)C(=O)OCC1CN(Cc2cc(OC)c(OC)c(OC)c2)CCN1Cc1cc(OC)c(OC)c(OC)c1",
+      "i": 155,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1cc(N2CCN(c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(N2CCN(c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "i": 156,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "i": 157,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCCCNC(=O)OC[C@H]1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCCCNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 160,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(OC)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(OC)c3c2F)C1",
+      "i": 166,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn([C@H]4C[C@@H]4C)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CC4C)c3c2F)C1",
+      "i": 167,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C(C)C)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C(C)C)c3c2F)C1",
+      "i": 172,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCC4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCC4)c3c2F)C1",
+      "i": 173,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccc(F)cc4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccc(F)cc4)c3c2F)C1",
+      "i": 174,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CN1CCN(c2cc3c(cc2F)c(=O)c(C(=O)O)cn3-c2ccc(F)cc2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "CN1CCN(c2cc3c(cc2F)c(=O)c(C(=O)O)cn3-c2ccc(F)cc2)CC1",
+      "i": 175,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CN1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "CN1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)CC1",
+      "i": 179,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C)c3c2F)C1",
+      "i": 180,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCCC4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCCC4)c3c2F)C1",
+      "i": 181,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 182,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCC[N+](C)(C)C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCC[N+](C)(C)C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 186,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCCC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 187,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CN(C)CCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "CN(C)CCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 188,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 189,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC)c3c2F)C1",
+      "i": 190,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CC4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CC4)c3c2F)C1",
+      "i": 191,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCN=C(N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCN=C(N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 192,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC(F)(F)F)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC(F)(F)F)c3c2F)C1",
+      "i": 196,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 197,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 198,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 199,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 200,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CNCCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "CNCCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 201,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "i": 202,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(Sc3nnc(N)s3)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(Sc3nnc(N)s3)ncnc2s1",
+      "i": 203,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CNn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCN(C)CC3)cc21",
+      "actual_matches_source_chiral": true,
+      "expected": "CNn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCN(C)CC3)cc21",
+      "i": 204,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(O)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(O)ncnc2s1",
+      "i": 205,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 206,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 207,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O",
+      "i": 208,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C1=C(c2ccccc2)CCNC1",
+      "actual_matches_source_chiral": true,
+      "expected": "C1=C(c2ccccc2)CCNC1",
+      "i": 209,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC4CC4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC4CC4)c3c2F)C1",
+      "i": 210,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(NC)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(NC)c3c2F)C1",
+      "i": 211,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C[N@@+]1([O-])CC=C(c2ccccc2)CC1",
+      "actual_matches_source_chiral": true,
+      "expected": "C[N+]1([O-])CC=C(c2ccccc2)CC1",
+      "i": 212,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCNCC3)cc21",
+      "actual_matches_source_chiral": true,
+      "expected": "CCn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCNCC3)cc21",
+      "i": 213,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 214,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)C1",
+      "i": 215,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "O=C(O)c1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(O)c1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "i": 216,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C[S@@+]([O-])c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C[S+]([O-])c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "i": 217,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "c1ccc(-c2nc3n(c2-c2ccc4c(c2)OCO4)CCC3)nc1",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc(-c2nc3n(c2-c2ccc4c(c2)OCO4)CCC3)nc1",
+      "i": 218,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCS3)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCS3)cc1",
+      "i": 219,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "i": 220,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3ccncc3)nc3n2CCS3)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Fc1ccc(-c2c(-c3ccncc3)nc3n2CCS3)cc1",
+      "i": 221,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3cccnc3)nc3n2CCC3)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Fc1ccc(-c2c(-c3cccnc3)nc3n2CCC3)cc1",
+      "i": 222,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4nccs4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4nccs4)c3c2F)C1",
+      "i": 223,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccccc4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccccc4)c3c2F)C1",
+      "i": 224,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCC4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCC4)c3c2F)C1",
+      "i": 225,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CCNC[C@H]1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4(C)CC4)c3c2F)C1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4(C)CC4)c3c2F)C1",
+      "i": 226,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCC/N=C(\\N)N[N+](=O)[O-])c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCC/N=C(\\N)N[N+](=O)[O-])c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 227,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(Cl)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(Cl)ncnc2s1",
+      "i": 228,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(Sc3nnc(C)s3)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(Sc3nnc(C)s3)ncnc2s1",
+      "i": 229,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(Nc3nnc(C)s3)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(Nc3nnc(C)s3)ncnc2s1",
+      "i": 230,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "i": 231,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2ccnc3sc(C(N)=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2ccnc3sc(C(N)=O)cc23)cc1",
+      "i": 232,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1ccc2sc(C(N)=O)c(OC(C)C)c2c1",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc2sc(C(N)=O)c(OC(C)C)c2c1",
+      "i": 233,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccccn3)[nH]2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccccn3)[nH]2)cc1",
+      "i": 234,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "N#Cc1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "N#Cc1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "i": 235,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "i": 236,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "OCc1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "OCc1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "i": 237,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "i": 238,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 239,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 240,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1cc(C2=C(c3cn(CCCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 241,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(CO)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(CO)cc23)cc1",
+      "i": 242,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cc(C)cc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(C)cc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "i": 243,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1C",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1C",
+      "i": 244,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1cccc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cccc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "i": 245,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccccc1Sc1cncc2sc(C(N)=O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccccc1Sc1cncc2sc(C(N)=O)cc12",
+      "i": 246,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccccc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(Sc3ccccc3)cncc2s1",
+      "i": 247,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(=O)O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(=O)O)cc23)cc1",
+      "i": 248,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/OCc4ccccc4)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/OCc4ccccc4)cc23)cc1",
+      "i": 249,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/Oc4ccccc4)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/Oc4ccccc4)cc23)cc1",
+      "i": 250,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/O)cc23)cc1",
+      "i": 251,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Cl)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(Cl)cncc2s1",
+      "i": 252,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C/C(=N\\O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "C/C(=N\\O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 253,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(N)=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(N)=O)cc23)cc1",
+      "i": 254,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)NN)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)NN)cc23)cc1",
+      "i": 256,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "COC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 257,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)O)cc23)cc1",
+      "i": 258,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)c4ccccc4)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)c4ccccc4)cc23)cc1",
+      "i": 259,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 260,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C=O)cc23)cc1",
+      "i": 261,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)N=C(N)N)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)N=C(N)N)cc23)cc1",
+      "i": 262,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)NCCCN4CCOCC4)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)NCCCN4CCOCC4)cc23)cc1",
+      "i": 263,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 264,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CONC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CONC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 265,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CON(C)C(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CON(C)C(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 266,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccccn3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(Sc3ccccn3)cncc2s1",
+      "i": 267,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(-c4ccccc4)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(Sc3ccc(-c4ccccc4)cc3)cncc2s1",
+      "i": 268,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "i": 269,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(Br)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(Sc3ccc(Br)cc3)cncc2s1",
+      "i": 270,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(Cl)c(Cl)c3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(Sc3ccc(Cl)c(Cl)c3)cncc2s1",
+      "i": 271,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(Cl)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(Sc3ccc(Cl)cc3)cncc2s1",
+      "i": 272,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)NC[C@@H](O)CO)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)NCC(O)CO)cc23)cc1",
+      "i": 273,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)Nc4ccc(Cl)cc4)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)Nc4ccc(Cl)cc4)cc23)cc1",
+      "i": 274,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=N)S)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=N)S)cc23)cc1",
+      "i": 275,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC[C@@H](c1cc(Br)c(O)c(Br)c1)[C@@H](CC)c1cc(Br)c(O)c(Br)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1cc(Br)c(O)c(Br)c1)C(CC)c1cc(Br)c(O)c(Br)c1",
+      "i": 276,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1ccc2c(c1)[nH]c1c(C)nccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc2c(c1)[nH]c1c(C)nccc12",
+      "i": 278,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Brc1cccc2c3c([nH]c12)CNCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1cccc2c3c([nH]c12)CNCC3",
+      "i": 279,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Brc1cccc2c3c([nH]c12)C=NCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1cccc2c3c([nH]c12)C=NCC3",
+      "i": 280,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sccc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sccc23)cc1",
+      "i": 283,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC[C@@H](c1ccc(O)cc1)[C@@H](CC)c1ccc(O)c(F)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)c(F)c1",
+      "i": 285,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "COc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "i": 286,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1c(C)c2c(c(C)c1OCc1ccccc1)CC[C@@](C)(CN(C)CCOc1ccc(/C=C3\\SC(=O)NC3=O)cc1)O2",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1c(C)c2c(c(C)c1OCc1ccccc1)CCC(C)(CN(C)CCOc1ccc(/C=C3\\SC(=O)NC3=O)cc1)O2",
+      "i": 290,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cncs2)c(F)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cncs2)c(F)c1",
+      "i": 291,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc(C#N)c2)c(F)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc(C#N)c2)c(F)c1",
+      "i": 294,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cccc2[nH]c3c(c12)CCN=C3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cccc2[nH]c3c(c12)CCN=C3",
+      "i": 296,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cccc2[nH]c3c(c12)CCNC3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cccc2[nH]c3c(c12)CCNC3",
+      "i": 297,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2nccs2)c(F)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2nccs2)c(F)c1",
+      "i": 298,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc([S@@+]([O-])c2cncc3sc(C(N)=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc([S+]([O-])c2cncc3sc(C(N)=O)cc23)cc1",
+      "i": 301,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "NC(=O)Sc1cncc2sc(C(N)=O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)Sc1cncc2sc(C(N)=O)cc12",
+      "i": 302,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(SCc3ccc(Cl)cc3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(SCc3ccc(Cl)cc3)cncc2s1",
+      "i": 303,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1ccc2c3c([nH]c2c1)CNCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc2c3c([nH]c2c1)CNCC3",
+      "i": 304,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cccc2c3c([nH]c12)CNCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cccc2c3c([nH]c12)CNCC3",
+      "i": 305,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)cc1",
+      "i": 306,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NC(=O)c1cc2c(SC3CCCCC3)cncc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "NC(=O)c1cc2c(SC3CCCCC3)cncc2s1",
+      "i": 307,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1occc1Sc1cncc2sc(C(N)=O)cc12",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1occc1Sc1cncc2sc(C(N)=O)cc12",
+      "i": 308,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1nnc(Sc2cncc3sc(C(N)=O)cc23)s1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1nnc(Sc2cncc3sc(C(N)=O)cc23)s1",
+      "i": 309,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccccc2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccccc2)cc1",
+      "i": 310,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)c(C)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)c(C)c1",
+      "i": 311,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC[C@@H](c1ccc(O)c(F)c1)[C@@H](CC)c1ccc(O)c(F)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1ccc(O)c(F)c1)C(CC)c1ccc(O)c(F)c1",
+      "i": 315,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CC[C@@H](c1ccc(O)cc1)[C@@H](CC)c1ccc(O)c(I)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)c(I)c1",
+      "i": 316,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cc1ccc(Sc2cccc3sc(C(N)=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2cccc3sc(C(N)=O)cc23)cc1",
+      "i": 318,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC)cc1",
+      "i": 320,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC[C@@H](c1ccc(O)c(I)c1)[C@@H](CC)c1ccc(O)c(I)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1ccc(O)c(I)c1)C(CC)c1ccc(O)c(I)c1",
+      "i": 321,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C1=NCCc2c1[nH]c1ccccc21",
+      "actual_matches_source_chiral": true,
+      "expected": "C1=NCCc2c1[nH]c1ccccc21",
+      "i": 324,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC[C@@H](c1ccc(O)c(Br)c1)[C@@H](CC)c1cc(Br)c(O)c(Br)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1ccc(O)c(Br)c1)C(CC)c1cc(Br)c(O)c(Br)c1",
+      "i": 328,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Brc1cccc2[nH]c3c(c12)CCNC3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1cccc2[nH]c3c(c12)CCNC3",
+      "i": 330,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Brc1ccc2[nH]c3c(c2c1)CCNC3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1ccc2[nH]c3c(c2c1)CCNC3",
+      "i": 331,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc(Br)c2c3c([nH]c2c1)CNCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(Br)c2c3c([nH]c2c1)CNCC3",
+      "i": 340,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CC[C@@H](c1ccc(O)c(I)c1)[C@@H](CC)c1cc(I)c(O)c(I)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1ccc(O)c(I)c1)C(CC)c1cc(I)c(O)c(I)c1",
+      "i": 341,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CC[C@@H](c1ccc(O)cc1)[C@@H](CC)c1ccc(O)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)cc1",
+      "i": 342,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Brc1ccc2c3c([nH]c2c1)CNCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1ccc2c3c([nH]c2c1)CNCC3",
+      "i": 343,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1c2c(c3ccccc31)CCNC2",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1c2c(c3ccccc31)CCNC2",
+      "i": 344,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1ccc(Sc2nccc3sc(C(N)=O)cc23)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1ccc(Sc2nccc3sc(C(N)=O)cc23)cc1",
+      "i": 345,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(NCc3ccccc3)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(NCc3ccccc3)ncnc2s1",
+      "i": 346,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(Sc3ccccn3)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(Sc3ccccn3)ncnc2s1",
+      "i": 347,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Brc1ccc2c3c([nH]c2c1)C=NCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1ccc2c3c([nH]c2c1)C=NCC3",
+      "i": 348,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Brc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "i": 349,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2ccccn2)c(F)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2ccccn2)c(F)c1",
+      "i": 350,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cn1c2c(c3ccccc31)CCNCC2",
+      "actual_matches_source_chiral": true,
+      "expected": "Cn1c2c(c3ccccc31)CCNCC2",
+      "i": 353,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "c1ccc2c3c([nH]c2c1)CNCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc2c3c([nH]c2c1)CNCC3",
+      "i": 355,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C[C@H]1O[C@@H](n2cc(F)c(=O)[nH]c2=O)[C@@H](O)[C@@H]1O",
+      "actual_matches_source_chiral": true,
+      "expected": "CC1OC(n2cc(F)c(=O)[nH]c2=O)C(O)C1O",
+      "i": 356,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2nccs2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2nccs2)cc1",
+      "i": 358,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CN/C(=N/C1=CC(C)(C)Oc2ccc(C#N)cc21)NC#N",
+      "actual_matches_source_chiral": true,
+      "expected": "CN/C(=N/C1=CC(C)(C)Oc2ccc(C#N)cc21)NC#N",
+      "i": 359,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CSc1ccc(C[C@@H](C)N)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "CSc1ccc(CC(C)N)cc1",
+      "i": 360,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "c1ccc2c3c([nH]c2c1)CCNC3",
+      "actual_matches_source_chiral": true,
+      "expected": "c1ccc2c3c([nH]c2c1)CCNC3",
+      "i": 362,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C1N(CN2CCCCC2)c2ccccc2C12SCCS2",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1N(CN2CCCCC2)c2ccccc2C12SCCS2",
+      "i": 364,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C1Nc2ccccc2C12OCCCO2",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1Nc2ccccc2C12OCCCO2",
+      "i": 365,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NCc1c[nH]c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "NCc1c[nH]c2ccccc12",
+      "i": 368,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cc(C[C@@H](C)N)c(OC)cc1I",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cc(CC(C)N)c(OC)cc1I",
+      "i": 370,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CC[C@@H](Cc1ccc2c(c1)OCO2)NC",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(Cc1ccc2c(c1)OCO2)NC",
+      "i": 371,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "CC[C@@H](c1cc(I)c(O)c(I)c1)[C@@H](CC)c1cc(I)c(O)c(I)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCC(c1cc(I)c(O)c(I)c1)C(CC)c1cc(I)c(O)c(I)c1",
+      "i": 372,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Brc1cccc2[nH]c3c(c12)CCN=C3",
+      "actual_matches_source_chiral": true,
+      "expected": "Brc1cccc2[nH]c3c(c12)CCN=C3",
+      "i": 373,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "NCCc1c[nH]c2ccccc12",
+      "actual_matches_source_chiral": true,
+      "expected": "NCCc1c[nH]c2ccccc12",
+      "i": 375,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccc(Cl)cc2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccc(Cl)cc2)cc1",
+      "i": 376,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(Sc3ccc(C)cc3)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(Sc3ccc(C)cc3)ncnc2s1",
+      "i": 377,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "CCc1cc2c(SCc3ccccc3)ncnc2s1",
+      "actual_matches_source_chiral": true,
+      "expected": "CCc1cc2c(SCc3ccccc3)ncnc2s1",
+      "i": 378,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1cccc2c3c([nH]c12)C=NCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1cccc2c3c([nH]c12)C=NCC3",
+      "i": 383,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1ccc2c3c([nH]c2c1)C=NCC3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc2c3c([nH]c2c1)C=NCC3",
+      "i": 384,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "COc1ccc2[nH]c3c(c2c1)CCNC3",
+      "actual_matches_source_chiral": true,
+      "expected": "COc1ccc2[nH]c3c(c2c1)CCNC3",
+      "i": 385,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC(=O)O)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC(=O)O)cc1",
+      "i": 386,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc(C#N)c2)cc1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc(C#N)c2)cc1",
+      "i": 387,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C1Nc2ccc(Br)cc2C12SCCS2",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1Nc2ccc(Br)cc2C12SCCS2",
+      "i": 388,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C1Nc2ccc(Cl)cc2[C@]12OCCS2",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1Nc2ccc(Cl)cc2C12OCCS2",
+      "i": 389,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)c(F)c1",
+      "actual_matches_source_chiral": true,
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)c(F)c1",
+      "i": 390,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "O=C1Nc2c(C(F)(F)F)cccc2C12OCCO2",
+      "actual_matches_source_chiral": true,
+      "expected": "O=C1Nc2c(C(F)(F)F)cccc2C12OCCO2",
+      "i": 392,
+      "result": "exact",
+      "source_matches_actual_chiral": true
+    },
+    {
+      "actual": "Cc1c(C[C@@H](C)N)ccc2c1OCO2",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1c(CC(C)N)ccc2c1OCO2",
+      "i": 395,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    },
+    {
+      "actual": "Cc1cc(C[C@@H](C)N)cc2c1OCO2",
+      "actual_matches_source_chiral": true,
+      "expected": "Cc1cc(CC(C)N)cc2c1OCO2",
+      "i": 396,
+      "result": "different",
+      "source_matches_actual_chiral": false
+    }
+  ],
+  "script_sha256": "f1a5abdcb10b8f092bcf132d0317e5f157c74043525d654f41f985e38ca09c80",
+  "selection_sha256": "3ce7748929adada35fcdab581a42cd78eb6e612018664a274d76a18b6ff2ece0",
+  "timeout_seconds": 20,
+  "workers": 4
+}

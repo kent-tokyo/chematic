@@ -79,6 +79,21 @@ pub(super) fn smiles_to_mol2_3d_checked(
         .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+/// Try a planar MOL2 layout, then a screened conformer, checking identity.
+/// Returns (MOL2 text, planar); planar coordinates are not a 3D conformer.
+/// Open Babel may infer unspecified stereo from a planar layout.
+#[pyfunction]
+#[pyo3(signature = (smiles, *, random_seed=42, max_seeds=2))]
+pub(super) fn smiles_to_mol2_rdkit_checked(
+    #[pyo3(from_py_with = serialized_text)] smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> PyResult<(String, bool)> {
+    let result = chematic_mol::hub_smiles_to_mol2_rdkit_checked(smiles, random_seed, max_seeds)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    Ok((result.text, result.planar))
+}
+
 /// Read every structure of a file as dictionaries (title, atomic_numbers,
 /// positions, cell, charges, energy, properties, residues, and `mol`: the
 /// molecular graph, with bonds perceived for coordinate-only formats).

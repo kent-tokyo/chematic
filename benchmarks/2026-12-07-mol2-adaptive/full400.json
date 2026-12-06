@@ -1,0 +1,2749 @@
+{
+  "chematic_extension_sha256": "9ac751ea01315d8aa10b39ae2991177ad34b3a6195dc6ea1761a56a5b0715953",
+  "chematic_version": "1.3.0",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "counts": {
+    "exact_3d": 57,
+    "exact_planar": 307,
+    "refused": 36
+  },
+  "max_seeds": 2,
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit_extension_sha256": "94a639de8f7ef752db930971e6b5eb1f096dead39a339194d0f717dfd48a4664",
+  "rdkit_version": "2026.09.3",
+  "rows": [
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1Cl",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1Cl",
+      "i": 0,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(C#N)cc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(C#N)cc1",
+      "i": 1,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(O)c1ccc(Cl)cc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(O)c1ccc(Cl)cc1",
+      "i": 2,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "expected": "Cc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "i": 3,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1",
+      "i": 4,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccccc1",
+      "i": 5,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(Br)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "expected": "Cc1cc(Br)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 6,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccc(Cl)cc1Cl)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "expected": "O=C(c1ccc(Cl)cc1Cl)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 7,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CS(=O)(=O)c1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1",
+      "expected": "CS(=O)(=O)c1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1",
+      "i": 8,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+      "expected": "c1cc2cc(c1)-c1cccc(c1)C[n+]1ccc(c3ccccc31)NCCCCCCCCCCNc1cc[n+](c3ccccc13)C2",
+      "i": 9,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CSc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1",
+      "expected": "CSc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2Cl)cc1",
+      "i": 10,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "expected": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 11,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1O/C(=C/Br)CCC1c1cccc2ccccc12",
+      "expected": "O=C1O/C(=C/Br)CCC1c1cccc2ccccc12",
+      "i": 12,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1O/C(=C/I)CCC1c1cccc2ccccc12",
+      "expected": "O=C1O/C(=C/I)CCC1c1cccc2ccccc12",
+      "i": 13,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#C/C=C1\\CCC(c2cccc3ccccc23)C(=O)O1",
+      "expected": "C#C/C=C1\\CCC(c2cccc3ccccc23)C(=O)O1",
+      "i": 14,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1O/C(=C\\I)CCC1c1cccc2ccccc12",
+      "expected": "O=C1O/C(=C\\I)CCC1c1cccc2ccccc12",
+      "i": 15,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "expected": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 16,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1cnn(-c2ccc(C(O)c3ccc(Cl)cc3)c(Cl)c2)c(=O)[nH]1",
+      "expected": "O=c1cnn(-c2ccc(C(O)c3ccc(Cl)cc3)c(Cl)c2)c(=O)[nH]1",
+      "i": 17,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1cc(-n2ncc(=O)[nH]c2=O)ccc1Cl",
+      "expected": "O=C(c1ccccc1)c1cc(-n2ncc(=O)[nH]c2=O)ccc1Cl",
+      "i": 18,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(O)c1ccccc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(O)c1ccccc1",
+      "i": 19,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)C4CC4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4CC4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 20,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "expected": "COc1ccc(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)cc1",
+      "i": 21,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(S(=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(S(=O)(=O)c4cccs4)CC3)nc(N)c2cc1OC",
+      "i": 22,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)-c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)-c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 23,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2cccc(-c3cccc(C[n+]4ccc(N)c5ccccc54)c3)c2)c2ccccc12",
+      "expected": "Nc1cc[n+](Cc2cccc(-c3cccc(C[n+]4ccc(N)c5ccccc54)c3)c2)c2ccccc12",
+      "i": 24,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(CCc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "expected": "Nc1cc[n+](Cc2ccc(CCc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 25,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(/C=C\\c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "expected": "Nc1cc[n+](Cc2ccc(/C=C\\c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 26,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc(C[n+]2ccc(NCCCCCCCCCCNc3cc[n+](Cc4ccccc4)c4ccccc34)c3ccccc32)cc1",
+      "expected": "c1ccc(C[n+]2ccc(NCCCCCCCCCCNc3cc[n+](Cc4ccccc4)c4ccccc34)c3ccccc32)cc1",
+      "i": 27,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C1=C\\c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCNc2cc[n+](c3ccccc23)Cc2ccc/1cc2",
+      "expected": "C1=C\\c2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCNc2cc[n+](c3ccccc23)Cc2ccc/1cc2",
+      "i": 28,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)CCc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)CCc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 29,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)Cc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)Cc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 30,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc3c(c2)Cc2cc(C[n+]4ccc(N)c5ccccc54)ccc2-3)c2ccccc12",
+      "expected": "Nc1cc[n+](Cc2ccc3c(c2)Cc2cc(C[n+]4ccc(N)c5ccccc54)ccc2-3)c2ccccc12",
+      "i": 31,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(-c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "expected": "Nc1cc[n+](Cc2ccc(-c3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 32,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1Cl",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(=O)c1ccc(Cl)cc1Cl",
+      "i": 33,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc2c(c1)c1cc[n+]2Cc2ccc3c(c2)Cc2cc(ccc2-3)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "expected": "c1ccc2c(c1)c1cc[n+]2Cc2ccc3c(c2)Cc2cc(ccc2-3)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+      "i": 34,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Nc1cc[n+](Cc2ccc(Cc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "expected": "Nc1cc[n+](Cc2ccc(Cc3ccc(C[n+]4ccc(N)c5ccccc54)cc3)cc2)c2ccccc12",
+      "i": 35,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COC(=O)/C=C/C(=O)Nc1ccc(CCCCC(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "expected": "COC(=O)/C=C/C(=O)Nc1ccc(CCCCC(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "i": 36,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)CCc4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)CCc4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 37,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "expected": "COc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "i": 38,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4cccc(F)c4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4cccc(F)c4)CC3)nc(N)c2cc1OC",
+      "i": 39,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)C4CC5C=CC4C5)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4CC5C=CC4C5)CC3)nc(N)c2cc1OC",
+      "i": 40,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "expected": "C/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "i": 41,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 42,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(F)cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(F)cc4)CC3)nc(N)c2cc1OC",
+      "i": 43,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Cl)cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Cl)cc4)CC3)nc(N)c2cc1OC",
+      "i": 44,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C(F)=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C(F)=C/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 45,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)Nc4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)Nc4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 46,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COC(=O)/C=C/C(=O)Nc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "expected": "COC(=O)/C=C/C(=O)Nc1ccc(/C=C/C(=O)N2CCN(c3nc(N)c4cc(OC)c(OC)cc4n3)CC2)cc1",
+      "i": 47,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/C4CCCCC4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/C4CCCCC4)CC3)nc(N)c2cc1OC",
+      "i": 48,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)C4=CC5C=CC4CC5)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4=CC5C=CC4CC5)CC3)nc(N)c2cc1OC",
+      "i": 49,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(S(=O)(=O)c4ccc(C)cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(S(=O)(=O)c4ccc(C)cc4)CC3)nc(N)c2cc1OC",
+      "i": 50,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 51,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccc(-n2ncc(=O)[nH]c2=O)cc1)c1cccs1",
+      "expected": "O=C(c1ccc(-n2ncc(=O)[nH]c2=O)cc1)c1cccs1",
+      "i": 52,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1Cc1ccccc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1Cc1ccccc1",
+      "i": 53,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(Cl)c1C(=O)c1ccc(Cl)cc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(Cl)c1C(=O)c1ccc(Cl)cc1",
+      "i": 54,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1cccc(-n2ncc(=O)[nH]c2=O)c1",
+      "expected": "O=C(c1ccccc1)c1cccc(-n2ncc(=O)[nH]c2=O)c1",
+      "i": 55,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(=O)c1ccc(Cl)cc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(=O)c1ccc(Cl)cc1",
+      "i": 56,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(Cl)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1C",
+      "expected": "Cc1cc(Cl)ccc1C(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1C",
+      "i": 57,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "expected": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 58,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "expected": "O=C(c1ccccc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1Cl",
+      "i": 59,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(C)c(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)c(C)c1",
+      "expected": "Cc1cc(C)c(C(=O)c2ccc(-n3ncc(=O)[nH]c3=O)cc2)c(C)c1",
+      "i": 60,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "expected": "O=C(c1ccc(Cl)cc1)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 61,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(O)c1ccc(Cl)cc1",
+      "expected": "Cc1cc(-n2ncc(=O)[nH]c2=O)ccc1C(O)c1ccc(Cl)cc1",
+      "i": 62,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1cncc(CN2CCN(CC3CCCCN3)CC2)c1",
+      "expected": "c1cncc(CN2CCN(CC3CCCCN3)CC2)c1",
+      "i": 63,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1cc(CN2CCN(CC3CCCCN3)CC2)ccn1",
+      "expected": "c1cc(CN2CCN(CC3CCCCN3)CC2)ccn1",
+      "i": 64,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN1CCCCC1CN1CCN(Cc2ccncc2)CC1",
+      "expected": "CN1CCCCC1CN1CCN(Cc2ccncc2)CC1",
+      "i": 65,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN1CCCCC1CN1CCN(Cc2cccnc2)CC1",
+      "expected": "CN1CCCCC1CN1CCN(Cc2cccnc2)CC1",
+      "i": 66,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Br)cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(Br)cc4)CC3)nc(N)c2cc1OC",
+      "i": 67,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "expected": "CCCC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 68,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "expected": "CC(=O)c1ccc(-n2ncc(=O)[nH]c2=O)cc1",
+      "i": 69,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1cnn(-c2ccc(-c3ccc4oc5ccc(Cl)cc5c(=O)c4c3)cc2)c(=O)[nH]1",
+      "expected": "O=c1cnn(-c2ccc(-c3ccc4oc5ccc(Cl)cc5c(=O)c4c3)cc2)c(=O)[nH]1",
+      "i": 70,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4ccc(N=C=S)c(I)c4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4ccc(N=C=S)c(I)c4)CC3)nc(N)c2cc1OC",
+      "i": 71,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(NC(=S)N5CC5)cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(NC(=S)N5CC5)cc4)CC3)nc(N)c2cc1OC",
+      "i": 72,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN1CCC[C@H]1CN1CCN(Cc2ccncc2)CC1",
+      "expected": "CN1CCC[C@H]1CN1CCN(Cc2ccncc2)CC1",
+      "i": 73,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CN1CCC[C@H]1CN1CCN(Cc2cccnc2)CC1",
+      "expected": "CN1CCC[C@H]1CN1CCN(Cc2cccnc2)CC1",
+      "i": 74,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4ccco4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4ccco4)CC3)nc(N)c2cc1OC",
+      "i": 75,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COC(=O)/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "expected": "COC(=O)/C=C/C=C/C(=O)N1CCN(c2nc(N)c3cc(OC)c(OC)cc3n2)CC1",
+      "i": 76,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)C4OC4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)C4OC4c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 77,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/C(=O)c4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/C(=O)c4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 78,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4ccc5ccccc5c4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4ccc5ccccc5c4)CC3)nc(N)c2cc1OC",
+      "i": 79,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(N=[N+]=[N-])cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(N=[N+]=[N-])cc4)CC3)nc(N)c2cc1OC",
+      "i": 80,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)c4cccc(CCl)c4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)c4cccc(CCl)c4)CC3)nc(N)c2cc1OC",
+      "i": 81,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(N=C=S)cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(N=C=S)cc4)CC3)nc(N)c2cc1OC",
+      "i": 82,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(NC(=O)CBr)cc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)/C=C/c4ccc(NC(=O)CBr)cc4)CC3)nc(N)c2cc1OC",
+      "i": 83,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2ccc(O)cc12",
+      "expected": "O=c1oc2c(O)c(O)ccc2c2ccc(O)cc12",
+      "i": 84,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2ccccc2c2ccccc12",
+      "expected": "O=c1oc2ccccc2c2ccccc12",
+      "i": 85,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2ccccc12",
+      "expected": "O=c1oc2c(O)c(O)ccc2c2ccccc12",
+      "i": 86,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2ccccc2c2cc(O)c(O)cc12",
+      "expected": "O=c1oc2ccccc2c2cc(O)c(O)cc12",
+      "i": 87,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2cc(O)c(O)cc2c2cc(O)c(O)cc12",
+      "expected": "O=c1oc2cc(O)c(O)cc2c2cc(O)c(O)cc12",
+      "i": 88,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc2nc(N3CCN(C(=O)COc4ccccc4)CC3)nc(N)c2cc1OC",
+      "expected": "COc1cc2nc(N3CCN(C(=O)COc4ccccc4)CC3)nc(N)c2cc1OC",
+      "i": 89,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C=C(C=O)C[C@H]1C[C@H](O)[C@]2(C)O[C@@H]3C[C@@H]4O[C@@H]5C[C@]6(C)O[C@]7(C)CC[C@@H]8O[C@@H]9C[C@]%10(C)O[C@@H]%11C(C)=CC(=O)O[C@H]%11C[C@H]%10O[C@H]9C[C@@H](C)[C@H]8O[C@H]7C[C@H]6O[C@@]5(C)C/C=C\\[C@H]4O[C@H]3C[C@H]2O1",
+      "expected": "C=C(C=O)C[C@H]1C[C@H](O)[C@]2(C)O[C@@H]3C[C@@H]4O[C@@H]5C[C@]6(C)O[C@]7(C)CC[C@@H]8O[C@@H]9C[C@]%10(C)O[C@@H]%11C(C)=CC(=O)O[C@H]%11C[C@H]%10O[C@H]9C[C@@H](C)[C@H]8O[C@H]7C[C@H]6O[C@@]5(C)C/C=C\\[C@H]4O[C@H]3C[C@H]2O1",
+      "i": 90,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CN1CCC[C@H]1c1cccnc1",
+      "expected": "CN1CCC[C@H]1c1cccnc1",
+      "i": 91,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "c1cncc([C@@H]2CCCN2)c1",
+      "expected": "c1cncc([C@@H]2CCCN2)c1",
+      "i": 92,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(C)(C)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCC(C)(C)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 93,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)CC(C)C)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)CC(C)C)C2)cc(OC)c1OC",
+      "i": 94,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCC(C)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCC(C)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 95,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(C1CCCCN1)N1CCN(Cc2cccnc2)CC1",
+      "expected": "O=C(C1CCCCN1)N1CCN(Cc2cccnc2)CC1",
+      "i": 96,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1cncc(CN2CCN(C[C@@H]3CCCN3)CC2)c1",
+      "expected": "c1cncc(CN2CCN(C[C@@H]3CCCN3)CC2)c1",
+      "i": 97,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "c1cc(CN2CCN(C[C@@H]3CCCN3)CC2)ccn1",
+      "expected": "c1cc(CN2CCN(C[C@@H]3CCCN3)CC2)ccn1",
+      "i": 98,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2cc(F)ccc12",
+      "expected": "O=c1oc2c(O)c(O)ccc2c2cc(F)ccc12",
+      "i": 99,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2c(Cl)c(Cl)ccc2c2cc(O)c(O)cc12",
+      "expected": "O=c1oc2c(Cl)c(Cl)ccc2c2cc(O)c(O)cc12",
+      "i": 100,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(O)c(O)c2oc(=O)c3ccc(F)cc3c12",
+      "expected": "Cc1cc(O)c(O)c2oc(=O)c3ccc(F)cc3c12",
+      "i": 101,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "ONC1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "expected": "ONC1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "i": 102,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "expected": "O=C1c2cc(O)c(O)cc2-c2cc(O)c(O)cc21",
+      "i": 103,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2c(F)c(F)ccc2c2cc(O)c(O)cc12",
+      "expected": "O=c1oc2c(F)c(F)ccc2c2cc(O)c(O)cc12",
+      "i": 104,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2cc(O)c(O)cc2c2cc(F)ccc12",
+      "expected": "O=c1oc2cc(O)c(O)cc2c2cc(F)ccc12",
+      "i": 105,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C[C@]12CCC3C(CC=C4C[C@@H](O)[C@H]5COC[C@]43C5)C1CC[C@@H]2OC1CC1, got C[C@]12CC[C@H]3[C@H](CC=C4C[C@@H](O)[C@H]5COC[C@]43C5)[C@H]1CC[C@@H]2OC1CC1",
+      "i": 106,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C[C@]12CCC(=O)C=C1C(=O)CC1C2CC[C@@]2(C)C1CC[C@@H]2OC1CC1, got C[C@]12CC[C@@H]3[C@@H](CC(=O)C4=CC(=O)CC[C@@]43C)[C@@H]1CC[C@@H]2OC1CC1",
+      "i": 107,
+      "result": "refused"
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)ccc2c2cc(O)c(O)cc12",
+      "expected": "O=c1oc2c(O)c(O)ccc2c2cc(O)c(O)cc12",
+      "i": 108,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NCC(C)(C)C)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NCC(C)(C)C)C2)cc(OC)c1OC",
+      "i": 109,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)(C)C)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)(C)C)C2)cc(OC)c1OC",
+      "i": 110,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 111,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 112,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(C)=O)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(C)=O)C2)cc(OC)c1OC",
+      "i": 113,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCCCCCNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCCCCCNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 114,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCCCCCCCCCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCCCCCCCCCCCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 115,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1c(CC(=O)O)cc(CO)c1C(=O)c1ccc(Cl)cc1",
+      "expected": "Cn1c(CC(=O)O)cc(CO)c1C(=O)c1ccc(Cl)cc1",
+      "i": 116,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)COc3ccc(Cl)cc3)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)COc3ccc(Cl)cc3)C2)cc(OC)c1OC",
+      "i": 117,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)COc3ccc(F)cc3)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)COc3ccc(F)cc3)C2)cc(OC)c1OC",
+      "i": 118,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C[C@]12CCC(=O)C=C1CCC1C2CC[C@@]2(C)C1CC[C@@H]2OC1CC1, got C[C@]12CC[C@@H]3[C@H](CCC4=CC(=O)CC[C@@]43C)[C@H]1CC[C@@H]2OC1CC1",
+      "i": 119,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1(C)C2=CCC3C(CC[C@@]4(C)C3CC[C@@H]4OC3CC3)[C@@]2(C)CC[C@@H]1O, got CC1(C)C2=CC[C@@H]3[C@H]4CC[C@H](OC5CC5)[C@@]4(C)CC[C@@H]3[C@@]2(C)CC[C@@H]1O",
+      "i": 120,
+      "result": "refused"
+    },
+    {
+      "actual": "CC1COc2c(N3CCN(C)CC3)c(F)cc3c(=O)c(C(=O)O)cn1c23",
+      "expected": "CC1COc2c(N3CCN(C)CC3)c(F)cc3c(=O)c(C(=O)O)cn1c23",
+      "i": 121,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCn1cc(C(=O)O)c(=O)c2ccc(C)nc21",
+      "expected": "CCn1cc(C(=O)O)c(=O)c2ccc(C)nc21",
+      "i": 122,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=c1oc2c(O)c(O)cc3c(=O)oc4c(O)c(O)cc1c4c23",
+      "expected": "O=c1oc2c(O)c(O)cc3c(=O)oc4c(O)c(O)cc1c4c23",
+      "i": 123,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(O)c(O)c2oc(=O)c3cc(O)c(O)cc3c12",
+      "expected": "Cc1cc(O)c(O)c2oc(=O)c3cc(O)c(O)cc3c12",
+      "i": 124,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)C3CCCCC3)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)C3CCCCC3)C2)cc(OC)c1OC",
+      "i": 125,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(CC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCC(CC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 126,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@@H]12, got CC(=O)/C=C/C[C@@H]1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@@H]12",
+      "i": 127,
+      "result": "refused"
+    },
+    {
+      "actual": "C=Cn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCC(CNCC)C3)c(F)c21",
+      "expected": "C=Cn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCC(CNCC)C3)c(F)c21",
+      "i": 128,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCN(CC)CCN(Cc1ccc(-c2ccc(C(F)(F)F)cc2)cc1)C(=O)Cn1c(SCc2ccc(F)cc2)nc(=O)c2c1CCC2",
+      "expected": "CCN(CC)CCN(Cc1ccc(-c2ccc(C(F)(F)F)cc2)cc1)C(=O)Cn1c(SCc2ccc(F)cc2)nc(=O)c2c1CCC2",
+      "i": 129,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COCCc1ccc(OCC(O)CN(CC(O)COc2ccc(CCOC)cc2)C(C)COCC(C)OCC(C)OCC(C)N(CC(O)COc2ccc(CCOC)cc2)CC(O)COc2ccc(CCOC)cc2)cc1",
+      "expected": "COCCc1ccc(OCC(O)CN(CC(O)COc2ccc(CCOC)cc2)C(C)COCC(C)OCC(C)OCC(C)N(CC(O)COc2ccc(CCOC)cc2)CC(O)COc2ccc(CCOC)cc2)cc1",
+      "i": 130,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC[C@H](NC(=O)[C@H](CC1CCCCC1)NC(=O)[C@@H](NC(=O)[C@H](CC(C)C)NC(=O)c1cnccn1)[C@@H](C)CC)C(=O)C(=O)N[C@@H](CCCCN)C(=O)O",
+      "expected": "CC[C@H](NC(=O)[C@H](CC1CCCCC1)NC(=O)[C@@H](NC(=O)[C@H](CC(C)C)NC(=O)c1cnccn1)[C@@H](C)CC)C(=O)C(=O)N[C@@H](CCCCN)C(=O)O",
+      "i": 131,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCCN(CCCCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCCN(CCCCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 132,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCN(CCCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCN(CCCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 133,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 134,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCN(CCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCN(CCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 135,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCN(CC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCN(CC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 136,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(NC(=O)OCC2CN(C(=O)c3cc(OC)c(OC)c(OC)c3)CCN2C(=O)c2cc(OC)c(OC)c(OC)c2)cc(OC)c1OC",
+      "expected": "COc1cc(NC(=O)OCC2CN(C(=O)c3cc(OC)c(OC)c(OC)c3)CCN2C(=O)c2cc(OC)c(OC)c(OC)c2)cc(OC)c1OC",
+      "i": 137,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(CC)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCC(CC)NC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 138,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(C)CNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCC(C)CNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 139,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCC(CC)CNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCC(CC)CNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 140,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NCCC(C)C)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NCCC(C)C)C2)cc(OC)c1OC",
+      "i": 141,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)C(C)C)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)NC(C)C(C)C)C2)cc(OC)c1OC",
+      "i": 142,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)c3ccccc3Cl)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)c3ccccc3Cl)C2)cc(OC)c1OC",
+      "i": 143,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCCC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 144,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1",
+      "expected": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1",
+      "i": 145,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)C(C)(C)C)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)C(C)(C)C)C2)cc(OC)c1OC",
+      "i": 146,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+      "expected": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1",
+      "i": 147,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(C1CCCCN1)N1CCN(Cc2ccncc2)CC1",
+      "expected": "O=C(C1CCCCN1)N1CCN(Cc2ccncc2)CC1",
+      "i": 148,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(C1CCCCN1)N1CCN(Cc2ccccn2)CC1",
+      "expected": "O=C(C1CCCCN1)N1CCN(Cc2ccccn2)CC1",
+      "i": 149,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C([C@@H]1CCCN1)N1CCN(Cc2cccnc2)CC1",
+      "expected": "O=C([C@@H]1CCCN1)N1CCN(Cc2cccnc2)CC1",
+      "i": 150,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C([C@@H]1CCCN1)N1CCN(Cc2ccccn2)CC1",
+      "expected": "O=C([C@@H]1CCCN1)N1CCN(Cc2ccccn2)CC1",
+      "i": 151,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)CC(C)(C)C)C2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)C(COC(=O)CC(C)(C)C)C2)cc(OC)c1OC",
+      "i": 152,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C[C@]12CC[C@H](O)CC1=CCC1C2CC[C@@]2(C)C1CC[C@@H]2OC1CC1, got C[C@]12CC[C@H]3[C@H](CC=C4C[C@@H](O)CC[C@@]43C)[C@H]1CC[C@@H]2OC1CC1",
+      "i": 153,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C[C@]12CCC3C(CCC4=CC(=O)[C@H]5COC[C@]43C5)C1CC[C@@H]2OC1CC1, got C[C@]12CC[C@H]3[C@H](CCC4=CC(=O)[C@H]5COC[C@]43C5)[C@@H]1CC[C@@H]2OC1CC1",
+      "i": 154,
+      "result": "refused"
+    },
+    {
+      "actual": "CCC(CC)C(=O)OCC1CN(Cc2cc(OC)c(OC)c(OC)c2)CCN1Cc1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCC(CC)C(=O)OCC1CN(Cc2cc(OC)c(OC)c(OC)c2)CCN1Cc1cc(OC)c(OC)c(OC)c1",
+      "i": 155,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(N2CCN(c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "expected": "COc1cc(N2CCN(c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "i": 156,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "expected": "COc1cc(C(=O)N2CCN(C(=O)c3cc(OC)c(OC)c(OC)c3)CC2)cc(OC)c1OC",
+      "i": 157,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCCN)c2)cc1",
+      "expected": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCCN)c2)cc1",
+      "i": 158,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1",
+      "expected": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@@H](CO)Cc2ccc(OCCC3CCCCC3)c(CCCN)c2)cc1",
+      "i": 159,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCCCNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "expected": "CCCCNC(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+      "i": 160,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "N[C@@H](CCC(=O)Nc1ccc([N+](=O)[O-])cc1)C(=O)O",
+      "expected": "N[C@@H](CCC(=O)Nc1ccc([N+](=O)[O-])cc1)C(=O)O",
+      "i": 161,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COC(=O)[C@@H](N)CO",
+      "expected": "COC(=O)[C@@H](N)CO",
+      "i": 162,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CON(C)C(=O)/C=C/CC1C(=O)N2[C@@H]1[S+]([O-])C(C)(C)[C@@H]2C(=O)O, got CON(C)C(=O)/C=C/C[C@H]1C(=O)N2[C@@H]1[S@@+]([O-])C(C)(C)[C@@H]2C(=O)O",
+      "i": 163,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1(C)[C@H](C(=O)O)N2C(=O)C(C/C=C/C=O)[C@H]2S1(=O)=O, got CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](C/C=C/C=O)[C@H]2S1(=O)=O",
+      "i": 164,
+      "result": "refused"
+    },
+    {
+      "actual": "CC1(C)[C@H](C(=O)O)N2C(=O)C[C@H]2S1(=O)=O",
+      "expected": "CC1(C)[C@H](C(=O)O)N2C(=O)C[C@H]2S1(=O)=O",
+      "i": 165,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(OC)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(OC)c3c2F)C1",
+      "i": 166,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CC4C)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CC4C)c3c2F)C1",
+      "i": 167,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@H](C)N)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@@H](C)C(=O)N[C@@H](CO)C(=O)N[C@@H](CCCCN)C(=O)N[C@@H](CC(C)C)C(=O)N[C@@H](CO)C(N)=O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@H](C)N)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@@H](C)C(=O)N[C@@H](CO)C(=O)N[C@@H](CCCCN)C(=O)N[C@@H](CC(C)C)C(=O)N[C@@H](CO)C(N)=O",
+      "i": 168,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@@H](CO)C(=O)N[C@@H](CCCCN)C(=O)NCCC2CCCCC2)cc1",
+      "expected": "Cc1nccn1CCCCc1ccc(CC(=O)N[C@@H](CO)C(=O)N[C@@H](CCCCN)C(=O)NCCC2CCCCC2)cc1",
+      "i": 169,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@H]12, got CC(=O)/C=C/C[C@@H]1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@H]12",
+      "i": 170,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected COC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@H]12, got COC(=O)/C=C/C[C@H]1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@H]12",
+      "i": 171,
+      "result": "refused"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C(C)C)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C(C)C)c3c2F)C1",
+      "i": 172,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCC4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCC4)c3c2F)C1",
+      "i": 173,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccc(F)cc4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccc(F)cc4)c3c2F)C1",
+      "i": 174,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN1CCN(c2cc3c(cc2F)c(=O)c(C(=O)O)cn3-c2ccc(F)cc2)CC1",
+      "expected": "CN1CCN(c2cc3c(cc2F)c(=O)c(C(=O)O)cn3-c2ccc(F)cc2)CC1",
+      "i": 175,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C[C@]1(Cn2ccnn2)[C@H](C(=O)O)N2C(=O)C[C@H]2S1(=O)=O",
+      "expected": "C[C@]1(Cn2ccnn2)[C@H](C(=O)O)N2C(=O)C[C@H]2S1(=O)=O",
+      "i": 176,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(CC4CCCN4)nn3)[C@H]2S1(=O)=O, got CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(C[C@H]4CCCN4)nn3)[C@H]2S1(=O)=O",
+      "i": 177,
+      "result": "refused"
+    },
+    {
+      "actual": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(O)cc4)nn3)[C@H]2S1(=O)=O",
+      "expected": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(O)cc4)nn3)[C@H]2S1(=O)=O",
+      "i": 178,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CN1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)CC1",
+      "expected": "CN1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)CC1",
+      "i": 179,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C)c3c2F)C1",
+      "i": 180,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCCC4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCCCC4)c3c2F)C1",
+      "i": 181,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 182,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(F)cc4)nn3)[C@H]2S1(=O)=O",
+      "expected": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(F)cc4)nn3)[C@H]2S1(=O)=O",
+      "i": 183,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(N)cc4)nn3)[C@H]2S1(=O)=O",
+      "expected": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(N)cc4)nn3)[C@H]2S1(=O)=O",
+      "i": 184,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(CC(N)Cc4ccc(O)cc4)nn3)[C@H]2S1(=O)=O, got CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(C[C@@H](N)Cc4ccc(O)cc4)nn3)[C@H]2S1(=O)=O",
+      "i": 185,
+      "result": "refused"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCC[N+](C)(C)C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCC[N+](C)(C)C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 186,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCCC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 187,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN(C)CCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "CN(C)CCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 188,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 189,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC)c3c2F)C1",
+      "i": 190,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CC4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CC4)c3c2F)C1",
+      "i": 191,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCN=C(N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCN=C(N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 192,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccccc4)nn3)[C@H]2S1(=O)=O",
+      "expected": "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccccc4)nn3)[C@H]2S1(=O)=O",
+      "i": 193,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1(C)[C@H](C(=O)O)N2C(=O)C(C/C=C/C#N)[C@@H]2S1(=O)=O, got CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](C/C=C/C#N)[C@@H]2S1(=O)=O",
+      "i": 194,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected COC(=O)/C=C/CC1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@@H]12, got COC(=O)/C=C/C[C@H]1C(=O)N2[C@@H](C(=O)O)C(C)(C)S(=O)(=O)[C@@H]12",
+      "i": 195,
+      "result": "refused"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC(F)(F)F)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC(F)(F)F)c3c2F)C1",
+      "i": 196,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 197,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 198,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 199,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCCCO)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 200,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CNCCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "CNCCCn1cc(C2=C(c3cn(C)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 201,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "expected": "COc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "i": 202,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(Sc3nnc(N)s3)ncnc2s1",
+      "expected": "CCc1cc2c(Sc3nnc(N)s3)ncnc2s1",
+      "i": 203,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CNn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCN(C)CC3)cc21",
+      "expected": "CNn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCN(C)CC3)cc21",
+      "i": 204,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(O)ncnc2s1",
+      "expected": "CCc1cc2c(O)ncnc2s1",
+      "i": 205,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 206,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 207,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O",
+      "expected": "O=C(O)c1cn(C2CC2)c2cc(N3CCNCC3)c(F)cc2c1=O",
+      "i": 208,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C1=C(c2ccccc2)CCNC1",
+      "expected": "C1=C(c2ccccc2)CCNC1",
+      "i": 209,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC4CC4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CC4CC4)c3c2F)C1",
+      "i": 210,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(NC)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(NC)c3c2F)C1",
+      "i": 211,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C[N+]1([O-])CC=C(c2ccccc2)CC1",
+      "expected": "C[N+]1([O-])CC=C(c2ccccc2)CC1",
+      "i": 212,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCNCC3)cc21",
+      "expected": "CCn1cc(C(=O)O)c(=O)c2cc(F)c(N3CCNCC3)cc21",
+      "i": 213,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 214,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(CCF)c3c2F)C1",
+      "i": 215,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(O)c1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "expected": "O=C(O)c1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "i": 216,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C[S+]([O-])c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "expected": "C[S+]([O-])c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "i": 217,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc(-c2nc3n(c2-c2ccc4c(c2)OCO4)CCC3)nc1",
+      "expected": "c1ccc(-c2nc3n(c2-c2ccc4c(c2)OCO4)CCC3)nc1",
+      "i": 218,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCS3)cc1",
+      "expected": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCS3)cc1",
+      "i": 219,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "expected": "Fc1ccc(-c2c(-c3ccccn3)nc3n2CCC3)cc1",
+      "i": 220,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3ccncc3)nc3n2CCS3)cc1",
+      "expected": "Fc1ccc(-c2c(-c3ccncc3)nc3n2CCS3)cc1",
+      "i": 221,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Fc1ccc(-c2c(-c3cccnc3)nc3n2CCC3)cc1",
+      "expected": "Fc1ccc(-c2c(-c3cccnc3)nc3n2CCC3)cc1",
+      "i": 222,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4nccs4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4nccs4)c3c2F)C1",
+      "i": 223,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccccc4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(-c4ccccc4)c3c2F)C1",
+      "i": 224,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCC4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4CCC4)c3c2F)C1",
+      "i": 225,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4(C)CC4)c3c2F)C1",
+      "expected": "CCNCC1CCN(c2c(F)cc3c(=O)c(C(=O)O)cn(C4(C)CC4)c3c2F)C1",
+      "i": 226,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCC/N=C(\\N)N[N+](=O)[O-])c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCC/N=C(\\N)N[N+](=O)[O-])c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 227,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(Cl)ncnc2s1",
+      "expected": "CCc1cc2c(Cl)ncnc2s1",
+      "i": 228,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(Sc3nnc(C)s3)ncnc2s1",
+      "expected": "CCc1cc2c(Sc3nnc(C)s3)ncnc2s1",
+      "i": 229,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(Nc3nnc(C)s3)ncnc2s1",
+      "expected": "CCc1cc2c(Nc3nnc(C)s3)ncnc2s1",
+      "i": 230,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "i": 231,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2ccnc3sc(C(N)=O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2ccnc3sc(C(N)=O)cc23)cc1",
+      "i": 232,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc2sc(C(N)=O)c(OC(C)C)c2c1",
+      "expected": "COc1ccc2sc(C(N)=O)c(OC(C)C)c2c1",
+      "i": 233,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccccn3)[nH]2)cc1",
+      "expected": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccccn3)[nH]2)cc1",
+      "i": 234,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "N#Cc1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "expected": "N#Cc1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1",
+      "i": 235,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "expected": "NC(=O)c1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "i": 236,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "OCc1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "expected": "OCc1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1",
+      "i": 237,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "expected": "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccncc3)[nH]2)cc1",
+      "i": 238,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCN)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 239,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 240,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1cc(C2=C(c3cn(CCCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "expected": "Cn1cc(C2=C(c3cn(CCCCCSC(=N)N)c4ccccc34)C(=O)NC2=O)c2ccccc21",
+      "i": 241,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(CO)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(CO)cc23)cc1",
+      "i": 242,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(C)cc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "expected": "Cc1cc(C)cc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "i": 243,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1C",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1C",
+      "i": 244,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cccc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "expected": "Cc1cccc(Sc2cncc3sc(C(N)=O)cc23)c1",
+      "i": 245,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccccc1Sc1cncc2sc(C(N)=O)cc12",
+      "expected": "Cc1ccccc1Sc1cncc2sc(C(N)=O)cc12",
+      "i": 246,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccccc3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(Sc3ccccc3)cncc2s1",
+      "i": 247,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(=O)O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(=O)O)cc23)cc1",
+      "i": 248,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/OCc4ccccc4)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/OCc4ccccc4)cc23)cc1",
+      "i": 249,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/Oc4ccccc4)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/Oc4ccccc4)cc23)cc1",
+      "i": 250,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/O)cc23)cc1",
+      "i": 251,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Cl)cncc2s1",
+      "expected": "NC(=O)c1cc2c(Cl)cncc2s1",
+      "i": 252,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C/C(=N\\O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "expected": "C/C(=N\\O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 253,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(N)=O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(/C=N/OCC(N)=O)cc23)cc1",
+      "i": 254,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2cccc([N+](=O)[O-])c2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2cccc([N+](=O)[O-])c2)cc1",
+      "i": 255,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)NN)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)NN)cc23)cc1",
+      "i": 256,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "expected": "COC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 257,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)O)cc23)cc1",
+      "i": 258,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)c4ccccc4)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)c4ccccc4)cc23)cc1",
+      "i": 259,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "expected": "CC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 260,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C=O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C=O)cc23)cc1",
+      "i": 261,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)N=C(N)N)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)N=C(N)N)cc23)cc1",
+      "i": 262,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)NCCCN4CCOCC4)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)NCCCN4CCOCC4)cc23)cc1",
+      "i": 263,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "expected": "CCc1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 264,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CONC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "expected": "CONC(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 265,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CON(C)C(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "expected": "CON(C)C(=O)c1cc2c(Sc3ccc(C)cc3)cncc2s1",
+      "i": 266,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccccn3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(Sc3ccccn3)cncc2s1",
+      "i": 267,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(-c4ccccc4)cc3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(Sc3ccc(-c4ccccc4)cc3)cncc2s1",
+      "i": 268,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "expected": "COc1ccc(Sc2cncc3sc(C(N)=O)cc23)cc1",
+      "i": 269,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(Br)cc3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(Sc3ccc(Br)cc3)cncc2s1",
+      "i": 270,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(Cl)c(Cl)c3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(Sc3ccc(Cl)c(Cl)c3)cncc2s1",
+      "i": 271,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(Sc3ccc(Cl)cc3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(Sc3ccc(Cl)cc3)cncc2s1",
+      "i": 272,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)NCC(O)CO)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)NCC(O)CO)cc23)cc1",
+      "i": 273,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=O)Nc4ccc(Cl)cc4)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=O)Nc4ccc(Cl)cc4)cc23)cc1",
+      "i": 274,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(=N)S)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(=N)S)cc23)cc1",
+      "i": 275,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(c1cc(Br)c(O)c(Br)c1)C(CC)c1cc(Br)c(O)c(Br)c1",
+      "expected": "CCC(c1cc(Br)c(O)c(Br)c1)C(CC)c1cc(Br)c(O)c(Br)c1",
+      "i": 276,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC(=O)OC1CC2(O)C3CCC4CC(OC=O)CCC4(C)C3CCC2(C)[C@H]1C1=CC(=O)OC1, got CC(=O)O[C@H]1C[C@@]2(O)[C@@H]3CC[C@H]4C[C@H](OC=O)CC[C@]4(C)[C@@H]3CC[C@]2(C)[C@H]1C1=CC(=O)OC1",
+      "i": 277,
+      "result": "refused"
+    },
+    {
+      "actual": "COc1ccc2c(c1)[nH]c1c(C)nccc12",
+      "expected": "COc1ccc2c(c1)[nH]c1c(C)nccc12",
+      "i": 278,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Brc1cccc2c3c([nH]c12)CNCC3",
+      "expected": "Brc1cccc2c3c([nH]c12)CNCC3",
+      "i": 279,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Brc1cccc2c3c([nH]c12)C=NCC3",
+      "expected": "Brc1cccc2c3c([nH]c12)C=NCC3",
+      "i": 280,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCCN)CCCCN)C(C)(C)C)C(=O)O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCCN)CCCCN)C(C)(C)C)C(=O)O",
+      "i": 281,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CN[C@@H](CCCNC(=N)N)C(=O)N[C@@H](CCCCN)C(=O)N1CCC[C@H]1C(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)N[C@H](C(=O)N[C@@H](CC(C)C)C(=O)O)C(C)(C)C, got [H]/N=C(\\N)NCCC[C@H](NC)C(=O)N[C@@H](CCCCN)C(=O)N1CCC[C@H]1C(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)N[C@H](C(=O)N[C@@H](CC(C)C)C(=O)O)C(C)(C)C",
+      "i": 282,
+      "result": "refused"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sccc23)cc1",
+      "expected": "Cc1ccc(Sc2cncc3sccc23)cc1",
+      "i": 283,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)[C@H](C4=CC(=O)OC4)C(=O)CC32O)C1, got CC(=O)O[C@H]1CC[C@]2(C)[C@H](CC[C@@H]3[C@H]2CC[C@]2(C)[C@H](C4=CC(=O)OC4)C(=O)C[C@]32O)C1",
+      "i": 284,
+      "result": "refused"
+    },
+    {
+      "actual": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)c(F)c1",
+      "expected": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)c(F)c1",
+      "i": 285,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "expected": "COc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "i": 286,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C/N=C(/NC(N)=O)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O, got C/N=C(/NC(N)=O)N[C@@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "i": 287,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected COC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)[C@@H](C4=CC(=O)OC4)C(O)CC32O)C1, got COC(=O)O[C@H]1CC[C@]2(C)[C@H](CC[C@H]3[C@@H]2CC[C@@]2(C)[C@@H](C4=CC(=O)OC4)[C@@H](O)C[C@]32O)C1",
+      "i": 288,
+      "result": "refused"
+    },
+    {
+      "actual": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3O)cccc12",
+      "expected": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3O)cccc12",
+      "i": 289,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1c(C)c2c(c(C)c1OCc1ccccc1)CCC(C)(CN(C)CCOc1ccc(/C=C3\\SC(=O)NC3=O)cc1)O2",
+      "expected": "Cc1c(C)c2c(c(C)c1OCc1ccccc1)CCC(C)(CN(C)CCOc1ccc(/C=C3\\SC(=O)NC3=O)cc1)O2",
+      "i": 290,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cncs2)c(F)c1",
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cncs2)c(F)c1",
+      "i": 291,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CNC(=N)NCCCC(N)P(=O)(O)O, got [H]/N=C(/NC)NCCC[C@@H](N)P(=O)(O)O",
+      "i": 292,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C/N=C(/NC(C)=O)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O, got C/N=C(/NC(C)=O)N[C@@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "i": 293,
+      "result": "refused"
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc(C#N)c2)c(F)c1",
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc(C#N)c2)c(F)c1",
+      "i": 294,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1nc(Br)cnc1NS(=O)(=O)c1cccc2ccccc12",
+      "expected": "COc1nc(Br)cnc1NS(=O)(=O)c1cccc2ccccc12",
+      "i": 295,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cccc2[nH]c3c(c12)CCN=C3",
+      "expected": "COc1cccc2[nH]c3c(c12)CCN=C3",
+      "i": 296,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cccc2[nH]c3c(c12)CCNC3",
+      "expected": "COc1cccc2[nH]c3c(c12)CCNC3",
+      "i": 297,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2nccs2)c(F)c1",
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2nccs2)c(F)c1",
+      "i": 298,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected NC(N)=NCCCC(N)P(=O)(O)O, got NC(N)=NCCC[C@H](N)P(=O)(O)O",
+      "i": 299,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected NC(N)=NCCCC(N)[PH](=O)O, got NC(N)=NCCC[C@H](N)[P@H](=O)O",
+      "i": 300,
+      "result": "refused"
+    },
+    {
+      "actual": "Cc1ccc([S+]([O-])c2cncc3sc(C(N)=O)cc23)cc1",
+      "expected": "Cc1ccc([S+]([O-])c2cncc3sc(C(N)=O)cc23)cc1",
+      "i": 301,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)Sc1cncc2sc(C(N)=O)cc12",
+      "expected": "NC(=O)Sc1cncc2sc(C(N)=O)cc12",
+      "i": 302,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(SCc3ccc(Cl)cc3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(SCc3ccc(Cl)cc3)cncc2s1",
+      "i": 303,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc2c3c([nH]c2c1)CNCC3",
+      "expected": "COc1ccc2c3c([nH]c2c1)CNCC3",
+      "i": 304,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cccc2c3c([nH]c12)CNCC3",
+      "expected": "COc1cccc2c3c([nH]c12)CNCC3",
+      "i": 305,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)cc1",
+      "i": 306,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NC(=O)c1cc2c(SC3CCCCC3)cncc2s1",
+      "expected": "NC(=O)c1cc2c(SC3CCCCC3)cncc2s1",
+      "i": 307,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1occc1Sc1cncc2sc(C(N)=O)cc12",
+      "expected": "Cc1occc1Sc1cncc2sc(C(N)=O)cc12",
+      "i": 308,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1nnc(Sc2cncc3sc(C(N)=O)cc23)s1",
+      "expected": "Cc1nnc(Sc2cncc3sc(C(N)=O)cc23)s1",
+      "i": 309,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccccc2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccccc2)cc1",
+      "i": 310,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)c(C)c1",
+      "expected": "Cc1ccc(Sc2cncc3sc(C(N)=O)cc23)c(C)c1",
+      "i": 311,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCN=C(N)N)C(C)(C)C",
+      "expected": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCN=C(N)N)C(C)(C)C",
+      "i": 312,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C",
+      "expected": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C",
+      "i": 313,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC12CCC(OC=O)CC1CCC1C2CCC2(C)[C@@H](C3=CC(=O)OC3)C(O)CC12O, got C[C@]12CC[C@@H](OC=O)C[C@H]1CC[C@@H]1[C@H]2CC[C@]2(C)[C@@H](C3=CC(=O)OC3)[C@H](O)C[C@@]12O",
+      "i": 314,
+      "result": "refused"
+    },
+    {
+      "actual": "CCC(c1ccc(O)c(F)c1)C(CC)c1ccc(O)c(F)c1",
+      "expected": "CCC(c1ccc(O)c(F)c1)C(CC)c1ccc(O)c(F)c1",
+      "i": 315,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)c(I)c1",
+      "expected": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)c(I)c1",
+      "i": 316,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN(C(=O)[C@H](Cc1ccc(CN)cc1)NS(=O)(=O)c1ccc2ccccc2c1)C1CCCC1",
+      "expected": "CN(C(=O)[C@H](Cc1ccc(CN)cc1)NS(=O)(=O)c1ccc2ccccc2c1)C1CCCC1",
+      "i": 317,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2cccc3sc(C(N)=O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2cccc3sc(C(N)=O)cc23)cc1",
+      "i": 318,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected COC(=O)OC1CCC2(C)C(CCC3C2CCC2(C)[C@@H](C4=CC(=O)OC4)C(OC(=O)OC)CC32O)C1, got COC(=O)O[C@@H]1CC[C@]2(C)[C@@H](CC[C@H]3[C@@H]2CC[C@]2(C)[C@@H](C4=CC(=O)OC4)[C@@H](OC(=O)OC)C[C@]32O)C1",
+      "i": 319,
+      "result": "refused"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC)cc1",
+      "i": 320,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(c1ccc(O)c(I)c1)C(CC)c1ccc(O)c(I)c1",
+      "expected": "CCC(c1ccc(O)c(I)c1)C(CC)c1ccc(O)c(I)c1",
+      "i": 321,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3C#N)cccc12",
+      "expected": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3C#N)cccc12",
+      "i": 322,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CNC(=N)NCCCC(N)[PH](=O)O, got [H]/N=C(/NC)NCCC[C@@H](N)[P@@H](=O)O",
+      "i": 323,
+      "result": "refused"
+    },
+    {
+      "actual": "C1=NCCc2c1[nH]c1ccccc21",
+      "expected": "C1=NCCc2c1[nH]c1ccccc21",
+      "i": 324,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN(C)c1cccc2c(S(=O)(=O)Nc3ccc(Br)nn3)cccc12",
+      "expected": "CN(C)c1cccc2c(S(=O)(=O)Nc3ccc(Br)nn3)cccc12",
+      "i": 325,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CN(C)c1cccc2c(S(=O)(=O)Nc3ccc(Cl)nn3)cccc12",
+      "expected": "CN(C)c1cccc2c(S(=O)(=O)Nc3ccc(Cl)nn3)cccc12",
+      "i": 326,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@@H]1CCCN1C(=O)[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@@H]1CCCN1C(=O)[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "i": 327,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(c1ccc(O)c(Br)c1)C(CC)c1cc(Br)c(O)c(Br)c1",
+      "expected": "CCC(c1ccc(O)c(Br)c1)C(CC)c1cc(Br)c(O)c(Br)c1",
+      "i": 328,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected N/C(=N/CCCC(N)P(=O)(O)O)N[N+](=O)[O-], got N/C(=N/CCC[C@@H](N)P(=O)(O)O)N[N+](=O)[O-]",
+      "i": 329,
+      "result": "refused"
+    },
+    {
+      "actual": "Brc1cccc2[nH]c3c(c12)CCNC3",
+      "expected": "Brc1cccc2[nH]c3c(c12)CCNC3",
+      "i": 330,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Brc1ccc2[nH]c3c(c2c1)CCNC3",
+      "expected": "Brc1ccc2[nH]c3c(c2c1)CCNC3",
+      "i": 331,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCN=C(N)N)CCCN=C(N)N)C(C)(C)C)C(=O)O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCN=C(N)N)CCCN=C(N)N)C(C)(C)C)C(=O)O",
+      "i": 332,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CC[C@H](C)[C@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(=O)N[C@@H](CC(C)C)C(=O)O",
+      "expected": "CC[C@H](C)[C@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(=O)N[C@@H](CC(C)C)C(=O)O",
+      "i": 333,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NCCCCCCN)C(C)(C)C",
+      "expected": "CCOC(=O)[C@H](CC(C)C)NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NCCCCCCN)C(C)(C)C",
+      "i": 334,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CNc1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3OC)cccc12",
+      "expected": "CNc1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3OC)cccc12",
+      "i": 335,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1nc(C)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "expected": "COc1nc(C)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "i": 336,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: no screened conformer after 2 attempts (embedding 2, geometry 0, stereo 0, unevaluable 0)",
+      "i": 337,
+      "result": "refused"
+    },
+    {
+      "actual": "CC(C)[C@@H]1NC(=O)CNC(=O)[C@H](CO)NC(=O)[C@@H]2CS[C@H]3CC[C@H](NC(=O)[C@@H](O)NC(=O)CNC(=O)[C@@H](C(C)C)NC(=O)[C@H](CC(=O)O)NC(=O)CNC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@@H](C)NC1=O)C(=O)N32",
+      "expected": "CC(C)[C@@H]1NC(=O)CNC(=O)[C@H](CO)NC(=O)[C@@H]2CS[C@H]3CC[C@H](NC(=O)[C@@H](O)NC(=O)CNC(=O)[C@@H](C(C)C)NC(=O)[C@H](CC(=O)O)NC(=O)CNC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@@H](C)NC1=O)C(=O)N32",
+      "i": 338,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected N/C(=N/CCCC(N)[PH](=O)O)N[N+](=O)[O-], got N/C(=N/CCC[C@H](N)[P@@H](=O)O)N[N+](=O)[O-]",
+      "i": 339,
+      "result": "refused"
+    },
+    {
+      "actual": "COc1cc(Br)c2c3c([nH]c2c1)CNCC3",
+      "expected": "COc1cc(Br)c2c3c([nH]c2c1)CNCC3",
+      "i": 340,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(c1ccc(O)c(I)c1)C(CC)c1cc(I)c(O)c(I)c1",
+      "expected": "CCC(c1ccc(O)c(I)c1)C(CC)c1cc(I)c(O)c(I)c1",
+      "i": 341,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)cc1",
+      "expected": "CCC(c1ccc(O)cc1)C(CC)c1ccc(O)cc1",
+      "i": 342,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Brc1ccc2c3c([nH]c2c1)CNCC3",
+      "expected": "Brc1ccc2c3c([nH]c2c1)CNCC3",
+      "i": 343,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cn1c2c(c3ccccc31)CCNC2",
+      "expected": "Cn1c2c(c3ccccc31)CCNC2",
+      "i": 344,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(Sc2nccc3sc(C(N)=O)cc23)cc1",
+      "expected": "Cc1ccc(Sc2nccc3sc(C(N)=O)cc23)cc1",
+      "i": 345,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(NCc3ccccc3)ncnc2s1",
+      "expected": "CCc1cc2c(NCc3ccccc3)ncnc2s1",
+      "i": 346,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(Sc3ccccn3)ncnc2s1",
+      "expected": "CCc1cc2c(Sc3ccccn3)ncnc2s1",
+      "i": 347,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Brc1ccc2c3c([nH]c2c1)C=NCC3",
+      "expected": "Brc1ccc2c3c([nH]c2c1)C=NCC3",
+      "i": 348,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Brc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "expected": "Brc1ccc2[nH]c3c(c2c1)CCN=C3",
+      "i": 349,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2ccccn2)c(F)c1",
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2ccccn2)c(F)c1",
+      "i": 350,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CNC(=O)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O, got CNC(=O)N[C@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "i": 351,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C/N=C(/NC#N)NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O, got C/N=C(/NC#N)N[C@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "i": 352,
+      "result": "refused"
+    },
+    {
+      "actual": "Cn1c2c(c3ccccc31)CCNCC2",
+      "expected": "Cn1c2c(c3ccccc31)CCNCC2",
+      "i": 353,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCN)CCCN)C(C)(C)C)C(=O)O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)C(CCCN)CCCN)C(C)(C)C)C(=O)O",
+      "i": 354,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc2c3c([nH]c2c1)CNCC3",
+      "expected": "c1ccc2c3c([nH]c2c1)CNCC3",
+      "i": 355,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CC1OC(n2cc(F)c(=O)[nH]c2=O)C(O)C1O",
+      "expected": "CC1OC(n2cc(F)c(=O)[nH]c2=O)C(O)C1O",
+      "i": 356,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected C[C@]12CCC3c4ccc(O)cc4CCC3C1CC[C@@H]2O, got C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@@H]3[C@@H]1CC[C@@H]2O",
+      "i": 357,
+      "result": "refused"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2nccs2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2nccs2)cc1",
+      "i": 358,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CN/C(=N/C1=CC(C)(C)Oc2ccc(C#N)cc21)NC#N",
+      "expected": "CN/C(=N/C1=CC(C)(C)Oc2ccc(C#N)cc21)NC#N",
+      "i": 359,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CSc1ccc(CC(C)N)cc1",
+      "expected": "CSc1ccc(CC(C)N)cc1",
+      "i": 360,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)N[C@H](CCC(=O)O)C(=O)O)c(F)c1",
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)N[C@H](CCC(=O)O)C(=O)O)c(F)c1",
+      "i": 361,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "c1ccc2c3c([nH]c2c1)CCNC3",
+      "expected": "c1ccc2c3c([nH]c2c1)CCNC3",
+      "i": 362,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1ccc(NS(=O)(=O)c2cccc3c(N(C)C)cccc23)nn1",
+      "expected": "Cc1ccc(NS(=O)(=O)c2cccc3c(N(C)C)cccc23)nn1",
+      "i": 363,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1N(CN2CCCCC2)c2ccccc2C12SCCS2",
+      "expected": "O=C1N(CN2CCCCC2)c2ccccc2C12SCCS2",
+      "i": 364,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1Nc2ccccc2C12OCCCO2",
+      "expected": "O=C1Nc2ccccc2C12OCCCO2",
+      "i": 365,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2ccccc2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2ccccc2)cc1",
+      "i": 366,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1OC(OC2CCC3(C)C(CCC4C3CCC3(C)[C@@H](C5=CC(=O)OC5)C(OC=O)CC43O)C2)CC(O)C1O, got C[C@H]1O[C@@H](O[C@@H]2CC[C@@]3(C)[C@H](CC[C@H]4[C@@H]3CC[C@]3(C)[C@@H](C5=CC(=O)OC5)[C@@H](OC=O)C[C@]43O)C2)C[C@@H](O)[C@H]1O",
+      "i": 367,
+      "result": "refused"
+    },
+    {
+      "actual": "NCc1c[nH]c2ccccc12",
+      "expected": "NCc1c[nH]c2ccccc12",
+      "i": 368,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1nc(Cl)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "expected": "COc1nc(Cl)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "i": 369,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cc(CC(C)N)c(OC)cc1I",
+      "expected": "COc1cc(CC(C)N)c(OC)cc1I",
+      "i": 370,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(Cc1ccc2c(c1)OCO2)NC",
+      "expected": "CCC(Cc1ccc2c(c1)OCO2)NC",
+      "i": 371,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCC(c1cc(I)c(O)c(I)c1)C(CC)c1cc(I)c(O)c(I)c1",
+      "expected": "CCC(c1cc(I)c(O)c(I)c1)C(CC)c1cc(I)c(O)c(I)c1",
+      "i": 372,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Brc1cccc2[nH]c3c(c12)CCN=C3",
+      "expected": "Brc1cccc2[nH]c3c(c12)CCN=C3",
+      "i": 373,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2cccc(O)c2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@@H](C(=O)O)c2cccc(O)c2)cc1",
+      "i": 374,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "NCCc1c[nH]c2ccccc12",
+      "expected": "NCCc1c[nH]c2ccccc12",
+      "i": 375,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccc(Cl)cc2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2ccc(Cl)cc2)cc1",
+      "i": 376,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(Sc3ccc(C)cc3)ncnc2s1",
+      "expected": "CCc1cc2c(Sc3ccc(C)cc3)ncnc2s1",
+      "i": 377,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "CCc1cc2c(SCc3ccccc3)ncnc2s1",
+      "expected": "CCc1cc2c(SCc3ccccc3)ncnc2s1",
+      "i": 378,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "NCC(=O)N[C@@H](CCCN=C(N)N)C(=O)NCC(=O)N[C@@H](CC(=O)O)C(=O)N[C@@H](CO)C(=O)N1CCC[C@H]1C(=O)O",
+      "expected": "NCC(=O)N[C@@H](CCCN=C(N)N)C(=O)NCC(=O)N[C@@H](CC(=O)O)C(=O)N[C@@H](CO)C(=O)N1CCC[C@H]1C(=O)O",
+      "i": 379,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1ccc(O)cc1)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1ccc(O)cc1)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "i": 380,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCCN)C(C)(C)C)C(=O)O",
+      "i": 381,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCN=C(N)N)C(C)(C)C)C(=O)O",
+      "expected": "CC(C)C[C@H](NC(=O)[C@@H](NC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C@H]1CCCN1C(=O)[C@H](CCCCN)NC[C@@H](N)CCCN=C(N)N)C(C)(C)C)C(=O)O",
+      "i": 382,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1cccc2c3c([nH]c12)C=NCC3",
+      "expected": "COc1cccc2c3c([nH]c12)C=NCC3",
+      "i": 383,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc2c3c([nH]c2c1)C=NCC3",
+      "expected": "COc1ccc2c3c([nH]c2c1)C=NCC3",
+      "i": 384,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "COc1ccc2[nH]c3c(c2c1)CCNC3",
+      "expected": "COc1ccc2[nH]c3c(c2c1)CCNC3",
+      "i": 385,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC(=O)O)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCC(=O)O)cc1",
+      "i": 386,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc(C#N)c2)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)NCc2cccc(C#N)c2)cc1",
+      "i": 387,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1Nc2ccc(Br)cc2C12SCCS2",
+      "expected": "O=C1Nc2ccc(Br)cc2C12SCCS2",
+      "i": 388,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1Nc2ccc(Cl)cc2C12OCCS2",
+      "expected": "O=C1Nc2ccc(Cl)cc2C12OCCS2",
+      "i": 389,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)c(F)c1",
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)NCc2cccc([N+](=O)[O-])c2)c(F)c1",
+      "i": 390,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)N[C@@H](C(=O)O)C(C)C)c(F)c1",
+      "expected": "C#CCN(Cc1cc2c(O)nc(C)nc2cc1C)c1ccc(C(=O)N[C@@H](C(=O)O)C(C)C)c(F)c1",
+      "i": 391,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "O=C1Nc2c(C(F)(F)F)cccc2C12OCCO2",
+      "expected": "O=C1Nc2c(C(F)(F)F)cccc2C12OCCO2",
+      "i": 392,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1OC(OC2CCC3(C)C(CCC4C3CCC3(C)[C@@H](C5=CC(=O)OC5)C(O)CC43O)C2)CC(O)C1O, got C[C@@H]1O[C@H](O[C@H]2CC[C@@]3(C)[C@H](CC[C@@H]4[C@H]3CC[C@@]3(C)[C@@H](C5=CC(=O)OC5)[C@H](O)C[C@]43O)C2)C[C@H](O)[C@@H]1O",
+      "i": 393,
+      "result": "refused"
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC1OC(OC2C(O)CC(OC3CCC4(C)C(CCC5C4CCC4(C)[C@@H](C6=CC(=O)OC6)C(O)CC54O)C3)OC2C)CC(O)C1O, got C[C@@H]1O[C@H](O[C@H]2CC[C@@]3(C)[C@H](CC[C@@H]4[C@H]3CC[C@@]3(C)[C@@H](C5=CC(=O)OC5)[C@H](O)C[C@@]43O)C2)C[C@H](O)[C@H]1O[C@H]1C[C@H](O)[C@H](O)[C@@H](C)O1",
+      "i": 394,
+      "result": "refused"
+    },
+    {
+      "actual": "Cc1c(CC(C)N)ccc2c1OCO2",
+      "expected": "Cc1c(CC(C)N)ccc2c1OCO2",
+      "i": 395,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "Cc1cc(CC(C)N)cc2c1OCO2",
+      "expected": "Cc1cc(CC(C)N)cc2c1OCO2",
+      "i": 396,
+      "planar": true,
+      "result": "exact"
+    },
+    {
+      "actual": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@H](Cc2ccc([N+](=O)[O-])cc2)C(=O)O)cc1",
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@H](Cc2ccc([N+](=O)[O-])cc2)C(=O)O)cc1",
+      "i": 397,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3OCc3ccccc3)cccc12",
+      "expected": "CN(C)c1cccc2c(S(=O)(=O)Nc3ncc(Br)nc3OCc3ccccc3)cccc12",
+      "i": 398,
+      "planar": false,
+      "result": "exact"
+    },
+    {
+      "actual": "CCOc1nc(Br)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "expected": "CCOc1nc(Br)cnc1NS(=O)(=O)c1cccc2c(N(C)C)cccc12",
+      "i": 399,
+      "planar": false,
+      "result": "exact"
+    }
+  ],
+  "script_sha256": "6be2804a9f5fddf9cf3674f04b6dd65d4612f82036fcd236b222c778e3c3c991",
+  "seed": 42,
+  "timeout_seconds": 60,
+  "workers": 4
+}

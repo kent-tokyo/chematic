@@ -7095,6 +7095,14 @@ def smiles_to_mol2_3d_checked(smiles: str | bytes, *, random_seed: int = 42, max
     """
     ...
 
+def smiles_to_mol2_rdkit_checked(smiles: str | bytes, *, random_seed: int = 42, max_seeds: int = 2) -> tuple[str, bool]:
+    """Return (MOL2 text, planar), after chematic's identity read-back check.
+
+    Planar layouts are not 3D conformers. Open Babel may infer unspecified
+    stereo from them; unsupported cases raise ValueError.
+    """
+    ...
+
 def read_structures(
     text: str | bytes,
     input_format: str,
