@@ -1,0 +1,9 @@
+{
+  "query_id" : "7039aa84-b8f2-4c69-bba6-716be9272d4f",
+  "result_type" : "mol_definition",
+  "total_count" : 704,
+  "result_set" : [ {
+    "identifier" : "1IL",
+    "score" : 1.0
+  } ]
+}

@@ -1,0 +1,11 @@
+{
+  "completed_utc": "2026-12-06T18:45:42.787252+00:00",
+  "purpose": "endpoint and query-operator control only; no candidate selected",
+  "request_sha256": "8a610627f5f9f9c158d87e526d6ab46c8a2b6d7c224c2fb40b00beea44e1ddac",
+  "response_sha256": "0de17337d3f5d7527e12a2a48393eef5a07f077f8de571b4e8ac76493ee2a0d8",
+  "returned_records": 1,
+  "script_sha256": "18ef94c74de0e1bce4e4178c5d95590d501cc8f129fff549318f8b537a1164c9",
+  "started_utc": "2026-12-06T18:45:42.364007+00:00",
+  "status": 200,
+  "total_count": 704
+}
