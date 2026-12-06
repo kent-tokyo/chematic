@@ -7,6 +7,13 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const wasm = await import(path.resolve(here, "../pkg-node/chematic_wasm.js"));
 const fixture = JSON.parse(readFileSync(path.join(here, "data/pharmacophore-records-python.json"), "utf8"));
+// The fixture was written by an earlier release; generator_version names the
+// producing release and must be this crate's version, not the fixture's.
+const crateVersion = JSON.parse(readFileSync(path.resolve(here, "../pkg-node/package.json"), "utf8")).version;
+function assertSameRecord(actual, expected) {
+  assert.equal(actual.generator_version, crateVersion);
+  assert.deepEqual({ ...actual, generator_version: expected.generator_version }, expected);
+}
 const generated = [];
 for (const item of fixture.cases) {
   const mol = wasm.parse_smiles(item.smiles);
@@ -14,8 +21,8 @@ for (const item of fixture.cases) {
   for (const version of [1, 2]) {
     records[`2d-v${version}`] = JSON.parse(mol.pharmacophore_record_2d_json(version));
     records[`3d-v${version}`] = JSON.parse(mol.pharmacophore_record_3d_json(JSON.stringify(item.coords), version));
-    assert.deepEqual(records[`2d-v${version}`], item.records[`2d-v${version}`]);
-    assert.deepEqual(records[`3d-v${version}`], item.records[`3d-v${version}`]);
+    assertSameRecord(records[`2d-v${version}`], item.records[`2d-v${version}`]);
+    assertSameRecord(records[`3d-v${version}`], item.records[`3d-v${version}`]);
     for (const dim of ["2d", "3d"]) {
       const raw = JSON.stringify(item.records[`${dim}-v${version}`]);
       assert.equal(wasm.pharmacophore_record_tanimoto_json(raw, JSON.stringify(records[`${dim}-v${version}`])), 1);

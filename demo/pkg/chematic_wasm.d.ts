@@ -391,6 +391,17 @@ export class MolHandle {
      */
     chi4v(): number;
     /**
+     * Embed `candidates` RDKit-compatible ETKDGv3 conformers, minimize them
+     * with MMFF94 (UFF when MMFF94 cannot type the molecule) and return at
+     * most `max_conformers` distinct low-energy ones as JSON
+     * `{conformers: [{coordinates, energy, converged, candidateIndex}],
+     * embedded, forceField}`. Converged conformers come first by increasing
+     * energy; one within `rms_threshold` Å (symmetry-aware heavy-atom RMSD)
+     * of a kept conformer is skipped. Call on an explicit-hydrogen molecule.
+     * At most 512 atoms, 200 candidates and 10,000 iterations.
+     */
+    compact_conformer_ensemble_json(max_conformers: number, candidates: number, rms_threshold: number, random_seed: number, max_iters: number): string;
+    /**
      * CYP3A4 metabolic inhibition risk score (0.0–1.0).
      */
     cyp3a4_inhibition_risk(): number;
@@ -413,12 +424,99 @@ export class MolHandle {
      */
     egan_passes(): boolean;
     /**
+     * Sequential Gaussian ETDG (ETversion 4) without basic knowledge.
+     * This is not the all-in-one ETKDGv4 preset. Call on an explicit-H
+     * molecule; at most 512 atoms are accepted.
+     */
+    etdg_v4_sequential_json(random_seed: number, max_iterations: number, use_small_ring_torsions: boolean, use_macrocycle_torsions: boolean): string;
+    /**
+     * Sequential version-4 Gaussian embedding with independent experimental
+     * torsion and basic-knowledge options. This is not all-in-one ETKDGv4.
+     */
+    etdg_v4_sequential_with_options_json(random_seed: number, max_iterations: number, use_exp_torsion_angle_prefs: boolean, use_basic_knowledge: boolean, use_small_ring_torsions: boolean, use_macrocycle_torsions: boolean): string;
+    /**
+     * Bounded corrected-gradient embedding with heuristic bond, heavy-contact
+     * and declared-stereo screens. JSON contains coordinates/seed or null
+     * and separate rejection counts. This is not a chemical-quality proof.
+     */
+    etkdg_embed_corrected_checked_json(random_seed: number, max_iterations: number, et_version: number, max_seeds: number): string;
+    /**
      * Seeded ETKDGv3 coordinates using the exact sixth-order torsion
      * gradient tracked by RDKit issue #8715. At most 512 atoms are accepted.
-     * The result may intentionally differ from `rdkit_embed_json` for
-     * molecules with a non-zero sixth-order experimental torsion term.
+     * RDKit 2026.09.2 and later include the same mathematical fix. Rounding
+     * can make results differ from `rdkit_embed_json` even without a
+     * sixth-order term.
+     * Near-collinear inversion terms use a numerically stable gradient.
      */
     etkdg_embed_corrected_json(random_seed: number, max_iterations: number): string;
+    /**
+     * Experimental corrected embedding with widened fused beta-lactam
+     * nitrogen bounds. Requires one component; not a geometry guarantee.
+     */
+    etkdg_embed_corrected_relaxed_ring_nitrogen_json(random_seed: number, max_iterations: number, et_version: number): string;
+    /**
+     * Bounded corrected-gradient retries. Returns JSON `null` on exhaustion,
+     * otherwise `{coords, seed, attempts}`. Each seed may consume a complete
+     * embedding budget; returned coordinates need not match the first seed.
+     */
+    etkdg_embed_corrected_retry_json(random_seed: number, max_iterations: number, et_version: number, max_seeds: number): string;
+    /**
+     * Corrected cosine and near-collinear inversion gradients. Version 4
+     * uses sequential Gaussian torsions, not the all-in-one preset.
+     */
+    etkdg_embed_corrected_version_json(random_seed: number, max_iterations: number, et_version: number): string;
+    /**
+     * Search seeded ETKDG/MMFF94 conformers with bounded torsion moves.
+     * Call on an explicit-hydrogen molecule. `candidate_confs` must be at
+     * least `num_confs` and at most 64; at most 512 atoms are accepted.
+     * Both iteration limits must be at most 1,000,000.
+     *
+     * Set `gradient_tolerance` to a finite, nonnegative maximum MMFF
+     * gradient component in kcal/mol/Å to recheck apparent convergence.
+     * Omit it for the unchecked profile. The checked profile rejects
+     * enhanced stereo groups. This is not a geometry or stereo guarantee.
+     *
+     * Returns JSON objects with `status`, `energy` (null when non-finite),
+     * and `coords` in molecule atom order. Status 0 means converged; status 1
+     * means unfinished. The lowest-energy result may still be unfinished.
+     * This synchronous calculation can be run in a Web Worker.
+     */
+    etkdg_mmff_torsion_search_json(num_confs: number, candidate_confs: number, random_seed: number, max_iterations: number, max_mmff_iters: number, gradient_tolerance?: number | null): string;
+    /**
+     * Experimental v4 with fused distance interpolation. It can produce
+     * different conformers from `etkdg_v4_aio_embed_json`; the pinned native
+     * RDKit macOS arm64 wheel uses fused interpolation. Other platforms and
+     * general conformer quality remain unverified. One explicit-H fragment,
+     * at most 512 atoms, and one conformer are supported.
+     */
+    etkdg_v4_aio_embed_fused_json(random_seed: number, max_iterations: number, corrected_gradient: boolean): string;
+    /**
+     * Experimental seeded ETKDGv4 all-in-one coordinates as JSON. Call on
+     * an explicit-hydrogen, single-fragment molecule (at most 512 atoms).
+     * Coordinates and success may vary by platform. This does not support
+     * coordinate maps, internal constraints or multiple conformers.
+     */
+    etkdg_v4_aio_embed_json(random_seed: number, max_iterations: number, corrected_gradient: boolean): string;
+    /**
+     * JSON array of results in seed order. Each entry is coordinates or null
+     * when that seed exhausts its attempts. At most 64 nonnegative i32 seeds
+     * and 512 atoms are supported; no ranking or RMS pruning is performed.
+     */
+    etkdg_v4_aio_embed_seeds_json(seeds_json: string, max_iterations: number, corrected_gradient: boolean, fused_distances: boolean): string;
+    /**
+     * Generate and stereo-check MMFF94-optimized explicit-seed conformers.
+     * `best_index` selects a converged finite-energy entry or is null. At
+     * most 64 seeds, 512 atoms, and 10,000 MMFF iterations are supported.
+     * Enhanced, allene and other unsupported stereochemistry is rejected.
+     */
+    etkdg_v4_aio_embed_seeds_mmff_checked_json(seeds_json: string, max_iterations: number, max_mmff_iters: number, repair_mmff_iters: number, corrected_gradient: boolean, fused_distances: boolean): string;
+    /**
+     * Embed and optimize, then continue only unfinished MMFF minima from their
+     * saved coordinates. Returns initial/final reports and attempted/accepted
+     * seed indices. No embedding is repeated. Each iteration budget is capped
+     * at 10,000; no experimental-pose guarantee is implied.
+     */
+    etkdg_v4_aio_embed_seeds_mmff_continued_json(seeds_json: string, max_iterations: number, max_mmff_iters: number, continuation_mmff_iters: number, repair_mmff_iters: number, corrected_gradient: boolean, fused_distances: boolean): string;
     /**
      * Monoisotopic (exact) mass.
      */
@@ -580,9 +678,26 @@ export class MolHandle {
      */
     num_unspecified_stereocenters(): number;
     /**
+     * MMFF minimization with tetrahedral/E-Z checks of atom-ordered conformers.
+     * Enhanced, allene and other non-tetrahedral stereo are rejected.
+     * Returns named outcomes; an output is not necessarily a converged minimum.
+     */
+    optimize_embedded_mmff_checked_report_json(conformers_json: string, max_mmff_iters: number, repair_mmff_iters: number): string;
+    /**
      * Returns `true` if the molecule has no PAINS structural alerts.
      */
     pains_passes(): boolean;
+    /**
+     * Generate a schema-1 versioned 2D pharmacophore fingerprint record.
+     * The layout is explicit: use 1 for legacy fingerprints or 2 for the
+     * current layout. JSON is compatible with Python's record `to_dict()`.
+     */
+    pharmacophore_record_2d_json(layout_version: number): string;
+    /**
+     * Generate a schema-1 versioned 3D pharmacophore record from finite
+     * coordinates in zero-based molecule atom order. The layout is explicit.
+     */
+    pharmacophore_record_3d_json(coords_json: string, layout_version: number): string;
     /**
      * Most acidic pKa in the molecule, or NaN if no acidic site.
      */
@@ -668,10 +783,22 @@ export class MolHandle {
      */
     rdkit_embed_json(random_seed: number, max_iterations: number): string;
     /**
+     * Like `rdkit_embed_with_constraints_json`, selecting ETversion 1, 2,
+     * or sequential Gaussian version 4. The constraints are soft bounds,
+     * not guaranteed final distances.
+     */
+    rdkit_embed_with_constraints_and_version_json(constraints_json: string, random_seed: number, max_iterations: number, et_version: number): string;
+    /**
      * Seeded ETKDG embedding using constraints injected before triangle
      * smoothing. Returns one `[x,y,z]` row per atom as JSON.
      */
     rdkit_embed_with_constraints_json(constraints_json: string, random_seed: number, max_iterations: number): string;
+    /**
+     * Seeded coordinates with independent experimental-torsion and basic
+     * knowledge switches. Set (true, false) for plain ETDG. Call on an
+     * explicit-hydrogen molecule. At most 512 atoms are accepted.
+     */
+    rdkit_embed_with_torsion_options_json(random_seed: number, max_iterations: number, use_exp_torsion_angle_prefs: boolean, use_basic_knowledge: boolean): string;
     /**
      * RDKit MolHash by case-insensitive function name.
      */
@@ -729,6 +856,12 @@ export class MolHandle {
      */
     rotatable_bond_count(): number;
     /**
+     * Return input indices in ascending-energy order, pruning aligned RMS
+     * duplicates. The caller must supply stereo-checked, converged conformers
+     * and comparable energies. At most 64 conformers are accepted.
+     */
+    select_energy_ranked_diverse_json(conformers_json: string, energies_json: string, max_conformers: number, rmsd_threshold: number, use_symmetry: boolean): string;
+    /**
      * Checked rooted SMILES as {smiles, atom_order}; order maps parsed to original indices.
      * Limited to 256 atoms and verified ordinary tetrahedral frames; see the Rust API.
      */
@@ -762,6 +895,42 @@ export class MolHandle {
      * Zagreb index M1: Σ d_i² over all heavy atoms.
      */
     zagreb_index_m1(): number;
+}
+
+/**
+ * Exact in-memory pharmacophore index with a fixed dimension and layout.
+ * Record metadata is caller-supplied and is not authenticated. The index
+ * retains up to 1,024 records and does not store molecule identifiers.
+ */
+export class PharmacophoreFingerprintIndex {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Append a schema-1 JSON record and return its zero-based insertion index.
+     */
+    add(record_json: string): number;
+    /**
+     * Append a JSON array of schema-1 records atomically.
+     */
+    extend_json(records_json: string): void;
+    /**
+     * Whether the index contains no records.
+     */
+    is_empty(): boolean;
+    /**
+     * Number of records currently in the index.
+     */
+    len(): number;
+    /**
+     * Create an empty index for `2d` or `3d` records and layout 1 or 2.
+     */
+    constructor(dimension: string, layout_version: number);
+    /**
+     * Search with an inclusive threshold; returns JSON `[index, score]` rows
+     * sorted by descending score and then ascending insertion index. Two
+     * all-zero fingerprints score 1.0, matching chematic's byte API.
+     */
+    search_json(query_json: string, k: number, threshold: number): string;
 }
 
 /**
@@ -1246,10 +1415,20 @@ export function conversion_formats_json(): string;
 export function convert_common_format(text: string, input_format: string, output_format: string): string;
 
 /**
- * Convert text between any two registered formats (Open Babel IDs; see
- * `conversion_formats_json`). `input_format` may be `auto`.
+ * Convert text between registered formats with the default bond tolerance.
  */
 export function convert_formats(text: string, input_format: string, output_format: string, file_name: string | null | undefined, all_frames: boolean, perceive_bonds: boolean): string;
+
+/**
+ * Convert formats with a caller-specified finite bond tolerance in Å.
+ */
+export function convert_formats_with_tolerance(text: string, input_format: string, output_format: string, file_name: string | null | undefined, all_frames: boolean, perceive_bonds: boolean, bond_tolerance: number): string;
+
+/**
+ * Convert a single-model PDB using only explicitly listed CONECT bonds.
+ * Unlisted pairs stay unbonded; alternate locations and models are refused.
+ */
+export function convert_pdb_with_explicit_connectivity(text: string, output_format: string): string;
 
 /**
  * Checked MOL2/CJSON/CML conversion using the shared report schema.
@@ -2041,7 +2220,9 @@ export function maxmin_picks_ecfp4_json(smiles_json: string, n: number): string;
  * MCS SMARTS with status, preserving atom and bond query alternatives.
  *
  * Uses the same JSON input and configuration as `mcs_smiles_json_with_config`.
- * Set `bondCountFirst` to maximize bonds first, then atoms.
+ * Set `bondCountFirst` to maximize bonds first, then atoms. Set `rdkitView`
+ * to search RDKit-parity aromatic and cleanup views, with fallible preparation
+ * outside the search timeout; the query describes the prepared graphs.
  * Charge and isotope predicates are preserved. `matchChiralTag` retains
  * absolute tetrahedral orientation with at least three common bonds and
  * chirality presence on smaller frames. Other stereo raises a serialization error.
@@ -3032,6 +3213,12 @@ export function pharmacophore_fp_2d_summary(mol: MolHandle): string;
 export function pharmacophore_fp_3d_summary(mol: MolHandle): string;
 
 /**
+ * Compare schema-1 pharmacophore JSON records, rejecting mismatched 2D/3D
+ * dimensions or bit-layout versions. Generator versions are provenance only.
+ */
+export function pharmacophore_record_tanimoto_json(left: string, right: string): number;
+
+/**
  * Returns a ready-to-use `embed_pipeline_v2_json` config JSON string for the
  * "stereo-safe" configuration (issue #291/#383): `stereoPolicy:
  * "repair_and_verify"`, `enforceChirality: true`, and
@@ -3372,6 +3559,11 @@ export function reaction_smarts_match(smarts: string, reaction_smiles: string): 
  * with bonds perceived for coordinate-only formats).
  */
 export function read_structures_json(text: string, input_format: string, file_name: string | null | undefined, all_frames: boolean): string;
+
+/**
+ * Every structure as JSON, using a finite bond tolerance in Å.
+ */
+export function read_structures_json_with_tolerance(text: string, input_format: string, file_name: string | null | undefined, all_frames: boolean, bond_tolerance: number): string;
 
 /**
  * Return a copy of the molecule with all explicit hydrogen atoms removed.
@@ -4366,6 +4558,7 @@ export interface InitOutput {
     readonly __wbg_depictoptions_free: (a: number, b: number) => void;
     readonly __wbg_mhfplshhandle_free: (a: number, b: number) => void;
     readonly __wbg_molhandle_free: (a: number, b: number) => void;
+    readonly __wbg_pharmacophorefingerprintindex_free: (a: number, b: number) => void;
     readonly __wbg_preparedrdkitecfp4handle_free: (a: number, b: number) => void;
     readonly __wbg_rdkitreadresult_free: (a: number, b: number) => void;
     readonly __wbg_rdkitsearchindex_free: (a: number, b: number) => void;
@@ -4453,6 +4646,8 @@ export interface InitOutput {
     readonly conversion_formats_json: () => [number, number];
     readonly convert_common_format: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly convert_formats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
+    readonly convert_formats_with_tolerance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
+    readonly convert_pdb_with_explicit_connectivity: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly convert_with_report_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly cpk_color: (a: number, b: number) => [number, number];
     readonly cube_grid_json: (a: number, b: number) => [number, number, number, number];
@@ -4639,12 +4834,25 @@ export interface InitOutput {
     readonly molhandle_chi3v: (a: number) => number;
     readonly molhandle_chi4: (a: number) => number;
     readonly molhandle_chi4v: (a: number) => number;
+    readonly molhandle_compact_conformer_ensemble_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_cyp3a4_inhibition_risk: (a: number) => number;
     readonly molhandle_depict_png: (a: number) => [number, number];
     readonly molhandle_depict_svg: (a: number) => [number, number];
     readonly molhandle_depict_svg_opts: (a: number, b: number) => [number, number];
     readonly molhandle_egan_passes: (a: number) => number;
+    readonly molhandle_etdg_v4_sequential_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly molhandle_etdg_v4_sequential_with_options_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly molhandle_etkdg_embed_corrected_checked_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly molhandle_etkdg_embed_corrected_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly molhandle_etkdg_embed_corrected_relaxed_ring_nitrogen_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly molhandle_etkdg_embed_corrected_retry_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly molhandle_etkdg_embed_corrected_version_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly molhandle_etkdg_mmff_torsion_search_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly molhandle_etkdg_v4_aio_embed_fused_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly molhandle_etkdg_v4_aio_embed_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly molhandle_etkdg_v4_aio_embed_seeds_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly molhandle_etkdg_v4_aio_embed_seeds_mmff_checked_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly molhandle_etkdg_v4_aio_embed_seeds_mmff_continued_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly molhandle_exact_mass: (a: number) => number;
     readonly molhandle_formal_charge_sum: (a: number) => number;
     readonly molhandle_formula: (a: number) => [number, number];
@@ -4681,7 +4889,10 @@ export interface InitOutput {
     readonly molhandle_num_spiro_atoms: (a: number) => number;
     readonly molhandle_num_stereocenters: (a: number) => number;
     readonly molhandle_num_unspecified_stereocenters: (a: number) => number;
+    readonly molhandle_optimize_embedded_mmff_checked_report_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly molhandle_pains_passes: (a: number) => number;
+    readonly molhandle_pharmacophore_record_2d_json: (a: number, b: any) => [number, number, number, number];
+    readonly molhandle_pharmacophore_record_3d_json: (a: number, b: number, c: number, d: any) => [number, number, number, number];
     readonly molhandle_pka_acid_value: (a: number) => number;
     readonly molhandle_pka_base_value: (a: number) => number;
     readonly molhandle_potential_stereocenter_indices: (a: number) => [number, number];
@@ -4699,7 +4910,9 @@ export interface InitOutput {
     readonly molhandle_rdkit_cx_smarts: (a: number) => [number, number, number, number];
     readonly molhandle_rdkit_distance_matrix_3d_checked_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly molhandle_rdkit_embed_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly molhandle_rdkit_embed_with_constraints_and_version_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_rdkit_embed_with_constraints_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly molhandle_rdkit_embed_with_torsion_options_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly molhandle_rdkit_mol_hash: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly molhandle_rdkit_morgan_bit_info_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly molhandle_rdkit_murcko_scaffold: (a: number) => [number, number, number, number];
@@ -4712,6 +4925,7 @@ export interface InitOutput {
     readonly molhandle_reos_passes: (a: number) => number;
     readonly molhandle_ring_count: (a: number) => number;
     readonly molhandle_rotatable_bond_count: (a: number) => number;
+    readonly molhandle_select_energy_ranked_diverse_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly molhandle_smiles_rooted_checked_json: (a: number, b: number) => [number, number, number, number];
     readonly molhandle_sum_estate: (a: number) => number;
     readonly molhandle_to_inchi: (a: number) => [number, number];
@@ -4801,6 +5015,13 @@ export interface InitOutput {
     readonly pharmacophore_features_json: (a: number) => [number, number];
     readonly pharmacophore_fp_2d_summary: (a: number) => [number, number];
     readonly pharmacophore_fp_3d_summary: (a: number) => [number, number];
+    readonly pharmacophore_record_tanimoto_json: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly pharmacophorefingerprintindex_add: (a: number, b: number, c: number) => [number, number, number];
+    readonly pharmacophorefingerprintindex_extend_json: (a: number, b: number, c: number) => [number, number];
+    readonly pharmacophorefingerprintindex_is_empty: (a: number) => number;
+    readonly pharmacophorefingerprintindex_len: (a: number) => number;
+    readonly pharmacophorefingerprintindex_new: (a: number, b: number, c: any) => [number, number, number];
+    readonly pharmacophorefingerprintindex_search_json: (a: number, b: number, c: number, d: any, e: any) => [number, number, number, number];
     readonly pipeline_v2_stereo_safe_config_json: (a: number, b: number, c: number, d: number) => [number, number];
     readonly pqr_coords_json: (a: number, b: number) => [number, number, number, number];
     readonly pqr_infer_element: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
@@ -4852,6 +5073,7 @@ export interface InitOutput {
     readonly reaction_document_to_rxn_v1: (a: number, b: number) => [number, number, number, number];
     readonly reaction_smarts_match: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly read_structures_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly read_structures_json_with_tolerance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly remove_hydrogens: (a: number) => number;
     readonly remove_redundant_tetrahedral_stereo: (a: number, b: any, c: any) => [number, number, number];
     readonly retro_disconnect_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];

@@ -103,12 +103,46 @@ const bitInfo = JSON.parse(mol.rdkit_morgan_bit_info_json(2, 2048, false));
 
 const withH = add_hydrogens(parse_smiles('CCO'));
 const coords = JSON.parse(withH.rdkit_embed_json(42, 0));
+// Experimental torsions without basic structural knowledge (plain ETDG):
+const etdg = JSON.parse(withH.rdkit_embed_with_torsion_options_json(42, 0, true, false));
+// Gaussian ETversion 4, sequential ETDG without basic knowledge:
+const gaussianEtdg = JSON.parse(withH.etdg_v4_sequential_json(42, 0, false, true));
+// Experimental single-fragment all-in-one v4; false selects the compatible gradient:
+const allInOneV4 = JSON.parse(withH.etkdg_v4_aio_embed_json(42, 0, false));
+// Opt into fused distance interpolation; it can change the resulting conformer:
+const fusedV4 = JSON.parse(withH.etkdg_v4_aio_embed_fused_json(42, 0, false));
+// Independent seeds in order; null indicates that seed exhausted its attempts:
+const v4Seeds = JSON.parse(withH.etkdg_v4_aio_embed_seeds_json('[42,43]', 0, false, false));
+// Checked MMFF94 outcomes and best converged seed index, or null:
+const v4Mmff = JSON.parse(withH.etkdg_v4_aio_embed_seeds_mmff_checked_json('[42,43]', 0, 200, 0, false, false));
+// Continue unfinished MMFF minima without re-embedding; retain both reports:
+const continued = JSON.parse(withH.etkdg_v4_aio_embed_seeds_mmff_continued_json('[42,43]', 0, 200, 200, 0, false, false));
+// Filter outcomes before ranking; indices refer to the filtered arrays.
+const eligible = v4Mmff.entries.filter(e => e.outcome === 'converged');
+const diverse = JSON.parse(withH.select_energy_ranked_diverse_json(
+  JSON.stringify(eligible.map(e => e.coordinates)),
+  JSON.stringify(eligible.map(e => e.energy)), 2, 0.5, true));
+// Sequential version 4 with basic knowledge and experimental torsions:
+const gaussianBasic = JSON.parse(withH.etdg_v4_sequential_with_options_json(42, 0, true, true, false, true));
 const bounds = JSON.parse(withH.rdkit_bounds_matrix_json(true, true, false));
+
+// One conformer, a pool of four candidates, seed 42, default embedding attempts,
+// at most 200 MMFF iterations, and a 0.01 kcal/mol/Å gradient limit.
+const conformers = JSON.parse(
+  withH.etkdg_mmff_torsion_search_json(1, 4, 42, 0, 200, 0.01),
+);
+console.log(conformers[0]?.status, conformers[0]?.energy, conformers[0]?.coords);
 ```
+
+Omit the final argument for the unchecked quality search. Status 0 means
+converged and status 1 unfinished; a non-finite energy is represented as null.
+The gradient check is not a geometry or stereo guarantee and rejects enhanced
+stereo groups. This synchronous search may be run in a Web Worker.
 
 PDB, XYZ, and MOL2 readers return `RdkitReadResult`; call `molecule()` for a
 handle and `coords_json()` for index-aligned coordinates. Browser limits are
-explicit: at most 512 atoms for ETKDG/bounds, 4,096 stereoisomers, and
+explicit: at most 512 atoms for ETKDG/bounds, 64 torsion-search candidates,
+4,096 stereoisomers, and
 1,000,000 alignment matches. Invalid or unsupported inputs throw a stable JS
 error instead of being silently coerced.
 

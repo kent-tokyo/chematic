@@ -8,14 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
 ### Added
 
+- Standard InChI as RDKit gives it from SMILES: opt-in Rust and Python
+  profiles that first apply RDKit's hydrogen removal
+  (`standard_inchi_rdkit_hydrogen_model`) or its full SMILES sanitization
+  (`standard_inchi_rdkit_smiles_model`), with matching InChIKey methods.
+  The graph-preserving `standard_inchi` is unchanged. On the 4,072-input
+  stress set, exact matches with RDKit's InChI rose from 3,851 to 3,856 of
+  3,859 with the hydrogen model, with no regressions.
 - 3D: `compact_conformer_ensemble` (Rust, Python `Mol.compact_conformer_ensemble`,
   WASM `compact_conformer_ensemble_json`) embeds 50 RDKit-compatible ETKDGv3
   candidates, minimizes them with MMFF94 (UFF fallback) and returns up to 10
   distinct low-energy conformers (energy order, 1.0 Å symmetry-aware RMS
-  pruning). On 298 PDB ligands first released after 2026-06-01 and never used
-  in development, the 10 returned conformers include one within 1 Å of the
+  pruning). On 298 recently released PDB ligands (first released after
+  2026-06-01), the 10 returned conformers include one within 1 Å of the
   crystal pose for 201 ligands, against 182 for RDKit 2026.09.3's first 10
   ETKDGv3 conformers and 186 for RDKit's prune-while-embedding recipe
   ([record](benchmarks/2026-12-06-3d-pdb-recent/README.md)).
@@ -137,6 +146,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   written by each tool and read by Open Babel, 42 vs 2. MacroModel: 19 vs 19
   and 37 vs 37.
 
+- Conversion hub, PDB: an explicit-connectivity mode that takes bonds from
+  `CONECT` records instead of inferring them from coordinates (Rust
+  `HubOptions::pdb_explicit_connectivity`, Python `convert` /
+  `read_structures`, CLI `--pdb-explicit-connectivity`, WASM
+  `convert_pdb_with_explicit_connectivity`), and per-atom formal charges
+  from the PDB charge column are kept (`HubStructure::formal_charges`).
+- Plain ETDG embedding (`use_exp_torsion_angle_prefs=True,
+  use_basic_knowledge=False`) in Rust, Python and WASM, an option
+  combination RDKit supports that chematic used to reject.
+- Building blocks for ETKDG version 4: Gaussian torsion profiles with
+  ETversion 4 patterns, planarity energy terms, 4D-corrected distance
+  restraints, base force-field components and internal constraints in
+  sequential ETDG v4. They are not yet a complete ETKDGv4 embedder.
+- Opt-in RDKit-view MCS search: graphs are prepared as RDKit sees them, so
+  a Kekulé and an aromatic benzene match fully under the bond-order
+  comparator.
+- `chematic_fp::PharmacophoreFingerprintRecord` (Rust and WASM) reads and
+  writes Python's versioned pharmacophore fingerprint records (schema 1,
+  2D/3D, v1/v2 layout) and compares them with checked Tanimoto similarity.
+
 ### Fixed
 
 - Conversion hub, CML: SMILES and other input without coordinates is now
@@ -216,6 +245,53 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   fourth decides. CIP labels and non-tetrahedral tags differ from RDKit's
   for 13 of 2,947 molecules, 7 of them next to a wildcard atom (30 before,
   counting the V3000 blocks).
+
+- Conversion hub, SDF output: dative bonds are written (V3000 when the
+  graph has one) instead of becoming single bonds, the V2000 3D writer
+  keeps explicit atom valence, and same-format SDF-to-SDF conversion keeps
+  the source records (S-groups, haptic annotations, duplicate fields).
+- Conversion hub, PDB output: aromatic bonds are Kekulized before `CONECT`
+  is written (RDKit read benzene back as cyclohexane), quadruple bonds are
+  written, and dative, zero-order and query bonds and fields that do not fit
+  the fixed-width columns are refused with an error instead of silently
+  changed.
+- An unspecified double bond next to a dative bond is written with the
+  crossed-bond marker, so readers no longer infer E/Z from the drawing.
+- BFGS used the wrong relative-gradient test for negative energies (RDKit
+  uses the magnitude), and kept a placeholder energy of 0 when the line
+  search stopped before its first trial. MMFF convergence status now agrees
+  with RDKit 2026.09.3 on 479 of 479 cases (477 before).
+- Checked and quality conformer searches rank and report energies computed
+  at the returned coordinates, and a larger `candidate_confs` keeps the
+  smaller search's result instead of possibly returning a worse one.
+- Rigid alignment (Kabsch) of nearly planar or linear point sets returns an
+  orthogonal rotation.
+- Accurate CIP and SMILES output keep the configuration of a tagged
+  bridgehead nitrogen through the SMILES ring-closure parity convention.
+- Kekulization: boron hydrides such as `[bH]` in a ring (standard InChI
+  failed), aromatic N/P with an explicit single ring bond (`c1cc-ncc1`) and
+  explicit double bonds in simple aromatic carbon rings (`c1=cc=cc=c1`
+  gave a different InChI from RDKit) are handled.
+- MCS: a malformed query graph whose adjacency is not symmetric is rejected
+  with `InvalidGraph`.
+
+### Changed
+
+- MMFF94 field setup and 3D stereo assignment are faster (1.2.13 was
+  1.2–1.8x and 1.15–1.24x slower than RDKit 2026.09.3); outputs are
+  bit-identical. Bond-first MCS prunes branches by the bonds still
+  reachable, with the same results.
+- Internal: duplicated helpers in chematic-mol, chematic-3d and the Python
+  and WASM bindings were merged (no behaviour change).
+
+### Compatibility
+
+- Rust: `chematic_mol::hub::HubStructure` gains `formal_charges` and
+  `HubOptions` gains `pdb_explicit_connectivity`. Both types implement
+  `Default`; code that builds them with `..Default::default()` is
+  unaffected, while struct literals that list every field must add the new
+  fields. No public Rust item was removed, and the Python and WASM APIs
+  only gain functions and options.
 
 ## [1.2.13] - 2026-12-04
 
