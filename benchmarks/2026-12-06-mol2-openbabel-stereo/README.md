@@ -49,3 +49,45 @@ build, RDKit 2026.09.3 and Open Babel 3.2.1:
 python scripts/validation/mol2_checked_openbabel_stereo.py \
   benchmarks/2026-12-06-mol2-openbabel-stereo/fixture.json /tmp/results.json
 ```
+
+## Exploratory 3D V3000 reader probe
+
+As a separate feasibility check, `probe_sdf3d_unknown_stereo.py` used the same
+four refused inputs and the source debug wheel to generate 3D coordinates with
+`etkdg_embed_corrected_checked(seed=42, max_seeds=2)`. Explicit-H atom numbers,
+formal charges and bond endpoint/types were checked against the RDKit graph.
+The existing RDKit-based strict geometry verifier reported no contradiction or
+unevaluable declared atom/bond stereo in the generated coordinates. That
+screen is heuristic and does not prove conformer quality.
+
+**RDKit**, not chematic, wrote each V3000 block using those coordinates. The
+probe compared its ordinary block with a second block where, for each
+unconfigured tetrahedral atom, it selected one single bond and set its bond
+direction to `UNKNOWN`, preferring an explicit-H bond. It is a test of those
+specific choices, not a search over every possible V3000 representation.
+
+| Writer mode | RDKit exact input match | Open Babel exact input match |
+|---|---:|---:|
+| No added unknown-bond mark | 0 / 4 | 0 / 4 |
+| Selected unknown-bond marks | 2 / 4 | 0 / 4 |
+
+The two RDKit matches were rows 489 and 762, where an explicit-H bond was
+marked. Rows 3249 and 4040 had unconfigured sulfur without an attached H;
+the probe marked the first available single bond and neither reader produced
+an exact match for those chosen blocks. For all returned molecules, the
+input's specified stereo matched in the forward chirality-aware substructure
+comparison; the non-exact outputs did not match in the reverse direction.
+This describes the comparison procedure, not a general proof of atom-level
+stereo correctness or reader behavior. Open Babel exited successfully in all
+runs. The result does not establish that V3000 cannot encode these cases or
+that any particular alternative writer must fail. It also does not test
+chematic's own V3000 writer or the released package.
+
+`sdf3d-probe.json` records selected atoms/bonds, exact matches, both matching
+directions, reader versions, coordinate-stereo checks and hashes. Reproduce
+with the debug wheel and readers described above:
+
+```sh
+python scripts/validation/probe_sdf3d_unknown_stereo.py \
+  benchmarks/2026-12-06-mol2-openbabel-stereo/fixture.json /tmp/sdf3d-probe.json
+```
