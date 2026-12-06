@@ -90,6 +90,7 @@ pub(super) fn normalize_cxsmiles_wavy_checked(
         .map_err(|e| PyValueError::new_err(e.to_string()))?;
     chematic_smiles::cx_validate_atom_metadata(s, cx.mol.atom_count())
         .map_err(PyValueError::new_err)?;
+    chematic_smiles::cx_validate_bond_fields(s, &cx.mol).map_err(PyValueError::new_err)?;
     let coordinates =
         chematic_smiles::cx_coordinates(s, cx.mol.atom_count()).map_err(PyValueError::new_err)?;
     let wedges = chematic_smiles::cx_wedges(s, &cx.mol).map_err(PyValueError::new_err)?;

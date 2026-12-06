@@ -11,7 +11,9 @@ use std::collections::{HashMap, HashSet};
 
 mod atom_validation;
 mod atom_values;
+mod bond_validation;
 pub use atom_validation::cx_validate_atom_metadata;
+pub use bond_validation::cx_validate_bond_fields;
 mod geometry;
 mod known_fields;
 pub use atom_values::cx_atom_values;

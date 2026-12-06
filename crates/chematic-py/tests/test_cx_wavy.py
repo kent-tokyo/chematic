@@ -114,3 +114,21 @@ def test_enhanced_stereo_groups_rdkit_readback(source):
     actual = Chem.MolFromSmiles(chematic.normalize_cxsmiles_wavy_checked(source))
     assert expected is not None and actual is not None
     assert Chem.MolToCXSmiles(actual) == Chem.MolToCXSmiles(expected)
+
+
+@pytest.mark.parametrize('source', [
+    'CC |w:0.99|',
+    'CC |w:2.0|',
+    'CC |w:bad|',
+    'CC |w:|',
+    'CC |w:0|',
+    'CC |Z:99|',
+])
+def test_checked_normalization_rejects_invalid_or_unsupported_bond_fields(source):
+    with pytest.raises(ValueError):
+        chematic.normalize_cxsmiles_wavy_checked(source)
+
+
+def test_lenient_parser_still_accepts_invalid_bond_annotation():
+    mol, _ = chematic.from_cxsmiles('CC |w:0.99|')
+    assert mol.atom_count == 2
