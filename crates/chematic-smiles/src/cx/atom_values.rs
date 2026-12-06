@@ -33,10 +33,24 @@ pub fn cx_atom_values(
 }
 
 fn decode_value_list(body: &str) -> Result<Vec<String>, &'static str> {
+    decode_cx_fragments(body, true, false)
+}
+
+/// Decode numeric CX entities and optionally split atom lists and legacy escapes.
+pub(super) fn decode_cx_fragments(
+    body: &str,
+    split_atoms: bool,
+    legacy_escape: bool,
+) -> Result<Vec<String>, &'static str> {
     let mut values = vec![String::new()];
     let mut chars = body.chars().peekable();
     while let Some(ch) = chars.next() {
-        if ch == ';' {
+        if ch == '\\' && legacy_escape {
+            values
+                .last_mut()
+                .expect("list is nonempty")
+                .push(chars.next().unwrap_or('\\'));
+        } else if ch == ';' && split_atoms {
             values.push(String::new());
         } else if ch == '&' && chars.peek() == Some(&'#') {
             chars.next();
@@ -94,6 +108,22 @@ mod tests {
             write_cxsmiles_with_atom_values(&cx, &origins, None, &[], Some(&values)).unwrap();
         assert_eq!(cx_atom_values(&output, 2).unwrap().unwrap(), values);
         assert_eq!(parse_cxsmiles(&output).unwrap().atom_labels, cx.atom_labels);
+    }
+
+    #[test]
+    fn label_and_property_entities_preserve_atom_values() {
+        let input = "CO |$a&#59;b;O$,atomProp:0.k&#46;ey.v&#58;al,$_AV:x;y$|";
+        let (cx, origins) = parse_cxsmiles_with_wavy_origins(input).unwrap();
+        assert_eq!(cx.atom_labels, [Some("a;b".into()), Some("O".into())]);
+        assert_eq!(cx.atom_props[0].key, "k.ey");
+        assert_eq!(cx.atom_props[0].value, "v:al");
+        let values = cx_atom_values(input, 2).unwrap().unwrap();
+        let output =
+            write_cxsmiles_with_atom_values(&cx, &origins, None, &[], Some(&values)).unwrap();
+        let parsed = parse_cxsmiles(&output).unwrap();
+        assert_eq!(parsed.atom_labels, cx.atom_labels);
+        assert_eq!(parsed.atom_props, cx.atom_props);
+        assert_eq!(cx_atom_values(&output, 2).unwrap().unwrap(), values);
     }
 
     #[test]

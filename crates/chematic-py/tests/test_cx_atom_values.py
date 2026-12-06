@@ -54,3 +54,49 @@ def test_atom_values_with_geometry_wave_and_stereo_group():
     after = Chem.MolFromSmiles(chematic.normalize_cxsmiles_wavy_checked(source))
     assert before is not None and after is not None
     assert Chem.MolToCXSmiles(after) == Chem.MolToCXSmiles(before)
+
+
+@pytest.mark.parametrize('source', [
+    'CO |$a&#59;b;O$,atomProp:0.k&#46;ey.v&#58;al,$_AV:x;y$|',
+    'CO |$a&#38;b;x&#44;y$,atomProp:0.key.a&#124;b|',
+    'CO |$a&#36;b;x&#92;y$,atomProp:0.key.a&#59;b|',
+])
+def test_label_and_property_entities_match_rdkit(source):
+    Chem = pytest.importorskip('rdkit.Chem')
+    before = Chem.MolFromSmiles(source)
+    after = Chem.MolFromSmiles(chematic.normalize_cxsmiles_wavy_checked(source))
+    assert before is not None and after is not None
+    assert [dict(a.GetPropsAsDict()) for a in before.GetAtoms()] == [
+        dict(a.GetPropsAsDict()) for a in after.GetAtoms()
+    ]
+
+
+@pytest.mark.parametrize('source', [
+    'CC |Sg:n:0,1:foo|',
+    'CO |$a;b$,m:0:1|',
+    'CC |^1:0,1|',
+    'CC |^9:0|',
+])
+def test_checked_normalizer_rejects_unrecognized_or_unhandled_fields(source):
+    with pytest.raises(ValueError, match='unsupported or unrecognized CX field'):
+        chematic.normalize_cxsmiles_wavy_checked(source)
+
+
+def test_lenient_parser_still_accepts_unknown_fields():
+    molecule, _ = chematic.from_cxsmiles('CC |m:0:1|')
+    assert molecule.atom_count == 2
+
+
+@pytest.mark.parametrize('source', [
+    'CO |$a;b;c$|',
+    'CO |$a&#999999999;;O$|',
+    'CO |atomProp:2.key.value|',
+    'CO |atomProp:0.key|',
+    'CO |atomProp:0..value|',
+    'CO |atomProp:0.key.&#0;|',
+    'CO |^1:2|',
+    'CO |^1:0,^2:0|',
+])
+def test_checked_normalizer_rejects_invalid_atom_metadata(source):
+    with pytest.raises(ValueError):
+        chematic.normalize_cxsmiles_wavy_checked(source)
