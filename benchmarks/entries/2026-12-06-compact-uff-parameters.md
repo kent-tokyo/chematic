@@ -1,0 +1,33 @@
+# Compact ensemble UFF parameter validation
+
+The compact ensemble previously accepted a molecule after MMFF94 setup failed
+without checking whether UFF could type every atom. For `C[Xe]`, an exposed
+one-conformer macOS development test returned a converged UFF energy near
+zero even though the Xe interactions had been omitted. The checked candidate
+returns an error when neither MMFF94 nor UFF has complete atom parameters.
+
+The [eight-case comparison](../2026-12-06-compact-uff-parameters/results.json)
+uses a local macOS arm64 CPython 3.12.13 debug wheel and RDKit 2026.09.3.
+For boric acid, dimethyl selenide, dimethylmercury and trimethylbismuth, both
+implementations report complete UFF parameters. The candidate produces one
+UFF-minimized conformer and RDKit recalculates its UFF energy at the same
+coordinates within `1.1e-14` kcal/mol. For `C[Xe]`, `[Xe]`, `[Co]` and
+`[Rn]`, both report incomplete UFF parameters and the candidate returns an
+error. The harness checks indexed atomic numbers, formal charges and bond
+orders; it does not assess other atom metadata, stereochemistry, geometry
+quality or general UFF coverage.
+
+The [comparison script](../2026-12-06-compact-uff-parameters/compare.py)
+checks the loaded native extension against the supplied wheel and records its
+hash, input cases, settings and per-case results. For example, with the local
+wheel extracted into a Python path alongside the pinned RDKit environment:
+
+```sh
+python benchmarks/2026-12-06-compact-uff-parameters/compare.py \
+  /path/to/chematic-candidate.whl /tmp/compact-uff-result.json
+```
+
+The wheel is an unpublished debug artifact. The four supported cases and
+four unsupported cases are hand-selected development examples, not independent
+or representative chemical data. WASM was checked separately using its Node.js
+binding for boric acid, dimethyl selenide and `C[Xe]`.
