@@ -43,3 +43,10 @@ were not independently checked in this screen, and MMFF type availability
 alone does not prove complete MMFF force-field construction. The corpus was
 already exposed during development. [Script](../2026-12-06-compact-uff-parameters/availability.py)
 and [per-exclusion results](../2026-12-06-compact-uff-parameters/availability.json).
+
+The atom-charge mismatch is the perchloric-acid component at corpus index
+5867: RDKit's parser normalizes its charge and bond representation, whereas
+the chematic core retains the original input. As a separate, weaker check,
+both tools produced the same RDKit-style canonical SMILES and both reported
+UFF parameters available. It remains excluded from the indexed comparison;
+canonical equality is not proof of indexed graph identity.

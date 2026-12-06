@@ -34,8 +34,9 @@ for index, line in enumerate(corpus.read_text().splitlines()):
             counts['rdkit_parse_failed'] += 1
             exceptions.append({'index': index, 'smiles': smiles, 'reason': 'rdkit_parse_failed'})
             continue
+        unexpanded_candidate = chematic.from_smiles(smiles)
         reference = Chem.AddHs(reference)
-        candidate = chematic.from_smiles(smiles).add_hydrogens()
+        candidate = unexpanded_candidate.add_hydrogens()
         if any(atom.GetIsotope() for atom in reference.GetAtoms()):
             counts['isotope_excluded'] += 1
             exceptions.append({'index': index, 'smiles': smiles, 'reason': 'isotope_excluded'})
@@ -43,7 +44,15 @@ for index, line in enumerate(corpus.read_text().splitlines()):
         atoms = [(a[1], a[2]) for a in candidate.atom_table]
         if atoms != [(a.GetAtomicNum(), a.GetFormalCharge()) for a in reference.GetAtoms()]:
             counts['atom_mismatch'] += 1
-            exceptions.append({'index': index, 'smiles': smiles, 'reason': 'atom_mismatch'})
+            # The core parser retains the submitted representation; RDKit's
+            # parser may sanitize charges and bond orders. Canonical agreement
+            # is a supplemental check, not proof of indexed graph identity.
+            normalized_equal = unexpanded_candidate.rdkit_smiles == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+            rdkit_uff = AllChem.UFFHasAllMoleculeParams(reference)
+            candidate_uff = candidate.rdkit_uff_has_all_params()
+            exceptions.append({'index': index, 'smiles': smiles, 'reason': 'atom_mismatch',
+                               'normalized_canonical_equal': normalized_equal,
+                               'candidate_uff': candidate_uff, 'rdkit_uff': rdkit_uff})
             continue
         edges = sorted(tuple(sorted((a, b))) for a, b, *_ in candidate.bond_table)
         if edges != sorted(tuple(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx()))) for b in reference.GetBonds()):

@@ -1,7 +1,7 @@
 {
   "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
   "wheel_sha256": "4b80c5ed7235760cfdda6dc7f3a55b331a9d19e2d160dda8eeb6594fdfaa7a92",
-  "script_sha256": "61e1bebcf29278442d08a3ec909830033fd9bb9a31afba141d5ab314ec528ca2",
+  "script_sha256": "9bfbe363287d2264958872d6b6c822b86ec92964c2929c761bc161377d50aba8",
   "rdkit": "2026.09.3",
   "python": "3.12.13",
   "platform": "macOS-27.0.1-arm64-arm-64bit",
@@ -24,7 +24,10 @@
     {
       "index": 5867,
       "smiles": "CN(C)CCC1(CCN(C)C)C(=O)CCC2=C1C=CC=C2.OCl(=O)(=O)=O",
-      "reason": "atom_mismatch"
+      "reason": "atom_mismatch",
+      "normalized_canonical_equal": true,
+      "candidate_uff": true,
+      "rdkit_uff": true
     }
   ]
 }
