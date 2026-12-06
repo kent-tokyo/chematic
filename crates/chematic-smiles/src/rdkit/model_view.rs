@@ -2,6 +2,17 @@
 
 use super::{Molecule, RdkitSmilesError, has_added_hydrogens, parse, pdb_read, sanitize, stereo};
 
+/// Project a SMILES-derived molecule to the port's sanitized RDKit model.
+///
+/// Hydrogen removal, bond orders and aromaticity can change. An error is
+/// returned when sanitization or conversion back to a core graph fails. The
+/// input is not modified. This projection does not preserve enhanced stereo
+/// groups or atropisomer annotations, and the SMILES model does not represent
+/// allene stereo. It is not a lossless conversion of file metadata.
+pub fn rdkit_sanitized_molecule(mol: &Molecule) -> Result<Molecule, RdkitSmilesError> {
+    rdkit_model_molecule(mol, false)
+}
+
 thread_local! {
     static IN_RDKIT_MODEL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }

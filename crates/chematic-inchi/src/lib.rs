@@ -51,7 +51,8 @@ pub mod native;
 #[cfg(feature = "native-inchi")]
 pub use native::{
     InchiError, rdkit_mol_from_inchi, standard_inchi, standard_inchi_key,
-    standard_inchi_rdkit_hydrogen_model, standard_inchi_with_positions,
+    standard_inchi_rdkit_hydrogen_model, standard_inchi_rdkit_smiles_model,
+    standard_inchi_with_positions,
 };
 
 use chematic_core::{AtomIdx, Molecule};

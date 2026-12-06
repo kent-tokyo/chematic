@@ -1,0 +1,24 @@
+{
+  "counts": {
+    "axial_new_match": 54,
+    "axial_original_match": 54,
+    "axial_rows": 54,
+    "enhanced_new_match": 3,
+    "enhanced_original_match": 3,
+    "enhanced_rows": 3,
+    "nontetrahedral_new_match": 47,
+    "nontetrahedral_original_match": 47,
+    "nontetrahedral_rdkit_no_output": 6,
+    "nontetrahedral_rows": 47
+  },
+  "differences": [],
+  "extension_sha256": "ec56ebf64d1ef5f18b9de3411e3b588226d69b745a364d19837dabef056b9939",
+  "fixture_sha256": "c6234ffaad771b60a574b952a378c24f85c94d0c6e3a285efc7d2e7ae8c17595",
+  "oracle_collapses_distinct_stereo": {
+    "allene": true,
+    "square_planar": true
+  },
+  "rdkit": "2026.09.3",
+  "reference_sha256": "b3b9e952731d021bd0ba3236681c8f27c49e80e2004b03404f4c0c3ac8176c99",
+  "script_sha256": "0c7d19cc311773a1798ddca686e82d48c7dfd843b176941b0ff68989180723d0"
+}

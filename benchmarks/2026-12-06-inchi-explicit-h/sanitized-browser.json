@@ -1,0 +1,24 @@
+{
+  "changed": [],
+  "counts": {
+    "new_errors": 0,
+    "new_match": 9999,
+    "old_match": 9999,
+    "rows": 9999
+  },
+  "extension_sha256": "ec56ebf64d1ef5f18b9de3411e3b588226d69b745a364d19837dabef056b9939",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+  "reference_metadata": {
+    "core_source_sha256": null,
+    "engine": "rdkit",
+    "input_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+    "kind": "browser",
+    "library_sha256": "02353d03a8884a1b845c1b2c782048423c06372bee581407d62f0521ee9319ce",
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "python": "3.12.13 (main, Jun 23 2026, 15:44:24) [Clang 22.1.3 ]",
+    "script_sha256": "0401e3f1792c55a84b7db7484e064a7cc912431f3897acb230f4df143c25096a"
+  },
+  "reference_sha256": "34a8fce79c4035c82ffc6621254fc6507f6fe02cec2de4baa55c7e72ec948c87",
+  "script_sha256": "714f5eb967f2aa7aede46c19a5472e3fb938cb3e830e3f6c34fa4370cc3e2b7c"
+}

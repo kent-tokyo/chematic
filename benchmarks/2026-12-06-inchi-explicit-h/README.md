@@ -48,3 +48,71 @@ To rerun the paired comparison with the previously archived RDKit outputs:
 python benchmarks/2026-12-06-inchi-explicit-h/compare_model.py --reference /tmp/inchi-ring-rdkit-stress.json.gz --sha256 63ebc23f2f8e6abb1d8c86ace2a174b7a5658e0ba7884fbd4823f0493c3966b4 --output /tmp/stress.json
 python benchmarks/2026-12-06-inchi-explicit-h/compare_model.py --reference /tmp/inchi-ring-rdkit-browser.json.gz --sha256 34a8fce79c4035c82ffc6621254fc6507f6fe02cec2de4baa55c7e72ec948c87 --output /tmp/browser.json
 ```
+
+## Opt-in sanitized SMILES model
+
+`standard_inchi_rdkit_smiles_model` projects the molecule through the port's
+sanitized RDKit SMILES model before invoking the standard InChI writer. It can
+change aromaticity and bond orders as well as suppressing graph hydrogens. This
+separate profile is intended for SMILES inputs; it does not preserve arbitrary
+file metadata or guarantee parity on every molecule. Projection errors are
+returned. The graph-preserving and hydrogen-only profiles are unchanged.
+Python's matching `standard_inchikey_rdkit_smiles_model` hashes that profile's
+InChI. The input molecule is not mutated.
+
+An exposed corpus comparison against RDKit 2026.09.3 on macOS arm64 using a
+locally built CPython 3.12 debug wheel gave 3,856 → 3,859 matches among 3,859
+reference outputs, with three improvements and no regressions. On the browser
+corpus, both profiles matched all 9,999 reference outputs. These corpora were
+used during development, so this is not an independent estimate. The three
+corrected examples contain mixed aromatic and explicit double bonds; the
+model's aromaticity interpretation changes their graph. All 200 explicit-H
+controls and all 42 generated reference outputs in `compare_sanitized_special.py`
+matched, including specified tetrahedral and double-bond stereo, isotopes,
+charged molecules, and simple radicals. Results are not a general stereo,
+radical, or cross-platform correctness proof.
+
+Wheel SHA-256: `c216a57c6064270e8d719b9ff3923b0923546e1a32e33f8dc632e8172c41f5f1`.
+This is an unpublished local debug artifact, not the public wheel. The paired
+results and extension/script hashes are in `sanitized-stress.json` and
+`sanitized-browser.json`. The stress source remains local; its hash and
+reference hash are documented above.
+
+```sh
+python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_model.py --reference /tmp/inchi-ring-rdkit-stress.json.gz --sha256 63ebc23f2f8e6abb1d8c86ace2a174b7a5658e0ba7884fbd4823f0493c3966b4 --output /tmp/sanitized-stress.json
+python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_model.py --reference /tmp/inchi-ring-rdkit-browser.json.gz --sha256 34a8fce79c4035c82ffc6621254fc6507f6fe02cec2de4baa55c7e72ec948c87 --output /tmp/sanitized-browser.json
+python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_special.py
+```
+
+### Additional stereo and isotope checks
+
+On the same local debug wheel and RDKit 2026.09.3, the isotope check takes the
+first 1,000 corpus inputs containing a tetrahedral or alkene stereo marker and
+1,000 without one. It changes one carbon to carbon-13, reverses atom indices,
+serializes and reparses each case in RDKit, and compares standard InChI. Both
+the hydrogen-only and sanitized profiles matched all 2,000 generated reference
+outputs. The generated structures derive from the already exposed corpus and
+are not independent molecules. Source, reference and extension hashes are in
+`isotope-permutations.json`.
+
+An additional 54 synthetic multiple-axis CXSMILES, three enhanced stereo
+CXSMILES, and 47 non-tetrahedral examples from the repository's tests matched
+RDKit's output. Six other non-tetrahedral examples had no RDKit InChI output.
+The 54-axis input was generated from the browser corpus by assigning axial
+stereo to aromatic inter-ring single bonds; it is synthetic stress data, not a
+set of experimentally established atropisomers. `multiaxis-cxsmiles.json`
+contains the inputs. `extended-stereo.json` records the reference hash and
+counts.
+
+**These InChI matches do not demonstrate that axial, allene, non-tetrahedral,
+or enhanced stereo is preserved.** The model projection discards enhanced
+stereo groups and atropisomer annotations, and the SMILES model does not carry
+allene stereo. RDKit's own standard InChI is identical for each of the checked
+square-planar and allene stereo pairs, so an InChI comparison cannot detect a
+loss of those distinctions. Use another representation when these distinctions
+must be retained.
+
+```sh
+python benchmarks/2026-12-06-inchi-explicit-h/compare_isotope_permutations.py /tmp/isotope-permutations.json
+python benchmarks/2026-12-06-inchi-explicit-h/compare_extended_stereo.py /tmp/extended-stereo.json
+```

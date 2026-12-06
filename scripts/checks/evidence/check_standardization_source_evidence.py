@@ -28,6 +28,53 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# The InChI opt-in adds only a public re-export in these Cleanup-witnessed
+# files. Compare the exact pre-export text with the historical hashes rather
+# than changing those hashes or presenting the old measurements as new.
+_EXPORT_ONLY = {
+    "crates/chematic-smiles/src/lib.rs": (
+        "    rdkit_sanitized_molecule, rdkit_shortest_path, rdkit_smarts, rdkit_smarts_to_smarts,\n"
+        "    rdkit_smiles, rdkit_stereoisomer_count, rdkit_stereoisomer_smiles, rdkit_tautomer_score,\n",
+        "    rdkit_shortest_path, rdkit_smarts, rdkit_smarts_to_smarts, rdkit_smiles,\n"
+        "    rdkit_stereoisomer_count, rdkit_stereoisomer_smiles, rdkit_tautomer_score,\n",
+    ),
+    "crates/chematic-smiles/src/rdkit/mod.rs": (
+        "pub use model_view::rdkit_sanitized_molecule;\n", ""
+    ),
+}
+_MODEL_VIEW = "crates/chematic-smiles/src/rdkit/model_view.rs"
+# SHA-256 of this path at both historical candidate records' source_commit
+# f934bbf0d0d8a5f53319d340871919d7de01b769, verified from the Git object.
+_MODEL_VIEW_BASE_SHA256 = "1d32e49aa828eb9c35626951ee3ba15ecc12b4e818236446b46117006fc380b3"
+_MODEL_VIEW_WRAPPER = '''/// Project a SMILES-derived molecule to the port's sanitized RDKit model.
+///
+/// Hydrogen removal, bond orders and aromaticity can change. An error is
+/// returned when sanitization or conversion back to a core graph fails. The
+/// input is not modified. This projection does not preserve enhanced stereo
+/// groups or atropisomer annotations, and the SMILES model does not represent
+/// allene stereo. It is not a lossless conversion of file metadata.
+pub fn rdkit_sanitized_molecule(mol: &Molecule) -> Result<Molecule, RdkitSmilesError> {
+    rdkit_model_molecule(mol, false)
+}
+
+'''
+
+
+def cleanup_witness_digest(relative: str) -> str:
+    """Hash the historical source after removing the exact opt-in export only."""
+    text = (ROOT / relative).read_text()
+    if relative in _EXPORT_ONLY:
+        added, original = _EXPORT_ONLY[relative]
+        if added in text:
+            assert text.count(added) == 1, relative
+            model = (ROOT / _MODEL_VIEW).read_text()
+            assert model.count(_MODEL_VIEW_WRAPPER) == 1, _MODEL_VIEW
+            baseline = model.replace(_MODEL_VIEW_WRAPPER, "", 1).encode()
+            assert hashlib.sha256(baseline).hexdigest() == _MODEL_VIEW_BASE_SHA256, _MODEL_VIEW
+            text = text.replace(added, original, 1)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def check_priority_audit(base: dict, current: dict, audit: dict, rooted: dict, wheel: dict,
                          baseline_audit: dict) -> None:
     """Cross-check the published rows, candidate source and candidate wheel."""
@@ -146,7 +193,7 @@ def check_current_record(record: dict) -> None:
     assert current["rdkit_version"] == record["rdkit_version"]
     assert current["mismatches"] == record["mismatches"]
     for relative, expected in current["source_sha256"].items():
-        assert digest(ROOT / relative) == expected, relative
+        assert cleanup_witness_digest(relative) == expected, relative
     assert digest(ROOT / corpus) == record["corpus_sha256"]
 
     # Cleanup retains its historical field names for compatibility.

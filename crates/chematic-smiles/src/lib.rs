@@ -86,8 +86,8 @@ pub use rdkit::{
     rdkit_murcko_scaffold, rdkit_num_atoms, rdkit_num_pi_electrons, rdkit_parsed_molecule,
     rdkit_paths_of_length, rdkit_paths_of_length_with_limits, rdkit_pdb_block, rdkit_pick_tautomer,
     rdkit_random_smiles, rdkit_random_smiles_with, rdkit_reaction_to_smarts, rdkit_sanitized_model,
-    rdkit_shortest_path, rdkit_smarts, rdkit_smarts_to_smarts, rdkit_smiles,
-    rdkit_stereoisomer_count, rdkit_stereoisomer_smiles, rdkit_tautomer_score,
+    rdkit_sanitized_molecule, rdkit_shortest_path, rdkit_smarts, rdkit_smarts_to_smarts,
+    rdkit_smiles, rdkit_stereoisomer_count, rdkit_stereoisomer_smiles, rdkit_tautomer_score,
     register_rdkit_model_hook, with_rdkit_model_molecule, with_rdkit_model_scalar,
     with_rdkit_model_scalar_shortcut,
 };

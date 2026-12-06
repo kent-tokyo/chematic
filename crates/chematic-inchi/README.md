@@ -79,3 +79,12 @@ let approx = inchi(&mol);
 - [`chematic`](../chematic) — main umbrella crate
 - [`chematic-smiles`](../chematic-smiles) — SMILES I/O
 - [`chematic-depict`](../chematic-depict) — SVG 2D structure drawing
+
+For SMILES inputs whose RDKit-compatible aromaticity or bond treatment matters,
+`standard_inchi_rdkit_smiles_model` opts into the sanitized SMILES model before
+writing standard InChI. This can change the interpreted graph, so it is distinct
+from the graph-preserving API and from the hydrogen-only profile. It returns an
+error when the model cannot be projected and does not mutate the input.
+The SMILES model does not preserve enhanced stereo groups, atropisomer
+annotations, or allene stereo. InChI agreement alone cannot prove that such
+distinctions were retained.
