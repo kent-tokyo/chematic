@@ -1,0 +1,20 @@
+{
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "direct_rdkit": "CN(C)C[C]12[C]3=[C]4[C]5=[C]1[Fe+11]45321678[C]2[C]1=[C]6[C]7=[C]28",
+  "expected": "CN(C)C[C-]12->[Fe+2]3456789([C]%10=[C]3[C-]4[C]5=[C]%106)[C](=[C]17)[C]8=[C]29",
+  "explicit_full_sanitize_error": null,
+  "explicit_full_sanitize_rdkit": "CN(C)C[C]12[C]3=[C]4[C]5=[C]1[Fe+11]45321678[C]2[C]1=[C]6[C]7=[C]28",
+  "extension_sha256": "b9423d1386fa1ea5e3bdd6fa01918cfb86d375b92108299eb6956972f227fb53",
+  "index": 8341,
+  "input": "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+  "mol2_sha256": "050a61629cb25b9b87591101d90237922baa63a8ff34f7078e8020c81e6771e6",
+  "note": "Explicit full sanitization changes organometallic bond interpretation; not a general MOL2 stereo guarantee.",
+  "openbabel_exit": 0,
+  "openbabel_rdkit_canonical": "CN(C)C[C-]12->[Fe+2]3456789([C]%10=[C]3[C-]4[C]5=[C]%106)[C](=[C]17)[C]8=[C]29",
+  "openbabel_smiles": "CN(C[C-]12C3=C4[Fe+2]5678923(C1=C45)[C-]1C6=C8C9=C71)C",
+  "openbabel_version": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit": "2026.09.3",
+  "script_sha256": "3f8109ade6606d33c7a397c0309c81d434b3fae7a5afbc7b16503a09d677a922"
+}

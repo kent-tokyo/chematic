@@ -50,6 +50,30 @@ from the source. This is a real reader-availability regression and remains
 unresolved. These observations do not imply that all changed structures are
 chemically correct.
 
+For row 8341 specifically, Open Babel 3.2.1 read both outputs and produced a
+SMILES that RDKit 2026.09.3 canonicalized to the input. RDKit's default MOL2
+reader rejected the candidate, while parsing it with `sanitize=False` and
+`removeHs=False`, then applying `Chem.SanitizeMol`, removing hydrogens and
+assigning stereochemistry, produced the input's canonical SMILES. The same
+explicit sequence on the baseline did not match the input. In this example,
+full sanitization converts an anionic carbon-to-iron single bond to a dative
+bond; the unsanitized candidate carries the source formal charges. RDKit's
+[MOL2 parser](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/GraphMol/FileParsers/Mol2FileParser.cpp)
+deliberately excludes organometallic cleanup from its default sanitization.
+Full sanitization changes bond interpretation and does not follow the normal
+MOL2 reader's exact stereo-processing order. This single example is neither a
+general workaround nor evidence that it is safe for other molecules.
+
+`organometallic-baseline.json` and `organometallic-candidate.json` record the
+two builds and all three reader paths. To reproduce each in an environment
+with RDKit and Open Babel:
+
+```sh
+python scripts/validation/mol2_organometallic_boundary.py \
+  --corpus validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
+  --output /tmp/mol2-organometallic.json
+```
+
 `published-10k.json.gz` and `source-10k.json.gz` record all per-row outputs.
 `scripts/validation/mol2_charge_wheel_all10k.py` reruns this wider comparison
 one build at a time; the same wheel hashes and environment apply.
