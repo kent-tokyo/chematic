@@ -479,6 +479,16 @@ mod tests {
     }
 
     #[test]
+    fn qed_descriptor_list_retains_aromatic_triple() {
+        let m = mol("CC1=c2c#cc(N)cc2=NS(N(C)C)=C1");
+        let expected = 0.6824683878918587;
+        let values: rustc_hash::FxHashMap<_, _> =
+            crate::rdkit_descriptor_map(&m).into_iter().collect();
+        assert!((qed(&m) - expected).abs() < 1e-12);
+        assert!((values["qed"] - expected).abs() < 1e-12);
+    }
+
+    #[test]
     fn test_qed_caffeine_rdkit_range() {
         // RDKit reference: ~0.540
         let m = mol("Cn1cnc2c1c(=O)n(c(=O)n2C)C");

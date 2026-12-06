@@ -86,3 +86,6 @@ pub use molecule::{
     CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
     compact_conformer_ensemble,
 };
+
+#[cfg(test)]
+mod error_display_tests;

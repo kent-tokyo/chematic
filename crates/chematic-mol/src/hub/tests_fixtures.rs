@@ -632,3 +632,95 @@ fn optimization_outputs_in_bohr() {
         assert_eq!(smiles.matches('=').count(), 2, "{id}: {smiles}");
     }
 }
+
+#[test]
+fn malformed_records_in_written_files_are_refused() {
+    let o = HubOptions::default();
+    let sdf = hub_convert("CO", "smi", "sdf", &o).unwrap();
+    let s = hub_read("sdf", &sdf, &o).unwrap();
+    let written = |id: &str| hub_write(id, &s, &o).unwrap();
+    let cases: Vec<(&str, String)> = vec![
+        ("crk3d", written("crk3d").replacen("<X>0.0", "<X>x0.0", 1)),
+        (
+            "crk3d",
+            written("crk3d").replace("<To>2</To>", "<To>9</To>"),
+        ),
+        ("vmol", written("vmol").replace(" O\n", " Xx\n")),
+        ("nw", written("nw").replace("  O ", "  Qq ")),
+        ("config", written("config").replace("O 2", "Qq 2")),
+        ("alc", written("alc").replace(" O  ", " Qq ")),
+        (
+            "alc",
+            written("alc").replace("    2  SINGLE", "    9  SINGLE"),
+        ),
+        ("c3d1", written("c3d1").replace("O   2", "Qq  2")),
+        ("cssr", written("cssr").replace(" O2 ", " Qq ")),
+        (
+            "car",
+            written("car")
+                .replace("O2 ", "Qq ")
+                .replace("   O   ", "   Qq  "),
+        ),
+        ("gpr", written("gpr").replace("0 1 S", "0 9 S")),
+        (
+            "bgf",
+            written("bgf")
+                .replace("O2   ", "Qq   ")
+                .replace("O_3  ", "Qq   "),
+        ),
+        (
+            "bgf",
+            written("bgf").replace("CONECT     2     1", "CONECT     2     9"),
+        ),
+        ("lmpdat", written("lmpdat").replace("2 15.9949 # O\n", "")),
+        ("lmpdat", written("lmpdat").replace("15.9949 # O", "999.0")),
+        (
+            "dalmol",
+            written("dalmol").replace("Charge=8.0", "Charge=150.0"),
+        ),
+        ("pcm", written("pcm").replace("AT 2,6:", "AT 2,250:")),
+        (
+            "mmd",
+            written("mmd").replacen("  16     1 1", " 250     1 1", 1),
+        ),
+        (
+            "mmcif",
+            written("mmcif")
+                .lines()
+                .filter(|l| !l.starts_with("HETATM"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ),
+    ];
+    for (id, text) in cases {
+        assert!(hub_read(id, &text, &o).is_err(), "{id} accepted:\n{text}");
+    }
+}
+
+#[test]
+fn pdb_explicit_connectivity_keeps_conect_graph() {
+    let o = HubOptions::default();
+    let sdf = hub_convert("OCC=O", "smi", "sdf", &o).unwrap();
+    let pdb = hub_write("pdb", &hub_read("sdf", &sdf, &o).unwrap(), &o).unwrap();
+    assert!(pdb.contains("CONECT"), "{pdb}");
+    let explicit = HubOptions {
+        pdb_explicit_connectivity: true,
+        ..HubOptions::default()
+    };
+    let s = hub_read("pdb", &pdb, &explicit).unwrap();
+    let m = s[0].molecule.as_ref().expect("explicit graph");
+    assert_eq!(m.atom_count(), s[0].atom_count());
+    assert!(hub_read("xyz", "1\n\nC 0 0 0\n", &explicit).is_err());
+    let two_models = format!("MODEL        1\n{pdb}ENDMDL\nMODEL        2\n{pdb}ENDMDL\n");
+    let two_models = two_models.replace("END\nENDMDL", "ENDMDL");
+    assert!(hub_read("pdb", &two_models, &explicit).is_err());
+}
+
+#[test]
+fn malformed_mol2_record_names_its_position() {
+    let o = HubOptions::default();
+    let text =
+        "@<TRIPOS>MOLECULE\nbad\n2 1\nSMALL\nNO_CHARGES\n\n@<TRIPOS>ATOM\n      1 C1 0 0 0 C.3\n";
+    let error = hub_read("mol2", text, &o).unwrap_err().to_string();
+    assert!(error.contains("record 1"), "{error}");
+}

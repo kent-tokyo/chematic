@@ -759,6 +759,23 @@ mod tests {
     }
 
     #[test]
+    fn charged_wildcards_contribute_electron_mass() {
+        // RDKit 2026.09.3 ExactMolWt: dummy isotopes do not add a nuclear
+        // mass, but each dummy's charge still contributes electron mass.
+        for (smiles, expected) in [
+            ("*", 0.0),
+            ("[*-]", 0.000_548_579_91),
+            ("[*+]", -0.000_548_579_91),
+            ("[*+2]", -0.001_097_159_82),
+            ("[13*-]", 0.000_548_579_91),
+            ("C[*-]", 15.024_023_675_91),
+            ("[NH4+].[*-]", 18.034_374_128),
+        ] {
+            assert!(approx(exact_mass(&mol(smiles)), expected, 1e-11), "{smiles}");
+        }
+    }
+
+    #[test]
     fn exact_mass_is_bit_identical_to_rdkit_exact_mol_wt() {
         // RDKit 2026.03.1 Descriptors.ExactMolWt, compared exactly: isotope
         // labels (known and unknown), halogens and other elements that used

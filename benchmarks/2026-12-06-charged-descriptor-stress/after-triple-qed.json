@@ -1,0 +1,51 @@
+{
+  "cases": [],
+  "chematic": "1.2.13",
+  "corpus_sha256": "879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277",
+  "counts": {
+    "compared": 1082,
+    "rdkit_canonical_rejected": 1,
+    "rdkit_input_rejected": 14,
+    "selected": 1083
+  },
+  "differences_by_descriptor": {},
+  "errors": [
+    {
+      "error": "RDKit canonical SMILES did not reparse",
+      "index": 1326,
+      "smiles": "O=P(O)(O)CN[C@@H](CCc1ccccc1)c1n[n+2]n[nH]1"
+    }
+  ],
+  "extension_sha256": "ed552647417a9f4e4eebc4f44fa82c9e291b567b5e0d565084a02af3d5e9d9ef",
+  "metals_atomic_numbers": [
+    3,
+    4,
+    11,
+    12,
+    13,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    47,
+    48,
+    78,
+    79,
+    80
+  ],
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13",
+  "rdkit": "2026.09.3",
+  "script_sha256": "7cdbb61638bdd97aa48bf7227a794c0dc4b44f0af4abe4aff5d4e91e1d718ce4",
+  "unavailable_by_descriptor": {},
+  "wheel_sha256": "22387eb1e76d5f8d0c8baef4641444c776bfca92b1279c76a2f3b0e957efaed1"
+}

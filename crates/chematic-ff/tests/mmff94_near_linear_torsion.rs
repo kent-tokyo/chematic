@@ -163,3 +163,124 @@ fn ordinary_out_of_plane_gradient_matches_energy_and_compatible_gradient() {
         assert!((gradient[axis] - compatible[axis]).abs() < 1e-10);
     }
 }
+
+#[test]
+fn consistent_plane_optimizer_returns_energy_at_its_coordinates() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("mmff94_near_linear_amine.json")).unwrap();
+    let smiles = fixture["smiles"].as_str().unwrap();
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+    let field =
+        RdkitMmffField::with_terms(&mol, &coords, MmffVariant::Mmff94, 100.0, true, [true; 7])
+            .unwrap();
+    let mut position = coords.as_flattened().to_vec();
+    let initial = field.energy(&position);
+    let mut limited = position.clone();
+    let bounded = field.optimize_with_consistent_planes(&mut limited, 1);
+    assert_eq!(bounded.status, 1);
+    assert!(bounded.iterations <= 1);
+    assert_eq!(bounded.energy, field.energy(&limited));
+    for budget in 2..=8 {
+        let mut candidate = coords.as_flattened().to_vec();
+        let partial = field.optimize_with_consistent_planes(&mut candidate, budget);
+        assert!(partial.iterations <= budget);
+        assert!(partial.energy <= initial, "budget {budget}: {partial:?}");
+        assert_eq!(partial.energy, field.energy(&candidate));
+    }
+    let result = field.optimize_with_consistent_planes(&mut position, 500);
+    assert!(position.iter().all(|v| v.is_finite()));
+    assert!(result.energy.is_finite());
+    assert_eq!(result.energy, field.energy(&position));
+    assert!(result.energy < initial, "{result:?}, initial {initial}");
+    assert_eq!(result.status, 0, "{result:?}");
+    assert!(result.iterations <= 500);
+    assert!(result.final_gradient_test.unwrap() < 1e-4);
+}
+
+#[test]
+fn consistent_plane_optimizer_improves_ordinary_geometry() {
+    let mol = chematic_smiles::parse("CCCC").unwrap();
+    let coords = [
+        [0.0, 0.0, 0.0],
+        [1.5, 0.0, 0.0],
+        [2.5, 1.0, 0.0],
+        [3.0, 1.5, 1.2],
+    ];
+    let mut field = RdkitMmffField::with_terms(
+        &mol,
+        &coords,
+        MmffVariant::Mmff94,
+        100.0,
+        true,
+        [false, false, false, false, true, false, false],
+    )
+    .unwrap();
+    field.restraints_mut().add_fixed_point(0).unwrap();
+    let mut position = coords.as_flattened().to_vec();
+    let mut unchanged = position.clone();
+    let initial = field.energy(&position);
+    let zero = field.optimize_with_consistent_planes(&mut unchanged, 0);
+    assert_eq!(zero.status, 1);
+    assert_eq!(zero.energy, initial);
+    assert_eq!(unchanged, position);
+    let result = field.optimize_with_consistent_planes(&mut position, 500);
+    assert_eq!(result.energy, field.energy(&position));
+    assert!(result.energy < initial, "{result:?}, initial {initial}");
+    assert_eq!(&position[..3], &coords[0]);
+    assert_eq!(result.status, 0, "{result:?}");
+}
+
+#[test]
+fn consistent_plane_optimizer_rejects_invalid_coordinates_even_without_iterations() {
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("CCCC").unwrap());
+    let positions = vec![[0.0, 0.0, 0.0]; mol.atom_count()];
+    let field = RdkitMmffField::with_terms(
+        &mol,
+        &positions,
+        MmffVariant::Mmff94,
+        100.0,
+        true,
+        [true; 7],
+    )
+    .unwrap();
+    for budget in [0, 1, 10] {
+        let mut coincident = positions.as_flattened().to_vec();
+        assert!(
+            field
+                .optimize_with_consistent_planes(&mut coincident, budget)
+                .status
+                < 0
+        );
+    }
+    let mut short = vec![0.0; 3];
+    assert!(field.optimize_with_consistent_planes(&mut short, 1).status < 0);
+    let mut nonfinite = positions.as_flattened().to_vec();
+    nonfinite[0] = f64::NAN;
+    assert!(
+        field
+            .optimize_with_consistent_planes(&mut nonfinite, 0)
+            .status
+            < 0
+    );
+}
+
+#[test]
+fn consistent_plane_stall_recovery_preserves_fixed_atoms() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("mmff94_near_linear_amine.json")).unwrap();
+    let smiles = fixture["smiles"].as_str().unwrap();
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+    let mut field =
+        RdkitMmffField::with_terms(&mol, &coords, MmffVariant::Mmff94, 100.0, true, [true; 7])
+            .unwrap();
+    field.restraints_mut().add_fixed_point(0).unwrap();
+    let mut positions = coords.as_flattened().to_vec();
+    let initial = field.energy(&positions);
+    let result = field.optimize_with_consistent_planes(&mut positions, 500);
+    assert_eq!(result.status, 0, "{result:?}");
+    assert!(result.energy < initial);
+    assert_eq!(&positions[..3], &coords[0]);
+    assert_eq!(result.energy, field.energy(&positions));
+}

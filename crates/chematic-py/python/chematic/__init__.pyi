@@ -338,6 +338,17 @@ class MolecularForceField:
 
     def minimize_(self, max_iters: int = 200) -> tuple[int, float]: ...
 
+    def minimize_with_consistent_planes_(
+        self, max_iters: int = 200
+    ) -> tuple[int, float]:
+        """Minimize MMFF with consistent plane gradients and bounded recovery.
+
+        Status 1 means unfinished, including a nonconverged stall. The
+        returned energy is evaluated at the returned coordinates. Raises
+        ValueError for UFF or a failed minimization.
+        """
+        ...
+
     def minimize_with_timeout_(
         self, timeout_seconds: float, *, max_iters: int = 200
     ) -> dict[str, object]: ...
@@ -676,7 +687,8 @@ class Mol:
     ) -> tuple[list[list[float]], float]:
         """RDKit's ``AllChem.ConstrainedEmbed``: embed with ``coord_map``,
         superimpose on the targets, UFF clean-up, superimpose again. Returns
-        ``(coords, rms)``."""
+        ``(coords, rms)``. Raises ``ValueError`` when any atom lacks UFF
+        parameters rather than minimizing a partial force field."""
         ...
 
     def rdkit_embed_multiple_confs_mmff(
@@ -894,7 +906,7 @@ class Mol:
         ``energy_window`` drops conformers more than that many kcal/mol above
         the lowest converged energy. Call on ``add_hydrogens()`` output.
         Returns ``{"conformers": [{"coordinates", "energy", "converged",
-        "candidate_index"}], "embedded": int, "force_field": "MMFF94" | "UFF"}``.
+        "candidate_index"}], "embedded": int, "force_field": "MMFF94" | "UFF" | "NOT_EVALUATED"}``.
         A low energy does not promise an experimental pose."""
         ...
 

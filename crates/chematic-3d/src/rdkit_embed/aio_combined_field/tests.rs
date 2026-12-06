@@ -203,3 +203,43 @@ fn staged_optimization_separates_energy_gate_and_preserves_invalid_input() {
     assert!(result.final_runs <= 8);
     assert!((result.final_energy - field.evaluate(&coords).unwrap().energy).abs() < 1e-10);
 }
+
+#[test]
+fn first_stage_checks_dimension_and_skips_a_satisfied_start() {
+    let (base, planar, torsion) = fields(4);
+    let angle = LinearAngleField::new(4, vec![]).unwrap();
+    let mismatched = CombinedField {
+        base: &base,
+        linear_angle: &angle,
+        planarity: &planar,
+        torsion: &torsion,
+        dimension: 3,
+        base_gradient: AioGradientMode::RdkitCompatible,
+    };
+    assert!(matches!(
+        mismatched.evaluate_first_stage(&[0.0; 12]),
+        Err(CombinedFieldError::InvalidDimension)
+    ));
+
+    let (base, planar, torsion) = fields(3);
+    let field = CombinedField {
+        base: &base,
+        linear_angle: &angle,
+        planarity: &planar,
+        torsion: &torsion,
+        dimension: 3,
+        base_gradient: AioGradientMode::RdkitCompatible,
+    };
+    // Every pair distance lies inside its [1.0, 2.5] bound.
+    let mut square = vec![0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 1.5, 1.5, 0.0, 0.0, 1.5, 0.0];
+    assert!(field.evaluate_first_stage(&square).unwrap().energy <= 1e-5);
+    let result = field.minimize_staged(&mut square, 1e-3, 4).unwrap();
+    assert_eq!(result.first_status, 0);
+    assert!(square.iter().all(|v| v.is_finite()));
+
+    let far = [
+        0.0, 0.0, 0.0, 1e154, 0.0, 0.0, 0.0, 1e154, 0.0, 0.0, 0.0, 1e154,
+    ];
+    assert!(field.evaluate(&far).is_err());
+    assert!(field.evaluate_first_stage(&far).is_err());
+}

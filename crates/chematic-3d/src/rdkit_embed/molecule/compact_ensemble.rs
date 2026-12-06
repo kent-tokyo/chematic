@@ -56,15 +56,18 @@ impl Default for CompactEnsembleOptions {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum CompactEnsembleForceField {
+    /// No candidate embedded, so no force field was prepared or used.
+    NotEvaluated,
     Mmff94,
     /// MMFF94 could not type the molecule (for example B or Se).
     Uff,
 }
 
 impl CompactEnsembleForceField {
-    /// `"MMFF94"` or `"UFF"`.
+    /// `"NOT_EVALUATED"`, `"MMFF94"` or `"UFF"`.
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::NotEvaluated => "NOT_EVALUATED",
             Self::Mmff94 => "MMFF94",
             Self::Uff => "UFF",
         }
@@ -106,17 +109,25 @@ fn minimize_all(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
-) -> (Vec<Minimized>, CompactEnsembleForceField) {
+) -> Result<(Vec<Minimized>, CompactEnsembleForceField), RdkitEmbedMmffError> {
     let first = embedded[0].clone();
-    if let Ok(field) = chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &first, 100.0, true) {
-        let optimized = optimize_mmff_conformers(&field, embedded, max_iters)
-            .into_iter()
-            .map(|c| {
-                let energy = field.energy(c.coords.as_flattened());
-                (c.coords, c.status, energy)
-            })
-            .collect();
-        return (optimized, CompactEnsembleForceField::Mmff94);
+    let mmff_error = match chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &first, 100.0, true) {
+        Ok(field) => {
+            let optimized = optimize_mmff_conformers(&field, embedded, max_iters)
+                .into_iter()
+                .map(|c| {
+                    let energy = field.energy(c.coords.as_flattened());
+                    (c.coords, c.status, energy)
+                })
+                .collect();
+            return Ok((optimized, CompactEnsembleForceField::Mmff94));
+        }
+        Err(error) => error,
+    };
+    if !chematic_ff::rdkit_uff::rdkit_uff_has_all_params(mh) {
+        return Err(RdkitEmbedMmffError::ForceField(format!(
+            "MMFF94 unavailable ({mmff_error}); UFF is missing parameters for one or more atoms"
+        )));
     }
     let field = chematic_ff::rdkit_uff::RdkitUffField::new(mh, &first, 10.0, true);
     let run = |coords: Vec<[f64; 3]>| {
@@ -130,7 +141,7 @@ fn minimize_all(
     let optimized = embedded.into_par_iter().map(run).collect();
     #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
     let optimized = embedded.into_iter().map(run).collect();
-    (optimized, CompactEnsembleForceField::Uff)
+    Ok((optimized, CompactEnsembleForceField::Uff))
 }
 
 /// Embed `options.candidates` RDKit-compatible ETKDGv3 conformers, minimize
@@ -139,7 +150,8 @@ fn minimize_all(
 /// `mh` must carry explicit hydrogens (from `add_hydrogens`). Candidates
 /// with a non-finite energy are dropped; unconverged candidates and
 /// line-search failures rank after every converged one.
-/// Returns an empty ensemble when no candidate embeds.
+/// Returns an error when neither force field has parameters for every atom,
+/// and an empty ensemble when no candidate embeds.
 pub fn compact_conformer_ensemble(
     mh: &Molecule,
     embed: &RdkitEmbedOptions,
@@ -163,10 +175,10 @@ pub fn compact_conformer_ensemble(
         return Ok(CompactEnsemble {
             conformers: Vec::new(),
             embedded: 0,
-            force_field: CompactEnsembleForceField::Mmff94,
+            force_field: CompactEnsembleForceField::NotEvaluated,
         });
     }
-    let (optimized, force_field) = minimize_all(mh, embedded, options.max_iters);
+    let (optimized, force_field) = minimize_all(mh, embedded, options.max_iters)?;
     let mut order: Vec<usize> = (0..optimized.len())
         .filter(|&i| optimized[i].2.is_finite())
         .collect();
@@ -244,16 +256,82 @@ mod tests {
 
     #[test]
     fn falls_back_to_uff_without_mmff_types() {
-        let mh = mol("OB(O)c1ccccc1CCO");
         let options = CompactEnsembleOptions {
             candidates: 6,
             max_conformers: 3,
             ..Default::default()
         };
-        let ensemble =
-            compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options).unwrap();
-        assert_eq!(ensemble.force_field, CompactEnsembleForceField::Uff);
-        assert!(!ensemble.conformers.is_empty());
+        for smiles in ["OB(O)c1ccccc1CCO", "C[Se]C"] {
+            let mh = mol(smiles);
+            let ensemble =
+                compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options).unwrap();
+            assert_eq!(
+                ensemble.force_field,
+                CompactEnsembleForceField::Uff,
+                "{smiles}"
+            );
+            assert!(!ensemble.conformers.is_empty(), "{smiles}");
+        }
+    }
+
+    #[test]
+    fn rejects_incomplete_uff_parameterization() {
+        // Both can embed, but neither MMFF94 nor UFF has their atom types.
+        // The aromatic Se case differs from supported aliphatic selenium.
+        let options = CompactEnsembleOptions {
+            candidates: 1,
+            max_conformers: 1,
+            ..Default::default()
+        };
+        for smiles in ["C[Xe]", "c1cc[se]c1"] {
+            let mh = mol(smiles);
+            assert!(!chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&mh));
+            let positions = vec![vec![[0.0; 3]; mh.atom_count()]];
+            let error = minimize_all(&mh, positions, 0)
+                .expect_err("incomplete UFF must not produce a scored ensemble");
+            assert!(error.to_string().contains("UFF"), "{smiles}: {error}");
+            match compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options) {
+                Err(error) => assert!(error.to_string().contains("UFF"), "{smiles}: {error}"),
+                Ok(ensemble) => {
+                    // Whether an initial geometry embeds can vary by target.
+                    assert_eq!(ensemble.embedded, 0, "{smiles}");
+                    assert_eq!(
+                        ensemble.force_field,
+                        CompactEnsembleForceField::NotEvaluated
+                    );
+                    assert!(ensemble.conformers.is_empty());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_embedding_reports_no_force_field() {
+        // The deterministic seed fails to embed this unsupported Fe complex;
+        // an empty output must not claim that MMFF was prepared or used.
+        let mh = mol("C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10");
+        let options = CompactEnsembleOptions {
+            candidates: 1,
+            max_conformers: 1,
+            ..Default::default()
+        };
+        match compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options) {
+            Ok(ensemble) => {
+                assert_eq!(ensemble.embedded, 0);
+                assert!(ensemble.conformers.is_empty());
+                assert_eq!(
+                    ensemble.force_field,
+                    CompactEnsembleForceField::NotEvaluated
+                );
+                assert_eq!(ensemble.force_field.as_str(), "NOT_EVALUATED");
+            }
+            Err(RdkitEmbedMmffError::ForceField(reason)) => {
+                // If a platform embeds the complex, both force fields still
+                // lack its parameters, and no partial score may be returned.
+                assert!(reason.contains("UFF is missing parameters"));
+            }
+            Err(error) => panic!("unexpected error: {error}"),
+        }
     }
 
     #[test]

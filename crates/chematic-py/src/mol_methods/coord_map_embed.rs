@@ -116,6 +116,8 @@ impl Mol {
     /// With ``use_tethers=True`` (RDKit's default) each mapped atom is pulled
     /// to its target by a k = 100 tether; otherwise mapped pairs are held at
     /// their distances. ``random_seed`` defaults to RDKit's 2342.
+    /// Raises ``ValueError`` if any atom lacks UFF parameters, rather than
+    /// minimizing a partial force field.
     #[pyo3(signature = (coord_map, *, use_tethers = true, random_seed = 2342,
                         max_iterations = 0))]
     fn rdkit_constrained_embed(

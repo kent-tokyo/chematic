@@ -26,6 +26,15 @@ which matches the core with `GetSubstructMatch`.
 | `EmbedMultipleConfs(mh, n, coordMap=m, ...)` | `rdkit_embed_multiple_confs_with_coord_map(n, m, ...)` | The same for an ensemble; failed attempts are omitted. |
 | `AllChem.ConstrainedEmbed(mh, core, useTethers, randomseed=2342)` | `rdkit_constrained_embed(m, use_tethers=..., random_seed=2342)` | Embed with the map, superimpose the mapped atoms on their targets, clean up with UFF, superimpose again. Returns `(coords, rms)`, where `rms` is RDKit's `EmbedRMS`. |
 
+`rdkit_constrained_embed` requires UFF parameters for every atom. When any
+are missing it raises `ValueError` (Rust: `RdkitEmbedError::Unsupported`)
+instead of returning a geometry optimized with a partial UFF field. Check
+`mol.rdkit_uff_has_all_params()` before calling it if the input may contain
+unsupported atom types. This is a deliberate difference from permissive UFF
+construction and changes the outcome for inputs that previously returned a
+partially optimized geometry. The coordinate-map-only embedding methods above
+do not perform UFF cleanup and are not subject to this requirement.
+
 How the map is used, as in RDKit:
 
 - Mapped pairs get lower = upper bound = their map distance before triangle

@@ -14,6 +14,68 @@ def test_names_and_order():
     assert all(isinstance(v, float) for v in d.values())
 
 
+@pytest.mark.parametrize(("smiles", "expected"), [
+    ("[*-]", 0.00054857991),
+    ("[*+]", -0.00054857991),
+    ("[13*-]", 0.00054857991),
+    ("C[*-]", 15.02402367591),
+    ("[NH4+].[*-]", 18.034374128),
+])
+def test_charged_wildcard_exact_mass(smiles, expected):
+    actual = chematic.from_smiles(smiles).rdkit_descriptors()["ExactMolWt"]
+    assert math.isclose(actual, expected, rel_tol=0, abs_tol=1e-11)
+
+
+@pytest.mark.parametrize(("smiles", "chi0n", "chi0v"), [
+    ("[BH4-]", 1.5258789064276357e-5, 1.5258789064276357e-5),
+    ("[*H2]", 1.5258789066052714e-5, 0.0),
+    ("[AlH4-]", 1.5258789064276357e-5, 4.577636719282907e-5),
+    ("[BH4-][Na+]", 1.0000152587890643, 3.0000152587890643),
+])
+def test_chi_connectivity_unsigned_valence_delta(smiles, chi0n, chi0v):
+    actual = chematic.from_smiles(smiles).rdkit_descriptors()
+    assert math.isclose(actual["Chi0n"], chi0n, rel_tol=0, abs_tol=1e-12)
+    assert math.isclose(actual["Chi0v"], chi0v, rel_tol=0, abs_tol=1e-12)
+
+
+def test_dative_donor_hybridization_and_partial_charges():
+    mol = chematic.from_smiles("[OH2]->[Mg](<-[OH2])(<-[OH2])<-[OH2]")
+    # RDKit 2026.09.3: the oxygen atoms are sp3 despite the dative bonds.
+    assert sorted(mol.find_matches("[O^3]")) == [[0], [2], [3], [4]]
+    charges = mol.gasteiger_charges()
+    for actual, expected in zip(charges, [-0.5313281215650048, 1.0497905163076842,
+                                           -0.5313281215650048, -0.5313281215650048,
+                                           -0.5313281215650048]):
+        assert math.isclose(actual, expected, rel_tol=0, abs_tol=1e-12)
+    values = mol.rdkit_descriptors()
+    assert math.isclose(values["MinPartialCharge"], charges[0], rel_tol=0, abs_tol=1e-12)
+    assert math.isclose(values["MaxPartialCharge"], charges[1], rel_tol=0, abs_tol=1e-12)
+
+
+@pytest.mark.parametrize(("smiles", "sp_atoms"), [
+    ("c1c#cccc1", [[1], [2]]),
+    ("c1cc#ccn1", [[2], [3]]),
+])
+def test_aromatic_triple_bond_atoms_are_sp(smiles, sp_atoms):
+    assert sorted(chematic.from_smiles(smiles).find_matches("[*^1]")) == sp_atoms
+
+
+def test_aromatic_triple_bond_descriptor_values():
+    # RDKit 2026.09.3: aromatic atom flags coexist with triple bond order.
+    mol = chematic.from_smiles("c1c#cccc1")
+    assert math.isclose(mol.gasteiger_charges()[1], -0.0702459425476241, abs_tol=1e-12)
+    values = mol.rdkit_descriptors()
+    assert math.isclose(values["BCUT2D_MWHI"], 13.579171457891931, abs_tol=1e-9)
+    assert values["fr_benzene"] == 0
+
+
+def test_qed_descriptor_list_preserves_aromatic_triple_bond():
+    mol = chematic.from_smiles("CC1=c2c#cc(N)cc2=NS(N(C)C)=C1")
+    expected = 0.6824683878918587  # RDKit 2026.09.3
+    assert math.isclose(mol.qed, expected, rel_tol=0, abs_tol=1e-12)
+    assert math.isclose(mol.rdkit_descriptors()["qed"], expected, rel_tol=0, abs_tol=1e-12)
+
+
 # RDKit 2026.09.3 values for aspirin.
 ASPIRIN = {
     "MaxAbsEStateIndex": 10.611948223733938,

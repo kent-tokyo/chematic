@@ -139,7 +139,11 @@ pub(super) fn chi_n(mol: &Molecule) -> [f64; 5] {
     let nv: Vec<f64> = mol
         .atoms()
         .map(|(idx, _)| {
-            let v = f64::from(n_outer_elecs(rdkit_atomic_number(mol, idx)) - total_hs(mol, idx));
+            // RDKit's connectivity delta uses unsigned subtraction. Keep its
+            // wraparound for e.g. [BH4-] and [*H], rather than taking the
+            // square root of a negative signed value.
+            let outer = n_outer_elecs(rdkit_atomic_number(mol, idx)) as u32;
+            let v = f64::from(outer.wrapping_sub(total_hs(mol, idx) as u32));
             if v != 0.0 { 1.0 / v.sqrt() } else { v }
         })
         .collect();
