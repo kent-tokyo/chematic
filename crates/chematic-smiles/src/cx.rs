@@ -9,7 +9,7 @@ use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, 
 use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
 use std::collections::HashMap;
 
-use crate::{SmilesError, parse, write};
+use crate::{SmilesError, parse, write_with_atom_order};
 
 /// One CX atom property entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,14 +97,19 @@ pub fn parse_cxsmiles(input: &str) -> Result<CxSmiles, SmilesError> {
 
 /// Write a CXSMILES string, including supported CX fields when present.
 pub fn write_cxsmiles(cx: &CxSmiles) -> String {
-    let mut base = write(&cx.mol);
+    let (mut base, order) = write_with_atom_order(&cx.mol);
+    let mut inverse = vec![0usize; order.len()];
+    for (position, atom) in order.iter().enumerate() {
+        inverse[atom.0 as usize] = position;
+    }
     let mut fields = Vec::new();
 
     if cx.atom_labels.iter().any(|label| label.is_some()) {
-        let labels = (0..cx.mol.atom_count())
-            .map(|i| {
+        let labels = order
+            .iter()
+            .map(|atom| {
                 cx.atom_labels
-                    .get(i)
+                    .get(atom.0 as usize)
                     .and_then(|v| v.as_deref())
                     .unwrap_or("")
             })
@@ -121,7 +126,10 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
             .map(|p| {
                 format!(
                     "{}.{}.{}",
-                    p.atom.0,
+                    inverse
+                        .get(p.atom.0 as usize)
+                        .copied()
+                        .unwrap_or(p.atom.0 as usize),
                     escape_cx_value(&p.key),
                     escape_cx_value(&p.value)
                 )
@@ -132,11 +140,13 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
     }
 
     for class in 1..=7u8 {
-        let atoms = cx
-            .atom_radicals
+        let atoms = order
             .iter()
             .enumerate()
-            .filter_map(|(i, radical)| (*radical == Some(class)).then_some(i.to_string()))
+            .filter_map(|(i, atom)| {
+                (cx.atom_radicals.get(atom.0 as usize) == Some(&Some(class)))
+                    .then_some(i.to_string())
+            })
             .collect::<Vec<_>>();
         if !atoms.is_empty() {
             fields.push(format!("^{class}:{}", atoms.join(",")));
