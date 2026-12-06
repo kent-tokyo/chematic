@@ -338,6 +338,17 @@ class MolecularForceField:
 
     def minimize_(self, max_iters: int = 200) -> tuple[int, float]: ...
 
+    def minimize_with_consistent_planes_(
+        self, max_iters: int = 200
+    ) -> tuple[int, float]:
+        """Minimize MMFF with consistent plane gradients and bounded recovery.
+
+        Status 1 means unfinished, including a nonconverged stall. The
+        returned energy is evaluated at the returned coordinates. Raises
+        ValueError for UFF or a failed minimization.
+        """
+        ...
+
     def minimize_with_timeout_(
         self, timeout_seconds: float, *, max_iters: int = 200
     ) -> dict[str, object]: ...

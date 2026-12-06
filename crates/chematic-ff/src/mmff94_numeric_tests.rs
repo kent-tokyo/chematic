@@ -1497,27 +1497,10 @@ mod tests {
 
     #[test]
     fn o2cm_carboxylate_carbon_neighbor_branch_shares_formal_charge_evenly() {
-        // O2CM/SM's carbon-neighbor branch (carboxylate/thiocarboxylate) is
-        // not exercised anywhere in the 264-molecule corpus. Unlike the
-        // type-45/type-18 branches above, a full end-to-end oracle
-        // comparison on a real carboxylate (e.g. acetate, `CC(=O)[O-]`) is
-        // confounded by a SEPARATE, pre-existing, out-of-scope gap in
-        // `assign_mmff94_numeric_types`: RDKit assigns the carboxylate
-        // carbon a dedicated type (41, CO2M/CS2M, `AtomTyper.cpp` lines
-        // ~885-895) chematic does not yet implement (chematic assigns the
-        // generic type 3 instead), which shifts the BCI bond contribution to
-        // the oxygens by a constant, uniform offset -- NOT a bug in this
-        // fix's formal-charge redistribution (both oxygens are still
-        // affected identically, which is exactly the property being tested
-        // here). Documented as a follow-up, not fixed in this PR (per the
-        // stop condition: fixing it means touching atom-type assignment).
-        //
-        // This test instead directly exercises `mmff_derived_formal_charge`
-        // (this module's own new function, in scope for a direct test) and
-        // checks its output against Halgren's cited formula
-        // (`-(n_term_os - 1) / n_term_os` for n_term_os == 2) by hand
-        // arithmetic, not RDKit's own output -- for 2 terminal oxygens
-        // sharing one carbon, each must get -(2-1)/2 = -0.5.
+        // Check the derived formal charge separately from the final BCI
+        // correction. For two terminal oxygens the shared value is -0.5.
+        // Carbon type 41 is now assigned by the numeric typer; the following
+        // test checks the complete types and charges against RDKit.
         let m = mol("CC(=O)[O-]");
         let types = assign_mmff94_numeric_types(&m).unwrap();
         // idx 2 = carbonyl O, idx 3 = the explicit [O-] -- both terminal,
@@ -1540,6 +1523,86 @@ mod tests {
              the formal charge identically, regardless of which one the \
              input SMILES happened to write the literal '-' charge on"
         );
+    }
+
+    #[test]
+    fn carboxylate_and_carbonyl_mmff_numeric_types_and_charges_match_rdkit() {
+        // RDKit 2026.09.3, implicit-hydrogen molecules. Neutral acid and
+        // ester distinguish a terminal oxyanion from an OH or OR group.
+        for (smiles, expected_types, expected_charges) in [
+            (
+                "CC(=O)[O-]",
+                vec![1, 41, 32, 32],
+                vec![-0.106, 0.906, -0.9, -0.9],
+            ),
+            (
+                "[O-]C(=O)C",
+                vec![32, 41, 32, 1],
+                vec![-0.9, 0.906, -0.9, -0.106],
+            ),
+            (
+                "C(=S)([S-])C",
+                vec![41, 72, 72, 1],
+                vec![0.606, -0.75, -0.75, -0.106],
+            ),
+            (
+                "CC(=O)O",
+                vec![1, 3, 7, 6],
+                vec![0.061, 0.659, -0.57, -0.15],
+            ),
+            (
+                "CC(=O)OC",
+                vec![1, 3, 7, 6, 1],
+                vec![0.061, 0.659, -0.57, -0.43, 0.28],
+            ),
+        ] {
+            let molecule = mol(smiles);
+            assert_eq!(
+                assign_mmff94_numeric_types(&molecule).unwrap(),
+                expected_types,
+                "{smiles}"
+            );
+            let actual = mmff94_charges_numeric(&molecule).unwrap();
+            assert_eq!(actual.len(), expected_charges.len(), "{smiles}");
+            for (i, (a, b)) in actual.iter().zip(expected_charges).enumerate() {
+                assert!((a - b).abs() < 1e-9, "{smiles}, atom {i}: {a} != {b}");
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_hydrogen_carboxylate_mmff_matches_rdkit() {
+        // Hydrogens matter to 3D force fields, including the acid's OH charge.
+        // Reference: RDKit 2026.09.3, MolFromSmiles followed by AddHs.
+        for (smiles, expected_types, expected_charges) in [
+            (
+                "CC(=O)[O-]",
+                vec![1, 41, 32, 32, 5, 5, 5],
+                vec![-0.106, 0.906, -0.9, -0.9, 0.0, 0.0, 0.0],
+            ),
+            (
+                "C(=S)([S-])C",
+                vec![41, 72, 72, 1, 5, 5, 5],
+                vec![0.606, -0.75, -0.75, -0.106, 0.0, 0.0, 0.0],
+            ),
+            (
+                "CC(=O)O",
+                vec![1, 3, 7, 6, 5, 5, 5, 24],
+                vec![0.061, 0.659, -0.57, -0.65, 0.0, 0.0, 0.0, 0.5],
+            ),
+        ] {
+            let molecule = chematic_chem::hydrogen::add_hydrogens(&mol(smiles));
+            assert_eq!(
+                assign_mmff94_numeric_types(&molecule).unwrap(),
+                expected_types,
+                "{smiles}"
+            );
+            let actual = mmff94_charges_numeric(&molecule).unwrap();
+            assert_eq!(actual.len(), expected_charges.len(), "{smiles}");
+            for (i, (a, b)) in actual.iter().zip(expected_charges).enumerate() {
+                assert!((a - b).abs() < 1e-9, "{smiles}, atom {i}: {a} != {b}");
+            }
+        }
     }
 
     #[test]

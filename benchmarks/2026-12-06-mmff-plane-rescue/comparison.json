@@ -1,0 +1,25 @@
+{
+  "counts": {
+    "selected": 492,
+    "paired": 425,
+    "status_0_0": 283,
+    "lower": 0,
+    "higher": 0,
+    "within": 425,
+    "baseline_initial_atom_errors": 0,
+    "baseline_final_atom_errors": 0,
+    "baseline_new_atom_errors": 0,
+    "baseline_initial_bond_errors": 0,
+    "baseline_final_bond_errors": 0,
+    "baseline_new_bond_errors": 0,
+    "candidate_initial_atom_errors": 0,
+    "candidate_final_atom_errors": 0,
+    "candidate_new_atom_errors": 0,
+    "candidate_initial_bond_errors": 0,
+    "candidate_final_bond_errors": 0,
+    "candidate_new_bond_errors": 0,
+    "not_paired": 67,
+    "status_1_1": 142
+  },
+  "differences": []
+}
