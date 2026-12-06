@@ -4,7 +4,7 @@ import pytest
 import chematic
 
 FIXTURE = Path(__file__).resolve().parents[3] / 'validation/fixtures/uff-terminal-rescue-v1.json'
-ROWS = json.loads(FIXTURE.read_text())['rows']
+ROWS = json.loads(FIXTURE.read_text(encoding='utf-8'))['rows']
 
 
 @pytest.mark.parametrize('row', ROWS, ids=lambda r: r['smiles'])
