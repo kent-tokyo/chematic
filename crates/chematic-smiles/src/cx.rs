@@ -9,7 +9,7 @@ use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, 
 use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
 use std::collections::{HashMap, HashSet};
 
-use crate::{SmilesError, parse, write};
+use crate::{SmilesError, parse, write, write_with_atom_order};
 
 /// One CX atom property entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,12 +89,21 @@ pub fn attachment_point_label_number(label: &str) -> Option<u32> {
 ///
 /// Unknown CX fields are ignored so that newer RDKit CX blocks remain readable.
 pub fn parse_cxsmiles(input: &str) -> Result<CxSmiles, SmilesError> {
+    parse_cxsmiles_with_wavy_origins(input).map(|(cx, _)| cx)
+}
+
+/// Parse CXSMILES and return the start atom of each wavy bond in input order.
+/// Legacy bond-only declarations have no recorded start atom and yield `None`.
+pub fn parse_cxsmiles_with_wavy_origins(
+    input: &str,
+) -> Result<(CxSmiles, Vec<Option<AtomIdx>>), SmilesError> {
     let (base, cx) = split_cx(input);
     let mut cxmol = CxSmiles::new(parse(base.trim())?);
+    let mut origins = Vec::new();
     if let Some(cx) = cx {
-        parse_cx_block(cx, &mut cxmol);
+        parse_cx_block(cx, &mut cxmol, &mut origins);
     }
-    Ok(cxmol)
+    Ok((cxmol, origins))
 }
 
 /// Write a CXSMILES string, including supported CX fields when present.
@@ -172,6 +181,127 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
     base
 }
 
+/// Write retained wavy start atoms as RDKit `w:atom.bond` pairs.
+///
+/// The origins must correspond to `wavy_bonds` and still be endpoints of
+/// those bonds. This checked writer rejects direct double-bond waves, zero
+/// bonds, enhanced stereo groups and atropisomers because it cannot preserve
+/// them losslessly. Coordinates and unrecognized input fields are not stored
+/// by `CxSmiles`. The caller must keep indices aligned after graph edits.
+pub fn write_cxsmiles_with_wavy_origins(
+    cx: &CxSmiles,
+    origins: &[Option<AtomIdx>],
+) -> Result<String, &'static str> {
+    if origins.len() != cx.wavy_bonds.len() {
+        return Err("wavy origins do not match bonds");
+    }
+    if !cx.mol.stereo_groups().is_empty()
+        || cx.mol.has_atropisomers()
+        || cx.mol.bonds().any(|(_, b)| b.order == BondOrder::Zero)
+    {
+        return Err("unsupported stereo group, axis or zero bond");
+    }
+    let mut seen = HashSet::new();
+    for (&bond, &origin) in cx.wavy_bonds.iter().zip(origins) {
+        if !seen.insert(bond) || bond.0 as usize >= cx.mol.bond_count() {
+            return Err("duplicate or invalid wavy bond");
+        }
+        let origin = origin.ok_or("wavy start atom is missing")?;
+        let entry = cx.mol.bond(bond);
+        if entry.atom1 != origin && entry.atom2 != origin {
+            return Err("wavy start atom is not a bond endpoint");
+        }
+        if entry.order == BondOrder::Double {
+            return Err("wavy double bond cannot be preserved losslessly");
+        }
+    }
+    let (mut base, order) = write_with_atom_order(&cx.mol);
+    let mut inverse = vec![0usize; order.len()];
+    for (i, atom) in order.iter().enumerate() {
+        inverse[atom.0 as usize] = i;
+    }
+    let parsed = parse(&base).map_err(|_| "cannot reparse emitted SMILES")?;
+    if parsed.atom_count() != cx.mol.atom_count() || parsed.bond_count() != cx.mol.bond_count() {
+        return Err("emitted graph differs from input");
+    }
+    let key = |a: AtomIdx, b: AtomIdx| (a.0.min(b.0), a.0.max(b.0));
+    let mut mapped = HashMap::new();
+    for (index, bond) in parsed.bonds() {
+        let (Some(&a), Some(&b)) = (
+            order.get(bond.atom1.0 as usize),
+            order.get(bond.atom2.0 as usize),
+        ) else {
+            return Err("cannot map emitted atom");
+        };
+        if mapped.insert(key(a, b), index.0).is_some() {
+            return Err("ambiguous emitted bonds");
+        }
+    }
+    let mut fields = Vec::new();
+    if cx.atom_labels.iter().any(Option::is_some) {
+        let labels = order
+            .iter()
+            .map(|a| {
+                cx.atom_labels
+                    .get(a.0 as usize)
+                    .and_then(|x| x.as_deref())
+                    .unwrap_or("")
+            })
+            .map(escape_cx_value)
+            .collect::<Vec<_>>()
+            .join(";");
+        fields.push(format!("${labels}$"));
+    }
+    if !cx.atom_props.is_empty() {
+        let props = cx
+            .atom_props
+            .iter()
+            .map(|p| {
+                let index = inverse
+                    .get(p.atom.0 as usize)
+                    .ok_or("invalid property atom")?;
+                Ok(format!(
+                    "{}.{}.{}",
+                    index,
+                    escape_cx_value(&p.key),
+                    escape_cx_value(&p.value)
+                ))
+            })
+            .collect::<Result<Vec<_>, &'static str>>()?;
+        fields.push(format!("atomProp:{}", props.join(":")));
+    }
+    for class in 1..=7u8 {
+        let atoms = order
+            .iter()
+            .enumerate()
+            .filter_map(|(i, a)| {
+                (cx.atom_radicals.get(a.0 as usize) == Some(&Some(class))).then_some(i.to_string())
+            })
+            .collect::<Vec<_>>();
+        if !atoms.is_empty() {
+            fields.push(format!("^{class}:{}", atoms.join(",")));
+        }
+    }
+    if !cx.wavy_bonds.is_empty() {
+        let mut waves = Vec::new();
+        for (&bond, &origin) in cx.wavy_bonds.iter().zip(origins) {
+            let entry = cx.mol.bond(bond);
+            let index = mapped
+                .get(&key(entry.atom1, entry.atom2))
+                .ok_or("cannot map wavy bond")?;
+            let atom = origin.ok_or("wavy start atom is missing")?;
+            waves.push(format!("{}.{index}", inverse[atom.0 as usize]));
+        }
+        fields.push(format!("w:{}", waves.join(",")));
+    }
+    if !fields.is_empty() {
+        base.push_str(" |");
+        base.push_str(&fields.join(","));
+        base.push('|');
+    }
+    Ok(base)
+}
+
 fn split_cx(input: &str) -> (&str, Option<&str>) {
     let trimmed = input.trim();
     if let Some(start) = trimmed.find('|')
@@ -183,7 +313,7 @@ fn split_cx(input: &str) -> (&str, Option<&str>) {
     (trimmed, None)
 }
 
-fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
+fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx>>) {
     // Track the "active" multi-value prefix so that bare numeric tokens produced
     // when split_cx_fields splits `w:0,2` → `["w:0", "2"]` are attributed to the
     // correct handler (wavy bonds or zero bonds).
@@ -212,7 +342,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
             continue;
         }
         if last_mv == Some('w') && is_atom_bond_pair(&field) {
-            parse_wavy_bonds(&field, out, &mut unknown_centers);
+            parse_wavy_bonds(&field, out, &mut unknown_centers, origins);
             continue;
         }
         if let Some((kind, rest)) = stereo_group_field(&field) {
@@ -247,7 +377,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
             parse_zero_bonds(rest, out);
             last_mv = Some('Z');
         } else if let Some(rest) = field.strip_prefix('w').and_then(|s| s.strip_prefix(':')) {
-            parse_wavy_bonds(rest, out, &mut unknown_centers);
+            parse_wavy_bonds(rest, out, &mut unknown_centers, origins);
             last_mv = Some('w');
         } else if let Some(rest) = field.strip_prefix('^') {
             parse_radicals(rest, out);
@@ -256,7 +386,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles) {
             // Bare digit token — continuation of a split multi-value field.
             // split_cx_fields splits `w:0,2` at the comma, yielding `["w:0","2"]`.
             match last_mv {
-                Some('w') => parse_wavy_bonds(field.trim(), out, &mut unknown_centers),
+                Some('w') => parse_wavy_bonds(field.trim(), out, &mut unknown_centers, origins),
                 Some('Z') => parse_zero_bonds(field.trim(), out),
                 _ => last_mv = None,
             }
@@ -495,7 +625,12 @@ fn parse_zero_bonds(rest: &str, out: &mut CxSmiles) {
 }
 
 /// Parse RDKit atom.bond pairs or legacy bond-only indices.
-fn parse_wavy_bonds(rest: &str, out: &mut CxSmiles, unknown_centers: &mut HashSet<AtomIdx>) {
+fn parse_wavy_bonds(
+    rest: &str,
+    out: &mut CxSmiles,
+    unknown_centers: &mut HashSet<AtomIdx>,
+    origins: &mut Vec<Option<AtomIdx>>,
+) {
     for item in rest.split(',') {
         let item = item.trim();
         let (origin, raw_bond) = match item.split_once('.') {
@@ -527,6 +662,7 @@ fn parse_wavy_bonds(rest: &str, out: &mut CxSmiles, unknown_centers: &mut HashSe
             }
         }
         out.wavy_bonds.push(BondIdx(idx));
+        origins.push(origin);
     }
 }
 
