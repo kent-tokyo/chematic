@@ -40,6 +40,7 @@ impl MolHandle {
     /// energy; one within `rms_threshold` Å (symmetry-aware heavy-atom RMSD)
     /// of a kept conformer is skipped. Call on an explicit-hydrogen molecule.
     /// At most 512 atoms, 200 candidates and 10,000 iterations.
+    /// Returns an error if neither force field has parameters for every atom.
     pub fn compact_conformer_ensemble_json(
         &self,
         max_conformers: usize,

@@ -14,6 +14,7 @@ impl Mol {
     /// Returns a dict with `conformers` (dicts with `coordinates`, `energy`,
     /// `converged`, `candidate_index`), `embedded` and `force_field`
     /// (`"MMFF94"` or `"UFF"`).
+    /// Raises ValueError if neither force field has parameters for every atom.
     #[pyo3(signature = (max_conformers = 10, *, candidates = 50, rms_threshold = 1.0,
                         random_seed = 42, max_iters = 500, energy_window = None))]
     #[allow(clippy::too_many_arguments)] // PyO3 exposes independent keyword-only controls.

@@ -32,3 +32,10 @@ def test_uff_fallback_and_validation():
         mh.compact_conformer_ensemble(0)
     with pytest.raises(ValueError):
         mh.compact_conformer_ensemble(3, rms_threshold=-1.0)
+
+
+def test_untyped_uff_does_not_return_an_incomplete_force_field():
+    mh = chematic.from_smiles("C[Xe]").add_hydrogens()
+    assert not mh.rdkit_uff_has_all_params()
+    with pytest.raises(ValueError, match="UFF is missing parameters"):
+        mh.compact_conformer_ensemble(1, candidates=1)
