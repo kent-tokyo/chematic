@@ -1,0 +1,148 @@
+{
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "wheel_sha256": "aba7931a0a7835b8f123ebad16874e1f8ceac3e03f13b8e430af8a8ed5dd3f26",
+  "script_sha256": "cc4e052ebcfe0588b92ed23109c4e23f24f53c6ee6638df1e6c4fd04636eebff",
+  "rdkit": "2026.09.3",
+  "python": "3.12.13",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "pool_counts": {
+    "False": 82,
+    "True": 72
+  },
+  "counts": {
+    "missing_uff_error": 9,
+    "no_embedding": 2,
+    "uff": 9
+  },
+  "rows": [
+    {
+      "index": 5047,
+      "smiles": "CCC1=[O+][Cu]2([O+]=C(CC)C1)[O+]=C(CC)CC(=[O+]2)CC",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 6270,
+      "smiles": "CCCC1=CC=[N+](C=C1)[Cu](Cl)(Cl)[N+]2=CC=C(CCC)C=C2",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 6284,
+      "smiles": "CCCC1=CC=[N+](C=C1)[Cd](SC#N)(SC#N)[N+]2=CC=C(CCC)C=C2",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 6780,
+      "smiles": "SC#N.C1=CC=[N+](C=C1)[Zn++]([N+]2=CC=CC=C2)([N+]3=CC=CC=C3)[N+]4=CC=CC=C4",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 6796,
+      "smiles": "CCC(CC)C1=CC=[N+](C=C1)[Cu](Cl)(Cl)[N+]2=CC=C(C=C2)C(CC)CC",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 6991,
+      "smiles": "C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10",
+      "uff_available": false,
+      "outcome": "no_embedding"
+    },
+    {
+      "index": 7851,
+      "smiles": "Cl[Co]12(Cl)(NCCN1)NCCN2",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 8741,
+      "smiles": "O1N(N=[O+][Cd]12ON(N=[O+]2)C3=CC=CC=C3)C4=CC=CC=C4",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 9059,
+      "smiles": "O=C1C2=C(C=CC=C2)C(=O)C3=C4O[Cu]OC4=CC=C13",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 9786,
+      "smiles": "Cl[Pt](Cl)(Cl)(Cl)(Cl)Cl",
+      "uff_available": false,
+      "outcome": "missing_uff_error"
+    },
+    {
+      "index": 5130,
+      "smiles": "C1CN(CCO1)[Se][Se]N2CCOCC2",
+      "uff_available": true,
+      "energy_difference": 7.105427357601002e-14,
+      "outcome": "uff"
+    },
+    {
+      "index": 5535,
+      "smiles": "CC(=O)O[Hg]C1=CC=C(C=C1)N=CC2=C(O)C=CC=C2",
+      "uff_available": true,
+      "energy_difference": 5.684341886080802e-14,
+      "outcome": "uff"
+    },
+    {
+      "index": 6034,
+      "smiles": "O[Hg]C1=CC=C(C=C1)C(O)=O",
+      "uff_available": true,
+      "energy_difference": 3.552713678800501e-14,
+      "outcome": "uff"
+    },
+    {
+      "index": 6513,
+      "smiles": "OC1=CC=C([Hg]Cl)C=C1",
+      "uff_available": true,
+      "energy_difference": -3.552713678800501e-15,
+      "outcome": "uff"
+    },
+    {
+      "index": 7005,
+      "smiles": "CCCCCC[Se]C#N",
+      "uff_available": true,
+      "energy_difference": 7.815970093361102e-14,
+      "outcome": "uff"
+    },
+    {
+      "index": 7775,
+      "smiles": "CC1=CC=C(C=C1)[Sb](C2=CC=C(C)C=C2)C3=CC=C(C)C=C3",
+      "uff_available": true,
+      "energy_difference": 0.0,
+      "outcome": "uff"
+    },
+    {
+      "index": 7998,
+      "smiles": "[Na]N=[N+]=[N-]",
+      "uff_available": true,
+      "energy_difference": 0.0,
+      "outcome": "uff"
+    },
+    {
+      "index": 8750,
+      "smiles": "CC[Hg]SC1=C(C=CC=C1)C(O)=O",
+      "uff_available": true,
+      "energy_difference": 7.105427357601002e-15,
+      "outcome": "uff"
+    },
+    {
+      "index": 9501,
+      "smiles": "CC1=[O+][Co]2([O+]=C(C)C1)[O+]=C(C)CC(=[O+]2)C",
+      "uff_available": true,
+      "energy_difference": 5.684341886080802e-14,
+      "outcome": "uff"
+    },
+    {
+      "index": 9687,
+      "smiles": "N[Cr](N)(SC#N)(SC#N)(SC#N)SC#N",
+      "uff_available": true,
+      "outcome": "no_embedding"
+    }
+  ]
+}
