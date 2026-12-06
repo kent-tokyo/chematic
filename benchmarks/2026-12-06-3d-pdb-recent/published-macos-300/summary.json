@@ -1,0 +1,68 @@
+{
+  "arms": {
+    "chematic-compact10": {
+      "common_seconds_median": 0.41375020891427994,
+      "common_seconds_p95": 2.401135584106669,
+      "converged_returned": 2124,
+      "force_fields": {
+        "MMFF94": 298,
+        "UFF": 1
+      },
+      "outcomes": {
+        "error": 1,
+        "ok": 299
+      },
+      "returned_conformers": 2128,
+      "short_ensembles": 170,
+      "total_seconds_median": 0.41375020891427994,
+      "total_seconds_p95": 2.401135584106669,
+      "within_1a_over_all_input": 195
+    },
+    "rdkit-v3-postmin10": {
+      "common_seconds_median": 0.5658646656665951,
+      "common_seconds_p95": 3.1519593740813434,
+      "converged_returned": 2132,
+      "force_fields": {
+        "MMFF94": 298,
+        "UFF": 2
+      },
+      "outcomes": {
+        "ok": 300
+      },
+      "returned_conformers": 2138,
+      "short_ensembles": 168,
+      "total_seconds_median": 0.5666065207915381,
+      "total_seconds_p95": 3.3268014991190284,
+      "within_1a_over_all_input": 199
+    }
+  },
+  "common_successes": 299,
+  "failures": [
+    {
+      "arms": {
+        "chematic-compact10": {
+          "error": "ValueError: RDKit-compatible MMFF94: MMFF94 unavailable (MMFF94 type assignment failed: MMFF94 numeric type error: unsupported element Element(34) at atom 5); UFF is missing parameters for one or more atoms",
+          "outcome": "error"
+        }
+      },
+      "name": "9U45_A1EN2"
+    }
+  ],
+  "input": 300,
+  "paired": {
+    "rdkit_0_chematic_0": 94,
+    "rdkit_0_chematic_1": 6,
+    "rdkit_1_chematic_0": 10,
+    "rdkit_1_chematic_1": 189
+  },
+  "rdkit_uff_parameter_audit": [
+    {
+      "all_uff_parameters": false,
+      "name": "9U45_A1EN2"
+    },
+    {
+      "all_uff_parameters": true,
+      "name": "9UEH_A1EO1"
+    }
+  ]
+}

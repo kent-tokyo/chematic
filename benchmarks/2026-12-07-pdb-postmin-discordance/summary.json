@@ -1,0 +1,157 @@
+{
+  "input": 16,
+  "counts": {
+    "all_compact_positions_match_separate_minimization": 16,
+    "all_same_index_starts_within_1e-6": 0,
+    "both_all_candidates_hit": 14,
+    "chematic_all_hit_but_selected_miss": 9,
+    "ok": 16,
+    "rdkit_all_hit_but_selected_miss": 5
+  },
+  "rows": [
+    {
+      "name": "45TX_A1MJY",
+      "rdkit_all_best": 0.39005534711672685,
+      "chematic_all_best": 0.39006626584983384,
+      "rdkit_selected_best": 0.3900667414198388,
+      "chematic_selected_best": 1.055470096528527,
+      "start_max_difference": 1.0958520262255638,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "9SXR_A1JRL",
+      "rdkit_all_best": 0.9928792876138494,
+      "chematic_all_best": 0.9980420955655978,
+      "rdkit_selected_best": 0.9980428599841916,
+      "chematic_selected_best": 1.1745614534505402,
+      "start_max_difference": 5.268573630837475,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "15LX_A1PPZ",
+      "rdkit_all_best": 0.8208311703720229,
+      "chematic_all_best": 0.8208359977421367,
+      "rdkit_selected_best": 0.8208311703720229,
+      "chematic_selected_best": 1.3443777264576577,
+      "start_max_difference": 4.8777080733817835,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "15FA_A1DVC",
+      "rdkit_all_best": 0.5572402430027233,
+      "chematic_all_best": 0.59886199258887,
+      "rdkit_selected_best": 0.5572402430027233,
+      "chematic_selected_best": 1.0195522933593166,
+      "start_max_difference": 5.7484694656471,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "12EZ_A1DB4",
+      "rdkit_all_best": 0.708913871793413,
+      "chematic_all_best": 1.0020831774174115,
+      "rdkit_selected_best": 0.708913871793413,
+      "chematic_selected_best": 1.1706966117961448,
+      "start_max_difference": 3.0138886486535053,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "15PR_A1PP2",
+      "rdkit_all_best": 0.6353353148303331,
+      "chematic_all_best": 0.6353386596844786,
+      "rdkit_selected_best": 0.9880402285979676,
+      "chematic_selected_best": 1.3824140396978102,
+      "start_max_difference": 0.8385318971284614,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "9RQX_A1JII",
+      "rdkit_all_best": 0.847197477422208,
+      "chematic_all_best": 0.8472022871763447,
+      "rdkit_selected_best": 0.847197477422208,
+      "chematic_selected_best": 1.2816268857751283,
+      "start_max_difference": 3.5614365415774087,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "9T4S_A1JTJ",
+      "rdkit_all_best": 0.8906902421626651,
+      "chematic_all_best": 0.8906937905503352,
+      "rdkit_selected_best": 1.218218195870849,
+      "chematic_selected_best": 0.9669956905938698,
+      "start_max_difference": 2.9106322573763244,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "15GF_A1DU2",
+      "rdkit_all_best": 1.0362669021173794,
+      "chematic_all_best": 0.8354122214135291,
+      "rdkit_selected_best": 1.0532254671849564,
+      "chematic_selected_best": 0.8354122214135291,
+      "start_max_difference": 5.087193005023822,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "15JJ_A1D2U",
+      "rdkit_all_best": 0.6178630411097699,
+      "chematic_all_best": 0.6178601111953075,
+      "rdkit_selected_best": 1.0378258628571866,
+      "chematic_selected_best": 0.8514334166844796,
+      "start_max_difference": 3.0627836909031085,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "28IQ_A1JY8",
+      "rdkit_all_best": 0.7337473955960513,
+      "chematic_all_best": 0.733727476636901,
+      "rdkit_selected_best": 1.1577855963875758,
+      "chematic_selected_best": 0.733727476636901,
+      "start_max_difference": 0.9228227241981805,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "9RRB_A1JIW",
+      "rdkit_all_best": 0.8760618526726355,
+      "chematic_all_best": 0.795895809610515,
+      "rdkit_selected_best": 1.475164546836883,
+      "chematic_selected_best": 0.795895809610515,
+      "start_max_difference": 6.496146989821851,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "15NY_A1D37",
+      "rdkit_all_best": 0.9148784199829981,
+      "chematic_all_best": 0.9148734161917076,
+      "rdkit_selected_best": 1.114901422991243,
+      "chematic_selected_best": 0.9148734161917076,
+      "start_max_difference": 3.2120280654404976,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "13EC_A1DFG",
+      "rdkit_all_best": 0.8903803043005671,
+      "chematic_all_best": 0.9753586891325706,
+      "rdkit_selected_best": 0.9753761051080876,
+      "chematic_selected_best": 1.0280231849833257,
+      "start_max_difference": 7.815515576173317,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "15AV_A1PQL",
+      "rdkit_all_best": 0.41816233421564086,
+      "chematic_all_best": 0.41816336544153626,
+      "rdkit_selected_best": 0.6226624204995863,
+      "chematic_selected_best": 1.069027788824269,
+      "start_max_difference": 4.402084270283485,
+      "compact_vs_independent_max_difference": 0.0
+    },
+    {
+      "name": "11GV_A1DEQ",
+      "rdkit_all_best": 0.2646615011744048,
+      "chematic_all_best": 0.2638980638382996,
+      "rdkit_selected_best": 0.8750559941187037,
+      "chematic_selected_best": 1.744039482584225,
+      "start_max_difference": 18.145682812255522,
+      "compact_vs_independent_max_difference": 0.0
+    }
+  ]
+}

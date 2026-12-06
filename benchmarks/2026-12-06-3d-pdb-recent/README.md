@@ -65,21 +65,25 @@ within 1 Å heavy-atom RMSD of the crystal pose, after MMFF94.
 | `chematic-quality10` | 10 | 81 | 165 | 185 | 185 | 0.79 s |
 | **`chematic-compact10`** | ≤ 10 | 87 | **180** | **201** | 201 | 1.43 s |
 
-1. **chematic's ETKDGv3 is RDKit's.** Best RMSD agreed within 0.01 Å on
-   297 of 297 molecules; every metric is identical. chematic's embed plus
+1. **ETKDGv3 pose-recovery counts matched in this run.** Best RMSD agreed
+   within 0.01 Å on 297 of 297 paired molecules. This does not establish
+   coordinate identity. chematic's embed plus
    MMFF94 took 1.47 s per molecule against RDKit's 1.88 s (MMFF94 0.78 vs
    1.10 s).
 2. **ETKDGv4 does not beat ETKDGv3 on this set,** in RDKit or in chematic's
    experimental port: first conformer 68–69 vs 80, all 50 within one or two
    ligands. chematic's v4 matches RDKit's v4 (paired best RMSD: 53 better,
    47 worse by > 0.1 Å, 143 within 0.01 Å).
-3. **The compact ensemble wins at a fixed output size.** From the same 50
+3. **Compact returned more near-pose ligands than the two recorded RDKit recipes at a fixed output size.** From 50 requested
    candidates, ranking minima by energy and pruning at 1.0 Å after
    minimization gives a near-crystal pose in the first 5 for 180 ligands
    (RDKit's first 5: 152; its prune-while-embedding recipe: 164) and in the
    10 returned for 201 (182; 186). It is faster than RDKit's
    embed-50-and-minimize flow on the same runner but slower than RDKit's
-   prune-while-embedding recipe, which minimizes only the survivors.
+   prune-while-embedding recipe, which minimizes only the survivors. These
+   historical results do not compare both libraries using post-minimization
+   pruning; see the separately recorded comparison below. Identical seeds do
+   not establish identical candidate coordinates.
 4. **No selection reaches a full ensemble.** All 50 MMFF94 conformers hold a
    near pose for 233 ligands; reduce to 10 only when downstream cost matters.
 5. The lowest-energy conformer alone is within 1 Å for 87–88 ligands in
@@ -107,6 +111,13 @@ up to ten by symmetry-aware heavy-atom RMSD at 1 Å. Selection time is included
 in `opt_s`. RDKit uses up to 1,000 matches and symmetrizes conjugated terminal
 groups. Match enumeration and numerical alignment can still differ from
 chematic. This arm is not in the historical results above.
+
+An exposed-set [300-ligand published-wheel run](published-macos-300/README.md)
+records 199 versus 195 inputs within 1 Å (RDKit versus compact, seed 42).
+RDKit returned one additional selenium-containing ensemble despite its own
+UFF parameter check reporting missing parameters; it must not be treated as a
+fully parameterized result. The recorded runner did not refuse this case;
+the current runner reports `force_field_unsupported` instead.
 
 For example, run `--arms rdkit-v3-postmin10,chematic-compact10 --confs 50
 --jobs 1 --seed 42`. Repeat with other `--seed` values and summarize each seed
