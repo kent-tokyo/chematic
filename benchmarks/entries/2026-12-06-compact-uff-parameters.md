@@ -61,3 +61,16 @@ the chematic core retains the original input. As a separate, weaker check,
 both tools produced the same RDKit-style canonical SMILES and both reported
 UFF parameters available. It remains excluded from the indexed comparison;
 canonical equality is not proof of indexed graph identity.
+
+The compact API itself was then exercised on 20 previously exposed corpus
+inputs with unavailable MMFF atom types and at most 60 explicit-hydrogen
+atoms. The [selection and measurement script](../2026-12-06-compact-uff-parameters/corpus_smoke.py)
+chooses ten evenly spaced cases from each UFF availability group and records
+all outcomes. With seed 42, one candidate and 20 minimization iterations,
+nine UFF-supported cases returned a UFF conformer, nine unsupported cases
+returned the missing-parameter error, and two did not embed and returned
+`NOT_EVALUATED`. RDKit recalculation of the nine returned conformers' UFF
+energies differed by at most `7.82e-14` kcal/mol. The screen checks indexed
+atomic numbers, formal charges and connectivity, not bond order or all atom
+metadata. It does not establish geometry quality or general coverage.
+[Per-case results](../2026-12-06-compact-uff-parameters/corpus-smoke.json).
