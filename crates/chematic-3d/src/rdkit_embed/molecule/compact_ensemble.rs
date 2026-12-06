@@ -131,8 +131,10 @@ fn minimize_all(
             "MMFF94 unavailable ({mmff_error}); UFF is missing parameters for one or more atoms"
         )));
     }
-    let field = chematic_ff::rdkit_uff::RdkitUffField::new(mh, &first, 10.0, true);
     let run = |coords: Vec<[f64; 3]>| {
+        // UFF parameterization can depend on the initial geometry (including
+        // five-coordinate angle assignment and nonbonded cutoffs).
+        let field = chematic_ff::rdkit_uff::RdkitUffField::new(mh, &coords, 10.0, true);
         let mut pos = coords.as_flattened().to_vec();
         let (status, _) = field.optimize(&mut pos, max_iters);
         let energy = field.energy(&pos);
@@ -231,6 +233,30 @@ mod tests {
 
     fn mol(smiles: &str) -> Molecule {
         chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn uff_uses_each_conformers_initial_geometry() {
+        let mh = mol("FP(F)(F)(F)F");
+        let embedded = rdkit_embed_multiple_confs(&mh, 8, &RdkitEmbedOptions::default()).unwrap();
+        assert_eq!(embedded.len(), 8);
+        let (results, force_field) = minimize_all(&mh, embedded.clone(), 50).unwrap();
+        assert_eq!(force_field, CompactEnsembleForceField::Uff);
+        for (input, (coords, status, energy)) in embedded.iter().zip(results) {
+            let field = chematic_ff::rdkit_uff::RdkitUffField::new(&mh, input, 10.0, true);
+            let mut expected = input.as_flattened().to_vec();
+            let (expected_status, _) = field.optimize(&mut expected, 50);
+            let expected_energy = field.energy(&expected);
+            assert_eq!(status, expected_status);
+            assert!((energy - expected_energy).abs() <= 1e-9 * expected_energy.abs().max(1.0));
+            assert!(
+                coords
+                    .as_flattened()
+                    .iter()
+                    .zip(expected)
+                    .all(|(a, b)| (a - b).abs() < 1e-10)
+            );
+        }
     }
 
     #[test]

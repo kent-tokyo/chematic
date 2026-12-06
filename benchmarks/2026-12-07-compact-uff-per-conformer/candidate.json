@@ -1,0 +1,194 @@
+{
+  "chematic": "1.3.0",
+  "chematic_extension_sha256": "b733a5ea69eb7d0add63fdca2352afdbd5ba7887ffbe42cef270eec25b33a8fd",
+  "counts": {
+    "candidates": 16,
+    "coordinate_mismatch": 0,
+    "energy_mismatch": 0,
+    "rdkit_status_mismatch": 0,
+    "status_mismatch": 0
+  },
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit": "2026.09.3",
+  "rdkit_extension_sha256": "94a639de8f7ef752db930971e6b5eb1f096dead39a339194d0f717dfd48a4664",
+  "rows": [
+    {
+      "candidate_index": 0,
+      "converged": true,
+      "energy": 48.919318309873475,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 48.91931830987348,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 48.919318309873475,
+      "single_status": 0,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 6,
+      "converged": true,
+      "energy": 62.89201283030567,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 62.892012830305696,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 62.89201175227379,
+      "single_status": 0,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 5,
+      "converged": true,
+      "energy": 64.8371492779812,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 64.83714927798121,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 64.83714732826789,
+      "single_status": 0,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 3,
+      "converged": true,
+      "energy": 75.18555583980245,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 75.18555583980246,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 75.18555648297064,
+      "single_status": 0,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 2,
+      "converged": true,
+      "energy": 76.86017422816633,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 76.86017422816633,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 76.86017203422469,
+      "single_status": 0,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 4,
+      "converged": true,
+      "energy": 110.31416280874275,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 110.31416280874274,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 7508092338.877546,
+      "single_status": 0,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 7,
+      "converged": true,
+      "energy": 117.54564017290654,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 117.54564017290654,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 117.54563693305636,
+      "single_status": 0,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 1,
+      "converged": false,
+      "energy": 112.96214455112289,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 112.96214455112288,
+      "rdkit_status": 1,
+      "single_api_cached_energy": 112.96214455112289,
+      "single_status": 1,
+      "smiles": "FP(F)(F)(F)F"
+    },
+    {
+      "candidate_index": 7,
+      "converged": true,
+      "energy": 36.77557726342477,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 36.77557726342475,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 36.77557726342477,
+      "single_status": 0,
+      "smiles": "C[PH](F)(Cl)Br"
+    },
+    {
+      "candidate_index": 3,
+      "converged": true,
+      "energy": 37.53477780493085,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 37.53477780493085,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 37.53477780493085,
+      "single_status": 0,
+      "smiles": "C[PH](F)(Cl)Br"
+    },
+    {
+      "candidate_index": 6,
+      "converged": true,
+      "energy": 45.42129953994417,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 45.42129953994415,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 45.421297798462824,
+      "single_status": 0,
+      "smiles": "C[PH](F)(Cl)Br"
+    },
+    {
+      "candidate_index": 4,
+      "converged": true,
+      "energy": 53.631994226715,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 53.63199422671501,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 7508094959.107395,
+      "single_status": 0,
+      "smiles": "C[PH](F)(Cl)Br"
+    },
+    {
+      "candidate_index": 5,
+      "converged": true,
+      "energy": 58.52563608592019,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 58.52563608592021,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 58.52563153778346,
+      "single_status": 0,
+      "smiles": "C[PH](F)(Cl)Br"
+    },
+    {
+      "candidate_index": 2,
+      "converged": true,
+      "energy": 64.64325756420195,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 64.64325756420195,
+      "rdkit_status": 0,
+      "single_api_cached_energy": 64.64325756420195,
+      "single_status": 0,
+      "smiles": "C[PH](F)(Cl)Br"
+    },
+    {
+      "candidate_index": 0,
+      "converged": false,
+      "energy": 31.609984624209858,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 31.609984624209872,
+      "rdkit_status": 1,
+      "single_api_cached_energy": 31.609984624209858,
+      "single_status": 1,
+      "smiles": "C[PH](F)(Cl)Br"
+    },
+    {
+      "candidate_index": 1,
+      "converged": false,
+      "energy": 31.61057464871621,
+      "max_coordinate_difference_to_single": 0.0,
+      "rdkit_energy_at_compact_coordinates": 31.610574648716224,
+      "rdkit_status": 1,
+      "single_api_cached_energy": 31.61057464871621,
+      "single_status": 1,
+      "smiles": "C[PH](F)(Cl)Br"
+    }
+  ],
+  "script_sha256": "c36622e30eb35eaeb7c91e1ca42b945094a8f8e376a3219217e25dd82113c78b"
+}
