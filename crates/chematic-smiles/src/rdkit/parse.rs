@@ -49,6 +49,12 @@ fn input_bond_direction(mol: &Molecule, bidx: BondIdx, literal: BondOrder) -> Bo
     }
 }
 
+fn preserve_unknown_double_stereo(mol: &Molecule, bidx: BondIdx, bond: &mut Bond) {
+    if bond.bt == BondType::Double && mol.bond_stereo_is_unspecified(bidx) {
+        bond.stereo = BondStereo::Any;
+    }
+}
+
 /// The parser-state molecule (before `removeHs`/sanitization).
 pub(crate) fn from_chematic(mol: &Molecule) -> Result<Mol, RdkitSmilesError> {
     from_chematic_ordered(mol, &mol.rdkit_bond_order())
@@ -148,9 +154,7 @@ pub(crate) fn from_chematic_ordered(
         let mut b = Bond::new(begin, end, bt);
         b.aromatic = aromatic;
         b.dir = dir;
-        if bt == BondType::Double && mol.bond_stereo_is_unspecified(bidx) {
-            b.stereo = BondStereo::Any;
-        }
+        preserve_unknown_double_stereo(mol, bidx, &mut b);
         let idx = out.add_bond(b);
         debug_assert_eq!(idx, k);
     }
