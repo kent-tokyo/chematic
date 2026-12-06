@@ -8,6 +8,20 @@ way `obabel -i X -o Y` does. Format IDs follow Open Babel's names and aliases
 `chematic formats` (or `chematic.formats()`, `conversion_formats_json()`)
 lists every ID with its aliases and whether it reads, writes or both.
 
+## Checked 3D MOL2 from SMILES
+
+Rust `hub_smiles_to_mol2_3d_checked`, Python `smiles_to_mol2_3d_checked`,
+and the WASM function with the same name generate a screened conformer and
+check the resulting MOL2 with chematic's RDKit-compatible reader. A mismatch
+or unsupported input is an error. This opt-in operation creates coordinates;
+the ordinary conversion continues to produce a 2D layout when no coordinates
+are supplied. Generated coordinates do not represent an experimental pose.
+
+The geometry screen is heuristic. The read-back check uses an in-process
+reader, and other MOL2 readers can assign stereo differently. Some partially
+specified molecules are rejected because a 3D reader infers additional
+stereocenters. This check does not establish general format interoperability.
+
 ## MOL2 loss and stereo risks
 
 Rust `hub_convert_to_mol2_with_report`, Python

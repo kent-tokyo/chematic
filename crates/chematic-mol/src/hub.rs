@@ -491,6 +491,79 @@ pub fn hub_convert(
     hub_write(out.id, &structures, options)
 }
 
+/// Generate a screened 3D MOL2 from one plain SMILES token and check its
+/// read-back using chematic's RDKit-compatible MOL2 reader and SMILES writer.
+///
+/// The geometry screen verifies supported declared stereo, bond lengths and
+/// close contacts. It is heuristic and does not prove experimental geometry.
+/// The read-back check rejects changes, including extra perceived stereo, as
+/// seen by the in-process reader. Other readers can interpret MOL2 differently.
+/// Disconnected graphs, unsupported stereo, enhanced groups, and exhausted
+/// embedding attempts fail rather than returning an unchecked result.
+pub fn hub_smiles_to_mol2_3d_checked(
+    smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> Result<String, HubError> {
+    let fail = |message: String| HubError::Write {
+        format: "mol2".into(),
+        message,
+    };
+    let token = smiles.trim();
+    if token.is_empty() || token.chars().any(char::is_whitespace) || token.contains('|') {
+        return Err(fail(
+            "expected one plain SMILES token without title or CX fields".into(),
+        ));
+    }
+    let options = HubOptions::default();
+    let mut structures = hub_read("smi", token, &options)?;
+    if structures.len() != 1 {
+        return Err(fail("3D MOL2 requires exactly one SMILES record".into()));
+    }
+    let structure = &mut structures[0];
+    let graph = graph::graph(structure, &options)
+        .map_err(&fail)?
+        .into_owned();
+    if graph.has_atropisomers() {
+        return Err(fail(
+            "3D embedding does not verify atropisomer stereo".into(),
+        ));
+    }
+    let expected = chematic_smiles::rdkit_canonical_smiles(&graph)
+        .map_err(|e| fail(format!("input identity: {e}")))?;
+    let with_h = chematic_chem::add_hydrogens(&graph);
+    let embed = chematic_3d::rdkit_embed::RdkitEmbedOptions {
+        random_seed,
+        ..Default::default()
+    };
+    let result =
+        chematic_3d::rdkit_embed::etkdg_embed_corrected_checked(&with_h, &embed, max_seeds)
+            .map_err(|e| fail(format!("3D embedding: {e}")))?;
+    let positions = result.coordinates.ok_or_else(|| fail(format!(
+        "no screened conformer after {} attempts (embedding {}, geometry {}, stereo {}, unevaluable {})",
+        result.attempts, result.embedding_failures, result.geometry_rejections,
+        result.stereo_rejections, result.unevaluable_stereo
+    )))?;
+    structure.atomic_numbers = with_h
+        .atoms()
+        .map(|(_, a)| a.element.atomic_number())
+        .collect();
+    structure.molecule = Some(with_h);
+    structure.positions = Some(positions);
+    structure.two_dimensional = false;
+    structure.implicit_hydrogens = false;
+    let text = hub_write("mol2", &structures, &options)?;
+    let actual = chematic_smiles::rdkit_mol_from_mol2_block(&text, true, true, true)
+        .map_err(|e| fail(format!("MOL2 read-back: {e}")))?
+        .smiles;
+    if actual != expected {
+        return Err(fail(format!(
+            "MOL2 read-back identity differs: expected {expected}, got {actual}"
+        )));
+    }
+    Ok(text)
+}
+
 /// Selected metadata and stereo risks when writing one structure as MOL2.
 ///
 /// Indices are zero-based in the source graph before implicit hydrogens are

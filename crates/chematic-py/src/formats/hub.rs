@@ -64,6 +64,21 @@ pub(super) fn convert(
     .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
+/// Generate a screened 3D MOL2 from one SMILES and check chematic's MOL2 read-back.
+///
+/// The geometry and in-process read-back checks do not establish how every
+/// external reader will interpret the output. Unsupported cases raise ValueError.
+#[pyfunction]
+#[pyo3(signature = (smiles, *, random_seed=42, max_seeds=2))]
+pub(super) fn smiles_to_mol2_3d_checked(
+    #[pyo3(from_py_with = serialized_text)] smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> PyResult<String> {
+    chematic_mol::hub_smiles_to_mol2_3d_checked(smiles, random_seed, max_seeds)
+        .map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
 /// Convert to MOL2 and return the text with selected source-graph risks.
 /// This is not an exhaustive record of metadata lost during parsing or writing.
 #[pyfunction]
