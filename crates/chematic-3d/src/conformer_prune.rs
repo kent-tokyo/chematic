@@ -126,9 +126,35 @@ pub(crate) fn prune_with_limit(
         return (0..conformers.len().min(limit)).collect();
     }
     let matches = self_matches(mol, use_symmetry);
-    let mut kept: Vec<usize> = Vec::new();
-    for (index, conformer) in conformers.iter().enumerate() {
-        let reference = points(conformer, &matches[0]);
+    let mut kept = Vec::new();
+    append_distinct(
+        &matches,
+        conformers,
+        0..conformers.len(),
+        threshold,
+        limit,
+        &mut kept,
+    );
+    kept
+}
+
+fn append_distinct(
+    matches: &[Vec<usize>],
+    conformers: &[Vec<[f64; 3]>],
+    candidates: impl Iterator<Item = usize>,
+    threshold: f64,
+    limit: usize,
+    kept: &mut Vec<usize>,
+) {
+    for index in candidates {
+        if kept.len() == limit {
+            break;
+        }
+        if threshold <= 0.0 {
+            kept.push(index);
+            continue;
+        }
+        let reference = points(&conformers[index], &matches[0]);
         let far = matches.iter().all(|m| {
             kept.iter().all(|&k| {
                 let probe = points(&conformers[k], m);
@@ -137,12 +163,56 @@ pub(crate) fn prune_with_limit(
         });
         if far {
             kept.push(index);
-            if kept.len() == limit {
-                break;
-            }
         }
     }
-    kept
+}
+
+/// Two-stage pruning with the original primary indices retained as a prefix.
+/// Both thresholds must be finite and satisfy 0 <= fill <= primary.
+pub(crate) fn prune_with_fill(
+    mol: &Molecule,
+    conformers: &[Vec<[f64; 3]>],
+    primary: f64,
+    fill: f64,
+    use_symmetry: bool,
+    limit: usize,
+) -> (Vec<usize>, usize) {
+    assert!(conformers.iter().all(|c| c.len() == mol.atom_count()));
+    debug_assert!(primary.is_finite() && fill.is_finite() && 0.0 <= fill && fill <= primary);
+    if limit == 0 || conformers.is_empty() {
+        return (Vec::new(), 0);
+    }
+    if primary <= 0.0 {
+        let kept: Vec<_> = (0..conformers.len().min(limit)).collect();
+        let count = kept.len();
+        return (kept, count);
+    }
+    let matches = self_matches(mol, use_symmetry);
+    let mut kept = Vec::new();
+    append_distinct(
+        &matches,
+        conformers,
+        0..conformers.len(),
+        primary,
+        limit,
+        &mut kept,
+    );
+    let count = kept.len();
+    if count < limit && fill < primary {
+        let mut is_primary = vec![false; conformers.len()];
+        for &index in &kept {
+            is_primary[index] = true;
+        }
+        append_distinct(
+            &matches,
+            conformers,
+            (0..conformers.len()).filter(|&i| !is_primary[i]),
+            fill,
+            limit,
+            &mut kept,
+        );
+    }
+    (kept, count)
 }
 
 /// Invalid input to energy-ranked conformer selection.
@@ -234,6 +304,130 @@ mod tests {
 
     fn mol(smiles: &str) -> Molecule {
         chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn two_stage_pruning_matches_independent_legacy_passes() {
+        for smiles in ["CCCCO", "CC(C)(C)C", "c1ccccc1", "[H][H]"] {
+            let molecule = mol(smiles);
+            let count = molecule.atom_count();
+            let mut conformers: Vec<Vec<[f64; 3]>> = (0..12)
+                .map(|c| {
+                    (0..count)
+                        .map(|i| {
+                            let x = (i * 17 + c * 7) as f64;
+                            [(x * 0.17).sin(), (x * 0.11).cos(), (x * 0.07).sin()]
+                        })
+                        .collect()
+                })
+                .collect();
+            conformers[2] = conformers[0].clone();
+            for symmetric in [false, true] {
+                for (primary, fill) in [(0.0, 0.0), (0.8, 0.0), (0.8, 0.3), (0.8, 0.8), (8.0, 0.4)]
+                {
+                    for limit in [0, 1, 4, 12, 20] {
+                        let original =
+                            prune_with_limit(&molecule, &conformers, primary, symmetric, limit);
+                        let mut permutation = original.clone();
+                        permutation.extend((0..conformers.len()).filter(|i| !original.contains(i)));
+                        let reordered: Vec<_> =
+                            permutation.iter().map(|&i| conformers[i].clone()).collect();
+                        let legacy: Vec<_> =
+                            prune_with_limit(&molecule, &reordered, fill, symmetric, limit)
+                                .into_iter()
+                                .map(|i| permutation[i])
+                                .collect();
+                        let (actual, primary_count) = prune_with_fill(
+                            &molecule,
+                            &conformers,
+                            primary,
+                            fill,
+                            symmetric,
+                            limit,
+                        );
+                        assert_eq!(
+                            primary_count,
+                            original.len(),
+                            "{smiles} {primary} {fill} {limit}"
+                        );
+                        assert_eq!(actual, legacy, "{smiles} {primary} {fill} {limit}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// Run with `CHEMATIC_PRUNE_BENCH_INPUT` pointing to the decompressed
+    /// fixed PDB candidate fixture. This measures pruning only, not embedding
+    /// or minimization, and prints the individual elapsed times in nanoseconds.
+    #[test]
+    #[ignore = "manual fixed-input performance comparison"]
+    fn benchmark_two_stage_pruning_on_fixed_candidates() {
+        use std::hint::black_box;
+        use std::time::Instant;
+
+        let path = std::env::var("CHEMATIC_PRUNE_BENCH_INPUT").unwrap();
+        let data: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let rows = data["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 16);
+        for row in rows {
+            let smiles = row["smiles"].as_str().unwrap();
+            let molecule = mol(smiles);
+            let candidates = row["candidates"].as_array().unwrap();
+            assert_eq!(candidates.len(), 50);
+            let conformers: Vec<Vec<[f64; 3]>> = candidates
+                .iter()
+                .map(|item| serde_json::from_value(item["coords"].clone()).unwrap())
+                .collect();
+            assert!(conformers.iter().all(|c| c.len() == molecule.atom_count()));
+            let legacy = || {
+                let mut kept = prune_with_limit(&molecule, &conformers, 1.0, true, 10);
+                let count = kept.len();
+                if count < 10 {
+                    let mut is_primary = vec![false; conformers.len()];
+                    for &i in &kept {
+                        is_primary[i] = true;
+                    }
+                    let mut order = kept.clone();
+                    order.extend((0..conformers.len()).filter(|&i| !is_primary[i]));
+                    let reranked: Vec<_> = order.iter().map(|&i| conformers[i].clone()).collect();
+                    kept = prune_with_limit(&molecule, &reranked, 0.5, true, 10)
+                        .into_iter()
+                        .map(|i| order[i])
+                        .collect();
+                }
+                (kept, count)
+            };
+            let optimized = || prune_with_fill(&molecule, &conformers, 1.0, 0.5, true, 10);
+            let reference = legacy();
+            assert_eq!(reference, optimized());
+            let mut baseline_ns = Vec::new();
+            let mut optimized_ns = Vec::new();
+            for repeat in 0..7 {
+                let mut run = |old: bool| {
+                    let start = Instant::now();
+                    let result = if old { legacy() } else { optimized() };
+                    let elapsed = start.elapsed().as_nanos();
+                    assert_eq!(black_box(result), reference);
+                    if old {
+                        baseline_ns.push(elapsed)
+                    } else {
+                        optimized_ns.push(elapsed)
+                    }
+                };
+                run(repeat % 2 == 0);
+                run(repeat % 2 != 0);
+            }
+            println!(
+                "{}",
+                serde_json::json!({
+                    "name": row["name"], "primary_count": reference.1,
+                    "selected_ranked_indices": reference.0,
+                    "legacy_ns": baseline_ns, "reused_ns": optimized_ns,
+                })
+            );
+        }
     }
 
     fn rotate(c: &[[f64; 3]], angle: f64) -> Vec<[f64; 3]> {

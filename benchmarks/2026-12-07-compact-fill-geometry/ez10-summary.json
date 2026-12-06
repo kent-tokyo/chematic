@@ -1,0 +1,108 @@
+{
+  "errors": [],
+  "per_seed": {
+    "42": {
+      "arms": {
+        "fill": {
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 84,
+            "no_declared_stereo": 0,
+            "primary_conformers": 65,
+            "status_zero": 84,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "supplemental_conformers": 19,
+            "within_1a": 7
+          },
+          "median_seconds": 0.6283291664440185,
+          "p95_seconds_nearest_rank": 0.940081125125289
+        },
+        "primary": {
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 65,
+            "no_declared_stereo": 0,
+            "status_zero": 65,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a": 5
+          },
+          "median_seconds": 0.6286693750880659,
+          "p95_seconds_nearest_rank": 0.937289125053212
+        },
+        "rdkit": {
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 65,
+            "no_declared_stereo": 0,
+            "status_zero": 65,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a": 6
+          },
+          "median_seconds": 0.8875435835216194,
+          "p95_seconds_nearest_rank": 1.2833552919328213
+        }
+      },
+      "common_success": 10,
+      "paired_fill_vs_primary": {
+        "median_delta_seconds": 0.0004949369467794895,
+        "median_ratio": 1.0015396083455308
+      }
+    },
+    "43": {
+      "arms": {
+        "fill": {
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 85,
+            "no_declared_stereo": 0,
+            "primary_conformers": 66,
+            "status_zero": 85,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "supplemental_conformers": 19,
+            "within_1a": 7
+          },
+          "median_seconds": 0.6370182915125042,
+          "p95_seconds_nearest_rank": 0.9537782501429319
+        },
+        "primary": {
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 66,
+            "no_declared_stereo": 0,
+            "status_zero": 66,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a": 6
+          },
+          "median_seconds": 0.6351456044940278,
+          "p95_seconds_nearest_rank": 0.9542772499844432
+        },
+        "rdkit": {
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 66,
+            "no_declared_stereo": 0,
+            "status_zero": 66,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a": 7
+          },
+          "median_seconds": 0.8907036040909588,
+          "p95_seconds_nearest_rank": 1.315735082840547
+        }
+      },
+      "common_success": 10,
+      "paired_fill_vs_primary": {
+        "median_delta_seconds": 0.00038060336373746395,
+        "median_ratio": 1.0023822240009626
+      }
+    }
+  },
+  "row_outcomes": {
+    "ok": 20
+  }
+}

@@ -24,6 +24,8 @@ struct EnsembleJson {
     conformers: Vec<ConformerJson>,
     embedded: usize,
     force_field: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    primary_count: Option<usize>,
 }
 
 fn error(message: impl std::fmt::Display) -> JsValue {
@@ -50,6 +52,50 @@ impl MolHandle {
         random_seed: i32,
         max_iters: u32,
     ) -> Result<String, JsValue> {
+        self.compact_impl(
+            max_conformers,
+            candidates,
+            rms_threshold,
+            random_seed,
+            max_iters,
+            None,
+        )
+    }
+
+    /// Keep the ordinary compact result as a prefix, then fill spare slots
+    /// using `fill_rms_threshold` against all retained conformers. The JSON
+    /// field `primaryCount` identifies the prefix; the suffix only meets the
+    /// smaller threshold. This does not certify stereochemistry or pose quality.
+    pub fn compact_conformer_ensemble_with_fill_json(
+        &self,
+        max_conformers: usize,
+        candidates: usize,
+        rms_threshold: f64,
+        fill_rms_threshold: f64,
+        random_seed: i32,
+        max_iters: u32,
+    ) -> Result<String, JsValue> {
+        self.compact_impl(
+            max_conformers,
+            candidates,
+            rms_threshold,
+            random_seed,
+            max_iters,
+            Some(fill_rms_threshold),
+        )
+    }
+}
+
+impl MolHandle {
+    fn compact_impl(
+        &self,
+        max_conformers: usize,
+        candidates: usize,
+        rms_threshold: f64,
+        random_seed: i32,
+        max_iters: u32,
+        fill: Option<f64>,
+    ) -> Result<String, JsValue> {
         enforce_wasm_molecule_size(&self.inner)?;
         if self.inner.atom_count() > MAX_ATOMS {
             return Err(error(format!("molecule has more than {MAX_ATOMS} atoms")));
@@ -70,9 +116,22 @@ impl MolHandle {
             max_iters,
             energy_window: None,
         };
-        let ensemble =
-            chematic_3d::rdkit_embed::compact_conformer_ensemble(&self.inner, &embed, &options)
-                .map_err(error)?;
+        let (ensemble, primary_count) = if let Some(fill) = fill {
+            let filled = chematic_3d::rdkit_embed::compact_conformer_ensemble_with_fill(
+                &self.inner,
+                &embed,
+                &options,
+                fill,
+            )
+            .map_err(error)?;
+            (filled.ensemble, Some(filled.primary_count))
+        } else {
+            (
+                chematic_3d::rdkit_embed::compact_conformer_ensemble(&self.inner, &embed, &options)
+                    .map_err(error)?,
+                None,
+            )
+        };
         bounded_json_string(&EnsembleJson {
             conformers: ensemble
                 .conformers
@@ -86,6 +145,7 @@ impl MolHandle {
                 .collect(),
             embedded: ensemble.embedded,
             force_field: ensemble.force_field.as_str(),
+            primary_count,
         })
     }
 }

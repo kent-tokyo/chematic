@@ -1,0 +1,12 @@
+{
+  "baseline_extension_sha256": "831b2d14c7b8ab1a58fa235291a476a31cc598593f268c044c8853b485dc0c00",
+  "candidate_extension_sha256": "afe6782e27e02e2de2352d65bead9789d22dd0adf23fc15e9067acc309772f17",
+  "count": 16,
+  "exact": 16,
+  "fixture_sha256": "56edf134eee6b61a0467946793ad9720bcb490f95d213404115b0b41b972581d",
+  "median_case_baseline_ns": 486894343.75,
+  "median_case_candidate_ns": 487550177.0,
+  "median_case_speedup": 0.9989696430784106,
+  "results_sha256": "2896a2fb01fdb22328ee642186a2c1cec9a59199c3e4a419fca972821d6a2786",
+  "verifier_sha256": "7c9fc214ac975c0c46a5213febe3a73a528531335c8526fc1e44f0db71170dab"
+}

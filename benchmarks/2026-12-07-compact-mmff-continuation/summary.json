@@ -1,0 +1,63 @@
+{
+  "candidate_count": 50,
+  "counts": {
+    "before": {
+      "status_0": 6,
+      "status_1": 44,
+      "within_1a": 0
+    },
+    "rdkit_1000": {
+      "status_0": 49,
+      "status_1": 1,
+      "within_1a": 0
+    },
+    "rdkit_500": {
+      "status_0": 6,
+      "status_1": 44,
+      "within_1a": 0
+    },
+    "retry": {
+      "attempted": 44,
+      "status_0": 47,
+      "status_1": 3,
+      "within_1a": 0
+    },
+    "source_1000": {
+      "status_0": 49,
+      "status_1": 1,
+      "within_1a": 0
+    }
+  },
+  "flags": {
+    "before": {
+      "close_heavy": 0,
+      "unevaluable": 0,
+      "violated": 0
+    },
+    "rdkit_1000": {
+      "close_heavy": 0,
+      "unevaluable": 0,
+      "violated": 0
+    },
+    "rdkit_500": {
+      "close_heavy": 0,
+      "unevaluable": 0,
+      "violated": 0
+    },
+    "retry": {
+      "close_heavy": 0,
+      "unevaluable": 0,
+      "violated": 0
+    },
+    "source_1000": {
+      "close_heavy": 0,
+      "unevaluable": 0,
+      "violated": 0
+    }
+  },
+  "retry_energy_increases": 0,
+  "same_coordinate_max_energy_gap": 1.580957587066223e-13,
+  "same_coordinate_max_gradient_gap": 3.055333763768431e-13,
+  "status_mismatches_1000": 0,
+  "status_mismatches_500": 0
+}
