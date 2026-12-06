@@ -1,0 +1,1 @@
+- [2026-12-06: 3D conformers vs RDKit on unseen PDB ligands](../2026-12-06-3d-pdb-recent/README.md) — 300 components released after 2026-06-01; ETKDGv3 identical to RDKit, compact ensemble 201 vs 182 within 1 Å in 10 conformers.

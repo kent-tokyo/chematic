@@ -300,3 +300,40 @@ The [evaluation protocol](https://github.com/kent-tokyo/chematic/blob/main/bench
 and [macrocycle evaluation](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-22-macrocycle-pdb-evaluation.md)
 record the tested candidates, datasets, screens and results. The 0.2-second
 acceptance deadline used in timed evaluations does not interrupt an attempt.
+
+## Compact conformer ensembles
+
+`compact_conformer_ensemble` (Rust `chematic_3d::rdkit_embed`), Python
+`mol.compact_conformer_ensemble(max_conformers=10, *, candidates=50,
+rms_threshold=1.0, random_seed=42, max_iters=500, energy_window=None)` and
+WASM `mol.compact_conformer_ensemble_json(max_conformers, candidates,
+rms_threshold, random_seed, max_iters)` return a small set of distinct,
+low-energy conformers for downstream scoring (docking, shape or pharmacophore
+screens). Call them on a molecule with explicit hydrogens.
+
+1. Embed `candidates` conformers with `rdkit_embed_multiple_confs` (RDKit
+   ETKDGv3; same seeds and coordinates as RDKit `EmbedMultipleConfs`).
+2. Minimize every candidate with RDKit-compatible MMFF94, or UFF when MMFF94
+   cannot type the molecule (`force_field` says which).
+3. Visit converged candidates by increasing energy, then unconverged ones,
+   optionally dropping those more than `energy_window` kcal/mol above the
+   lowest converged energy. Keep a candidate only when its symmetry-aware
+   heavy-atom RMSD to every kept conformer is at least `rms_threshold` (the
+   `pruneRmsThresh` test); stop at `max_conformers`.
+
+Each returned conformer carries its coordinates, energy, convergence flag and
+`candidate_index` (position in the embedded ensemble). Unlike RDKit's
+`pruneRmsThresh`, pruning happens after minimization and in energy order, so
+the first conformers are the most stable distinct minima. That costs one
+minimization per candidate.
+
+On an unseen set of 298 PDB ligands (chemical components first released after
+2026-06-01), the default settings put a conformer within 1 Å heavy-atom RMSD of
+the crystal pose in the returned set for 201 ligands; RDKit 2026.09.3's first
+10 ETKDGv3 conformers after MMFF94 reached 182, its 10 lowest-energy of 50
+reached 161 and its prune-while-embedding recipe (1.0 Å, then the 10 lowest
+energies) reached 186. The threshold was chosen on a separate development set.
+See the [record](../../benchmarks/2026-12-06-3d-pdb-recent/README.md). Stereo
+is not re-checked after minimization; use the checked ensembles above when
+every geometry must keep declared stereo. A low energy does not promise an
+experimental pose.

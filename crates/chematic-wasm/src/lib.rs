@@ -133,6 +133,7 @@ pub use pdb_conect::*;
 mod aio_embed_fused;
 mod aio_embed_seeds;
 mod aio_seed_mmff;
+mod compact_ensemble;
 mod conformer_selection;
 mod mol_reactions;
 mod nucleic_acid;
