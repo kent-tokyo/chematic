@@ -184,7 +184,9 @@ pub fn standard_inchi_rdkit_hydrogen_model(mol: &Molecule) -> Result<String, Inc
 /// hydrogen and aromatic-bond representation. It is intended for molecules
 /// read from SMILES, not for preserving arbitrary file metadata. Failure to
 /// sanitize or project the model is an error; parity is not guaranteed for
-/// every input. The input molecule is not modified.
+/// every input. The model does not preserve enhanced stereo groups,
+/// atropisomer annotations or allene stereo. InChI equality does not establish
+/// that such distinctions were represented. The input molecule is not modified.
 pub fn standard_inchi_rdkit_smiles_model(mol: &Molecule) -> Result<String, InchiError> {
     // The model's projection does not represent an isolated hydrogen radical.
     // Its one-atom graph has no aromaticity, bonds or stereo to normalize.

@@ -83,3 +83,36 @@ python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_model.py --refer
 python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_model.py --reference /tmp/inchi-ring-rdkit-browser.json.gz --sha256 34a8fce79c4035c82ffc6621254fc6507f6fe02cec2de4baa55c7e72ec948c87 --output /tmp/sanitized-browser.json
 python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_special.py
 ```
+
+### Additional stereo and isotope checks
+
+On the same local debug wheel and RDKit 2026.09.3, the isotope check takes the
+first 1,000 corpus inputs containing a tetrahedral or alkene stereo marker and
+1,000 without one. It changes one carbon to carbon-13, reverses atom indices,
+serializes and reparses each case in RDKit, and compares standard InChI. Both
+the hydrogen-only and sanitized profiles matched all 2,000 generated reference
+outputs. The generated structures derive from the already exposed corpus and
+are not independent molecules. Source, reference and extension hashes are in
+`isotope-permutations.json`.
+
+An additional 54 synthetic multiple-axis CXSMILES, three enhanced stereo
+CXSMILES, and 47 non-tetrahedral examples from the repository's tests matched
+RDKit's output. Six other non-tetrahedral examples had no RDKit InChI output.
+The 54-axis input was generated from the browser corpus by assigning axial
+stereo to aromatic inter-ring single bonds; it is synthetic stress data, not a
+set of experimentally established atropisomers. `multiaxis-cxsmiles.json`
+contains the inputs. `extended-stereo.json` records the reference hash and
+counts.
+
+**These InChI matches do not demonstrate that axial, allene, non-tetrahedral,
+or enhanced stereo is preserved.** The model projection discards enhanced
+stereo groups and atropisomer annotations, and the SMILES model does not carry
+allene stereo. RDKit's own standard InChI is identical for each of the checked
+square-planar and allene stereo pairs, so an InChI comparison cannot detect a
+loss of those distinctions. Use another representation when these distinctions
+must be retained.
+
+```sh
+python benchmarks/2026-12-06-inchi-explicit-h/compare_isotope_permutations.py /tmp/isotope-permutations.json
+python benchmarks/2026-12-06-inchi-explicit-h/compare_extended_stereo.py /tmp/extended-stereo.json
+```

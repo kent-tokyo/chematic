@@ -1122,7 +1122,9 @@ pub fn rdkit_sanitized_model(mol: &Molecule) -> Result<RdkitSanitizedModel, Rdki
 ///
 /// Hydrogen removal, bond orders and aromaticity can change. An error is
 /// returned when sanitization or conversion back to a core graph fails. The
-/// input is not modified; this is not a lossless conversion of file metadata.
+/// input is not modified. This projection does not preserve enhanced stereo
+/// groups or atropisomer annotations, and the SMILES model does not represent
+/// allene stereo. It is not a lossless conversion of file metadata.
 pub fn rdkit_sanitized_molecule(mol: &Molecule) -> Result<Molecule, RdkitSmilesError> {
     model_view::rdkit_model_molecule(mol, false)
 }

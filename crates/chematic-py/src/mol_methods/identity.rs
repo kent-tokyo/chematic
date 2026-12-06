@@ -788,6 +788,7 @@ impl Mol {
 
     /// Standard InChI from the sanitized RDKit-compatible SMILES model.
     /// This opt-in profile may change hydrogen and aromatic-bond treatment.
+    /// Enhanced stereo groups, atropisomers, and allene stereo are not preserved.
     #[cfg(feature = "native-inchi")]
     #[getter]
     fn standard_inchi_rdkit_smiles_model(&self) -> pyo3::PyResult<String> {

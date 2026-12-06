@@ -85,3 +85,6 @@ For SMILES inputs whose RDKit-compatible aromaticity or bond treatment matters,
 writing standard InChI. This can change the interpreted graph, so it is distinct
 from the graph-preserving API and from the hydrogen-only profile. It returns an
 error when the model cannot be projected and does not mutate the input.
+The SMILES model does not preserve enhanced stereo groups, atropisomer
+annotations, or allene stereo. InChI agreement alone cannot prove that such
+distinctions were retained.

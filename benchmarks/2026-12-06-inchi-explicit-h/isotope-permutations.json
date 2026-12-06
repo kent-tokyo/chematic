@@ -1,0 +1,16 @@
+{
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "counts": {
+    "plain_new_match": 1000,
+    "plain_old_match": 1000,
+    "plain_rows": 1000,
+    "stereo_new_match": 1000,
+    "stereo_old_match": 1000,
+    "stereo_rows": 1000
+  },
+  "differences": [],
+  "extension_sha256": "ec56ebf64d1ef5f18b9de3411e3b588226d69b745a364d19837dabef056b9939",
+  "rdkit": "2026.09.3",
+  "reference_sha256": "111e3c60f5856158a007fbadbc4e4e77d5cc89300076c3ec6d33bed679a315a2",
+  "script_sha256": "75a1548c0c8b18d2d3425a8ee7d0b974bffb64f8f0aff1662a71e358e3d0afef"
+}
