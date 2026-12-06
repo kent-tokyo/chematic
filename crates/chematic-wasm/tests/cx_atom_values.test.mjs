@@ -13,3 +13,12 @@ assert.deepEqual(roundtrip.atomLabels, ['C1', 'O2']);
 assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CO |$_AV:a;b;c$|'));
 assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CO |$_AV:a;b$,atomProp:0.molFileValue.c|'));
 console.log('CX atom value WASM checks passed');
+
+const entities = 'CO |$a&#59;b;O$,atomProp:0.k&#46;ey.v&#58;al,$_AV:x;y$|';
+const entityParsed = JSON.parse(wasm.parse_cxsmiles_json(entities));
+assert.deepEqual(entityParsed.atomLabels, ['a;b', 'O']);
+assert.deepEqual(entityParsed.atomValues, ['x', 'y']);
+const entityRoundtrip = JSON.parse(wasm.parse_cxsmiles_json(wasm.normalize_cxsmiles_wavy_checked(entities)));
+assert.deepEqual(entityRoundtrip.atomLabels, entityParsed.atomLabels);
+assert.deepEqual(entityRoundtrip.atomProps, entityParsed.atomProps);
+assert.deepEqual(entityRoundtrip.atomValues, entityParsed.atomValues);

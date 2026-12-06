@@ -54,3 +54,18 @@ def test_atom_values_with_geometry_wave_and_stereo_group():
     after = Chem.MolFromSmiles(chematic.normalize_cxsmiles_wavy_checked(source))
     assert before is not None and after is not None
     assert Chem.MolToCXSmiles(after) == Chem.MolToCXSmiles(before)
+
+
+@pytest.mark.parametrize('source', [
+    'CO |$a&#59;b;O$,atomProp:0.k&#46;ey.v&#58;al,$_AV:x;y$|',
+    'CO |$a&#38;b;x&#44;y$,atomProp:0.key.a&#124;b|',
+    'CO |$a&#36;b;x&#92;y$,atomProp:0.key.a&#59;b|',
+])
+def test_label_and_property_entities_match_rdkit(source):
+    Chem = pytest.importorskip('rdkit.Chem')
+    before = Chem.MolFromSmiles(source)
+    after = Chem.MolFromSmiles(chematic.normalize_cxsmiles_wavy_checked(source))
+    assert before is not None and after is not None
+    assert [dict(a.GetPropsAsDict()) for a in before.GetAtoms()] == [
+        dict(a.GetPropsAsDict()) for a in after.GetAtoms()
+    ]

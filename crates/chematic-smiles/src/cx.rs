@@ -638,9 +638,12 @@ fn parse_cx_dollar_field(field: &str, out: &mut CxSmiles) {
 }
 
 fn parse_labels(labels: &str, out: &mut CxSmiles) {
-    for (i, label) in labels.split(';').enumerate().take(out.atom_labels.len()) {
+    // Keep legacy backslash escapes while recognizing RDKit numeric entities.
+    let values = atom_values::decode_cx_fragments(labels, true, true)
+        .unwrap_or_else(|_| labels.split(';').map(unescape_cx_value).collect());
+    for (i, label) in values.into_iter().enumerate().take(out.atom_labels.len()) {
         if !label.is_empty() {
-            out.atom_labels[i] = Some(unescape_cx_value(label));
+            out.atom_labels[i] = Some(label);
         }
     }
 }
@@ -788,25 +791,17 @@ fn splitn_unescaped(s: &str, delim: char, n: usize) -> Vec<&str> {
 }
 
 fn escape_cx_value(value: &str) -> String {
-    // Escape characters that act as delimiters in the CXSMILES CX block:
-    //   '\'  — escape character itself
-    //   ';'  — atom separator in the $label$ field
-    //   ','  — CX field separator
-    //   '|'  — CX block delimiter
-    //   '.'  — part separator within atomProp:idx.key.value  (RDKit PR #9273)
-    //   ':'  — entry separator between atomProp triples       (RDKit PR #9273)
-    // Without escaping '.' and ':', keys/values containing these characters
-    // cause data corruption on round-trip (parser mis-splits the field).
-    value
-        .replace('\\', "\\\\")
-        .replace(';', "\\;")
-        .replace(',', "\\,")
-        .replace('|', "\\|")
-        .replace('.', "\\.")
-        .replace(':', "\\:")
+    atom_values::encode_cx_atom_value(value)
 }
 
 fn unescape_cx_value(value: &str) -> String {
+    atom_values::decode_cx_fragments(value, false, true)
+        .ok()
+        .and_then(|mut values| values.pop())
+        .unwrap_or_else(|| unescape_cx_value_legacy(value))
+}
+
+fn unescape_cx_value_legacy(value: &str) -> String {
     let mut out = String::new();
     let mut escape = false;
     for ch in value.chars() {
