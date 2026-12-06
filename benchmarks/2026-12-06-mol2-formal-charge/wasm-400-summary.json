@@ -1,0 +1,13 @@
+{
+  "baseline_json_sha256": "7d4da64cf95e052525c2be7fa193bc4bd0b797e71a980cdf6cbb9c97cffbf14a",
+  "candidate_extension_sha256": "8a70437d599b681b8f8d1e1ad0c1fdfde0d8c25d24353f0973a5b74644c8695f",
+  "counts": {
+    "base_exact": 307,
+    "candidate_exact": 307,
+    "unchanged": 400
+  },
+  "details": [],
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit": "2026.09.3"
+}

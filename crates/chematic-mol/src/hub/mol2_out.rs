@@ -7,7 +7,7 @@ use chematic_core::{AtomIdx, BondOrder, Element, Molecule};
 
 use super::graph::{graph, positions_or_layout};
 use super::{HubOptions, HubStructure};
-use crate::{Mol2AtomRecord, Mol2BondRecord, Mol2Record};
+use crate::{Mol2AtomRecord, Mol2BondRecord, Mol2Record, Mol2UnityAtomAttributes};
 
 fn order_of(m: &Molecule, a: AtomIdx, b: AtomIdx) -> Option<BondOrder> {
     m.neighbors(a)
@@ -159,12 +159,13 @@ pub(super) fn sybyl_type(m: &Molecule, a: AtomIdx) -> String {
     t.to_string()
 }
 
-/// The SYBYL bond type: `ar` inside aromatic rings and carboxylates, `am`
-/// for an amide C-N.
+/// The SYBYL bond type: `ar` inside aromatic rings, `am` for an amide C-N.
+/// Carboxylate bonds retain their single/double orders so readers that use
+/// explicit UNITY charges do not need to guess how an `ar` group is resolved.
 fn bond_type(m: &Molecule, types: &[String], a: AtomIdx, b: AtomIdx, o: BondOrder) -> &'static str {
     let (ta, tb) = (types[a.0 as usize].as_str(), types[b.0 as usize].as_str());
     match o {
-        _ if o == BondOrder::Aromatic || ta == "O.co2" || tb == "O.co2" => "ar",
+        _ if o == BondOrder::Aromatic => "ar",
         BondOrder::Single
             if (ta == "N.am" && tb == "C.2" || tb == "N.am" && ta == "C.2")
                 && [a, b]
@@ -273,7 +274,17 @@ pub(super) fn write(s: &HubStructure, o: &HubOptions) -> Result<String, String> 
             })
             .collect(),
         duplicate_bonds: Vec::new(),
-        unity_atom_attributes: Vec::new(),
+        // Keep the existing `charge` extension for chematic/Open Babel and
+        // also emit RDKit's numeric AtomExpr form. The record writer adds the
+        // `charge` entry and keeps both values synchronized when edited.
+        unity_atom_attributes: m
+            .atoms()
+            .filter(|(_, atom)| atom.charge != 0)
+            .map(|(idx, atom)| Mol2UnityAtomAttributes {
+                atom_id: idx.0 + 1,
+                attributes: vec![("AtomExpr".into(), atom.charge.to_string())],
+            })
+            .collect(),
         opaque_sections: Vec::new(),
         molecule: m,
     };

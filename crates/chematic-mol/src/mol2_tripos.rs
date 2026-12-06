@@ -944,6 +944,20 @@ fn mol2_unity_groups(record: &Mol2Record) -> Vec<Mol2UnityAtomAttributes> {
         }) else {
             continue;
         };
+        let has_charge = group
+            .attributes
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case("charge"));
+        // Numeric AtomExpr and charge in the same group denote the same
+        // formal charge for the hub's dual-reader output. Preserve opaque
+        // AtomExpr values and AtomExpr-only source records as supplied.
+        if has_charge {
+            for (name, value) in &mut group.attributes {
+                if name == "AtomExpr" && value.parse::<i8>().is_ok() {
+                    *value = atom.charge.to_string();
+                }
+            }
+        }
         if let Some((_, value)) = group
             .attributes
             .iter_mut()
