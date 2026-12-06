@@ -566,7 +566,18 @@ fn tetrahedral_3_implicit_h(
         Chirality::CounterClockwise
     };
     let mut order: Vec<u32> = nbs.iter().map(|a| a.0).collect();
-    order.push(STEREO_H_SENTINEL);
+    // The fourth position is the implicit hydrogen; a centre without one
+    // (a sulfoxide's sulfur, a phosphine) has a lone pair there instead.
+    // Its three-entry order puts the lone pair second, and moving it from
+    // last to second, `[a, b, c, lp]` -> `[a, lp, b, c]`, is an even
+    // permutation, so the three neighbours keep their order. The CTAB
+    // readers convert the four-entry form themselves.
+    let atom = mol.atom(center);
+    let has_h = chematic_core::implicit_hcount(mol, center) > 0
+        || atom.hydrogen_count.is_some_and(|h| h > 0);
+    if has_h || ctab_atom1_only || atom.element == chematic_core::Element::C {
+        order.push(STEREO_H_SENTINEL);
+    }
     Ok((chirality, order))
 }
 

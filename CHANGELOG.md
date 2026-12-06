@@ -123,6 +123,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub, MOL2 read: Open Babel's sulfoxides (`S.3` with a
+  single-bonded `O.co2`) came back as radicals, neutral guanidines and
+  amidines typed `C.cat` as cations or zwitterions, and flat phosphorus
+  as square-planar stereo. With every hydrogen in the file, formal charges
+  now follow from the bonds, and flat coordinates set no polyhedral stereo.
+  Open Babel's MOL2 for 400 drug-like molecules read right: from 2D
+  (`--gen2D -h`) 387 -> 399 of 400, from 3D with stereo 386 -> 397 (Open
+  Babel reading its own files: 400 and 397).
+- MRV and KET read: a wedge at a three-coordinate centre with a lone pair
+  (a sulfoxide's sulfur) gave the opposite configuration.
 - Conversion hub, MOL2: written without hydrogens and with bare element
   symbols as atom types, which RDKit and Open Babel read with wrong charges
   and bond orders (RDKit got none of 400 test molecules right). Files now
