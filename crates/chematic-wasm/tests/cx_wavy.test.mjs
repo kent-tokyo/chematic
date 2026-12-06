@@ -32,3 +32,18 @@ assert.equal(mixedResult.wavyBonds.length, 1);
 const grouped = 'C[C@H](F)C(O)Cl |(1.40432,-0.164007,0.149146;0.198588,0.326738,-0.609466;0.137733,1.70435,-0.355314;-1.09235,-0.270811,-0.0987908;-1.21638,0.092116,1.22857;-1.1382,-2.03632,-0.2716),wU:1.0,w:3.3,&1:1|';
 assert.match(wasm.normalize_cxsmiles_wavy_checked(grouped), /&1:\d/);
 assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('C[C@H](F)[C@H](O)Cl |&1:1,3,w:3.3|'));
+
+for (const source of ['CC |w:0.99|', 'CC |w:2.0|', 'CC |w:bad|',
+                      'CC |w:|', 'CC |w:0|', 'CC |Z:99|']) {
+  assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(source));
+}
+assert.equal(JSON.parse(wasm.parse_cxsmiles_json('CC |w:0.99|')).atomCount, 2);
+
+for (const source of ['C~O |Z:0|', 'CC(~O)N |Z:1|', 'C1CCCCC1 |Z:5|', 'C~C~O |Z:0,1|']) {
+  const before = JSON.parse(wasm.parse_cxsmiles_json(source));
+  const after = JSON.parse(wasm.parse_cxsmiles_json(wasm.normalize_cxsmiles_wavy_checked(source)));
+  assert.equal(after.zeroBonds.length, before.zeroBonds.length);
+}
+for (const source of ['CCC |Z:0,0|', 'CC |Z:|', 'CC |Z:0,w:0.0|']) {
+  assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(source));
+}

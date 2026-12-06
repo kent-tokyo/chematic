@@ -74,8 +74,8 @@ fn validate_cx_geometry(
     if origins.len() != cx.wavy_bonds.len() {
         return Err("wavy origins do not match bonds");
     }
-    if cx.mol.has_atropisomers() || cx.mol.bonds().any(|(_, b)| b.order == BondOrder::Zero) {
-        return Err("unsupported axis or zero bond");
+    if cx.mol.has_atropisomers() {
+        return Err("unsupported axis");
     }
     if cx.mol.stereo_groups().iter().enumerate().any(|(i, group)| {
         group.atom_indices.is_empty()
@@ -100,8 +100,8 @@ fn validate_cx_geometry(
         if entry.atom1 != origin && entry.atom2 != origin {
             return Err("wavy start atom is not a bond endpoint");
         }
-        if entry.order == BondOrder::Double {
-            return Err("wavy double bond cannot be preserved losslessly");
+        if matches!(entry.order, BondOrder::Double | BondOrder::Zero) {
+            return Err("wavy double or zero bond cannot be preserved losslessly");
         }
     }
     for wedge in wedges {
@@ -223,6 +223,27 @@ fn cx_geometry_stereo_fields(
     mapped: &HashMap<(u32, u32), u32>,
     fields: &mut Vec<String>,
 ) -> Result<(), &'static str> {
+    let zero_bonds = cx
+        .mol
+        .bonds()
+        .filter_map(|(_, bond)| (bond.order == BondOrder::Zero).then_some(bond))
+        .map(|bond| {
+            mapped
+                .get(&cx_geometry_bond_key(bond.atom1, bond.atom2))
+                .copied()
+                .ok_or("cannot map CX zero bond")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if !zero_bonds.is_empty() {
+        fields.push(format!(
+            "Z:{}",
+            zero_bonds
+                .iter()
+                .map(u32::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        ));
+    }
     if !cx.wavy_bonds.is_empty() {
         let mut waves = Vec::new();
         for (&bond, &origin) in cx.wavy_bonds.iter().zip(origins) {
