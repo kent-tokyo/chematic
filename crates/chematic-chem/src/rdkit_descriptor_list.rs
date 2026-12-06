@@ -247,7 +247,7 @@ pub fn rdkit_descriptors(mol: &Molecule) -> Vec<f64> {
         // RDKit's aromaticity, also for a Kekulé input that needs no other
         // rewrite.
         let view = crate::descriptors::descriptor_aromaticity(model);
-        let values = compute(mol, &view);
+        let values = compute(mol, model, &view);
         RDKIT_DESCRIPTOR_NAMES
             .iter()
             .map(|name| values.get(name).copied().unwrap_or(f64::NAN))
@@ -296,8 +296,23 @@ fn count(n: usize) -> f64 {
     n as f64
 }
 
-fn compute(input: &Molecule, mol: &Molecule) -> Values {
+fn compute(input: &Molecule, model: &Molecule, mol: &Molecule) -> Values {
     let mut v = Values::default();
+    // Some descriptor matchers need an aromatic bond, but hybridization
+    // needs the triple order that RDKit retains on that same ring bond.
+    let aromatic_triples: Vec<_> = model
+        .bonds()
+        .filter(|(b, bond)| {
+            bond.order == chematic_core::BondOrder::Triple
+                && mol.bond(*b).order == chematic_core::BondOrder::Aromatic
+        })
+        .map(|(b, _)| b)
+        .collect();
+    let hybrid_source = if !aromatic_triples.is_empty() {
+        model
+    } else {
+        mol
+    };
     let anum: Vec<u32> = mol
         .atoms()
         .map(|(i, _)| rdkit_atomic_number(mol, i))
@@ -310,24 +325,32 @@ fn compute(input: &Molecule, mol: &Molecule) -> Values {
         chematic_smiles::rdkit::rdkit_spacial_score(input).unwrap_or(f64::NAN),
     );
     let masses = mass_values(&mut v, input, mol, &anum);
-    charge_values(&mut v, mol);
+    charge_values(&mut v, hybrid_source);
     use chematic_fp::RdkitMorganRadius as R;
     // Morgan prepares its own RDKit view. Starting from the input avoids
     // reapplying the coordination guard to an already-normalized model.
     v.insert("FpDensityMorgan1", fp_density_morgan(input, R::R1, heavy));
     v.insert("FpDensityMorgan2", fp_density_morgan(input, R::R2, heavy));
     v.insert("FpDensityMorgan3", fp_density_morgan(input, R::R3, heavy));
-    if let Some(bcut) = spectral::bcut2d(mol, &masses) {
+    if let Some(bcut) = spectral::bcut2d(mol, hybrid_source, &masses) {
         v.extend(BCUT_NAMES.into_iter().zip(bcut));
     }
     let (ipc, avg_ipc) = spectral::ipc_and_avg(mol);
     v.insert("Ipc", ipc);
     v.insert("AvgIpc", avg_ipc);
-    topology_values(&mut v, mol, heavy);
-    surface_values(&mut v, mol);
+    topology_values(&mut v, mol, hybrid_source, heavy);
+    surface_values(&mut v, mol, hybrid_source);
     count_values(&mut v, mol, &anum, heavy);
+    let fragment_view = (!aromatic_triples.is_empty()).then(|| {
+        let mut view = mol.clone();
+        for bond in aromatic_triples {
+            view.set_bond_order(bond, chematic_core::BondOrder::Triple);
+        }
+        view
+    });
+    let fragment_source = fragment_view.as_ref().unwrap_or(mol);
     for (i, (name, _)) in fragments::FRAGMENTS.iter().enumerate() {
-        v.insert(name, count(fragments::fragment_count(mol, i)));
+        v.insert(name, count(fragments::fragment_count(fragment_source, i)));
     }
     v
 }
@@ -396,7 +419,7 @@ fn charge_values(v: &mut Values, mol: &Molecule) {
     v.insert("MinAbsPartialCharge", lo.abs().min(hi.abs()));
 }
 
-fn topology_values(v: &mut Values, mol: &Molecule, heavy: usize) {
+fn topology_values(v: &mut Values, mol: &Molecule, hybrid_source: &Molecule, heavy: usize) {
     use crate::topo_descriptors as t;
     v.insert("BalabanJ", crate::descriptors::balaban_j(mol));
     v.insert("BertzCT", t::bertz_ct(mol));
@@ -413,12 +436,15 @@ fn topology_values(v: &mut Values, mol: &Molecule, heavy: usize) {
             .into_iter()
             .zip(estate::chi_n(mol)),
     );
-    v.insert("HallKierAlpha", crate::descriptors::hall_kier_alpha(mol));
-    let kappa1 = t::kappa1(mol);
-    let kappa2 = t::kappa2(mol);
+    v.insert(
+        "HallKierAlpha",
+        crate::descriptors::hall_kier_alpha(hybrid_source),
+    );
+    let kappa1 = t::kappa1(hybrid_source);
+    let kappa2 = t::kappa2(hybrid_source);
     v.insert("Kappa1", kappa1);
     v.insert("Kappa2", kappa2);
-    v.insert("Kappa3", t::kappa3(mol));
+    v.insert("Kappa3", t::kappa3(hybrid_source));
     let phi = if heavy == 0 {
         0.0
     } else {
@@ -428,9 +454,9 @@ fn topology_values(v: &mut Values, mol: &Molecule, heavy: usize) {
     v.insert("LabuteASA", t::labute_asa(mol));
 }
 
-fn surface_values(v: &mut Values, mol: &Molecule) {
+fn surface_values(v: &mut Values, mol: &Molecule, hybrid_source: &Molecule) {
     for (prefix, values) in [
-        ("PEOE_VSA", crate::vsa::peoe_vsa(mol)),
+        ("PEOE_VSA", crate::vsa::peoe_vsa(hybrid_source)),
         ("SMR_VSA", crate::vsa::smr_vsa(mol)),
         ("SlogP_VSA", crate::vsa::slogp_vsa(mol)),
     ] {

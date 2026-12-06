@@ -184,7 +184,7 @@ pub(crate) fn ipc_and_avg(mol: &Molecule) -> (f64, f64) {
 /// LOGPLOW, MRHI, MRLOW). `None` where RDKit raises: a bond other than
 /// single, double, triple or aromatic, or an atom without Gasteiger
 /// parameters.
-pub(super) fn bcut2d(mol: &Molecule, masses: &[f64]) -> Option<[f64; 8]> {
+pub(super) fn bcut2d(mol: &Molecule, charge_source: &Molecule, masses: &[f64]) -> Option<[f64; 8]> {
     let heavy: Vec<usize> = mol
         .atoms()
         .filter(|(_, a)| a.wildcard || a.element.atomic_number() != 1)
@@ -199,12 +199,19 @@ pub(super) fn bcut2d(mol: &Molecule, masses: &[f64]) -> Option<[f64; 8]> {
         pos[a] = p;
     }
     let mut burden = vec![0.001; n * n];
-    for (_, bond) in mol.bonds() {
+    for (bond_idx, bond) in mol.bonds() {
         let (i, j) = (pos[bond.atom1.0 as usize], pos[bond.atom2.0 as usize]);
         if i == usize::MAX || j == usize::MAX {
             continue;
         }
-        let score = match bond.order {
+        let order = if bond.order == BondOrder::Aromatic
+            && charge_source.bond(bond_idx).order == BondOrder::Triple
+        {
+            BondOrder::Triple
+        } else {
+            bond.order
+        };
+        let score = match order {
             BondOrder::Aromatic => 0.816_496_580_927_726_1,
             BondOrder::Single | BondOrder::Up | BondOrder::Down => 1.0,
             BondOrder::Double => 0.707_106_781_186_547_5,
@@ -214,7 +221,7 @@ pub(super) fn bcut2d(mol: &Molecule, masses: &[f64]) -> Option<[f64; 8]> {
         burden[i * n + j] = score;
         burden[j * n + i] = score;
     }
-    let charges = crate::gasteiger::gasteiger_charges_strict(mol)?;
+    let charges = crate::gasteiger::gasteiger_charges_strict(charge_source)?;
     let (logp, mr) = crate::descriptors::crippen_heavy_atom_contribs(mol);
     let mut out = [0.0; 8];
     for (k, prop) in [masses, &charges, &logp, &mr].into_iter().enumerate() {

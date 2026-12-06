@@ -60,6 +60,15 @@ def test_aromatic_triple_bond_atoms_are_sp(smiles, sp_atoms):
     assert sorted(chematic.from_smiles(smiles).find_matches("[*^1]")) == sp_atoms
 
 
+def test_aromatic_triple_bond_descriptor_values():
+    # RDKit 2026.09.3: aromatic atom flags coexist with triple bond order.
+    mol = chematic.from_smiles("c1c#cccc1")
+    assert math.isclose(mol.gasteiger_charges()[1], -0.0702459425476241, abs_tol=1e-12)
+    values = mol.rdkit_descriptors()
+    assert math.isclose(values["BCUT2D_MWHI"], 13.579171457891931, abs_tol=1e-9)
+    assert values["fr_benzene"] == 0
+
+
 # RDKit 2026.09.3 values for aspirin.
 ASPIRIN = {
     "MaxAbsEStateIndex": 10.611948223733938,
