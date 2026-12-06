@@ -1,0 +1,1546 @@
+{
+  "candidate_sha256": "60a5e3e6ff7fb87eefb48ad64933a0c6d1b280f0ce9fa9a2f85b32158828bb42",
+  "counts": [
+    {
+      "count": 6,
+      "reason": "coarse_scaffold",
+      "status": "excluded_overlap"
+    },
+    {
+      "count": 1,
+      "reason": "exact_graph",
+      "status": "excluded_overlap"
+    },
+    {
+      "count": 1,
+      "reason": "normalized_graph",
+      "status": "excluded_overlap"
+    },
+    {
+      "count": 50,
+      "reason": "normalized_scaffold",
+      "status": "excluded_overlap"
+    },
+    {
+      "count": 2,
+      "reason": "tautomer_enumeration_incomplete",
+      "status": "refused"
+    },
+    {
+      "count": 240,
+      "reason": "incomplete_exposure_screen",
+      "status": "unverified"
+    }
+  ],
+  "exposure_inventory_complete": false,
+  "index_sha256": "2a040ff04e99ed099f649f46e8a107c217b12e2233f180d82161e8a33e2b7a17",
+  "indexed_rows": 28306,
+  "partial_sha256": "ffd128e9da88ea2397e501aa7cea55b973913697e0bd35063222674d68a2a9cc",
+  "rdkit_version": "2026.03.3",
+  "rows": [
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 1,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 2,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 3,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 4,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 5,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 6,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 7,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 8,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 9,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 10,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 11,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 12,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 13,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 14,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 15,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 16,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 17,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 18,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 19,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 20,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 21,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 22,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 23,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 24,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 25,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 26,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 27,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 28,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 29,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 30,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 31,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 32,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 33,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 34,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_graph",
+      "record": 35,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 36,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 37,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 38,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 39,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 40,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 41,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 42,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 43,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 44,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 45,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 46,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 47,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 48,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 49,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 50,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 51,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 52,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 53,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 54,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 55,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 56,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 57,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 58,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 59,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 60,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 61,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 62,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 63,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 64,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 65,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 66,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 67,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 68,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 69,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 70,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 71,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 72,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 73,
+      "status": "unverified"
+    },
+    {
+      "reason": "coarse_scaffold",
+      "record": 74,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 75,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 76,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 77,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 78,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 79,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 80,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 81,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 82,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 83,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 84,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 85,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 86,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 87,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 88,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 89,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 90,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 91,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 92,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 93,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 94,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 95,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 96,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 97,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 98,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 99,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 100,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 101,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 102,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 103,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 104,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 105,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 106,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 107,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 108,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 109,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 110,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 111,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 112,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 113,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 114,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 115,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 116,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 117,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 118,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 119,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 120,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 121,
+      "status": "unverified"
+    },
+    {
+      "reason": "coarse_scaffold",
+      "record": 122,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 123,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 124,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 125,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 126,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 127,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 128,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 129,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 130,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 131,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 132,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 133,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 134,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 135,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 136,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 137,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 138,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 139,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 140,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 141,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 142,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 143,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 144,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 145,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 146,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 147,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 148,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 149,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 150,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 151,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 152,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 153,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 154,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 155,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 156,
+      "status": "unverified"
+    },
+    {
+      "reason": "tautomer_enumeration_incomplete",
+      "record": 157,
+      "status": "refused"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 158,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 159,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 160,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 161,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 162,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 163,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 164,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 165,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 166,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 167,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 168,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 169,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "coarse_scaffold",
+      "record": 170,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 171,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 172,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 173,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 174,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 175,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 176,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 177,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 178,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 179,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 180,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 181,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 182,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 183,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 184,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 185,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 186,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 187,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 188,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 189,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 190,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 191,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 192,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 193,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 194,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 195,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 196,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 197,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 198,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 199,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 200,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 201,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 202,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 203,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 204,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 205,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 206,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 207,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 208,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 209,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 210,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 211,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 212,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 213,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 214,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 215,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 216,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 217,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 218,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 219,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 220,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 221,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 222,
+      "status": "unverified"
+    },
+    {
+      "reason": "coarse_scaffold",
+      "record": 223,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 224,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 225,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 226,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 227,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 228,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 229,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 230,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 231,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 232,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 233,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 234,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 235,
+      "status": "unverified"
+    },
+    {
+      "reason": "coarse_scaffold",
+      "record": 236,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 237,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 238,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 239,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 240,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 241,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 242,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 243,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 244,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 245,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 246,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 247,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 248,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 249,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 250,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 251,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 252,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 253,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 254,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 255,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 256,
+      "status": "unverified"
+    },
+    {
+      "reason": "exact_graph",
+      "record": 257,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 258,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 259,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 260,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 261,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 262,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 263,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 264,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 265,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 266,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 267,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 268,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 269,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 270,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 271,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "tautomer_enumeration_incomplete",
+      "record": 272,
+      "status": "refused"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 273,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 274,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 275,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 276,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 277,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 278,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 279,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 280,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 281,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 282,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 283,
+      "status": "unverified"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 284,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 285,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 286,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 287,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 288,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 289,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 290,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 291,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 292,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 293,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 294,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 295,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 296,
+      "status": "unverified"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 297,
+      "status": "unverified"
+    },
+    {
+      "reason": "coarse_scaffold",
+      "record": 298,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "normalized_scaffold",
+      "record": 299,
+      "status": "excluded_overlap"
+    },
+    {
+      "reason": "incomplete_exposure_screen",
+      "record": 300,
+      "status": "unverified"
+    }
+  ],
+  "script_sha256": "ab1db7cb4559da9123967608860a9fdc98e51dfb5d49ab882bb5d6a50f2727ab",
+  "sealed_evaluation_ready": false,
+  "verified_wheel_files": 474,
+  "wheel_sha256": "179d528fa88dd9fbbab31c4c0536546010db970fd784fbdf5e2379c36254dfb5"
+}
