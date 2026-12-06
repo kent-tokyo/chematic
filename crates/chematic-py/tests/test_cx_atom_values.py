@@ -85,3 +85,18 @@ def test_checked_normalizer_rejects_unrecognized_or_unhandled_fields(source):
 def test_lenient_parser_still_accepts_unknown_fields():
     molecule, _ = chematic.from_cxsmiles('CC |m:0:1|')
     assert molecule.atom_count == 2
+
+
+@pytest.mark.parametrize('source', [
+    'CO |$a;b;c$|',
+    'CO |$a&#999999999;;O$|',
+    'CO |atomProp:2.key.value|',
+    'CO |atomProp:0.key|',
+    'CO |atomProp:0..value|',
+    'CO |atomProp:0.key.&#0;|',
+    'CO |^1:2|',
+    'CO |^1:0,^2:0|',
+])
+def test_checked_normalizer_rejects_invalid_atom_metadata(source):
+    with pytest.raises(ValueError):
+        chematic.normalize_cxsmiles_wavy_checked(source)
