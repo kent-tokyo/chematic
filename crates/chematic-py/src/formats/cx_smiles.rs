@@ -79,7 +79,7 @@ pub(super) fn from_cxsmiles<'py>(
 ///
 /// Raises ValueError for metadata the checked writer cannot preserve, including
 /// bond-only waves, direct double-bond waves and unsupported groups.
-/// Atom values, coordinates, zero bonds, supported wedges and atom stereo groups are retained.
+/// Atom values, coordinates, zero and dative bonds, supported wedges and atom stereo groups are retained.
 /// Unrecognized CX field classes are rejected; not all known-field payloads are validated.
 #[pyfunction]
 pub(super) fn normalize_cxsmiles_wavy_checked(

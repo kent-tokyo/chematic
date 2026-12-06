@@ -157,3 +157,30 @@ def test_zero_bonds_survive_checked_normalization_in_rdkit(source):
 def test_invalid_or_conflicting_zero_bonds_are_rejected(source):
     with pytest.raises(ValueError):
         chematic.normalize_cxsmiles_wavy_checked(source)
+
+
+@pytest.mark.parametrize('source', [
+    'N[Cu+2] |C:0.0|',
+    'N[Cu+2] |C:1.0|',
+    'N[Cu+2]O |C:0.0,2.1|',
+    'CN[Cu+2] |C:1.1,Z:0|',
+    'C~N(C)C[C-]12[Fe+2]3456789([C]1=[C]3[C]4=[C]25)[C-]1[C]6=[C]7[C]8=[C]91 |C:4.4,Z:0|',
+])
+def test_dative_bonds_survive_checked_normalization_in_rdkit(source):
+    Chem = pytest.importorskip('rdkit.Chem')
+    before = Chem.MolFromSmiles(source)
+    assert before is not None
+    output = chematic.normalize_cxsmiles_wavy_checked(source)
+    after = Chem.MolFromSmiles(output)
+    assert after is not None
+    assert Chem.MolToCXSmiles(after) == Chem.MolToCXSmiles(before)
+
+
+@pytest.mark.parametrize('source', [
+    'N[Cu+2] |C:0.99|', 'N[Cu+2] |C:9.0|', 'N[Cu+2] |C:0|',
+    'N[Cu+2] |C:|', 'N[Cu+2] |C:0.0,1.0|', 'N[Cu+2] |C:0.0,Z:0|',
+    'N[Cu+2] |Z:0,C:0.0|',
+])
+def test_invalid_dative_fields_are_rejected(source):
+    with pytest.raises(ValueError):
+        chematic.normalize_cxsmiles_wavy_checked(source)

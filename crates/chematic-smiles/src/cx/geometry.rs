@@ -100,8 +100,11 @@ fn validate_cx_geometry(
         if entry.atom1 != origin && entry.atom2 != origin {
             return Err("wavy start atom is not a bond endpoint");
         }
-        if matches!(entry.order, BondOrder::Double | BondOrder::Zero) {
-            return Err("wavy double or zero bond cannot be preserved losslessly");
+        if matches!(
+            entry.order,
+            BondOrder::Double | BondOrder::Zero | BondOrder::Dative
+        ) {
+            return Err("wavy double, zero or dative bond cannot be preserved losslessly");
         }
     }
     for wedge in wedges {

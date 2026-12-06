@@ -2,7 +2,7 @@
 //!
 //! This module preserves the CX fields that are commonly lost during ordinary
 //! SMILES round-trips: atom labels, atom properties, atom radicals, and
-//! zero-order bonds (`Z:`). The molecular graph remains a normal [`Molecule`];
+//! zero-order bonds (`Z:`) and coordinate bonds (`C:`). The molecular graph remains a normal [`Molecule`];
 //! CX-only atom metadata is carried by [`CxSmiles`].
 
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, StereoGroupKind};
@@ -14,6 +14,7 @@ mod atom_values;
 mod bond_validation;
 pub use atom_validation::cx_validate_atom_metadata;
 pub use bond_validation::cx_validate_bond_fields;
+mod dative;
 mod geometry;
 mod known_fields;
 pub use atom_values::cx_atom_values;
@@ -254,6 +255,9 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
     let mut unknown_centers = HashSet::new();
 
     for field in split_cx_fields(cx) {
+        if dative::parse_field(&field, &mut last_mv, &mut out.mol) {
+            continue;
+        }
         if let Some((wedge, rest)) = wedge_field(&field) {
             push_wedge(rest, wedge, &mut wedges, &out.mol);
             last_mv = Some(if wedge == Wedge::Up { 'U' } else { 'D' });
