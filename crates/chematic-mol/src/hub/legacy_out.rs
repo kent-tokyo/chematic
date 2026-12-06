@@ -25,7 +25,7 @@ pub(super) fn write(
         "fh" => write_fh,
         "msms" => write_msms,
         "xed" => write_xed,
-        _ => return None,
+        _ => return super::surface::write(id, all, o),
     };
     Some(all.iter().map(|s| f(s, o)).collect())
 }

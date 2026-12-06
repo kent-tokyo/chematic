@@ -115,6 +115,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("ins", &["res"], "SHELX instruction / result file"),
     rw!("jin", &[], "Jaguar input"),
     r!("jout", &[], "Jaguar output"),
+    w!("k", &[], "InChI of each structure compared with the first"),
     rw!("ket", &[], "Ketcher KET"),
     rw!("lmpdat", &[], "LAMMPS data"),
     r!(
@@ -154,12 +155,16 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("nwo", &[], "NWChem output"),
     r!("orca", &[], "ORCA output"),
     rw!("orcainp", &[], "ORCA input"),
+    w!("paint", &[], "Painter drawing commands (2D depiction)"),
     r!("pc", &[], "PubChem XML"),
     r!("pcjson", &[], "PubChem JSON"),
     rw!("pcm", &[], "PCModel"),
     rw!("pdb", &["ent"], "Protein Data Bank"),
     rw!("pdbqt", &[], "AutoDock PDBQT"),
+    w!("png", &[], "PNG depiction (binary; base64 in the text API)"),
+    w!("pointcloud", &[], "Points on the van der Waals surface"),
     r!("pos", &[], "POS cartesian coordinates"),
+    w!("pov", &[], "POV-Ray scene (ball and stick)"),
     rw!("pqr", &[], "PQR"),
     rw!("pqs", &[], "PQS input"),
     r!("prep", &["prepi", "prepc"], "Amber PREP"),
@@ -172,11 +177,17 @@ pub static HUB_FORMATS: &[HubFormat] = &[
         &[],
         "Open Babel-style report: distances, charges, angles, torsions"
     ),
+    w!("rinchi", &[], "Reaction InChI (RInChI 1.00)"),
     rw!("rsmi", &[], "Reaction SMILES"),
     rw!("rxn", &[], "MDL RXN"),
     rw!("sdf", &["sd", "mol", "mdl"], "MDL MOL / SD file"),
     r!("siesta", &[], "SIESTA output"),
     rw!("smi", &["smiles"], "SMILES"),
+    w!(
+        "stl",
+        &[],
+        "STL mesh of the atom spheres (binary; base64 in the text API)"
+    ),
     w!("svg", &[], "SVG depiction"),
     rw!("tmol", &["coord"], "Turbomole coord"),
     w!("txt", &[], "Titles only, one per line"),
@@ -188,6 +199,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("xsf", &["axsf"], "XCrySDen structure"),
     r!("xtbout", &[], "xtb output"),
     rw!("xyz", &[], "XYZ Cartesian coordinates"),
+    w!("zin", &[], "ZINDO input"),
 ];
 
 /// Look up a format by ID or alias (case-insensitive, leading `.` ignored).

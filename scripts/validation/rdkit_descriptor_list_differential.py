@@ -12,6 +12,7 @@ import argparse
 import json
 import math
 import pathlib
+import sys
 
 import chematic
 import rdkit
@@ -32,15 +33,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--input", choices=["raw", "rdkit"], default="raw")
+    parser.add_argument("--check", action="store_true", help="fail on differences or an empty comparison")
     args = parser.parse_args()
     RDLogger.DisableLog("rdApp.*")
     names = [n for n, _ in Descriptors._descList]
     assert tuple(names) == chematic.RDKIT_DESCRIPTOR_NAMES, "descriptor list changed"
     lines = [l.split()[0] for l in CORPUS.read_text().splitlines() if l.strip()]
+    selected = lines[: args.limit]
     rows = differing_rows = 0
     first = {}
     counts = dict.fromkeys(names, 0)
-    for smiles in lines[: args.limit]:
+    for smiles in selected:
         mol = Chem.MolFromSmiles(smiles)
         if mol is None:
             continue
@@ -57,11 +60,15 @@ def main():
         "rdkit": rdkit.__version__,
         "chematic": chematic.__version__,
         "input": args.input,
+        "input_rows": len(selected),
+        "rdkit_parse_skipped": len(selected) - rows,
         "rows": rows,
         "rows_with_any_difference": differing_rows,
         "names_all_equal": sum(1 for n in names if counts[n] == 0),
         "differences": {n: {"rows": counts[n], "first": first[n]} for n in names if counts[n]},
     }, indent=2, default=str))
+    if args.check and (rows == 0 or differing_rows):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

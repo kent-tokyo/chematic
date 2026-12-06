@@ -1,7 +1,7 @@
 //! Hub readers and writers for quantum-chemistry input decks: GAMESS
 //! (`inp`, `gamin`), GAMESS-UK (`gukin`), MOPAC internal coordinates
 //! (`mopin`), and writers for Molpro (`mp`), MPQC (`mpqcin`), ADF (`adf`)
-//! and ACES II (`acesin`). Every deck states the structure's charge and
+//! ACES II (`acesin`) and ZINDO (`zin`). Every deck states the structure's charge and
 //! multiplicity, so an ion or a radical is set up as itself.
 
 use std::fmt::Write as _;
@@ -27,6 +27,7 @@ pub(super) fn writer(id: &str) -> Option<Writer> {
         "mpqcin" => write_mpqc,
         "adf" => write_adf,
         "acesin" => write_aces,
+        "zin" => write_zindo,
         _ => return super::simple::writer(id),
     })
 }
@@ -437,5 +438,127 @@ fn write_aces(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
         out,
         "\n*ACES2(COORD=CARTESIAN,CHARGE={charge},MULTIPLICITY={mult})\n\n"
     );
+    Ok(out)
+}
+
+// ---------------------------------------------------------------- ZINDO
+
+/// Valence electrons ZINDO counts for an element: the outer s and p
+/// electrons, and the d electrons of a transition metal.
+fn zindo_valence(z: u8) -> i32 {
+    let z = i32::from(z);
+    let (core, d_block) = match z {
+        0..=2 => return z,
+        3..=10 => (2, false),
+        11..=18 => (10, false),
+        19..=36 => (18, true),
+        37..=54 => (36, true),
+        55..=86 => (54, true),
+        _ => (86, true),
+    };
+    let mut n = z - core;
+    // Lanthanides/actinides fill f shells first; past them the f electrons
+    // are core.
+    if core >= 54 && n > 16 {
+        n -= 14;
+    }
+    // p-block elements of the d-block rows: the full d shell is core.
+    if d_block && n > 12 {
+        n -= 10;
+    }
+    n
+}
+
+/// ZINDO INDO/S input, laid out as Open Babel writes it: Cartesian
+/// coordinates in Å with atomic numbers, ROHF reference and a
+/// configuration-interaction block over the frontier orbitals. The
+/// electron count takes off the structure's charge and the multiplicity is
+/// the structure's own (Open Babel always writes 1).
+fn write_zindo(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
+    let atoms = atoms(s)?;
+    let (charge, mult) = charge_multiplicity(s, o);
+    let electrons = atoms
+        .iter()
+        .map(|(e, _)| zindo_valence(e.atomic_number()))
+        .sum::<i32>()
+        - charge;
+    let hydrogens = atoms.iter().filter(|(e, _)| *e == Element::H).count();
+    let heavy = atoms.len() - hydrogens;
+    let occupied = electrons / 2;
+    // Open Babel's two layouts: a closed-shell ion as RHF, anything else
+    // as ROHF with one open-shell operator.
+    let rhf = charge != 0 && mult == 1;
+    let mut out = format!(
+        " $TITLEI\n\n   {}\n\n $END\n\n $CONTRL\n\n SCFTYP {:>10}   RUNTYP       CI   ENTTYP     COORD\n \
+         UNITS        ANGS   INTTYP        1   IAPX           3\n",
+        title_or(s, "chematic"),
+        if rhf { "RHF" } else { "ROHF" }
+    );
+    if !rhf {
+        let _ = write!(
+            out,
+            "\n NOP = 1 \n NDT = 1 \n FOP(1) = {:>3}  1.000000\n",
+            electrons - 1
+        );
+    }
+    let _ = write!(
+        out,
+        " NAT     {:>9}   NEL     {:>7}   MULT     {:>7}\n \
+         IPRINT         -1   ITMAX       100\n\n\
+         ! ***** BASIS SET AND C. I. SIZE INFORMATION ***** \n\n \
+         DYNAL(1) =     0{:>5}{:>5}    0    0 1200{:>5}\n\n \
+         INTFA(1) =   1.000000 1.267000  0.680000  1.000000  1.000000 \n\n\
+         ! ***** OUTPUT FILE NAME ***** \n\n   ONAME =  zindo \n\n $END\n\n $DATAIN \n\n",
+        atoms.len(),
+        electrons,
+        mult,
+        hydrogens,
+        heavy,
+        25 + occupied
+    );
+    for (e, p) in &atoms {
+        let _ = writeln!(
+            out,
+            "{:10.6}{:10.6}{:10.6}{:>5}",
+            p[0],
+            p[1],
+            p[2],
+            e.atomic_number()
+        );
+    }
+    out.push_str(
+        "\n\n\n $END \n\n $CIINPU\n\n! ***** C. I. SPECIFICATION *****\n\n    \
+         2    1   25    1    0    0    0    1   10    1   10\n  -60000.0 0.0000000\n\n",
+    );
+    // Single excitations from the top occupied orbitals into the lowest
+    // virtual ones; the window never reaches below orbital 1 (Open Babel
+    // writes zero or negative orbitals for small molecules).
+    let a = occupied;
+    if rhf {
+        let _ = writeln!(out, "{:>5}{:>5}{:>5}", 1, a, a);
+        let _ = writeln!(
+            out,
+            "{:>5}{:>5}{:>5}{:>5}{:>5}",
+            21,
+            (a - 9).max(1),
+            a,
+            a + 1,
+            a + 10
+        );
+    } else {
+        let _ = writeln!(out, "{:>5}{:>5}{:>5}{:>5}", 1, a, a, a + 1);
+        if electrons > 8 {
+            let _ = writeln!(
+                out,
+                "{:>5}{:>5}{:>5}{:>5}{:>5}",
+                21,
+                (a - 8).max(1),
+                a + 1,
+                a + 1,
+                a + 11
+            );
+        }
+    }
+    out.push_str("\n $END \n");
     Ok(out)
 }

@@ -6,7 +6,7 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
 ## Before tagging
 
 1. Compare public Rust, Python, WASM declarations and shared JSON contracts
-   with the previous published tag. For v1.3.0, use `v1.2.13`. Check
+   with the previous published tag. For v1.3.1, use `v1.3.0`. Check
    Cleanup and the new checked conformer bindings against their documented
    contracts. See [Cleanup migration](../../docs/reference/cleanup-migration.md)
    and [checked ensembles](../../docs/reference/checked-conformer-ensembles.md).

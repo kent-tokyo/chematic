@@ -316,8 +316,9 @@ fn split_cx(input: &str) -> (&str, Option<&str>) {
 fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx>>) {
     // Track the "active" multi-value prefix so that bare numeric tokens produced
     // when split_cx_fields splits `w:0,2` → `["w:0", "2"]` are attributed to the
-    // correct handler (wavy bonds or zero bonds).
+    // correct handler (wavy bonds, radicals or zero bonds).
     let mut last_mv: Option<char> = None;
+    let mut current_radical: Option<u8> = None;
     // Enhanced stereo groups in order of first appearance; fields with the
     // same type and number are one group (RDKit merges them too).
     let mut groups: Vec<(StereoGroupKind, Vec<AtomIdx>)> = Vec::new();
@@ -380,14 +381,19 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
             parse_wavy_bonds(rest, out, &mut unknown_centers, origins);
             last_mv = Some('w');
         } else if let Some(rest) = field.strip_prefix('^') {
-            parse_radicals(rest, out);
-            last_mv = None;
+            current_radical = parse_radicals(rest, out);
+            last_mv = current_radical.map(|_| 'r');
         } else if !field.is_empty() && field.trim().chars().all(|c| c.is_ascii_digit()) {
             // Bare digit token — continuation of a split multi-value field.
             // split_cx_fields splits `w:0,2` at the comma, yielding `["w:0","2"]`.
             match last_mv {
                 Some('w') => parse_wavy_bonds(field.trim(), out, &mut unknown_centers, origins),
                 Some('Z') => parse_zero_bonds(field.trim(), out),
+                Some('r') => {
+                    if let Some(class) = current_radical {
+                        parse_radical_atom(class, field.trim(), out);
+                    }
+                }
                 _ => last_mv = None,
             }
         } else {
@@ -666,20 +672,20 @@ fn parse_wavy_bonds(
     }
 }
 
-fn parse_radicals(rest: &str, out: &mut CxSmiles) {
-    let Some((class_raw, atoms_raw)) = rest.split_once(':') else {
-        return;
-    };
-    let Ok(class) = class_raw.parse::<u8>() else {
-        return;
-    };
+fn parse_radicals(rest: &str, out: &mut CxSmiles) -> Option<u8> {
+    let (class_raw, atoms_raw) = rest.split_once(':')?;
+    let class = class_raw.parse::<u8>().ok()?;
     for atom_raw in atoms_raw.split(',') {
-        let Ok(atom) = atom_raw.trim().parse::<usize>() else {
-            continue;
-        };
-        if atom < out.atom_radicals.len() {
-            out.atom_radicals[atom] = Some(class);
-        }
+        parse_radical_atom(class, atom_raw, out);
+    }
+    Some(class)
+}
+
+fn parse_radical_atom(class: u8, raw: &str, out: &mut CxSmiles) {
+    if let Ok(atom) = raw.trim().parse::<usize>()
+        && let Some(radical) = out.atom_radicals.get_mut(atom)
+    {
+        *radical = Some(class);
     }
 }
 
@@ -1167,5 +1173,26 @@ mod tests {
             atropisomer_tags(&format!("{BIARYL} |(0,0,;1,0,),wU:7.6|")),
             cw
         );
+    }
+
+    #[test]
+    fn cx_radical_lists_survive_continuations_and_field_changes() {
+        let source = "[CH2]C[CH2] |^1:0,2|";
+        let parsed = parse_cxsmiles(source).unwrap();
+        assert_eq!(parsed.atom_radicals, vec![Some(1), None, Some(1)]);
+        let reparsed = parse_cxsmiles(&write_cxsmiles(&parsed)).unwrap();
+        assert_eq!(reparsed.atom_radicals, parsed.atom_radicals);
+
+        let mixed = parse_cxsmiles("[CH3].[CH3].[CH2].[CH2] |^1:0,1,^2:2,3|").unwrap();
+        assert_eq!(
+            mixed.atom_radicals,
+            vec![Some(1), Some(1), Some(2), Some(2)]
+        );
+        let reparsed = parse_cxsmiles(&write_cxsmiles(&mixed)).unwrap();
+        assert_eq!(reparsed.atom_radicals, mixed.atom_radicals);
+        let invalid = parse_cxsmiles("CC |^bad:0,1|").unwrap();
+        assert_eq!(invalid.atom_radicals, vec![None, None]);
+        let labels = parse_cxsmiles("CC |^1:0,$a;b$,1|").unwrap();
+        assert_eq!(labels.atom_radicals, vec![Some(1), None]);
     }
 }

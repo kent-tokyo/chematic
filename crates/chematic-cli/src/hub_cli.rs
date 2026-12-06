@@ -60,7 +60,9 @@ pub(crate) fn convert(a: ConvertArgs) -> Result<(), String> {
         max_input_bytes,
         ..chematic_mol::HubOptions::default()
     };
-    let binary = |f: &str| chematic_mol::hub_format(f).is_some_and(|f| f.id == "cdx");
+    let binary = |f: &str| {
+        chematic_mol::hub_format(f).is_some_and(|f| matches!(f.id, "cdx" | "png" | "stl"))
+    };
     if binary(&input_format) || binary(&output_format) {
         let converted =
             chematic_mol::hub_convert_bytes(&bytes, &input_format, &output_format, &options)
