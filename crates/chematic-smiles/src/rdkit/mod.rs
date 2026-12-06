@@ -964,6 +964,34 @@ pub fn rdkit_mol_from_mol2_block(
 ) -> Result<RdkitMol2Molecule, RdkitSmilesError> {
     let (m, coords) =
         mol2_read::mol_from_mol2_block(text, sanitize, remove_hs, cleanup_substructures)?;
+    finish_rdkit_mol2_read(m, coords, sanitize)
+}
+
+/// MOL2 reader with RDKit 2026.09.3's formal-charge fallback: an attribute
+/// section without any `AtomExpr` formal charge does not disable substructure
+/// cleanup and charge guessing. Other behavior follows the existing MOL2
+/// port; this function does not claim full 2026.09.3 parity.
+pub fn rdkit_mol_from_mol2_block_with_charge_fallback(
+    text: &str,
+    sanitize: bool,
+    remove_hs: bool,
+    cleanup_substructures: bool,
+) -> Result<RdkitMol2Molecule, RdkitSmilesError> {
+    let (m, coords) = mol2_read::mol_from_mol2_block_with_charge_fallback(
+        text,
+        sanitize,
+        remove_hs,
+        cleanup_substructures,
+        true,
+    )?;
+    finish_rdkit_mol2_read(m, coords, sanitize)
+}
+
+fn finish_rdkit_mol2_read(
+    m: mol::Mol,
+    coords: Vec<[f64; 3]>,
+    sanitize: bool,
+) -> Result<RdkitMol2Molecule, RdkitSmilesError> {
     let molecule = pdb_read::to_chematic(&m, sanitize)?;
     let smiles = if sanitize {
         // Stereochemistry is already assigned (`_StereochemDone`).

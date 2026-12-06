@@ -395,7 +395,8 @@ fn guess_formal_charges(p: &mut Parsed) -> Result<(), RdkitSmilesError> {
 fn read_formal_charges_from_attr(
     s: &mut Stream<'_>,
     mol: &mut Mol,
-) -> Result<(), RdkitSmilesError> {
+) -> Result<bool, RdkitSmilesError> {
+    let mut found = false;
     let mut line = s.get_line();
     if s.eof {
         return Err(fails("premature EOF in readFormalCharges"));
@@ -423,6 +424,7 @@ fn read_formal_charges_from_attr(
                         return Err(fails("atom index out of range"));
                     }
                     mol.atoms[a].charge = chg;
+                    found = true;
                 }
             }
         }
@@ -434,7 +436,7 @@ fn read_formal_charges_from_attr(
             break;
         }
     }
-    Ok(())
+    Ok(found)
 }
 
 fn psub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
@@ -798,6 +800,22 @@ pub(crate) fn mol_from_mol2_block(
     remove_hs: bool,
     cleanup_substructures: bool,
 ) -> Result<(Mol, Vec<[f64; 3]>), RdkitSmilesError> {
+    mol_from_mol2_block_with_charge_fallback(
+        text,
+        sanitize,
+        remove_hs,
+        cleanup_substructures,
+        false,
+    )
+}
+
+pub(crate) fn mol_from_mol2_block_with_charge_fallback(
+    text: &str,
+    sanitize: bool,
+    remove_hs: bool,
+    cleanup_substructures: bool,
+    fallback_when_no_formal_charge: bool,
+) -> Result<(Mol, Vec<[f64; 3]>), RdkitSmilesError> {
     let mut s = Stream {
         text,
         pos: 0,
@@ -896,14 +914,17 @@ pub(crate) fn mol_from_mol2_block(
         }
     }
 
-    if charge_start == 0 {
+    let formal_charges_read = if charge_start == 0 {
+        false
+    } else {
+        s.seek(charge_start);
+        read_formal_charges_from_attr(&mut s, &mut p.mol)?
+    };
+    if charge_start == 0 || (fallback_when_no_formal_charge && !formal_charges_read) {
         if cleanup_substructures && !clean_up_mol2_substructures(&mut p)? {
             return Err(fails("Mol2 substructure cleanup failed"));
         }
         guess_formal_charges(&mut p)?;
-    } else {
-        s.seek(charge_start);
-        read_formal_charges_from_attr(&mut s, &mut p.mol)?;
     }
 
     let Parsed {
@@ -977,6 +998,43 @@ mod tests {
             mol_from_mol2_block(&bad, true, true, true),
             Err(RdkitSmilesError::Sanitization(_))
         ));
+    }
+
+    #[test]
+    fn optional_charge_fallback_respects_explicit_atomexpr_including_zero() {
+        let source = block(
+            &[
+                ("N.4", [0.0, 0.0, 0.0]),
+                ("H", [1.0, 0.0, 0.0]),
+                ("H", [0.0, 1.0, 0.0]),
+                ("H", [0.0, 0.0, 1.0]),
+                ("H", [-1.0, 0.0, 0.0]),
+            ],
+            &[(1, 2, "1"), (1, 3, "1"), (1, 4, "1"), (1, 5, "1")],
+        );
+        let with_attr = |attr: &str| {
+            source.replace(
+                "@<TRIPOS>BOND\n",
+                &format!("@<TRIPOS>UNITY_ATOM_ATTR\n1 1\n{attr}\n@<TRIPOS>BOND\n"),
+            )
+        };
+        for (attribute, expected) in [
+            ("charge 1", 1),
+            ("AtomExpr x=1", 1),
+            ("AtomExpr 0", 0),
+            ("AtomExpr 1", 1),
+        ] {
+            let input = with_attr(attribute);
+            let (mol, _) =
+                mol_from_mol2_block_with_charge_fallback(&input, false, false, true, true).unwrap();
+            assert_eq!(mol.atoms[0].charge, expected, "{attribute}");
+        }
+        let (legacy, _) = mol_from_mol2_block(&with_attr("charge 1"), false, false, true).unwrap();
+        assert_eq!(legacy.atoms[0].charge, 0);
+        let (baseline, _) = mol_from_mol2_block(&source, false, false, true).unwrap();
+        let (latest, _) =
+            mol_from_mol2_block_with_charge_fallback(&source, false, false, true, true).unwrap();
+        assert_eq!(baseline.atoms[0].charge, latest.atoms[0].charge);
     }
 
     #[test]

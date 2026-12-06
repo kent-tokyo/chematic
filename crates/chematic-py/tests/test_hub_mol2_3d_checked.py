@@ -4,7 +4,7 @@ import chematic
 Chem = pytest.importorskip('rdkit.Chem')
 
 
-@pytest.mark.parametrize('smiles', ['C[C@H](O)F', 'C[C@@H](O)F', 'C/C=C/C'])
+@pytest.mark.parametrize('smiles', ['C[C@H](O)F', 'C[C@@H](O)F', 'C/C=C/C', 'C[n+]1ccccc1'])
 def test_checked_3d_mol2_read_by_rdkit(smiles):
     text = chematic.smiles_to_mol2_3d_checked(smiles)
     result = Chem.MolFromMol2Block(text)

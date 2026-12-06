@@ -553,9 +553,10 @@ pub fn hub_smiles_to_mol2_3d_checked(
     structure.two_dimensional = false;
     structure.implicit_hydrogens = false;
     let text = hub_write("mol2", &structures, &options)?;
-    let actual = chematic_smiles::rdkit_mol_from_mol2_block(&text, true, true, true)
-        .map_err(|e| fail(format!("MOL2 read-back: {e}")))?
-        .smiles;
+    let actual =
+        chematic_smiles::rdkit_mol_from_mol2_block_with_charge_fallback(&text, true, true, true)
+            .map_err(|e| fail(format!("MOL2 read-back: {e}")))?
+            .smiles;
     if actual != expected {
         return Err(fail(format!(
             "MOL2 read-back identity differs: expected {expected}, got {actual}"

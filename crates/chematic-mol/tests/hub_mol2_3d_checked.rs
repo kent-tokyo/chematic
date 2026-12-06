@@ -13,6 +13,15 @@ fn checked_3d_mol2_preserves_configured_tetrahedral_center_on_port_readback() {
 }
 
 #[test]
+fn checked_3d_mol2_accepts_aromatic_cation_without_atomexpr_charge() {
+    let text = hub_smiles_to_mol2_3d_checked("C[n+]1ccccc1", 42, 2).unwrap();
+    let read =
+        chematic_smiles::rdkit_mol_from_mol2_block_with_charge_fallback(&text, true, true, true)
+            .unwrap();
+    assert_eq!(read.smiles, "C[n+]1ccccc1");
+}
+
+#[test]
 fn checked_3d_mol2_refuses_unverified_or_lossy_cases() {
     assert!(hub_smiles_to_mol2_3d_checked("CC.CC", 42, 2).is_err());
     assert!(hub_smiles_to_mol2_3d_checked("CC\nCCC\n", 42, 2).is_err());
