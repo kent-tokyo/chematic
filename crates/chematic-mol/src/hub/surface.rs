@@ -1,7 +1,8 @@
 //! Surfaces and pictures Open Babel writes: points on the van der Waals
 //! surface (`pointcloud`), an STL mesh of the atom spheres (`stl`), and 2D
-//! depictions as painter commands (`paint`) or a PNG image (`png`). The
-//! binary formats are base64 in the text API.
+//! depictions as painter commands (`paint`) or a PNG image (`png`), and a
+//! ball-and-stick POV-Ray scene (`pov`). The binary formats are base64 in
+//! the text API.
 
 use std::f64::consts::PI;
 use std::fmt::Write as _;
@@ -23,6 +24,7 @@ pub(super) fn write(
         "stl" => stl(all),
         "paint" => all.iter().map(|s| paint(s, o)).collect(),
         "png" => png(all, o),
+        "pov" => pov(all, o),
         _ => return None,
     })
 }
@@ -283,4 +285,102 @@ fn eps_to_paint(eps: &str) -> String {
         }
     }
     out
+}
+
+/// Colour of an atom ball: white hydrogen, grey carbon, else the
+/// depiction's element colour.
+fn ball_colour(z: u8) -> [f64; 3] {
+    match z {
+        1 => [1.0, 1.0, 1.0],
+        6 => [0.45, 0.45, 0.45],
+        _ => chematic_depict::atom_color_rgb(z).map(|c| f64::from(c) / 255.0),
+    }
+}
+
+/// A self-contained POV-Ray 3.7 ball-and-stick scene of every structure
+/// (Open Babel's needs its `babel_povray3.inc`). POV-Ray's axes are
+/// left-handed, so z is negated to keep the structure's handedness.
+fn pov(all: &[HubStructure], o: &HubOptions) -> Result<String, String> {
+    let mut atoms: Vec<([f64; 3], u8)> = Vec::new();
+    let mut bonds: Vec<(usize, usize, chematic_core::BondOrder)> = Vec::new();
+    for s in all {
+        let m = super::graph::graph(s, o)?;
+        let (p, _) = super::graph::positions_or_layout(s, &m)?;
+        let base = atoms.len();
+        for (a, atom) in m.atoms() {
+            let q = p[a.0 as usize];
+            atoms.push(([q[0], q[1], -q[2]], atom.element.atomic_number()));
+        }
+        for (_, b) in m.bonds() {
+            bonds.push((
+                base + b.atom1.0 as usize,
+                base + b.atom2.0 as usize,
+                b.order,
+            ));
+        }
+    }
+    let n = atoms.len().max(1) as f64;
+    let centre = [0, 1, 2].map(|k| atoms.iter().map(|(p, _)| p[k]).sum::<f64>() / n);
+    let reach = atoms
+        .iter()
+        .map(|(p, _)| dist(*p, centre))
+        .fold(0.0, f64::max)
+        + 2.0;
+    let v = |p: [f64; 3]| format!("<{:.4}, {:.4}, {:.4}>", p[0], p[1], p[2]);
+    let mut out = format!(
+        "// POV-Ray 3.7 scene written by chematic: ball and stick, no include files\n\
+         #version 3.7;\n\
+         global_settings {{ assumed_gamma 1.0 }}\n\
+         background {{ color rgb <1, 1, 1> }}\n\
+         camera {{\n  location {}\n  look_at {}\n  right x*image_width/image_height\n  angle 40\n}}\n\
+         light_source {{ {} color rgb <1, 1, 1> }}\n\
+         light_source {{ {} color rgb <0.4, 0.4, 0.4> shadowless }}\n\
+         #declare Shine = finish {{ ambient 0.15 diffuse 0.75 specular 0.5 roughness 0.02 }}\n\
+         #declare BondRadius = 0.12;\n\n\
+         union {{\n",
+        v([centre[0], centre[1], centre[2] - 3.0 * reach]),
+        v(centre),
+        v([
+            centre[0] + 2.0 * reach,
+            centre[1] + 3.0 * reach,
+            centre[2] - 4.0 * reach
+        ]),
+        v([
+            centre[0] - 3.0 * reach,
+            centre[1] - reach,
+            centre[2] - 2.0 * reach
+        ]),
+    );
+    let paint = |z: u8| {
+        let c = ball_colour(z);
+        format!(
+            "pigment {{ color rgb <{:.3}, {:.3}, {:.3}> }} finish {{ Shine }}",
+            c[0], c[1], c[2]
+        )
+    };
+    for &(p, z) in &atoms {
+        let r = 0.25 * radius(Element::from_atomic_number(z).unwrap_or(Element::C));
+        let _ = writeln!(out, "  sphere {{ {}, {r:.3} {} }}", v(p), paint(z));
+    }
+    for &(a, b, order) in &bonds {
+        let ((pa, za), (pb, zb)) = (atoms[a], atoms[b]);
+        let mid = [0, 1, 2].map(|k| (pa[k] + pb[k]) / 2.0);
+        // Double and triple bonds are drawn thicker.
+        let width = match order {
+            chematic_core::BondOrder::Double | chematic_core::BondOrder::Aromatic => 1.4,
+            chematic_core::BondOrder::Triple => 1.8,
+            _ => 1.0,
+        };
+        for (from, z) in [(pa, za), (pb, zb)] {
+            let _ = writeln!(
+                out,
+                "  cylinder {{ {}, {}, {width}*BondRadius {} }}",
+                v(from),
+                v(mid),
+                paint(z)
+            );
+        }
+    }
+    out.push_str("}\n");
+    Ok(out)
 }
