@@ -413,6 +413,19 @@ denser). `stl` is a binary STL with one 1,280-triangle sphere per atom and
 outward facet normals (Open Babel writes about 20,000 triangles per atom
 with zero normals).
 
+Reaction InChI (`rinchi`, write; needs `native-inchi`): RInChI 1.00 of each
+reaction, from the standard InChIs of its components: each side sorted and
+joined with `!`, the two sides in string order with `/d+` when the
+reactants come first and `/d-` when the products do, agents as a third
+group. Identical to Open Babel 3.1 for all 5,007 USPTO-50k reactions tested.
+
+POV-Ray (`pov`, write): one self-contained POV-Ray 3.7 scene of every
+structure, ball and stick, with camera and lights set around it (Open
+Babel's file needs its `babel_povray3.inc`). Balls are a quarter of the van
+der Waals radius; bonds are split at the middle into the two atoms'
+colours, thicker for double and triple bonds. POV-Ray's axes are
+left-handed, so z is negated to keep the structure's handedness.
+
 Depictions (`paint`, `png`, write): the same 2D drawing as the SVG writer,
 as Open Babel's painter commands (`NewCanvas`, `SetPenColor`, `DrawLine`,
 `DrawPolygon`, `SetFontSize`, `DrawText`, y down) or as a PNG of one
