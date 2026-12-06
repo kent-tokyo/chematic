@@ -168,8 +168,9 @@ pub use jaguar::{
 };
 pub mod hub;
 pub use hub::{
-    HUB_FORMATS, HubError, HubFormat, HubFrames, HubOptions, HubResidueAtom, HubStructure,
-    cdx_to_cdxml, cdxml_to_cdx, hub_convert, hub_convert_bytes, hub_detect_format,
+    HUB_FORMATS, HubError, HubFormat, HubFrames, HubMol2ConversionReport, HubMol2StructureReport,
+    HubOptions, HubResidueAtom, HubStructure, cdx_to_cdxml, cdxml_to_cdx, hub_convert,
+    hub_convert_bytes, hub_convert_to_mol2_with_report, hub_detect_format,
     hub_detect_output_program, hub_format, hub_formats_json, hub_read, hub_read_bytes, hub_write,
     hub_write_bytes,
 };
