@@ -84,7 +84,7 @@ pub use molecule::{
 };
 pub use molecule::{
     CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
-    compact_conformer_ensemble,
+    UffTerminalRescueReport, compact_conformer_ensemble, uff_terminal_angle_rescue,
 };
 
 #[cfg(test)]

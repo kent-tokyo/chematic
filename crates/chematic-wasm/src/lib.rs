@@ -144,6 +144,7 @@ mod stereo_cleanup;
 #[cfg(test)]
 mod tests;
 mod uff_report;
+mod uff_terminal_rescue;
 
 pub use ensemble_v2::embed_ensemble_v2_json;
 pub use format_io::*;
