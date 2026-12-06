@@ -39,6 +39,15 @@ def test_worker_uses_requested_seed():
     assert first['embedded'] != second['embedded']
 
 
+def test_optimized_only_keeps_identical_selected_conformers():
+    standard = bench.worker('rdkit-v3-postmin10', 'CCCCO', 8, seed=42)
+    optimized = bench.worker('rdkit-v3-postmin10', 'CCCCO', 8, seed=42, optimized_only=True)
+    assert optimized['optimized'] == standard['optimized']
+    assert optimized['status'] == standard['status']
+    assert optimized['energy'] == standard['energy']
+    assert optimized['embedded_available'] is False
+
+
 def test_compact_output_does_not_claim_preoptimization_coordinates():
     ref = Chem.AddHs(Chem.MolFromSmiles('CCO'))
     assert AllChem.EmbedMolecule(ref, randomSeed=42) == 0
