@@ -37,3 +37,9 @@ def test_ring_coupled_stereo_ambiguity():
     ]:
         report, = chematic.convert_to_mol2_with_report(smiles, 'smi')['structures']
         assert report['rdkit_style_multiple_stereo_assignments'] is expected
+
+
+def test_stereo_ambiguity_is_unknown_when_model_sanitization_fails():
+    result = chematic.convert_to_mol2_with_report('[C]#[C]#[C]', 'smi')
+    assert result['structures'][0]['rdkit_style_multiple_stereo_assignments'] is None
+    assert result['text'] == chematic.convert('[C]#[C]#[C]', 'smi', 'mol2')

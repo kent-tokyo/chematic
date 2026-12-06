@@ -29,4 +29,7 @@ for (const [smiles, expected] of [
   const report = JSON.parse(wasm.convert_to_mol2_with_report_json(smiles, 'smi', undefined, false, true)).structures[0];
   assert.equal(report.rdkit_style_multiple_stereo_assignments, expected);
 }
+const unsupported = JSON.parse(wasm.convert_to_mol2_with_report_json('[C]#[C]#[C]', 'smi', undefined, false, true));
+assert.equal(unsupported.structures[0].rdkit_style_multiple_stereo_assignments, null);
+assert.equal(unsupported.text, wasm.convert_formats('[C]#[C]#[C]', 'smi', 'mol2', undefined, false, true));
 console.log('MOL2 report WASM checks passed');

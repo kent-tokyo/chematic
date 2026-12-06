@@ -115,3 +115,22 @@ fn rdkit_style_ambiguity_can_report_ring_coupled_candidates() {
         );
     }
 }
+
+#[test]
+fn rdkit_style_ambiguity_is_null_when_the_model_cannot_sanitize() {
+    let input = "[C]#[C]#[C]";
+    let options = HubOptions::default();
+    let result = hub_convert_to_mol2_with_report(input, "smi", &options).unwrap();
+    assert!(
+        result.structures[0]
+            .rdkit_style_multiple_stereo_assignments
+            .is_none()
+    );
+    assert!(serde_json::to_value(&result).unwrap()["structures"][0]
+        ["rdkit_style_multiple_stereo_assignments"]
+        .is_null());
+    assert_eq!(
+        result.text,
+        hub_convert(input, "smi", "mol2", &options).unwrap()
+    );
+}

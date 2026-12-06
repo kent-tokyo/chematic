@@ -107,6 +107,10 @@ whose enumeration, stereo-perception and SMILES parsing sources match this
 branch. It tested the existing counting function; it did not exercise the new
 report field through a rebuilt Python or WASM binding. The uncompressed result
 SHA-256 is `27399d6375e9a00eaa3a784fdc637ab3f085c1ca73e4e7693534da96e2d8e32d`.
+The source-build Python APIs also demonstrated the `null` boundary separately:
+the hub can export `[C]#[C]#[C]`, while the RDKit-style enumeration model
+rejects its explicit valence. Tests assert that the report represents this as
+unknown rather than `false`; those new report tests still require CI.
 
 ```sh
 python scripts/validation/mol2_report_rdkit_ambiguity.py \
