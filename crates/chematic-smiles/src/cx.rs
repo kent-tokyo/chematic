@@ -1308,4 +1308,33 @@ mod tests {
         let (cx, _) = parse_cxsmiles_with_wavy_origins(invalid).unwrap();
         assert!(cx_validate_stereo_groups(invalid, &cx.mol).is_err());
     }
+    #[test]
+    fn cx_enhanced_group_atom_follows_reordered_graph() {
+        use chematic_core::{Atom, Chirality, Element, MoleculeBuilder};
+        let mut builder = MoleculeBuilder::new();
+        let first = builder.add_atom(Atom::new(Element::C));
+        let oxygen = builder.add_atom(Atom::new(Element::O));
+        let fluorine = builder.add_atom(Atom::new(Element::F));
+        let mut center = Atom::new(Element::C);
+        center.chirality = Chirality::Clockwise;
+        let center = builder.add_atom(center);
+        builder.add_bond(first, center, BondOrder::Single).unwrap();
+        builder
+            .add_bond(center, fluorine, BondOrder::Single)
+            .unwrap();
+        builder.add_bond(center, oxygen, BondOrder::Single).unwrap();
+        let mut mol = builder.build();
+        mol.set_stereo_groups(vec![StereoGroup::new(
+            StereoGroupKind::And(1),
+            vec![center],
+        )]);
+        let cx = CxSmiles::new(mol);
+        let (_, order) = write_with_atom_order(&cx.mol);
+        assert_ne!(order, vec![first, oxygen, fluorine, center]);
+        let output = write_cxsmiles_with_geometry(&cx, &[], None, &[]).unwrap();
+        let parsed = parse_cxsmiles(&output).unwrap();
+        let group = &parsed.mol.stereo_groups()[0];
+        assert_eq!(group.kind, StereoGroupKind::And(1));
+        assert_eq!(order[group.atom_indices[0].0 as usize], center);
+    }
 }

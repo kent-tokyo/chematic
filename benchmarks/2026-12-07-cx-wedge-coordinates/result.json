@@ -1,9 +1,10 @@
 {
+  "mode": "waves",
   "rdkit": "2026.09.3",
   "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
   "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
   "triage_sha256": "dbf39f1e4a9e84355b736306d25833c028311c9134500a5787158391cc409229",
-  "extension_sha256": "0722ea2bc6646c78d45a7f86d9f57535cb9f614b4dcabe992cc2907e4723142f",
+  "extension_sha256": "0e19e920be061ea15fe44d7afb09fda9636342707ae482fcf5688a18c9509c3b",
   "note": "132 exposed identity failures; RDKit generates coordinates and validates candidate wavy bonds; excludes RDKit inputs not returning exact canonical isomeric smiles; same-reader verification only",
   "rows": [
     {
@@ -13,7 +14,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.405
+      "seconds": 0.412
     },
     {
       "i": 12,
@@ -148,7 +149,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.021
+      "seconds": 0.022
     },
     {
       "i": 93,
@@ -157,7 +158,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.033
+      "seconds": 0.034
     },
     {
       "i": 94,
@@ -166,7 +167,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.039
+      "seconds": 0.04
     },
     {
       "i": 95,
@@ -202,7 +203,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.019
+      "seconds": 0.018
     },
     {
       "i": 109,
@@ -215,7 +216,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.032
+      "seconds": 0.031
     },
     {
       "i": 111,
@@ -340,7 +341,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.031
+      "seconds": 0.03
     },
     {
       "i": 137,
@@ -362,7 +363,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.038
+      "seconds": 0.039
     },
     {
       "i": 140,
@@ -396,7 +397,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.031
+      "seconds": 0.032
     },
     {
       "i": 148,
@@ -458,7 +459,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.013
+      "seconds": 0.014
     },
     {
       "i": 164,
@@ -503,7 +504,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.01
+      "seconds": 0.009
     },
     {
       "i": 172,
@@ -521,7 +522,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.016
+      "seconds": 0.015
     },
     {
       "i": 174,
@@ -530,7 +531,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.014
+      "seconds": 0.013
     },
     {
       "i": 177,
@@ -601,7 +602,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.006
+      "seconds": 0.007
     },
     {
       "i": 195,
@@ -743,7 +744,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.052
+      "seconds": 0.053
     },
     {
       "i": 282,
@@ -756,7 +757,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.046
+      "seconds": 0.047
     },
     {
       "i": 285,
@@ -783,7 +784,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.053
+      "seconds": 0.054
     },
     {
       "i": 290,
@@ -792,7 +793,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.031
+      "seconds": 0.032
     },
     {
       "i": 292,
@@ -805,7 +806,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.011
+      "seconds": 0.012
     },
     {
       "i": 299,
@@ -841,7 +842,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.044
+      "seconds": 0.046
     },
     {
       "i": 315,
@@ -868,7 +869,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.058
+      "seconds": 0.059
     },
     {
       "i": 321,
@@ -877,7 +878,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.009
+      "seconds": 0.01
     },
     {
       "i": 323,
@@ -890,7 +891,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.011
+      "seconds": 0.012
     },
     {
       "i": 329,
@@ -899,7 +900,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": false,
-      "seconds": 0.003
+      "seconds": 0.004
     },
     {
       "i": 339,
@@ -962,7 +963,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.013
+      "seconds": 0.014
     },
     {
       "i": 360,
@@ -980,7 +981,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.098
+      "seconds": 0.099
     },
     {
       "i": 370,
@@ -1025,7 +1026,7 @@
       "conformers": 1,
       "best_max_coordinate_difference": 0.0,
       "has_wedge": true,
-      "seconds": 0.079
+      "seconds": 0.078
     },
     {
       "i": 394,
@@ -1050,5 +1051,5 @@
       "seconds": 0.004
     }
   ],
-  "script_sha256": "020952a8906e5480e07a666d621898b6382e91adccbf0327000b208a05a98ec4"
+  "script_sha256": "223143925f90b521ba616ec3ba4ad0bcc96c60b9b10a9b5cc9a82f99d4b5d009"
 }

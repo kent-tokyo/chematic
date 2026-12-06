@@ -16,6 +16,11 @@ parser = argparse.ArgumentParser(
 parser.add_argument("--corpus", type=Path, required=True)
 parser.add_argument("--triage", type=Path, required=True)
 parser.add_argument("--output", type=Path, required=True)
+parser.add_argument(
+    "--and-group",
+    action="store_true",
+    help="group configured tetrahedral atoms after wave selection",
+)
 args = parser.parse_args()
 corpus = args.corpus.read_text().splitlines()
 raw = json.loads(args.triage.read_text())
@@ -103,10 +108,32 @@ for idx in indices:
         rows.append(row)
         continue
     cx = selected
+    if args.and_group:
+        centers = [
+            atom.GetIdx()
+            for atom in direct.GetAtoms()
+            if atom.GetChiralTag()
+            in (Chem.ChiralType.CHI_TETRAHEDRAL_CW, Chem.ChiralType.CHI_TETRAHEDRAL_CCW)
+        ]
+        if not centers:
+            row["status"] = "no_specified_stereo"
+            rows.append(row)
+            continue
+        cx = cx[:-1] + ",&1:" + ",".join(map(str, centers)) + "|"
+        direct = Chem.MolFromSmiles(cx)
+        if direct is None or len(direct.GetStereoGroups()) != 1:
+            row["status"] = "rdkit_group_generation_failed"
+            rows.append(row)
+            continue
+        row["group_size"] = len(centers)
     try:
         out = chematic.normalize_cxsmiles_wavy_checked(cx)
         reread = Chem.MolFromSmiles(out)
         row["status"] = "returned"
+        if args.and_group:
+            row["group_exact"] = bool(reread) and Chem.MolToCXSmiles(
+                reread
+            ) == Chem.MolToCXSmiles(direct)
         row["exact"] = bool(reread) and Chem.MolToSmiles(reread) == expected
         row["conformers"] = reread.GetNumConformers() if reread else 0
         matches = (
@@ -136,6 +163,7 @@ for idx in indices:
     rows.append(row)
     print(idx, row, flush=True)
 result = {
+    "mode": "and_group" if args.and_group else "waves",
     "rdkit": rdBase.rdkitVersion,
     "python": sys.version,
     "corpus_sha256": hashlib.sha256(args.corpus.read_bytes()).hexdigest(),
