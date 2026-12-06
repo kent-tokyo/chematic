@@ -259,3 +259,68 @@ fn unsupported_torsion_version_names_the_version() {
     let message = super::etk::UnsupportedTorsionVersion(7).to_string();
     assert!(message.contains("ETversion 7"), "{message}");
 }
+
+#[test]
+fn degenerate_profile_is_rejected_when_tabulated() {
+    use super::gaussian_torsion::GaussianPeak;
+    use super::gaussian_torsion_field::{GaussianTorsionField, GaussianTorsionTerm};
+    let result = GaussianTorsionField::new(
+        4,
+        vec![GaussianTorsionTerm {
+            atoms: [0, 1, 2, 3],
+            peaks: vec![GaussianPeak {
+                height: 1.0,
+                position: 0.5,
+                width: 1e-200,
+            }],
+            scale: 1.0,
+        }],
+    );
+    assert!(matches!(
+        result,
+        Err(GaussianTorsionFieldError::InvalidProfile { term: 0, .. })
+    ));
+}
+
+#[test]
+fn all_in_one_and_compact_paths_report_unembeddable_input() {
+    use super::RdkitEmbedOptions;
+    use super::aio_base_field::AioGradientMode;
+    use super::molecule::{
+        AioEmbedAttempt, CompactEnsembleOptions, compact_conformer_ensemble,
+        etkdg_v4_aio_embed_molecule, etkdg_v4_aio_embed_seeds,
+    };
+    let two = chematic_chem::add_hydrogens(&chematic_smiles::parse("C.C").unwrap());
+    assert!(
+        etkdg_v4_aio_embed_seeds(
+            &two,
+            &[1],
+            &RdkitEmbedOptions::default(),
+            AioGradientMode::Corrected,
+            false
+        )
+        .is_err()
+    );
+    // A bridged lactam this small has no embeddable geometry.
+    let strained = chematic_chem::add_hydrogens(&chematic_smiles::parse("O=C1N2CCC1C2").unwrap());
+    let options = RdkitEmbedOptions {
+        max_iterations: 2,
+        ..Default::default()
+    };
+    let aio =
+        etkdg_v4_aio_embed_molecule(&strained, &options, AioGradientMode::RdkitCompatible).unwrap();
+    assert!(aio.coordinates.is_none());
+    assert_eq!(aio.attempts.len(), 2);
+    assert!(!aio.attempts.contains(&AioEmbedAttempt::Accepted));
+    let compact = compact_conformer_ensemble(
+        &strained,
+        &options,
+        &CompactEnsembleOptions {
+            candidates: 2,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(compact.conformers.is_empty());
+    assert_eq!(compact.embedded, 0);
+}

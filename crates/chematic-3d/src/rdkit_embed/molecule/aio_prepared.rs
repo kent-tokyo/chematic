@@ -77,3 +77,16 @@ impl AioPrepared {
 pub(super) fn convert(error: impl std::fmt::Display) -> RdkitEmbedError {
     RdkitEmbedError::Unsupported(format!("all-in-one optimization: {error}"))
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn conversion_keeps_the_component_message() {
+        let error = super::convert("planarity field: term 1: repeated atom");
+        assert!(matches!(
+            &error,
+            super::RdkitEmbedError::Unsupported(m)
+                if m == "all-in-one optimization: planarity field: term 1: repeated atom"
+        ));
+    }
+}
