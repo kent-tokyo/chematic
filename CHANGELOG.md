@@ -61,6 +61,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   for 395, `txt` for 400; `fix` keeps every input atom order (400, Open
   Babel 367). On 120 of them embedded in 3D by RDKit: `box` identical, and
   the `report` distances, angles and torsions identical for 120.
+- Conversion hub: older program formats `cac` (alias `cache`, CAChe
+  MolStruct), `xed`, `fh` (Fenske-Hall Z-matrix), `msms` (MSMS input) and
+  Culgi `cof` (read and write, including its formal charges). On 120
+  drug-like molecules embedded in 3D by RDKit, against Open Babel 3.1:
+  `cac` identical for 120, `xed` for 119, `cof` for 120 apart from the
+  Gasteiger charge values; `fh` rebuilds every interatomic distance within
+  0.05 Å for 120 (Open Babel 119); Open Babel's `cof` files are read
+  correctly for 119 (Open Babel 119), and Open Babel reads chematic's for
+  119. A Culgi file without formal charges gets them from valence and from
+  what its aromatic rings need to be kekulized.
 
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the

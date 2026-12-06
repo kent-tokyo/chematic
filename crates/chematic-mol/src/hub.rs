@@ -39,6 +39,8 @@ mod graph;
 mod inchi;
 #[path = "hub/legacy.rs"]
 mod legacy;
+#[path = "hub/legacy_out.rs"]
+mod legacy_out;
 #[path = "hub/misc.rs"]
 mod misc;
 #[path = "hub/mol2_charges.rs"]
@@ -84,6 +86,9 @@ mod tests_fixtures;
 mod tests_inchi;
 #[cfg(test)]
 mod tests_legacy;
+#[cfg(test)]
+#[path = "hub/tests_legacy_out.rs"]
+mod tests_legacy_out;
 #[cfg(test)]
 mod tests_misc;
 #[cfg(test)]

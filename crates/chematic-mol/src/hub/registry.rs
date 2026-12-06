@@ -51,6 +51,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("bs", &[], "Ball and Stick"),
     rw!("c3d1", &[], "Chem3D Cartesian 1"),
     rw!("c3d2", &[], "Chem3D Cartesian 2"),
+    w!("cac", &["cache"], "CAChe MolStruct"),
     rw!("caccrt", &[], "Cacao Cartesian"),
     rw!("can", &[], "Canonical SMILES"),
     rw!("car", &["arc"], "Biosym / Materials Studio CAR"),
@@ -62,6 +63,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("cjson", &[], "Chemical JSON"),
     rw!("cml", &[], "Chemical Markup Language"),
     rw!("cmlr", &[], "CML reaction"),
+    rw!("cof", &[], "Culgi object file"),
     rw!("config", &["revcon"], "DL_POLY CONFIG"),
     rw!("crk2d", &[], "Chemical Resource Kit 2D"),
     rw!("crk3d", &[], "Chemical Resource Kit 3D"),
@@ -75,6 +77,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("fasta", &["fa", "fsa"], "FASTA sequence"),
     r!("fchk", &["fch", "fck"], "Gaussian formatted checkpoint"),
     rw!("feat", &[], "Feature format"),
+    w!("fh", &[], "Fenske-Hall Z-matrix"),
     rw!("fhiaims", &["in_aims"], "FHI-aims geometry.in"),
     w!("fix", &[], "SMILES in input atom order, without titles"),
     w!(
@@ -139,6 +142,11 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     w!("mpqcin", &[], "MPQC input"),
     rw!("mrv", &[], "ChemAxon Marvin"),
     r!("msi", &[], "Cerius II MSI"),
+    w!(
+        "msms",
+        &[],
+        "MSMS input (coordinates and van der Waals radii)"
+    ),
     w!("nul", &[], "No output (read and discard)"),
     rw!("nw", &["nwchem"], "NWChem input (geometry)"),
     r!("nwo", &[], "NWChem output"),
@@ -174,6 +182,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("unixyz", &[], "UniChem XYZ"),
     rw!("vasp", &["poscar", "contcar"], "VASP POSCAR / CONTCAR"),
     rw!("vmol", &[], "ViewMol"),
+    w!("xed", &[], "XED force-field input"),
     rw!("xsf", &["axsf"], "XCrySDen structure"),
     r!("xtbout", &[], "xtb output"),
     rw!("xyz", &[], "XYZ Cartesian coordinates"),
