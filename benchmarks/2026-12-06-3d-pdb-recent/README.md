@@ -1,7 +1,7 @@
-# 3D conformers vs RDKit on unseen PDB ligands (2026-12-06)
+# 3D conformers vs RDKit on recently released PDB ligands (2026-12-06)
 
-Question: on ligands that no chematic or RDKit development work can have
-seen, how close do chematic's conformers come to experimental poses compared
+Question: on ligands released in the PDB after the development sets were
+assembled, how close do chematic's conformers come to experimental poses compared
 with RDKit 2026.09.3, and how fast?
 
 ## Data
@@ -13,7 +13,10 @@ on 2026-12-05: 300 PDB chemical components first released on or after
 2026-06-01 (1,768 found), each from its best-resolution X-ray entry
 (≤ 2.0 Å), organic elements only, 8–80 heavy atoms (median 22), bond orders
 from the CCD. Components were visited in a fixed hash order; instances whose
-atoms did not match the CCD graph were skipped. Platinum and PoseBusters are
+atoms did not match the CCD graph were skipped. A later graph exposure screen
+([`2026-12-06-sdf-exposure-screen`](../2026-12-06-sdf-exposure-screen/README.md))
+found one exact and one normalized graph match to earlier development sets among
+the 300, so the set is recent rather than strictly unseen. Platinum and PoseBusters are
 already exposed in this repository, so they could not serve here.
 
 Each molecule is embedded from its SMILES alone; the crystal pose is used only
