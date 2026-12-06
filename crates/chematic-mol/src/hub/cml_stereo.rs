@@ -171,19 +171,34 @@ fn set_cis_trans(m: &mut Molecule, [a, b, c, d]: [AtomIdx; 4], cis: bool) -> Opt
         crate::stereo_depiction::marked_substituent(m, end, other)
             .map(|(s, above)| if s == sub { above } else { !above })
     };
-    let above_a = match side(m, b, c, a) {
-        Some(v) => v,
-        None => {
-            mark(m, b, a, true)?;
-            true
+    // A single bond between two double bonds may already carry a mark set
+    // for its neighbour: derive the free side from whichever is set.
+    match (side(m, b, c, a), side(m, c, b, d)) {
+        (Some(_), Some(_)) => Some(()),
+        (Some(above_a), None) => mark(m, c, d, above_a == cis),
+        (None, Some(above_d)) => mark(m, b, a, above_d == cis),
+        (None, None) => {
+            // `a` or `d` may end a double bond of its own whose marks fix
+            // the sense of the bond to it.
+            let above_a = forced(m, a, b)
+                .or_else(|| forced(m, d, c).map(|above_d| above_d == cis))
+                .unwrap_or(true);
+            mark(m, b, a, above_a)?;
+            mark(m, c, d, above_a == cis)
         }
-    };
-    let above_d = above_a == cis;
-    match side(m, c, b, d) {
-        // Already set by a neighbouring double bond.
-        Some(_) => Some(()),
-        None => mark(m, c, d, above_d),
     }
+}
+
+/// Whether `x` must lie above `via` for the marks already on another
+/// double bond at `x` to stay consistent: the other marked substituent of
+/// `x` is on the opposite side to `via`.
+fn forced(m: &Molecule, x: AtomIdx, via: AtomIdx) -> Option<bool> {
+    let partner = m
+        .neighbors(x)
+        .find(|&(n, bi)| n != via && m.bond(bi).order == BondOrder::Double)?
+        .0;
+    let (s, above) = crate::stereo_depiction::marked_substituent(m, x, partner)?;
+    (s != via).then_some(above)
 }
 
 /// Applies the stereo marks of the CML `text` (one molecule) to `m`.

@@ -79,8 +79,13 @@ fn cml_stereo_follows_open_babel() {
         text.contains(r#"<atomParity atomRefs4="a1 a2 a3 a4">1</atomParity>"#),
         "{text}"
     );
+    // SMILES has no coordinates: none are written, the parity carries it.
+    assert!(!text.contains("x2="), "{text}");
+    // A drawing keeps its coordinates and gets a wedge as well.
+    let drawn = hub_convert("C[C@@H](N)C(=O)O\n", "smi", "sdf", &o()).unwrap();
+    let text = hub_convert(&drawn, "sdf", "cml", &o()).unwrap();
     assert!(
-        text.contains("<bondStereo>"),
+        text.contains("<bondStereo>") && text.contains("atomParity"),
         "wedge for a drawing:\n{text}"
     );
     let (_, text) = round_trip("cml", r"C/C=C\C");

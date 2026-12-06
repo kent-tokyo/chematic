@@ -93,7 +93,12 @@ fn sniff(text: &str) -> Option<&'static str> {
         return Some("cdxml");
     }
     if head.contains("<cml") || head.contains("xml-cml.org") {
-        return Some("cml");
+        let reaction = text.contains("<reaction") || text.contains(":reaction");
+        return Some(if reaction && !head.contains("MDocument") {
+            "cmlr"
+        } else {
+            "cml"
+        });
     }
     if text.contains("\nM  END") || text.contains("\n$$$$") {
         return Some("sdf");

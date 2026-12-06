@@ -47,6 +47,7 @@ const OB_WRITTEN: &[(&str, &str)] = &[
     fixture!("ma.ob.crk2d"),
     fixture!("ma.ob.crk3d"),
     fixture!("ma.ob.cssr"),
+    fixture!("ma.ob.ct"),
     fixture!("ma.ob.feat"),
     fixture!("ma.ob.gpr"),
     fixture!("ma.ob.gro"),

@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Conversion hub: CML reactions (`cmlr`, read and write, with atom maps as
+  `mrvMap`), ChemDraw connection tables (`ct`, read and write), GROMOS96
+  (`gr96`/`g96`, read and write, nm) and SVG depictions (`svg`; grids and
+  reaction schemes). First 1,000 USPTO-50k reactions written and read back
+  as CML: 1,000 with atom maps (Open Babel 3.1: 993, no maps). Open Babel's
+  CT files for 400 drug-like molecules: chematic reads 397, Open Babel none.
+
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the
   axis, P/M from the stored sense, lowercase p/m when exactly one end is
@@ -123,6 +130,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub, CML: SMILES and other input without coordinates is now
+  written without them, as Open Babel does, instead of as a layout that
+  fixed E/Z for every undeclared double bond. `hydrogenCount` that the
+  valence implies no longer gives bracket atoms in SMILES (`[CH3][OH]`).
+  C/T on two double bonds that share a single bond (a diene) could be read
+  with the wrong sense on one of them.
 - Conversion hub, MOL2 read: Open Babel's sulfoxides (`S.3` with a
   single-bonded `O.co2`) came back as radicals, neutral guanidines and
   amidines typed `C.cat` as cations or zwitterions, and flat phosphorus

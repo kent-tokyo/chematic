@@ -13,6 +13,8 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
         "smi" | "can" => smiles(all, o, id == "can"),
         "rsmi" => super::reaction::write_rsmi(all, o),
         "rxn" => super::reaction::write_rxn(all, o),
+        "cmlr" => super::cmlr::write(all, o),
+        "svg" => super::simple::write_svg(all, o),
         "sdf" => sdf(all, o),
         "inchi" | "inchikey" => super::inchi::write(all, o, id == "inchikey"),
         "mol2" => each(all, |s| super::mol2_out::write(s, o)),
@@ -31,6 +33,12 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
                     name,
                     Some(&m),
                 ));
+            }
+            if s.positions.is_none() {
+                // No coordinates, as Open Babel writes SMILES input: a
+                // laid-out drawing would fix every undeclared double bond's
+                // E/Z for the reader. Stereo goes as parities.
+                return Ok(crate::cml::write_cml_stereo(&m, None, None, name, Some(&m)));
             }
             let (d, xy) = drawing(s, &m)?;
             Ok(crate::cml::write_cml_stereo(

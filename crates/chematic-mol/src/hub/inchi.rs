@@ -11,7 +11,7 @@ use super::{HubOptions, HubStructure};
 /// The parser gives every atom an explicit hydrogen count. Drop the ones
 /// the valence rules give anyway, so SMILES out of the hub reads `CCO`
 /// rather than `[CH3][CH2][OH]`.
-fn plain_hydrogens(m: &mut Molecule) {
+pub(super) fn plain_hydrogens(m: &mut Molecule) {
     let organic = |e: Element| {
         matches!(
             e,

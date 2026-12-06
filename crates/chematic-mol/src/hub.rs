@@ -23,6 +23,8 @@ use chematic_core::{Element, Molecule};
 
 #[path = "hub/cml_stereo.rs"]
 mod cml_stereo;
+#[path = "hub/cmlr.rs"]
+mod cmlr;
 #[path = "hub/decks.rs"]
 mod decks;
 #[path = "hub/detect.rs"]
@@ -55,6 +57,8 @@ mod read_qc;
 mod read_qc_more;
 #[path = "hub/registry.rs"]
 mod registry;
+#[path = "hub/simple.rs"]
+mod simple;
 #[cfg(test)]
 #[path = "hub/tests.rs"]
 mod tests;
@@ -78,6 +82,9 @@ mod tests_mol2_out;
 mod tests_pdb_fields;
 #[cfg(test)]
 mod tests_reaction;
+#[cfg(test)]
+#[path = "hub/tests_simple.rs"]
+mod tests_simple;
 #[cfg(test)]
 mod tests_stereo2d;
 #[cfg(test)]

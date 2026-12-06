@@ -265,6 +265,36 @@ ignoring maps; RXN rewritten by each tool and read by RDKit: 5,007 vs 0 with
 maps, 5,007 vs 4,816 without; reaction SMILES to RXN: 5,007 for chematic,
 while Open Babel's wheel converts none.
 
+CML reactions (`cmlr`, read and write; detected from a `<reaction>` in a
+CML file): any number of reactions, molecules inline or referenced from a
+`<moleculeList>` as Open Babel writes them, `<spectator>`, `<agent>` and
+`<substance>` read as agents and written as a `<spectatorList>`, and atom
+maps as Marvin's `mrvMap` attribute (CML has none of its own). The title is
+the reaction's `title`, else its `id`, which is what Open Babel reads. This
+is the hub's path; [`parse_cml_reaction`](cml-reaction.md) remains the
+strict single-reaction API. CML without coordinates is written without
+them, as Open Babel does: a laid-out drawing would fix the E/Z of every
+undeclared double bond for the reader. On the first 1,000 USPTO-50k test
+reactions, written and read back: chematic 1,000 with atom maps, Open Babel
+993 without (it keeps none); each reading the other's files: 993 both ways.
+
+ChemDraw connection tables (`ct`, read and write): title, counts, `x y z
+symbol` atoms and `a b order` bonds in 3-character columns (so atom
+numbers above 99 are read as Open Babel writes them). The table has no
+charges: an N or O with one bond too many, or a three-coordinate S with a
+terminal O, is read as the cation, and a terminal O or N on it as the
+anion. Flat tables are drawings and give E/Z. Open Babel's own CT files for
+400 drug-like molecules: chematic reads 397 with E/Z (tetrahedral stereo
+has no field), Open Babel none (it leaves every atom without hydrogens).
+
+GROMOS96 (`gr96`, alias `g96`, read and write) in nm, as GROMOS and
+GROMACS read it: `TITLE`, `POSITION` (one structure per block) and a
+rectangular `BOX`. Open Babel writes Å unless given `-xn`.
+
+SVG (`svg`, write): one structure on its own, several in a grid, and the
+components of one reaction as a scheme; wedges and E/Z drawn on the file's
+own 2D coordinates when it has them, else on a new layout.
+
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
 Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses
