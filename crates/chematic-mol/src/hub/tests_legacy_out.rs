@@ -223,3 +223,79 @@ fn cof_metal_network_and_other_records() {
     let text = "molecule\tx\t0\nangle\t0\t1\t2\natom\t0\tC1\tC\tX\t0\t0\t0\t0\t0\nend_molecule\n";
     assert_eq!(read("cof", text)[0].atom_count(), 1);
 }
+
+const CFOUR: &str = "\
+     * CFOUR Coupled-Cluster techniques for Computational Chemistry *
+  ----------------------------------------------------------------
+                    Coordinates used in calculation (QCOMP)
+  ----------------------------------------------------------------
+  Z-matrix   Atomic            Coordinates (in bohr)
+   Symbol    Number           X              Y              Z
+  ----------------------------------------------------------------
+     O         8         0.00000000     0.00000000    -0.13000000
+     X         0         0.00000000     0.00000000     1.00000000
+     H         1         0.00000000    -1.49000000     1.03000000
+     H         1         0.00000000     1.49000000     1.03000000
+  ----------------------------------------------------------------
+  Z-matrix   Atomic            Coordinates (in bohr)
+   Symbol    Number           X              Y              Z
+  ----------------------------------------------------------------
+     O         8         0.00000000     0.00000000    -0.12000000
+     H         1         0.00000000    -1.43000000     1.02000000
+     H         1         0.00000000     1.43000000     1.02000000
+  ----------------------------------------------------------------
+     E(SCF)=       -76.02000000000              0.1D-10
+  The final electronic energy is       -76.026091094 a.u.
+";
+
+#[test]
+fn cfour_output_reads_every_table_without_dummies() {
+    assert_eq!(hub_detect_format(None, CFOUR), Some("acesout"));
+    let all = hub_read(
+        "acesout",
+        CFOUR,
+        &HubOptions {
+            frames: HubFrames::All,
+            ..HubOptions::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].atomic_numbers, [8, 1, 1]);
+    let last = read("acesout", CFOUR).pop().unwrap();
+    assert!((last.positions.unwrap()[1][1] + 1.43 * 0.529_177_210_903).abs() < 1e-9);
+    assert_eq!(last.energy_hartree, Some(-76.026091094));
+}
+
+#[test]
+fn cfour_atom_without_zmatrix_table_uses_the_nuclear_list() {
+    let text = "\
+    NUCLEAR COORDINATES (IN A.U.) ARE :
+
+    C #1        0.000000000000000        0.000000000000000        0.000000000000000
+
+     E(SCF)=       -37.604542648423688              0.8D-12
+";
+    let s = read("acesout", text);
+    assert_eq!(s[0].atomic_numbers, [6]);
+    assert_eq!(s[0].energy_hartree, Some(-37.604_542_648_423_69));
+    let broken = "Coordinates (in bohr)\n ---\n QQQ 9 0.0 0.0 0.0\n ---\n";
+    assert!(hub_read("acesout", broken, &HubOptions::default()).is_err());
+}
+
+#[test]
+fn turbomole_output_reads_the_coordinate_table() {
+    let text = " dscf (host) : TURBOMOLE rev. V7.4.1
+              atomic coordinates              atom shells charge pseudo isotop
+          0.00000000    0.00000000    0.24187906    o      3    8.000    0     0
+          0.00000000    1.41819042   -0.90906398    h      1    1.000    0     0
+          0.00000000   -1.41819042   -0.90906398    h      1    1.000    0     0
+
+                 |  total energy      =    -76.02609109442  |
+";
+    assert_eq!(hub_detect_format(None, text), Some("aoforce"));
+    let s = read("aoforce", text);
+    assert_eq!(s[0].atomic_numbers, [8, 1, 1]);
+    assert!((s[0].positions.as_ref().unwrap()[1][1] - 1.41819042 * 0.529_177_210_903).abs() < 1e-9);
+    assert_eq!(s[0].energy_hartree, Some(-76.02609109442));
+}
