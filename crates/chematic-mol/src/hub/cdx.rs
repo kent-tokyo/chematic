@@ -156,8 +156,10 @@ fn attribute(object: u16, tag: u16, data: &[u8]) -> Option<(&'static str, String
         (0x8004, GENERIC_NICKNAME) => ("GenericNickname", escape(&string(data))),
         (0x8004, BOND_ORDERING) => {
             let ids: Vec<String> = data
-                .chunks_exact(4)
-                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]).to_string())
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| u32::from_le_bytes(*c).to_string())
                 .collect();
             ("BondOrdering", ids.join(" "))
         }
