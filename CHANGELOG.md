@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-06
+
+### Added
+
+- Conversion hub: output-only formats `zin` (ZINDO input), `k` (InChI of
+  each structure compared with the first, naming the first differing layer),
+  `pointcloud` (van der Waals surface points), `stl` (binary STL of the atom
+  spheres), `paint` (painter commands of the 2D depiction) and `png` (binary
+  PNG depiction); `stl` and `png` are binary through the bytes API and CLI.
+  Against Open Babel 3.1: `zin` identical for 117 of 120 drug-like molecules
+  (the 3 others contain iodine, for which Open Babel counts no valence
+  electrons); `k` identical on 400 molecules and on 11 pairs that differ in
+  each InChI layer. chematic's ZINDO decks keep the structure's
+  multiplicity (Open Babel always writes 1), its STL facets have outward
+  normals (Open Babel's are zero) and its point clouds are reproducible.
+
 ### Fixed
 
 - MOL/SDF and CDXML output: a stereo trivalent nitrogen read from SMILES
@@ -87,17 +103,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   regression files: CFOUR 25 of 25 right (Open Babel reads 7 and leaves
   their coordinates in bohr), Turbomole 56 of 56 (Open Babel adds atoms to
   every one).
-- Conversion hub: output-only formats `zin` (ZINDO input), `k` (InChI of
-  each structure compared with the first, naming the first differing layer),
-  `pointcloud` (van der Waals surface points), `stl` (binary STL of the atom
-  spheres), `paint` (painter commands of the 2D depiction) and `png` (binary
-  PNG depiction); `stl` and `png` are binary through the bytes API and CLI.
-  Against Open Babel 3.1: `zin` identical for 117 of 120 drug-like molecules
-  (the 3 others contain iodine, for which Open Babel counts no valence
-  electrons); `k` identical on 400 molecules and on 11 pairs that differ in
-  each InChI layer. chematic's ZINDO decks keep the structure's
-  multiplicity (Open Babel always writes 1), its STL facets have outward
-  normals (Open Babel's are zero) and its point clouds are reproducible.
 
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the

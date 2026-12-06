@@ -15,35 +15,34 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
-## v1.3.0 release candidate
+## v1.3.1 release candidate
 
-The source adds conversion-hub formats (reactions as RXN and reaction SMILES,
-InChI, VASP, quantum-chemistry input decks, SIESTA, GULP, ABINIT and more),
-reads and writes atropisomers as RDKit 2026.09.3 does and gives them CIP P/M
-labels, assigns stereo from 3D CTAB coordinates as RDKit does, adds plain ETDG
-embedding, ETKDG version 4 building blocks, compact low-energy conformer
-ensembles, an opt-in RDKit-view MCS and
-fixes the 1.2.13 `TautomerQuery` slowdown. Rust, Python and WASM public APIs
-were compared with v1.2.13: nothing was removed, and the only Rust change that
-can break existing code is two fields added to the conversion-hub structs
-(see the [changelog](changelog.md)).
+A patch release for one 1.3.0 regression: MOL/SDF and CDXML output drew the
+wedge of a stereo bridgehead nitrogen read from SMILES for the other
+configuration (1 of 1,687 stereo rows of the exposed 10k corpus in the 1.3.0
+published-wheel gate). It also adds the conversion hub's `zin`, `k`,
+`pointcloud`, `stl`, `paint` and `png` writers. Public APIs were compared
+with v1.3.0.
 
-## v1.2.13 published release
+## v1.3.0 published release
 
-The tag points to `9d9513e9ac100c720c4d55c25b59a3dd13069961`. crates.io, npm
-and PyPI serve 1.2.13, and every registry file matches its published digest and
+The tag points to `d4a73971990883906b0998450249571ec07b10bf`. crates.io, npm
+and PyPI serve 1.3.0, and every registry file matches its published digest and
 the tag commit; the GitHub Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.13.json)
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.0.json)
 lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/47283738510)
-succeeded after re-runs: Python qualification tests were re-run after a pip
-download error, the npm publish was re-run after the publish token was
-renewed, and one Linux post-publish verify job was re-run after PyPI index lag.
+checked from the cloud host. In the
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/47641175656)
+the published-wheel chemistry gate found one MOL writer regression (fixed in
+1.3.1) and one improved CIP count on all four platforms, so the GitHub Release
+was created by hand from the same scripts with a known-issue note. A first
+v1.3.0 tag on `015f1990` stopped at the coverage gate before anything was
+published and was deleted.
 
-Main additions: an any-to-any format conversion hub, BigSMILES,
-`ReactionTemplateSet` (RDKit `IsMoleculeReactant` parity on 51,562 USPTO
-templates) and RDKit's full 2D descriptor list. See the
+Main additions: more conversion-hub formats (reactions, InChI, VASP,
+quantum-chemistry decks, CDX and others), atropisomer read/write and CIP P/M
+labels, RDKit-compatible stereo from 3D CTAB coordinates, compact low-energy
+conformer ensembles and ETKDG version 4 building blocks. See the
 [changelog](changelog.md) for the full list.
 
 ## Earlier releases
@@ -52,6 +51,7 @@ Newest first. "Tag" is the commit the release tag points to.
 
 | Version | Tag | Release run | Channel record | Notes |
 |---|---|---|---|---|
+| 1.2.13 | `9d9513e9` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47283738510) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.13.json) | Python tests and npm publish re-run (pip error, token renewal). docs.rs and site not checked. |
 | 1.2.12 | `881cec5b` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46992622931) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.12.json) | A macOS x86-64 wheel job got no runner and was re-run. docs.rs and site not checked. |
 | 1.2.11 | `79d5efed` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46573382598) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.11.json) | Linux wheel jobs re-run after maturin download failures; PyPI upload re-run after an attestation error. docs.rs and site not checked. |
 | 1.2.10 | `2aebe95f` | [run](https://github.com/kent-tokyo/chematic/actions/runs/46403902857) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.2.10.json) | docs.rs and site not checked. |
