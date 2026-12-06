@@ -1,0 +1,51 @@
+//! The configuration a stored tetrahedral tag stands for.
+
+use chematic_core::{AtomIdx, Chirality, Molecule};
+
+/// A neutral trivalent nitrogen read from SMILES with one ring-closure bond
+/// stores its tag in the reader's lone-pair convention (see
+/// `Molecule::has_smiles_trivalent_nitrogen_parity`); return the
+/// configuration the tag stands for, as the CIP and SMILES writers read it.
+pub(super) fn declared_chirality(mol: &Molecule, centre: AtomIdx) -> Chirality {
+    let stored = mol.atom(centre).chirality;
+    if !(mol.has_smiles_trivalent_nitrogen_parity(centre)
+        && mol.smiles_ring_closure_count(centre) == 1)
+    {
+        return stored;
+    }
+    match stored {
+        Chirality::Clockwise => Chirality::CounterClockwise,
+        Chirality::CounterClockwise => Chirality::Clockwise,
+        other => other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::mol2000::{MolMetadata, read_mol_with_diagnostics, write_laid_out_mol};
+    use chematic_smiles::{canonical_smiles, parse};
+
+    /// A bridgehead `[N@@]` opened by a ring bond is stored in the SMILES
+    /// reader's lone-pair convention. 1.3.0 drew its wedge from the raw tag,
+    /// so RDKit and chematic read the MOL block back as the other nitrogen
+    /// configuration (exposed-10k row with `C[N@@]4CC[C@@H]3C4`). RDKit
+    /// 2026.03.6 reads all four blocks written here back as their input.
+    #[test]
+    fn bridgehead_nitrogen_wedge_reads_back_as_declared() {
+        for smi in [
+            "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21",
+            "Cn1cc(C2=NC[C@@]3(C[N@]4CC[C@@H]3C4)O2)c2ccccc21",
+            "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+            "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+        ] {
+            let mol = parse(smi).unwrap();
+            let (v2, _) = write_laid_out_mol(&mol, &MolMetadata::default());
+            let back = read_mol_with_diagnostics(&v2).unwrap().mol;
+            assert_eq!(
+                canonical_smiles(&back),
+                canonical_smiles(&mol),
+                "{smi}\n{v2}"
+            );
+        }
+    }
+}
