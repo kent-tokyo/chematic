@@ -1,0 +1,1 @@
+- [2026-12-06: RDKit-compatible InChI hydrogen model](../2026-12-06-inchi-explicit-h/README.md) — opt-in SMILES hydrogen suppression and paired InChI comparisons.

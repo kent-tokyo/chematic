@@ -156,6 +156,28 @@ pub fn standard_inchi(mol: &Molecule) -> Result<String, InchiError> {
     generate_standard_inchi(mol, std::ptr::null(), None)
 }
 
+/// Standard InChI after RDKit-compatible SMILES hydrogen suppression.
+///
+/// This opt-in profile models the hydrogen-removal step of RDKit's default
+/// SMILES reader. It is intended for comparisons where `mol` was parsed from
+/// SMILES; it does not change [`standard_inchi`]'s graph-preserving behavior.
+/// Sanitization failures and failed projections are returned as errors. This
+/// does not promise parity for all other RDKit sanitization or stereo rules.
+pub fn standard_inchi_rdkit_hydrogen_model(mol: &Molecule) -> Result<String, InchiError> {
+    if !mol.atoms().any(|(_, a)| a.element.atomic_number() == 1) {
+        return standard_inchi(mol);
+    }
+    let model = chematic_smiles::rdkit_sanitized_model(mol)
+        .map_err(|e| InchiError::InvalidInput(format!("RDKit hydrogen model: {e}")))?;
+    if model.removed_h_neighbors.iter().all(|&n| n == 0) {
+        return standard_inchi(mol);
+    }
+    let suppressed = chematic_smiles::rdkit_hydrogen_suppressed(mol).ok_or_else(|| {
+        InchiError::InvalidInput("RDKit hydrogen model could not be projected".to_string())
+    })?;
+    standard_inchi(&suppressed)
+}
+
 /// [`standard_inchi`] with atom coordinates (Å, one per atom in index
 /// order) passed to the InChI library as well, as RDKit and Open Babel do
 /// for a molecule read from a file. The library then also finds the
