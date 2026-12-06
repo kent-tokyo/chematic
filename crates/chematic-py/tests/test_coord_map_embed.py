@@ -44,6 +44,23 @@ def test_empty_map_is_plain_embedding():
     assert mol.rdkit_embed_with_coord_map({}, random_seed=42) == mol.rdkit_embed(random_seed=42)
 
 
+@pytest.mark.parametrize("smiles", ["C[Xe]", "c1cc[se]c1"])
+@pytest.mark.parametrize("use_tethers", [True, False])
+def test_constrained_embedding_rejects_incomplete_uff(smiles, use_tethers):
+    mol = _mol(smiles)
+    assert not mol.rdkit_uff_has_all_params()
+    with pytest.raises(ValueError, match="UFF parameters for every atom"):
+        mol.rdkit_constrained_embed({0: (0.0, 0.0, 0.0)}, use_tethers=use_tethers)
+
+
+@pytest.mark.parametrize("use_tethers", [True, False])
+def test_constrained_embedding_accepts_supported_boron(use_tethers):
+    mol = _mol("CB(O)O")
+    assert mol.rdkit_uff_has_all_params()
+    coords, rms = mol.rdkit_constrained_embed({0: (0.0, 0.0, 0.0)}, use_tethers=use_tethers)
+    assert len(coords) == mol.atom_count and math.isfinite(rms)
+
+
 @pytest.mark.parametrize("use_tethers", [True, False])
 def test_constrained_embed_superimposes_core(use_tethers):
     smiles = "c1ccccc1C(=O)NCC"

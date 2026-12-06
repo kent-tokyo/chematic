@@ -20,7 +20,7 @@
 //! clean-up of `AllChem.ConstrainedEmbed`.
 
 use chematic_core::Molecule;
-use chematic_ff::rdkit_uff::RdkitUffField;
+use chematic_ff::rdkit_uff::{RdkitUffField, rdkit_uff_has_all_params};
 
 use super::super::dg::BoundsMatrix;
 use super::{
@@ -172,7 +172,9 @@ pub struct ConstrainedEmbedding {
 ///
 /// RDKit's Python default seed is 2342. Errors are those of
 /// [`rdkit_embed_molecule_with_coord_map`], plus an empty map (RDKit: "molecule
-/// doesn't match the core").
+/// doesn't match the core"). Returns [`RdkitEmbedError::Unsupported`] if any
+/// atom lacks UFF parameters: unlike RDKit's permissive UFF construction,
+/// this function does not silently optimize a partial force field.
 pub fn rdkit_constrained_embed(
     mh: &Molecule,
     o: &RdkitEmbedOptions,
@@ -184,7 +186,13 @@ pub fn rdkit_constrained_embed(
             "molecule doesn't match the core (empty coordinate map)".into(),
         ));
     }
-    let mut coords = rdkit_embed_molecule_with_coord_map(mh, o, coord_map)?;
+    let prepared = prepare(mh, o, coord_map)?;
+    if !rdkit_uff_has_all_params(mh) {
+        return Err(RdkitEmbedError::Unsupported(
+            "constrained embedding requires UFF parameters for every atom".into(),
+        ));
+    }
+    let mut coords = embed_prepared_fragments(&prepared, o, o.random_seed)?;
     let targets: Vec<[f64; 3]> = coord_map.iter().map(|&(_, p)| p).collect();
     let align = |coords: &mut Vec<[f64; 3]>| -> f64 {
         let mobile: Vec<[f64; 3]> = coord_map.iter().map(|&(i, _)| coords[i]).collect();
@@ -309,6 +317,32 @@ mod tests {
             for &(i, p) in &map {
                 assert!(distance(out.coords[i], p) < 0.2);
             }
+        }
+    }
+
+    #[test]
+    fn constrained_embed_rejects_incomplete_uff_parameters() {
+        let options = RdkitEmbedOptions::default();
+        let map = [(0, [0.0, 0.0, 0.0])];
+        for smiles in ["C[Xe]", "c1cc[se]c1"] {
+            let mol = mol(smiles);
+            assert!(!rdkit_uff_has_all_params(&mol), "{smiles}");
+            for tethers in [true, false] {
+                let error = rdkit_constrained_embed(&mol, &options, &map, tethers).unwrap_err();
+                assert!(
+                    matches!(error, RdkitEmbedError::Unsupported(ref message)
+                    if message.contains("UFF parameters for every atom")),
+                    "{smiles}: {error:?}"
+                );
+            }
+        }
+        // A molecule without MMFF parameters may still have complete UFF.
+        let boron = mol("CB(O)O");
+        assert!(rdkit_uff_has_all_params(&boron));
+        for tethers in [true, false] {
+            let result = rdkit_constrained_embed(&boron, &options, &map, tethers).unwrap();
+            assert_eq!(result.coords.len(), boron.atom_count());
+            assert!(result.rms.is_finite());
         }
     }
 
