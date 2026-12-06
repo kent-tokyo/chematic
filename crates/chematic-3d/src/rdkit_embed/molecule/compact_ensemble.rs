@@ -274,18 +274,20 @@ mod tests {
 
     #[test]
     fn rejects_incomplete_uff_parameterization() {
-        // Xe can embed, but neither MMFF94 nor UFF has parameters for it.
-        // Returning an optimized energy would silently omit its interactions.
-        let mh = mol("C[Xe]");
-        assert!(!chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&mh));
+        // Both can embed, but neither MMFF94 nor UFF has their atom types.
+        // The aromatic Se case differs from supported aliphatic selenium.
         let options = CompactEnsembleOptions {
             candidates: 1,
             max_conformers: 1,
             ..Default::default()
         };
-        let error = compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options)
-            .expect_err("incomplete UFF must not produce a scored ensemble");
-        assert!(error.to_string().contains("UFF"), "{error}");
+        for smiles in ["C[Xe]", "c1cc[se]c1"] {
+            let mh = mol(smiles);
+            assert!(!chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&mh));
+            let error = compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options)
+                .expect_err("incomplete UFF must not produce a scored ensemble");
+            assert!(error.to_string().contains("UFF"), "{smiles}: {error}");
+        }
     }
 
     #[test]

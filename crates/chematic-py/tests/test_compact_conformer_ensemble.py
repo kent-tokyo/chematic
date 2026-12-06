@@ -35,10 +35,11 @@ def test_uff_fallback_and_validation():
 
 
 def test_untyped_uff_does_not_return_an_incomplete_force_field():
-    mh = chematic.from_smiles("C[Xe]").add_hydrogens()
-    assert not mh.rdkit_uff_has_all_params()
-    with pytest.raises(ValueError, match="UFF is missing parameters"):
-        mh.compact_conformer_ensemble(1, candidates=1)
+    for smiles in ("C[Xe]", "c1cc[se]c1"):
+        mh = chematic.from_smiles(smiles).add_hydrogens()
+        assert not mh.rdkit_uff_has_all_params()
+        with pytest.raises(ValueError, match="UFF is missing parameters"):
+            mh.compact_conformer_ensemble(1, candidates=1)
 
 
 def test_no_embedded_conformer_does_not_claim_a_force_field():

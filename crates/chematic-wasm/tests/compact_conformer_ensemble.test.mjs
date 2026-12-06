@@ -19,11 +19,13 @@ for (const smiles of ["B(O)(O)O", "C[Se]C"]) {
   withH.free();
   source.free();
 }
-const xenon = parse_smiles("C[Xe]");
-const xenonH = add_hydrogens(xenon);
-assert.throws(() => xenonH.compact_conformer_ensemble_json(1, 1, 1.0, 42, 500), /UFF is missing parameters/);
-xenon.free();
-xenonH.free();
+for (const smiles of ["C[Xe]", "c1cc[se]c1"]) {
+  const source = parse_smiles(smiles);
+  const withH = add_hydrogens(source);
+  assert.throws(() => withH.compact_conformer_ensemble_json(1, 1, 1.0, 42, 500), /UFF is missing parameters/);
+  withH.free();
+  source.free();
+}
 const iron = parse_smiles("C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10");
 const ironH = add_hydrogens(iron);
 try {
