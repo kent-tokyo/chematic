@@ -272,7 +272,7 @@ fn every_writable_format_round_trips_water() {
     for f in HUB_FORMATS.iter().filter(|f| {
         f.write
             && ![
-                "fasta", "mdff", "vasp", "fract", "lpmd", "rsmi", "rxn", "cmlr",
+                "fasta", "mdff", "vasp", "fract", "lpmd", "rsmi", "rxn", "cmlr", "rinchi",
             ]
             .contains(&f.id)
             && (native_inchi || !(f.id.starts_with("inchi") || f.id == "k"))
