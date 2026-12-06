@@ -372,6 +372,10 @@ class _CheckedCorrectedEmbeddingResult(TypedDict):
     unevaluable_stereo: int
 
 class Mol:
+    def uff_terminal_angle_rescue(self, coords: Sequence[Sequence[float]], *, max_iters: int = 200,
+                                  gradient_tolerance: float = 0.01, max_trials: int = 16) -> dict[str, Any]:
+        """Experimentally retry a UFF short-angle stall and report bounded screening results."""
+        ...
     def rdkit_uff_optimize_report(self, coords: Sequence[Sequence[float]], max_iters: int = 200,
                                   vdw_thresh: float = 10.0, ignore_interfrag_interactions: bool = True) -> dict[str, Any]:
         """Report RDKit status, cached energy, returned-position energy, gradient and coordinates."""
