@@ -20,3 +20,13 @@ The tested macOS arm64 CPython 3.13 local source wheel SHA-256 is `9d4b5a2f8a4e9
 python scripts/validation/cx_zero_dative_corpus.py \
   validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi /tmp/results.json
 ```
+
+## Coordinate-bond atom-order screen
+
+A separate exposed synthetic fixture has 15 hand-selected directed-bond structures, including both donor directions, multiple donors, a ring-closing bond, tetrahedral and E/Z stereo, and an organoiron graph. Each atom receives a unique atom-map number before 50 deterministic atom-order permutations per structure. RDKit 2026.09.3 writes noncanonical CXSMILES, chematic's same local source wheel normalizes it, and RDKit reads and canonicalizes both sides with the maps retained. All 750/750 pairs matched, with no source failure, refusal, output failure, or mismatch. This checks mapped identity, including dative donor direction and declared stereo, on these examples; 750 permutations are not 750 independent molecules, and RDKit is the shared source and oracle. The structures and results do not establish experimental stability or general organometallic support.
+
+`dative-permutations.json.gz` records every permutation and input/output; its uncompressed SHA-256 is `2a09a0a8a7841490222d49164e27fc2e384245e0c1f7792395570082705269a8`. The script SHA-256 is `3aad60a1dcde059282cb5e05f6557e3b27eeacf1a7882466cd4a520431dee2ce`. Run with the same environment as above:
+
+```sh
+python scripts/validation/cx_dative_permutations.py /tmp/dative-permutations.json
+```

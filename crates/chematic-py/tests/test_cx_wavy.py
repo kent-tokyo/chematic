@@ -184,3 +184,22 @@ def test_dative_bonds_survive_checked_normalization_in_rdkit(source):
 def test_invalid_dative_fields_are_rejected(source):
     with pytest.raises(ValueError):
         chematic.normalize_cxsmiles_wavy_checked(source)
+
+
+@pytest.mark.parametrize('source', [
+    'N->1CC[C@H](F)[Fe]1',
+    '[NH3]->[Cu+2]<-N[C@@H](F)Cl',
+    'F/C=C/N->[Pt+2]',
+])
+def test_mapped_dative_stereo_survives_reverse_atom_order(source):
+    Chem = pytest.importorskip('rdkit.Chem')
+    mol = Chem.MolFromSmiles(source)
+    assert mol is not None
+    for atom in mol.GetAtoms():
+        atom.SetAtomMapNum(atom.GetIdx() + 1)
+    mol = Chem.RenumberAtoms(mol, list(reversed(range(mol.GetNumAtoms()))))
+    cx = Chem.MolToCXSmiles(mol, canonical=False)
+    before = Chem.MolFromSmiles(cx)
+    after = Chem.MolFromSmiles(chematic.normalize_cxsmiles_wavy_checked(cx))
+    assert before is not None and after is not None
+    assert Chem.MolToCXSmiles(before) == Chem.MolToCXSmiles(after)
