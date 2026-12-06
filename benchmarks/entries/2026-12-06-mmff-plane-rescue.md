@@ -36,6 +36,16 @@ moving; recovery lowered energy from 172.85 to 36.40 kcal/mol and reported
 convergence. This single constructed input does not prove physical correctness,
 quality on other structures or an advantage in real-world conformer generation.
 
+After adding rejection of non-finite optimizer outputs, a third local debug
+wheel (SHA-256 `8fce2fb6a0c09f91bd95943d26788dcada7b8bbc7965321da4d35903671ef6a8`)
+was measured on the same poses. The [paired comparison](../2026-12-06-mmff-plane-rescue/finite-check-comparison.json)
+to the recovery wheel again covers 425 cases: 283 converged and 142 were
+unfinished in both, energies agreed within 1e-6 kcal/mol, and no new input-
+specified stereo errors appeared. The other 67 inputs have the same reasons
+for exclusion. This checks these exposed inputs only; the wheel is not a
+published artifact. Its complete output is in
+[`finite-check.json.gz`](../2026-12-06-mmff-plane-rescue/finite-check.json.gz).
+
 The [measurement script](../2026-12-06-mmff-plane-rescue/measure.py) and
 [paired results](../2026-12-06-mmff-plane-rescue/comparison.json) include
 input and wheel hashes, all exclusions and per-case energies, gradients and
