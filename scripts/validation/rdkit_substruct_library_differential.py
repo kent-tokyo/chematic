@@ -15,10 +15,12 @@ negative). TautomerQuery: compares the sets of matched atom sets of
 from __future__ import annotations
 
 import argparse
+import hashlib
 import random
+from pathlib import Path
 
 import chematic
-from rdkit import Chem, RDLogger
+from rdkit import Chem, RDLogger, rdBase
 from rdkit.Chem import rdSubstructLibrary, rdTautomerQuery
 
 LIBRARY_QUERIES = [
@@ -51,21 +53,34 @@ def main() -> int:
     parser.add_argument("corpus")
     parser.add_argument("--limit", type=int, default=3000)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--check", action="store_true", help="fail on skipped molecules, mismatches, or an empty sample")
     args = parser.parse_args()
+    if args.limit <= 0:
+        parser.error("--limit must be positive")
     RDLogger.DisableLog("rdApp.*")
-    rows = [line.split()[0] for line in open(args.corpus) if line.strip()]
+    corpus = Path(args.corpus).read_bytes()
+    rows = [line.split()[0] for line in corpus.decode("utf-8").splitlines() if line.strip()]
     random.Random(args.seed).shuffle(rows)
     pairs = []
-    for smiles in rows[: args.limit]:
+    selected = rows[: args.limit]
+    skipped_rdkit = skipped_chematic = skipped_atom_count = 0
+    for smiles in selected:
         ref = Chem.MolFromSmiles(smiles)
         if ref is None:
+            skipped_rdkit += 1
             continue
         try:
             mol = chematic.from_smiles(smiles).apply_aromaticity("rdkit_like")
         except Exception:
+            skipped_chematic += 1
             continue
         if ref.GetNumAtoms() == mol.atom_count:
             pairs.append((ref, mol))
+        else:
+            skipped_atom_count += 1
+    if not pairs:
+        print("No molecules could be compared")
+        return 1
     ref_lib = rdSubstructLibrary.SubstructLibrary()
     for ref, _ in pairs:
         ref_lib.AddMol(ref)
@@ -93,10 +108,18 @@ def main() -> int:
     taut_total, taut_bad = tautomer_lane(TAUTOMER_QUERIES)
     imine_total, imine_bad = tautomer_lane(IMINE_QUERIES)
     enamine_total, enamine_bad = tautomer_lane(ENAMINE_QUERIES)
+    print(f"chematic: {chematic.__version__}, RDKit: {rdBase.rdkitVersion}, "
+          f"corpus sha256: {hashlib.sha256(corpus).hexdigest()}, seed: {args.seed}")
+    print(f"selected: {len(selected)}, RDKit parse failures: {skipped_rdkit}, "
+          f"chematic parse failures: {skipped_chematic}, atom count differences: {skipped_atom_count}")
     print(f"library: {len(LIBRARY_QUERIES)} queries x {len(pairs)} molecules, {lib_bad} mismatched queries")
     print(f"tautomer query: {taut_total} comparisons, {taut_bad} mismatched")
     print(f"imine tautomer query: {imine_total} comparisons, {imine_bad} mismatched")
     print(f"enamine tautomer query: {enamine_total} comparisons, {enamine_bad} mismatched")
+    if args.check and (len(selected) != args.limit
+                       or skipped_rdkit or skipped_chematic or skipped_atom_count
+                       or lib_bad or taut_bad or imine_bad or enamine_bad):
+        return 1
     return 0
 
 

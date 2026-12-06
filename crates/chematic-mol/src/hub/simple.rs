@@ -323,7 +323,7 @@ fn write_gr96(s: &HubStructure, _: &HubOptions) -> Result<String, String> {
 /// What to draw for one structure: its graph without explicit hydrogens,
 /// with wedges and E/Z drawn on the file's own 2D coordinates when it has
 /// them, else on a fresh layout.
-fn drawing(
+pub(super) fn drawing(
     s: &HubStructure,
     o: &HubOptions,
 ) -> Result<(chematic_core::Molecule, chematic_depict::Layout), String> {
