@@ -23,3 +23,5 @@ python benchmarks/2026-12-07-cx-atrop-kekule/multiaxis-compare.py benchmarks/202
 ```
 
 Repeat the comparisons with the candidate Python build, and repeat the first comparison for `arbitrary` and `all-bonds`. Fixtures include hashes of the specific binary and generator used, so rebuilding a binary changes metadata. The retry models no-coordinate inputs with supported bond orders and no explicit hydrogen atoms; cases outside that scope keep the existing path. These results do not establish performance or correctness for all molecules, coordinate-bearing CXSMILES, or all CIP rules.
+
+Binding checks: `crates/chematic-py/tests/test_cx_atrop_kekule.py` checks the axis and CIP output for both regression cases against fixed RDKit references. `crates/chematic-wasm/tests/cx_atrop_kekule.test.mjs` checks that the same kind of CX input parses and retains wedge metadata in Node WASM; that JSON API does not expose atropisomer assignments, so this is not an independent WASM axis-parity check.
