@@ -1,6 +1,7 @@
 # Published wheel InChI profiles
 
-The manual `Published InChI profiles` workflow downloads binary wheels from
+The `Published InChI profiles` workflow runs on relevant pull request changes
+or by manual dispatch. It downloads binary wheels from
 PyPI on macOS arm64 and Linux x86-64 and compares all three standard InChI profiles against
 RDKit 2026.09.3. It verifies the corpus hash, loaded extension bytes against
 the downloaded wheels, and writes wheel, extension, corpus and script hashes
