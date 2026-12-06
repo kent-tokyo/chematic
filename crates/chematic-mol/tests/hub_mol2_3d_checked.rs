@@ -22,8 +22,7 @@ fn checked_3d_mol2_refuses_unverified_or_lossy_cases() {
     assert!(hub_smiles_to_mol2_3d_checked("CC", -1, 2).is_err());
     assert!(hub_smiles_to_mol2_3d_checked("CC", 42, 0).is_err());
     let error = hub_smiles_to_mol2_3d_checked("C[C@H](O)C(F)Cl", 42, 2)
-        .err()
-        .expect("newly inferred stereo must be rejected")
+        .expect_err("newly inferred stereo must be rejected")
         .to_string();
     assert!(error.contains("MOL2 read-back identity differs"), "{error}");
 }
