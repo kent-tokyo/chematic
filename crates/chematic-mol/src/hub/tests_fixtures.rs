@@ -632,3 +632,56 @@ fn optimization_outputs_in_bohr() {
         assert_eq!(smiles.matches('=').count(), 2, "{id}: {smiles}");
     }
 }
+
+#[test]
+fn malformed_records_in_written_files_are_refused() {
+    let o = HubOptions::default();
+    let sdf = hub_convert("CO", "smi", "sdf", &o).unwrap();
+    let s = hub_read("sdf", &sdf, &o).unwrap();
+    let written = |id: &str| hub_write(id, &s, &o).unwrap();
+    let cases: Vec<(&str, String)> = vec![
+        ("crk3d", written("crk3d").replacen("<X>0.0", "<X>x0.0", 1)),
+        (
+            "crk3d",
+            written("crk3d").replace("<To>2</To>", "<To>9</To>"),
+        ),
+        ("vmol", written("vmol").replace(" O\n", " Xx\n")),
+        ("nw", written("nw").replace("  O ", "  Qq ")),
+        ("config", written("config").replace("O 2", "Qq 2")),
+        ("alc", written("alc").replace(" O  ", " Qq ")),
+        (
+            "alc",
+            written("alc").replace("    2  SINGLE", "    9  SINGLE"),
+        ),
+        ("c3d1", written("c3d1").replace("O   2", "Qq  2")),
+        ("cssr", written("cssr").replace(" O2 ", " Qq ")),
+        (
+            "car",
+            written("car")
+                .replace("O2 ", "Qq ")
+                .replace("   O   ", "   Qq  "),
+        ),
+        ("gpr", written("gpr").replace("0 1 S", "0 9 S")),
+        (
+            "bgf",
+            written("bgf")
+                .replace("O2   ", "Qq   ")
+                .replace("O_3  ", "Qq   "),
+        ),
+        (
+            "bgf",
+            written("bgf").replace("CONECT     2     1", "CONECT     2     9"),
+        ),
+        (
+            "mmcif",
+            written("mmcif")
+                .lines()
+                .filter(|l| !l.starts_with("HETATM"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ),
+    ];
+    for (id, text) in cases {
+        assert!(hub_read(id, &text, &o).is_err(), "{id} accepted:\n{text}");
+    }
+}

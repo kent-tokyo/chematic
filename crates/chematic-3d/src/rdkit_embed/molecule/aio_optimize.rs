@@ -175,6 +175,62 @@ mod tests {
         }
     }
 
+    #[test]
+    fn checked_optimization_records_one_verdict_per_attempt() {
+        for smiles in ["CCCCO", "C[C@H](F)Cl", "F/C=C/F"] {
+            let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+            let options = RdkitEmbedOptions::default();
+            let coords = rdkit_embed_initial_molecule(&molecule, &options).unwrap();
+            for max_attempts in [1, 3] {
+                let result = etkdg_v4_aio_optimize_checked(
+                    &molecule,
+                    &coords,
+                    &options,
+                    AioGradientMode::RdkitCompatible,
+                    max_attempts,
+                )
+                .unwrap_or_else(|e| panic!("{smiles}: {e}"));
+                assert_eq!(result.coordinates.len(), molecule.atom_count());
+                assert_eq!(result.validation_history.len(), result.attempts as usize);
+                assert_eq!(result.validation, result.validation_history.last().copied());
+                assert!(result.attempts <= max_attempts);
+                if result.attempts < max_attempts {
+                    assert_eq!(
+                        result.validation,
+                        Some(super::super::aio_acceptance::AioValidation::Accepted)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_attempts_coordinates_and_fragments() {
+        let molecule = chematic_chem::add_hydrogens(&chematic_smiles::parse("CO").unwrap());
+        let options = RdkitEmbedOptions::default();
+        let coords = rdkit_embed_initial_molecule(&molecule, &options).unwrap();
+        let run = |coords: &[[f64; 3]], attempts| {
+            etkdg_v4_aio_optimize_checked(
+                &molecule,
+                coords,
+                &options,
+                AioGradientMode::Corrected,
+                attempts,
+            )
+        };
+        assert!(run(&coords, 0).is_err());
+        assert!(run(&coords[1..], 1).is_err());
+        let mut bad = coords.clone();
+        bad[0][1] = f64::NAN;
+        assert!(run(&bad, 1).is_err());
+        let two = chematic_smiles::parse("C.C").unwrap();
+        let flat = vec![[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]];
+        assert!(
+            etkdg_v4_aio_optimize_from_3d(&two, &flat, &options, AioGradientMode::Corrected)
+                .is_err()
+        );
+    }
+
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     #[test]
     fn records_pinned_wheel_from_the_same_initial_coordinates() {

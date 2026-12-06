@@ -263,6 +263,64 @@ mod tests {
     }
 
     #[test]
+    fn invalid_budgets_and_unsupported_structures_fail_closed() {
+        let ethanol = chematic_smiles::parse("CCO").unwrap();
+        for (seed, max_seeds) in [(0, 0), (0, 17), (-1, 1)] {
+            let opts = RdkitEmbedOptions {
+                random_seed: seed,
+                ..Default::default()
+            };
+            assert!(matches!(
+                etkdg_embed_corrected_checked(&ethanol, &opts, max_seeds),
+                Err(RdkitEmbedError::Unsupported(_))
+            ));
+        }
+        let molecules = vec![
+            chematic_core::MoleculeBuilder::new().build(),
+            chematic_smiles::parse_cxsmiles("C[C@H](O)F |o1:1|")
+                .unwrap()
+                .mol,
+            chematic_smiles::parse("CC=[C@]=CC").unwrap(),
+            chematic_smiles::parse("F[S@SP1](F)(F)F").unwrap(),
+            chematic_smiles::parse("C$C").unwrap(),
+        ];
+        for mol in molecules {
+            assert!(matches!(
+                etkdg_embed_corrected_checked(&mol, &RdkitEmbedOptions::default(), 2),
+                Err(RdkitEmbedError::Unsupported(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn accepts_a_clean_conformer_with_declared_stereo() {
+        let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse("C[C@H](O)CBr").unwrap());
+        let opts = RdkitEmbedOptions {
+            random_seed: 7,
+            et_version: 4,
+            ..Default::default()
+        };
+        let checked = etkdg_embed_corrected_checked(&mol, &opts, 4).unwrap();
+        let coordinates = checked.coordinates.expect("a clean conformer");
+        assert_eq!(coordinates.len(), mol.atom_count());
+        let seed = checked.seed.expect("accepted seed");
+        assert_eq!(
+            checked.attempts,
+            1 + checked.embedding_failures
+                + checked.geometry_rejections
+                + checked.stereo_rejections
+                + checked.unevaluable_stereo
+        );
+        assert_eq!(
+            Some(coordinates),
+            PreparedCorrectedEmbedding::new(&mol, &opts)
+                .unwrap()
+                .embed(seed)
+                .unwrap()
+        );
+    }
+
+    #[test]
     fn contact_screen_excludes_one_two_and_one_three_pairs() {
         let chain3 = chematic_smiles::parse("CCC").unwrap();
         let close_13 = Coords3D {
