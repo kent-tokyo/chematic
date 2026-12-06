@@ -79,7 +79,7 @@ fn mol2_has_every_hydrogen_kekule_bonds_and_amide_bonds() {
             .next()
             .unwrap()
     );
-    // Carboxylate bonds are `ar`, and hydrogens of 3D input go out of plane.
+    // Preserve carboxylate bond orders and place hydrogens in 3D.
     let sdf = hub_write("sdf", &hub_read("smi", "CC(=O)[O-]\n", &o()).unwrap(), &o()).unwrap();
     let mut s3 = hub_read("sdf", &sdf, &o()).unwrap();
     for p in s3[0].positions.as_mut().unwrap().iter_mut() {
@@ -88,11 +88,18 @@ fn mol2_has_every_hydrogen_kekule_bonds_and_amide_bonds() {
     s3[0].two_dimensional = false;
     let text = hub_write("mol2", &s3, &o()).unwrap();
     let rec = crate::parse_mol2_record(&text).unwrap();
-    assert_eq!(
-        rec.bonds.iter().filter(|b| b.bond_type == "ar").count(),
-        2,
-        "{text}"
-    );
+    for (oxygen_id, expected_order) in [(3, "2"), (4, "1")] {
+        assert!(
+            rec.bonds.iter().any(|bond| {
+                [bond.atom1_id, bond.atom2_id].contains(&2)
+                    && [bond.atom1_id, bond.atom2_id].contains(&oxygen_id)
+                    && bond.bond_type == expected_order
+            }),
+            "{text}"
+        );
+    }
+    assert_eq!(rec.molecule.atom(chematic_core::AtomIdx(3)).charge, -1);
+    assert!(rec.coords.iter().skip(4).any(|coord| coord.2.abs() > 0.3));
     assert_eq!(rec.name, "chematic");
     // A lone atom's hydrogens spread around it.
     let methane = hub_write("mol2", &hub_read("smi", "C\n", &o()).unwrap(), &o()).unwrap();
