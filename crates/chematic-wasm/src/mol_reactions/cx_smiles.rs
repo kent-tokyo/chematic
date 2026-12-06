@@ -90,10 +90,11 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
 
 /// Normalize supported wavy pairs; rejects metadata the checked writer cannot preserve.
 /// Atom values, coordinates, supported wedges and atom stereo groups are retained.
-/// Unknown fields are not retained.
+/// Unknown field classes are rejected; not all known-field payloads are validated.
 #[wasm_bindgen]
 pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
     enforce_wasm_input_len("cxsmiles", s)?;
+    chematic_smiles::cx_validate_known_fields(s).map_err(JsValue::from_str)?;
     let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     enforce_wasm_molecule_size(&cx.mol)?;

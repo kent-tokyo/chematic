@@ -69,3 +69,19 @@ def test_label_and_property_entities_match_rdkit(source):
     assert [dict(a.GetPropsAsDict()) for a in before.GetAtoms()] == [
         dict(a.GetPropsAsDict()) for a in after.GetAtoms()
     ]
+
+
+@pytest.mark.parametrize('source', [
+    'CC |Sg:n:0,1:foo|',
+    'CO |$a;b$,m:0:1|',
+    'CC |^1:0,1|',
+    'CC |^9:0|',
+])
+def test_checked_normalizer_rejects_unrecognized_or_unhandled_fields(source):
+    with pytest.raises(ValueError, match='unsupported or unrecognized CX field'):
+        chematic.normalize_cxsmiles_wavy_checked(source)
+
+
+def test_lenient_parser_still_accepts_unknown_fields():
+    molecule, _ = chematic.from_cxsmiles('CC |m:0:1|')
+    assert molecule.atom_count == 2

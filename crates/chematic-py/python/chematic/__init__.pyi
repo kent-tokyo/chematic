@@ -4024,7 +4024,7 @@ def normalize_cxsmiles_wavy_checked(s: str | bytes) -> str:
     """Write supported wavy pairs, rejecting metadata the writer cannot preserve.
 
     Atom values, coordinates, supported wedges and atom stereo groups are retained.
-    Unrecognized CX fields are not retained.
+    Unrecognized CX field classes are rejected; not all known-field payloads are validated.
     """
     ...
 
