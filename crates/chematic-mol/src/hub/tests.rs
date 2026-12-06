@@ -267,7 +267,7 @@ fn every_writable_format_round_trips_water() {
     let skip_read_back = ["smi", "can", "inchi"];
     // FASTA holds only peptide and nucleic-acid chains; MDFF and VASP need a cell;
     // reaction formats need reaction components;
-    // InChI output needs the native library.
+    // InChI output (and `k`, which compares InChIs) needs the native library.
     let native_inchi = cfg!(feature = "native-inchi");
     for f in HUB_FORMATS.iter().filter(|f| {
         f.write
@@ -275,7 +275,7 @@ fn every_writable_format_round_trips_water() {
                 "fasta", "mdff", "vasp", "fract", "lpmd", "rsmi", "rxn", "cmlr",
             ]
             .contains(&f.id)
-            && (native_inchi || !f.id.starts_with("inchi"))
+            && (native_inchi || !(f.id.starts_with("inchi") || f.id == "k"))
     }) {
         let text =
             hub_convert(WATER_XYZ, "xyz", f.id, &o).unwrap_or_else(|e| panic!("{}: {e}", f.id));

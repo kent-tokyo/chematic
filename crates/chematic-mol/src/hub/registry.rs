@@ -115,6 +115,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("ins", &["res"], "SHELX instruction / result file"),
     rw!("jin", &[], "Jaguar input"),
     r!("jout", &[], "Jaguar output"),
+    w!("k", &[], "InChI of each structure compared with the first"),
     rw!("ket", &[], "Ketcher KET"),
     rw!("lmpdat", &[], "LAMMPS data"),
     r!(
@@ -154,11 +155,14 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("nwo", &[], "NWChem output"),
     r!("orca", &[], "ORCA output"),
     rw!("orcainp", &[], "ORCA input"),
+    w!("paint", &[], "Painter drawing commands (2D depiction)"),
     r!("pc", &[], "PubChem XML"),
     r!("pcjson", &[], "PubChem JSON"),
     rw!("pcm", &[], "PCModel"),
     rw!("pdb", &["ent"], "Protein Data Bank"),
     rw!("pdbqt", &[], "AutoDock PDBQT"),
+    w!("png", &[], "PNG depiction (binary; base64 in the text API)"),
+    w!("pointcloud", &[], "Points on the van der Waals surface"),
     r!("pos", &[], "POS cartesian coordinates"),
     rw!("pqr", &[], "PQR"),
     rw!("pqs", &[], "PQS input"),
@@ -177,6 +181,11 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("sdf", &["sd", "mol", "mdl"], "MDL MOL / SD file"),
     r!("siesta", &[], "SIESTA output"),
     rw!("smi", &["smiles"], "SMILES"),
+    w!(
+        "stl",
+        &[],
+        "STL mesh of the atom spheres (binary; base64 in the text API)"
+    ),
     w!("svg", &[], "SVG depiction"),
     rw!("tmol", &["coord"], "Turbomole coord"),
     w!("txt", &[], "Titles only, one per line"),
@@ -188,6 +197,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("xsf", &["axsf"], "XCrySDen structure"),
     r!("xtbout", &[], "xtb output"),
     rw!("xyz", &[], "XYZ Cartesian coordinates"),
+    w!("zin", &[], "ZINDO input"),
 ];
 
 /// Look up a format by ID or alias (case-insensitive, leading `.` ignored).
