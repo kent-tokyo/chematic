@@ -1247,10 +1247,97 @@ export class MolHandle {
         return ret !== 0;
     }
     /**
+     * Sequential Gaussian ETDG (ETversion 4) without basic knowledge.
+     * This is not the all-in-one ETKDGv4 preset. Call on an explicit-H
+     * molecule; at most 512 atoms are accepted.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {boolean} use_small_ring_torsions
+     * @param {boolean} use_macrocycle_torsions
+     * @returns {string}
+     */
+    etdg_v4_sequential_json(random_seed, max_iterations, use_small_ring_torsions, use_macrocycle_torsions) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etdg_v4_sequential_json(this.__wbg_ptr, random_seed, max_iterations, use_small_ring_torsions, use_macrocycle_torsions);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Sequential version-4 Gaussian embedding with independent experimental
+     * torsion and basic-knowledge options. This is not all-in-one ETKDGv4.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {boolean} use_exp_torsion_angle_prefs
+     * @param {boolean} use_basic_knowledge
+     * @param {boolean} use_small_ring_torsions
+     * @param {boolean} use_macrocycle_torsions
+     * @returns {string}
+     */
+    etdg_v4_sequential_with_options_json(random_seed, max_iterations, use_exp_torsion_angle_prefs, use_basic_knowledge, use_small_ring_torsions, use_macrocycle_torsions) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etdg_v4_sequential_with_options_json(this.__wbg_ptr, random_seed, max_iterations, use_exp_torsion_angle_prefs, use_basic_knowledge, use_small_ring_torsions, use_macrocycle_torsions);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Bounded corrected-gradient embedding with heuristic bond, heavy-contact
+     * and declared-stereo screens. JSON contains coordinates/seed or null
+     * and separate rejection counts. This is not a chemical-quality proof.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {number} et_version
+     * @param {number} max_seeds
+     * @returns {string}
+     */
+    etkdg_embed_corrected_checked_json(random_seed, max_iterations, et_version, max_seeds) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etkdg_embed_corrected_checked_json(this.__wbg_ptr, random_seed, max_iterations, et_version, max_seeds);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
      * Seeded ETKDGv3 coordinates using the exact sixth-order torsion
      * gradient tracked by RDKit issue #8715. At most 512 atoms are accepted.
-     * The result may intentionally differ from `rdkit_embed_json` for
-     * molecules with a non-zero sixth-order experimental torsion term.
+     * RDKit 2026.09.2 and later include the same mathematical fix. Rounding
+     * can make results differ from `rdkit_embed_json` even without a
+     * sixth-order term.
+     * Near-collinear inversion terms use a numerically stable gradient.
      * @param {number} random_seed
      * @param {number} max_iterations
      * @returns {string}
@@ -1271,6 +1358,295 @@ export class MolHandle {
             return getStringFromWasm0(ptr1, len1);
         } finally {
             wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Experimental corrected embedding with widened fused beta-lactam
+     * nitrogen bounds. Requires one component; not a geometry guarantee.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {number} et_version
+     * @returns {string}
+     */
+    etkdg_embed_corrected_relaxed_ring_nitrogen_json(random_seed, max_iterations, et_version) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etkdg_embed_corrected_relaxed_ring_nitrogen_json(this.__wbg_ptr, random_seed, max_iterations, et_version);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Bounded corrected-gradient retries. Returns JSON `null` on exhaustion,
+     * otherwise `{coords, seed, attempts}`. Each seed may consume a complete
+     * embedding budget; returned coordinates need not match the first seed.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {number} et_version
+     * @param {number} max_seeds
+     * @returns {string}
+     */
+    etkdg_embed_corrected_retry_json(random_seed, max_iterations, et_version, max_seeds) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etkdg_embed_corrected_retry_json(this.__wbg_ptr, random_seed, max_iterations, et_version, max_seeds);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Corrected cosine and near-collinear inversion gradients. Version 4
+     * uses sequential Gaussian torsions, not the all-in-one preset.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {number} et_version
+     * @returns {string}
+     */
+    etkdg_embed_corrected_version_json(random_seed, max_iterations, et_version) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etkdg_embed_corrected_version_json(this.__wbg_ptr, random_seed, max_iterations, et_version);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Search seeded ETKDG/MMFF94 conformers with bounded torsion moves.
+     * Call on an explicit-hydrogen molecule. `candidate_confs` must be at
+     * least `num_confs` and at most 64; at most 512 atoms are accepted.
+     * Both iteration limits must be at most 1,000,000.
+     *
+     * Set `gradient_tolerance` to a finite, nonnegative maximum MMFF
+     * gradient component in kcal/mol/Å to recheck apparent convergence.
+     * Omit it for the unchecked profile. The checked profile rejects
+     * enhanced stereo groups. This is not a geometry or stereo guarantee.
+     *
+     * Returns JSON objects with `status`, `energy` (null when non-finite),
+     * and `coords` in molecule atom order. Status 0 means converged; status 1
+     * means unfinished. The lowest-energy result may still be unfinished.
+     * This synchronous calculation can be run in a Web Worker.
+     * @param {number} num_confs
+     * @param {number} candidate_confs
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {number} max_mmff_iters
+     * @param {number | null} [gradient_tolerance]
+     * @returns {string}
+     */
+    etkdg_mmff_torsion_search_json(num_confs, candidate_confs, random_seed, max_iterations, max_mmff_iters, gradient_tolerance) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etkdg_mmff_torsion_search_json(this.__wbg_ptr, num_confs, candidate_confs, random_seed, max_iterations, max_mmff_iters, !isLikeNone(gradient_tolerance), isLikeNone(gradient_tolerance) ? 0 : gradient_tolerance);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Experimental v4 with fused distance interpolation. It can produce
+     * different conformers from `etkdg_v4_aio_embed_json`; the pinned native
+     * RDKit macOS arm64 wheel uses fused interpolation. Other platforms and
+     * general conformer quality remain unverified. One explicit-H fragment,
+     * at most 512 atoms, and one conformer are supported.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {boolean} corrected_gradient
+     * @returns {string}
+     */
+    etkdg_v4_aio_embed_fused_json(random_seed, max_iterations, corrected_gradient) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etkdg_v4_aio_embed_fused_json(this.__wbg_ptr, random_seed, max_iterations, corrected_gradient);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Experimental seeded ETKDGv4 all-in-one coordinates as JSON. Call on
+     * an explicit-hydrogen, single-fragment molecule (at most 512 atoms).
+     * Coordinates and success may vary by platform. This does not support
+     * coordinate maps, internal constraints or multiple conformers.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {boolean} corrected_gradient
+     * @returns {string}
+     */
+    etkdg_v4_aio_embed_json(random_seed, max_iterations, corrected_gradient) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_etkdg_v4_aio_embed_json(this.__wbg_ptr, random_seed, max_iterations, corrected_gradient);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * JSON array of results in seed order. Each entry is coordinates or null
+     * when that seed exhausts its attempts. At most 64 nonnegative i32 seeds
+     * and 512 atoms are supported; no ranking or RMS pruning is performed.
+     * @param {string} seeds_json
+     * @param {number} max_iterations
+     * @param {boolean} corrected_gradient
+     * @param {boolean} fused_distances
+     * @returns {string}
+     */
+    etkdg_v4_aio_embed_seeds_json(seeds_json, max_iterations, corrected_gradient, fused_distances) {
+        let deferred6_0;
+        let deferred6_1;
+        try {
+            const val2 = +max_iterations;
+            const val3 = +corrected_gradient;
+            const val4 = +fused_distances;
+            const ptr0 = passStringToWasm0(seeds_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_etkdg_v4_aio_embed_seeds_json(this.__wbg_ptr, ptr0, len0, val2, val3, val4);
+            var ptr5 = ret[0];
+            var len5 = ret[1];
+            if (ret[3]) {
+                ptr5 = 0; len5 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred6_0 = ptr5;
+            deferred6_1 = len5;
+            return getStringFromWasm0(ptr5, len5);
+        } finally {
+            wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+        }
+    }
+    /**
+     * Generate and stereo-check MMFF94-optimized explicit-seed conformers.
+     * `best_index` selects a converged finite-energy entry or is null. At
+     * most 64 seeds, 512 atoms, and 10,000 MMFF iterations are supported.
+     * Enhanced, allene and other unsupported stereochemistry is rejected.
+     * @param {string} seeds_json
+     * @param {number} max_iterations
+     * @param {number} max_mmff_iters
+     * @param {number} repair_mmff_iters
+     * @param {boolean} corrected_gradient
+     * @param {boolean} fused_distances
+     * @returns {string}
+     */
+    etkdg_v4_aio_embed_seeds_mmff_checked_json(seeds_json, max_iterations, max_mmff_iters, repair_mmff_iters, corrected_gradient, fused_distances) {
+        let deferred8_0;
+        let deferred8_1;
+        try {
+            const val2 = +max_iterations;
+            const val3 = +max_mmff_iters;
+            const val4 = +repair_mmff_iters;
+            const val5 = +corrected_gradient;
+            const val6 = +fused_distances;
+            const ptr0 = passStringToWasm0(seeds_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_etkdg_v4_aio_embed_seeds_mmff_checked_json(this.__wbg_ptr, ptr0, len0, val2, val3, val4, val5, val6);
+            var ptr7 = ret[0];
+            var len7 = ret[1];
+            if (ret[3]) {
+                ptr7 = 0; len7 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred8_0 = ptr7;
+            deferred8_1 = len7;
+            return getStringFromWasm0(ptr7, len7);
+        } finally {
+            wasm.__wbindgen_free(deferred8_0, deferred8_1, 1);
+        }
+    }
+    /**
+     * Embed and optimize, then continue only unfinished MMFF minima from their
+     * saved coordinates. Returns initial/final reports and attempted/accepted
+     * seed indices. No embedding is repeated. Each iteration budget is capped
+     * at 10,000; no experimental-pose guarantee is implied.
+     * @param {string} seeds_json
+     * @param {number} max_iterations
+     * @param {number} max_mmff_iters
+     * @param {number} continuation_mmff_iters
+     * @param {number} repair_mmff_iters
+     * @param {boolean} corrected_gradient
+     * @param {boolean} fused_distances
+     * @returns {string}
+     */
+    etkdg_v4_aio_embed_seeds_mmff_continued_json(seeds_json, max_iterations, max_mmff_iters, continuation_mmff_iters, repair_mmff_iters, corrected_gradient, fused_distances) {
+        let deferred9_0;
+        let deferred9_1;
+        try {
+            const val2 = +max_iterations;
+            const val3 = +max_mmff_iters;
+            const val4 = +continuation_mmff_iters;
+            const val5 = +repair_mmff_iters;
+            const val6 = +corrected_gradient;
+            const val7 = +fused_distances;
+            const ptr0 = passStringToWasm0(seeds_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_etkdg_v4_aio_embed_seeds_mmff_continued_json(this.__wbg_ptr, ptr0, len0, val2, val3, val4, val5, val6, val7);
+            var ptr8 = ret[0];
+            var len8 = ret[1];
+            if (ret[3]) {
+                ptr8 = 0; len8 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred9_0 = ptr8;
+            deferred9_1 = len8;
+            return getStringFromWasm0(ptr8, len8);
+        } finally {
+            wasm.__wbindgen_free(deferred9_0, deferred9_1, 1);
         }
     }
     /**
@@ -1632,12 +2008,95 @@ export class MolHandle {
         return ret >>> 0;
     }
     /**
+     * MMFF minimization with tetrahedral/E-Z checks of atom-ordered conformers.
+     * Enhanced, allene and other non-tetrahedral stereo are rejected.
+     * Returns named outcomes; an output is not necessarily a converged minimum.
+     * @param {string} conformers_json
+     * @param {number} max_mmff_iters
+     * @param {number} repair_mmff_iters
+     * @returns {string}
+     */
+    optimize_embedded_mmff_checked_report_json(conformers_json, max_mmff_iters, repair_mmff_iters) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const val2 = +max_mmff_iters;
+            const val3 = +repair_mmff_iters;
+            const ptr0 = passStringToWasm0(conformers_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_optimize_embedded_mmff_checked_report_json(this.__wbg_ptr, ptr0, len0, val2, val3);
+            var ptr4 = ret[0];
+            var len4 = ret[1];
+            if (ret[3]) {
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+        }
+    }
+    /**
      * Returns `true` if the molecule has no PAINS structural alerts.
      * @returns {boolean}
      */
     pains_passes() {
         const ret = wasm.molhandle_pains_passes(this.__wbg_ptr);
         return ret !== 0;
+    }
+    /**
+     * Generate a schema-1 versioned 2D pharmacophore fingerprint record.
+     * The layout is explicit: use 1 for legacy fingerprints or 2 for the
+     * current layout. JSON is compatible with Python's record `to_dict()`.
+     * @param {number} layout_version
+     * @returns {string}
+     */
+    pharmacophore_record_2d_json(layout_version) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_pharmacophore_record_2d_json(this.__wbg_ptr, layout_version);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Generate a schema-1 versioned 3D pharmacophore record from finite
+     * coordinates in zero-based molecule atom order. The layout is explicit.
+     * @param {string} coords_json
+     * @param {number} layout_version
+     * @returns {string}
+     */
+    pharmacophore_record_3d_json(coords_json, layout_version) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(coords_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_pharmacophore_record_3d_json(this.__wbg_ptr, ptr0, len0, layout_version);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
     }
     /**
      * Most acidic pKa in the molecule, or NaN if no acidic site.
@@ -2088,6 +2547,39 @@ export class MolHandle {
         }
     }
     /**
+     * Like `rdkit_embed_with_constraints_json`, selecting ETversion 1, 2,
+     * or sequential Gaussian version 4. The constraints are soft bounds,
+     * not guaranteed final distances.
+     * @param {string} constraints_json
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {number} et_version
+     * @returns {string}
+     */
+    rdkit_embed_with_constraints_and_version_json(constraints_json, random_seed, max_iterations, et_version) {
+        let deferred6_0;
+        let deferred6_1;
+        try {
+            const val2 = +random_seed;
+            const val3 = +max_iterations;
+            const val4 = +et_version;
+            const ptr0 = passStringToWasm0(constraints_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_rdkit_embed_with_constraints_and_version_json(this.__wbg_ptr, ptr0, len0, val2, val3, val4);
+            var ptr5 = ret[0];
+            var len5 = ret[1];
+            if (ret[3]) {
+                ptr5 = 0; len5 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred6_0 = ptr5;
+            deferred6_1 = len5;
+            return getStringFromWasm0(ptr5, len5);
+        } finally {
+            wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+        }
+    }
+    /**
      * Seeded ETKDG embedding using constraints injected before triangle
      * smoothing. Returns one `[x,y,z]` row per atom as JSON.
      * @param {string} constraints_json
@@ -2115,6 +2607,34 @@ export class MolHandle {
             return getStringFromWasm0(ptr4, len4);
         } finally {
             wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+        }
+    }
+    /**
+     * Seeded coordinates with independent experimental-torsion and basic
+     * knowledge switches. Set (true, false) for plain ETDG. Call on an
+     * explicit-hydrogen molecule. At most 512 atoms are accepted.
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @param {boolean} use_exp_torsion_angle_prefs
+     * @param {boolean} use_basic_knowledge
+     * @returns {string}
+     */
+    rdkit_embed_with_torsion_options_json(random_seed, max_iterations, use_exp_torsion_angle_prefs, use_basic_knowledge) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_rdkit_embed_with_torsion_options_json(this.__wbg_ptr, random_seed, max_iterations, use_exp_torsion_angle_prefs, use_basic_knowledge);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
         }
     }
     /**
@@ -2351,6 +2871,49 @@ export class MolHandle {
         return ret >>> 0;
     }
     /**
+     * Return input indices in ascending-energy order, pruning aligned RMS
+     * duplicates. The caller must supply stereo-checked, converged conformers
+     * and comparable energies. At most 64 conformers are accepted.
+     * @param {string} conformers_json
+     * @param {string} energies_json
+     * @param {number} max_conformers
+     * @param {number} rmsd_threshold
+     * @param {boolean} use_symmetry
+     * @returns {string}
+     */
+    select_energy_ranked_diverse_json(conformers_json, energies_json, max_conformers, rmsd_threshold, use_symmetry) {
+        let deferred7_0;
+        let deferred7_1;
+        try {
+            const val3 = +max_conformers;
+            const val4 = +rmsd_threshold;
+            const val5 = +use_symmetry;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(conformers_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(energies_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            const ret = wasm.molhandle_select_energy_ranked_diverse_json(this.__wbg_ptr, ptr0, len0, ptr1, len1, val3, val4, val5);
+            var ptr6 = ret[0];
+            var len6 = ret[1];
+            if (ret[3]) {
+                ptr6 = 0; len6 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred7_0 = ptr6;
+            deferred7_1 = len6;
+            return getStringFromWasm0(ptr6, len6);
+        } finally {
+            wasm.__wbindgen_free(deferred7_0, deferred7_1, 1);
+        }
+    }
+    /**
      * Checked rooted SMILES as {smiles, atom_order}; order maps parsed to original indices.
      * Limited to 256 atoms and verified ordinary tetrahedral frames; see the Rust API.
      * @param {number} rooted_at_atom
@@ -2449,6 +3012,112 @@ export class MolHandle {
     }
 }
 if (Symbol.dispose) MolHandle.prototype[Symbol.dispose] = MolHandle.prototype.free;
+
+/**
+ * Exact in-memory pharmacophore index with a fixed dimension and layout.
+ * Record metadata is caller-supplied and is not authenticated. The index
+ * retains up to 1,024 records and does not store molecule identifiers.
+ */
+export class PharmacophoreFingerprintIndex {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        PharmacophoreFingerprintIndexFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_pharmacophorefingerprintindex_free(ptr, 0);
+    }
+    /**
+     * Append a schema-1 JSON record and return its zero-based insertion index.
+     * @param {string} record_json
+     * @returns {number}
+     */
+    add(record_json) {
+        const ptr0 = passStringToWasm0(record_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pharmacophorefingerprintindex_add(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Append a JSON array of schema-1 records atomically.
+     * @param {string} records_json
+     */
+    extend_json(records_json) {
+        const ptr0 = passStringToWasm0(records_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pharmacophorefingerprintindex_extend_json(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Whether the index contains no records.
+     * @returns {boolean}
+     */
+    is_empty() {
+        const ret = wasm.pharmacophorefingerprintindex_is_empty(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Number of records currently in the index.
+     * @returns {number}
+     */
+    len() {
+        const ret = wasm.pharmacophorefingerprintindex_len(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Create an empty index for `2d` or `3d` records and layout 1 or 2.
+     * @param {string} dimension
+     * @param {number} layout_version
+     */
+    constructor(dimension, layout_version) {
+        const ptr0 = passStringToWasm0(dimension, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pharmacophorefingerprintindex_new(ptr0, len0, layout_version);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        PharmacophoreFingerprintIndexFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Search with an inclusive threshold; returns JSON `[index, score]` rows
+     * sorted by descending score and then ascending insertion index. Two
+     * all-zero fingerprints score 1.0, matching chematic's byte API.
+     * @param {string} query_json
+     * @param {number} k
+     * @param {number} threshold
+     * @returns {string}
+     */
+    search_json(query_json, k, threshold) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(query_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.pharmacophorefingerprintindex_search_json(this.__wbg_ptr, ptr0, len0, k, threshold);
+            var ptr2 = ret[0];
+            var len2 = ret[1];
+            if (ret[3]) {
+                ptr2 = 0; len2 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+}
+if (Symbol.dispose) PharmacophoreFingerprintIndex.prototype[Symbol.dispose] = PharmacophoreFingerprintIndex.prototype.free;
 
 /**
  * Immutable RDKit-compatible ECFP4 preprocessing cache.
@@ -3929,8 +4598,7 @@ export function convert_common_format(text, input_format, output_format) {
 }
 
 /**
- * Convert text between any two registered formats (Open Babel IDs; see
- * `conversion_formats_json`). `input_format` may be `auto`.
+ * Convert text between registered formats with the default bond tolerance.
  * @param {string} text
  * @param {string} input_format
  * @param {string} output_format
@@ -3974,6 +4642,93 @@ export function convert_formats(text, input_format, output_format, file_name, al
         return getStringFromWasm0(ptr7, len7);
     } finally {
         wasm.__wbindgen_free(deferred8_0, deferred8_1, 1);
+    }
+}
+
+/**
+ * Convert formats with a caller-specified finite bond tolerance in Å.
+ * @param {string} text
+ * @param {string} input_format
+ * @param {string} output_format
+ * @param {string | null | undefined} file_name
+ * @param {boolean} all_frames
+ * @param {boolean} perceive_bonds
+ * @param {number} bond_tolerance
+ * @returns {string}
+ */
+export function convert_formats_with_tolerance(text, input_format, output_format, file_name, all_frames, perceive_bonds, bond_tolerance) {
+    let deferred9_0;
+    let deferred9_1;
+    try {
+        const val5 = +all_frames;
+        const val6 = +perceive_bonds;
+        const val7 = +bond_tolerance;
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(input_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(output_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.convert_formats_with_tolerance(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, val5, val6, val7);
+        var ptr8 = ret[0];
+        var len8 = ret[1];
+        if (ret[3]) {
+            ptr8 = 0; len8 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred9_0 = ptr8;
+        deferred9_1 = len8;
+        return getStringFromWasm0(ptr8, len8);
+    } finally {
+        wasm.__wbindgen_free(deferred9_0, deferred9_1, 1);
+    }
+}
+
+/**
+ * Convert a single-model PDB using only explicitly listed CONECT bonds.
+ * Unlisted pairs stay unbonded; alternate locations and models are refused.
+ * @param {string} text
+ * @param {string} output_format
+ * @returns {string}
+ */
+export function convert_pdb_with_explicit_connectivity(text, output_format) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(output_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.convert_pdb_with_explicit_connectivity(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
     }
 }
 
@@ -6223,7 +6978,9 @@ export function maxmin_picks_ecfp4_json(smiles_json, n) {
  * MCS SMARTS with status, preserving atom and bond query alternatives.
  *
  * Uses the same JSON input and configuration as `mcs_smiles_json_with_config`.
- * Set `bondCountFirst` to maximize bonds first, then atoms.
+ * Set `bondCountFirst` to maximize bonds first, then atoms. Set `rdkitView`
+ * to search RDKit-parity aromatic and cleanup views, with fallible preparation
+ * outside the search timeout; the query describes the prepared graphs.
  * Charge and isotope predicates are preserved. `matchChiralTag` retains
  * absolute tetrahedral orientation with at least three common bonds and
  * chirality presence on smaller frames. Other stereo raises a serialization error.
@@ -9665,6 +10422,32 @@ export function pharmacophore_fp_3d_summary(mol) {
 }
 
 /**
+ * Compare schema-1 pharmacophore JSON records, rejecting mismatched 2D/3D
+ * dimensions or bit-layout versions. Generator versions are provenance only.
+ * @param {string} left
+ * @param {string} right
+ * @returns {number}
+ */
+export function pharmacophore_record_tanimoto_json(left, right) {
+    let ptr0, len0, ptr1, len1;
+    try {
+        ptr0 = passStringToWasm0(left, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passStringToWasm0(right, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.pharmacophore_record_tanimoto_json(ptr0, len0, ptr1, len1);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0];
+}
+
+/**
  * Returns a ready-to-use `embed_pipeline_v2_json` config JSON string for the
  * "stereo-safe" configuration (issue #291/#383): `stereoPolicy:
  * "repair_and_verify"`, `enforceChirality: true`, and
@@ -10781,6 +11564,50 @@ export function read_structures_json(text, input_format, file_name, all_frames) 
         return getStringFromWasm0(ptr5, len5);
     } finally {
         wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
+ * Every structure as JSON, using a finite bond tolerance in Å.
+ * @param {string} text
+ * @param {string} input_format
+ * @param {string | null | undefined} file_name
+ * @param {boolean} all_frames
+ * @param {number} bond_tolerance
+ * @returns {string}
+ */
+export function read_structures_json_with_tolerance(text, input_format, file_name, all_frames, bond_tolerance) {
+    let deferred7_0;
+    let deferred7_1;
+    try {
+        const val4 = +all_frames;
+        const val5 = +bond_tolerance;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(input_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.read_structures_json_with_tolerance(ptr0, len0, ptr1, len1, ptr2, len2, val4, val5);
+        var ptr6 = ret[0];
+        var len6 = ret[1];
+        if (ret[3]) {
+            ptr6 = 0; len6 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred7_0 = ptr6;
+        deferred7_1 = len6;
+        return getStringFromWasm0(ptr6, len6);
+    } finally {
+        wasm.__wbindgen_free(deferred7_0, deferred7_1, 1);
     }
 }
 
@@ -14579,6 +15406,9 @@ const MhfpLshHandleFinalization = (typeof FinalizationRegistry === 'undefined')
 const MolHandleFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_molhandle_free(ptr, 1));
+const PharmacophoreFingerprintIndexFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_pharmacophorefingerprintindex_free(ptr, 1));
 const PreparedRdkitEcfp4HandleFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_preparedrdkitecfp4handle_free(ptr, 1));
