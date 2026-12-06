@@ -25,7 +25,7 @@ pub(super) fn read(id: &str, text: &str) -> Option<Result<Vec<HubStructure>, Str
     Some(match id {
         "ct" => read_ct(text).map(|s| vec![s]),
         "gr96" => read_gr96(text),
-        _ => return None,
+        _ => return super::legacy_out::read(id, text),
     })
 }
 
@@ -133,7 +133,7 @@ fn valence(m: &chematic_core::Molecule, a: chematic_core::AtomIdx) -> usize {
 /// three-coordinate sulfur with a terminal oxygen is a sulfoxide), and a
 /// terminal oxygen or nitrogen on it is the matching anion: nitro groups,
 /// N-oxides, azides.
-fn ct_charges(m: &mut chematic_core::Molecule) {
+pub(super) fn ct_charges(m: &mut chematic_core::Molecule) {
     for i in 0..m.atom_count() {
         let a = chematic_core::AtomIdx(i as u32);
         let v = valence(m, a);

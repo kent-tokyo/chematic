@@ -42,7 +42,7 @@ pub(super) fn write(
             .map(|s| format!("{}\n", first_line(&s.title)))
             .collect()),
         "nul" => Ok(String::new()),
-        _ => return None,
+        _ => return super::legacy_out::write(id, all, o),
     })
 }
 

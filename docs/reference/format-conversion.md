@@ -341,6 +341,24 @@ embedded in 3D: `box` identical; `report` distances, angles and torsions
 identical for 120 (molecular weights use RDKit's atomic weights, and Open
 Babel's broken `CHIRAL ATOMS` section is left out).
 
+Older program formats, as Open Babel writes them: CAChe MolStruct (`cac`,
+alias `cache`; atoms, Kekulé bonds and their connectors), XED (`xed`; XED
+atom types and the source's partial charges), Fenske-Hall Z-matrices
+(`fh`; bonded references first, torsions 0-360°, Open Babel's fixed
+columns), MSMS input (`msms`; coordinates and van der Waals radii, 1.1 Å
+for hydrogen) and Culgi object files (`cof`, read and write: element-
+numbered atom names, partial charges, bond orders with 1.5 for aromatic
+bonds, `formalq` formal charges). A Culgi file without `formalq` lines
+gets onium charges from valence and pyridinium-like charges from what its
+aromatic rings need to be kekulized; one without hydrogen atoms gets
+implicit hydrogens. On 120 drug-like molecules embedded in 3D by RDKit:
+`cac` identical to Open Babel 3.1 for 120, `xed` for 119 (an azide atom
+type), `cof` for 120 apart from charge values, `msms` for 116 (Open Babel
+uses 1.83 Å for bromine, chematic Bondi's 1.85 Å); `fh` rebuilds every
+interatomic distance within 0.05 Å for 120 (Open Babel 119); Open Babel's
+`cof` files are read correctly for 119 (Open Babel 119) and Open Babel
+reads chematic's for 119.
+
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
 Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses
