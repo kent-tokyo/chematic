@@ -12,6 +12,7 @@
 
 use std::collections::HashMap;
 
+mod lone_pair;
 mod unspecified;
 use unspecified::unspecified_double_bonds;
 
@@ -425,7 +426,7 @@ fn wedge_matches_with(
     } else {
         declared
     };
-    let want = mol.atom(centre).chirality;
+    let want = lone_pair::declared_chirality(mol, centre);
     if !want.is_tetrahedral() || !chirality.is_tetrahedral() || declared.len() != order.len() {
         return None;
     }
