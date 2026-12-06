@@ -134,3 +134,40 @@ fn rdkit_style_ambiguity_is_null_when_the_model_cannot_sanitize() {
         hub_convert(input, "smi", "mol2", &options).unwrap()
     );
 }
+
+#[test]
+fn mol2_report_flags_nonrepresentable_bond_types() {
+    use chematic_core::{BondIdx, BondOrder};
+
+    let options = HubOptions::default();
+    let dative = hub_convert_to_mol2_with_report("[NH3]->[Cu+2]", "smi", &options).unwrap();
+    assert_eq!(dative.structures[0].projected_dative_bonds, [0]);
+    assert!(dative.structures[0].generic_mol2_bond_type_bonds.is_empty());
+    assert_eq!(
+        serde_json::to_value(&dative).unwrap()["structures"][0]["projected_dative_bonds"],
+        serde_json::json!([0])
+    );
+    let parsed = chematic_mol::parse_mol2_record(&dative.text).unwrap();
+    assert_eq!(parsed.molecule.bond(BondIdx(0)).order, BondOrder::Single);
+
+    let quadruple = hub_convert_to_mol2_with_report("[C]$[C]", "smi", &options).unwrap();
+    assert!(quadruple.structures[0].projected_dative_bonds.is_empty());
+    assert_eq!(quadruple.structures[0].generic_mol2_bond_type_bonds, [0]);
+    assert_eq!(
+        serde_json::to_value(&quadruple).unwrap()["structures"][0]["generic_mol2_bond_type_bonds"],
+        serde_json::json!([0])
+    );
+    let parsed = chematic_mol::parse_mol2_record(&quadruple.text).unwrap();
+    assert_eq!(parsed.molecule.bond(BondIdx(0)).order, BondOrder::QueryAny);
+
+    let query = hub_convert_to_mol2_with_report("[C]~[C]", "smi", &options).unwrap();
+    assert_eq!(query.structures[0].generic_mol2_bond_type_bonds, [0]);
+
+    let ordinary = hub_convert_to_mol2_with_report("C=C", "smi", &options).unwrap();
+    assert!(ordinary.structures[0].projected_dative_bonds.is_empty());
+    assert!(
+        ordinary.structures[0]
+            .generic_mol2_bond_type_bonds
+            .is_empty()
+    );
+}

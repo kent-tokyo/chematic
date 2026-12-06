@@ -28,7 +28,8 @@ Rust `hub_convert_to_mol2_with_report`, Python
 `convert_to_mol2_with_report` and WASM `convert_to_mol2_with_report_json`
 return MOL2 text with one report per source structure. The report identifies
 isotopes and atom maps that the hub writer does not encode, specified atom
-stereo and bond directions that depend on coordinate interpretation, and flat
+stereo and bond directions that depend on coordinate interpretation, dative
+bonds and other bond orders projected to non-exact MOL2 representations, and flat
 unconfigured four-neighbor sulfur or phosphorus centers where a reader may
 infer stereo. It also identifies unconfigured potential atom stereocenters
 and counts unresolved potential E/Z bonds, either of which a reader may assign
