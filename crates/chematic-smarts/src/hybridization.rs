@@ -8,7 +8,7 @@
 //! Plain terminal H atoms report no hybridization, as for H atoms added by
 //! RDKit's `AddHs`.
 
-use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, implicit_hcount};
+use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Molecule, implicit_hcount};
 
 /// Outer-shell electrons of a main-group element (`None` otherwise).
 fn outer_electrons(z: u8) -> Option<i32> {
@@ -420,6 +420,19 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
         return (!plain).then_some(0);
     }
     let total_degree = heavy_degree(f, idx) + total_hs(f, idx);
+    // RDKit 2026.09.3 assigns hybridization from a compatible stereo class
+    // before using valence and conjugation. SP2D has no SMARTS ^0..^5 code.
+    match atom.chirality {
+        Chirality::Clockwise | Chirality::CounterClockwise if total_degree == 4 => return Some(3),
+        Chirality::SquarePlanar(_) | Chirality::SquarePlanarUnnumbered
+            if (2..=4).contains(&total_degree) =>
+        {
+            return None;
+        }
+        Chirality::TrigonalBipyramidal(_) if (2..=5).contains(&total_degree) => return Some(4),
+        Chirality::Octahedral(_) if (2..=6).contains(&total_degree) => return Some(5),
+        _ => {}
+    }
     // An aromatic atom with two or three connections has three orbitals or
     // a conjugated lone pair: SP2 in RDKit's model. Answering here skips the
     // Kekulé valence lookup the general rule needs for aromatic atoms.
@@ -530,6 +543,13 @@ mod tests {
             ("[NH3]->[Mg+2]", "33"),
             ("c1c#cccc1", "211222"),
             ("c1cc#ccn1", "221122"),
+            // RDKit 2026.09.3: stereo class takes precedence over orbital
+            // counting when its coordination number is compatible.
+            ("[CH3][Co@OH1]([NH2])([NH2])([NH2])([NH2])[Cl]", "3533333"),
+            ("[CH3][Fe@TB2]([F])([Cl])([Br])[I]", "343333"),
+            ("[F][Pt@SP1]([Cl])[Br]", "3-33"),
+            ("C[C@SP1](F)(Cl)Br", "3-333"),
+            ("[F][Pt@]([Cl])([Br])[I]", "33333"),
         ] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let got: String = (0..mol.atom_count())
