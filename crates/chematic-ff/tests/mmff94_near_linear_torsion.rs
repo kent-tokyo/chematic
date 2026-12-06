@@ -163,3 +163,60 @@ fn ordinary_out_of_plane_gradient_matches_energy_and_compatible_gradient() {
         assert!((gradient[axis] - compatible[axis]).abs() < 1e-10);
     }
 }
+
+#[test]
+fn consistent_plane_optimizer_returns_energy_at_its_coordinates() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("mmff94_near_linear_amine.json")).unwrap();
+    let smiles = fixture["smiles"].as_str().unwrap();
+    let coords: Vec<[f64; 3]> = serde_json::from_value(fixture["coords"].clone()).unwrap();
+    let mol = chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap());
+    let field =
+        RdkitMmffField::with_terms(&mol, &coords, MmffVariant::Mmff94, 100.0, true, [true; 7])
+            .unwrap();
+    let mut position = coords.as_flattened().to_vec();
+    let initial = field.energy(&position);
+    let result = field.optimize_with_consistent_planes(&mut position, 500);
+    assert!(position.iter().all(|v| v.is_finite()));
+    assert!(result.energy.is_finite());
+    assert_eq!(result.energy, field.energy(&position));
+    assert!(result.energy <= initial, "{result:?}, initial {initial}");
+    assert_eq!(
+        result.status, 1,
+        "a stalled high-gradient search must not claim convergence: {result:?}"
+    );
+    assert!(result.final_gradient_test.unwrap() >= 1e-4);
+}
+
+#[test]
+fn consistent_plane_optimizer_improves_ordinary_geometry() {
+    let mol = chematic_smiles::parse("CCCC").unwrap();
+    let coords = [
+        [0.0, 0.0, 0.0],
+        [1.5, 0.0, 0.0],
+        [2.5, 1.0, 0.0],
+        [3.0, 1.5, 1.2],
+    ];
+    let mut field = RdkitMmffField::with_terms(
+        &mol,
+        &coords,
+        MmffVariant::Mmff94,
+        100.0,
+        true,
+        [false, false, false, false, true, false, false],
+    )
+    .unwrap();
+    field.restraints_mut().add_fixed_point(0).unwrap();
+    let mut position = coords.as_flattened().to_vec();
+    let mut unchanged = position.clone();
+    let initial = field.energy(&position);
+    let zero = field.optimize_with_consistent_planes(&mut unchanged, 0);
+    assert_eq!(zero.status, 1);
+    assert_eq!(zero.energy, initial);
+    assert_eq!(unchanged, position);
+    let result = field.optimize_with_consistent_planes(&mut position, 500);
+    assert_eq!(result.energy, field.energy(&position));
+    assert!(result.energy < initial, "{result:?}, initial {initial}");
+    assert_eq!(&position[..3], &coords[0]);
+    assert_eq!(result.status, 0, "{result:?}");
+}

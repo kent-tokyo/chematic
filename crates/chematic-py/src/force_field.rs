@@ -448,6 +448,29 @@ impl PyMolecularForceField {
         Ok((status, energy))
     }
 
+    /// Minimize MMFF with energy-consistent torsion and out-of-plane gradients.
+    ///
+    /// Returns ``(status, energy)`` at the returned coordinates. Status 1
+    /// includes an iteration limit or a stalled, nonconverged line search.
+    /// Other terms retain their existing gradient behavior. This opt-in mode
+    /// can follow a different trajectory from RDKit; it does not certify the
+    /// final stereochemistry or find a global minimum.
+    #[pyo3(signature = (max_iters = 200))]
+    fn minimize_with_consistent_planes_(&mut self, max_iters: u32) -> PyResult<(i32, f64)> {
+        match &self.field {
+            PreparedField::Mmff { field, .. } => {
+                let result = field.optimize_with_consistent_planes(&mut self.positions, max_iters);
+                if result.status < 0 {
+                    return Err(PyValueError::new_err("MMFF minimization failed"));
+                }
+                Ok((result.status, result.energy))
+            }
+            PreparedField::Uff(_) => Err(PyValueError::new_err(
+                "consistent plane minimization requires an MMFF force field",
+            )),
+        }
+    }
+
     /// Cooperatively minimize the prepared force field until its time budget.
     /// Coordinates stay at the last accepted point on timeout. Individual
     /// energy or gradient evaluations cannot be interrupted and can overrun.

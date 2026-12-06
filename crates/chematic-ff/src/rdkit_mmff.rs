@@ -24,6 +24,7 @@ use chematic_core::{AtomIdx, BondOrder, Molecule};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
+mod consistent_optimization;
 mod dielectric;
 mod nonbonded;
 mod partial_charges;
