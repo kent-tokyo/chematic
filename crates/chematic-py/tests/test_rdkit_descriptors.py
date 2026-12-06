@@ -38,6 +38,20 @@ def test_chi_connectivity_unsigned_valence_delta(smiles, chi0n, chi0v):
     assert math.isclose(actual["Chi0v"], chi0v, rel_tol=0, abs_tol=1e-12)
 
 
+def test_dative_donor_hybridization_and_partial_charges():
+    mol = chematic.from_smiles("[OH2]->[Mg](<-[OH2])(<-[OH2])<-[OH2]")
+    # RDKit 2026.09.3: the oxygen atoms are sp3 despite the dative bonds.
+    assert sorted(mol.find_matches("[O^3]")) == [[0], [2], [3], [4]]
+    charges = mol.gasteiger_charges()
+    for actual, expected in zip(charges, [-0.5313281215650048, 1.0497905163076842,
+                                           -0.5313281215650048, -0.5313281215650048,
+                                           -0.5313281215650048]):
+        assert math.isclose(actual, expected, rel_tol=0, abs_tol=1e-12)
+    values = mol.rdkit_descriptors()
+    assert math.isclose(values["MinPartialCharge"], charges[0], rel_tol=0, abs_tol=1e-12)
+    assert math.isclose(values["MaxPartialCharge"], charges[1], rel_tol=0, abs_tol=1e-12)
+
+
 # RDKit 2026.09.3 values for aspirin.
 ASPIRIN = {
     "MaxAbsEStateIndex": 10.611948223733938,

@@ -248,6 +248,37 @@ mod tests {
     use super::*;
     use chematic_smiles::parse;
 
+    #[test]
+    fn dative_donor_charges_match_rdkit() {
+        // RDKit 2026.09.3 ComputeGasteigerCharges, atom order as parsed.
+        for (smiles, expected) in [
+            (
+                "[OH2]->[Mg]",
+                vec![-0.6712188045980748, 0.42105830489058915],
+            ),
+            (
+                "[NH3]->[Mg+2]",
+                vec![-0.08726211797114414, 1.5497663515267053],
+            ),
+            (
+                "[OH2]->[Mg](<-[OH2])(<-[OH2])<-[OH2]",
+                vec![
+                    -0.5313281215650048,
+                    1.0497905163076842,
+                    -0.5313281215650048,
+                    -0.5313281215650048,
+                    -0.5313281215650048,
+                ],
+            ),
+        ] {
+            let got = gasteiger_charges(&parse(smiles).unwrap());
+            assert_eq!(got.len(), expected.len());
+            for (a, b) in got.iter().zip(expected) {
+                assert!((a - b).abs() < 1e-12, "{smiles}: {a} != {b}");
+            }
+        }
+    }
+
     /// Reference: RDKit 2026.03.1 `ComputeGasteigerCharges` (`_GasteigerCharge`),
     /// compared bit for bit. Covers charge splitting over a conjugated
     /// amidinium and carboxylate, sulfonyl `so2` mode and a nitro group.

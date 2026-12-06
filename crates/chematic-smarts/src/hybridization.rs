@@ -185,13 +185,13 @@ fn total_hs(f: &Facts, idx: AtomIdx) -> i32 {
     }
 }
 
-/// `match_vf2::total_valence`, memoized.
+/// RDKit total valence, with dative bonds counted on the acceptor only.
 fn total_valence(f: &Facts, idx: AtomIdx) -> i32 {
     use std::sync::atomic::Ordering::Relaxed;
     let cell = &f.lazy.valence[idx.0 as usize];
     match cell.load(Relaxed) {
         0 => {
-            let v = crate::match_vf2::total_valence(f.mol, idx);
+            let v = crate::match_vf2::smarts_total_valence(f.mol, idx);
             if v < 255 {
                 cell.store(v + 1, Relaxed);
             }
@@ -520,6 +520,11 @@ mod tests {
             ("[Ca]", "1"),
             ("[SiH2]", "3"),
             ("CC[Ge]C", "3333"),
+            // RDKit 2026.09.3: donor-side dative bonds do not contribute to
+            // total valence; acceptor-side bonds do.
+            ("[OH2]->[Mg]", "31"),
+            ("[OH2]->[Mg](<-[OH2])(<-[OH2])<-[OH2]", "33333"),
+            ("[NH3]->[Mg+2]", "33"),
         ] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let got: String = (0..mol.atom_count())
