@@ -9,13 +9,15 @@
 //! threshold, the same test as RDKit's `pruneRmsThresh`
 //! ([`crate::rdkit_prune_conformers_by_rms`]).
 //!
-//! On 298 PDB ligands whose chemical components were first released after
-//! 2026-06-01 (never used in development), 50 candidates reduced to 10 at
-//! 1.0 Å put a conformer within 1 Å of the crystal pose in the returned set
-//! for 204 ligands, against 182 for the first 10 conformers of RDKit's
-//! `EmbedMultipleConfs` and 161 for its 10 lowest-energy ones
-//! (`benchmarks/2026-12-06-3d-pdb-recent`). The threshold was chosen on a
-//! separate development set. A low MMFF energy is not a promise of an
+//! In a comparison on recently released PDB ligands (298 chemical components
+//! first released on or after 2026-06-01; an exposure screen later found two
+//! of their graphs in earlier development sets), 50 candidates reduced to 10
+//! at 1.0 Å put a conformer within 1 Å of the crystal pose in the returned
+//! set for 201 ligands, against 182 for the first 10 conformers of RDKit
+//! 2026.09.3's `EmbedMultipleConfs`, 186 for RDKit pruning at 1.0 Å while
+//! embedding and keeping the 10 lowest energies, and 161 for its 10
+//! lowest-energy conformers (`benchmarks/2026-12-06-3d-pdb-recent`). The
+//! threshold was chosen on a separate development set. A low MMFF energy is not a promise of an
 //! experimental pose; the set is meant for downstream scoring.
 
 use super::*;

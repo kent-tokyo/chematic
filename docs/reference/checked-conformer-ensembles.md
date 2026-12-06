@@ -327,8 +327,9 @@ Each returned conformer carries its coordinates, energy, convergence flag and
 the first conformers are the most stable distinct minima. That costs one
 minimization per candidate.
 
-On an unseen set of 298 PDB ligands (chemical components first released after
-2026-06-01), the default settings put a conformer within 1 Å heavy-atom RMSD of
+In a comparison on 298 recently released PDB ligands (chemical components first
+released on or after 2026-06-01; an exposure screen found two of their graphs in
+earlier development sets), the default settings put a conformer within 1 Å heavy-atom RMSD of
 the crystal pose in the returned set for 201 ligands; RDKit 2026.09.3's first
 10 ETKDGv3 conformers after MMFF94 reached 182, its 10 lowest-energy of 50
 reached 161 and its prune-while-embedding recipe (1.0 Å, then the 10 lowest
