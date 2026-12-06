@@ -284,9 +284,22 @@ mod tests {
         for smiles in ["C[Xe]", "c1cc[se]c1"] {
             let mh = mol(smiles);
             assert!(!chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&mh));
-            let error = compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options)
+            let positions = vec![vec![[0.0; 3]; mh.atom_count()]];
+            let error = minimize_all(&mh, positions, 0)
                 .expect_err("incomplete UFF must not produce a scored ensemble");
             assert!(error.to_string().contains("UFF"), "{smiles}: {error}");
+            match compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options) {
+                Err(error) => assert!(error.to_string().contains("UFF"), "{smiles}: {error}"),
+                Ok(ensemble) => {
+                    // Whether an initial geometry embeds can vary by target.
+                    assert_eq!(ensemble.embedded, 0, "{smiles}");
+                    assert_eq!(
+                        ensemble.force_field,
+                        CompactEnsembleForceField::NotEvaluated
+                    );
+                    assert!(ensemble.conformers.is_empty());
+                }
+            }
         }
     }
 

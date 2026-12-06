@@ -22,7 +22,14 @@ for (const smiles of ["B(O)(O)O", "C[Se]C"]) {
 for (const smiles of ["C[Xe]", "c1cc[se]c1"]) {
   const source = parse_smiles(smiles);
   const withH = add_hydrogens(source);
-  assert.throws(() => withH.compact_conformer_ensemble_json(1, 1, 1.0, 42, 500), /UFF is missing parameters/);
+  try {
+    const empty = JSON.parse(withH.compact_conformer_ensemble_json(1, 1, 1.0, 42, 500));
+    assert.equal(empty.embedded, 0);
+    assert.equal(empty.forceField, "NOT_EVALUATED");
+    assert.deepEqual(empty.conformers, []);
+  } catch (err) {
+    assert.match(String(err), /UFF is missing parameters/);
+  }
   withH.free();
   source.free();
 }
