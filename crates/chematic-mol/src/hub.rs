@@ -59,6 +59,8 @@ mod read_qc;
 mod read_qc_more;
 #[path = "hub/registry.rs"]
 mod registry;
+#[path = "hub/reports.rs"]
+mod reports;
 #[path = "hub/simple.rs"]
 mod simple;
 #[cfg(test)]
@@ -86,6 +88,8 @@ mod tests_mol2_out;
 mod tests_pdb_fields;
 #[cfg(test)]
 mod tests_reaction;
+#[cfg(test)]
+mod tests_reports;
 #[cfg(test)]
 #[path = "hub/tests_simple.rs"]
 mod tests_simple;

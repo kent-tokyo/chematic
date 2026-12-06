@@ -45,6 +45,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and encoded as CDX: chematic reads 400 with stereo, Open Babel 3.1 56;
   RDKit reads the CDX as it reads the CDXML, 400 of 400. CDX written by
   chematic: RDKit reads 400 correctly, Open Babel 399.
+- Conversion hub: fingerprint and report writers. `fps` writes chemfp's
+  FPS (RDKit Morgan, radius 2, 2048 bits), `fpt` lists each structure's
+  Tanimoto similarity to the first as Open Babel does, and `molreport`
+  writes Open Babel's per-atom report (formula, mass, atom types,
+  hybridization, Gasteiger charges, bonds). On 400 drug-like molecules the
+  FPS bits equal RDKit 2026.09.3's Morgan bits for all 400 (Open Babel's
+  `fps` has no Morgan type), and the molreport formula matches Open Babel
+  3.1 for 400 and every atom type for 395.
 
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the
