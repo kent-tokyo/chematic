@@ -24,6 +24,7 @@ pub(super) fn write(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<St
         "sdf" => sdf(all, o),
         "inchi" | "inchikey" => super::inchi::write(all, o, id == "inchikey"),
         "k" => super::inchi::compare(all, o),
+        "rinchi" => super::inchi::rinchi(all, o),
         "mol2" => each(all, |s| super::mol2_out::write(s, o)),
         "cml" => each(all, |s| {
             let m = graph(s, o)?;
