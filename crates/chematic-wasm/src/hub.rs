@@ -42,6 +42,47 @@ pub fn convert_formats(
     )
 }
 
+/// Generate screened 3D MOL2 from one SMILES and check chematic's read-back.
+/// Other MOL2 readers may interpret the output differently.
+#[wasm_bindgen]
+pub fn smiles_to_mol2_3d_checked(
+    smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> Result<String, JsValue> {
+    enforce_wasm_input_len("smiles", smiles)?;
+    let out = chematic_mol::hub_smiles_to_mol2_3d_checked(smiles, random_seed, max_seeds)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if out.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(out)
+}
+
+/// Return MOL2 text and selected source-graph losses and stereo risks as JSON.
+/// This is not an exhaustive loss report. Indices refer to source graphs.
+#[wasm_bindgen]
+pub fn convert_to_mol2_with_report_json(
+    text: &str,
+    input_format: &str,
+    file_name: Option<String>,
+    all_frames: bool,
+    perceive_bonds: bool,
+) -> Result<String, JsValue> {
+    let input = resolve(input_format, file_name, text)?;
+    let report = chematic_mol::hub_convert_to_mol2_with_report(
+        text,
+        &input,
+        &hub_options(all_frames, perceive_bonds),
+    )
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let json = serde_json::to_string(&report).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if json.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(json)
+}
+
 /// Convert formats with a caller-specified finite bond tolerance in Å.
 #[wasm_bindgen]
 pub fn convert_formats_with_tolerance(

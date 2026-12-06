@@ -2,7 +2,7 @@
   "schema": "published-wheel-chemistry-gates-expected/v1",
   "chematic_version": "1.3.0",
   "rdkit": "2026.03.6",
-  "source": "Acceptance thresholds carried forward from the v1.2.13 gate; compare the v1.3.0 published wheels against these thresholds and investigate discrepancies. The v1.2.4 manifest retains original provenance.",
+  "source": "Acceptance thresholds carried forward from the v1.2.13 gate; compare the v1.3.0 published wheels against these thresholds and investigate discrepancies. The v1.2.4 manifest retains original provenance. v1.3.0 published wheels (release run 47641175656) measured exposed_10k CIP accurate 4395 agree / 0 differ (was 4394/1, the bridgehead-nitrogen fix #1528) and MOL writer read-back 1686 of 1687: the MOL writer drew the wedge of a SMILES-read bridgehead nitrogen from the raw lone-pair-convention tag (Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21 read back as [N@]); fixed after 1.3.0.",
   "gates": {
     "reaction_83": {
       "graph_origin_map_match": 80,
@@ -18,9 +18,8 @@
     },
     "exposed_10k": {
       "cip_accurate": {
-        "agree": 4394,
-        "kekule_dependent": 0,
-        "differ": 1
+        "agree": 4395,
+        "kekule_dependent": 0
       },
       "hybridization": {
         "atoms": 220015,
@@ -38,7 +37,7 @@
       },
       "mol_writer": {
         "stereo_rows": 1687,
-        "read_back_as_input": 1687,
+        "read_back_as_input": 1686,
         "strict_refused": 0
       }
     },

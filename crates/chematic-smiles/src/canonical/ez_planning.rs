@@ -93,6 +93,7 @@ impl<'a> CanonicalWriter<'a> {
             self.mol.neighbors(end).any(|(far, db)| {
                 db != bidx
                     && self.mol.bond(db).order == BondOrder::Double
+                    && !self.mol.bond_stereo_is_unspecified(db)
                     && self.mol.neighbors(far).any(|(_, sb)| {
                         sb != db
                             && sb != bidx
@@ -337,7 +338,7 @@ impl<'a> CanonicalWriter<'a> {
     fn compute_stereo_alkene_ends(mol: &Molecule) -> HashSet<AtomIdx> {
         let candidates: Vec<_> = mol
             .bonds()
-            .filter(|(_, bond)| bond.order == BondOrder::Double)
+            .filter(|(idx, bond)| bond.order == BondOrder::Double && !mol.bond_stereo_is_unspecified(*idx))
             .filter(|(_, bond)| {
                 let count1 = Self::substituent_count(mol, bond.atom1);
                 let count2 = Self::substituent_count(mol, bond.atom2);
@@ -739,7 +740,7 @@ impl<'a> CanonicalWriter<'a> {
         let direct = self
             .mol
             .bonds()
-            .filter(|(_, bond)| bond.order == BondOrder::Double)
+            .filter(|(idx, bond)| bond.order == BondOrder::Double && !self.mol.bond_stereo_is_unspecified(*idx))
             .filter_map(|(idx, bond)| {
                 let left = self.extract_ez_geometry_end(bond.atom1, None)?;
                 let right = self.extract_ez_geometry_end(bond.atom2, None)?;
