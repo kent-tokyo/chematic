@@ -464,4 +464,35 @@ mod tests {
         empty_index.push(empty.clone()).unwrap();
         assert_eq!(empty_index.search(&empty, 1, 1.0).unwrap(), vec![(0, 1.0)]);
     }
+    #[test]
+    fn accessors_batch_extend_and_uppercase_hex() {
+        let r = record(PharmacophoreDimension::ThreeD, PharmacophoreFpVersion::V1);
+        assert_eq!(r.dimension(), PharmacophoreDimension::ThreeD);
+        assert_eq!(r.layout_version(), PharmacophoreFpVersion::V1);
+        assert_eq!(r.generator_version(), Some("1.2.13"));
+        assert_eq!(r.bits()[0], 0x81);
+        assert_eq!(r.bits()[255], 0x80);
+
+        let mut json = serde_json::to_value(&r).unwrap();
+        let upper = json["bits_hex"].as_str().unwrap().to_ascii_uppercase();
+        let mut mixed = upper.clone();
+        mixed.replace_range(0..2, "aF");
+        for hex in [upper, mixed] {
+            json["bits_hex"] = json!(hex);
+            let parsed: PharmacophoreFingerprintRecord =
+                serde_json::from_value(json.clone()).unwrap();
+            assert_eq!(parsed.bits()[1..], r.bits()[1..]);
+        }
+
+        let mut index = PharmacophoreFingerprintIndex::new(
+            PharmacophoreDimension::ThreeD,
+            PharmacophoreFpVersion::V1,
+        );
+        assert_eq!(index.dimension(), PharmacophoreDimension::ThreeD);
+        assert_eq!(index.layout_version(), PharmacophoreFpVersion::V1);
+        index.extend([r.clone(), r.clone()]).unwrap();
+        assert_eq!(index.len(), 2);
+        assert!(index.search(&r, 0, 0.0).unwrap().is_empty());
+        assert_eq!(index.search(&r, 5, 1.0).unwrap(), vec![(0, 1.0), (1, 1.0)]);
+    }
 }

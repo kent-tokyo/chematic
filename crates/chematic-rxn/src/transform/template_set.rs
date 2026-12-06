@@ -442,3 +442,31 @@ fn slot_queries(prepared: &PreparedReaction, profile: Profile) -> &[QueryMolecul
         _ => &prepared.queries,
     }
 }
+
+#[cfg(test)]
+mod accessor_tests {
+    use super::*;
+
+    #[test]
+    fn accessors_debug_and_compile_errors_render() {
+        let set =
+            ReactionTemplateSet::from_smirks(["[C:1][OH:2]>>[C:1][O:2]C"], TemplateProfile::Rdkit)
+                .unwrap();
+        assert!(!set.is_empty());
+        assert_eq!(set.profile(), TemplateProfile::Rdkit);
+        let debug = format!("{set:?}");
+        assert!(debug.contains("ReactionTemplateSet") && debug.contains("templates: 1"));
+
+        let empty = ReactionTemplateSet::new(Vec::new(), TemplateProfile::Native);
+        assert!(empty.is_empty());
+        assert_eq!(empty.profile(), TemplateProfile::Native);
+
+        let error = ReactionTemplateSet::from_smirks(
+            ["[C:1]>>[C:1]O", "not a reaction"],
+            TemplateProfile::Native,
+        )
+        .unwrap_err();
+        assert_eq!(error.index, 1);
+        assert!(error.to_string().starts_with("reaction template 1: "));
+    }
+}
