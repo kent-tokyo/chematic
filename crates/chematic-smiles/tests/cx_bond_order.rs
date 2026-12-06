@@ -1,7 +1,6 @@
 use chematic_core::{Atom, BondIdx, BondOrder, Element, MoleculeBuilder};
-use chematic_smiles::{
-    parse_cxsmiles, write_cxsmiles, write_cxsmiles_bond_indices_checked, write_with_atom_order,
-};
+use chematic_smiles::cx::write_cxsmiles_bond_indices_checked;
+use chematic_smiles::{parse_cxsmiles, write_cxsmiles, write_with_atom_order};
 
 #[test]
 fn cx_bond_metadata_follows_writer_bond_order_after_graph_edits() {
