@@ -93,3 +93,8 @@ python scripts/validation/compact_prune_end_to_end.py \
 
 Compress the output and use `verify_compact_prune_end_to_end.py` with the fixture
 and compressed results to compare all stored outputs and summarize timings.
+
+The recorded `raw.txt` is the benchmark stdout with one trailing empty line
+removed for the repository whitespace check. Before that normalization its
+SHA-256 was `a57336edc47ff88937c2dd1b8dcbe5c09bef5aec1b5536f64fb1b45df18bfe9f`;
+`timings.json` records the normalized file hash. All timing rows are unchanged.
