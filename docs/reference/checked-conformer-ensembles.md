@@ -333,7 +333,7 @@ the crystal pose in the returned set for 201 ligands; RDKit 2026.09.3's first
 10 ETKDGv3 conformers after MMFF94 reached 182, its 10 lowest-energy of 50
 reached 161 and its prune-while-embedding recipe (1.0 Å, then the 10 lowest
 energies) reached 186. The threshold was chosen on a separate development set.
-See the [record](../../benchmarks/2026-12-06-3d-pdb-recent/README.md). Stereo
+See the [record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-06-3d-pdb-recent/README.md). Stereo
 is not re-checked after minimization; use the checked ensembles above when
 every geometry must keep declared stereo. A low energy does not promise an
 experimental pose.
