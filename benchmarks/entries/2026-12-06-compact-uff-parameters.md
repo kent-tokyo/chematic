@@ -31,3 +31,15 @@ The wheel is an unpublished debug artifact. The four supported cases and
 four unsupported cases are hand-selected development examples, not independent
 or representative chemical data. WASM was checked separately using its Node.js
 binding for boric acid, dimethyl selenide and `C[Xe]`.
+
+The same wheel's UFF availability check was also compared to RDKit on the
+exposed [10,000-SMILES corpus](../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi).
+Of 9,998 inputs with matching indexed atomic numbers, formal charges and
+connectivity, availability agreed in all 9,998. The candidate's MMFF atom
+typing failed on 197 of these: UFF was available on 85 and unavailable on
+112. Two inputs were excluded: one has isotope labels, and one has different
+indexed atoms or formal charges. Bond orders and complete graph identity
+were not independently checked in this screen, and MMFF type availability
+alone does not prove complete MMFF force-field construction. The corpus was
+already exposed during development. [Script](../2026-12-06-compact-uff-parameters/availability.py)
+and [per-exclusion results](../2026-12-06-compact-uff-parameters/availability.json).

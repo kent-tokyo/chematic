@@ -1,0 +1,30 @@
+{
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "wheel_sha256": "4b80c5ed7235760cfdda6dc7f3a55b331a9d19e2d160dda8eeb6594fdfaa7a92",
+  "script_sha256": "61e1bebcf29278442d08a3ec909830033fd9bb9a31afba141d5ab314ec528ca2",
+  "rdkit": "2026.09.3",
+  "python": "3.12.13",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "counts": {
+    "input": 10000,
+    "compared": 9998,
+    "equal": 9998,
+    "mmff_type_unavailable": 197,
+    "mmff_unavailable_uff_available": 85,
+    "isotope_excluded": 1,
+    "both_types_unavailable": 112,
+    "atom_mismatch": 1
+  },
+  "exceptions": [
+    {
+      "index": 4305,
+      "smiles": "[2H]C([2H])([2H])NC=O",
+      "reason": "isotope_excluded"
+    },
+    {
+      "index": 5867,
+      "smiles": "CN(C)CCC1(CCN(C)C)C(=O)CCC2=C1C=CC=C2.OCl(=O)(=O)=O",
+      "reason": "atom_mismatch"
+    }
+  ]
+}
