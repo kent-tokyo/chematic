@@ -92,12 +92,22 @@ pub struct CompactConformer {
 /// Result of [`compact_conformer_ensemble`].
 #[derive(Clone, Debug)]
 pub struct CompactEnsemble {
-    /// Kept conformers, lowest energy first among converged ones, then
-    /// unconverged ones by energy.
+    /// In the ordinary compact result, converged conformers by energy, then
+    /// unconverged by energy. Filled results keep that prefix before the
+    /// separately ranked supplemental entries.
     pub conformers: Vec<CompactConformer>,
     /// Candidates that embedded successfully.
     pub embedded: usize,
     pub force_field: CompactEnsembleForceField,
+}
+
+/// A compact ensemble with the number retained by the primary RMS threshold.
+#[derive(Clone, Debug)]
+pub struct CompactFilledEnsemble {
+    /// Primary results first, followed by supplemental results in rank order.
+    pub ensemble: CompactEnsemble,
+    /// Length of the primary prefix. Later entries use the fill threshold.
+    pub primary_count: usize,
 }
 
 fn invalid(message: &str) -> RdkitEmbedMmffError {
@@ -161,6 +171,41 @@ pub fn compact_conformer_ensemble(
     embed: &RdkitEmbedOptions,
     options: &CompactEnsembleOptions,
 ) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
+    compact_inner(mh, embed, options, None).map(|out| out.ensemble)
+}
+
+/// Preserve the primary compact ensemble, then fill any remaining slots with
+/// additional candidates at a smaller symmetry-aware heavy-atom RMS threshold.
+///
+/// The primary prefix is exactly what [`compact_conformer_ensemble`] returns
+/// with the same inputs; appended candidates have the same energy-window and
+/// convergence ordering but need only meet `fill_rms_threshold` against all
+/// already accepted candidates. The result can contain fewer than the limit.
+/// A threshold of zero allows duplicates. This opt-in policy adds no candidates
+/// and does not certify physical quality, stereochemistry, or pose recovery.
+pub fn compact_conformer_ensemble_with_fill(
+    mh: &Molecule,
+    embed: &RdkitEmbedOptions,
+    options: &CompactEnsembleOptions,
+    fill_rms_threshold: f64,
+) -> Result<CompactFilledEnsemble, RdkitEmbedMmffError> {
+    if !fill_rms_threshold.is_finite()
+        || fill_rms_threshold < 0.0
+        || fill_rms_threshold > options.rms_threshold
+    {
+        return Err(invalid(
+            "fill RMS threshold must be finite and between zero and the primary threshold",
+        ));
+    }
+    compact_inner(mh, embed, options, Some(fill_rms_threshold))
+}
+
+fn compact_inner(
+    mh: &Molecule,
+    embed: &RdkitEmbedOptions,
+    options: &CompactEnsembleOptions,
+    fill_rms_threshold: Option<f64>,
+) -> Result<CompactFilledEnsemble, RdkitEmbedMmffError> {
     if options.candidates == 0 || options.max_conformers == 0 {
         return Err(invalid("candidates and max_conformers must be positive"));
     }
@@ -176,10 +221,13 @@ pub fn compact_conformer_ensemble(
     let embedded = rdkit_embed_multiple_confs(mh, options.candidates, embed)?;
     let count = embedded.len();
     if embedded.is_empty() {
-        return Ok(CompactEnsemble {
-            conformers: Vec::new(),
-            embedded: 0,
-            force_field: CompactEnsembleForceField::NotEvaluated,
+        return Ok(CompactFilledEnsemble {
+            ensemble: CompactEnsemble {
+                conformers: Vec::new(),
+                embedded: 0,
+                force_field: CompactEnsembleForceField::NotEvaluated,
+            },
+            primary_count: 0,
         });
     }
     let (optimized, force_field) = minimize_all(mh, embedded, options.max_iters)?;
@@ -201,13 +249,29 @@ pub fn compact_conformer_ensemble(
         order.retain(|&i| optimized[i].2 <= lowest + window);
     }
     let ranked: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
-    let kept = prune_with_limit(
+    let mut kept = prune_with_limit(
         mh,
         &ranked,
         options.rms_threshold,
         true,
         options.max_conformers,
     );
+    let primary_count = kept.len();
+    if let Some(fill) = fill_rms_threshold
+        && primary_count < options.max_conformers
+    {
+        let mut is_primary = vec![false; ranked.len()];
+        for &index in &kept {
+            is_primary[index] = true;
+        }
+        let mut fill_order = kept.clone();
+        fill_order.extend((0..ranked.len()).filter(|&i| !is_primary[i]));
+        let fill_ranked: Vec<_> = fill_order.iter().map(|&i| ranked[i].clone()).collect();
+        kept = prune_with_limit(mh, &fill_ranked, fill, true, options.max_conformers)
+            .into_iter()
+            .map(|i| fill_order[i])
+            .collect();
+    }
     let conformers = kept
         .into_iter()
         .map(|k| {
@@ -220,10 +284,13 @@ pub fn compact_conformer_ensemble(
             }
         })
         .collect();
-    Ok(CompactEnsemble {
-        conformers,
-        embedded: count,
-        force_field,
+    Ok(CompactFilledEnsemble {
+        ensemble: CompactEnsemble {
+            conformers,
+            embedded: count,
+            force_field,
+        },
+        primary_count,
     })
 }
 
@@ -233,6 +300,47 @@ mod tests {
 
     fn mol(smiles: &str) -> Molecule {
         chematic_chem::add_hydrogens(&chematic_smiles::parse(smiles).unwrap())
+    }
+
+    #[test]
+    fn fill_preserves_the_primary_prefix_and_respects_bounds() {
+        let mh = mol("CCCCO");
+        let options = CompactEnsembleOptions {
+            candidates: 8,
+            max_conformers: 6,
+            rms_threshold: 10.0,
+            max_iters: 200,
+            energy_window: None,
+        };
+        let embed = RdkitEmbedOptions {
+            random_seed: 42,
+            ..Default::default()
+        };
+        let primary = compact_conformer_ensemble(&mh, &embed, &options).unwrap();
+        let filled = compact_conformer_ensemble_with_fill(&mh, &embed, &options, 0.0).unwrap();
+        assert_eq!(primary.conformers.len(), 1);
+        assert_eq!(filled.primary_count, primary.conformers.len());
+        assert_eq!(filled.ensemble.conformers.len(), 6);
+        for (before, after) in primary.conformers.iter().zip(&filled.ensemble.conformers) {
+            assert_eq!(before.candidate_index, after.candidate_index);
+            assert_eq!(before.coords, after.coords);
+            assert_eq!(before.energy, after.energy);
+            assert_eq!(before.converged, after.converged);
+        }
+        let mut indices = filled
+            .ensemble
+            .conformers
+            .iter()
+            .map(|c| c.candidate_index)
+            .collect::<Vec<_>>();
+        indices.sort_unstable();
+        indices.dedup();
+        assert_eq!(indices.len(), 6);
+        for bad in [-1.0, 10.1, f64::NAN, f64::INFINITY] {
+            assert!(compact_conformer_ensemble_with_fill(&mh, &embed, &options, bad).is_err());
+        }
+        let unchanged = compact_conformer_ensemble_with_fill(&mh, &embed, &options, 10.0).unwrap();
+        assert_eq!(unchanged.primary_count, unchanged.ensemble.conformers.len());
     }
 
     #[test]

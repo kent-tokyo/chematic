@@ -21,7 +21,7 @@ pub use checked_fallback::{
 mod compact_ensemble;
 pub use compact_ensemble::{
     CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
-    compact_conformer_ensemble,
+    CompactFilledEnsemble, compact_conformer_ensemble, compact_conformer_ensemble_with_fill,
 };
 
 #[path = "molecule/prepared_corrected.rs"]

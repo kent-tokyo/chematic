@@ -1,0 +1,10 @@
+{
+  "counts": {
+    "additional_conformers": 18,
+    "fill_within_1a": 9,
+    "ok": 16,
+    "primary_within_1a": 6,
+    "same_indices_and_scores": 16
+  },
+  "issues": []
+}

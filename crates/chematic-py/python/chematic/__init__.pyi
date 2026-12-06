@@ -910,6 +910,23 @@ class Mol:
         A low energy does not promise an experimental pose."""
         ...
 
+    def compact_conformer_ensemble_with_fill(
+        self,
+        max_conformers: int = 10,
+        *,
+        candidates: int = 50,
+        rms_threshold: float = 1.0,
+        fill_rms_threshold: float = 0.5,
+        random_seed: int = 42,
+        max_iters: int = 500,
+        energy_window: float | None = None,
+    ) -> dict[str, Any]:
+        """Preserve the ordinary compact output, then fill spare slots at a
+        smaller RMS threshold. ``primary_count`` marks the original prefix.
+        Supplemental entries meet only ``fill_rms_threshold``. This does not
+        certify stereochemistry or physical conformer quality."""
+        ...
+
     def etkdg_embed_multiple_confs_mmff_best_gradient(
         self,
         num_confs: int,
