@@ -1,0 +1,63 @@
+use super::*;
+
+#[pymethods]
+impl Mol {
+    /// Embed `candidates` RDKit-compatible ETKDGv3 conformers (same seeds and
+    /// coordinates as `rdkit_embed_multiple_confs`), minimize each with
+    /// MMFF94 (UFF when MMFF94 cannot type the molecule), and return at most
+    /// `max_conformers` of them: converged ones by increasing energy, skipping
+    /// any within `rms_threshold` Å symmetry-aware heavy-atom RMSD of one
+    /// already kept, then unconverged ones the same way. `energy_window`
+    /// (kcal/mol above the lowest converged energy) drops high-energy ones.
+    /// Call on a molecule with explicit hydrogens (`add_hydrogens()`).
+    ///
+    /// Returns a dict with `conformers` (dicts with `coordinates`, `energy`,
+    /// `converged`, `candidate_index`), `embedded` and `force_field`
+    /// (`"MMFF94"` or `"UFF"`).
+    #[pyo3(signature = (max_conformers = 10, *, candidates = 50, rms_threshold = 1.0,
+                        random_seed = 42, max_iters = 500, energy_window = None))]
+    #[allow(clippy::too_many_arguments)] // PyO3 exposes independent keyword-only controls.
+    fn compact_conformer_ensemble<'py>(
+        &self,
+        py: Python<'py>,
+        max_conformers: usize,
+        candidates: usize,
+        rms_threshold: f64,
+        random_seed: i32,
+        max_iters: u32,
+        energy_window: Option<f64>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_3d::rdkit_embed::{
+            CompactEnsembleOptions, RdkitEmbedOptions, compact_conformer_ensemble,
+        };
+        let embed = RdkitEmbedOptions {
+            random_seed,
+            ..Default::default()
+        };
+        let options = CompactEnsembleOptions {
+            candidates,
+            max_conformers,
+            rms_threshold,
+            max_iters,
+            energy_window,
+        };
+        let mol = self.inner.clone();
+        let ensemble = py
+            .detach(move || compact_conformer_ensemble(&mol, &embed, &options))
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let rows = PyList::empty(py);
+        for conformer in ensemble.conformers {
+            let row = PyDict::new(py);
+            row.set_item("coordinates", conformer.coords)?;
+            row.set_item("energy", conformer.energy)?;
+            row.set_item("converged", conformer.converged)?;
+            row.set_item("candidate_index", conformer.candidate_index)?;
+            rows.append(row)?;
+        }
+        let result = PyDict::new(py);
+        result.set_item("conformers", rows)?;
+        result.set_item("embedded", ensemble.embedded)?;
+        result.set_item("force_field", ensemble.force_field.as_str())?;
+        Ok(result)
+    }
+}

@@ -1,0 +1,34 @@
+"""compact_conformer_ensemble: energy-ranked, RMS-pruned subset of an ETKDG ensemble."""
+
+import pytest
+
+import chematic
+
+
+def test_returns_distinct_low_energy_conformers():
+    mh = chematic.from_smiles("CCCCOc1ccc(CC(=O)NCCN2CCOCC2)cc1").add_hydrogens()
+    result = mh.compact_conformer_ensemble(5, candidates=20)
+    assert result["embedded"] == 20
+    assert result["force_field"] == "MMFF94"
+    confs = result["conformers"]
+    assert 1 <= len(confs) <= 5
+    energies = [c["energy"] for c in confs if c["converged"]]
+    assert energies == sorted(energies)
+    assert len({c["candidate_index"] for c in confs}) == len(confs)
+    assert all(len(c["coordinates"]) == mh.atom_count for c in confs)
+    # The candidates are the RDKit-compatible ensemble, minimized.
+    embedded = mh.rdkit_embed_multiple_confs(20, random_seed=42)
+    first = confs[0]
+    status, energy, coords = mh.rdkit_mmff_optimize(embedded[first["candidate_index"]], max_iters=500)
+    assert max(abs(a - b) for p, q in zip(coords, first["coordinates"]) for a, b in zip(p, q)) < 1e-9
+
+
+def test_uff_fallback_and_validation():
+    mh = chematic.from_smiles("OB(O)c1ccccc1CCO").add_hydrogens()
+    result = mh.compact_conformer_ensemble(3, candidates=6)
+    assert result["force_field"] == "UFF"
+    assert result["conformers"]
+    with pytest.raises(ValueError):
+        mh.compact_conformer_ensemble(0)
+    with pytest.raises(ValueError):
+        mh.compact_conformer_ensemble(3, rms_threshold=-1.0)

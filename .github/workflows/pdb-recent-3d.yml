@@ -1,0 +1,145 @@
+name: 3D conformers vs RDKit on recent PDB ligands
+
+# Development evidence, not a merge gate: PRs with the 'evidence' label or on
+# demand. Fetches crystal poses of chemical components first released after
+# every development set (RCSB is not reachable from the development hosts),
+# then scores chematic and RDKit conformers against them and commits the
+# dataset and results back to the PR branch.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/pdb-recent-3d.yml'
+      - 'scripts/benchmarks/*pdb_recent*.py'
+      - 'crates/chematic-3d/**'
+      - 'crates/chematic-ff/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdb-recent-3d-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATASET: validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.sdf
+  MANIFEST: validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.manifest.json
+
+jobs:
+  dataset:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'rdkit==2026.9.3'
+      - name: Fetch recent PDB ligands (only if not committed yet)
+        run: |
+          if [ ! -f "$DATASET" ]; then
+            python scripts/benchmarks/fetch_pdb_recent_ligands.py --since 2026-06-01 --limit 300 --output "$DATASET" --manifest "$MANIFEST"
+          fi
+          python -c "import json,sys; m=json.load(open('$MANIFEST')); print({k: m[k] for k in m if k != 'rows'})"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pdb-recent-dataset
+          path: |
+            ${{ env.DATASET }}
+            ${{ env.MANIFEST }}
+          if-no-files-found: error
+
+  wheels:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3'
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD > dist/source-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-head
+          path: dist/
+          if-no-files-found: error
+
+  bench:
+    needs: [dataset, wheels]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - name: Install toolkits
+        run: |
+          python -m pip install 'rdkit==2026.9.3' 'numpy<3' artifacts/wheel-head/chematic-*.whl
+      - name: Score conformers
+        run: |
+          python scripts/benchmarks/bench_3d_pdb_recent.py artifacts/pdb-recent-dataset/$(basename "$DATASET") \
+            --confs 50 --jobs 4 --shard ${{ matrix.shard }}/4 \
+            --output shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+
+  collect:
+    needs: bench
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - name: Summarize and commit to the PR branch
+        run: |
+          out=benchmarks/2026-12-06-3d-pdb-recent
+          mkdir -p "$out" validation/benchmark_corpora
+          cp -n artifacts/pdb-recent-dataset/* validation/benchmark_corpora/
+          python scripts/benchmarks/summarize_3d_pdb_recent.py artifacts/shard-*/shard-*.json \
+            --json "$out/summary.json" --markdown "$out/summary.md"
+          python - "$out/rows.json.gz" artifacts/shard-*/shard-*.json <<'EOF'
+          import gzip, json, sys
+          rows = [r for p in sys.argv[2:] for r in json.load(open(p))["rows"]]
+          for r in rows:
+              for a in r["arms"].values():
+                  if "rms_matrix" in a:
+                      a["rms_matrix"] = [[round(x, 2) for x in row] for row in a["rms_matrix"]]
+          with gzip.open(sys.argv[1], "wt") as fh:
+              json.dump(sorted(rows, key=lambda r: r["name"]), fh, separators=(",", ":"))
+          EOF
+          cp artifacts/wheel-head/source-sha.txt "$out/wheel-source.txt"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git add "$out" validation/benchmark_corpora
+          git commit -m "Record 3D comparison on recent PDB ligands (${GITHUB_SHA::8})" || exit 0
+          git push
