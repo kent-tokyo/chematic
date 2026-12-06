@@ -189,12 +189,15 @@ impl McsConfigJson {
 ///
 /// Supported CX fields: atom labels (`$...$`), `atomProp`, atom radicals (`^n:`),
 /// and zero-order bonds (`Z:`). The `cxsmiles` field is a re-serialized
-/// round-trip form using the supported fields.
+/// legacy re-serialization of supported fields. Its wavy bond indices and
+/// start atoms are not guaranteed to round-trip; use `wavyBonds` to inspect
+/// input and `normalize_cxsmiles_wavy_checked` for supported wavy output.
 /// Returns error if atom count exceeds 10,000.
 #[wasm_bindgen]
 pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
     enforce_wasm_input_len("cxsmiles", s)?;
-    let cx = chematic_smiles::parse_cxsmiles(s).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
     enforce_wasm_molecule_size(&cx.mol)?;
     let atom_props = cx
         .atom_props
@@ -217,8 +220,21 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
         })
         .collect::<Vec<_>>()
         .join(",");
+    let waves = cx
+        .wavy_bonds
+        .iter()
+        .zip(origins)
+        .map(|(bond, atom)| {
+            format!(
+                "[{},{}]",
+                bond.0,
+                atom.map_or("null".to_owned(), |a| a.0.to_string())
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
     Ok(format!(
-        r#"{{"smiles":"{}","cxsmiles":"{}","atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"zeroBonds":[{}]}}"#,
+        r#"{{"smiles":"{}","cxsmiles":"{}","atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"zeroBonds":[{}],"wavyBonds":[{}]}}"#,
         escape_json_string(&chematic_smiles::write(&cx.mol)),
         escape_json_string(&chematic_smiles::write_cxsmiles(&cx)),
         cx.mol.atom_count(),
@@ -226,8 +242,20 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
         json_option_string_array(&cx.atom_labels),
         atom_props,
         json_option_u8_array(&cx.atom_radicals),
-        zero_bonds
+        zero_bonds,
+        waves
     ))
+}
+
+/// Normalize supported wavy pairs; rejects metadata the checked writer cannot preserve.
+/// Coordinates and unknown CX fields are not retained by the parser.
+#[wasm_bindgen]
+pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
+    enforce_wasm_input_len("cxsmiles", s)?;
+    let (cx, origins) = chematic_smiles::parse_cxsmiles_with_wavy_origins(s)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    enforce_wasm_molecule_size(&cx.mol)?;
+    chematic_smiles::write_cxsmiles_with_wavy_origins(&cx, &origins).map_err(JsValue::from_str)
 }
 
 /// Parse and re-serialize CXSMILES, preserving supported CX metadata.

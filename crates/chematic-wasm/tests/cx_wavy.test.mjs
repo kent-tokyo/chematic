@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const wasm = require(process.env.CHEMATIC_WASM_MODULE ?? fileURLToPath(new URL('../pkg-node/chematic_wasm.js', import.meta.url)));
+
+const parsed = JSON.parse(wasm.parse_cxsmiles_json('C/C=C/C=C/C |w:3.2|'));
+assert.deepEqual(parsed.wavyBonds, [[2, 3]]);
+const normalized = wasm.normalize_cxsmiles_wavy_checked('C/C=C/C=C/C |w:3.2|');
+const result = JSON.parse(wasm.parse_cxsmiles_json(normalized));
+assert.equal(result.wavyBonds.length, 1);
+assert.notEqual(result.wavyBonds[0][1], null);
+assert.deepEqual(JSON.parse(wasm.parse_cxsmiles_json('CC |w:0|')).wavyBonds, [[0, null]]);
+assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CC |w:0|'));
+assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('C/C=C/C |w:1.1|'));
+console.log('CX wavy WASM checks passed');
