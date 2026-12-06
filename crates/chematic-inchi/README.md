@@ -10,6 +10,12 @@ InChI and InChIKey generation for Rust. Two modes:
 ## Standard IUPAC InChI (`native-inchi` feature)
 
 Enable the `native-inchi` feature to link the vendored IUPAC InChI C library (v1.07.5, MIT).
+For a molecule parsed from SMILES, `standard_inchi_rdkit_hydrogen_model`
+provides an opt-in RDKit-compatible hydrogen-suppression profile. It may
+produce a different InChI when RDKit's SMILES reader removes graph hydrogens.
+The existing `standard_inchi` retains its graph-preserving behavior. The
+profile returns an error if hydrogen-model sanitization or projection fails;
+it does not guarantee parity for every other RDKit sanitization rule.
 Output is **bit-exact** with the reference implementation.
 
 ```toml

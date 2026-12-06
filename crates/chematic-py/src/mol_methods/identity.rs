@@ -775,6 +775,25 @@ impl Mol {
             .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
     }
 
+    /// Standard InChI after RDKit-compatible SMILES hydrogen suppression.
+    ///
+    /// Intended for molecules parsed from SMILES. This profile does not alter
+    /// the molecule and does not promise general RDKit sanitization parity.
+    #[cfg(feature = "native-inchi")]
+    #[getter]
+    fn standard_inchi_rdkit_hydrogen_model(&self) -> pyo3::PyResult<String> {
+        chematic_inchi::standard_inchi_rdkit_hydrogen_model(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
+    }
+
+    #[cfg(not(feature = "native-inchi"))]
+    #[getter]
+    fn standard_inchi_rdkit_hydrogen_model(&self) -> pyo3::PyResult<String> {
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "standard_inchi_rdkit_hydrogen_model requires the native-inchi feature",
+        ))
+    }
+
     #[cfg(not(feature = "native-inchi"))]
     #[getter]
     fn standard_inchi(&self) -> pyo3::PyResult<String> {
