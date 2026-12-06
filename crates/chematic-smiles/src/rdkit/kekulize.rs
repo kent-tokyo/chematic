@@ -78,6 +78,26 @@ pub(crate) fn kekulize_full(
     ranks: Option<&[u32]>,
     mark_atoms_bonds: bool,
 ) -> Result<(), RdkitSmilesError> {
+    kekulize_impl(mol, ranks, mark_atoms_bonds, None)
+}
+
+/// Kekulize while preserving RDKit's wedge preferences and recording which
+/// CX wedge directions were cleared by a bond becoming double. Each entry is
+/// the wedge's start atom in RDKit bond order.
+pub(crate) fn kekulize_cx_wedges(
+    mol: &mut Mol,
+    wedges: &mut [Option<usize>],
+) -> Result<(), RdkitSmilesError> {
+    debug_assert_eq!(wedges.len(), mol.bonds.len());
+    kekulize_impl(mol, None, true, Some(wedges))
+}
+
+fn kekulize_impl(
+    mol: &mut Mol,
+    ranks: Option<&[u32]>,
+    mark_atoms_bonds: bool,
+    mut wedges: Option<&mut [Option<usize>]>,
+) -> Result<(), RdkitSmilesError> {
     let n_atoms = mol.atoms.len();
     let mut found_aromatic = mol.bonds.iter().any(|b| b.aromatic);
     let mut valences = vec![0i32; n_atoms];
@@ -120,7 +140,7 @@ pub(crate) fn kekulize_full(
             let mut fused = Vec::new();
             pick_fused_rings(curr, &neigh, &mut fused, &mut fus_done);
             let frings: Vec<&Vec<usize>> = fused.iter().map(|&r| &arings[r]).collect();
-            kekulize_fused(mol, &frings, ranks)?;
+            kekulize_fused(mol, &frings, ranks, wedges.as_deref_mut())?;
             match (0..cnrs).find(|&r| !fus_done[r]) {
                 Some(r) => curr = r,
                 None => break,
@@ -172,6 +192,7 @@ fn kekulize_fused(
     mol: &mut Mol,
     arings: &[&Vec<usize>],
     ranks: Option<&[u32]>,
+    mut wedges: Option<&mut [Option<usize>]>,
 ) -> Result<(), RdkitSmilesError> {
     let mut all_atms: Vec<usize> = Vec::new();
     for ring in arings {
@@ -187,10 +208,18 @@ fn kekulize_fused(
     let mut done = Vec::new();
     mark_dbond_cands(mol, &all_atms, &mut d_bnd_cands, &mut questions, &mut done);
     let d_bnd_adds = vec![false; mol.bonds.len()];
-    let mut kekulized =
-        kekulize_worker(mol, &all_atms, d_bnd_cands.clone(), d_bnd_adds, done, ranks);
+    let mut kekulized = kekulize_worker(
+        mol,
+        &all_atms,
+        d_bnd_cands.clone(),
+        d_bnd_adds,
+        done,
+        ranks,
+        wedges.as_deref_mut(),
+    );
     if !kekulized && !questions.is_empty() {
-        kekulized = permute_dummies_and_kekulize(mol, &all_atms, &d_bnd_cands, &questions, ranks);
+        kekulized =
+            permute_dummies_and_kekulize(mol, &all_atms, &d_bnd_cands, &questions, ranks, wedges);
     }
     if !kekulized {
         let mut msg = String::from("Can't kekulize mol.  Unkekulized atoms:");
@@ -395,6 +424,7 @@ fn kekulize_worker(
     mut d_bnd_adds: Vec<bool>,
     done: Vec<usize>,
     ranks: Option<&[u32]>,
+    mut wedges: Option<&mut [Option<usize>]>,
 ) -> bool {
     let n = mol.atoms.len();
     let mut done = Done::new(done, n);
@@ -406,11 +436,28 @@ fn kekulize_worker(
     for &a in all_atms {
         in_all[a] = true;
     }
-    // `lessByRank`: by rank, then index (canonical=false: ranks are the
-    // indices); no wedged bonds.
+    // `lessByRank`: by rank, then index (canonical=false: ranks are the indices).
     let key = |a: usize| (ranks.map_or(a as u32, |r| r[a]), a);
     let mut sorted = all_atms.to_vec();
-    sorted.sort_unstable_by_key(|&a| key(a));
+    if let Some(wedges) = wedges.as_deref() {
+        let mut wedge_ends = vec![false; n];
+        for (i, &start) in wedges.iter().enumerate() {
+            if let Some(start) = start {
+                let bond = &mol.bonds[i];
+                let end = if bond.begin == start {
+                    bond.end
+                } else {
+                    bond.begin
+                };
+                if in_all[end] {
+                    wedge_ends[end] = true;
+                }
+            }
+        }
+        sorted.sort_unstable_by_key(|&a| (!wedge_ends[a], key(a)));
+    } else {
+        sorted.sort_unstable_by_key(|&a| key(a));
+    }
     let mut btmoves: VecDeque<usize> = VecDeque::new();
     let mut num_bt = 0usize;
     let mut nbrs: Vec<usize> = Vec::new();
@@ -438,6 +485,7 @@ fn kekulize_worker(
             );
             nbrs.sort_unstable_by_key(|&a| key(a));
             lstack.clear();
+            let mut wedged_options = Vec::new();
             for &nb in &nbrs {
                 let nb_bond = mol.bond_between(curr, nb).expect("bonded");
                 if !astack.contains(&nb) {
@@ -449,9 +497,14 @@ fn kekulize_worker(
                         || mol.atoms[curr].anum == 0
                         || mol.atoms[nb].anum == 0)
                 {
-                    opts.push_back(nb);
+                    if wedges.as_deref().is_some_and(|w| w[nb_bond].is_some()) {
+                        wedged_options.push(nb);
+                    } else {
+                        opts.push_back(nb);
+                    }
                 }
             }
+            opts.extend(wedged_options);
             astack.extend(lstack.iter().copied());
         }
         if c_cand {
@@ -459,6 +512,9 @@ fn kekulize_worker(
                 let bnd = mol.bond_between(curr, ncnd).expect("bonded");
                 mol.bonds[bnd].bt = BondType::Double;
                 mol.bonds[bnd].dir = super::mol::BondDir::None;
+                if let Some(wedges) = wedges.as_deref_mut() {
+                    wedges[bnd] = None;
+                }
                 d_bnd_cands[curr] = false;
                 d_bnd_cands[ncnd] = false;
                 d_bnd_adds[bnd] = true;
@@ -510,6 +566,7 @@ fn permute_dummies_and_kekulize(
     d_bnd_cands: &[bool],
     questions: &[usize],
     ranks: Option<&[u32]>,
+    mut wedges: Option<&mut [Option<usize>]>,
 ) -> bool {
     let mut in_play = vec![false; mol.atoms.len()];
     for &a in all_atms {
@@ -540,6 +597,7 @@ fn permute_dummies_and_kekulize(
             vec![false; mol.bonds.len()],
             Vec::new(),
             ranks,
+            wedges.as_deref_mut(),
         );
     }
     kekulized

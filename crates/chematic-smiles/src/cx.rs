@@ -2,7 +2,7 @@
 //!
 //! This module preserves the CX fields that are commonly lost during ordinary
 //! SMILES round-trips: atom labels, atom properties, atom radicals, and
-//! zero-order bonds (`Z:`). The molecular graph remains a normal [`Molecule`];
+//! zero-order bonds (`Z:`) and coordinate bonds (`C:`). The molecular graph remains a normal [`Molecule`];
 //! CX-only atom metadata is carried by [`CxSmiles`].
 
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, StereoGroupKind};
@@ -14,6 +14,7 @@ mod atom_values;
 mod bond_validation;
 pub use atom_validation::cx_validate_atom_metadata;
 pub use bond_validation::cx_validate_bond_fields;
+mod dative;
 mod geometry;
 mod known_fields;
 pub use atom_values::cx_atom_values;
@@ -254,6 +255,9 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
     let mut unknown_centers = HashSet::new();
 
     for field in split_cx_fields(cx) {
+        if dative::parse_field(&field, &mut last_mv, &mut out.mol) {
+            continue;
+        }
         if let Some((wedge, rest)) = wedge_field(&field) {
             push_wedge(rest, wedge, &mut wedges, &out.mol);
             last_mv = Some(if wedge == Wedge::Up { 'U' } else { 'D' });
@@ -562,6 +566,22 @@ fn perceive_cx_atropisomers(
             mol.set_bond_order(bond, BondOrder::Single);
         }
     }
+    // RDKit assigns from the original wedges once while parsing, then
+    // sanitizes the graph. Kekulization can consume a wedged bond when it is
+    // forced to become double; a later clean stereo assignment retries using
+    // only the surviving directions. Restrict this replay to the modeled
+    // no-coordinate input and leave other cases on their existing path.
+    let survivors = if coords.is_none()
+        && (wedges.len() > 1
+            || wedges
+                .iter()
+                .any(|&(_, bond, _)| mol.bond(bond).order == BondOrder::Double))
+    {
+        let pairs: Vec<_> = wedges.iter().map(|&(a, b, _)| (a, b)).collect();
+        crate::rdkit::cx_wedges_after_kekulization(mol, &pairs)
+    } else {
+        None
+    };
     let wedges: HashMap<BondIdx, (AtomIdx, Wedge)> =
         wedges.iter().map(|&(a, b, w)| (b, (a, w))).collect();
     let frame = match coords {
@@ -574,6 +594,44 @@ fn perceive_cx_atropisomers(
         .unwrap_or_default();
     for (bond, atropisomer) in detect_atropisomers(mol, &wedges, &sp2, frame) {
         mol.set_atropisomer(bond, atropisomer);
+    }
+    if let Some(survivors) = survivors
+        && !survivors.is_empty()
+        && let Ok(sanitized) = chematic_perception::apply_aromaticity_rdkit_parity_experimental(mol)
+    {
+        let surviving: HashMap<_, _> = survivors
+            .into_iter()
+            .filter_map(|bond| wedges.get(&bond).map(|&wedge| (bond, wedge)))
+            .collect();
+        let aromatized_wedge = surviving.keys().any(|&bond| {
+            mol.bond(bond).order == BondOrder::Double
+                && sanitized.bond(bond).order == BondOrder::Aromatic
+        });
+        if surviving.len() == wedges.len() && !aromatized_wedge {
+            return;
+        }
+        // Only axes nominated by a remaining wedge are replaced on the
+        // clean pass. A tag fixed solely by a removed wedge is left intact.
+        let mut candidates = HashSet::new();
+        for (&wedged, &(start, _)) in &surviving {
+            if !matches!(
+                sanitized.bond(wedged).order,
+                BondOrder::Single | BondOrder::Up | BondOrder::Down | BondOrder::Aromatic
+            ) {
+                continue;
+            }
+            for (_, bond) in sanitized.neighbors(start) {
+                if bond != wedged {
+                    candidates.insert(bond);
+                }
+            }
+        }
+        for bond in candidates {
+            mol.clear_atropisomer(bond);
+        }
+        for (bond, atropisomer) in detect_atropisomers(&sanitized, &surviving, &sp2, frame) {
+            mol.set_atropisomer(bond, atropisomer);
+        }
     }
 }
 
@@ -1227,6 +1285,68 @@ mod tests {
             atropisomer_tags(&format!("{BIARYL} |(0,0,;1,0,),wU:7.6|")),
             cw
         );
+    }
+
+    #[test]
+    fn cx_conflicting_wedges_are_rechecked_after_kekulization() {
+        let inputs = [
+            (
+                "O=C(O)c1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1 |wU:9.20,19.28,6.30|",
+                [(6, 7), (9, 10), (19, 20)],
+            ),
+            (
+                "O=C(O)c1ccc(-c2nc(-c3ccc(F)cc3)c(-c3ccccn3)[nH]2)cc1 |wU:9.17,17.25,6.27|",
+                [(6, 7), (9, 10), (17, 18)],
+            ),
+            (
+                "N#Cc1ccc(-c2nc(-c3ccc4c(c3)OCO4)c(-c3ccccn3)[nH]2)cc1 |wU:8.19,18.27,5.29|",
+                [(5, 6), (8, 9), (18, 19)],
+            ),
+            (
+                "NC(=O)c1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1 |wU:9.16,16.28,6.30|",
+                [(6, 7), (9, 10), (16, 17)],
+            ),
+            (
+                "OCc1ccc(-c2nc(-c3ccccn3)c(-c3ccc4c(c3)OCO4)[nH]2)cc1 |wU:8.15,15.27,5.29|",
+                [(5, 6), (8, 9), (15, 16)],
+            ),
+        ];
+        for (input, expected) in inputs {
+            let mol = parse_cxsmiles(input).unwrap().mol;
+            let mut actual: Vec<_> = mol
+                .atropisomers()
+                .into_iter()
+                .map(|(idx, _)| {
+                    let b = mol.bond(idx);
+                    assert_eq!(mol.atropisomer_rdkit_clockwise(idx), Some(true));
+                    (b.atom1.0.min(b.atom2.0), b.atom1.0.max(b.atom2.0))
+                })
+                .collect();
+            actual.sort_unstable();
+            assert_eq!(actual, expected, "{input}");
+        }
+    }
+
+    #[test]
+    fn cx_wedge_on_kekule_double_is_rechecked_after_aromatization() {
+        // The direction at bond 9.10 is on a Kekule double in the input but
+        // is aromatic after RDKit sanitization. It can then nominate axis 4-9.
+        let input =
+            "OC(=O)C1=C(C=CC=C1)C2=C3C=CC(=O)C(=C3OC4=C2C=CC(=C4Br)O)Br |wD:9.10,10.17,1.0|";
+        let mol = parse_cxsmiles(input).unwrap().mol;
+        let mut actual: Vec<_> = mol
+            .atropisomers()
+            .into_iter()
+            .map(|(idx, _)| {
+                let b = mol.bond(idx);
+                (
+                    (b.atom1.0.min(b.atom2.0), b.atom1.0.max(b.atom2.0)),
+                    mol.atropisomer_rdkit_clockwise(idx),
+                )
+            })
+            .collect();
+        actual.sort_unstable_by_key(|x| x.0);
+        assert_eq!(actual, [((1, 3), Some(true)), ((4, 9), Some(false))]);
     }
     #[test]
     fn cx_coordinates_follow_emitted_atom_order_and_waves() {

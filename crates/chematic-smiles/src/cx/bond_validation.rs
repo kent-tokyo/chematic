@@ -8,15 +8,20 @@ pub fn cx_validate_bond_fields(input: &str, mol: &Molecule) -> Result<(), &'stat
     };
     let mut active = None;
     let mut zero_seen = std::collections::HashSet::new();
+    let mut dative_seen = std::collections::HashSet::new();
     for field in split_cx_fields(cx) {
         let value = if let Some(value) = field.strip_prefix("w:") {
             active = Some('w');
+            Some(value)
+        } else if let Some(value) = field.strip_prefix("C:") {
+            active = Some('C');
             Some(value)
         } else if let Some(value) = field.strip_prefix("Z:") {
             active = Some('Z');
             Some(value)
         } else if active == Some('w') && (is_atom_bond_pair(&field) || digits(&field))
             || active == Some('Z') && digits(&field)
+            || active == Some('C') && is_atom_bond_pair(&field)
         {
             Some(field.as_str())
         } else {
@@ -33,6 +38,7 @@ pub fn cx_validate_bond_fields(input: &str, mol: &Molecule) -> Result<(), &'stat
                     return Err("CX zero bond was not retained");
                 }
             }
+            (Some('C'), Some(pair)) => validate_dative(pair, mol, &mut dative_seen)?,
             (Some('w'), Some(pair)) => {
                 let (atom, bond) = pair
                     .split_once('.')
@@ -49,6 +55,24 @@ pub fn cx_validate_bond_fields(input: &str, mol: &Molecule) -> Result<(), &'stat
             }
             _ => {}
         }
+    }
+    Ok(())
+}
+
+fn validate_dative(
+    pair: &str,
+    mol: &Molecule,
+    seen: &mut std::collections::HashSet<BondIdx>,
+) -> Result<(), &'static str> {
+    let (atom, bond) = pair.split_once('.').ok_or("invalid CX dative pair")?;
+    let atom = AtomIdx(atom.parse().map_err(|_| "invalid CX dative atom")?);
+    let bond = BondIdx(bond.parse().map_err(|_| "invalid CX dative bond")?);
+    if bond.0 as usize >= mol.bond_count() || !seen.insert(bond) {
+        return Err("duplicate or invalid CX dative bond");
+    }
+    let entry = mol.bond(bond);
+    if entry.order != chematic_core::BondOrder::Dative || entry.atom1 != atom {
+        return Err("CX dative bond or donor was not retained");
     }
     Ok(())
 }
