@@ -34,6 +34,26 @@ both. These corpora were used in development and the remaining mismatches
 include other stereo/representation issues; neither run proves independent or
 general correctness.
 
+The same paired procedure was subsequently extended to all 10,000 exposed
+rows. RDKit read-back was identical for 9,890 rows; exact isomeric-SMILES
+matches increased from 7,245 to 7,255, with no previously exact row becoming
+inexact. Of the 110 changed rows, both versions produced readable outputs for
+108. In 107 of those 108 the candidate's total formal charge matched the
+source while the baseline's did not; both outputs remain different from the
+source on many of these structures because of other representation or stereo
+differences. One previously unreadable output became readable, and one
+previously readable output became unreadable. The latter is corpus row 8341,
+an iron-containing organometallic structure: after the explicit charges are
+applied, RDKit's MOL2 sanitization rejects the emitted carbon valence. The
+baseline was readable but had different connectivity/charge representation
+from the source. This is a real reader-availability regression and remains
+unresolved. These observations do not imply that all changed structures are
+chemically correct.
+
+`published-10k.json.gz` and `source-10k.json.gz` record all per-row outputs.
+`scripts/validation/mol2_charge_wheel_all10k.py` reruns this wider comparison
+one build at a time; the same wheel hashes and environment apply.
+
 `published-1000.json.gz` and `source-1000.json.gz` contain the per-row
 comparison inputs and outputs, extension hashes, corpus hash and environment.
 The public wheel SHA-256 is
@@ -51,4 +71,32 @@ python scripts/validation/mol2_charge_wheel_differential.py /tmp/mol2-results.js
 The 15-case regression test is
 `crates/chematic-py/tests/test_hub_mol2_formal_charge_rdkit.py`. Rust tests also
 check single/double carboxylate bonds and updating paired charge attributes.
-The WASM build of this change has not been independently tested.
+
+## Node WASM source build
+
+An unpublished Node-target `wasm-pack --dev` build of this branch, exercised
+with Node 24.5.0 on the same machine, produced MOL2 for the same 15 charged
+structures and the first 400 exposed corpus rows. RDKit 2026.09.3 read all 15
+targeted examples as their input canonical SMILES. Its read-back of the 400
+corpus rows was identical to the previously recorded published-WASM output,
+including 307 exact input matches and 93 mismatches. No export or read-back
+failed. These results use a source build, not a published npm package or a
+browser test. The WASM module SHA-256 was
+`fee513ee0405ab7b0bc9628f68b56d960196ddf0af4d0f98500366ff24ace699`, and the
+generated JS glue SHA-256 was
+`e433342e395d395b3b127996f4b1ea87b8e281cd4cb3fb8d5a5ee2e2a43b3c23`.
+The raw generated output SHA-256 was
+`f8c8ae2c42432c015f490b6d30e52ec2524072c71ae782de233ea16eb3469b01`.
+The Node binding also passed the checked-in `hub_mol2_formal_charge.test.mjs`
+test against this build.
+
+`published-wasm-400.json.gz` and `source-wasm.json.gz` contain the archived
+baseline and candidate exports. To regenerate and compare the WASM output:
+
+```sh
+node scripts/validation/mol2_wasm_charge_export.cjs /path/to/chematic_wasm.js \
+  validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi /tmp/wasm-charge.json
+gzip -dc benchmarks/2026-12-06-mol2-formal-charge/published-wasm-400.json.gz > /tmp/published-wasm-400.json
+python scripts/validation/mol2_wasm_charge_compare.py /tmp/wasm-charge.json \
+  /tmp/published-wasm-400.json /tmp/wasm-comparison.json
+```

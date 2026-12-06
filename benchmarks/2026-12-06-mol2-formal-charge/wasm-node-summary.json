@@ -1,0 +1,13 @@
+{
+  "baseline_sha256": "7d4da64cf95e052525c2be7fa193bc4bd0b797e71a980cdf6cbb9c97cffbf14a",
+  "candidate_sha256": "f8c8ae2c42432c015f490b6d30e52ec2524072c71ae782de233ea16eb3469b01",
+  "counts": {
+    "corpus_exact": 307,
+    "corpus_rows": 400,
+    "corpus_unchanged": 400,
+    "target_exact": 15,
+    "target_rows": 15
+  },
+  "differences": [],
+  "rdkit": "2026.09.3"
+}

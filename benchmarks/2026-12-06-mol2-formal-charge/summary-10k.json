@@ -1,0 +1,684 @@
+{
+  "baseline_extension_sha256": "b9423d1386fa1ea5e3bdd6fa01918cfb86d375b92108299eb6956972f227fb53",
+  "candidate_extension_sha256": "8a70437d599b681b8f8d1e1ad0c1fdfde0d8c25d24353f0973a5b74644c8695f",
+  "changed": [
+    {
+      "after": "CCC1=[O+][Cu@SP3]2([O+]=C(CC)C1)[O+]=C(CC)CC(CC)=[O+]2",
+      "before": "CCC1=[O+][Cu@SP3+5]2([O+]=C(CC)C1)[O+]=C(CC)CC(CC)=[O+]2",
+      "i": 5047,
+      "source": "CCC1=[O+][Cu]2([O+]=C(CC)C1)[O+]=C(CC)CC(CC)=[O+]2"
+    },
+    {
+      "after": "C(=C\\c1ccccc1)/C1=[O+][Cu@SP1]2([O+]=C(/C=C/c3ccccc3)CC(c3ccccc3)=[O+]2)[O+]=C(c2ccccc2)C1",
+      "before": "C(=C\\c1ccccc1)/C1=[O+][Cu@SP1+5]2([O+]=C(/C=C/c3ccccc3)CC(c3ccccc3)=[O+]2)[O+]=C(c2ccccc2)C1",
+      "i": 5077,
+      "source": "C(=Cc1ccccc1)C1=[O+][Cu]2([O+]=C(C=Cc3ccccc3)CC(c3ccccc3)=[O+]2)[O+]=C(c2ccccc2)C1"
+    },
+    {
+      "after": "Cc1cccc[n+]1C.Cl[I]Cl",
+      "before": "Cc1cccc[n+]1C.Cl[I+]Cl",
+      "i": 5645,
+      "source": "Cc1cccc[n+]1C.Cl[I]Cl"
+    },
+    {
+      "after": "CN(C)C1=[S+][Zn@SP3]2([S]1)[S]C(N(C)C)=[S+]2",
+      "before": "CN(C)C1=[S+][Zn@SP3-5]2([S]1)[S]C(N(C)C)=[S+]2",
+      "i": 5728,
+      "source": "CN(C)C1=[S+][Zn]2([S]1)[S]C(N(C)C)=[S+]2"
+    },
+    {
+      "after": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Cu@SP2]23[O]c2ccccc21",
+      "before": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Cu@SP2+5]23[O]c2ccccc21",
+      "i": 5858,
+      "source": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Cu]23[O]c2ccccc21"
+    },
+    {
+      "after": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Ni@SP2]23[O]c2ccccc21",
+      "before": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Ni@SP2+5]23[O]c2ccccc21",
+      "i": 5859,
+      "source": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Ni]23[O]c2ccccc21"
+    },
+    {
+      "after": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Zn@SP2]23[O]c2ccccc21",
+      "before": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Zn@SP2-5]23[O]c2ccccc21",
+      "i": 5860,
+      "source": "C1=[N+]2CC[N+]3=Cc4ccccc4[O][Zn]23[O]c2ccccc21"
+    },
+    {
+      "after": "CCCc1cc[n+]([Ni@OH6]([S]C#N)([S]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1",
+      "before": "CCCc1cc[n+]([Ni@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1",
+      "i": 6141,
+      "source": "CCCc1cc[n+]([Ni]([S]C#N)([S]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1"
+    },
+    {
+      "after": "CCCCCCCCCCCCCCCCCC1=[O+][Cr@SP1]([Cl])([Cl])[O][Cr@SP1]([Cl])([Cl])[O]1",
+      "before": "CCCCCCCCCCCCCCCCCC1=[O+][Cr@SP1+5]([Cl])([Cl])[O][Cr@SP1+5]([Cl])([Cl])[O]1",
+      "i": 6233,
+      "source": "CCCCCCCCCCCCCCCCCC1=[O+][Cr]([Cl])([Cl])[O][Cr]([Cl])([Cl])[O]1"
+    },
+    {
+      "after": "Cc1cc[n+]([Cu@SP3]([Cl])([Cl])[n+]2ccc(C)cc2)cc1",
+      "before": "Cc1cc[n+]([Cu@SP3+5]([Cl])([Cl])[n+]2ccc(C)cc2)cc1",
+      "i": 6268,
+      "source": "Cc1cc[n+]([Cu]([Cl])([Cl])[n+]2ccc(C)cc2)cc1"
+    },
+    {
+      "after": "[Cl][Cu@SP2]([Cl])([n+]1ccccc1)[n+]1ccccc1",
+      "before": "[Cl][Cu@SP2+5]([Cl])([n+]1ccccc1)[n+]1ccccc1",
+      "i": 6269,
+      "source": "[Cl][Cu]([Cl])([n+]1ccccc1)[n+]1ccccc1"
+    },
+    {
+      "after": "CCCc1cc[n+]([Cu@SP3]([Cl])([Cl])[n+]2ccc(CCC)cc2)cc1",
+      "before": "CCCc1cc[n+]([Cu@SP3+5]([Cl])([Cl])[n+]2ccc(CCC)cc2)cc1",
+      "i": 6270,
+      "source": "CCCc1cc[n+]([Cu]([Cl])([Cl])[n+]2ccc(CCC)cc2)cc1"
+    },
+    {
+      "after": "CCC(CC)c1cc[n+]([Cd@SP1]([S]C#N)([S]C#N)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "before": "CCC(CC)c1cc[n+]([Cd@SP1-5]([S]C#N)([S]C#N)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "i": 6271,
+      "source": "CCC(CC)c1cc[n+]([Cd]([S]C#N)([S]C#N)[n+]2ccc(C(CC)CC)cc2)cc1"
+    },
+    {
+      "after": "Cc1cccc[n+]1[Zn@SP1+2]([n+]1ccccc1C)([n+]1ccccc1C)[n+]1ccccc1C.N#CS",
+      "before": "Cc1cccc[n+]1[Zn@SP1-5]([n+]1ccccc1C)([n+]1ccccc1C)[n+]1ccccc1C.N#CS",
+      "i": 6272,
+      "source": "Cc1cccc[n+]1[Zn+2]([n+]1ccccc1C)([n+]1ccccc1C)[n+]1ccccc1C.N#CS"
+    },
+    {
+      "after": "CCc1cc[n+]([Cu@SP3]([Cl])([Cl])[n+]2ccc(CC)cc2)cc1",
+      "before": "CCc1cc[n+]([Cu@SP3+5]([Cl])([Cl])[n+]2ccc(CC)cc2)cc1",
+      "i": 6273,
+      "source": "CCc1cc[n+]([Cu]([Cl])([Cl])[n+]2ccc(CC)cc2)cc1"
+    },
+    {
+      "after": "CCCCC(CCCC)c1cc[n+]([Cu@SP3]([Cl])([Cl])[n+]2ccc(C(CCCC)CCCC)cc2)cc1",
+      "before": "CCCCC(CCCC)c1cc[n+]([Cu@SP3+5]([Cl])([Cl])[n+]2ccc(C(CCCC)CCCC)cc2)cc1",
+      "i": 6277,
+      "source": "CCCCC(CCCC)c1cc[n+]([Cu]([Cl])([Cl])[n+]2ccc(C(CCCC)CCCC)cc2)cc1"
+    },
+    {
+      "after": "CCCCCc1cc[n+]([Zn@SP1+2]([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1.N#CS",
+      "before": "CCCCCc1cc[n+]([Zn@SP1-5]([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1.N#CS",
+      "i": 6278,
+      "source": "CCCCCc1cc[n+]([Zn+2]([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1.N#CS"
+    },
+    {
+      "after": "O=[N+]([O-])[O-].[NH2][Co@OH6+3]([NH2])([NH2])([NH2])([NH2])[NH2]",
+      "before": "O=[N+]([O-])[O-].[NH2][Co@OH6+7]([NH2])([NH2])([NH2])([NH2])[NH2]",
+      "i": 6280,
+      "source": "O=[N+]([O-])[O-].[NH2][Co+3]([NH2])([NH2])([NH2])([NH2])[NH2]"
+    },
+    {
+      "after": "[Cl][Cd]([Cl])([Cl])([Cl])[Cl].[NH2][Co@OH6+3]([NH2])([NH2])([NH2])([NH2])[NH2]",
+      "before": "[Cl][Cd-6]([Cl])([Cl])([Cl])[Cl].[NH2][Co@OH6+7]([NH2])([NH2])([NH2])([NH2])[NH2]",
+      "i": 6281,
+      "source": "[Cl][Cd]([Cl])([Cl])([Cl])[Cl].[NH2][Co+3]([NH2])([NH2])([NH2])([NH2])[NH2]"
+    },
+    {
+      "after": "CCCc1cc[n+]([Cd@SP1]([S]C#N)([S]C#N)[n+]2ccc(CCC)cc2)cc1",
+      "before": "CCCc1cc[n+]([Cd@SP1-5]([S]C#N)([S]C#N)[n+]2ccc(CCC)cc2)cc1",
+      "i": 6284,
+      "source": "CCCc1cc[n+]([Cd]([S]C#N)([S]C#N)[n+]2ccc(CCC)cc2)cc1"
+    },
+    {
+      "after": "Cc1cccc[n+]1[Cu@SP1]([S]C#N)([S]C#N)[n+]1ccccc1C",
+      "before": "Cc1cccc[n+]1[Cu@SP1+5]([S]C#N)([S]C#N)[n+]1ccccc1C",
+      "i": 6285,
+      "source": "Cc1cccc[n+]1[Cu]([S]C#N)([S]C#N)[n+]1ccccc1C"
+    },
+    {
+      "after": "CCC(CC)c1cc[n+]([Zn@SP1+2]([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1.N#CS",
+      "before": "CCC(CC)c1cc[n+]([Zn@SP1-5]([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1.N#CS",
+      "i": 6286,
+      "source": "CCC(CC)c1cc[n+]([Zn+2]([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1.N#CS"
+    },
+    {
+      "after": "N#C[S][Zn@SP3]([S]C#N)([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "before": "N#C[S][Zn@SP3-5]([S]C#N)([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "i": 6287,
+      "source": "N#C[S][Zn]([S]C#N)([n+]1cccc2ccccc21)[n+]1cccc2ccccc21"
+    },
+    {
+      "after": "CCCc1cc[n+]([Co@OH6]([S]C#N)([S]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1",
+      "before": "CCCc1cc[n+]([Co@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1",
+      "i": 6288,
+      "source": "CCCc1cc[n+]([Co]([S]C#N)([S]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1"
+    },
+    {
+      "after": "N#C[S][Cu@SP3]([S]C#N)([n+]1ccccc1)[n+]1ccccc1",
+      "before": "N#C[S][Cu@SP3+5]([S]C#N)([n+]1ccccc1)[n+]1ccccc1",
+      "i": 6289,
+      "source": "N#C[S][Cu]([S]C#N)([n+]1ccccc1)[n+]1ccccc1"
+    },
+    {
+      "after": "CCc1cc[n+]([Co@OH6]([S]C#N)([S]C#N)([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1",
+      "before": "CCc1cc[n+]([Co@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1",
+      "i": 6290,
+      "source": "CCc1cc[n+]([Co]([S]C#N)([S]C#N)([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1"
+    },
+    {
+      "after": "N#C[S][Ni@OH5]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1",
+      "before": "N#C[S][Ni@OH5+7]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1",
+      "i": 6291,
+      "source": "N#C[S][Ni]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1"
+    },
+    {
+      "after": "CCC(CC)c1cc[n+]([Cu@SP1]([S]C#N)([S]C#N)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "before": "CCC(CC)c1cc[n+]([Cu@SP1+5]([S]C#N)([S]C#N)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "i": 6779,
+      "source": "CCC(CC)c1cc[n+]([Cu]([S]C#N)([S]C#N)[n+]2ccc(C(CC)CC)cc2)cc1"
+    },
+    {
+      "after": "N#CS.c1cc[n+]([Zn@SP1+2]([n+]2ccccc2)([n+]2ccccc2)[n+]2ccccc2)cc1",
+      "before": "N#CS.c1cc[n+]([Zn@SP1-5]([n+]2ccccc2)([n+]2ccccc2)[n+]2ccccc2)cc1",
+      "i": 6780,
+      "source": "N#CS.c1cc[n+]([Zn+2]([n+]2ccccc2)([n+]2ccccc2)[n+]2ccccc2)cc1"
+    },
+    {
+      "after": "CCc1cc[n+]([Mn@OH6]([S]C#N)([S]C#N)([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1",
+      "before": "CCc1cc[n+]([Mn@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1",
+      "i": 6781,
+      "source": "CCc1cc[n+]([Mn]([S]C#N)([S]C#N)([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1"
+    },
+    {
+      "after": "N#C[S][Mn@OH5]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1",
+      "before": "N#C[S][Mn@OH5+7]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1",
+      "i": 6782,
+      "source": "N#C[S][Mn]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1"
+    },
+    {
+      "after": "Cc1cc[n+]([Ni@OH6]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1",
+      "before": "Cc1cc[n+]([Ni@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1",
+      "i": 6783,
+      "source": "Cc1cc[n+]([Ni]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1"
+    },
+    {
+      "after": "[Cl][Cu@SP2]([Cl])([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "before": "[Cl][Cu@SP2+5]([Cl])([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "i": 6784,
+      "source": "[Cl][Cu]([Cl])([n+]1cccc2ccccc21)[n+]1cccc2ccccc21"
+    },
+    {
+      "after": "CCc1cc[n+]([Cu@SP1]([S]C#N)([S]C#N)[n+]2ccc(CC)cc2)cc1",
+      "before": "CCc1cc[n+]([Cu@SP1+5]([S]C#N)([S]C#N)[n+]2ccc(CC)cc2)cc1",
+      "i": 6785,
+      "source": "CCc1cc[n+]([Cu]([S]C#N)([S]C#N)[n+]2ccc(CC)cc2)cc1"
+    },
+    {
+      "after": "N#C[S][Co@OH5]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1",
+      "before": "N#C[S][Co@OH5+7]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1",
+      "i": 6786,
+      "source": "N#C[S][Co]([S]C#N)([n+]1ccccc1)([n+]1ccccc1)([n+]1ccccc1)[n+]1ccccc1"
+    },
+    {
+      "after": "Cc1cc[n+]([Mn@OH6]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1",
+      "before": "Cc1cc[n+]([Mn@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1",
+      "i": 6787,
+      "source": "Cc1cc[n+]([Mn]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1"
+    },
+    {
+      "after": "CCc1cc[n+]([Cd@SP1]([S]C#N)([S]C#N)[n+]2ccc(CC)cc2)cc1",
+      "before": "CCc1cc[n+]([Cd@SP1-5]([S]C#N)([S]C#N)[n+]2ccc(CC)cc2)cc1",
+      "i": 6788,
+      "source": "CCc1cc[n+]([Cd]([S]C#N)([S]C#N)[n+]2ccc(CC)cc2)cc1"
+    },
+    {
+      "after": "CCCc1cc[n+]([Zn@SP1+2]([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1.N#CS",
+      "before": "CCCc1cc[n+]([Zn@SP1-5]([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1.N#CS",
+      "i": 6789,
+      "source": "CCCc1cc[n+]([Zn+2]([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1.N#CS"
+    },
+    {
+      "after": "CCC(CC)c1cc[n+]([Mn@OH6+3]([SH+]C#N)([SH+]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1.N#CS",
+      "before": "CCC(CC)c1cc[n+]([Mn@OH6+7]([SH+]C#N)([SH+]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1.N#CS",
+      "i": 6790,
+      "source": "CCC(CC)c1cc[n+]([Mn+3]([SH+]C#N)([SH+]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1.N#CS"
+    },
+    {
+      "after": "Cc1cccc[n+]1[Cu@SP3]([Cl])([Cl])[n+]1ccccc1C",
+      "before": "Cc1cccc[n+]1[Cu@SP3+5]([Cl])([Cl])[n+]1ccccc1C",
+      "i": 6791,
+      "source": "Cc1cccc[n+]1[Cu]([Cl])([Cl])[n+]1ccccc1C"
+    },
+    {
+      "after": "Cc1cc[n+]([Cd@SP1]([S]C#N)([S]C#N)[n+]2ccc(C)cc2)cc1",
+      "before": "Cc1cc[n+]([Cd@SP1-5]([S]C#N)([S]C#N)[n+]2ccc(C)cc2)cc1",
+      "i": 6792,
+      "source": "Cc1cc[n+]([Cd]([S]C#N)([S]C#N)[n+]2ccc(C)cc2)cc1"
+    },
+    {
+      "after": "Cc1cc[n+]([Cu@SP1]([S]C#N)([S]C#N)[n+]2ccc(C)cc2)cc1",
+      "before": "Cc1cc[n+]([Cu@SP1+5]([S]C#N)([S]C#N)[n+]2ccc(C)cc2)cc1",
+      "i": 6793,
+      "source": "Cc1cc[n+]([Cu]([S]C#N)([S]C#N)[n+]2ccc(C)cc2)cc1"
+    },
+    {
+      "after": "CCCCCc1cc[n+]([Cu@SP3]([Cl])([Cl])[n+]2ccc(CCCCC)cc2)cc1",
+      "before": "CCCCCc1cc[n+]([Cu@SP3+5]([Cl])([Cl])[n+]2ccc(CCCCC)cc2)cc1",
+      "i": 6794,
+      "source": "CCCCCc1cc[n+]([Cu]([Cl])([Cl])[n+]2ccc(CCCCC)cc2)cc1"
+    },
+    {
+      "after": "Cc1cc[n+]([Zn@SP1+2]([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1.N#CS",
+      "before": "Cc1cc[n+]([Zn@SP1-5]([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1.N#CS",
+      "i": 6795,
+      "source": "Cc1cc[n+]([Zn+2]([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1.N#CS"
+    },
+    {
+      "after": "CCC(CC)c1cc[n+]([Cu@SP3]([Cl])([Cl])[n+]2ccc(C(CC)CC)cc2)cc1",
+      "before": "CCC(CC)c1cc[n+]([Cu@SP3+5]([Cl])([Cl])[n+]2ccc(C(CC)CC)cc2)cc1",
+      "i": 6796,
+      "source": "CCC(CC)c1cc[n+]([Cu]([Cl])([Cl])[n+]2ccc(C(CC)CC)cc2)cc1"
+    },
+    {
+      "after": "Cc1cccc[n+]1[Co@OH6]([S]C#N)([S]C#N)([n+]1ccccc1C)([n+]1ccccc1C)[n+]1ccccc1C",
+      "before": "Cc1cccc[n+]1[Co@OH6+7]([S]C#N)([S]C#N)([n+]1ccccc1C)([n+]1ccccc1C)[n+]1ccccc1C",
+      "i": 6797,
+      "source": "Cc1cccc[n+]1[Co]([S]C#N)([S]C#N)([n+]1ccccc1C)([n+]1ccccc1C)[n+]1ccccc1C"
+    },
+    {
+      "after": "N#C[S][Cu@SP3]([S]C#N)([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "before": "N#C[S][Cu@SP3+5]([S]C#N)([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "i": 6798,
+      "source": "N#C[S][Cu]([S]C#N)([n+]1cccc2ccccc21)[n+]1cccc2ccccc21"
+    },
+    {
+      "after": "N#C[S][Cd@SP3]([S]C#N)([n+]1ccccc1)[n+]1ccccc1",
+      "before": "N#C[S][Cd@SP3-5]([S]C#N)([n+]1ccccc1)[n+]1ccccc1",
+      "i": 6800,
+      "source": "N#C[S][Cd]([S]C#N)([n+]1ccccc1)[n+]1ccccc1"
+    },
+    {
+      "after": "CCCCCc1cc[n+]([Ni@OH6]([S]C#N)([S]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1",
+      "before": "CCCCCc1cc[n+]([Ni@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1",
+      "i": 6801,
+      "source": "CCCCCc1cc[n+]([Ni]([S]C#N)([S]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1"
+    },
+    {
+      "after": "[Cl][Hg]([Cl])[Cl].[NH2][Co@OH6+3]([NH2])([NH2])([NH2])([NH2])[NH2]",
+      "before": "[Cl][Hg-4]([Cl])[Cl].[NH2][Co@OH6+7]([NH2])([NH2])([NH2])([NH2])[NH2]",
+      "i": 6802,
+      "source": "[Cl][Hg]([Cl])[Cl].[NH2][Co+3]([NH2])([NH2])([NH2])([NH2])[NH2]"
+    },
+    {
+      "after": "[Cl][Sb@OH6-3]([Cl])([Cl])([Cl])([Cl])[Cl].[NH2][Co@OH6]([NH2])([NH2])([NH3+])([NH3+])[NH3+]",
+      "before": null,
+      "i": 6803,
+      "source": "[Cl][Sb-3]([Cl])([Cl])([Cl])([Cl])[Cl].[NH2][Co]([NH2])([NH2])([NH3+])([NH3+])[NH3+]"
+    },
+    {
+      "after": "Cc1cccc[n+]1[Cd@SP1]([S]C#N)([S]C#N)[n+]1ccccc1C",
+      "before": "Cc1cccc[n+]1[Cd@SP1-5]([S]C#N)([S]C#N)[n+]1ccccc1C",
+      "i": 6954,
+      "source": "Cc1cccc[n+]1[Cd]([S]C#N)([S]C#N)[n+]1ccccc1C"
+    },
+    {
+      "after": "Cc1cc[n+]([Co@OH6]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1",
+      "before": "Cc1cc[n+]([Co@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1",
+      "i": 6955,
+      "source": "Cc1cc[n+]([Co]([S]C#N)([S]C#N)([n+]2ccc(C)cc2)([n+]2ccc(C)cc2)[n+]2ccc(C)cc2)cc1"
+    },
+    {
+      "after": "CCCCCc1cc[n+]([Co@OH6]([S]C#N)([S]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1",
+      "before": "CCCCCc1cc[n+]([Co@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1",
+      "i": 6956,
+      "source": "CCCCCc1cc[n+]([Co]([S]C#N)([S]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1"
+    },
+    {
+      "after": "CCCCCc1cc[n+]([Cd@SP1]([S]C#N)([S]C#N)[n+]2ccc(CCCCC)cc2)cc1",
+      "before": "CCCCCc1cc[n+]([Cd@SP1-5]([S]C#N)([S]C#N)[n+]2ccc(CCCCC)cc2)cc1",
+      "i": 6957,
+      "source": "CCCCCc1cc[n+]([Cd]([S]C#N)([S]C#N)[n+]2ccc(CCCCC)cc2)cc1"
+    },
+    {
+      "after": "CCCCCc1cc[n+]([Mn@OH6+3]([SH+]C#N)([SH+]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1.N#CS",
+      "before": "CCCCCc1cc[n+]([Mn@OH6+7]([SH+]C#N)([SH+]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1.N#CS",
+      "i": 6958,
+      "source": "CCCCCc1cc[n+]([Mn+3]([SH+]C#N)([SH+]C#N)([n+]2ccc(CCCCC)cc2)([n+]2ccc(CCCCC)cc2)[n+]2ccc(CCCCC)cc2)cc1.N#CS"
+    },
+    {
+      "after": "CCCCCc1cc[n+]([Cu@SP1]([S]C#N)([S]C#N)[n+]2ccc(CCCCC)cc2)cc1",
+      "before": "CCCCCc1cc[n+]([Cu@SP1+5]([S]C#N)([S]C#N)[n+]2ccc(CCCCC)cc2)cc1",
+      "i": 6959,
+      "source": "CCCCCc1cc[n+]([Cu]([S]C#N)([S]C#N)[n+]2ccc(CCCCC)cc2)cc1"
+    },
+    {
+      "after": "CCC(CC)c1cc[n+]([Ni@OH6]([S]C#N)([S]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "before": "CCC(CC)c1cc[n+]([Ni@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "i": 6960,
+      "source": "CCC(CC)c1cc[n+]([Ni]([S]C#N)([S]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1"
+    },
+    {
+      "after": "CCC(CC)c1cc[n+]([Co@OH6]([S]C#N)([S]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "before": "CCC(CC)c1cc[n+]([Co@OH6+7]([S]C#N)([S]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1",
+      "i": 6961,
+      "source": "CCC(CC)c1cc[n+]([Co]([S]C#N)([S]C#N)([n+]2ccc(C(CC)CC)cc2)([n+]2ccc(C(CC)CC)cc2)[n+]2ccc(C(CC)CC)cc2)cc1"
+    },
+    {
+      "after": "CCc1cc[n+]([Zn@SP1+2]([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1.N#CS",
+      "before": "CCc1cc[n+]([Zn@SP1-5]([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1.N#CS",
+      "i": 6962,
+      "source": "CCc1cc[n+]([Zn+2]([n+]2ccc(CC)cc2)([n+]2ccc(CC)cc2)[n+]2ccc(CC)cc2)cc1.N#CS"
+    },
+    {
+      "after": "CCCCC(CCCC)c1cc[n+]([Cu@SP1]([S]C#N)([S]C#N)[n+]2ccc(C(CCCC)CCCC)cc2)cc1",
+      "before": "CCCCC(CCCC)c1cc[n+]([Cu@SP1+5]([S]C#N)([S]C#N)[n+]2ccc(C(CCCC)CCCC)cc2)cc1",
+      "i": 6964,
+      "source": "CCCCC(CCCC)c1cc[n+]([Cu]([S]C#N)([S]C#N)[n+]2ccc(C(CCCC)CCCC)cc2)cc1"
+    },
+    {
+      "after": "N#CS.[NH2][Cu@OH6+2]([NH2])([NH2])([NH2])([NH+]=C=S)[NH+]=C=S.c1ccc2ncccc2c1",
+      "before": "N#CS.[NH2][Cu@OH6+7]([NH2])([NH2])([NH2])([NH+]=C=S)[NH+]=C=S.c1ccc2ncccc2c1",
+      "i": 6965,
+      "source": "N#CS.[NH2][Cu+2]([NH2])([NH2])([NH2])([NH+]=C=S)[NH+]=C=S.c1ccc2ncccc2c1"
+    },
+    {
+      "after": "CCCc1cc[n+]([Mn@OH6+3]([SH+]C#N)([SH+]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1.N#CS",
+      "before": "CCCc1cc[n+]([Mn@OH6+7]([SH+]C#N)([SH+]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1.N#CS",
+      "i": 6966,
+      "source": "CCCc1cc[n+]([Mn+3]([SH+]C#N)([SH+]C#N)([n+]2ccc(CCC)cc2)([n+]2ccc(CCC)cc2)[n+]2ccc(CCC)cc2)cc1.N#CS"
+    },
+    {
+      "after": "O=[N+]([O-])[O][Cu@SP3]([O][N+](=O)[O-])([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "before": "O=[N+]([O-])[O][Cu@SP3+5]([O][N+](=O)[O-])([n+]1cccc2ccccc21)[n+]1cccc2ccccc21",
+      "i": 6967,
+      "source": "O=[N+]([O-])[O][Cu]([O][N+](=O)[O-])([n+]1cccc2ccccc21)[n+]1cccc2ccccc21"
+    },
+    {
+      "after": "C[n+]1ccc2ccccc2c1.Cl[I]Cl",
+      "before": "C[n+]1ccc2ccccc2c1.Cl[I+]Cl",
+      "i": 7470,
+      "source": "C[n+]1ccc2ccccc2c1.Cl[I]Cl"
+    },
+    {
+      "after": "C[n+]1cccc2ccccc21.Cl[I]Cl",
+      "before": "C[n+]1cccc2ccccc21.Cl[I+]Cl",
+      "i": 7485,
+      "source": "C[n+]1cccc2ccccc21.Cl[I]Cl"
+    },
+    {
+      "after": "CC1=[O+][Cu@SP2]2([O+]=C(C)CC(CC(C)C)=[O+]2)[O+]=C(CC(C)C)C1",
+      "before": "CC1=[O+][Cu@SP2+5]2([O+]=C(C)CC(CC(C)C)=[O+]2)[O+]=C(CC(C)C)C1",
+      "i": 7749,
+      "source": "CC1=[O+][Cu]2([O+]=C(C)CC(CC(C)C)=[O+]2)[O+]=C(CC(C)C)C1"
+    },
+    {
+      "after": "C1C[NH][Cr@OH20+3]23([NH]1)([NH]CC[NH]2)[NH]CC[NH]3.O=[S@SP1](=O)([O-])[O-]",
+      "before": "C1C[NH][Cr@OH20+7]23([NH]1)([NH]CC[NH]2)[NH]CC[NH]3.O=[S@SP1](=O)([O-])[O-]",
+      "i": 7838,
+      "source": "C1C[NH][Cr+3]23([NH]1)([NH]CC[NH]2)[NH]CC[NH]3.O=S(=O)([O-])[O-]"
+    },
+    {
+      "after": "O=[N+]([O-])[O-].[F][Co@OH7+]12([F])([NH]CC[NH]1)[NH]CC[NH]2",
+      "before": "O=[N+]([O-])[O-].[F][Co@OH7+7]12([F])([NH]CC[NH]1)[NH]CC[NH]2",
+      "i": 7839,
+      "source": "O=[N+]([O-])[O-].[F][Co+]12([F])([NH]CC[NH]1)[NH]CC[NH]2"
+    },
+    {
+      "after": "O=[N+]([O-])[O-].[NH2][Co@OH6+3]([NH2])([NH2])([NH2])([NH2])[OH+]C(=O)C(F)(F)F",
+      "before": "O=[N+]([O-])[O-].[NH2][Co@OH6+7]([NH2])([NH2])([NH2])([NH2])[OH+]C(=O)C(F)(F)F",
+      "i": 7840,
+      "source": "O=[N+]([O-])[O-].[NH2][Co+3]([NH2])([NH2])([NH2])([NH2])[OH+]C(=O)C(F)(F)F"
+    },
+    {
+      "after": "O=[S@SP1](=O)([O-])S.[NH2][Co@OH7+3]12([NH2])([NH]CC[NH]1)[NH]CC[NH]2",
+      "before": "O=[S@SP1](=O)([O-])S.[NH2][Co@OH7+7]12([NH2])([NH]CC[NH]1)[NH]CC[NH]2",
+      "i": 7842,
+      "source": "O=S(=O)([O-])S.[NH2][Co+3]12([NH2])([NH]CC[NH]1)[NH]CC[NH]2"
+    },
+    {
+      "after": "[NH2][Co@OH6]([NH2])([N+](=O)[O-])([N+](=O)[O-])([N+](=O)[O-])[N+](=O)[O-]",
+      "before": "[NH2][Co@OH6+7]([NH2])([N+](=O)[O-])([N+](=O)[O-])([N+](=O)[O-])[N+](=O)[O-]",
+      "i": 7844,
+      "source": "[NH2][Co]([NH2])([N+](=O)[O-])([N+](=O)[O-])([N+](=O)[O-])[N+](=O)[O-]"
+    },
+    {
+      "after": "O=C1C[N+]23CC[N+]45CC(=O)[O][Ni@OH28]24([O]1)([O]C(=O)C3)[O]C(=O)C5",
+      "before": "O=C1C[N+]23CC[N+]45CC(=O)[O][Ni@OH28+7]24([O]1)([O]C(=O)C3)[O]C(=O)C5",
+      "i": 7848,
+      "source": "O=C1C[N+]23CC[N+]45CC(=O)[O][Ni]24([O]1)([O]C(=O)C3)[O]C(=O)C5"
+    },
+    {
+      "after": "[NH2][Co@OH6]([NH2])([NH2])([NH2])([N+](=O)[O-])[N+](=O)[O-]",
+      "before": "[NH2][Co@OH6+7]([NH2])([NH2])([NH2])([N+](=O)[O-])[N+](=O)[O-]",
+      "i": 7849,
+      "source": "[NH2][Co]([NH2])([NH2])([NH2])([N+](=O)[O-])[N+](=O)[O-]"
+    },
+    {
+      "after": "N#CS.N#C[SH+][Co@OH17+2]12([Cl])([NH]CC[NH]1)[NH]CC[NH]2",
+      "before": "N#CS.N#C[SH+][Co@OH17+7]12([Cl])([NH]CC[NH]1)[NH]CC[NH]2",
+      "i": 7850,
+      "source": "N#CS.N#C[SH+][Co+2]12([Cl])([NH]CC[NH]1)[NH]CC[NH]2"
+    },
+    {
+      "after": "N#CS.S=C=[NH+][Co@OH7+3]12([NH+]=C=S)([NH]CC[NH]1)[NH]CC[NH]2",
+      "before": "N#CS.S=C=[NH+][Co@OH7+7]12([NH+]=C=S)([NH]CC[NH]1)[NH]CC[NH]2",
+      "i": 7852,
+      "source": "N#CS.S=C=[NH+][Co+3]12([NH+]=C=S)([NH]CC[NH]1)[NH]CC[NH]2"
+    },
+    {
+      "after": "O=[N+]([O-])[Co@OH7+]12([N+](=O)[O-])([NH]CC[NH]1)[NH]CC[NH]2.O=[N+]([O-])[O-]",
+      "before": "O=[N+]([O-])[Co@OH7+7]12([N+](=O)[O-])([NH]CC[NH]1)[NH]CC[NH]2.O=[N+]([O-])[O-]",
+      "i": 7854,
+      "source": "O=[N+]([O-])[Co+]12([N+](=O)[O-])([NH]CC[NH]1)[NH]CC[NH]2.O=[N+]([O-])[O-]"
+    },
+    {
+      "after": "N#CS.S=C=[NH+][Co@OH17+2]12([Cl])([NH]CC[NH]1)[NH]CC[NH]2",
+      "before": "N#CS.S=C=[NH+][Co@OH17+7]12([Cl])([NH]CC[NH]1)[NH]CC[NH]2",
+      "i": 7857,
+      "source": "N#CS.S=C=[NH+][Co+2]12([Cl])([NH]CC[NH]1)[NH]CC[NH]2"
+    },
+    {
+      "after": "C[n+]1ccccc1.Cl[I]Cl",
+      "before": "C[n+]1ccccc1.Cl[I+]Cl",
+      "i": 7873,
+      "source": "C[n+]1ccccc1.Cl[I]Cl"
+    },
+    {
+      "after": "ClC(C[n+]1ccccc1)c1ccccc1.Cl[I]Cl",
+      "before": "ClC(C[n+]1ccccc1)c1ccccc1.Cl[I+]Cl",
+      "i": 7874,
+      "source": "ClC(C[n+]1ccccc1)c1ccccc1.Cl[I]Cl"
+    },
+    {
+      "after": "CCN(CC)c1ccc2cc3ccc(=[N+](CC)CC)cc-3oc2c1.[Cl][Fe@SP1]([Cl])([Cl])[Cl]",
+      "before": "CCN(CC)c1ccc2cc3ccc(=[N+](CC)CC)cc-3oc2c1.[Cl][Fe@SP1+5]([Cl])([Cl])[Cl]",
+      "i": 8019,
+      "source": "CCN(CC)c1ccc2cc3ccc(=[N+](CC)CC)cc-3oc2c1.[Cl][Fe]([Cl])([Cl])[Cl]"
+    },
+    {
+      "after": "C[N+]1=Cc2ccccc2[O][Cu@SP1]12[O]c1ccccc1C=[N+]2C",
+      "before": "C[N+]1=Cc2ccccc2[O][Cu@SP1+5]12[O]c1ccccc1C=[N+]2C",
+      "i": 8133,
+      "source": "C[N+]1=Cc2ccccc2[O][Cu]12[O]c1ccccc1C=[N+]2C"
+    },
+    {
+      "after": "C[N+]12CCCC1c1ccc[n+](c1)[Zn+2]21[O]C(=O)C(=O)[O]1.O=C1[OH+][Zn@SP3+2]2([OH+]C1=O)[OH+]C(=O)C(=O)[OH+]2",
+      "before": "C[N+]12CCCC1c1ccc[n+](c1)[Zn-5]21[O]C(=O)C(=O)[O]1.O=C1[OH+][Zn@SP3-5]2([OH+]C1=O)[OH+]C(=O)C(=O)[OH+]2",
+      "i": 8296,
+      "source": "C[N+]12CCCC1c1ccc[n+](c1)[Zn+2]21[O]C(=O)C(=O)[O]1.O=C1[OH+][Zn+2]2([OH+]C1=O)[OH+]C(=O)C(=O)[OH+]2"
+    },
+    {
+      "after": "CN1CCCC1c1cccnc1.O=C(O)c1ccccc1O.O=C1[OH+][Mn@SP3+2]2([O]c3ccccc31)[O]c1ccccc1C(=O)[OH+]2",
+      "before": "CN1CCCC1c1cccnc1.O=C(O)c1ccccc1O.O=C1[OH+][Mn@SP3+5]2([O]c3ccccc31)[O]c1ccccc1C(=O)[OH+]2",
+      "i": 8297,
+      "source": "CN1CCCC1c1cccnc1.O=C(O)c1ccccc1O.O=C1[OH+][Mn+2]2([O]c3ccccc31)[O]c1ccccc1C(=O)[OH+]2"
+    },
+    {
+      "after": "C[N+]12CCCC1c1ccc[n+](c1)[Ni@OH23+2]213([n+]2cccc(c2)C2CCC[N+]21C)[n+]1cccc(c1)C1CCC[N+]13C.N#CS",
+      "before": "C[N+]12CCCC1c1ccc[n+](c1)[Ni@OH23+7]213([n+]2cccc(c2)C2CCC[N+]21C)[n+]1cccc(c1)C1CCC[N+]13C.N#CS",
+      "i": 8315,
+      "source": "C[N+]12CCCC1c1ccc[n+](c1)[Ni+2]213([n+]2cccc(c2)C2CCC[N+]21C)[n+]1cccc(c1)C1CCC[N+]13C.N#CS"
+    },
+    {
+      "after": null,
+      "before": "CN(C)C[C]12[C]3=[C]4[C]5=[C]1[Fe+11]45321678[C]2[C]1=[C]6[C]7=[C]28",
+      "i": 8341,
+      "source": "CN(C)C[C-]12->[Fe+2]3456789([C]%10=[C]3[C-]4[C]5=[C]%106)[C](=[C]17)[C]8=[C]29"
+    },
+    {
+      "after": "OCCN(CCO)C1=[S+][Hg@SP3]2([S]1)[S]C(N(CCO)CCO)=[S+]2",
+      "before": "OCCN(CCO)C1=[S+][Hg@SP3-5]2([S]1)[S]C(N(CCO)CCO)=[S+]2",
+      "i": 8459,
+      "source": "OCCN(CCO)C1=[S+][Hg]2([S]1)[S]C(N(CCO)CCO)=[S+]2"
+    },
+    {
+      "after": "c1ccc(N2N=[O+][Cd@SP3]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1",
+      "before": "c1ccc(N2N=[O+][Cd@SP3-5]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1",
+      "i": 8741,
+      "source": "c1ccc(N2N=[O+][Cd]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1"
+    },
+    {
+      "after": "CCCCN(CCCC)C1=[S+][Zn@SP3]2([S]1)[S]C(N(CCCC)CCCC)=[S+]2",
+      "before": "CCCCN(CCCC)C1=[S+][Zn@SP3-5]2([S]1)[S]C(N(CCCC)CCCC)=[S+]2",
+      "i": 8775,
+      "source": "CCCCN(CCCC)C1=[S+][Zn]2([S]1)[S]C(N(CCCC)CCCC)=[S+]2"
+    },
+    {
+      "after": "c1ccc2c(c1)SC1=[S+][Cu@SP1]3([S+]=C4Sc5ccccc5[N]43)[N]12",
+      "before": "c1ccc2c(c1)SC1=[S+][Cu@SP1+5]3([S+]=C4Sc5ccccc5[N]43)[N]12",
+      "i": 8791,
+      "source": "c1ccc2c(c1)SC1=[S+][Cu]3([S+]=C4Sc5ccccc5[N]43)[N]12"
+    },
+    {
+      "after": "[O-][N+]1=Cc2ccc[o+]2[Cu@SP1]12[N+]([O-])=Cc1ccc[o+]12",
+      "before": "[O-][N+]1=Cc2ccc[o+]2[Cu@SP1+5]12[N+]([O-])=Cc1ccc[o+]12",
+      "i": 8818,
+      "source": "[O-][N+]1=Cc2ccc[o+]2[Cu]12[N+]([O-])=Cc1ccc[o+]12"
+    },
+    {
+      "after": "c1ccc(N2N=[O+][Hg@SP3]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1",
+      "before": "c1ccc(N2N=[O+][Hg@SP3-5]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1",
+      "i": 8819,
+      "source": "c1ccc(N2N=[O+][Hg]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1"
+    },
+    {
+      "after": "[O-][N+]1=C(c2ccco2)C(c2ccco2)=[N+]([O-])[Cu@SP1]12[N+]([O-])=C(c1ccco1)C(c1ccco1)=[N+]2[O-]",
+      "before": "[O-][N+]1=C(c2ccco2)C(c2ccco2)=[N+]([O-])[Cu@SP1+5]12[N+]([O-])=C(c1ccco1)C(c1ccco1)=[N+]2[O-]",
+      "i": 8831,
+      "source": "[O-][N+]1=C(c2ccco2)C(c2ccco2)=[N+]([O-])[Cu]12[N+]([O-])=C(c1ccco1)C(c1ccco1)=[N+]2[O-]"
+    },
+    {
+      "after": "CC1=[N+]([O-])[Cu@SP3]2([N+]([O-])=C1C)[N+]([O-])=C(C)C(C)=[N+]2[O-]",
+      "before": "CC1=[N+]([O-])[Cu@SP3+5]2([N+]([O-])=C1C)[N+]([O-])=C(C)C(C)=[N+]2[O-]",
+      "i": 9003,
+      "source": "CC1=[N+]([O-])[Cu]2([N+]([O-])=C1C)[N+]([O-])=C(C)C(C)=[N+]2[O-]"
+    },
+    {
+      "after": "c1cc2c3c(c1)ccc[n+]3[Hg@SP2]1([O]2)[O]c2cccc3ccc[n+]1c23",
+      "before": "c1cc2c3c(c1)ccc[n+]3[Hg@SP2-5]1([O]2)[O]c2cccc3ccc[n+]1c23",
+      "i": 9024,
+      "source": "c1cc2c3c(c1)ccc[n+]3[Hg]1([O]2)[O]c2cccc3ccc[n+]1c23"
+    },
+    {
+      "after": "[O-][N+]1=C(c2ccccc2)C(c2ccccc2)[O][Cu@SP3]12[O]C(c1ccccc1)C(c1ccccc1)=[N+]2[O-]",
+      "before": "[O-][N+]1=C(c2ccccc2)C(c2ccccc2)[O][Cu@SP3+5]12[O]C(c1ccccc1)C(c1ccccc1)=[N+]2[O-]",
+      "i": 9062,
+      "source": "[O-][N+]1=C(c2ccccc2)C(c2ccccc2)[O][Cu]12[O]C(c1ccccc1)C(c1ccccc1)=[N+]2[O-]"
+    },
+    {
+      "after": "CCc1cc[c-](C)[n+](=O)c1",
+      "before": "CCC1=C[N+](=O)[C](C)C=C1",
+      "i": 9122,
+      "source": "CCc1cc[c-](C)[n+](=O)c1"
+    },
+    {
+      "after": "O=[N+]([O-])[O][Ce@OH6]([O][N+](=O)[O-])([O][N+](=O)[O-])([O][N+](=O)[O-])([O][N+](=O)[O-])[O][N+](=O)[O-]",
+      "before": "O=[N+]([O-])[O][Ce@OH6+7]([O][N+](=O)[O-])([O][N+](=O)[O-])([O][N+](=O)[O-])([O][N+](=O)[O-])[O][N+](=O)[O-]",
+      "i": 9183,
+      "source": "O=[N+]([O-])[O][Ce]([O][N+](=O)[O-])([O][N+](=O)[O-])([O][N+](=O)[O-])([O][N+](=O)[O-])[O][N+](=O)[O-]"
+    },
+    {
+      "after": "CC1=[O+][Co@SP3]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "before": "CC1=[O+][Co@SP3+5]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "i": 9501,
+      "source": "CC1=[O+][Co]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2"
+    },
+    {
+      "after": "CC1=[O+][Co@OH22]23([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)[O+]=C(C)CC(C)=[O+]3",
+      "before": "CC1=[O+][Co@OH22+7]23([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)[O+]=C(C)CC(C)=[O+]3",
+      "i": 9502,
+      "source": "CC1=[O+][Co]23([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)[O+]=C(C)CC(C)=[O+]3"
+    },
+    {
+      "after": "CC1=[O+][Cr@OH22]23([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)[O+]=C(C)CC(C)=[O+]3",
+      "before": "CC1=[O+][Cr@OH22+7]23([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)[O+]=C(C)CC(C)=[O+]3",
+      "i": 9503,
+      "source": "CC1=[O+][Cr]23([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)[O+]=C(C)CC(C)=[O+]3"
+    },
+    {
+      "after": "CC1=[O+][Mg]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "before": "CC1=[O+][Mg-2]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "i": 9504,
+      "source": "CC1=[O+][Mg]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2"
+    },
+    {
+      "after": "CC1=[O+][Mn@SP3]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "before": "CC1=[O+][Mn@SP3+5]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "i": 9505,
+      "source": "CC1=[O+][Mn]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2"
+    },
+    {
+      "after": "CC1=[O+][Ni@SP3]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "before": "CC1=[O+][Ni@SP3+5]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "i": 9506,
+      "source": "CC1=[O+][Ni]2([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2"
+    },
+    {
+      "after": "CC1=[O+][Th]234([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)([O+]=C(C)CC(C)=[O+]3)[O+]=C(C)CC(C)=[O+]4",
+      "before": "CC1=[O+][Th+9]234([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)([O+]=C(C)CC(C)=[O+]3)[O+]=C(C)CC(C)=[O+]4",
+      "i": 9507,
+      "source": "CC1=[O+][Th]234([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)([O+]=C(C)CC(C)=[O+]3)[O+]=C(C)CC(C)=[O+]4"
+    },
+    {
+      "after": "CC1=[O+][V@OH1]2(=[O])([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "before": "CC1=[O+][V@OH1+7]2(=[O])([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2",
+      "i": 9508,
+      "source": "CC1=[O+][V]2(=[O])([O+]=C(C)C1)[O+]=C(C)CC(C)=[O+]2"
+    },
+    {
+      "after": "CC1=[O+][Zr]234([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)([O+]=C(C)CC(C)=[O+]3)[O+]=C(C)CC(C)=[O+]4",
+      "before": "CC1=[O+][Zr+9]234([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)([O+]=C(C)CC(C)=[O+]3)[O+]=C(C)CC(C)=[O+]4",
+      "i": 9509,
+      "source": "CC1=[O+][Zr]234([O+]=C(C)C1)([O+]=C(C)CC(C)=[O+]2)([O+]=C(C)CC(C)=[O+]3)[O+]=C(C)CC(C)=[O+]4"
+    },
+    {
+      "after": "O=[N+]([O-])[O][Hg][c]1ccccc1",
+      "before": "O=[N+]([O-])[O][Hg-3][c]1ccccc1",
+      "i": 9617,
+      "source": "O=[N+]([O-])[O][Hg][c]1ccccc1"
+    },
+    {
+      "after": "c1ccc(N2N=[O+][Ni@SP3]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1",
+      "before": "c1ccc(N2N=[O+][Ni@SP3+5]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1",
+      "i": 9620,
+      "source": "c1ccc(N2N=[O+][Ni]3([O]2)[O]N(c2ccccc2)N=[O+]3)cc1"
+    },
+    {
+      "after": "CCCCN(CCCC)C1=[S+][Ni@SP3]2([S]1)[S]C(N(CCCC)CCCC)=[S+]2",
+      "before": "CCCCN(CCCC)C1=[S+][Ni@SP3+5]2([S]1)[S]C(N(CCCC)CCCC)=[S+]2",
+      "i": 9641,
+      "source": "CCCCN(CCCC)C1=[S+][Ni]2([S]1)[S]C(N(CCCC)CCCC)=[S+]2"
+    }
+  ],
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "counts": {
+    "changed": 110,
+    "exact_improved": 10,
+    "exact_regressed": 0,
+    "gained_readability": 1,
+    "lost_readability": 1,
+    "new_exact": 7255,
+    "new_unreadable": 1,
+    "old_exact": 7245,
+    "old_unreadable": 1,
+    "rows": 10000,
+    "source_unreadable": 0,
+    "total_charge_improved": 107,
+    "total_charge_regressed": 0,
+    "unchanged": 9890
+  },
+  "rdkit": "2026.09.3"
+}
