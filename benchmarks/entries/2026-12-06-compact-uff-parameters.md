@@ -32,6 +32,17 @@ four unsupported cases are hand-selected development examples, not independent
 or representative chemical data. WASM was checked separately using its Node.js
 binding for boric acid, dimethyl selenide and `C[Xe]`.
 
+The empty-ensemble change was additionally checked using a local CPython
+3.12 arm64 debug wheel (SHA-256
+`aba7931a0a7835b8f123ebad16874e1f8ceac3e03f13b8e430af8a8ed5dd3f26`)
+and a Web-target WASM debug build (SHA-256
+`99ffb617c6e3562966346db7213d09d8c6f1770a18a6aa5cacfe77e729e5b1dc`).
+The Python compact-ensemble tests passed, and the Web-target binding executed
+under Node.js rejected incomplete UFF and reported `NOT_EVALUATED` for an
+empty iron-complex ensemble. This is not a browser or released-artifact test.
+The new value replaces `MMFF94` for empty results, so callers that enumerate
+the possible strings must accept it.
+
 The same wheel's UFF availability check was also compared to RDKit on the
 exposed [10,000-SMILES corpus](../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi).
 Of 9,998 inputs with matching indexed atomic numbers, formal charges and
