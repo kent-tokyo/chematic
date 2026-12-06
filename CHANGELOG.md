@@ -19,6 +19,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   crystal pose for 201 ligands, against 182 for RDKit 2026.09.3's first 10
   ETKDGv3 conformers and 186 for RDKit's prune-while-embedding recipe
   ([record](benchmarks/2026-12-06-3d-pdb-recent/README.md)).
+- Conversion hub: CML reactions (`cmlr`, read and write, with atom maps as
+  `mrvMap`), ChemDraw connection tables (`ct`, read and write), GROMOS96
+  (`gr96`/`g96`, read and write, nm) and SVG depictions (`svg`; grids and
+  reaction schemes). First 1,000 USPTO-50k reactions written and read back
+  as CML: 1,000 with atom maps (Open Babel 3.1: 993, no maps). Open Babel's
+  CT files for 400 drug-like molecules: chematic reads 397, Open Babel none.
+
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the
   axis, P/M from the stored sense, lowercase p/m when exactly one end is
@@ -132,6 +139,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Conversion hub, CML: SMILES and other input without coordinates is now
+  written without them, as Open Babel does, instead of as a layout that
+  fixed E/Z for every undeclared double bond. `hydrogenCount` that the
+  valence implies no longer gives bracket atoms in SMILES (`[CH3][OH]`).
+  C/T on two double bonds that share a single bond (a diene) could be read
+  with the wrong sense on one of them.
+- Conversion hub, MOL2 read: Open Babel's sulfoxides (`S.3` with a
+  single-bonded `O.co2`) came back as radicals, neutral guanidines and
+  amidines typed `C.cat` as cations or zwitterions, and flat phosphorus
+  as square-planar stereo. With every hydrogen in the file, formal charges
+  now follow from the bonds, and flat coordinates set no polyhedral stereo.
+  Open Babel's MOL2 for 400 drug-like molecules read right: from 2D
+  (`--gen2D -h`) 387 -> 399 of 400, from 3D with stereo 386 -> 397 (Open
+  Babel reading its own files: 400 and 397).
+- MRV and KET read: a wedge at a three-coordinate centre with a lone pair
+  (a sulfoxide's sulfur) gave the opposite configuration.
 - Conversion hub, MOL2: written without hydrogens and with bare element
   symbols as atom types, which RDKit and Open Babel read with wrong charges
   and bond orders (RDKit got none of 400 test molecules right). Files now

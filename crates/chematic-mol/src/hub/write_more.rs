@@ -500,7 +500,7 @@ fn gpr(s: &HubStructure, o: &HubOptions) -> Result<String, String> {
 
 /// Residue labels of each atom: the source's, else one `UNL` residue with
 /// element-numbered atom names.
-fn residue_labels(s: &HubStructure) -> Result<Vec<super::HubResidueAtom>, String> {
+pub(super) fn residue_labels(s: &HubStructure) -> Result<Vec<super::HubResidueAtom>, String> {
     let source = s.residues.as_ref().filter(|r| r.len() == s.atom_count());
     Ok(elements(s)?
         .iter()

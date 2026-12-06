@@ -26,7 +26,7 @@ pub(super) fn read(id: &str, text: &str) -> Option<Result<Vec<HubStructure>, Str
     })
 }
 
-fn tag(mut s: HubStructure, reaction: usize, role: &str, title: &str) -> HubStructure {
+pub(super) fn tag(mut s: HubStructure, reaction: usize, role: &str, title: &str) -> HubStructure {
     s.properties.retain(|(k, _)| !k.starts_with("reaction"));
     s.properties.push(("reaction".into(), reaction.to_string()));
     s.properties.push(("reaction_role".into(), role.into()));
@@ -160,13 +160,13 @@ fn read_rsmi(text: &str) -> Result<Vec<HubStructure>, String> {
 
 // ---------------------------------------------------------------- writers
 
-struct Reaction<'a> {
-    title: &'a str,
-    parts: [Vec<&'a HubStructure>; 3],
+pub(super) struct Reaction<'a> {
+    pub(super) title: &'a str,
+    pub(super) parts: [Vec<&'a HubStructure>; 3],
 }
 
 /// Structures grouped into reactions by their `reaction` tag, in order.
-fn reactions(all: &[HubStructure]) -> Result<Vec<Reaction<'_>>, String> {
+pub(super) fn reactions(all: &[HubStructure]) -> Result<Vec<Reaction<'_>>, String> {
     let mut out: Vec<(String, Reaction)> = Vec::new();
     for (k, s) in all.iter().enumerate() {
         let (Some(n), Some(role)) = (s.property("reaction"), s.property("reaction_role")) else {

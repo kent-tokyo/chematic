@@ -23,7 +23,7 @@ fn round_trip(id: &str, smiles: &str) -> (String, String) {
     (can_of(id, &text), text)
 }
 
-const STEREO: [&str; 9] = [
+const STEREO: [&str; 11] = [
     "C[C@H](N)C(=O)O",
     "C[C@@H](N)C(=O)O",
     "F[C@](Cl)(Br)I",
@@ -33,16 +33,14 @@ const STEREO: [&str; 9] = [
     r"F/C=C/C=C\F",
     "C1CC[C@H]2CCCC[C@@H]2C1",
     "C[S@](=O)CC",
+    "C[S@@](=O)c1ccccc1",
+    "C[S@+]([O-])CC",
 ];
 
 #[test]
 fn drawing_formats_keep_tetrahedral_and_double_bond_stereo() {
     for id in ["cml", "mrv", "ket"] {
         for smiles in STEREO {
-            if id != "cml" && smiles.contains("[S@]") {
-                // Wedge perception at a lone-pair centre is not exact yet.
-                continue;
-            }
             let want = can_of("smi", &format!("{smiles}\n"));
             let (got, text) = round_trip(id, smiles);
             assert_eq!(got, want, "{id} {smiles}\n{text}");
@@ -81,8 +79,13 @@ fn cml_stereo_follows_open_babel() {
         text.contains(r#"<atomParity atomRefs4="a1 a2 a3 a4">1</atomParity>"#),
         "{text}"
     );
+    // SMILES has no coordinates: none are written, the parity carries it.
+    assert!(!text.contains("x2="), "{text}");
+    // A drawing keeps its coordinates and gets a wedge as well.
+    let drawn = hub_convert("C[C@@H](N)C(=O)O\n", "smi", "sdf", &o()).unwrap();
+    let text = hub_convert(&drawn, "sdf", "cml", &o()).unwrap();
     assert!(
-        text.contains("<bondStereo>"),
+        text.contains("<bondStereo>") && text.contains("atomParity"),
         "wedge for a drawing:\n{text}"
     );
     let (_, text) = round_trip("cml", r"C/C=C\C");

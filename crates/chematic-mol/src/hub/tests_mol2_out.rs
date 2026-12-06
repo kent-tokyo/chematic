@@ -105,3 +105,53 @@ fn mol2_has_every_hydrogen_kekule_bonds_and_amide_bonds() {
         }
     }
 }
+
+fn read_fixture(text: &str) -> String {
+    let s = hub_read("mol2", text, &o()).unwrap();
+    hub_write("smi", &s, &o()).unwrap()
+}
+
+#[test]
+fn open_babel_mol2_charges_and_flat_stereo_are_repaired() {
+    // A sulfoxide typed S.3 + O.co2 with single bonds and no charges.
+    let sulfoxide = read_fixture(include_str!("../../tests/data/hub/sulfoxide.ob.mol2"));
+    assert!(sulfoxide.starts_with("C[S+]([O-])CC"), "{sulfoxide}");
+    // In 3D the repaired sulfur is a stereocentre again.
+    let sulfoxide_3d = read_fixture(include_str!("../../tests/data/hub/sulfoxide-3d.ob.mol2"));
+    assert!(sulfoxide_3d.contains("[S@@+]"), "{sulfoxide_3d}");
+    // A neutral guanidine typed C.cat stays neutral.
+    let guanidine = read_fixture(include_str!("../../tests/data/hub/guanidine.ob.mol2"));
+    assert!(!guanidine.contains(['+', '-']), "{guanidine}");
+    // Flat coordinates set no polyhedral stereo at phosphorus.
+    let phosphonic = read_fixture(include_str!("../../tests/data/hub/phosphonic.ob.mol2"));
+    assert!(!phosphonic.contains('@'), "{phosphonic}");
+}
+
+#[test]
+fn mol2_zwitterion_pair_becomes_neutral_amidine() {
+    // `[N-]-C=[NH2+]` as RDKit makes of a C.cat amidine with explicit H.
+    let mut m = chematic_smiles::parse("[H][N-]C(=[N+]([H])[H])C").unwrap();
+    super::mol2_charges::repair(&mut m, &[]);
+    assert_eq!(
+        chematic_smiles::canonical_smiles(&m),
+        chematic_smiles::canonical_smiles(&chematic_smiles::parse("[H]N=C(N([H])[H])C").unwrap())
+    );
+    // With 3D coordinates the E/Z marks of the old double bond are dropped
+    // and the new one is perceived.
+    let mut marked = chematic_smiles::parse("[H]/[N-]C(=[N+](/[H])[H])C#C").unwrap();
+    let coords: Vec<[f64; 3]> = (0..marked.atom_count())
+        .map(|i| [i as f64, (i * i % 5) as f64, (i % 3) as f64 + 0.5])
+        .collect();
+    super::mol2_charges::repair(&mut marked, &coords);
+    assert!(marked.atoms().all(|(_, a)| a.charge == 0));
+    // A trimethylphosphine oxide drawn with a P-O single bond.
+    let mut oxide =
+        chematic_smiles::parse("[H]C([H])([H])P(C([H])([H])[H])(C([H])([H])[H])O").unwrap();
+    super::mol2_charges::repair(&mut oxide, &[]);
+    assert_eq!(oxide.atoms().map(|(_, a)| a.charge).sum::<i8>(), 0);
+    assert!(oxide.atoms().any(|(_, a)| a.charge == 1));
+    // A file without explicit hydrogens is left alone.
+    let mut bare = chematic_smiles::parse("C[S](C)[O]").unwrap();
+    super::mol2_charges::repair(&mut bare, &[]);
+    assert!(bare.atoms().all(|(_, a)| a.charge == 0));
+}
