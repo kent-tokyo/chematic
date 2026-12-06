@@ -134,8 +134,15 @@ molecule named by the cclib file (divinylbenzene, water, benzene, ...):
 | `psi4` (Psi4) | 37 | 37 | not read |
 | `molcas` (OpenMolcas) | 6 | 6 | not read |
 | `xtbout` (xtb optimizations) | 3 | 1 | not read |
+| `acesout` (ACES II / CFOUR) | 25 | 25 | 0 (7 read, coordinates left in bohr) |
+| `aoforce` (Turbomole dscf, ricc2, aoforce, job.N, ...) | 56 | 56 | 0 (extra atoms) |
 
-DALTON TD and xtb single-point outputs print no geometry.
+DALTON TD and xtb single-point outputs print no geometry. CFOUR geometries
+come from every "Coordinates (in bohr)" table, without dummy atoms (a
+single atom from the integral program's nuclear list); Turbomole ones from
+every "atomic coordinates" table. Of the Turbomole files, the 50 whose
+last table is the final geometry match the job's `coord` file to 0.002 Å;
+the other 6 are intermediate optimization cycles.
 
 Each structure of 45 Open Babel test molecules (`forcefield.sdf`,
 `more-mmff94.sdf`, `gaff.sdf`) was written by Open Babel to a format, read back by

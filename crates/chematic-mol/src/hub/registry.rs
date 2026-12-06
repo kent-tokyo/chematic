@@ -43,9 +43,11 @@ macro_rules! r {
 pub static HUB_FORMATS: &[HubFormat] = &[
     r!("abinit", &[], "ABINIT output"),
     w!("acesin", &[], "ACES II input"),
+    r!("acesout", &[], "ACES II / CFOUR output"),
     w!("adf", &[], "ADF input"),
     r!("adfout", &[], "ADF output"),
     rw!("alc", &[], "Alchemy"),
+    r!("aoforce", &[], "Turbomole program output"),
     rw!("bgf", &[], "BIOGRF / MSI BGF"),
     w!("box", &[], "Bounding box corners as PDB records"),
     rw!("bs", &[], "Ball and Stick"),

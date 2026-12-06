@@ -1,5 +1,6 @@
 //! Hub readers for program outputs without a dedicated chematic parser:
-//! MOPAC, DALTON, Psi4, OpenMolcas, GAMESS-UK and xtb. Each reads every
+//! MOPAC, DALTON, Psi4, OpenMolcas, GAMESS-UK, xtb, ACES II / CFOUR and
+//! Turbomole. Each reads every
 //! geometry block of the output (reduced to the last unless all frames were
 //! asked for), with total charge, multiplicity and energy where printed.
 
@@ -24,6 +25,8 @@ pub(super) fn read(
         "molcas" => molcas(text),
         "gukout" => gamess_uk(text),
         "xtbout" => xtb(text),
+        "acesout" => cfour(text),
+        "aoforce" => turbomole(text),
         _ => return None,
     };
     Some(if frames.is_empty() {
@@ -299,4 +302,73 @@ fn xtb(text: &str) -> Vec<HubStructure> {
     let charge = last_number::<f64>(text, ":: total charge").map(|q| q.round() as i32);
     let energy = last_number(text, "| TOTAL ENERGY");
     structures(frames, "xtb", charge, None, energy)
+}
+
+/// ACES II / CFOUR: every "Coordinates (in bohr)" table. Dummy atoms
+/// (atomic number 0) are dropped.
+fn cfour(text: &str) -> Vec<HubStructure> {
+    let mut frames = Vec::new();
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
+        if !line.contains("Coordinates (in bohr)") {
+            continue;
+        }
+        let (mut elements, mut pos) = (Vec::new(), Vec::new());
+        let mut rules = 0;
+        for l in lines.by_ref() {
+            let t: Vec<&str> = l.split_whitespace().collect();
+            if l.trim_start().starts_with("----") {
+                rules += 1;
+                if rules == 2 {
+                    break;
+                }
+            } else if rules == 1 && t.len() == 5 && t[1] != "0" {
+                let (Some(e), Some(p)) = (label(t[0]), floats(&t[2..])) else {
+                    break;
+                };
+                elements.push(e);
+                pos.push(p.map(|x| x * BOHR));
+            }
+        }
+        if !elements.is_empty() {
+            frames.push((elements, pos));
+        }
+    }
+    if frames.is_empty() {
+        // Atoms (no Z-matrix table): the integral program's "C #1 x y z" list.
+        frames = blocks(
+            text,
+            |l| {
+                l.contains("NUCLEAR COORDINATES (IN A.U.) ARE")
+                    .then_some(BOHR)
+            },
+            |t| {
+                (t.len() == 5 && t[1].starts_with('#'))
+                    .then(|| Some((label(t[0])?, floats(&t[2..])?)))
+                    .flatten()
+            },
+            1,
+        );
+    }
+    let energy = last_number(text, "The final electronic energy is")
+        .or_else(|| last_number(text, "E(SCF)="));
+    structures(frames, "CFOUR", None, None, energy)
+}
+
+/// Turbomole program outputs (dscf, ridft, grad, aoforce, ricc2, ...):
+/// every "atomic coordinates ... isotop" table, in bohr.
+fn turbomole(text: &str) -> Vec<HubStructure> {
+    let frames = blocks(
+        text,
+        |l| (l.contains("atomic coordinates") && l.contains("isotop")).then_some(BOHR),
+        |t| {
+            (6..=8)
+                .contains(&t.len())
+                .then(|| Some((label(t[3])?, floats(t)?)))
+                .flatten()
+        },
+        0,
+    );
+    let energy = last_number(text, "|  total energy      =");
+    structures(frames, "Turbomole", None, None, energy)
 }

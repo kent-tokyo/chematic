@@ -71,6 +71,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   correctly for 119 (Open Babel 119), and Open Babel reads chematic's for
   119. A Culgi file without formal charges gets them from valence and from
   what its aromatic rings need to be kekulized.
+- Conversion hub: program outputs `acesout` (ACES II / CFOUR) and `aoforce`
+  (Turbomole dscf, ridft, grad, aoforce, ricc2, ... outputs), every
+  geometry with the final energy, both detected by `-i auto`. cclib
+  regression files: CFOUR 25 of 25 right (Open Babel reads 7 and leaves
+  their coordinates in bohr), Turbomole 56 of 56 (Open Babel adds atoms to
+  every one).
 
 - Atropisomers: CIP P/M labels. `assign_atropisomer_cip` (chematic-chem)
   follows RDKit's new CIP labeler: the top-ranked ligand at each end of the
