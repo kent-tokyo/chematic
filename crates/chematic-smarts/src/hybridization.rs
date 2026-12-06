@@ -403,6 +403,36 @@ fn orbital_count(f: &Facts, idx: AtomIdx, total_degree: i32) -> i32 {
     }
 }
 
+fn hydrogen_hybridization(f: &Facts, idx: AtomIdx) -> Option<u8> {
+    let mol = f.mol;
+    let atom = mol.atom(idx);
+    if atom.charge == 1 && mol.degree(idx) == 2 {
+        return Some(1);
+    }
+    let plain = atom.isotope.is_none() && atom.charge == 0 && mol.degree(idx) == 1 && {
+        let (nb, _) = mol.neighbors(idx).next().unwrap();
+        mol.atom(nb).element.atomic_number() != 1
+    };
+    (!plain).then_some(0)
+}
+
+/// RDKit 2026.09.3 assigns hybridization from a compatible stereo class
+/// before using valence and conjugation. SP2D has no SMARTS ^0..^5 code.
+/// `None` means the stereo class decides nothing; `Some(h)` is the answer.
+fn stereo_class_hybridization(chirality: Chirality, total_degree: i32) -> Option<Option<u8>> {
+    match chirality {
+        Chirality::Clockwise | Chirality::CounterClockwise if total_degree == 4 => Some(Some(3)),
+        Chirality::SquarePlanar(_) | Chirality::SquarePlanarUnnumbered
+            if (2..=4).contains(&total_degree) =>
+        {
+            Some(None)
+        }
+        Chirality::TrigonalBipyramidal(_) if (2..=5).contains(&total_degree) => Some(Some(4)),
+        Chirality::Octahedral(_) if (2..=6).contains(&total_degree) => Some(Some(5)),
+        _ => None,
+    }
+}
+
 fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     let mol = f.mol;
     let atom = mol.atom(idx);
@@ -414,28 +444,11 @@ fn rdkit_hybridization_uncached(f: &Facts, idx: AtomIdx) -> Option<u8> {
     // RDKit. A plain terminal H added by `AddHs` is unspecified, while
     // terminal or isolated H retained from SMILES is S.
     if z == 1 {
-        if atom.charge == 1 && mol.degree(idx) == 2 {
-            return Some(1);
-        }
-        let plain = atom.isotope.is_none() && atom.charge == 0 && mol.degree(idx) == 1 && {
-            let (nb, _) = mol.neighbors(idx).next().unwrap();
-            mol.atom(nb).element.atomic_number() != 1
-        };
-        return (!plain).then_some(0);
+        return hydrogen_hybridization(f, idx);
     }
     let total_degree = heavy_degree(f, idx) + total_hs(f, idx);
-    // RDKit 2026.09.3 assigns hybridization from a compatible stereo class
-    // before using valence and conjugation. SP2D has no SMARTS ^0..^5 code.
-    match atom.chirality {
-        Chirality::Clockwise | Chirality::CounterClockwise if total_degree == 4 => return Some(3),
-        Chirality::SquarePlanar(_) | Chirality::SquarePlanarUnnumbered
-            if (2..=4).contains(&total_degree) =>
-        {
-            return None;
-        }
-        Chirality::TrigonalBipyramidal(_) if (2..=5).contains(&total_degree) => return Some(4),
-        Chirality::Octahedral(_) if (2..=6).contains(&total_degree) => return Some(5),
-        _ => {}
+    if let Some(from_stereo) = stereo_class_hybridization(atom.chirality, total_degree) {
+        return from_stereo;
     }
     // An aromatic atom with two or three connections has three orbitals or
     // a conjugated lone pair: SP2 in RDKit's model. Answering here skips the
