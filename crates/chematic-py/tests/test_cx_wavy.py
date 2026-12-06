@@ -52,3 +52,22 @@ def test_specified_and_unspecified_centers_with_coordinates():
     assert Chem.MolToSmiles(mol) == 'C[C@H](F)C(O)Cl'
     _, after = chematic.from_cxsmiles(output)
     assert len(after['wedges']) == 1 and len(after['wavy_bonds']) == 1
+
+
+def test_cx_ring_closure_bond_indices_with_coordinates():
+    Chem = pytest.importorskip('rdkit.Chem')
+    AllChem = pytest.importorskip('rdkit.Chem.AllChem')
+    smiles = 'Cc1cc(-n2ncc(=O)[nH]c2=O)cc(C)c1C(O)c1ccc(Cl)cc1'
+    source = Chem.AddHs(Chem.MolFromSmiles(smiles))
+    assert AllChem.EmbedMolecule(source, randomSeed=42) == 0
+    source = Chem.RemoveHs(source)
+    cx = Chem.MolToCXSmiles(source, canonical=False)
+    # RDKit's CX bond index counts ring closures in textual order and differs
+    # from the post-parse RDKit graph bond index for this stereocenter.
+    marked = cx[:-1] + ',w:16.17|'
+    before = Chem.MolFromSmiles(marked)
+    assert before is not None and Chem.MolToSmiles(before) == Chem.MolToSmiles(source)
+    output = chematic.normalize_cxsmiles_wavy_checked(marked)
+    after = Chem.MolFromSmiles(output)
+    assert after is not None and Chem.MolToSmiles(after) == Chem.MolToSmiles(source)
+    assert after.GetNumConformers() == 1
