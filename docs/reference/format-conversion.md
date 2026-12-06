@@ -8,6 +8,22 @@ way `obabel -i X -o Y` does. Format IDs follow Open Babel's names and aliases
 `chematic formats` (or `chematic.formats()`, `conversion_formats_json()`)
 lists every ID with its aliases and whether it reads, writes or both.
 
+## MOL2 loss and stereo risks
+
+Rust `hub_convert_to_mol2_with_report`, Python
+`convert_to_mol2_with_report` and WASM `convert_to_mol2_with_report_json`
+return MOL2 text with one report per source structure. The report identifies
+isotopes and atom maps that the hub writer does not encode, specified atom
+stereo and bond directions that depend on coordinate interpretation, and flat
+unconfigured four-neighbor sulfur or phosphorus centers where a reader may
+infer stereo. Indices refer to the source graph before hydrogens are added.
+
+The report covers selected graph fields. Input parsing can already discard
+metadata, and the report does not certify a round trip or cover every loss.
+Coordinates may encode stereo in 3D, while a flat drawing cannot encode a
+tetrahedral configuration. Different MOL2 readers can interpret the same
+coordinates differently. The existing conversion APIs remain available.
+
 ```sh
 chematic convert -i auto -o can dvb_gopt.log      # program sniffed from the banner
 chematic convert -i xyz -o sdf water.xyz --all-frames

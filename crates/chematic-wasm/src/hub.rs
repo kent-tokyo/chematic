@@ -42,6 +42,30 @@ pub fn convert_formats(
     )
 }
 
+/// Return MOL2 text and selected source-graph losses and stereo risks as JSON.
+/// This is not an exhaustive loss report. Indices refer to source graphs.
+#[wasm_bindgen]
+pub fn convert_to_mol2_with_report_json(
+    text: &str,
+    input_format: &str,
+    file_name: Option<String>,
+    all_frames: bool,
+    perceive_bonds: bool,
+) -> Result<String, JsValue> {
+    let input = resolve(input_format, file_name, text)?;
+    let report = chematic_mol::hub_convert_to_mol2_with_report(
+        text,
+        &input,
+        &hub_options(all_frames, perceive_bonds),
+    )
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let json = serde_json::to_string(&report).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if json.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(json)
+}
+
 /// Convert formats with a caller-specified finite bond tolerance in Å.
 #[wasm_bindgen]
 pub fn convert_formats_with_tolerance(

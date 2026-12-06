@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const wasm = require(process.env.CHEMATIC_WASM_MODULE ?? fileURLToPath(new URL('../pkg-node/chematic_wasm.js', import.meta.url)));
+const text = '[13CH3:7][C@H](F)C/C=C/C.S(=O)(=O)(C)N';
+const result = JSON.parse(wasm.convert_to_mol2_with_report_json(text, 'smi', undefined, false, true));
+assert.equal(result.text, wasm.convert_formats(text, 'smi', 'mol2', undefined, false, true));
+assert.deepEqual(result.structures[0].isotope_atoms, [0]);
+assert.deepEqual(result.structures[0].atom_map_atoms, [0]);
+assert.deepEqual(result.structures[0].configured_stereo_atoms, [1]);
+assert.equal(result.structures[0].directional_bonds.length, 2);
+assert.equal(result.structures[0].flat_unconfigured_four_neighbor_s_or_p.length, 1);
+const phosphorus = JSON.parse(wasm.convert_to_mol2_with_report_json('NC(N)=NCCCC(N)[PH](=O)O', 'smi', undefined, false, true));
+assert.equal(phosphorus.structures[0].flat_unconfigured_four_neighbor_s_or_p.length, 1);
+console.log('MOL2 report WASM checks passed');
