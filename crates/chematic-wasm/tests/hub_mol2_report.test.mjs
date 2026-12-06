@@ -32,4 +32,10 @@ for (const [smiles, expected] of [
 const unsupported = JSON.parse(wasm.convert_to_mol2_with_report_json('[C]#[C]#[C]', 'smi', undefined, false, true));
 assert.equal(unsupported.structures[0].rdkit_style_multiple_stereo_assignments, null);
 assert.equal(unsupported.text, wasm.convert_formats('[C]#[C]#[C]', 'smi', 'mol2', undefined, false, true));
+const dative = JSON.parse(wasm.convert_to_mol2_with_report_json('[NH3]->[Cu+2]', 'smi', undefined, false, true));
+assert.deepEqual(dative.structures[0].projected_dative_bonds, [0]);
+assert.deepEqual(dative.structures[0].generic_mol2_bond_type_bonds, []);
+const quadruple = JSON.parse(wasm.convert_to_mol2_with_report_json('[C]$[C]', 'smi', undefined, false, true));
+assert.deepEqual(quadruple.structures[0].projected_dative_bonds, []);
+assert.deepEqual(quadruple.structures[0].generic_mol2_bond_type_bonds, [0]);
 console.log('MOL2 report WASM checks passed');

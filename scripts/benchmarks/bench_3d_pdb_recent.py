@@ -36,6 +36,7 @@ from pathlib import Path
 
 SEED = 42
 ITERS = 500
+FF_UNSUPPORTED = "force-field-unsupported: neither MMFF94 nor UFF has complete parameters"
 ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10", "chematic-compact10",
         "rdkit-v3-prune10")
 
@@ -61,7 +62,7 @@ def postmin_selection(mol, statuses, energies, limit=10, threshold=1.0):
     return kept
 
 
-def worker(arm, smiles, confs, seed=SEED):
+def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
     out = {}
     if arm.startswith("rdkit"):
         import rdkit
@@ -83,21 +84,24 @@ def worker(arm, smiles, confs, seed=SEED):
         ids = list(AllChem.EmbedMultipleConfs(mh, confs, p))
         out["embed_s"] = time.perf_counter() - t
 
-        def grab():
-            return [[list(mh.GetConformer(i).GetAtomPosition(a)) for a in range(heavy)] for i in ids]
+        def grab(indices=None):
+            chosen = range(len(ids)) if indices is None else indices
+            return [[list(mh.GetConformer(ids[i]).GetAtomPosition(a)) for a in range(heavy)] for i in chosen]
 
-        out["embedded"] = grab()
+        if not (optimized_only and arm == "rdkit-v3-postmin10"):
+            out["embedded"] = grab()
         t = time.perf_counter()
         if AllChem.MMFFHasAllMoleculeParams(mh):
             res = AllChem.MMFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
             out["ff"] = "MMFF94"
         else:
+            if not AllChem.UFFHasAllMoleculeParams(mh):
+                raise SystemExit(FF_UNSUPPORTED)
             res = AllChem.UFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
             out["ff"] = "UFF"
         out["opt_s"] = time.perf_counter() - t
         out["status"] = [s for s, _ in res]
         out["energy"] = [e for _, e in res]
-        out["optimized"] = grab()
         if arm == "rdkit-v3-postmin10":
             # Match the compact selection order after optimizing the same
             # number of unpruned candidates. Include selection in the cost.
@@ -105,8 +109,16 @@ def worker(arm, smiles, confs, seed=SEED):
             heavy_mol = Chem.RemoveHs(mh)
             keep = postmin_selection(heavy_mol, out["status"], out["energy"])
             out["opt_s"] += time.perf_counter() - t
-            for key in ("status", "energy", "optimized", "embedded"):
+            out["optimized"] = grab(keep)
+            if optimized_only:
+                out["embedded"] = out["optimized"]
+                out["embedded_available"] = False
+            else:
+                out["embedded"] = [out["embedded"][i] for i in keep]
+            for key in ("status", "energy"):
                 out[key] = [out[key][i] for i in keep]
+        else:
+            out["optimized"] = grab()
         if arm == "rdkit-v3-prune10":
             keep = sorted(range(len(ids)), key=lambda i: (out["status"][i] != 0, out["energy"][i]))[:10]
             for key in ("status", "energy", "optimized"):
@@ -125,7 +137,12 @@ def worker(arm, smiles, confs, seed=SEED):
         if not hasattr(mh, "compact_conformer_ensemble"):
             raise SystemExit("no-v4-api")
         t = time.perf_counter()
-        res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS)
+        try:
+            res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS)
+        except ValueError as exc:
+            if "MMFF94 unavailable" in str(exc) and "UFF is missing parameters for one or more atoms" in str(exc):
+                raise SystemExit(FF_UNSUPPORTED) from exc
+            raise
         out["embed_s"] = time.perf_counter() - t
         out["opt_s"] = 0.0
         out["ff"] = res["force_field"]
@@ -166,6 +183,8 @@ def worker(arm, smiles, confs, seed=SEED):
         try:
             res.append(mh.rdkit_mmff_optimize(coords, max_iters=ITERS))
         except ValueError:
+            if not mh.rdkit_uff_has_all_params():
+                raise SystemExit(FF_UNSUPPORTED)
             out["ff"] = "UFF"
             res = [mh.rdkit_uff_optimize(c, max_iters=ITERS) for c in embedded]
             break
@@ -190,7 +209,9 @@ def run(arm, row, confs, timeout, seed=SEED):
         return {"outcome": "timeout", "wall_s": time.perf_counter() - t}
     if p.returncode:
         tail = (p.stderr.strip().splitlines() or [""])[-1][:300]
-        return {"outcome": "unsupported" if "no-v4-api" in tail else "error", "error": tail}
+        outcome = ("force_field_unsupported" if tail == FF_UNSUPPORTED else
+                   "unsupported" if "no-v4-api" in tail else "error")
+        return {"outcome": outcome, "error": tail}
     out = json.loads(p.stdout)
     out["outcome"] = "ok" if out["embedded"] else "embedding_failed"
     return out

@@ -1,0 +1,32 @@
+{
+  "rdkit": "2026.03.3",
+  "source_sha256": "acd4ce246d78bbd9a820908562f29ed52270a49021f7342ec05b50ef25d80004",
+  "output_sha256": "7214697917a2cbfda0f3ba13978da1f7af64c7777b1cdcbca4d2227cf155e53a",
+  "screen_sha256": "d0872472c9e51e5e6b75c1c2ee6c86ce065e33fe7ca049adb5f14add5ef5922e",
+  "selected_records": [
+    1,
+    4,
+    6,
+    8,
+    13,
+    14,
+    15,
+    16,
+    20,
+    22,
+    23,
+    27,
+    29,
+    30,
+    31,
+    32,
+    36,
+    38,
+    40
+  ],
+  "counts": {
+    "screened_out": 5,
+    "old_scaffold": 16,
+    "duplicate_scaffold": 0
+  }
+}

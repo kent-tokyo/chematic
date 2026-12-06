@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const wasm = require(process.env.CHEMATIC_WASM_MODULE ?? fileURLToPath(new URL('../pkg-node/chematic_wasm.js', import.meta.url)));
+const text = wasm.smiles_to_mol2_3d_checked('C[C@H](O)F', 42, 2);
+assert.match(text, /@<TRIPOS>MOLECULE/);
+assert.throws(() => wasm.smiles_to_mol2_3d_checked('[13CH4]', 42, 2));
+assert.throws(() => wasm.smiles_to_mol2_3d_checked('CC.CC', 42, 2));
+assert.throws(() => wasm.smiles_to_mol2_3d_checked('C[C@H](O)C(F)Cl', 42, 2));
+assert.throws(() => wasm.smiles_to_mol2_3d_checked('C[C@H](F)Cl |&1:1|', 42, 2));
+console.log('checked 3D MOL2 WASM checks passed');

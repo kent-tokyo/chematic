@@ -254,7 +254,13 @@ impl<'m> CipDigraph<'m> {
                 return FxHashMap::default();
             }
             read_ez_facts(self.mol)
-                .map(|(facts, _)| facts.into_iter().map(|fact| (fact.double, fact)).collect())
+                .map(|(facts, _)| {
+                    facts
+                        .into_iter()
+                        .filter(|fact| !self.mol.bond_stereo_is_unspecified(fact.double))
+                        .map(|fact| (fact.double, fact))
+                        .collect()
+                })
                 .unwrap_or_default()
         })
     }
