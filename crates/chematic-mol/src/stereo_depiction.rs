@@ -425,7 +425,21 @@ fn wedge_matches_with(
     } else {
         declared
     };
-    let want = mol.atom(centre).chirality;
+    // A SMILES-read trivalent nitrogen with one ring closure stores its tag
+    // in the reader's lone-pair convention (see
+    // `Molecule::has_smiles_trivalent_nitrogen_parity`); compare the
+    // configuration it stands for.
+    let want = if mol.has_smiles_trivalent_nitrogen_parity(centre)
+        && mol.smiles_ring_closure_count(centre) == 1
+    {
+        match mol.atom(centre).chirality {
+            chematic_core::Chirality::Clockwise => chematic_core::Chirality::CounterClockwise,
+            chematic_core::Chirality::CounterClockwise => chematic_core::Chirality::Clockwise,
+            other => other,
+        }
+    } else {
+        mol.atom(centre).chirality
+    };
     if !want.is_tetrahedral() || !chirality.is_tetrahedral() || declared.len() != order.len() {
         return None;
     }
@@ -1197,6 +1211,30 @@ mod tests {
         let v2 = write_mol(&mol, &MolMetadata::default());
         let back = read_mol_with_diagnostics(&v2).unwrap().mol;
         assert_eq!(canonical_smiles(&back), canonical_smiles(&mol), "{v2}");
+    }
+
+    /// A bridgehead `[N@@]` opened by a ring bond is stored in the SMILES
+    /// reader's lone-pair convention. 1.3.0 drew its wedge from the raw tag,
+    /// so RDKit and chematic read the MOL block back as the other nitrogen
+    /// configuration (exposed-10k row with `C[N@@]4CC[C@@H]3C4`).
+    #[test]
+    fn bridgehead_nitrogen_wedge_reads_back_as_declared() {
+        use crate::mol2000::write_laid_out_mol;
+        for smi in [
+            "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21",
+            "Cn1cc(C2=NC[C@@]3(C[N@]4CC[C@@H]3C4)O2)c2ccccc21",
+            "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+            "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+        ] {
+            let mol = parse(smi).unwrap();
+            let (v2, _) = write_laid_out_mol(&mol, &MolMetadata::default());
+            let back = read_mol_with_diagnostics(&v2).unwrap().mol;
+            assert_eq!(
+                canonical_smiles(&back),
+                canonical_smiles(&mol),
+                "{smi}\n{v2}"
+            );
+        }
     }
 
     #[test]

@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- MOL/SDF and CDXML output: a stereo trivalent nitrogen read from SMILES
+  with one ring-closure bond (a bridgehead amine such as
+  `C[N@@]4CC[C@@H]3C4`) was drawn with the wedge for the other
+  configuration, so RDKit and chematic read the file back as the other
+  stereoisomer. 1.3.0 regression from the bridgehead-nitrogen SMILES fix;
+  found by the published-wheel gate (1 of 1,687 stereo rows of the exposed
+  10k corpus).
+
 ## [1.3.0] - 2026-12-06
 
 ### Added
