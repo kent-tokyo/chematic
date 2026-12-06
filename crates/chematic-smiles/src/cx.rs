@@ -205,8 +205,8 @@ pub fn write_cxsmiles(cx: &CxSmiles) -> String {
 /// Write retained wavy start atoms as RDKit `w:atom.bond` pairs.
 ///
 /// The origins must correspond to `wavy_bonds` and still be endpoints of
-/// those bonds. This checked writer rejects direct double-bond waves, zero
-/// bonds, enhanced stereo groups and atropisomers because it cannot preserve
+/// those bonds. This checked writer rejects direct double-bond waves,
+/// enhanced stereo groups and atropisomers because it cannot preserve
 /// them losslessly. Coordinates and unrecognized input fields are not stored
 /// by `CxSmiles`. The caller must keep indices aligned after graph edits.
 pub fn write_cxsmiles_with_wavy_origins(

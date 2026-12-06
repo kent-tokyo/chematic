@@ -38,3 +38,12 @@ for (const source of ['CC |w:0.99|', 'CC |w:2.0|', 'CC |w:bad|',
   assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(source));
 }
 assert.equal(JSON.parse(wasm.parse_cxsmiles_json('CC |w:0.99|')).atomCount, 2);
+
+for (const source of ['C~O |Z:0|', 'CC(~O)N |Z:1|', 'C1CCCCC1 |Z:5|', 'C~C~O |Z:0,1|']) {
+  const before = JSON.parse(wasm.parse_cxsmiles_json(source));
+  const after = JSON.parse(wasm.parse_cxsmiles_json(wasm.normalize_cxsmiles_wavy_checked(source)));
+  assert.equal(after.zeroBonds.length, before.zeroBonds.length);
+}
+for (const source of ['CCC |Z:0,0|', 'CC |Z:|', 'CC |Z:0,w:0.0|']) {
+  assert.throws(() => wasm.normalize_cxsmiles_wavy_checked(source));
+}

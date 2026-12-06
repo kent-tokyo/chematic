@@ -132,3 +132,28 @@ def test_checked_normalization_rejects_invalid_or_unsupported_bond_fields(source
 def test_lenient_parser_still_accepts_invalid_bond_annotation():
     mol, _ = chematic.from_cxsmiles('CC |w:0.99|')
     assert mol.atom_count == 2
+
+
+@pytest.mark.parametrize('source', [
+    'C~O |Z:0|',
+    'CC(~O)N |Z:1|',
+    'C1CCCCC1 |Z:5|',
+    'C~C~O |Z:0,1|',
+    'CC(~O)N |(0,0,0;1,0,0;2,0,0;1,1,0),Z:1,$C1;C2;O3;N4$|',
+])
+def test_zero_bonds_survive_checked_normalization_in_rdkit(source):
+    Chem = pytest.importorskip('rdkit.Chem')
+    before = Chem.MolFromSmiles(source)
+    output = chematic.normalize_cxsmiles_wavy_checked(source)
+    after = Chem.MolFromSmiles(output)
+    assert before is not None and after is not None
+    assert Chem.MolToCXSmiles(after) == Chem.MolToCXSmiles(before)
+    assert sum(b.GetBondType() == Chem.BondType.ZERO for b in before.GetBonds()) == sum(
+        b.GetBondType() == Chem.BondType.ZERO for b in after.GetBonds()
+    )
+
+
+@pytest.mark.parametrize('source', ['CC |Z:99|', 'CCC |Z:0,0|', 'CC |Z:|', 'CC |Z:0,w:0.0|'])
+def test_invalid_or_conflicting_zero_bonds_are_rejected(source):
+    with pytest.raises(ValueError):
+        chematic.normalize_cxsmiles_wavy_checked(source)
