@@ -312,6 +312,18 @@ SVG (`svg`, write): one structure on its own, several in a grid, and the
 components of one reaction as a scheme; wedges and E/Z drawn on the file's
 own 2D coordinates when it has them, else on a new layout.
 
+Fingerprints and reports (write only): `fps` is chemfp's FPS format with
+RDKit's Morgan fingerprint (radius 2, 2048 bits, the same bits as RDKit),
+one record per structure named by its title (`mol1`, `mol2`... when it has
+none). `fpt` lists, as Open Babel does, the Tanimoto similarity of every
+structure to the first on those bits. `molreport` is Open Babel's molecule
+report: title, formula (charge as repeated signs), mass, one `ATOM:` line
+per atom with Open Babel's atom type, hybridization and Gasteiger charge
+(RDKit's values), and one `BOND:` line per Kekulé bond. On 400 drug-like
+molecules the formula matches Open Babel 3.1 for all 400 and every atom
+type for 395; Gasteiger charges and some hybridizations (phenol oxygen,
+for example) follow RDKit rather than Open Babel.
+
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
 Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses

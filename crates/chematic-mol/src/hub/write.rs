@@ -216,7 +216,8 @@ fn write_inputs(id: &str, all: &[HubStructure], o: &HubOptions) -> Result<String
         }),
         other => match super::write_more::writer(other) {
             Some(f) => single(all, other, |s| f(s, o)),
-            None => Err(format!("no writer for '{other}'")),
+            None => super::reports::write(other, all, o)
+                .unwrap_or_else(|| Err(format!("no writer for '{other}'"))),
         },
     }
 }

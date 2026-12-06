@@ -75,6 +75,16 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     r!("fchk", &["fch", "fck"], "Gaussian formatted checkpoint"),
     rw!("feat", &[], "Feature format"),
     rw!("fhiaims", &["in_aims"], "FHI-aims geometry.in"),
+    w!(
+        "fps",
+        &[],
+        "chemfp FPS fingerprints (RDKit Morgan, radius 2, 2048 bits)"
+    ),
+    w!(
+        "fpt",
+        &[],
+        "Fingerprint similarity to the first structure (Tanimoto)"
+    ),
     rw!("fract", &[], "Free Form Fractional"),
     r!(
         "g09",
@@ -112,6 +122,7 @@ pub static HUB_FORMATS: &[HubFormat] = &[
     rw!("mol2", &["ml2", "sy2"], "Tripos MOL2"),
     r!("molcas", &["molcasout"], "OpenMolcas output"),
     r!("molden", &["mold", "molf"], "Molden"),
+    w!("molreport", &[], "Open Babel-style molecule report"),
     rw!("mop", &["mopcrt", "mpc"], "MOPAC Cartesian input"),
     rw!("mopin", &[], "MOPAC internal coordinates"),
     r!("mopout", &["moo", "mopac"], "MOPAC output"),
