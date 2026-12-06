@@ -372,6 +372,10 @@ class _CheckedCorrectedEmbeddingResult(TypedDict):
     unevaluable_stereo: int
 
 class Mol:
+    def rdkit_uff_optimize_report(self, coords: Sequence[Sequence[float]], max_iters: int = 200,
+                                  vdw_thresh: float = 10.0, ignore_interfrag_interactions: bool = True) -> dict[str, Any]:
+        """Report RDKit status, cached energy, returned-position energy, gradient and coordinates."""
+        ...
     @property
     def atom_count(self) -> int:
         """Number of stored graph atoms, including explicit hydrogens."""

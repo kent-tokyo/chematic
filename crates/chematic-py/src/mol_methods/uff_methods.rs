@@ -73,6 +73,56 @@ impl Mol {
         ))
     }
 
+    /// Optimize UFF and report energy and raw gradient at the returned coordinates.
+    ///
+    /// `status` and `cached_energy` retain RDKit-compatible optimizer behavior;
+    /// `energy_at_position` and `max_abs_gradient` are freshly evaluated with
+    /// the field constructed at the supplied initial coordinates. Status zero
+    /// is not a certificate of a small final gradient or a local minimum.
+    #[pyo3(signature = (coords, max_iters = 200, vdw_thresh = 10.0, ignore_interfrag_interactions = true))]
+    fn rdkit_uff_optimize_report<'py>(
+        &self,
+        py: Python<'py>,
+        coords: Vec<[f64; 3]>,
+        max_iters: u32,
+        vdw_thresh: f64,
+        ignore_interfrag_interactions: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        if !vdw_thresh.is_finite() || vdw_thresh <= 0.0 {
+            return Err(PyValueError::new_err(
+                "vdw_thresh must be finite and positive",
+            ));
+        }
+        if coords.iter().flatten().any(|x| !x.is_finite()) {
+            return Err(PyValueError::new_err("coordinates must be finite"));
+        }
+        if !chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&self.inner) {
+            return Err(PyValueError::new_err("UFF is missing parameters"));
+        }
+        let field = rdkit_uff_field(
+            &self.inner,
+            &coords,
+            vdw_thresh,
+            ignore_interfrag_interactions,
+        )?;
+        let mut pos = coords.as_flattened().to_vec();
+        let report = field
+            .optimize_with_report(&mut pos, max_iters)
+            .map_err(PyValueError::new_err)?;
+        let output = PyDict::new(py);
+        output.set_item("status", report.status)?;
+        output.set_item("cached_energy", report.cached_energy)?;
+        output.set_item("energy_at_position", report.energy_at_position)?;
+        output.set_item("max_abs_gradient", report.max_abs_gradient)?;
+        output.set_item(
+            "coordinates",
+            pos.chunks(3)
+                .map(|v| [v[0], v[1], v[2]])
+                .collect::<Vec<_>>(),
+        )?;
+        Ok(output)
+    }
+
     /// Diagnostic: the RDKit UFF terms ``(kind, atoms, params)`` in RDKit's
     /// contribution order.
     #[pyo3(signature = (coords, vdw_thresh = 10.0))]
