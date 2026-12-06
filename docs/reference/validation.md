@@ -15,6 +15,18 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## v1.3.0 release candidate
+
+The source adds conversion-hub formats (reactions as RXN and reaction SMILES,
+InChI, VASP, quantum-chemistry input decks, SIESTA, GULP, ABINIT and more),
+reads and writes atropisomers as RDKit 2026.09.3 does and gives them CIP P/M
+labels, assigns stereo from 3D CTAB coordinates as RDKit does, adds plain ETDG
+embedding and ETKDG version 4 building blocks, an opt-in RDKit-view MCS and
+fixes the 1.2.13 `TautomerQuery` slowdown. Rust, Python and WASM public APIs
+were compared with v1.2.13: nothing was removed, and the only Rust change that
+can break existing code is two fields added to the conversion-hub structs
+(see the [changelog](changelog.md)).
+
 ## v1.2.13 published release
 
 The tag points to `9d9513e9ac100c720c4d55c25b59a3dd13069961`. crates.io, npm
