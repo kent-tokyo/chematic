@@ -233,6 +233,9 @@ pub fn exact_mass(mol: &Molecule) -> f64 {
     let mut hydrogens = 0u32;
     for (idx, atom) in mol.atoms() {
         if atom.wildcard {
+            // A dummy atom has zero nuclear mass, but its formal charge still
+            // changes the electron count, including isotope-labelled dummies.
+            mass -= f64::from(atom.charge) * ELECTRON_MASS;
             continue;
         }
         mass += match atom.isotope {

@@ -125,7 +125,19 @@ fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
     let mut ion_x = vec![0.0f64; n];
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let mode = match rdkit_gasteiger_hybridization(view, idx) {
+        // The aromatic descriptor view rewrites an aromatic ring's triple
+        // bond to aromatic. For a directly supplied molecule retain the
+        // original triple bond when selecting the endpoint's parameters.
+        let lost_triple = mol.neighbors(idx).any(|(_, bond)| {
+            mol.bond(bond).order == chematic_core::BondOrder::Triple
+                && view.bond(bond).order == chematic_core::BondOrder::Aromatic
+        });
+        let hybrid = if lost_triple {
+            rdkit_gasteiger_hybridization(mol, idx)
+        } else {
+            rdkit_gasteiger_hybridization(view, idx)
+        };
+        let mode = match hybrid {
             Some(3) => Mode::Sp3,
             Some(2) => Mode::Sp2,
             Some(1) => Mode::Sp,
@@ -247,6 +259,53 @@ fn split_charge_conjugated(
 mod tests {
     use super::*;
     use chematic_smiles::parse;
+
+    #[test]
+    fn dative_donor_charges_match_rdkit() {
+        // RDKit 2026.09.3 ComputeGasteigerCharges, atom order as parsed.
+        for (smiles, expected) in [
+            (
+                "[OH2]->[Mg]",
+                vec![-0.6712188045980748, 0.42105830489058915],
+            ),
+            (
+                "[NH3]->[Mg+2]",
+                vec![-0.08726211797114414, 1.5497663515267053],
+            ),
+            (
+                "[OH2]->[Mg](<-[OH2])(<-[OH2])<-[OH2]",
+                vec![
+                    -0.5313281215650048,
+                    1.0497905163076842,
+                    -0.5313281215650048,
+                    -0.5313281215650048,
+                    -0.5313281215650048,
+                ],
+            ),
+        ] {
+            let got = gasteiger_charges(&parse(smiles).unwrap());
+            assert_eq!(got.len(), expected.len());
+            for (a, b) in got.iter().zip(expected) {
+                assert!((a - b).abs() < 1e-12, "{smiles}: {a} != {b}");
+            }
+        }
+    }
+
+    #[test]
+    fn aromatic_ring_triple_bond_charges_match_rdkit() {
+        let got = gasteiger_charges(&parse("c1c#cccc1").unwrap());
+        let expected = [
+            -0.011514796177937672,
+            -0.0702459425476241,
+            -0.0702459425476241,
+            -0.011514796177937672,
+            -0.05323397278436428,
+            -0.05323397278436428,
+        ];
+        for (actual, want) in got.iter().zip(expected) {
+            assert!((actual - want).abs() < 1e-12, "{actual} != {want}");
+        }
+    }
 
     /// Reference: RDKit 2026.03.1 `ComputeGasteigerCharges` (`_GasteigerCharge`),
     /// compared bit for bit. Covers charge splitting over a conjugated

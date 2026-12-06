@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "differences": [
+        [
+          "qed",
+          "0.6824683878918587",
+          "0.5388956784607459"
+        ]
+      ],
+      "index": 3629,
+      "smiles": "CC1=c2c#cc(N)cc2=NS(N(C)C)=C1"
+    }
+  ],
+  "chematic": "1.2.13",
+  "corpus_sha256": "879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277",
+  "counts": {
+    "compared": 10,
+    "rdkit_input_rejected": 14,
+    "rows_with_difference": 1,
+    "selected": 10
+  },
+  "differences_by_descriptor": {
+    "qed": 1
+  },
+  "errors": [],
+  "extension_sha256": "1f9ef96853beeaabc506835518b81cdbf06503a343261e8afd39d523e04bbe7f",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.12.13",
+  "rdkit": "2026.09.3",
+  "script_sha256": "01c3b3b3fe2c1118be5c4b31aef4a9db1e1ba8bb1b1e6c5b459e10483b125bd6",
+  "unavailable_by_descriptor": {},
+  "wheel_sha256": "2783c6d644119ccfb01a30de158e0cf8d35c98934e420a919cefbe4fad8d6881"
+}

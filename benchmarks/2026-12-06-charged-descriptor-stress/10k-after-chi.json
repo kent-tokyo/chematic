@@ -1,0 +1,9 @@
+{
+  "rdkit": "2026.09.3",
+  "chematic": "1.2.13",
+  "input": "raw",
+  "rows": 10000,
+  "rows_with_any_difference": 0,
+  "names_all_equal": 217,
+  "differences": {}
+}

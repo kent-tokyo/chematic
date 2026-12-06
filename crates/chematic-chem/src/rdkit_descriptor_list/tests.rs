@@ -25,6 +25,95 @@ fn every_descriptor_is_computed_for_aspirin() {
     }
 }
 
+#[test]
+fn aromatic_triple_bond_descriptors_match_rdkit() {
+    // RDKit 2026.09.3 retains triple bond order even on aromatic atoms.
+    for smiles in ["c1c#cccc1", "C1=CC#CC=C1"] {
+        let got = values(smiles);
+        for (name, expected) in [
+            ("BCUT2D_MWHI", 13.579171457891931),
+            ("BCUT2D_MWLOW", 10.446753680955041),
+            ("BCUT2D_CHGHI", 1.525652575016462),
+            ("BCUT2D_CHGLO", -1.6072422986291957),
+            ("BCUT2D_LOGPHI", 1.708938147627866),
+            ("BCUT2D_LOGPLOW", -1.4254533668717217),
+            ("BCUT2D_MRHI", 4.894529710108551),
+            ("BCUT2D_MRLOW", 1.75825675738744),
+            ("fr_benzene", 0.0),
+        ] {
+            assert!(
+                close(got[name], expected),
+                "{smiles} {name}: {} != {expected}",
+                got[name]
+            );
+        }
+    }
+    for smiles in ["c1cc#ccn1", "C1=NC=CC#C1"] {
+        let got = values(smiles);
+        for (name, expected) in [
+            ("BCUT2D_MWHI", 14.593142620865708),
+            ("BCUT2D_MWLOW", 10.62442725829001),
+            ("BCUT2D_CHGHI", 1.5291704703813565),
+            ("BCUT2D_CHGLO", -1.6156718227687668),
+            ("BCUT2D_LOGPHI", 1.626718931540105),
+            ("BCUT2D_LOGPLOW", -1.5497435130437258),
+            ("BCUT2D_MRHI", 4.744851714121645),
+            ("BCUT2D_MRLOW", 1.3413505341970284),
+            ("fr_pyridine", 0.0),
+        ] {
+            assert!(
+                close(got[name], expected),
+                "{smiles} {name}: {} != {expected}",
+                got[name]
+            );
+        }
+    }
+}
+
+#[test]
+fn chi_connectivity_wraps_negative_unsigned_valence_delta() {
+    // RDKit 2026.09.3's unsigned subtraction behavior. This is a numerical
+    // compatibility convention, not a claim about physical interpretation.
+    for (smiles, chi0n, chi0v, chi1n, chi1v) in [
+        (
+            "[BH4-]",
+            1.5258789064276357e-5,
+            1.5258789064276357e-5,
+            0.0,
+            0.0,
+        ),
+        ("[*H2]", 1.5258789066052714e-5, 0.0, 0.0, 0.0),
+        (
+            "[AlH4-]",
+            1.5258789064276357e-5,
+            4.577636719282907e-5,
+            0.0,
+            0.0,
+        ),
+        (
+            "[BH4-][Na+]",
+            1.0000152587890643,
+            3.0000152587890643,
+            1.5258789064276357e-5,
+            4.577636719282907e-5,
+        ),
+    ] {
+        let result = values(smiles);
+        for (name, expected) in [
+            ("Chi0n", chi0n),
+            ("Chi0v", chi0v),
+            ("Chi1n", chi1n),
+            ("Chi1v", chi1v),
+        ] {
+            assert!(
+                (result[name] - expected).abs() < 1e-12,
+                "{smiles} {name}: {}",
+                result[name]
+            );
+        }
+    }
+}
+
 /// Reference values: RDKit 2026.09.3 `Descriptors.CalcMolDescriptors`.
 #[test]
 fn aspirin_matches_rdkit() {
