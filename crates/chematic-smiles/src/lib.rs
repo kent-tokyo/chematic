@@ -57,10 +57,10 @@ pub use canonical_search::{
     canonical_smiles_with_limits, reset_search_stats, search_stats_snapshot,
 };
 pub use cx::{
-    CxAtomProp, CxSmiles, CxWedge, attachment_point_label_number, cx_coordinates,
+    CxAtomProp, CxSmiles, CxWedge, attachment_point_label_number, cx_atom_values, cx_coordinates,
     cx_validate_stereo_groups, cx_wedges, parse_cxsmiles, parse_cxsmiles_with_wavy_origins,
-    write_cxsmiles, write_cxsmiles_with_coordinates, write_cxsmiles_with_geometry,
-    write_cxsmiles_with_wavy_origins,
+    write_cxsmiles, write_cxsmiles_with_atom_values, write_cxsmiles_with_coordinates,
+    write_cxsmiles_with_geometry, write_cxsmiles_with_wavy_origins,
 };
 pub use error::SmilesError;
 pub use parser::{SmilesParseLimits, parse, parse_template, parse_with_limits};

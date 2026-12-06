@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const wasm = require(process.env.CHEMATIC_WASM_MODULE ?? fileURLToPath(new URL('../pkg-node/chematic_wasm.js', import.meta.url)));
+const source = 'CO |$C1;O2$,$_AV:a&#59;b;x&#58;y$|';
+const parsed = JSON.parse(wasm.parse_cxsmiles_json(source));
+assert.deepEqual(parsed.atomLabels, ['C1', 'O2']);
+assert.deepEqual(parsed.atomValues, ['a;b', 'x:y']);
+const roundtrip = JSON.parse(wasm.parse_cxsmiles_json(wasm.normalize_cxsmiles_wavy_checked(source)));
+assert.deepEqual(roundtrip.atomValues, ['a;b', 'x:y']);
+assert.deepEqual(roundtrip.atomLabels, ['C1', 'O2']);
+assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CO |$_AV:a;b;c$|'));
+assert.throws(() => wasm.normalize_cxsmiles_wavy_checked('CO |$_AV:a;b$,atomProp:0.molFileValue.c|'));
+console.log('CX atom value WASM checks passed');

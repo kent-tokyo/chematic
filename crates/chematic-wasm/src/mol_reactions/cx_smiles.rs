@@ -2,9 +2,9 @@ use super::*;
 
 /// Parse CXSMILES and return preserved metadata as JSON.
 ///
-/// Supported CX fields: atom labels (`$...$`), `atomProp`, atom radicals (`^n:`),
-/// and zero-order bonds (`Z:`). The `cxsmiles` field is a re-serialized
-/// legacy re-serialization of supported fields. Its wavy bond indices and
+/// Metadata includes atom labels, molfile atom values, properties, radicals,
+/// coordinates and supported bond annotations. The `cxsmiles` field uses the
+/// legacy writer and does not retain atom values or coordinates. Its wavy bond indices and
 /// start atoms are not guaranteed to round-trip; use `wavyBonds` to inspect
 /// input and `normalize_cxsmiles_wavy_checked` for supported wavy output.
 /// Returns error if atom count exceeds 10,000.
@@ -33,6 +33,10 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
         .map(|w| format!("[{},{},{}]", w.atom.0, w.bond.0, w.up))
         .collect::<Vec<_>>()
         .join(",");
+    let values = chematic_smiles::cx_atom_values(s, cx.mol.atom_count())
+        .map_err(JsValue::from_str)?
+        .map(|values| json_option_string_array(&values))
+        .unwrap_or_else(|| "null".into());
     let atom_props = cx
         .atom_props
         .iter()
@@ -68,7 +72,7 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
         .collect::<Vec<_>>()
         .join(",");
     Ok(format!(
-        r#"{{"smiles":"{}","cxsmiles":"{}","atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"zeroBonds":[{}],"wavyBonds":[{}],"coordinates":{},"wedges":[{}]}}"#,
+        r#"{{"smiles":"{}","cxsmiles":"{}","atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"zeroBonds":[{}],"wavyBonds":[{}],"coordinates":{},"wedges":[{}],"atomValues":{}}}"#,
         escape_json_string(&chematic_smiles::write(&cx.mol)),
         escape_json_string(&chematic_smiles::write_cxsmiles(&cx)),
         cx.mol.atom_count(),
@@ -79,12 +83,13 @@ pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
         zero_bonds,
         waves,
         coordinates,
-        wedges
+        wedges,
+        values
     ))
 }
 
 /// Normalize supported wavy pairs; rejects metadata the checked writer cannot preserve.
-/// Coordinates, supported wedges and atom stereo groups are retained.
+/// Atom values, coordinates, supported wedges and atom stereo groups are retained.
 /// Unknown fields are not retained.
 #[wasm_bindgen]
 pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
@@ -96,8 +101,16 @@ pub fn normalize_cxsmiles_wavy_checked(s: &str) -> Result<String, JsValue> {
         chematic_smiles::cx_coordinates(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
     let wedges = chematic_smiles::cx_wedges(s, &cx.mol).map_err(JsValue::from_str)?;
     chematic_smiles::cx_validate_stereo_groups(s, &cx.mol).map_err(JsValue::from_str)?;
-    chematic_smiles::write_cxsmiles_with_geometry(&cx, &origins, coordinates.as_deref(), &wedges)
-        .map_err(JsValue::from_str)
+    let values =
+        chematic_smiles::cx_atom_values(s, cx.mol.atom_count()).map_err(JsValue::from_str)?;
+    chematic_smiles::write_cxsmiles_with_atom_values(
+        &cx,
+        &origins,
+        coordinates.as_deref(),
+        &wedges,
+        values.as_deref(),
+    )
+    .map_err(JsValue::from_str)
 }
 
 /// Parse and re-serialize CXSMILES, preserving supported CX metadata.

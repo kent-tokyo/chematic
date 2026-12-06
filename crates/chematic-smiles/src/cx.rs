@@ -9,8 +9,10 @@ use chematic_core::{AtomIdx, BondIdx, BondOrder, Molecule, Point3, StereoGroup, 
 use chematic_perception::atropisomer::{AtropFrame, Wedge, detect_atropisomers};
 use std::collections::{HashMap, HashSet};
 
+mod atom_values;
 mod geometry;
-pub use geometry::write_cxsmiles_with_geometry;
+pub use atom_values::cx_atom_values;
+pub use geometry::{write_cxsmiles_with_atom_values, write_cxsmiles_with_geometry};
 
 use crate::{SmilesError, parse, write, write_with_atom_order};
 
@@ -33,7 +35,9 @@ pub struct CxWedge {
     pub up: bool,
 }
 
-/// A parsed CXSMILES molecule plus CX metadata.
+/// A parsed CXSMILES molecule plus selected CX metadata.
+/// Molfile atom values (`$_AV`) are not stored here; use `cx_atom_values` and
+/// `write_cxsmiles_with_atom_values` to retain them in checked output.
 pub struct CxSmiles {
     /// Parsed molecular graph.
     pub mol: Molecule,
@@ -285,7 +289,7 @@ fn parse_cx_block(cx: &str, out: &mut CxSmiles, origins: &mut Vec<Option<AtomIdx
             continue;
         }
         if field.starts_with('$') && field.ends_with('$') {
-            parse_labels(&field[1..field.len() - 1], out);
+            parse_cx_dollar_field(&field, out);
             last_mv = None;
         } else if let Some(rest) = field.strip_prefix("atomProp:") {
             parse_atom_props(rest, out);
@@ -624,6 +628,13 @@ fn split_cx_fields(cx: &str) -> Vec<String> {
         fields.push(current.trim().to_string());
     }
     fields
+}
+
+fn parse_cx_dollar_field(field: &str, out: &mut CxSmiles) {
+    // Values are separate from labels; the legacy CxSmiles struct cannot store them.
+    if !field.starts_with("$_AV:") {
+        parse_labels(&field[1..field.len() - 1], out);
+    }
 }
 
 fn parse_labels(labels: &str, out: &mut CxSmiles) {
