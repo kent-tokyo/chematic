@@ -324,6 +324,23 @@ molecules the formula matches Open Babel 3.1 for all 400 and every atom
 type for 395; Gasteiger charges and some hybridizations (phenol oxygen,
 for example) follow RDKit rather than Open Babel.
 
+Descriptors and text (write only), as Open Babel writes them: `mna` lists
+each atom's Multilevel Neighborhoods of Atoms descriptor (level 2, with
+hydrogens, `-` for atoms outside rings, molecules separated by `$$$$`);
+`mpd` gives MolPrint2D environments (each heavy atom's Open Babel type
+number and the types one and two bonds away); `fix` is SMILES with the
+input atom order and no title; `txt` writes titles; `nul` writes nothing;
+`box` gives the corners of the first structure's bounding box, 1 Å clear
+of every atom, as PDB records; `report` lists formula, masses, the
+interatomic distance matrix, Gasteiger charges, bond angles and torsions.
+Structures without coordinates are laid out in 2D first. Against Open Babel
+3.1 on 400 drug-like molecules: `mna` identical for 397, `mpd` for 395 (the
+rest are atom types Open Babel assigns differently), `txt` for 400; `fix`
+keeps the input atom order for 400 (Open Babel 367). On 120 of them
+embedded in 3D: `box` identical; `report` distances, angles and torsions
+identical for 120 (molecular weights use RDKit's atomic weights, and Open
+Babel's broken `CHIRAL ATOMS` section is left out).
+
 InChI (`inchi` read and write, `inchikey` write): one structure per
 `InChI=` line, text after it is the title (written after a tab, which Open
 Babel reads), `AuxInfo=` and `InChIKey=` lines are skipped. Reading uses
