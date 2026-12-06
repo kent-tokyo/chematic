@@ -74,3 +74,17 @@ energies differed by at most `7.82e-14` kcal/mol. The screen checks indexed
 atomic numbers, formal charges and connectivity, not bond order or all atom
 metadata. It does not establish geometry quality or general coverage.
 [Per-case results](../2026-12-06-compact-uff-parameters/corpus-smoke.json).
+
+The now-exposed recent-PDB set has 300 inputs. On the same local wheel,
+indexed atomic numbers, formal charges and connectivity matched RDKit and
+UFF availability agreed for all 300. MMFF atom typing was available for 298.
+Of the other two, boron-containing `9UEH_A1EO1` had complete UFF types and
+returned a UFF conformer; aromatic-selenium `9U45_A1EN2` lacked UFF types in
+both tools and was rejected after embedding. Thus the earlier compact API's
+automatic fallback for this selenium input could construct an incomplete
+UFF field. The earlier aggregate compared only the 298 ligands scored in
+every arm, excluding these two; this check does not change those reported
+counts. [Script](../2026-12-06-compact-uff-parameters/pdb_probe.py) and
+[per-case output](../2026-12-06-compact-uff-parameters/pdb-probe.json.gz)
+record seed 42, one candidate and a 20-iteration minimization limit. This
+screen checks neither bond-order equivalence nor experimental pose quality.
