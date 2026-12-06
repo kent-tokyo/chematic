@@ -69,6 +69,8 @@ mod report;
 mod reports;
 #[path = "hub/simple.rs"]
 mod simple;
+#[path = "hub/surface.rs"]
+mod surface;
 #[cfg(test)]
 #[path = "hub/tests.rs"]
 mod tests;
@@ -107,6 +109,9 @@ mod tests_reports;
 mod tests_simple;
 #[cfg(test)]
 mod tests_stereo2d;
+#[cfg(test)]
+#[path = "hub/tests_surface.rs"]
+mod tests_surface;
 #[cfg(test)]
 mod tests_vasp;
 #[path = "hub/vasp.rs"]
@@ -489,7 +494,7 @@ pub fn hub_convert(
 /// Whether `format` names a binary format (read and written as base64 by
 /// the text API).
 fn is_binary(format: &str) -> bool {
-    hub_format(format).is_some_and(|f| f.id == "cdx")
+    hub_format(format).is_some_and(|f| matches!(f.id, "cdx" | "png" | "stl"))
 }
 
 /// [`hub_read`] for a file's bytes: binary formats (`cdx`) as they are,
@@ -499,7 +504,8 @@ pub fn hub_read_bytes(
     bytes: &[u8],
     options: &HubOptions,
 ) -> Result<Vec<HubStructure>, HubError> {
-    if !is_binary(format) {
+    // CDX is the one binary format the hub reads.
+    if hub_format(format).is_none_or(|f| f.id != "cdx") {
         let text = std::str::from_utf8(bytes).map_err(|e| HubError::Read {
             format: format.to_string(),
             message: format!("input is not UTF-8: {e}"),
