@@ -144,6 +144,30 @@ fn accurate_ez_uses_distal_alkenes_to_rank_tied_ligands() {
 }
 
 #[test]
+fn accurate_ez_abstains_when_distal_geometry_is_unknown() {
+    let smiles = r"C/C=C\C/C(=C\[C@H](C=C(C/C=C\C)C/C=C\C)O)/C/C=C/C";
+    let original = parse(smiles).unwrap();
+    let target = original.bond_between(AtomIdx(4), AtomIdx(5)).unwrap().0;
+    let distal = original.bond_between(AtomIdx(1), AtomIdx(2)).unwrap().0;
+    assert!(
+        assign_ez_bonds_with_mode(&original, CipMode::Accurate).contains(&(target, CipCode::Z))
+    );
+    let opposite = parse(&smiles.replacen(r"C/C=C\C", "C/C=C/C", 1)).unwrap();
+    assert!(
+        !assign_ez_bonds_with_mode(&opposite, CipMode::Accurate)
+            .iter()
+            .any(|(bond, _)| *bond == target)
+    );
+    let mut mol = original.clone();
+    mol.set_bond_stereo_unspecified(distal);
+    assert!(
+        !assign_ez_bonds_with_mode(&mol, CipMode::Accurate)
+            .iter()
+            .any(|(bond, _)| *bond == target)
+    );
+}
+
+#[test]
 fn accurate_ez_ranks_implicit_hydrogen_against_explicit_isotopes() {
     for (left, left_flip) in [
         ("H", None),
