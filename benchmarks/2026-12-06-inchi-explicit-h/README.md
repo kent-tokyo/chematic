@@ -48,3 +48,38 @@ To rerun the paired comparison with the previously archived RDKit outputs:
 python benchmarks/2026-12-06-inchi-explicit-h/compare_model.py --reference /tmp/inchi-ring-rdkit-stress.json.gz --sha256 63ebc23f2f8e6abb1d8c86ace2a174b7a5658e0ba7884fbd4823f0493c3966b4 --output /tmp/stress.json
 python benchmarks/2026-12-06-inchi-explicit-h/compare_model.py --reference /tmp/inchi-ring-rdkit-browser.json.gz --sha256 34a8fce79c4035c82ffc6621254fc6507f6fe02cec2de4baa55c7e72ec948c87 --output /tmp/browser.json
 ```
+
+## Opt-in sanitized SMILES model
+
+`standard_inchi_rdkit_smiles_model` projects the molecule through the port's
+sanitized RDKit SMILES model before invoking the standard InChI writer. It can
+change aromaticity and bond orders as well as suppressing graph hydrogens. This
+separate profile is intended for SMILES inputs; it does not preserve arbitrary
+file metadata or guarantee parity on every molecule. Projection errors are
+returned. The graph-preserving and hydrogen-only profiles are unchanged.
+Python's matching `standard_inchikey_rdkit_smiles_model` hashes that profile's
+InChI. The input molecule is not mutated.
+
+An exposed corpus comparison against RDKit 2026.09.3 on macOS arm64 using a
+locally built CPython 3.12 debug wheel gave 3,856 → 3,859 matches among 3,859
+reference outputs, with three improvements and no regressions. On the browser
+corpus, both profiles matched all 9,999 reference outputs. These corpora were
+used during development, so this is not an independent estimate. The three
+corrected examples contain mixed aromatic and explicit double bonds; the
+model's aromaticity interpretation changes their graph. All 200 explicit-H
+controls and all 42 generated reference outputs in `compare_sanitized_special.py`
+matched, including specified tetrahedral and double-bond stereo, isotopes,
+charged molecules, and simple radicals. Results are not a general stereo,
+radical, or cross-platform correctness proof.
+
+Wheel SHA-256: `c216a57c6064270e8d719b9ff3923b0923546e1a32e33f8dc632e8172c41f5f1`.
+This is an unpublished local debug artifact, not the public wheel. The paired
+results and extension/script hashes are in `sanitized-stress.json` and
+`sanitized-browser.json`. The stress source remains local; its hash and
+reference hash are documented above.
+
+```sh
+python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_model.py --reference /tmp/inchi-ring-rdkit-stress.json.gz --sha256 63ebc23f2f8e6abb1d8c86ace2a174b7a5658e0ba7884fbd4823f0493c3966b4 --output /tmp/sanitized-stress.json
+python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_model.py --reference /tmp/inchi-ring-rdkit-browser.json.gz --sha256 34a8fce79c4035c82ffc6621254fc6507f6fe02cec2de4baa55c7e72ec948c87 --output /tmp/sanitized-browser.json
+python benchmarks/2026-12-06-inchi-explicit-h/compare_sanitized_special.py
+```

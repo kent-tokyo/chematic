@@ -1244,6 +1244,23 @@ class Mol:
         ...
 
     @property
+    def standard_inchi_rdkit_smiles_model(self) -> str:
+        """Standard InChI from the sanitized RDKit-compatible SMILES model.
+
+        This opt-in profile may change hydrogen and aromatic-bond treatment.
+        Requires ``native-inchi`` and raises ``RuntimeError`` on failure.
+        """
+        ...
+
+    @property
+    def standard_inchikey_rdkit_smiles_model(self) -> str:
+        """Standard InChIKey from the sanitized RDKit-compatible SMILES model.
+
+        Requires ``native-inchi`` and raises ``RuntimeError`` on failure.
+        """
+        ...
+
+    @property
     def standard_inchikey_rdkit_hydrogen_model(self) -> str:
         """Standard InChIKey of the RDKit-compatible SMILES hydrogen model.
 

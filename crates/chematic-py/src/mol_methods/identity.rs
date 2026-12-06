@@ -786,6 +786,41 @@ impl Mol {
             .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
     }
 
+    /// Standard InChI from the sanitized RDKit-compatible SMILES model.
+    /// This opt-in profile may change hydrogen and aromatic-bond treatment.
+    #[cfg(feature = "native-inchi")]
+    #[getter]
+    fn standard_inchi_rdkit_smiles_model(&self) -> pyo3::PyResult<String> {
+        chematic_inchi::standard_inchi_rdkit_smiles_model(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
+    }
+
+    #[cfg(not(feature = "native-inchi"))]
+    #[getter]
+    fn standard_inchi_rdkit_smiles_model(&self) -> pyo3::PyResult<String> {
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "standard_inchi_rdkit_smiles_model requires the native-inchi feature",
+        ))
+    }
+
+    /// Standard InChIKey of the sanitized RDKit-compatible SMILES model.
+    #[cfg(feature = "native-inchi")]
+    #[getter]
+    fn standard_inchikey_rdkit_smiles_model(&self) -> pyo3::PyResult<String> {
+        let inchi = chematic_inchi::standard_inchi_rdkit_smiles_model(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))?;
+        chematic_inchi::standard_inchi_key(&inchi)
+            .map_err(|e| pyo3::exceptions::PyRuntimeError::new_err(e.to_string()))
+    }
+
+    #[cfg(not(feature = "native-inchi"))]
+    #[getter]
+    fn standard_inchikey_rdkit_smiles_model(&self) -> pyo3::PyResult<String> {
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "standard_inchikey_rdkit_smiles_model requires the native-inchi feature",
+        ))
+    }
+
     #[cfg(not(feature = "native-inchi"))]
     #[getter]
     fn standard_inchi_rdkit_hydrogen_model(&self) -> pyo3::PyResult<String> {
