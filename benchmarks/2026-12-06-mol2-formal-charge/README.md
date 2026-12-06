@@ -96,6 +96,47 @@ The 15-case regression test is
 `crates/chematic-py/tests/test_hub_mol2_formal_charge_rdkit.py`. Rust tests also
 check single/double carboxylate bonds and updating paired charge attributes.
 
+## Charged-corpus Open Babel comparison
+
+On the same exposed 10,000-row corpus, RDKit 2026.09.3 selected the 882 inputs
+containing at least one formally charged atom. The public Python wheel and the
+local source wheel exported all 882 to named MOL2 records. Open Babel 3.2.1
+converted both streams to canonical SMILES. Its two output files were
+byte-identical; after reparsing and canonicalizing with RDKit 2026.09.3, both
+matched the input on 614/882 rows, with no parse failures and no differences
+between builds. This checks output equivalence on this charged subset, not
+whether either output is chemically correct on the other 268 rows. Open Babel
+reported 26 atom-type translation warnings concerning 25 named records; the
+two warning logs were also byte-identical. This does not cover uncharged input,
+other Open Babel versions, or all MOL2 readers.
+
+All 882 pairs produced the same RDKit SMILES when `isomericSmiles=False` was
+used on each side. That serialization omits stereo and isotope distinctions;
+it does not establish that the full input records are equivalent or by itself
+identify which omitted feature caused any particular mismatch.
+
+The CLI reported `Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27`; its executable
+SHA-256 was `733b2c925d60b17a5c9d8ce9ec841e918cc20c7634301e23f9008a187d1d9bc5`
+(this hash does not cover shared libraries). Both uncompressed SMILES outputs
+had SHA-256 `ea4e618205cc753cb7f7c9e94df5b4a63513b4a47f85643eccdba4af1d92bd91`.
+The compressed report contains per-row canonical results, the two manifests
+record wheel-extension and MOL2 hashes, and the identical output and warning
+log are archived alongside it.
+
+To reproduce, run the export command once in an environment containing the
+published wheel and once with the source wheel, choosing distinct file names:
+
+```sh
+python scripts/validation/mol2_openbabel_export.py \
+  validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi /tmp/base.mol2 /tmp/base.json
+# Repeat with the other wheel to create /tmp/candidate.mol2 and /tmp/candidate.json.
+obabel -imol2 /tmp/base.mol2 -ocan -O /tmp/base.smi
+obabel -imol2 /tmp/candidate.mol2 -ocan -O /tmp/candidate.smi
+python scripts/validation/mol2_openbabel_compare.py \
+  validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
+  /tmp/base.smi /tmp/candidate.smi /tmp/base.json /tmp/candidate.json /tmp/compare.json
+```
+
 ## Node WASM source build
 
 An unpublished Node-target `wasm-pack --dev` build of this branch, exercised
