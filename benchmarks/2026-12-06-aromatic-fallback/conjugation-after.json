@@ -1,0 +1,9 @@
+{
+  "counts": {
+    "canonical_rejected": 1,
+    "rdkit_rejected": 14,
+    "compared": 4056,
+    "chematic_rejected": 1
+  },
+  "cases": []
+}
