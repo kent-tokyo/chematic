@@ -10,15 +10,28 @@ fn write(id: &str, all: &[HubStructure]) -> String {
     hub_write(id, all, &HubOptions::default()).expect(id)
 }
 
-/// Standard InChI, so atom order does not matter.
-fn inchi(s: &HubStructure) -> String {
+/// An atom-order-independent identity: standard InChI where the build
+/// has it, else formula (with charge) and the charged and aromatic atoms.
+#[cfg(feature = "native-inchi")]
+fn identity(s: &HubStructure) -> String {
     let mut s = s.clone();
     s.title.clear();
     write("inchi", std::slice::from_ref(&s)).trim().to_string()
 }
 
+#[cfg(not(feature = "native-inchi"))]
+fn identity(s: &HubStructure) -> String {
+    let m = s.molecule.as_ref().expect("graph");
+    let mut atoms: Vec<String> = m
+        .atoms()
+        .map(|(_, a)| format!("{}{}{}", a.element.symbol(), a.charge, a.aromatic))
+        .collect();
+    atoms.sort();
+    format!("{} {atoms:?}", chematic_chem::calc_mol_formula(m))
+}
+
 fn same(s: &HubStructure, smiles: &str) {
-    assert_eq!(inchi(s), inchi(&read("smi", smiles)[0]), "{smiles}");
+    assert_eq!(identity(s), identity(&read("smi", smiles)[0]), "{smiles}");
 }
 
 const WATER_XYZ: &str = "3\nwater\nO 0.0 0.0 0.0\nH 0.96 0.0 0.0\nH -0.24 0.93 0.0\n";
