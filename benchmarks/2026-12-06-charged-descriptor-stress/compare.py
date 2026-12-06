@@ -43,6 +43,12 @@ for index, line in enumerate(corpus.read_text().splitlines()):
     counts["selected"] += 1
     smiles = Chem.MolToSmiles(mol, isomericSmiles=True)
     reference = Chem.MolFromSmiles(smiles)
+    if reference is None:
+        # CalcMolDescriptors(None) returns missing values rather than raising;
+        # it is not a valid reference descriptor calculation.
+        counts["rdkit_canonical_rejected"] += 1
+        errors.append({"index": index, "smiles": smiles, "error": "RDKit canonical SMILES did not reparse"})
+        continue
     try:
         actual = chematic.from_smiles(smiles).rdkit_descriptors()
         expected = Descriptors.CalcMolDescriptors(reference)

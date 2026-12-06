@@ -12,12 +12,12 @@ For broader context, [compare.py](../2026-12-06-charged-descriptor-stress/compar
 selects RDKit-parsed inputs with formal charge or one of the explicitly listed
 metal atomic numbers, then reparses RDKit canonical isomeric SMILES in both
 tools. Of 4,072 source rows, RDKit rejected 14 before selection; 1,083 rows
-were selected and compared. Using relative or absolute `1e-6`, matching NaNs
+were selected, but one RDKit canonical SMILES failed to reparse, leaving
+1,082 comparable rows. Using relative or absolute `1e-6`, matching NaNs
 as equal, rows with at least one observed descriptor difference decreased from
-11 to nine. The two resolved rows were `[*-]` and `[*+]`; the remaining nine
-case records were identical. In each run 209 descriptor values were unavailable
-(`None`) and excluded, so a row without a reported difference is not necessarily
-a complete agreement. Other differences include partial charges on coordinate
+10 to eight. The two resolved rows were `[*-]` and `[*+]`; the remaining eight
+case records were identical. No descriptor values were unavailable in the
+1,082 comparable rows. Other differences include partial charges on coordinate
 bonds and `Chi0n`/`Chi0v` for `[BH4-]`; these were not fixed here.
 
 The [before](../2026-12-06-charged-descriptor-stress/before.json) and

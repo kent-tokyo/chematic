@@ -14,10 +14,10 @@ Rust and Python tests include `[BH4-]`, `[AlH4-]`, `[*H2]` and a bonded
 wheel, not a published package.
 
 Reusing the charged/metal [stress comparison](2026-12-06-charged-descriptor-stress.md),
-the number of 1,083 selected rows with at least one observed difference fell
-from nine to eight: the `[BH4-]` row is resolved and the other eight recorded
-cases are unchanged. In each run 209 descriptor values were unavailable and
-excluded. [after-chi.json](../2026-12-06-charged-descriptor-stress/after-chi.json)
+the number of 1,082 comparable rows with at least one observed difference fell
+from eight to seven: the `[BH4-]` row is resolved and the other seven recorded
+cases are unchanged. One of 1,083 selected rows was excluded because its
+RDKit canonical SMILES did not reparse. [after-chi.json](../2026-12-06-charged-descriptor-stress/after-chi.json)
 pins the wheel, input and script hashes and records the remaining differences.
 These are exposed development inputs, not an independent chemistry-accuracy
 test or evidence for all platforms.

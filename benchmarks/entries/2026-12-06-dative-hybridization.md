@@ -14,10 +14,10 @@ water/magnesium and ammonia/magnesium examples. A Python test checks the
 wheel is macOS arm64 CPython 3.12, not a published wheel.
 
 The [charged/metal descriptor differential](2026-12-06-charged-descriptor-stress.md)
-compared 1,083 selected records. The number of rows with a detected difference
-fell from eight to three; five cases resolved and the three remaining case
-records are unchanged. Another 209 individual descriptor values were
-unavailable and excluded in both runs. See
+selected 1,083 records; one RDKit canonical SMILES failed to reparse,
+leaving 1,082 comparable records. The number of rows with a detected difference
+fell from seven to two; five cases resolved and the two remaining case records
+are unchanged. See
 [after-dative.json](../2026-12-06-charged-descriptor-stress/after-dative.json).
 
 For a broader check, [compare_hybridization.py](../2026-12-06-charged-descriptor-stress/compare_hybridization.py)
