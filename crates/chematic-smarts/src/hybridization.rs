@@ -103,17 +103,15 @@ pub(crate) fn rdkit_radical_electrons(mol: &Molecule, idx: AtomIdx) -> i32 {
     let Some(nouter) = outer_electrons(mol.atom(idx).element.atomic_number()) else {
         return 0;
     };
-    let total_valence = i32::from(crate::match_vf2::total_valence(mol, idx));
+    let total_valence = i32::from(crate::match_vf2::smarts_total_valence(mol, idx));
     rdkit_radicals(mol, idx, nouter, total_valence)
 }
 
 /// RDKit's default (first) valence for the elements conjugation looks at.
 fn default_valence(mol: &Molecule, idx: AtomIdx) -> i32 {
-    let element = mol.atom(idx).element;
-    element
-        .normal_valences()
-        .first()
-        .map_or(-1, |&v| i32::from(v))
+    rdkit_valence_list(mol.atom(idx).element.atomic_number())
+        .and_then(|v| v.first().copied())
+        .unwrap_or(-1)
 }
 
 /// Per-atom facts the model reads repeatedly, computed once per molecule
@@ -255,6 +253,12 @@ fn conjugation_candidate(f: &Facts, idx: AtomIdx) -> bool {
 
 fn conjugation_candidate_uncached(f: &Facts, idx: AtomIdx) -> bool {
     let atom = f.mol.atom(idx);
+    // The placeholder's internal element must not make it a carbon-like
+    // conjugation candidate: RDKit treats atomic-number-zero atoms as having
+    // no available pi electrons, including aromatic wildcards.
+    if atom.wildcard {
+        return false;
+    }
     let z = atom.element.atomic_number();
     // A neutral atom above its lowest allowed valence is hypervalent and
     // never conjugated.
@@ -489,6 +493,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn radical_count_respects_dative_direction() {
+        let donor = chematic_smiles::parse("[C]1->CC=CC=C1").unwrap();
+        assert_eq!(rdkit_radical_electrons(&donor, AtomIdx(0)), 3);
+        let normal = chematic_smiles::parse("[C]1CC=CC=C1").unwrap();
+        assert_eq!(rdkit_radical_electrons(&normal, AtomIdx(0)), 2);
+    }
+
+    #[test]
     fn hybridization_matches_rdkit() {
         // (SMILES, per-atom RDKit 2026.03.6 `^n` code; `-` = unspecified).
         for (smiles, want) in [
@@ -550,6 +562,11 @@ mod tests {
             ("[F][Pt@SP1]([Cl])[Br]", "3-33"),
             ("C[C@SP1](F)(Cl)Br", "3-333"),
             ("[F][Pt@]([Cl])([Br])[I]", "33333"),
+            ("*=CN(C)C", "-2333"),
+            ("CO*1ccccc1", "33-22222"),
+            ("*C(=O)N(C)C", "-22233"),
+            ("[C]1->CC=CC=C1", "332222"),
+            ("[C](O)=[Sn]", "222"),
         ] {
             let mol = chematic_smiles::parse(smiles).unwrap();
             let got: String = (0..mol.atom_count())
