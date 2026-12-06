@@ -19,11 +19,15 @@ Both libraries were timed on the same macOS 27.0.1 arm64 machine with CPython 3.
 
 The runner was `scripts/benchmarks/bench_3d_pdb_recent.py` at source SHA-256 `cfead911c5db1e02440768786a0ba5cf81b01ea5a7007b2cd15d9b860c4619ff`. The SDF SHA-256 is `60a5e3e6ff7fb87eefb48ad64933a0c6d1b280f0ce9fa9a2f85b32158828bb42`; the wheel SHA-256 values are `31fa0df7262b415f1752d97917c54a7d71a3efc8373ea2c91bd72c560eb95590` for chematic and `945d9e3178bee7474706dd558e12669b92662b7e8ebfafbdef169727bdc968bb` for RDKit. The loaded chematic extension and RDKit `rdBase` binary matched the corresponding files in those wheels. Raw per-shard scores, outcomes and statuses are compressed alongside this file; coordinates and candidates that were not selected were not retained.
 
-With the same public wheels installed, the original runner can be invoked from the repository root for each shard `i=0..9`:
+The current benchmark runner refuses an incomplete UFF parameter set. To
+reproduce this historical record, extract the original runner from commit
+`d8f26e78` and use the same public wheels. From the repository root, run the
+following once and then run the second command for each shard `i=0..9`:
 
 ```sh
+git show d8f26e78:scripts/benchmarks/bench_3d_pdb_recent.py > /tmp/bench_3d_pdb_recent_historical.py
 RAYON_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
-  python scripts/benchmarks/bench_3d_pdb_recent.py \
+  python /tmp/bench_3d_pdb_recent_historical.py \
   validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.sdf \
   --output "out/seed42-shard${i}.json" \
   --arms rdkit-v3-postmin10,chematic-compact10 --confs 50 --jobs 1 --seed 42 --shard "${i}/10"

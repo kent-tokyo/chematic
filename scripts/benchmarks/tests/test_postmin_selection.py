@@ -63,3 +63,36 @@ def test_summary_rejects_mixed_seed_shards(tmp_path):
     ], capture_output=True, text=True)
     assert result.returncode != 0
     assert 'same candidate count and seed' in result.stderr
+
+
+@pytest.mark.parametrize('arm', ['rdkit-v3-postmin10', 'chematic-compact10', 'chematic'])
+def test_missing_parameters_are_refused_and_supported_uff_fallback_runs(arm):
+    if arm.startswith('chematic'):
+        pytest.importorskip('chematic')
+    # Aromatic Se is not typed by either RDKit 2026.09.3 or chematic 1.3.0.
+    unsupported = bench.run(arm, {'smiles': 'c1cc[se]c1'}, 1, timeout=30)
+    assert unsupported['outcome'] == 'force_field_unsupported'
+    assert unsupported['error'] == bench.FF_UNSUPPORTED
+    # Boric acid lacks MMFF94 types but has a complete UFF parameter set.
+    supported = bench.run(arm, {'smiles': 'B(O)(O)O'}, 1, timeout=30)
+    assert supported['outcome'] == 'ok', supported
+    assert supported['ff'] == 'UFF'
+
+
+def test_summary_accounts_for_input_when_neither_arm_can_run(tmp_path):
+    source = tmp_path / 'result.json'
+    source.write_text(json.dumps({'confs': 50, 'seed': 42, 'rows': [{
+        'name': 'unsupported', 'arms': {
+            'rdkit-v3-postmin10': {'outcome': 'force_field_unsupported'},
+            'chematic-compact10': {'outcome': 'force_field_unsupported'},
+        }}]}))
+    out = tmp_path / 'summary.json'
+    result = subprocess.run([
+        sys.executable, str(Path(bench.__file__).with_name('summarize_3d_pdb_recent.py')),
+        str(source), '--json', str(out), '--markdown', str(tmp_path / 'summary.md')
+    ], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    summary = json.loads(out.read_text())
+    assert summary['molecules'] == 1 and summary['common'] == 0
+    for arm in ('rdkit-v3-postmin10', 'chematic-compact10'):
+        assert summary['arms'][arm]['outcomes'] == {'force_field_unsupported': 1}

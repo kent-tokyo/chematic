@@ -109,7 +109,8 @@ An exposed-set [300-ligand published-wheel run](published-macos-300/README.md)
 records 199 versus 195 inputs within 1 Å (RDKit versus compact, seed 42).
 RDKit returned one additional selenium-containing ensemble despite its own
 UFF parameter check reporting missing parameters; it must not be treated as a
-fully parameterized result. The recorded runner does not refuse this case.
+fully parameterized result. The recorded runner did not refuse this case;
+the current runner reports `force_field_unsupported` instead.
 
 For example, run `--arms rdkit-v3-postmin10,chematic-compact10 --confs 50
 --jobs 1 --seed 42`. Repeat with other `--seed` values and summarize each seed
