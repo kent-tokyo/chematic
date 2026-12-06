@@ -36,7 +36,8 @@ moving; recovery lowered energy from 172.85 to 36.40 kcal/mol and reported
 convergence. This single constructed input does not prove physical correctness,
 quality on other structures or an advantage in real-world conformer generation.
 
-The [scripts and recorded results](../2026-12-06-mmff-plane-rescue/) include
+The [measurement script](../2026-12-06-mmff-plane-rescue/measure.py) and
+[paired results](../2026-12-06-mmff-plane-rescue/comparison.json) include
 input and wheel hashes, all exclusions and per-case energies, gradients and
 stereo errors. To check the paired summary from the archived results:
 
