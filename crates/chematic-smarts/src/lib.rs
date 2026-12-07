@@ -52,6 +52,7 @@ pub use mol_query::{
     MolMatchOptions, MolStereo, has_substruct_mol, rdkit_query_from_molecule,
     substruct_matches_mol, substruct_matches_mol_chiral, substruct_matches_with_query,
     substruct_matches_with_query_chiral, substruct_matches_with_query_chiral_lazy,
+    rdkit_query_from_molecule_shared,
 };
 pub use parser::{SmartsError, parse_smarts};
 pub use perceived::{

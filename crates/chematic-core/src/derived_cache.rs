@@ -84,9 +84,11 @@ pub enum DerivedSlot {
     SmartsAtomSignature = 21,
     /// Sanitized RDKit model for graph matrix calculations.
     RdkitGraphMatrixModel = 22,
+    /// RDKit-compatible concrete-molecule query graph, owned by chematic-smarts.
+    RdkitMoleculeQuery = 23,
 }
 
-const SLOT_COUNT: usize = 23;
+const SLOT_COUNT: usize = 24;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure

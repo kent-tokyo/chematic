@@ -57,6 +57,13 @@ pub fn rdkit_query_from_molecule(mol: &Molecule) -> QueryMolecule {
     with_perceived_target(mol, build_query)
 }
 
+/// Reuse the immutable query graph across searches with the same molecule.
+pub fn rdkit_query_from_molecule_shared(mol: &Molecule) -> std::sync::Arc<QueryMolecule> {
+    mol.derived(chematic_core::DerivedSlot::RdkitMoleculeQuery, || {
+        rdkit_query_from_molecule(mol)
+    })
+}
+
 fn and(a: AtomQuery, b: AtomPrimitive) -> AtomQuery {
     AtomQuery::And(Box::new(a), Box::new(AtomQuery::Primitive(b)))
 }
@@ -392,7 +399,7 @@ pub fn substruct_matches_mol(
     query: &Molecule,
     options: MolMatchOptions,
 ) -> Vec<Vec<usize>> {
-    substruct_matches_with_query(target, query, &rdkit_query_from_molecule(query), options)
+    substruct_matches_with_query(target, query, &rdkit_query_from_molecule_shared(query), options)
 }
 
 /// [`substruct_matches_mol`] with a query already built by [`rdkit_query_from_molecule`].
@@ -419,7 +426,7 @@ pub fn substruct_matches_mol_chiral(
         target_stereo,
         query,
         query_stereo,
-        &rdkit_query_from_molecule(query),
+        &rdkit_query_from_molecule_shared(query),
         options,
     )
 }
@@ -527,6 +534,27 @@ mod tests {
 
     fn m(s: &str) -> Molecule {
         parse_smiles(s).unwrap()
+    }
+
+    #[test]
+    fn cached_molecule_query_is_reused_and_invalidated_by_edit() {
+        let mut query = m("CO");
+        let target = m("CCO");
+        let first = rdkit_query_from_molecule_shared(&query);
+        let again = rdkit_query_from_molecule_shared(&query);
+        assert!(std::sync::Arc::ptr_eq(&first, &again));
+        assert_eq!(
+            substruct_matches_mol(&target, &query, MolMatchOptions::default()),
+            vec![vec![1, 2]]
+        );
+        query.remove_atom(AtomIdx(1));
+        let edited = rdkit_query_from_molecule_shared(&query);
+        assert!(!std::sync::Arc::ptr_eq(&first, &edited));
+        assert_eq!(edited.atoms.len(), 1);
+        assert_eq!(
+            substruct_matches_mol(&target, &query, MolMatchOptions::default()),
+            vec![vec![0], vec![1]]
+        );
     }
 
     fn matches(query: &str, target: &str) -> Vec<Vec<usize>> {

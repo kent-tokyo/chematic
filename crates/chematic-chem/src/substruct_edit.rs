@@ -89,7 +89,7 @@ pub fn substruct_matches_mol_with_chirality(
         &match_stereo,
         query,
         &query_stereo,
-        &chematic_smarts::rdkit_query_from_molecule(query),
+        &chematic_smarts::rdkit_query_from_molecule_shared(query),
         options,
     )
 }
