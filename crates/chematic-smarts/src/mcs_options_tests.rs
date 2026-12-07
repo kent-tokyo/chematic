@@ -291,3 +291,178 @@ fn rdkit_rings_recover_the_third_bicyclooctane_ring() {
     let smiles = ["CC(I)(C#N)CS(=O)(=O)c1ccccc1", "O=C1OC(=O)C2C3C=CC(CC3)C12"];
     assert_eq!(counts(run(&smiles, &strict)), (2, 1));
 }
+
+fn run_full(
+    smiles: &[&str],
+    config: &McsConfig,
+    objective: McsObjective,
+    atom: McsAtomComparison,
+    options: &McsRdkitOptions,
+) -> Result<McsOutcome, McsOptionsError> {
+    let mols: Vec<Molecule> = smiles.iter().map(|s| parse(s).unwrap()).collect();
+    let refs: Vec<&Molecule> = mols.iter().collect();
+    find_mcs_with_options_checked(
+        &refs,
+        config,
+        objective,
+        atom,
+        McsBondComparison::Order,
+        options,
+    )
+}
+
+#[test]
+fn option_errors_name_the_problem() {
+    let seed = McsOptionsError::InvalidSeedSmarts("bad".into());
+    assert_eq!(seed.to_string(), "invalid MCS seed SMARTS: bad");
+    let unsupported = McsOptionsError::UnsupportedWithThreshold("ring_compare");
+    assert!(unsupported.to_string().contains("ring_compare"));
+    let error: &dyn std::error::Error = &unsupported;
+    assert!(error.source().is_none());
+}
+
+#[test]
+fn rdkit_heavy_atom_comparison_with_options() {
+    // RDKit CompareAnyHeavyAtom: CCO / CCN share all three heavy atoms.
+    let options = McsRdkitOptions::new().with_match_valences(false);
+    let result = run_full(
+        &["CCO", "CCN"],
+        &McsConfig::default(),
+        McsObjective::BondCount,
+        McsAtomComparison::RdkitAnyHeavyAtom,
+        &options,
+    );
+    assert_eq!(counts(result), (3, 2));
+}
+
+#[test]
+fn ring_fusion_fallback_respects_min_atoms_and_ring_only() {
+    let smiles = [
+        "Nc1ccc(N=Nc2ccccc2)cc1",
+        "[C]12=[C]3[CH]4[C]5=[C]1[Fe]23541678[C]2=[C]1[CH]6[C]7=[C]28",
+    ];
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    // A single-bond fallback has two atoms, below min_atoms = 3.
+    let config = McsConfig {
+        min_atoms: 3,
+        ..McsConfig::default()
+    };
+    let result = run_with(&smiles, &config, McsBondComparison::Order, &strict);
+    assert_eq!(counts(result), (0, 0));
+    // Ring-only matching still finds a ring-to-ring bond for the fallback.
+    let config = McsConfig {
+        ring_matches_ring_only: true,
+        ..McsConfig::default()
+    };
+    let result = run_with(&smiles, &config, McsBondComparison::Order, &strict);
+    assert_eq!(counts(result), (2, 1));
+    // A stopped search is returned as is, without the fallback.
+    let config = McsConfig {
+        max_search_nodes: Some(1),
+        ..McsConfig::default()
+    };
+    let outcome = run_with(&smiles, &config, McsBondComparison::Order, &strict).unwrap();
+    assert!(outcome.was_resource_limited());
+}
+
+#[test]
+fn ring_fusion_with_ring_only_atoms() {
+    let config = McsConfig {
+        ring_matches_ring_only: true,
+        ..McsConfig::default()
+    };
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    let result = run_with(
+        &["c1ccccc1CCO", "c1ccccc1CCN"],
+        &config,
+        McsBondComparison::Order,
+        &strict,
+    );
+    // RDKit RingMatchesRingOnly + StrictRingFusion: benzene + CH2-CH2.
+    assert_eq!(counts(result), (8, 8));
+}
+
+#[test]
+fn total_valence_counts_aromatic_and_dative_bonds() {
+    // An odd aromatic ring does not kekulize: aromatic bonds count 1.5.
+    let mol = parse("c1cccc1").unwrap();
+    assert_eq!(options::total_valences(&mol).len(), 5);
+    let mol = parse("[NH3]->[Cu]").unwrap();
+    let valences = options::total_valences(&mol);
+    assert_eq!(valences[0], 3);
+}
+
+#[test]
+fn threshold_search_skips_empty_inputs_and_times_out() {
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    let mut mols: Vec<Molecule> = vec![chematic_core::MoleculeBuilder::new().build()];
+    mols.extend(["CCO", "CCN", "CCC"].iter().map(|s| parse(s).unwrap()));
+    let refs: Vec<&Molecule> = mols.iter().collect();
+    let outcome = find_mcs_with_options_checked(
+        &refs,
+        &McsConfig::default(),
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::Order,
+        &options,
+    )
+    .unwrap();
+    // The empty input is skipped as a query. Known difference: RDKit
+    // 2026.09.3 returns [#6]-[#6]-[#8] (3, 2) here, chematic [#6]-[#6].
+    assert!(!outcome.was_timed_out() && !outcome.was_resource_limited());
+    assert_eq!(outcome.into_query().bonds.len(), 1);
+    let config = McsConfig {
+        timeout_ms: Some(0),
+        ..McsConfig::default()
+    };
+    let outcome = run_with(
+        &["CCCCCC", "CCCCCC", "CCCCCC", "CC"],
+        &config,
+        McsBondComparison::Order,
+        &options,
+    )
+    .unwrap();
+    assert!(outcome.was_timed_out());
+}
+
+#[test]
+fn threshold_atom_count_objective() {
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    let smiles = ["C1CC1CO", "C1CC1CN", "CCCC", "CC"];
+    for maximize_bonds in [true, false] {
+        let config = McsConfig {
+            maximize_bonds,
+            ..McsConfig::default()
+        };
+        let result = run_full(
+            &smiles,
+            &config,
+            McsObjective::AtomCount,
+            McsAtomComparison::Elements,
+            &options,
+        );
+        let (atoms, _) = counts(result);
+        assert_eq!(atoms, 4);
+    }
+}
+
+#[test]
+fn threshold_single_atom_fallback_ties_and_limits() {
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    // RDKit: the bondless first input "O.S" picks its highest atom, [#16].
+    let smiles = ["O.S", "O", "S", "NN"];
+    let query = run(&smiles, &options).unwrap().into_query();
+    assert_eq!(crate::mcs_query_to_smarts(&query).unwrap(), "[#16]");
+    let config = McsConfig {
+        ring_matches_ring_only: true,
+        ..McsConfig::default()
+    };
+    let result = run_with(&smiles, &config, McsBondComparison::Order, &options);
+    assert_eq!(counts(result), (1, 0));
+    let config = McsConfig {
+        min_atoms: 2,
+        ..McsConfig::default()
+    };
+    let result = run_with(&smiles, &config, McsBondComparison::Order, &options);
+    assert_eq!(counts(result), (0, 0));
+}
