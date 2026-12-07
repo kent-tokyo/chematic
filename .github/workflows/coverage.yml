@@ -34,7 +34,7 @@ jobs:
         shard: [1, 2, 3, 4]
     env:
       CARGO_INCREMENTAL: "0"
-      COVERAGE_IGNORE_REGEX: '(/examples/|crates/(chematic-py|chematic-wasm)/|tools/gen_sa_table/|crates/chematic-3d/src/issue256_255_phase2_evaluation.rs)'
+      COVERAGE_IGNORE_REGEX: '(/examples/|crates/(chematic-py|chematic-wasm)/|tools/gen_sa_table/|crates/chematic-3d/src/issue256_255_phase2_evaluation.rs|crates/chematic-3d/src/conformer_prune_bench.rs)'
       CARGO_LLVM_COV_VERSION: "0.8.7"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
