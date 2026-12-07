@@ -192,8 +192,9 @@ fn model_from_explicit_aromaticity(mol: &Molecule) -> AromaticityModel {
 /// proven without constructing an SSSR/cycle basis.
 ///
 /// The common SMILES cases are either acyclic, saturated rings, or complete
-/// lowercase aromatic ring systems. A linear-time bridge pass is sufficient
-/// to prove that none of those can gain another aromatic bond. Mixed
+/// lowercase aromatic ring systems. The shortcut caller separately checks
+/// possible all-single heteroatom donor cycles. A linear-time bridge pass
+/// handles the other common cases without a full ring basis. Mixed
 /// aromatic/Kekulé ring systems and non-aromatic cyclic multiple bonds still
 /// take the full RDKit-parity perception path; this is deliberately a
 /// conservative fast path, not a new aromaticity heuristic.
@@ -235,22 +236,42 @@ fn parity_shortcut(mol: &Molecule) -> ParityShortcut {
         if model_may_disagree && crate::rdkit_cleanup::rdkit_sanitize_cleanup_needed(mol) {
             return ParityShortcut::Full;
         }
-        // The existing complete-preperceived test returns Identity for a
-        // forest with no aromatic flags, and for fully saturated graphs.
-        // Reuse those proofs before building cyclic-component scratch data.
-        // Unusual models retain the full checks and cleanup behavior above.
-        if !model_may_disagree
-            && !mol.atoms().any(|(_, atom)| atom.aromatic)
-            && (mol.bonds().all(|(_, bond)| {
+        // Reuse the identity shortcut for acyclic and all-single graphs,
+        // but inspect possible heteroatom donor cycles before assuming that
+        // an all-single graph cannot gain aromatic bonds. Unusual models
+        // retain the full checks and cleanup behavior above.
+        if !model_may_disagree && !mol.atoms().any(|(_, atom)| atom.aromatic) {
+            let all_single = mol.bonds().all(|(_, bond)| {
                 matches!(
                     bond.order,
                     BondOrder::Single | BondOrder::Up | BondOrder::Down
                 )
-            }) || mol
+            });
+            if all_single {
+                // RDKit can perceive even an all-single heteroatom cycle as
+                // aromatic (for example S1SSSS1 and phosphorus cages).
+                // Avoid the candidate-cycle work on the common case with
+                // fewer than three potential ring heteroatoms.
+                let three_heteroatoms = mol
+                    .atoms()
+                    .filter(|(idx, atom)| {
+                        mol.degree(*idx) >= 2
+                            && matches!(atom.element.atomic_number(), 7 | 8 | 15 | 16 | 33 | 34 | 51 | 52)
+                    })
+                    .take(3)
+                    .count()
+                    == 3;
+                if three_heteroatoms && candidate_cycles_can_extend(mol, mol) {
+                    return ParityShortcut::Full;
+                }
+                return ParityShortcut::Identity;
+            }
+            if mol
                 .derived_if_computed::<Vec<bool>>(chematic_core::DerivedSlot::RingBondFlags)
-                .is_some_and(|flags| !flags.iter().any(|&cyclic| cyclic)))
-        {
-            return ParityShortcut::Identity;
+                .is_some_and(|flags| !flags.iter().any(|&cyclic| cyclic))
+            {
+                return ParityShortcut::Identity;
+            }
         }
         let info = ComponentInfo::new(mol);
         if has_aromatic_macrocycle_bridge_donor(mol) {
@@ -277,11 +298,10 @@ pub fn rdkit_parity_view_is_identity(mol: &Molecule) -> bool {
 /// when that can be proven without an SSSR (`None` otherwise).
 ///
 /// The common SMILES cases are either acyclic, saturated rings, or complete
-/// lowercase aromatic ring systems. A linear-time bridge pass is sufficient
-/// to prove that none of those can gain another aromatic bond. Mixed
+/// lowercase aromatic ring systems. The caller handles eligible all-single
+/// heteroatom donor cycles before using this component shortcut. Mixed
 /// aromatic/Kekulé ring systems and non-aromatic cyclic multiple bonds still
-/// take the full RDKit-parity perception path; this is deliberately a
-/// conservative fast path, not a new aromaticity heuristic.
+/// take the full RDKit-parity perception path.
 ///
 /// Per connected component of the cyclic subgraph: a component with both
 /// aromatic and non-aromatic cyclic bonds, or a non-aromatic component with
