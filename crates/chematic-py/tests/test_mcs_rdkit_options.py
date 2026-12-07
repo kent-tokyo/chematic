@@ -44,8 +44,8 @@ def test_seed_smarts_constrains_or_is_ignored():
 
 def test_other_entry_points_accept_the_options():
     mols = [chematic.from_smiles(s) for s in ["CCO", "CCN", "CCC", "Oc1ccccc1"]]
-    mcs = chematic.find_mcs(mols, threshold=0.5)
-    assert mcs is not None and mcs.num_atoms == 3
+    mcs = chematic.find_mcs(mols, bond_compare="order", threshold=0.5)
+    assert mcs is not None and mcs.atom_count == 3
     mcs, timed_out = chematic.find_mcs_checked(mols, threshold=0.5, match_valences=True)
     assert mcs is not None and not timed_out
 
