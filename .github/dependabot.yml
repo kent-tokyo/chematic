@@ -15,6 +15,10 @@ updates:
       include: "scope"
     pull-request-branch-name:
       separator: "/"
+    ignore:
+      # wide >= 1.0 requires rustc 1.89; the workspace MSRV is 1.88 (#1706).
+      - dependency-name: "wide"
+        versions: [">= 1.0.0"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
