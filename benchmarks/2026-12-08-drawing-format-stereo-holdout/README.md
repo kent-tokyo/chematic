@@ -58,3 +58,26 @@ The two molecules left for the commit under test:
 The condition (zero mismatches in every lane) is not met. Both molecules are
 now exposed and are used only as development cases; a new unseen set is
 needed before any claim.
+
+## Unseen set v2 (pre-registered, [PROTOCOL-v2.md](PROTOCOL-v2.md)): condition NOT met
+
+Run [47938624726](https://github.com/kent-tokyo/chematic/actions/runs/47938624726)
+on commit 88c14746, RDKit 2026.9.3. 1,876 components released
+2025-01-01..2025-06-30; 1,198 carry stereo, 1,194 expressible. Mismatches
+(no errors in either arm):
+
+| Lane | chematic 1.3.2 (PyPI) | commit under test |
+|---|---:|---:|
+| SMILES -> CDXML | 1 | 1 |
+| SMILES -> CDX -> CDXML | 6 | 1 |
+| CDXML -> CDXML | 6 | 1 |
+| SMILES -> MOL | 1 | 1 |
+| MOL -> CDXML | 6 | 1 |
+| CDXML -> MOL | 1 | 1 |
+
+One molecule left, `A1EB6` (rhodamine-type dye): its iminium C=N+ has no
+declared E/Z, but the nitrogen carries two mirror-image bridgeheads that
+chematic counted as equal substituents, so the bond was not written "either"
+and RDKit read E/Z from the drawing. Fixed afterwards (stereocentres now
+make substituents distinct for "either" marking); A1EB6 is a development
+case from here on. Next: [PROTOCOL-v3.md](PROTOCOL-v3.md).
