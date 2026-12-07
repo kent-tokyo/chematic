@@ -807,7 +807,8 @@ mod tests {
     /// fired" needs a test that can tell the difference from "correct and never even
     /// reached." Uses a curated `aromatic_mancude`-bucket corpus molecule (atom 13 of
     /// `validation/cip_label_corpus.jsonl`'s first `aromatic_mancude` row) whose
-    /// stereocenter is directly bonded to a MANCUDE-typed phenol ring, run through the
+    /// stereocenter is directly bonded to a MANCUDE-typed ring (phenol in the corpus, here
+    /// 2-hydroxypyridine: RDKit types no all-carbon ring), run through the
     /// same live path (`prepare_kekule_form` + `new_with_mancude` + `rank_children`) as
     /// `assign_cip_accurate_experimental`.
     #[test]
@@ -815,7 +816,7 @@ mod tests {
         use crate::compare::{CompareContext, rank_children};
 
         let mol =
-            chematic_smiles::parse("C=CCCC[C@H](c1ccc(O)cc1)[C@@](C)(CC)c1ccc(O)cc1").unwrap();
+            chematic_smiles::parse("C=CCCC[C@H](c1ccc(O)nc1)[C@@](C)(CC)c1ccc(O)nc1").unwrap();
         let (kekule_mol, mancude) = prepare_kekule_form(&mol).unwrap();
         let atom13 = AtomIdx(13);
         let budget = CipBudget::default_budget();
@@ -830,15 +831,14 @@ mod tests {
         assert!(
             graph.fractional_nodes_emitted() > 0,
             "expected at least one MultipleBondDuplicate node with a MANCUDE fraction on \
-             this molecule's phenol ring"
+             this molecule's hydroxypyridine ring"
         );
         assert!(
             ctx.fractional_comparisons > 0,
             "expected at least one Rule-1a/2 comparison to reach a fractional key"
         );
-        // fractional_decisions is NOT asserted > 0 here: this molecule's phenol rings are
-        // pure-carbon-neighborhood positions (Rational(6/1), denominator 1), so the
-        // fraction never actually decides anything -- 0 is the correct, expected value,
+        // fractional_decisions is NOT asserted > 0 here: the ring positions the comparison
+        // reaches are carbon-neighbourhood fractions, so the fraction need not decide anything -- 0 is the correct, expected value,
         // consistent with Milestone 3B-1b's own attribution finding. See
         // `CompareContext::fractional_decisions`'s doc comment.
     }

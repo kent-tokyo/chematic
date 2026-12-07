@@ -16,6 +16,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust `find_mcs_with_options_checked` / `McsRdkitOptions`, the Python
   `find_mcs*` functions and the WASM `mcs_*_json_with_config` configs.
 
+### Fixed
+
+- Accurate CIP: an atropisomer axis met inside another stereo element's
+  digraph now counts as an auxiliary descriptor (Rules 4 and 5 read `M` as
+  `R` and `P` as `S`, as RDKit's `CIPLabeler` does), so two axes that only
+  differ by each other's sense get `p`/`m`. All-carbon conjugated rings no
+  longer use MANCUDE fractional atomic numbers (RDKit seeds them only with a
+  heteroatom or charged atom), which fixes tropone axes. Multiple-axis
+  reproduction set: 91/91 labels equal to RDKit 2026.09.3 (was 77/91).
+
 ## [1.3.1] - 2026-12-06
 
 ### Added
