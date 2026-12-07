@@ -35,8 +35,8 @@ pub(super) fn from_cxsmiles<'py>(
         .iter()
         .map(|w| (w.atom.0, w.bond.0, w.up))
         .collect();
-    let values =
-        chematic_smiles::cx::cx_atom_values(s, cx.mol.atom_count()).map_err(PyValueError::new_err)?;
+    let values = chematic_smiles::cx::cx_atom_values(s, cx.mol.atom_count())
+        .map_err(PyValueError::new_err)?;
     let d = PyDict::new(py);
     d.set_item("atom_values", values)?;
     d.set_item("coordinates", coordinates)?;
@@ -91,12 +91,12 @@ pub(super) fn normalize_cxsmiles_wavy_checked(
     chematic_smiles::cx::cx_validate_atom_metadata(s, cx.mol.atom_count())
         .map_err(PyValueError::new_err)?;
     chematic_smiles::cx::cx_validate_bond_fields(s, &cx.mol).map_err(PyValueError::new_err)?;
-    let coordinates =
-        chematic_smiles::cx::cx_coordinates(s, cx.mol.atom_count()).map_err(PyValueError::new_err)?;
+    let coordinates = chematic_smiles::cx::cx_coordinates(s, cx.mol.atom_count())
+        .map_err(PyValueError::new_err)?;
     let wedges = chematic_smiles::cx::cx_wedges(s, &cx.mol).map_err(PyValueError::new_err)?;
     chematic_smiles::cx::cx_validate_stereo_groups(s, &cx.mol).map_err(PyValueError::new_err)?;
-    let values =
-        chematic_smiles::cx::cx_atom_values(s, cx.mol.atom_count()).map_err(PyValueError::new_err)?;
+    let values = chematic_smiles::cx::cx_atom_values(s, cx.mol.atom_count())
+        .map_err(PyValueError::new_err)?;
     chematic_smiles::cx::write_cxsmiles_with_atom_values(
         &cx,
         &origins,

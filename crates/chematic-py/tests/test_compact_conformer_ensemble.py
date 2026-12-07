@@ -59,3 +59,56 @@ def test_no_embedded_conformer_does_not_claim_a_force_field():
         assert result["embedded"] == 0
         assert result["conformers"] == []
         assert result["force_field"] == "NOT_EVALUATED"
+
+
+@pytest.mark.parametrize('smiles', ['FP(F)(F)(F)F', 'C[PH](F)(Cl)Br'])
+def test_uff_candidates_match_independent_optimization(smiles):
+    mh = chematic.from_smiles(smiles).add_hydrogens()
+    embedded = mh.rdkit_embed_multiple_confs(8, random_seed=42)
+    result = mh.compact_conformer_ensemble(
+        8, candidates=8, random_seed=42, rms_threshold=0.0, max_iters=50
+    )
+    assert result['force_field'] == 'UFF'
+    assert result['embedded'] == len(embedded) == 8
+    assert len(result['conformers']) == 8
+    for conf in result['conformers']:
+        status, _, coords = mh.rdkit_uff_optimize(
+            embedded[conf['candidate_index']], max_iters=50
+        )
+        assert conf['converged'] == (status == 0)
+        assert max(abs(a - b) for p, q in zip(conf['coordinates'], coords)
+                   for a, b in zip(p, q)) < 1e-9
+
+
+@pytest.mark.parametrize('smiles', ['FP(F)(F)(F)F', 'C[PH](F)(Cl)Br'])
+def test_uff_phosphorus_candidates_match_rdkit_same_coordinates(smiles):
+    Chem = pytest.importorskip('rdkit.Chem')
+    AllChem = pytest.importorskip('rdkit.Chem.AllChem')
+    rdBase = pytest.importorskip('rdkit.rdBase')
+    if rdBase.rdkitVersion != '2026.09.3':
+        pytest.skip('comparison is pinned to RDKit 2026.09.3')
+    mh = chematic.from_smiles(smiles).add_hydrogens()
+    rdkit_mol = Chem.AddHs(Chem.MolFromSmiles(smiles))
+    assert [atom[1] for atom in mh.atom_table] == [a.GetAtomicNum() for a in rdkit_mol.GetAtoms()]
+    assert sorted((min(a, b), max(a, b), order) for a, b, order, _ in mh.bond_table) == sorted(
+        (min(b.GetBeginAtomIdx(), b.GetEndAtomIdx()), max(b.GetBeginAtomIdx(), b.GetEndAtomIdx()),
+         str(b.GetBondType())) for b in rdkit_mol.GetBonds()
+    )
+    embedded = mh.rdkit_embed_multiple_confs(8, random_seed=42)
+    result = mh.compact_conformer_ensemble(
+        8, candidates=8, random_seed=42, rms_threshold=0.0, max_iters=50
+    )
+    assert len(embedded) == len(result['conformers']) == 8
+    for item in result['conformers']:
+        mol = Chem.Mol(rdkit_mol)
+        conformer = Chem.Conformer(mol.GetNumAtoms())
+        for index, point in enumerate(embedded[item['candidate_index']]):
+            conformer.SetAtomPosition(index, point)
+        mol.AddConformer(conformer)
+        field = AllChem.UFFGetMoleculeForceField(mol, vdwThresh=10.0, ignoreInterfragInteractions=True)
+        status = field.Minimize(maxIts=50)
+        assert item['converged'] == (status == 0)
+        assert item['energy'] == pytest.approx(
+            field.CalcEnergy(tuple(x for point in item['coordinates'] for x in point)),
+            rel=1e-8, abs=1e-6
+        )

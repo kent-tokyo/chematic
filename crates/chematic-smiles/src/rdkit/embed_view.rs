@@ -454,6 +454,38 @@ pub(crate) fn cx_wedges_after_kekulization(
     )
 }
 
+/// MOL2 reader with RDKit 2026.09.3's formal-charge fallback: an attribute
+/// section without any `AtomExpr` formal charge does not disable substructure
+/// cleanup and charge guessing. Other behavior follows
+/// [`super::rdkit_mol_from_mol2_block`]; this function does not claim full
+/// 2026.09.3 parity.
+pub fn rdkit_mol_from_mol2_block_with_charge_fallback(
+    text: &str,
+    sanitize: bool,
+    remove_hs: bool,
+    cleanup_substructures: bool,
+) -> Result<super::RdkitMol2Molecule, RdkitSmilesError> {
+    let (m, coords) = super::mol2_read::mol_from_mol2_block_with_charge_fallback(
+        text,
+        sanitize,
+        remove_hs,
+        cleanup_substructures,
+        true,
+    )?;
+    let molecule = super::pdb_read::to_chematic(&m, sanitize)?;
+    let smiles = if sanitize {
+        // Stereochemistry is already assigned (`_StereochemDone`).
+        super::write::mol_to_smiles_owned(m, &super::RdkitSmilesParams::default())?
+    } else {
+        String::new()
+    };
+    Ok(super::RdkitMol2Molecule {
+        molecule,
+        coords,
+        smiles,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::normalize_embedding_ring;

@@ -131,9 +131,9 @@
       "decisions": 41,
       "lines": 113
     },
-    "crates/chematic-smiles/src/rdkit/mol2_read.rs::mol_from_mol2_block#1": {
-      "decisions": 43,
-      "lines": 139
+    "crates/chematic-smiles/src/rdkit/mol2_read.rs::mol_from_mol2_block_with_charge_fallback#1": {
+      "decisions": 38,
+      "lines": 138
     },
     "crates/chematic-smiles/src/rdkit/mol2_read.rs::update_double_bond_neighbors#1": {
       "decisions": 34,

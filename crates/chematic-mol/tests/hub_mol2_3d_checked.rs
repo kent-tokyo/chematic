@@ -1,4 +1,45 @@
-use chematic_mol::hub_smiles_to_mol2_3d_checked;
+use chematic_mol::{hub_smiles_to_mol2_3d_checked, hub_smiles_to_mol2_or_mol_checked};
+
+#[test]
+fn checked_format_fallback_distinguishes_mol2_and_v2000() {
+    let mol2 = hub_smiles_to_mol2_or_mol_checked("C[C@H](O)F", 42, 2).unwrap();
+    assert_eq!(mol2.format, "mol2");
+    assert!(mol2.mol2_rejection.is_none());
+    assert!(mol2.text.contains("@<TRIPOS>MOLECULE"));
+    let mol = hub_smiles_to_mol2_or_mol_checked("C[C@H](O)C(F)Cl", 42, 2).unwrap();
+    assert_eq!(mol.format, "mol");
+    assert!(
+        mol.mol2_rejection
+            .as_deref()
+            .unwrap()
+            .contains("identity differs")
+    );
+    assert!(mol.text.contains("V2000"));
+    let parsed = chematic_mol::read_mol_with_diagnostics(&mol.text)
+        .unwrap()
+        .mol;
+    assert_eq!(
+        chematic_smiles::rdkit_canonical_smiles(&parsed).unwrap(),
+        "C[C@H](O)C(F)Cl"
+    );
+}
+
+#[test]
+fn checked_format_fallback_validates_inputs_before_retrying() {
+    for smiles in ["CC.CC", "CC title", "C[C@H](F)Cl |&1:1|"] {
+        assert!(hub_smiles_to_mol2_or_mol_checked(smiles, 42, 2).is_err());
+    }
+    for (seed, count) in [(-1, 1), (42, 0), (42, 17), (i32::MAX, 2)] {
+        assert!(hub_smiles_to_mol2_or_mol_checked("CC", seed, count).is_err());
+    }
+    let isotope = hub_smiles_to_mol2_or_mol_checked("[13CH4]", 42, 2).unwrap();
+    assert_eq!(isotope.format, "mol");
+    let error = hub_smiles_to_mol2_or_mol_checked("[C@SP1](F)(Cl)(Br)I", 42, 2)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("MOL2 rejected:"), "{error}");
+    assert!(error.contains("V2000:"), "{error}");
+}
 
 #[test]
 fn checked_3d_mol2_preserves_configured_tetrahedral_center_on_port_readback() {
@@ -10,6 +51,16 @@ fn checked_3d_mol2_preserves_configured_tetrahedral_center_on_port_readback() {
         assert_eq!(read.smiles, expected);
         assert!(read.coords.iter().any(|v| v[2].abs() > 0.01));
     }
+}
+
+#[test]
+fn checked_3d_mol2_accepts_aromatic_cation_without_atomexpr_charge() {
+    let text = hub_smiles_to_mol2_3d_checked("C[n+]1ccccc1", 42, 2).unwrap();
+    let read = chematic_smiles::rdkit::rdkit_mol_from_mol2_block_with_charge_fallback(
+        &text, true, true, true,
+    )
+    .unwrap();
+    assert_eq!(read.smiles, "C[n+]1ccccc1");
 }
 
 #[test]

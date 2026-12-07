@@ -1,0 +1,108 @@
+{
+  "deadline_s": 1.0,
+  "inputs": 10,
+  "per_seed": {
+    "42": {
+      "arms": {
+        "fill": {
+          "all_input_p95": {
+            "seconds": 0.9402417910750955
+          },
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 84,
+            "ok": 10,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a_over_all_inputs": 7
+          },
+          "successful_median_seconds": 0.6304522709688172,
+          "successful_p95_seconds": 0.9402417910750955
+        },
+        "primary": {
+          "all_input_p95": {
+            "seconds": 0.9392730840481818
+          },
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 65,
+            "ok": 10,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a_over_all_inputs": 5
+          },
+          "successful_median_seconds": 0.6303384584607556,
+          "successful_p95_seconds": 0.9392730840481818
+        },
+        "rdkit": {
+          "all_input_p95": {
+            "right_censored_at_seconds": 1.0
+          },
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 35,
+            "ok": 7,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "timeout": 3,
+            "within_1a_over_all_inputs": 5
+          },
+          "successful_median_seconds": 0.8615880000870675,
+          "successful_p95_seconds": 0.89140291698277
+        }
+      },
+      "inputs": 10
+    },
+    "43": {
+      "arms": {
+        "fill": {
+          "all_input_p95": {
+            "seconds": 0.959354457911104
+          },
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 85,
+            "ok": 10,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a_over_all_inputs": 7
+          },
+          "successful_median_seconds": 0.6356082711135969,
+          "successful_p95_seconds": 0.959354457911104
+        },
+        "primary": {
+          "all_input_p95": {
+            "seconds": 0.9571497091092169
+          },
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 66,
+            "ok": 10,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "within_1a_over_all_inputs": 6
+          },
+          "successful_median_seconds": 0.6353747294051573,
+          "successful_p95_seconds": 0.9571497091092169
+        },
+        "rdkit": {
+          "all_input_p95": {
+            "right_censored_at_seconds": 1.0
+          },
+          "counts": {
+            "close_heavy": 0,
+            "conformers": 36,
+            "ok": 7,
+            "stereo_unevaluable": 0,
+            "stereo_violated": 0,
+            "timeout": 3,
+            "within_1a_over_all_inputs": 6
+          },
+          "successful_median_seconds": 0.8812634588684887,
+          "successful_p95_seconds": 0.9028592500835657
+        }
+      },
+      "inputs": 10
+    }
+  }
+}

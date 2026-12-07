@@ -1,0 +1,200 @@
+{
+  "extension_sha256": "beda40fa3384912b4e80e93fd4a140b013a404b383394b2f17fdb3ba06cdfce9",
+  "fixture_sha256": "243fab07a0c45750445015eb72ae70ef871c036d1b7c98eb78c64a004b1c1932",
+  "openbabel_version": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit": "2026.09.3",
+  "rows": [
+    {
+      "declared_stereo_check": {
+        "atoms": [],
+        "bonds": [],
+        "unevaluable_atoms": [],
+        "unevaluable_bonds": [],
+        "violated_atoms": [],
+        "violated_bonds": []
+      },
+      "embedding_seed": 42,
+      "expected": "CN/C(=C\\[N+](=O)[O-])NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "index": 489,
+      "modes": {
+        "none": {
+          "marked_bonds": [],
+          "openbabel": "CN/C(=C\\[N+](=O)[O-])N[C@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CN/C(=C\\[N+](=O)[O-])N[C@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+          "rdkit_exact": false,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": false,
+          "v3000_sha256": "0733f677587ca98f4e56104873a558e80222e2bf2191e8b57f14ac83686dd104"
+        },
+        "wavy": {
+          "marked_bonds": [
+            {
+              "atom": 8,
+              "bond": 30,
+              "neighbor_is_hydrogen": true
+            }
+          ],
+          "openbabel": "CN/C(=C\\[N+](=O)[O-])N[C@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CN/C(=C\\[N+](=O)[O-])NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+          "rdkit_exact": true,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": true,
+          "v3000_sha256": "f7bdeedc6d40def655e88ba5eb8f40bbc861f92ba0f50822cb88c57b9a98765a"
+        }
+      }
+    },
+    {
+      "declared_stereo_check": {
+        "atoms": [],
+        "bonds": [],
+        "unevaluable_atoms": [],
+        "unevaluable_bonds": [],
+        "violated_atoms": [],
+        "violated_bonds": []
+      },
+      "embedding_seed": 42,
+      "expected": "CCCC(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "index": 762,
+      "modes": {
+        "none": {
+          "marked_bonds": [],
+          "openbabel": "CCC[C@@H](NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CCC[C@@H](NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+          "rdkit_exact": false,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": false,
+          "v3000_sha256": "7a3d3fc90895086fa94c57a048e735e0984fe6f773acfe0353bec78dc6775941"
+        },
+        "wavy": {
+          "marked_bonds": [
+            {
+              "atom": 3,
+              "bond": 81,
+              "neighbor_is_hydrogen": true
+            }
+          ],
+          "openbabel": "CCC[C@@H](NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CCCC(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+          "rdkit_exact": true,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": true,
+          "v3000_sha256": "24cecd07e8ce242d099e91d978770a9ec01234d6439fa217ccb9265af052927d"
+        }
+      }
+    },
+    {
+      "declared_stereo_check": {
+        "atoms": [],
+        "bonds": [],
+        "unevaluable_atoms": [],
+        "unevaluable_bonds": [],
+        "violated_atoms": [],
+        "violated_bonds": []
+      },
+      "embedding_seed": 42,
+      "expected": "CCCC[C@@H](C[C@@H](CCc1ccc(-c2ccc([S+](C)[O-])cc2)cc1)C(=O)N[C@H](C(=O)NC)C(C)(C)C)C(=O)O",
+      "index": 3249,
+      "modes": {
+        "none": {
+          "marked_bonds": [],
+          "openbabel": "CCCC[C@@H](C[C@@H](CCc1ccc(-c2ccc([S@@+](C)[O-])cc2)cc1)C(=O)N[C@H](C(=O)NC)C(C)(C)C)C(=O)O",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CCCC[C@@H](C[C@@H](CCc1ccc(-c2ccc([S@@+](C)[O-])cc2)cc1)C(=O)N[C@H](C(=O)NC)C(C)(C)C)C(=O)O",
+          "rdkit_exact": false,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": false,
+          "v3000_sha256": "ec2bf935a7563c92ae464e67bbe3a52336013c9bceda608ee206de7c40856afd"
+        },
+        "wavy": {
+          "marked_bonds": [
+            {
+              "atom": 17,
+              "bond": 16,
+              "neighbor_is_hydrogen": false
+            }
+          ],
+          "openbabel": "CCCC[C@@H](C[C@@H](CCc1ccc(-c2ccc([S@@+](C)[O-])cc2)cc1)C(=O)N[C@H](C(=O)NC)C(C)(C)C)C(=O)O",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CCCC[C@@H](C[C@@H](CCc1ccc(-c2ccc([S@@+](C)[O-])cc2)cc1)C(=O)N[C@H](C(=O)NC)C(C)(C)C)C(=O)O",
+          "rdkit_exact": false,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": false,
+          "v3000_sha256": "73f32ab0542ae0f839a71193b725fa92b47399d9bcec8c04b64f2f9412987c9b"
+        }
+      }
+    },
+    {
+      "declared_stereo_check": {
+        "atoms": [],
+        "bonds": [],
+        "unevaluable_atoms": [],
+        "unevaluable_bonds": [],
+        "violated_atoms": [],
+        "violated_bonds": []
+      },
+      "embedding_seed": 42,
+      "expected": "CC[S+]([O-])CCN1C[C@@H](c2ccc3c(c2)OCO3)[C@H](C(=O)O)[C@H]1c1ccc(OC)cc1",
+      "index": 4040,
+      "modes": {
+        "none": {
+          "marked_bonds": [],
+          "openbabel": "CC[S@+]([O-])CCN1C[C@@H](c2ccc3c(c2)OCO3)[C@H](C(=O)O)[C@H]1c1ccc(OC)cc1",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CC[S@+]([O-])CCN1C[C@@H](c2ccc3c(c2)OCO3)[C@H](C(=O)O)[C@H]1c1ccc(OC)cc1",
+          "rdkit_exact": false,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": false,
+          "v3000_sha256": "f8c9bf5f0817437d29c0614b7581820d96fc0f18d1dcf828a822b91e02bc98c2"
+        },
+        "wavy": {
+          "marked_bonds": [
+            {
+              "atom": 2,
+              "bond": 1,
+              "neighbor_is_hydrogen": false
+            }
+          ],
+          "openbabel": "CC[S@+]([O-])CCN1C[C@@H](c2ccc3c(c2)OCO3)[C@H](C(=O)O)[C@H]1c1ccc(OC)cc1",
+          "openbabel_exact": false,
+          "openbabel_exit": 0,
+          "openbabel_matches_source_stereo": true,
+          "rdkit": "CC[S@+]([O-])CCN1C[C@@H](c2ccc3c(c2)OCO3)[C@H](C(=O)O)[C@H]1c1ccc(OC)cc1",
+          "rdkit_exact": false,
+          "rdkit_matches_source_stereo": true,
+          "source_matches_openbabel_stereo": false,
+          "source_matches_rdkit_stereo": false,
+          "v3000_sha256": "2e6dc6d65c23ecfa85810eafc91e8b62f85a36fe3d23c0ce5ac98ae19bc9c087"
+        }
+      }
+    }
+  ],
+  "script_sha256": "f2d3c2beba49dc8e1095c36db9e187cc3c1a805330d8deac7b0c2db4881fb029",
+  "stereo_verifier_sha256": "3b09595c02ede46bccb1aa8b45e62b3e038fcbb30cdb5a974ef8ef0f1acd0132"
+}

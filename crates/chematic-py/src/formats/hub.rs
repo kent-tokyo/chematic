@@ -112,6 +112,21 @@ pub(super) fn convert_to_mol2_with_report<'py>(
     materials::json_loads(py, &json)
 }
 
+/// Return checked 3D MOL2, or checked 2D V2000 if MOL2 fails.
+/// The result is (text, format, mol2_rejection), with a reason on fallback.
+/// The in-process identity checks cannot guarantee other readers agree.
+#[pyfunction]
+#[pyo3(signature = (smiles, *, random_seed=42, max_seeds=2))]
+pub(super) fn smiles_to_mol2_or_mol_checked(
+    #[pyo3(from_py_with = serialized_text)] smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> PyResult<(String, &'static str, Option<String>)> {
+    let result = chematic_mol::hub_smiles_to_mol2_or_mol_checked(smiles, random_seed, max_seeds)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    Ok((result.text, result.format, result.mol2_rejection))
+}
+
 /// Read every structure of a file as dictionaries (title, atomic_numbers,
 /// positions, cell, charges, energy, properties, residues, and `mol`: the
 /// molecular graph, with bonds perceived for coordinate-only formats).

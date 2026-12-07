@@ -372,6 +372,14 @@ class _CheckedCorrectedEmbeddingResult(TypedDict):
     unevaluable_stereo: int
 
 class Mol:
+    def uff_terminal_angle_rescue(self, coords: Sequence[Sequence[float]], *, max_iters: int = 200,
+                                  gradient_tolerance: float = 0.01, max_trials: int = 16) -> dict[str, Any]:
+        """Experimentally retry a UFF short-angle stall and report bounded screening results."""
+        ...
+    def rdkit_uff_optimize_report(self, coords: Sequence[Sequence[float]], max_iters: int = 200,
+                                  vdw_thresh: float = 10.0, ignore_interfrag_interactions: bool = True) -> dict[str, Any]:
+        """Report RDKit status, cached energy, returned-position energy, gradient and coordinates."""
+        ...
     @property
     def atom_count(self) -> int:
         """Number of stored graph atoms, including explicit hydrogens."""
@@ -908,6 +916,23 @@ class Mol:
         Returns ``{"conformers": [{"coordinates", "energy", "converged",
         "candidate_index"}], "embedded": int, "force_field": "MMFF94" | "UFF" | "NOT_EVALUATED"}``.
         A low energy does not promise an experimental pose."""
+        ...
+
+    def compact_conformer_ensemble_with_fill(
+        self,
+        max_conformers: int = 10,
+        *,
+        candidates: int = 50,
+        rms_threshold: float = 1.0,
+        fill_rms_threshold: float = 0.5,
+        random_seed: int = 42,
+        max_iters: int = 500,
+        energy_window: float | None = None,
+    ) -> dict[str, Any]:
+        """Preserve the ordinary compact output, then fill spare slots at a
+        smaller RMS threshold. ``primary_count`` marks the original prefix.
+        Supplemental entries meet only ``fill_rms_threshold``. This does not
+        certify stereochemistry or physical conformer quality."""
         ...
 
     def etkdg_embed_multiple_confs_mmff_best_gradient(
@@ -7121,6 +7146,15 @@ def convert_to_mol2_with_report(
 
     The report does not cover all information lost during parsing or writing.
     Atom and bond indices refer to each source graph, before adding hydrogens.
+    """
+    ...
+
+def smiles_to_mol2_or_mol_checked(smiles: str | bytes, *, random_seed: int = 42, max_seeds: int = 2) -> tuple[str, str, Optional[str]]:
+    """Return (text, format, mol2_rejection): checked 3D MOL2 or 2D V2000 MOL.
+
+    The format is ``"mol2"`` or ``"mol"``. The in-process identity check
+    cannot guarantee other readers agree. A MOL fallback is not a 3D conformer;
+    its third field explains why MOL2 failed. The field is None for MOL2.
     """
     ...
 
