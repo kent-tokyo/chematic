@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- MCS: the RDKit FMCS options `threshold` (fraction of inputs that must
+  contain the MCS), `match_valences`, `ring_compare` (permissive or strict
+  ring-fusion checks) and `seed_smarts` (a fragment the MCS must contain), on
+  Rust `find_mcs_with_options_checked` / `McsRdkitOptions`, the Python
+  `find_mcs*` functions and the WASM `mcs_*_json_with_config` configs.
+
 ## [1.3.1] - 2026-12-06
 
 ### Added

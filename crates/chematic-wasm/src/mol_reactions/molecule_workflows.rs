@@ -479,8 +479,10 @@ pub fn mcs_smiles_json_with_ring_config(
 /// `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
 /// `"rdkit_any_heavy_atom"` |
 /// `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
-/// `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`, and
-/// `maxSearchNodes`.
+/// `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`,
+/// `maxSearchNodes`, and the RDKit FMCS options `threshold` (fraction of
+/// inputs that must contain the MCS), `matchValences`, `ringCompare`
+/// (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`.
 ///
 /// Returns a JSON object with `smiles`, `wasTimedOut`, and
 /// `wasResourceLimited`. `smiles` is `null` when there is no common

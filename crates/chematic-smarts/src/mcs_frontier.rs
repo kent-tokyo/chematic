@@ -152,6 +152,7 @@ fn build_candidates(
                         config.match_charge,
                         config.match_isotope,
                     )
+                    && config.valences_match(n0, mi, ai)
                     && (!config.ring_matches_ring_only
                         || n0_in_ring == ring_sets[mi].contains_atom(ai))
                     && (!config.bond_ring_matches_ring_only()

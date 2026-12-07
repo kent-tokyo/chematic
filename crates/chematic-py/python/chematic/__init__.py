@@ -795,6 +795,8 @@ from ._mcs_comparators import (
     McsAtomComparison,
     McsBondCompare,
     McsBondComparison,
+    McsRingCompare,
+    McsRingComparison,
 )
 
 from ._pdb_hydrogen_names import (

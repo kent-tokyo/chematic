@@ -190,6 +190,27 @@ mod mcs_config_tests {
     }
 
     #[test]
+    fn rdkit_fmcs_options_parse_and_search() {
+        let config: McsConfigJson = serde_json::from_str(
+            r#"{"threshold":0.5,"matchValences":true,"bondCountFirst":true,"bondCompare":"order"}"#,
+        )
+        .unwrap();
+        let mols: Vec<_> = ["CCO", "CCN", "CCC", "Oc1ccccc1"]
+            .iter()
+            .map(|s| chematic_smiles::parse(s).unwrap())
+            .collect();
+        let refs: Vec<_> = mols.iter().collect();
+        let query = config.search(&refs).unwrap().into_query();
+        assert_eq!((query.atoms.len(), query.bonds.len()), (3, 2));
+        let config: McsConfigJson =
+            serde_json::from_str(r#"{"ringCompare":"strict","seedSmarts":"CC"}"#).unwrap();
+        assert!(config.search(&refs[..2]).is_ok());
+        let config: McsConfigJson = serde_json::from_str(r#"{"seedSmarts":"C("}"#).unwrap();
+        assert!(config.search(&refs[..2]).is_err());
+        assert!(serde_json::from_str::<McsConfigJson>(r#"{"ringCompare":"bogus"}"#).is_err());
+    }
+
+    #[test]
     fn unknown_config_field_rejected_at_parse_time() {
         let err = serde_json::from_str::<McsConfigJson>(r#"{"notAField":true}"#).unwrap_err();
         assert!(err.to_string().contains("notAField") || err.to_string().contains("unknown"));

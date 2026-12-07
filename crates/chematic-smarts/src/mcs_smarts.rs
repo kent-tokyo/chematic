@@ -74,6 +74,18 @@ fn atom_expression(
         AtomQuery::Primitive(AtomPrimitive::HCount(1)) => out.push_str(";H1"),
         AtomQuery::Primitive(AtomPrimitive::RingMembership(true)) => out.push_str(";R"),
         AtomQuery::Primitive(AtomPrimitive::RingMembership(false)) => out.push_str(";!R"),
+        // RDKit's StrictRingFusion atom constraint, written as RDKit does.
+        AtomQuery::Or(size, not_fused) => match (size.as_ref(), not_fused.as_ref()) {
+            (AtomQuery::Primitive(AtomPrimitive::MinRingSize(n)), AtomQuery::Not(count))
+                if matches!(
+                    count.as_ref(),
+                    AtomQuery::Primitive(AtomPrimitive::RingCount(1))
+                ) =>
+            {
+                out.push_str(&format!(";r{n},!R1"));
+            }
+            _ => return Err(McsSmartsError::UnsupportedAtomQuery),
+        },
         _ => return Err(McsSmartsError::UnsupportedAtomQuery),
     }
     Ok(())
