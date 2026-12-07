@@ -44,17 +44,38 @@ The last outputs were compared row by row, including the atom count and all
 [RDKit vs COSMolKit](rdkit-vs-cosmolkit.json). Earlier outputs have matching
 hashes rather than retained TSVs. The TSV files are regenerated locally.
 
-## A denser pilot
+## Mixed general and PAINS queries
 
-A separate preliminary single run used the first 10,000 molecules with a fixed
-set of 29 general queries from `bench_published_search_lane.py` followed by
-71 PAINS queries. All three products produced the same output hash and no
-errors; 71,351 molecule–pattern pairs matched. Every molecule had at least one
-match because the set includes `*`. This is a correctness pilot, not a timed
-ranking or a one-million-molecule result. Its per-arm metadata is retained in
-[mixed-chematic-10k](mixed-chematic-10k.tsv.json),
-[mixed-rdkit-10k](mixed-rdkit-10k.tsv.json), and
-[mixed-cosmolkit-10k](mixed-cosmolkit-10k.tsv.json).
+The 100-pattern mixed set has 29 general queries from
+`bench_published_search_lane.py` followed by the first 71 PAINS queries. A
+preliminary single run on the first 10,000 molecules found 71,351 matching
+pairs and matching output hashes for all three products. Its per-arm metadata
+is [chematic](mixed-chematic-10k.tsv.json), [RDKit](mixed-rdkit-10k.tsv.json),
+and [COSMolKit](mixed-cosmolkit-10k.tsv.json).
+
+The same mixed set was then run on one million molecules in three rotating
+fresh-process blocks with the same timed boundary described above.
+
+| Package | Median seconds | Range, three blocks | Median peak RSS |
+|---|---:|---:|---:|
+| chematic 1.3.1 | 18.583 | 18.520–18.624 | 50,757,632 bytes |
+| RDKit 2026.9.3 | 389.375 | 388.809–390.631 | 46,006,272 bytes |
+| COSMolKit 0.6.5 | 399.266 | 398.611–400.068 | 55,394,304 bytes |
+
+Median paired ratios were 20.923× versus RDKit and 21.529× versus COSMolKit.
+All three arms returned the same 100-bit masks and atom counts for all one
+million rows with zero errors: [RDKit vs chematic](mixed-rdkit-vs-chematic.json)
+and [RDKit vs COSMolKit](mixed-rdkit-vs-cosmolkit.json). There were 7,461,238
+matching molecule–pattern pairs. All one million molecules had a match because
+`*` is among the patterns. This fixed workload should not be generalized to
+other patterns or a different search API.
+
+[Raw blocks](mixed-paired.json) include matching input and pattern hashes,
+per-arm times and process peak RSS. The newline-joined mixed-pattern SHA-256
+is `833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e`.
+During the second COSMolKit run, an inactive local Rust build directory was
+deleted to recover disk space. The shared-host measurement may have been
+affected; the per-block timings are retained rather than discarded.
 
 ## Input and reproduction
 
@@ -84,4 +105,6 @@ python3 scripts/benchmarks/compare_million_smarts.py smarts-output/rdkit.tsv sma
 The initial block was run directly using `bench_million_smarts.py`; the runner
 was then invoked with `--blocks 2 --start-order 1` to rotate the remaining
 orders. The runner was also smoke-tested on 1,000 rows. Use `--mixed` on the
-extractor to recreate the denser pilot query set.
+extractor to recreate the mixed query set, and pass the resulting JSON to the
+same runner and comparator. The mixed full run used `--blocks 3` with the
+default rotation.

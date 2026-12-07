@@ -1,0 +1,157 @@
+{
+  "blocks": [
+    {
+      "order": [
+        "chematic",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "arms": {
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 18520309575,
+          "peak_rss": 50659328,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        },
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2026.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 390631397023,
+          "peak_rss": 45613056,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        },
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 399265999805,
+          "peak_rss": 55394304,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        }
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "chematic"
+      ],
+      "arms": {
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2026.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 389375101043,
+          "peak_rss": 46219264,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        },
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 398611021618,
+          "peak_rss": 55558144,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        },
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 18624400974,
+          "peak_rss": 50757632,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        }
+      }
+    },
+    {
+      "order": [
+        "cosmolkit",
+        "chematic",
+        "rdkit"
+      ],
+      "arms": {
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 400068454554,
+          "peak_rss": 55361536,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        },
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 18583108426,
+          "peak_rss": 50970624,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        },
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2026.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 388809441730,
+          "peak_rss": 46006272,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+          "output_sha256": "45af6a988830da7add4f99a0ba1c5dc12fd793b2f636d18002874d6cf7537b18"
+        }
+      }
+    }
+  ]
+}
