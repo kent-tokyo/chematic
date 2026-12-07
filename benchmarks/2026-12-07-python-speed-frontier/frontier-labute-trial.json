@@ -1,0 +1,1893 @@
+{
+  "schema": "python-speed-frontier/v1",
+  "base_revision": "a083410f",
+  "created_utc": "2026-12-07T13:49:50.995332+00:00",
+  "load_average_start": [
+    1.392578125,
+    2.56982421875,
+    2.8603515625
+  ],
+  "host": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "cpus": 10
+  },
+  "wheels": {
+    "baseline": {
+      "path": "/private/tmp/frontier-source-base/chematic-1.3.1-cp313-cp313-macosx_11_0_arm64.whl",
+      "sha256": "5970183483a0fa3a409833307e5c446953954f34a8c8f08f6798aa486a8a7168"
+    },
+    "candidate": {
+      "path": "/private/tmp/frontier-source-candidate/chematic-1.3.1-cp313-cp313-macosx_11_0_arm64.whl",
+      "sha256": "24e88c9999f3e86b6562fff86a9a00b1dd3f1a334b4bd68aceedc69f8add52ea"
+    }
+  },
+  "comparator_paths": {
+    "rdkit": null,
+    "cosmolkit": "/private/tmp/frontier-cosmol"
+  },
+  "corpus": {
+    "path": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+    "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+    "offset": 0,
+    "limit": 1000
+  },
+  "protocol": {
+    "blocks": 20,
+    "order": "4 rotating fresh-process arms, sequential",
+    "timing": "native return objects retained; normalization outside timing",
+    "first_use": "fresh parsed molecules; eager/lazy perception differs",
+    "repeated_use": "one untimed operation on every fresh molecule",
+    "parse_inclusive": "actual parse and operation inside the same timed loop",
+    "memory": "whole-process peak, including imports and all operations"
+  },
+  "blocks": [
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "load_average_start": [
+        1.392578125,
+        2.56982421875,
+        2.8603515625
+      ],
+      "baseline": {
+        "parse_ns": 2781792,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1444167,
+            "repeated_use": 36250,
+            "parse_inclusive": 3720959
+          }
+        },
+        "peak_process_rss_bytes": 53706752,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 3164709,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1614667,
+            "repeated_use": 34875,
+            "parse_inclusive": 3891834
+          }
+        },
+        "peak_process_rss_bytes": 53723136,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48175834,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1223084,
+            "repeated_use": 98959,
+            "parse_inclusive": 48101166
+          }
+        },
+        "peak_process_rss_bytes": 93356032,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 47440417,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 575791,
+            "repeated_use": 50625,
+            "parse_inclusive": 47120625
+          }
+        },
+        "peak_process_rss_bytes": 124305408,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "cosmolkit",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.392578125,
+        2.56982421875,
+        2.8603515625
+      ],
+      "candidate": {
+        "parse_ns": 2876375,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1319417,
+            "repeated_use": 35792,
+            "parse_inclusive": 3851750
+          }
+        },
+        "peak_process_rss_bytes": 53493760,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 47529833,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1224208,
+            "repeated_use": 102167,
+            "parse_inclusive": 48753208
+          }
+        },
+        "peak_process_rss_bytes": 93405184,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 48650875,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 579500,
+            "repeated_use": 54292,
+            "parse_inclusive": 47942375
+          }
+        },
+        "peak_process_rss_bytes": 124207104,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 2932125,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1335250,
+            "repeated_use": 35500,
+            "parse_inclusive": 3920625
+          }
+        },
+        "peak_process_rss_bytes": 53706752,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.36083984375,
+        2.54345703125,
+        2.84912109375
+      ],
+      "rdkit": {
+        "parse_ns": 47932959,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1214834,
+            "repeated_use": 99625,
+            "parse_inclusive": 49828917
+          }
+        },
+        "peak_process_rss_bytes": 93241344,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 48489209,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 568250,
+            "repeated_use": 54708,
+            "parse_inclusive": 47595125
+          }
+        },
+        "peak_process_rss_bytes": 124157952,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3013083,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1394333,
+            "repeated_use": 36750,
+            "parse_inclusive": 3946875
+          }
+        },
+        "peak_process_rss_bytes": 53772288,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2967959,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1350834,
+            "repeated_use": 34125,
+            "parse_inclusive": 3972709
+          }
+        },
+        "peak_process_rss_bytes": 53755904,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "cosmolkit",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.36083984375,
+        2.54345703125,
+        2.84912109375
+      ],
+      "cosmolkit": {
+        "parse_ns": 48077209,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 573000,
+            "repeated_use": 53084,
+            "parse_inclusive": 47394583
+          }
+        },
+        "peak_process_rss_bytes": 124338176,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3015917,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1371000,
+            "repeated_use": 36875,
+            "parse_inclusive": 3982208
+          }
+        },
+        "peak_process_rss_bytes": 53772288,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2952833,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1340750,
+            "repeated_use": 36667,
+            "parse_inclusive": 3919750
+          }
+        },
+        "peak_process_rss_bytes": 53542912,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 49192708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1255708,
+            "repeated_use": 100625,
+            "parse_inclusive": 50000625
+          }
+        },
+        "peak_process_rss_bytes": 93290496,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "load_average_start": [
+        1.36083984375,
+        2.54345703125,
+        2.84912109375
+      ],
+      "baseline": {
+        "parse_ns": 2961708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1353166,
+            "repeated_use": 35292,
+            "parse_inclusive": 3911167
+          }
+        },
+        "peak_process_rss_bytes": 53592064,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2980750,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1351209,
+            "repeated_use": 35958,
+            "parse_inclusive": 3958250
+          }
+        },
+        "peak_process_rss_bytes": 53641216,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48043208,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1216291,
+            "repeated_use": 100000,
+            "parse_inclusive": 49217250
+          }
+        },
+        "peak_process_rss_bytes": 93208576,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49111333,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 585667,
+            "repeated_use": 53708,
+            "parse_inclusive": 48154542
+          }
+        },
+        "peak_process_rss_bytes": 124026880,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "cosmolkit",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.41162109375,
+        2.5341796875,
+        2.84375
+      ],
+      "candidate": {
+        "parse_ns": 2975458,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1349250,
+            "repeated_use": 36292,
+            "parse_inclusive": 3926792
+          }
+        },
+        "peak_process_rss_bytes": 53592064,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48732083,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1243125,
+            "repeated_use": 104167,
+            "parse_inclusive": 50038167
+          }
+        },
+        "peak_process_rss_bytes": 93208576,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49621375,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 578833,
+            "repeated_use": 57250,
+            "parse_inclusive": 48177708
+          }
+        },
+        "peak_process_rss_bytes": 124305408,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 2986750,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1386708,
+            "repeated_use": 35833,
+            "parse_inclusive": 3933500
+          }
+        },
+        "peak_process_rss_bytes": 53575680,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.41162109375,
+        2.5341796875,
+        2.84375
+      ],
+      "rdkit": {
+        "parse_ns": 48379167,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1263375,
+            "repeated_use": 102083,
+            "parse_inclusive": 49655375
+          }
+        },
+        "peak_process_rss_bytes": 93388800,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 48848125,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 610583,
+            "repeated_use": 58417,
+            "parse_inclusive": 47043458
+          }
+        },
+        "peak_process_rss_bytes": 124338176,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 2981416,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1400458,
+            "repeated_use": 35917,
+            "parse_inclusive": 3941500
+          }
+        },
+        "peak_process_rss_bytes": 53624832,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2972541,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1339500,
+            "repeated_use": 35125,
+            "parse_inclusive": 3974208
+          }
+        },
+        "peak_process_rss_bytes": 53592064,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "cosmolkit",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.41162109375,
+        2.5341796875,
+        2.84375
+      ],
+      "cosmolkit": {
+        "parse_ns": 49613750,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 581959,
+            "repeated_use": 49750,
+            "parse_inclusive": 47895792
+          }
+        },
+        "peak_process_rss_bytes": 124157952,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3036667,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1375583,
+            "repeated_use": 34458,
+            "parse_inclusive": 3984375
+          }
+        },
+        "peak_process_rss_bytes": 53624832,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2979542,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1358541,
+            "repeated_use": 35417,
+            "parse_inclusive": 3961750
+          }
+        },
+        "peak_process_rss_bytes": 53657600,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48499833,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1266750,
+            "repeated_use": 102000,
+            "parse_inclusive": 50382834
+          }
+        },
+        "peak_process_rss_bytes": 93356032,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "load_average_start": [
+        1.45849609375,
+        2.52490234375,
+        2.83837890625
+      ],
+      "baseline": {
+        "parse_ns": 2985500,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1371875,
+            "repeated_use": 34917,
+            "parse_inclusive": 3928625
+          }
+        },
+        "peak_process_rss_bytes": 53657600,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2998042,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1364333,
+            "repeated_use": 36333,
+            "parse_inclusive": 3955917
+          }
+        },
+        "peak_process_rss_bytes": 53641216,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48437125,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1252584,
+            "repeated_use": 100208,
+            "parse_inclusive": 49573167
+          }
+        },
+        "peak_process_rss_bytes": 93339648,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 48445542,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 573708,
+            "repeated_use": 49791,
+            "parse_inclusive": 47012666
+          }
+        },
+        "peak_process_rss_bytes": 124682240,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "cosmolkit",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.45849609375,
+        2.52490234375,
+        2.83837890625
+      ],
+      "candidate": {
+        "parse_ns": 3011125,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1269625,
+            "repeated_use": 36333,
+            "parse_inclusive": 3962625
+          }
+        },
+        "peak_process_rss_bytes": 53706752,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48325458,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1204500,
+            "repeated_use": 100584,
+            "parse_inclusive": 49571166
+          }
+        },
+        "peak_process_rss_bytes": 93519872,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49583125,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 590500,
+            "repeated_use": 57750,
+            "parse_inclusive": 47826417
+          }
+        },
+        "peak_process_rss_bytes": 124190720,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3019875,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1381875,
+            "repeated_use": 36125,
+            "parse_inclusive": 3933292
+          }
+        },
+        "peak_process_rss_bytes": 53772288,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.45849609375,
+        2.52490234375,
+        2.83837890625
+      ],
+      "rdkit": {
+        "parse_ns": 47945792,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1227417,
+            "repeated_use": 101666,
+            "parse_inclusive": 50054667
+          }
+        },
+        "peak_process_rss_bytes": 93356032,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49071417,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 582083,
+            "repeated_use": 47625,
+            "parse_inclusive": 47386958
+          }
+        },
+        "peak_process_rss_bytes": 124321792,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3005917,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1398167,
+            "repeated_use": 36250,
+            "parse_inclusive": 3972125
+          }
+        },
+        "peak_process_rss_bytes": 53706752,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 3023500,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1380500,
+            "repeated_use": 35542,
+            "parse_inclusive": 3983958
+          }
+        },
+        "peak_process_rss_bytes": 53739520,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "cosmolkit",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.45849609375,
+        2.52490234375,
+        2.83837890625
+      ],
+      "cosmolkit": {
+        "parse_ns": 49747375,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 590042,
+            "repeated_use": 55542,
+            "parse_inclusive": 47643834
+          }
+        },
+        "peak_process_rss_bytes": 124305408,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3056417,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1380000,
+            "repeated_use": 36000,
+            "parse_inclusive": 4094167
+          }
+        },
+        "peak_process_rss_bytes": 53723136,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2999708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1368959,
+            "repeated_use": 36167,
+            "parse_inclusive": 3883709
+          }
+        },
+        "peak_process_rss_bytes": 53723136,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 47802708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1228125,
+            "repeated_use": 100959,
+            "parse_inclusive": 49250417
+          }
+        },
+        "peak_process_rss_bytes": 93421568,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "load_average_start": [
+        1.50146484375,
+        2.51611328125,
+        2.8330078125
+      ],
+      "baseline": {
+        "parse_ns": 2981333,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1371958,
+            "repeated_use": 35625,
+            "parse_inclusive": 3936791
+          }
+        },
+        "peak_process_rss_bytes": 53641216,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 3013833,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1348083,
+            "repeated_use": 35375,
+            "parse_inclusive": 3935166
+          }
+        },
+        "peak_process_rss_bytes": 53624832,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48717416,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1264708,
+            "repeated_use": 100667,
+            "parse_inclusive": 49487333
+          }
+        },
+        "peak_process_rss_bytes": 93421568,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49111083,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 587833,
+            "repeated_use": 52541,
+            "parse_inclusive": 47416916
+          }
+        },
+        "peak_process_rss_bytes": 124354560,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "cosmolkit",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.50146484375,
+        2.51611328125,
+        2.8330078125
+      ],
+      "candidate": {
+        "parse_ns": 2993042,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1361709,
+            "repeated_use": 36666,
+            "parse_inclusive": 3919792
+          }
+        },
+        "peak_process_rss_bytes": 53559296,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48292583,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1286334,
+            "repeated_use": 104375,
+            "parse_inclusive": 48949625
+          }
+        },
+        "peak_process_rss_bytes": 93224960,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 48721959,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 591541,
+            "repeated_use": 54583,
+            "parse_inclusive": 47390959
+          }
+        },
+        "peak_process_rss_bytes": 124190720,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 2982792,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1376083,
+            "repeated_use": 35834,
+            "parse_inclusive": 3908542
+          }
+        },
+        "peak_process_rss_bytes": 53657600,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.50146484375,
+        2.51611328125,
+        2.8330078125
+      ],
+      "rdkit": {
+        "parse_ns": 48513916,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1314542,
+            "repeated_use": 99583,
+            "parse_inclusive": 52733084
+          }
+        },
+        "peak_process_rss_bytes": 93323264,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49097875,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 597791,
+            "repeated_use": 57917,
+            "parse_inclusive": 47128542
+          }
+        },
+        "peak_process_rss_bytes": 124239872,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 2982000,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1382125,
+            "repeated_use": 36125,
+            "parse_inclusive": 3931250
+          }
+        },
+        "peak_process_rss_bytes": 53673984,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 3013708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1358500,
+            "repeated_use": 36917,
+            "parse_inclusive": 3954916
+          }
+        },
+        "peak_process_rss_bytes": 53641216,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "cosmolkit",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.541015625,
+        2.50732421875,
+        2.828125
+      ],
+      "cosmolkit": {
+        "parse_ns": 48789667,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 591041,
+            "repeated_use": 52708,
+            "parse_inclusive": 46859167
+          }
+        },
+        "peak_process_rss_bytes": 124157952,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 2947291,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1365541,
+            "repeated_use": 35333,
+            "parse_inclusive": 3915375
+          }
+        },
+        "peak_process_rss_bytes": 53460992,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 3060792,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1363667,
+            "repeated_use": 35916,
+            "parse_inclusive": 4019625
+          }
+        },
+        "peak_process_rss_bytes": 53624832,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48483333,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1274458,
+            "repeated_use": 102125,
+            "parse_inclusive": 49737875
+          }
+        },
+        "peak_process_rss_bytes": 93208576,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      }
+    },
+    {
+      "order": [
+        "baseline",
+        "candidate",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "load_average_start": [
+        1.541015625,
+        2.50732421875,
+        2.828125
+      ],
+      "baseline": {
+        "parse_ns": 2967708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1376084,
+            "repeated_use": 35167,
+            "parse_inclusive": 3965041
+          }
+        },
+        "peak_process_rss_bytes": 53690368,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 3062250,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1508167,
+            "repeated_use": 44417,
+            "parse_inclusive": 4005750
+          }
+        },
+        "peak_process_rss_bytes": 53493760,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48166292,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1242375,
+            "repeated_use": 98084,
+            "parse_inclusive": 49957959
+          }
+        },
+        "peak_process_rss_bytes": 93241344,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49421167,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 615959,
+            "repeated_use": 56125,
+            "parse_inclusive": 47055584
+          }
+        },
+        "peak_process_rss_bytes": 124157952,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "rdkit",
+        "cosmolkit",
+        "baseline"
+      ],
+      "load_average_start": [
+        1.541015625,
+        2.50732421875,
+        2.828125
+      ],
+      "candidate": {
+        "parse_ns": 3083292,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1354500,
+            "repeated_use": 36917,
+            "parse_inclusive": 4029584
+          }
+        },
+        "peak_process_rss_bytes": 53690368,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 48605125,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1288125,
+            "repeated_use": 105834,
+            "parse_inclusive": 49576958
+          }
+        },
+        "peak_process_rss_bytes": 93224960,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49621042,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 585458,
+            "repeated_use": 52916,
+            "parse_inclusive": 48089625
+          }
+        },
+        "peak_process_rss_bytes": 124207104,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3026000,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1378333,
+            "repeated_use": 35459,
+            "parse_inclusive": 3957667
+          }
+        },
+        "peak_process_rss_bytes": 53673984,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "baseline",
+        "candidate"
+      ],
+      "load_average_start": [
+        1.541015625,
+        2.50732421875,
+        2.828125
+      ],
+      "rdkit": {
+        "parse_ns": 48662875,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1251458,
+            "repeated_use": 100417,
+            "parse_inclusive": 49836458
+          }
+        },
+        "peak_process_rss_bytes": 93454336,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      },
+      "cosmolkit": {
+        "parse_ns": 49570708,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 598042,
+            "repeated_use": 57208,
+            "parse_inclusive": 47856250
+          }
+        },
+        "peak_process_rss_bytes": 124665856,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 2997834,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1378166,
+            "repeated_use": 35459,
+            "parse_inclusive": 3932750
+          }
+        },
+        "peak_process_rss_bytes": 53690368,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 3019959,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1346500,
+            "repeated_use": 37875,
+            "parse_inclusive": 3978375
+          }
+        },
+        "peak_process_rss_bytes": 53723136,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      }
+    },
+    {
+      "order": [
+        "cosmolkit",
+        "baseline",
+        "candidate",
+        "rdkit"
+      ],
+      "load_average_start": [
+        1.57763671875,
+        2.49853515625,
+        2.8232421875
+      ],
+      "cosmolkit": {
+        "parse_ns": 49226000,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 580209,
+            "repeated_use": 52292,
+            "parse_inclusive": 47560500
+          }
+        },
+        "peak_process_rss_bytes": 124338176,
+        "version": "0.6.5",
+        "module_path": "/private/tmp/frontier-cosmol/cosmolkit/__init__.py",
+        "extension_sha256": {
+          "_native.abi3.so": "0593cfb41059e49226952617f83c203c7a7a84e1f307aa2d6597a629d3cb861c"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "baseline": {
+        "parse_ns": 3021250,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1377125,
+            "repeated_use": 35667,
+            "parse_inclusive": 3980917
+          }
+        },
+        "peak_process_rss_bytes": 53837824,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-base-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "ef8bd69b2ee5d549229b727533912e1813eac6646792cce222b5c4d6c5944d14"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "candidate": {
+        "parse_ns": 2963333,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1363167,
+            "repeated_use": 36667,
+            "parse_inclusive": 3866667
+          }
+        },
+        "peak_process_rss_bytes": 53526528,
+        "version": "1.3.1",
+        "module_path": "/private/tmp/frontier-source-candidate-site/chematic/__init__.py",
+        "extension_sha256": {
+          "chematic.cpython-313-darwin.so": "c5cb81cfd7e6a998f90c9123e2e79d38a47c6459d3411ccd50f4b634a3382bfe"
+        },
+        "output_sha256": "0fa253faa52a787c0239cee1acec74dcad46548f839441139a6904d513446a18"
+      },
+      "rdkit": {
+        "parse_ns": 47944208,
+        "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+        "operations": {
+          "labute_asa": {
+            "first_use": 1213625,
+            "repeated_use": 100959,
+            "parse_inclusive": 49589041
+          }
+        },
+        "peak_process_rss_bytes": 93388800,
+        "version": "2025.09.3",
+        "module_path": "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/rdkit/__init__.py",
+        "extension_sha256": {
+          "rdBase.so": "c5db0f825d42c2bc55ef9723e0a9c0ca2fb42f6f0ae5caa8c62d34a914a2b75b"
+        },
+        "output_sha256": "da4843db2e0c0cb4e16a23c19806c7c8229ed3bc46db23c2171b75719c717149"
+      }
+    }
+  ],
+  "agreement": {
+    "labute_asa": {
+      "candidate_vs_baseline": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "baseline_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "candidate_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      },
+      "cosmolkit_vs_rdkit": {
+        "passed": true,
+        "rows": 1000,
+        "mismatches": 0
+      }
+    }
+  },
+  "summary": {
+    "labute_asa/first_use": {
+      "baseline": {
+        "speedup": {
+          "median": 1.013,
+          "ci95": [
+            1.009,
+            1.02
+          ],
+          "winning_blocks": 18,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 0.929,
+          "ci95": [
+            0.9,
+            0.937
+          ],
+          "winning_blocks": 0,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "cosmolkit": {
+        "speedup": {
+          "median": 0.432,
+          "ci95": [
+            0.427,
+            0.435
+          ],
+          "winning_blocks": 0,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      }
+    },
+    "labute_asa/repeated_use": {
+      "baseline": {
+        "speedup": {
+          "median": 0.986,
+          "ci95": [
+            0.975,
+            1.001
+          ],
+          "winning_blocks": 6,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 2.84,
+          "ci95": [
+            2.763,
+            2.857
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "cosmolkit": {
+        "speedup": {
+          "median": 1.487,
+          "ci95": [
+            1.441,
+            1.526
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    },
+    "labute_asa/parse_inclusive": {
+      "baseline": {
+        "speedup": {
+          "median": 0.994,
+          "ci95": [
+            0.991,
+            1.001
+          ],
+          "winning_blocks": 7,
+          "blocks": 20
+        },
+        "demonstrated_win": false
+      },
+      "rdkit": {
+        "speedup": {
+          "median": 12.537,
+          "ci95": [
+            12.491,
+            12.669
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      },
+      "cosmolkit": {
+        "speedup": {
+          "median": 12.059,
+          "ci95": [
+            11.925,
+            12.099
+          ],
+          "winning_blocks": 20,
+          "blocks": 20
+        },
+        "demonstrated_win": true
+      }
+    }
+  },
+  "complete": true,
+  "source_manifest": null,
+  "load_average_end": [
+    1.57763671875,
+    2.49853515625,
+    2.8232421875
+  ]
+}

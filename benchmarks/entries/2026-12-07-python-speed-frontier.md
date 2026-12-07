@@ -1,0 +1,1 @@
+| How do published 1.3.1 Python operations compare on macOS arm64, and did a Labute ASA scratch-buffer trial help? | [Python speed frontier](../2026-12-07-python-speed-frontier/README.md) | 1,000 rows, 20 fresh-process blocks, RDKit 2025.09.3 and COSMolKit 0.6.5; ring-count agreement fails on six rows |
