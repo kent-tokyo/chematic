@@ -71,8 +71,9 @@ def search(nodes, return_type):
     return [hit["identifier"] for hit in json.loads(raw).get("result_set", [])]
 
 
-def new_components(since):
-    return search([
+def new_components(since, until=None):
+    bounds = [terminal("rcsb_chem_comp_info.initial_release_date", "less_or_equal", until, "text_chem")] if until else []
+    return search(bounds + [
         terminal("rcsb_chem_comp_info.initial_release_date", "greater_or_equal", since, "text_chem"),
         terminal("chem_comp.type", "exact_match", "NON-POLYMER", "text_chem"),
         terminal("chem_comp.formula_weight", "range",
@@ -179,14 +180,20 @@ def prepare(sdf_text, ccd_smiles):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--since", default="2026-06-01")
+    ap.add_argument("--until", help="last component release date (inclusive); fixes the candidate pool")
+    ap.add_argument("--exclude-manifest", action="append", default=[],
+                    help="manifest of an earlier set; its components are skipped, so the sets are disjoint")
     ap.add_argument("--resolution", type=float, default=2.0)
     ap.add_argument("--limit", type=int, default=300)
     ap.add_argument("--output", required=True)
     ap.add_argument("--manifest", required=True)
     args = ap.parse_args()
 
-    comps = new_components(args.since)
-    print(f"{len(comps)} components released since {args.since}", file=sys.stderr)
+    comps = new_components(args.since, args.until)
+    excluded = {row["comp_id"] for path in args.exclude_manifest for row in json.load(open(path))["rows"]}
+    comps = [c for c in comps if c not in excluded]
+    print(f"{len(comps)} components released since {args.since}"
+          f"{' until ' + args.until if args.until else ''} ({len(excluded)} excluded)", file=sys.stderr)
     comps.sort(key=lambda c: hashlib.sha256(c.encode()).hexdigest())
     info = comp_info(comps)
     writer = Chem.SDWriter(args.output)
@@ -228,7 +235,8 @@ def main():
             skipped[reason] = skipped.get(reason, 0) + 1
     writer.close()
     with open(args.manifest, "w") as fh:
-        json.dump({"since": args.since, "resolution_max": args.resolution,
+        json.dump({"since": args.since, "until": args.until, "excluded_components": len(excluded),
+                   "resolution_max": args.resolution,
                    "components_found": len(comps), "kept": len(kept), "skipped": skipped,
                    "fetched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                    "rows": kept}, fh, indent=1)

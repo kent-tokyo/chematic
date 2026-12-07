@@ -1,0 +1,80 @@
+name: 3D conformers vs RDKit on the PDB holdout v2 set
+
+# Pre-registered run, see benchmarks/2026-12-07-3d-pdb-holdout-v2/PROTOCOL.md.
+# Dispatch only; results are uploaded as artifacts and committed by hand.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DATASET: pdb-recent-ligands-2026h2-v2.sdf
+  MANIFEST: pdb-recent-ligands-2026h2-v2.manifest.json
+
+jobs:
+  dataset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'rdkit==2026.9.3'
+      - run: |
+          python scripts/benchmarks/fetch_pdb_recent_ligands.py --since 2026-06-01 --until 2026-12-07 --limit 300 \
+            --exclude-manifest validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.manifest.json \
+            --output "$DATASET" --manifest "$MANIFEST"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pdb-holdout-v2-dataset
+          path: |
+            ${{ env.DATASET }}
+            ${{ env.MANIFEST }}
+          if-no-files-found: error
+
+  wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3'
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD > dist/source-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-head
+          path: dist/
+          if-no-files-found: error
+
+  bench:
+    needs: [dataset, wheels]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - run: python -m pip install 'rdkit==2026.9.3' 'numpy<3' artifacts/wheel-head/chematic-*.whl
+      - run: |
+          python scripts/benchmarks/bench_3d_pdb_recent.py artifacts/pdb-holdout-v2-dataset/"$DATASET" \
+            --confs 50 --jobs 4 --timeout 300 --shard ${{ matrix.shard }}/4 \
+            --output shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: holdout-v2-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
