@@ -283,5 +283,10 @@ mod tests {
         assert!(uff_terminal_angle_rescue(&mol, &coords[0], 200, f64::NAN, 16).is_err());
         assert!(uff_terminal_angle_rescue(&mol, &coords[0], 200, 0.01, 0).is_err());
         assert!(uff_terminal_angle_rescue(&mol, &coords[0][..5], 200, 0.01, 16).is_err());
+        let implicit = chematic_smiles::parse("CC").unwrap();
+        let error =
+            uff_terminal_angle_rescue(&implicit, &[[0.0; 3], [1.5, 0.0, 0.0]], 200, 0.01, 16)
+                .unwrap_err();
+        assert!(error.contains("explicit hydrogens"), "{error}");
     }
 }
