@@ -405,22 +405,7 @@ impl PopulationSortedFingerprintIndex {
                 .map(|i| (self.original_indices[i], 1.0))
                 .collect();
         }
-        // min(q, p) / max(q, p) is an inclusive upper bound on
-        // Tanimoto for populations q and p. The f64 division preserves
-        // the same cutoff rounding as the score calculation.
-        let (mut lo, mut hi) = (0u32, 2048u32);
-        if threshold > 0.0 {
-            if query_count == 0 {
-                hi = 0;
-            } else {
-                while lo < query_count && f64::from(lo) / f64::from(query_count) < threshold {
-                    lo += 1;
-                }
-                while hi > query_count && f64::from(query_count) / f64::from(hi) < threshold {
-                    hi -= 1;
-                }
-            }
-        }
+        let (lo, hi) = population_bounds(query_count, threshold);
         let eligible = self.offsets[hi as usize + 1] - self.offsets[lo as usize];
         let use_heap = k <= 16 && eligible >= 4096;
         let mut heap = std::collections::BinaryHeap::with_capacity(if use_heap { k } else { 0 });
@@ -431,38 +416,14 @@ impl PopulationSortedFingerprintIndex {
             if self.offsets[population as usize] == self.offsets[population as usize + 1] {
                 continue;
             }
-            let mut min_intersection = 0u32;
-            let mut max_intersection = if threshold > 0.0 {
-                query_count.min(population)
-            } else {
-                0
-            };
-            while min_intersection < max_intersection {
-                let mid = (min_intersection + max_intersection) / 2;
-                let union = query_count + population - mid;
-                let score = if union == 0 {
-                    1.0
-                } else {
-                    f64::from(mid) / f64::from(union)
-                };
-                if score < threshold {
-                    min_intersection = mid + 1;
-                } else {
-                    max_intersection = mid;
-                }
-            }
+            let min_intersection = min_passing_intersection(query_count, population, threshold);
             for i in self.offsets[population as usize]..self.offsets[population as usize + 1] {
                 let fp = &self.fingerprints[i];
                 let intersection = query_fp.intersection_popcount(fp);
                 if intersection < min_intersection {
                     continue;
                 }
-                let union = query_count + population - intersection;
-                let score = if union == 0 {
-                    1.0
-                } else {
-                    f64::from(intersection) / f64::from(union)
-                };
+                let score = popcount_tanimoto(intersection, query_count, population);
                 if score < threshold {
                     continue;
                 }
@@ -485,6 +446,57 @@ impl PopulationSortedFingerprintIndex {
         rank_top_k(&mut scores, k);
         scores
     }
+}
+
+/// Tanimoto score from an intersection and the two populations.
+fn popcount_tanimoto(intersection: u32, query_count: u32, population: u32) -> f64 {
+    let union = query_count + population - intersection;
+    if union == 0 {
+        1.0
+    } else {
+        f64::from(intersection) / f64::from(union)
+    }
+}
+
+/// Inclusive population range that can reach `threshold` for a query with
+/// `query_count` bits. min(q, p) / max(q, p) is an inclusive upper bound on
+/// Tanimoto for populations q and p; the f64 division preserves the same
+/// cutoff rounding as the score calculation.
+fn population_bounds(query_count: u32, threshold: f64) -> (u32, u32) {
+    let (mut lo, mut hi) = (0u32, 2048u32);
+    if threshold > 0.0 {
+        if query_count == 0 {
+            hi = 0;
+        } else {
+            while lo < query_count && f64::from(lo) / f64::from(query_count) < threshold {
+                lo += 1;
+            }
+            while hi > query_count && f64::from(query_count) / f64::from(hi) < threshold {
+                hi -= 1;
+            }
+        }
+    }
+    (lo, hi)
+}
+
+/// Smallest intersection whose score passes `threshold`, computed with the
+/// same floating-point score as the final result.
+fn min_passing_intersection(query_count: u32, population: u32, threshold: f64) -> u32 {
+    let mut min_intersection = 0u32;
+    let mut max_intersection = if threshold > 0.0 {
+        query_count.min(population)
+    } else {
+        0
+    };
+    while min_intersection < max_intersection {
+        let mid = (min_intersection + max_intersection) / 2;
+        if popcount_tanimoto(mid, query_count, population) < threshold {
+            min_intersection = mid + 1;
+        } else {
+            max_intersection = mid;
+        }
+    }
+    min_intersection
 }
 
 // ---------------------------------------------------------------------------
