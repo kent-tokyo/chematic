@@ -399,7 +399,12 @@ pub fn substruct_matches_mol(
     query: &Molecule,
     options: MolMatchOptions,
 ) -> Vec<Vec<usize>> {
-    substruct_matches_with_query(target, query, &rdkit_query_from_molecule_shared(query), options)
+    substruct_matches_with_query(
+        target,
+        query,
+        &rdkit_query_from_molecule_shared(query),
+        options,
+    )
 }
 
 /// [`substruct_matches_mol`] with a query already built by [`rdkit_query_from_molecule`].
