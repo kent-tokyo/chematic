@@ -69,3 +69,29 @@ unseen.
 Second held-out set, registered before it is run: the same corpus, rows
 8000–9999, same configurations, options and criteria, run as four chunks of
 500 in parallel (`--start 8000 --stop 8500` … `--start 9500 --stop 10000`).
+
+## Held-out run 2 result and third held-out set (added after run 2)
+
+Run 2 (rows 8000–9999, commit `c84b9d53`): 1,608 comparisons, **4
+mismatches**, 0 errors, 4 time limits, 2 limits, 2 `rdkit_smaller`.
+
+- Row 9410 (`ring_compare="strict"`, with and without `complete_rings_only`):
+  chematic's ring set missed the third six-membered ring of the
+  bicyclo[2.2.2]octene cage that RDKit's RingInfo lists, so the fusion check
+  passed a ring match RDKit rejects. Fixed after the run (`rdkit_rings`).
+- Row 8300 (`ring_compare` permissive and strict, two-component salts):
+  chematic 28 atoms / 32 bonds, RDKit 22/26 (permissive) and 15/15 (strict).
+  RDKit applies the fusion check while growing seeds and does not grow a seed
+  that fails it, so it can stop below the largest MCS that passes.
+
+Criterion 4 is extended, before run 3, to ring fusion: a larger chematic
+result counts as `rdkit_smaller` when, on a pair without
+`complete_rings_only` or `ring_matches_ring_only`, RDKit's substructure
+search finds embeddings of chematic's SMARTS in both inputs that pass RDKit's
+fusion check computed on RDKit's own RingInfo (`fusion_honored`, a port of
+`RingBondCountVect::isRingFusionHonored`), with equal total valences and seed
+coverage where those options are set.
+
+Third held-out set, registered before it is run: rows 3000–4999 of the same
+corpus, same configurations, options and criteria, four chunks of 500 in
+parallel (`--start 3000 --stop 3500` … `--start 4500 --stop 5000`).

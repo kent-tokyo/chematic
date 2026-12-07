@@ -455,6 +455,27 @@ fn covered_bonds(
     covered
 }
 
+/// RDKit's default ring set (symmetrized SSSR). Perception's symmetrized
+/// SSSR misses the third ring of bicyclo[2.2.2] cages, which the SMARTS
+/// ring-count model recovers; use its extra rings when perception adds none,
+/// as [`crate::rdkit_ring_model::build_shared_symmetrized_ring_model`] does.
+pub(super) fn rdkit_rings(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
+    let sssr = find_sssr(mol);
+    let mut rings = chematic_perception::find_symmetrized_sssr(mol)
+        .rings()
+        .to_vec();
+    if rings.len() == sssr.ring_count()
+        && let Ok(model) = crate::rdkit_ring_model::build_rdkit_parity_ring_model(
+            mol,
+            &sssr,
+            &crate::rdkit_ring_model::RdkitRingModelBudget::default(),
+        )
+    {
+        rings.extend(model.extra_rings().iter().cloned());
+    }
+    rings
+}
+
 /// RDKit ring information (symmetrized SSSR) of one input, by bonds.
 struct RingBonds {
     /// Bond indices of each ring.
@@ -467,10 +488,10 @@ struct RingBonds {
 
 impl RingBonds {
     fn new(mol: &Molecule) -> Self {
-        let set = chematic_perception::find_symmetrized_sssr(mol);
+        let ring_atoms = rdkit_rings(mol);
         let mut bond_rings = vec![Vec::new(); mol.bond_count()];
         let mut rings = Vec::new();
-        for (index, ring) in set.rings().iter().enumerate() {
+        for (index, ring) in ring_atoms.iter().enumerate() {
             let bonds: Vec<usize> = (0..ring.len())
                 .filter_map(|i| {
                     let (bond, _) = mol.bond_between(ring[i], ring[(i + 1) % ring.len()])?;
@@ -483,7 +504,7 @@ impl RingBonds {
         Self {
             rings,
             bond_rings,
-            ring_atoms: set.rings().to_vec(),
+            ring_atoms,
         }
     }
 

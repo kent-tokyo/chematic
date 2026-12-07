@@ -171,16 +171,62 @@ def larger(counts, reference):
 MAX_MATCHES = 20000
 
 
+def fusion_honored(mol, bonds) -> bool:
+    """RDKit ``RingBondCountVect::isRingFusionHonored`` (FMCS.cpp,
+    2026.09.3) for the MCS bonds ``bonds`` of ``mol``, on RDKit's RingInfo."""
+    info = mol.GetRingInfo()
+    rings = [set(r) for r in info.BondRings()]
+    n_rings = lambda b: info.NumBondRings(b)  # noqa: E731
+    in_ring = [set() for _ in rings]
+    non_fused = [set() for _ in rings]
+    fused = [set() for _ in rings]
+    for b in bonds:
+        members = [i for i, r in enumerate(rings) if b in r]
+        for i in members:
+            in_ring[i].add(b)
+            (non_fused if n_rings(b) == 1 else fused)[i].add(b)
+    nf1 = [len(x) for x in non_fused]
+    f1 = [len(x) for x in fused]
+    for b in sorted(bonds):
+        kept = []
+        for i in range(len(rings)):
+            if b not in fused[i]:
+                continue
+            if nf1[i] == 0 and f1[i] < len(rings[i]):
+                fused[i].discard(b)
+            else:
+                kept.append(i)
+        if len(kept) == 1:
+            non_fused[kept[0]].add(b)
+            fused[kept[0]].discard(b)
+    for i, ring in enumerate(rings):
+        if not in_ring[i] or len(in_ring[i]) == len(ring):
+            continue
+        missing = sum(1 for b in ring
+                      if n_rings(b) > 1 and b not in non_fused[i] and b not in fused[i])
+        if missing + len(fused[i]) + len(non_fused[i]) == len(ring):
+            return False
+    return True
+
+
+def mcs_bonds(mol, query, match):
+    return {mol.GetBondBetweenAtoms(match[b.GetBeginAtomIdx()], match[b.GetEndAtomIdx()]).GetIdx()
+            for b in query.GetBonds()}
+
+
 def verified_larger(oracle, query, config, seed) -> bool:
     """chematic's larger result satisfies the options RDKit enforces, checked
     with RDKit itself: an embedding in each input with equal total valences
-    (``match_valences``, pairs) whose query-input image covers a match of the
-    seed (``seed_smarts``). Only pair configurations without ring options are
-    verified; anything else stays a mismatch."""
-    if len(oracle) != 2 or config.get("ring_compare", "ignore") != "ignore":
+    (``match_valences``) that passes RDKit's ring-fusion check
+    (``ring_compare``, ported in ``fusion_honored`` on RDKit's RingInfo) and
+    whose query-input image covers a match of the seed (``seed_smarts``).
+    Only pair configurations without ring-membership options are verified;
+    anything else stays a mismatch."""
+    if len(oracle) != 2:
         return False
     if config.get("complete_rings_only") or config.get("ring_matches_ring_only"):
         return False
+    ring_compare = config.get("ring_compare", "ignore")
     first, second = (m.GetSubstructMatches(query, uniquify=False, maxMatches=MAX_MATCHES)
                      for m in oracle)
     if not first or not second:
@@ -195,11 +241,25 @@ def verified_larger(oracle, query, config, seed) -> bool:
         return all(oracle[0].GetAtomWithIdx(i).GetTotalValence()
                    == oracle[1].GetAtomWithIdx(j).GetTotalValence() for i, j in zip(a, b))
 
-    for a in first:
-        image = set(a if query_input == 0 else ())
-        for b in second:
-            covered = set(b) if query_input == 1 else image
-            if seed and not any(s <= covered for s in seeds):
+    def seed_ok(index, match):
+        return not seed or index != query_input or any(s <= set(match) for s in seeds)
+
+    def honored(index, match):
+        return ring_compare == "ignore" or fusion_honored(
+            oracle[index], mcs_bonds(oracle[index], query, match))
+
+    # Per-input conditions: seed coverage (query input) and fusion honoured.
+    left = [(a, seed_ok(0, a), honored(0, a)) for a in first[:2000]]
+    right = [(b, seed_ok(1, b), honored(1, b)) for b in second[:2000]]
+    for a, seed_a, h_a in left:
+        if not seed_a:
+            continue
+        for b, seed_b, h_b in right:
+            if not seed_b:
+                continue
+            if ring_compare == "strict" and not (h_a and h_b):
+                continue
+            if ring_compare == "permissive" and not (h_a or h_b):
                 continue
             if config.get("match_valences") and not valences_equal(a, b):
                 continue

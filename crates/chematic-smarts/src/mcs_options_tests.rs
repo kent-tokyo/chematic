@@ -279,3 +279,15 @@ fn ring_fusion_falls_back_to_the_first_common_bond_like_rdkit() {
     );
     assert_eq!(counts(result), (0, 0));
 }
+
+#[test]
+fn rdkit_rings_recover_the_third_bicyclooctane_ring() {
+    // RDKit's RingInfo lists all three six-membered rings.
+    let mol = parse("O=C1OC(=O)C2C3C=CC(CC3)C12").unwrap();
+    let rings = options::rdkit_rings(&mol);
+    assert_eq!(rings.iter().filter(|ring| ring.len() == 6).count(), 3);
+    // With them the strict fusion check rejects a benzene-to-cage ring match.
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    let smiles = ["CC(I)(C#N)CS(=O)(=O)c1ccccc1", "O=C1OC(=O)C2C3C=CC(CC3)C12"];
+    assert_eq!(counts(run(&smiles, &strict)), (2, 1));
+}
