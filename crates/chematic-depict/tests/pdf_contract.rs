@@ -66,7 +66,7 @@ fn first_text_origin(pdf: &Document) -> [f32; 2] {
         .expect("PDF labels should have a text position");
     let number = |operand: &Object| match operand {
         Object::Integer(value) => *value as f32,
-        Object::Real(value) => *value,
+        Object::Real(value) => *value as f32,
         other => panic!("expected a numeric text coordinate, got {other:?}"),
     };
     let coordinates = match position.operator.as_str() {
