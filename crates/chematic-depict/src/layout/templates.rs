@@ -121,7 +121,55 @@ const DIAMANTANE: CageTemplate = CageTemplate {
     ],
 };
 
-const TEMPLATES: &[&CageTemplate] = &[&BICYCLO_111_PENTANE, &TWISTANE, &DIAMANTANE];
+/// The ring skeleton of artemisinin and its derivatives (sixteen atoms in
+/// four rings joined by the peroxide bridge): every bond within 1e-3 of one
+/// bond length, nearest non-bonded pair 0.64, nearest atom to a bond it is
+/// not on 0.48, no crossing. The four atoms that carry substituents in
+/// artemisinin (atoms 0, 4, 5 and 12 here) have a free stub one bond out, so
+/// the methyls and the carbonyl oxygen keep clear of the rings.
+const ARTEMISININ: CageTemplate = CageTemplate {
+    bonds: &[
+        (0, 1),
+        (0, 9),
+        (1, 2),
+        (2, 3),
+        (3, 4),
+        (3, 8),
+        (4, 5),
+        (5, 6),
+        (6, 7),
+        (7, 8),
+        (7, 13),
+        (8, 9),
+        (8, 15),
+        (9, 10),
+        (10, 11),
+        (11, 12),
+        (12, 13),
+        (12, 14),
+        (14, 15),
+    ],
+    xy: &[
+        (0.2912, 1.7474),
+        (1.2908, 1.7776),
+        (1.7797, 0.9053),
+        (1.2403, 0.0632),
+        (1.8664, -0.7165),
+        (1.4904, -1.6432),
+        (0.4916, -1.6930),
+        (-0.1214, -0.9030),
+        (0.2409, 0.0291),
+        (-0.2448, 0.9032),
+        (-1.2356, 1.0387),
+        (-2.0225, 0.4217),
+        (-1.9943, -0.5779),
+        (-1.1110, -1.0467),
+        (-1.3486, 0.1857),
+        (-0.6129, -0.4916),
+    ],
+};
+
+const TEMPLATES: &[&CageTemplate] = &[&BICYCLO_111_PENTANE, &TWISTANE, &DIAMANTANE, &ARTEMISININ];
 
 /// The graph isomorphisms from `t` onto the ring system `adj`: for each, the
 /// ring-system atom that template atom `k` maps to. At most `LIMIT` are

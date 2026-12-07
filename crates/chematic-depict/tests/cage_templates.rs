@@ -61,6 +61,10 @@ const CASES: &[(&str, &str)] = &[
     ("bicyclo[1.1.1]pentane", "C1C2CC1C2"),
     ("twistane", "C1CC2CC3C1CC2CC3"),
     ("diamantane", "C1C2CC3C4C1C5CC(C4)CC3C5C2"),
+    (
+        "artemisinin",
+        "C[C@@H]1CC[C@H]2[C@H](C(=O)O[C@H]3[C@@]24[C@H]1CC[C@](O3)(OO4)C)C",
+    ),
 ];
 
 #[test]
