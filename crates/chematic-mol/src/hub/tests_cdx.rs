@@ -331,6 +331,11 @@ fn drawn_nitrogen_stereo_survives_rewriting_between_drawing_formats() {
         "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
         "CC1=CC2=C(C=C1)[N@]1CC3=C(C=CC(C)=C3)[N@@](C1)C2",
         "CC1=CC2=C(C=C1)[N@@]1CC3=C(C=CC(C)=C3)[N@](C1)C2",
+        // Drawing-format holdout (2025H2 PDB components A1CCE, R3U): a
+        // bridged nitrogen whose bonds read back exactly opposite, and a
+        // ring-fusion centre at the wide end of a neighbour's wedge.
+        "O=C1NC[C@@H]2CN(c3ncc(-c4ccc5nc6n(c5n4)[C@@H]4C[N@](Cc5ccccc54)C6)cn3)CCN12",
+        "CC[C@H]1[C@@H](O)[C@H]2[C@H]3CC[C@H]([C@H](C)CCC(=O)NS(=O)(=O)c4ccc(OC(F)(F)F)cc4)[C@@]3(C)CC[C@@H]2[C@@]2(C)CC[C@@H](O)[C@H](F)[C@@H]12",
     ] {
         let s = read_smi(smi);
         let want = smiles(&s[0]);

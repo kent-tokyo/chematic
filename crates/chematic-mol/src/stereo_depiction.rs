@@ -387,7 +387,9 @@ fn wedge_matches_with(
             sorted[2] - sorted[1],
             sorted[0] + std::f64::consts::TAU - sorted[2],
         ];
-        if gaps.iter().any(|&g| g >= std::f64::consts::PI) {
+        // Round-off (coordinates read back from a file) must not flip the
+        // decision for bonds drawn exactly opposite each other.
+        if gaps.iter().any(|&g| g >= std::f64::consts::PI + 1e-3) {
             return None;
         }
     }
@@ -673,11 +675,36 @@ fn depict_on(mol: &Molecule, layout: Vec<(f64, f64)>, given: bool) -> StereoDepi
     let (target, ez_bonds) = depict_double_bonds(mol, &mut out, given);
     let centres = tetrahedral_centres(mol);
     place_initial_wedges(mol, &mut out, &centres, &ez_bonds, given);
+    wedge_unexpressed_first(mol, &mut out, &centres, &ez_bonds);
     if !given {
         retry_coincident_centres(mol, &mut out, &centres, &ez_bonds, &target);
         improve_bridge_centres(mol, &mut out, &centres, &ez_bonds, &target);
     }
     out
+}
+
+/// A wedge placed earlier can end at a centre and leave it no consistent
+/// wedge of its own; place the centres left without one first.
+fn wedge_unexpressed_first(
+    mol: &Molecule,
+    out: &mut StereoDepiction,
+    centres: &[AtomIdx],
+    ez_bonds: &[BondIdx],
+) {
+    if out.unexpressed_centres.is_empty() {
+        return;
+    }
+    let mut order = out.unexpressed_centres.clone();
+    order.extend(
+        centres
+            .iter()
+            .filter(|c| !out.unexpressed_centres.contains(c)),
+    );
+    let (wedges, unexpressed) = place_wedges(mol, &out.coords, &order, ez_bonds);
+    if unexpressed.len() < out.unexpressed_centres.len() {
+        out.wedges = wedges;
+        out.unexpressed_centres = unexpressed;
+    }
 }
 
 fn widest_gap_direction(
