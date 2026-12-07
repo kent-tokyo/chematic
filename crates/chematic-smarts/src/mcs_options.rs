@@ -206,6 +206,26 @@ fn search_with_options(
     seed: Option<QueryMolecule>,
     needed: usize,
 ) -> McsOutcome {
+    if mols.len() >= 2 && needed + 1 >= mols.len() && config.complete_rings_only {
+        let query_input = (0..mols.len())
+            .min_by_key(|&index| mols[index].bond_count())
+            .expect("two or more inputs");
+        if query_input != 0 {
+            // Grow on RDKit's query input so that the complete-ring check can
+            // prune (`complete_rings_feasible`); the optimum does not depend on
+            // the input order.
+            let reordered: Vec<&Molecule> = std::iter::once(mols[query_input])
+                .chain(
+                    (0..mols.len())
+                        .filter(|&i| i != query_input)
+                        .map(|i| mols[i]),
+                )
+                .collect();
+            return search_with_options(
+                &reordered, config, objective, atom, bond, options, seed, needed,
+            );
+        }
+    }
     let rdkit_heavy = atom == McsAtomComparison::RdkitAnyHeavyAtom;
     let atom = if rdkit_heavy {
         McsAtomComparison::AnyHeavyAtom
@@ -374,6 +394,20 @@ pub(crate) struct Extras {
 }
 
 impl Extras {
+    /// The seed SMARTS matches on the query input, as (input, matches).
+    pub(super) fn seed_matches(&self) -> Option<(usize, &[SeedMatch])> {
+        self.seeds
+            .as_ref()
+            .map(|seeds| (seeds.query, seeds.embeddings.as_slice()))
+    }
+
+    /// Total valence of `atom` in input `mi` under `MatchValences`.
+    pub(super) fn valence(&self, mi: usize, atom: AtomIdx) -> Option<u8> {
+        self.valences
+            .as_ref()
+            .map(|valences| valences[mi][atom.0 as usize])
+    }
+
     /// `MatchValences` for atom `a0` of the first input and `ai` of input `mi`.
     pub(super) fn valences_match(&self, a0: AtomIdx, mi: usize, ai: AtomIdx) -> bool {
         self.valences
@@ -692,7 +726,7 @@ impl RingFusion {
 }
 
 /// Query-input atoms of one seed match and the bonds the seed spells out.
-type SeedMatch = (Vec<AtomIdx>, Vec<(AtomIdx, AtomIdx)>);
+pub(super) type SeedMatch = (Vec<AtomIdx>, Vec<(AtomIdx, AtomIdx)>);
 
 /// Matches of the seed SMARTS on the query input.
 struct SeedEmbeddings {

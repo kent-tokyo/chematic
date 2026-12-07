@@ -118,3 +118,67 @@ pub(super) fn mapping_has_complete_rings(
     }
     fused.any(|ring| query.ring_bonds[ring].iter().all(|&bond| in_subgraph[bond]))
 }
+
+/// Whether some growth of `mapping` can still pass
+/// [`mapping_has_complete_rings`]. A ring is selected once one of its
+/// single-ring bonds is common; it stays selected as the mapping grows, so
+/// each of its other single-ring bonds must still be able to become common.
+/// A bond is lost for good when both ends are mapped without it, or when the
+/// include/exclude search has excluded it or one of its unmapped ends.
+/// Needs the query input to be the first input (the one the search grows on).
+pub(super) fn complete_rings_feasible(state: &McsState<'_>, mapping: &PartialMapping) -> bool {
+    let Some(query) = &state.complete_ring_query else {
+        return true;
+    };
+    if query.mol != 0 || query.ring_bonds.is_empty() || mapping.size < 2 {
+        return true;
+    }
+    let mol = state.mols[0];
+    let mut covered = vec![false; query.bond_rings.len()];
+    let mut selected = vec![false; query.ring_bonds.len()];
+    for (q1, row) in mapping.query_to_mol.iter().enumerate() {
+        for (neighbor, bond) in mol.neighbors(row[0]) {
+            let Some(q2) = mapping.query_idx_of(0, neighbor) else {
+                continue;
+            };
+            if q2 > q1
+                && mapped_rows_share_common_bond(
+                    state.mols,
+                    mapping,
+                    q1,
+                    q2,
+                    state.config,
+                    &state.ring_sets,
+                )
+            {
+                let bond = bond.0 as usize;
+                covered[bond] = true;
+                if let [ring] = query.bond_rings[bond][..] {
+                    selected[ring] = true;
+                }
+            }
+        }
+    }
+    let lost = |bond: usize| {
+        let entry = mol.bond(BondIdx(bond as u32));
+        let (a, b) = (entry.atom1, entry.atom2);
+        match (mapping.is_mapped(0, a), mapping.is_mapped(0, b)) {
+            (true, true) => true,
+            (mapped_a, mapped_b) => {
+                !state.source_bond_allowed(BondIdx(bond as u32))
+                    || (!mapped_a && state.atom_bound.is_excluded(a))
+                    || (!mapped_b && state.atom_bound.is_excluded(b))
+            }
+        }
+    };
+    query
+        .ring_bonds
+        .iter()
+        .zip(&selected)
+        .filter(|&(_, &chosen)| chosen)
+        .all(|(bonds, _)| {
+            bonds
+                .iter()
+                .all(|&bond| covered[bond] || query.bond_rings[bond].len() > 1 || !lost(bond))
+        })
+}

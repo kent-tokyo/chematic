@@ -1,0 +1,107 @@
+[
+ {
+  "set": "dev",
+  "chunk": "0-500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 0,
+  "stop": 500
+ },
+ {
+  "set": "dev",
+  "chunk": "500-1000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 500,
+  "stop": 1000
+ },
+ {
+  "set": "heldout3",
+  "chunk": "3000-3500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 3000,
+  "stop": 3500
+ },
+ {
+  "set": "heldout3",
+  "chunk": "3500-4000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 3500,
+  "stop": 4000
+ },
+ {
+  "set": "heldout3",
+  "chunk": "4000-4500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 4000,
+  "stop": 4500
+ },
+ {
+  "set": "heldout3",
+  "chunk": "4500-5000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 4500,
+  "stop": 5000
+ },
+ {
+  "set": "heldout1",
+  "chunk": "6000-6500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 6000,
+  "stop": 6500
+ },
+ {
+  "set": "heldout1",
+  "chunk": "6500-7000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 6500,
+  "stop": 7000
+ },
+ {
+  "set": "heldout1",
+  "chunk": "7000-7500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 7000,
+  "stop": 7500
+ },
+ {
+  "set": "heldout1",
+  "chunk": "7500-8000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 7500,
+  "stop": 8000
+ },
+ {
+  "set": "heldout2",
+  "chunk": "8000-8500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 8000,
+  "stop": 8500
+ },
+ {
+  "set": "heldout2",
+  "chunk": "8500-9000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 8500,
+  "stop": 9000
+ },
+ {
+  "set": "heldout2",
+  "chunk": "9000-9500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 9000,
+  "stop": 9500
+ },
+ {
+  "set": "heldout2",
+  "chunk": "9500-10000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 9500,
+  "stop": 10000
+ },
+ {
+  "set": "pinned",
+  "chunk": "0-64",
+  "corpus": "validation/trust_holdouts/v2/mcs-comparison.jsonl",
+  "start": 0,
+  "stop": 64
+ }
+]
