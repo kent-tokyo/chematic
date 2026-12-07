@@ -15,6 +15,20 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## v1.3.2 release candidate
+
+Accurate CIP now ranks atropisomer axes as auxiliary stereo elements (91 of
+91 multiple-axis labels equal to RDKit 2026.09.3), MCS gains RDKit FMCS's
+`threshold`, `match_valences`, `ring_compare` and `seed_smarts`, and
+`cip_stereo(mode="legacy")` is deprecated. On a pre-registered set of 1,201
+unseen PDB components (stereo holdout v3) every default stereo lane has zero
+differing molecules against RDKit 2026.09.3; the earlier holdout v2 did not
+meet its condition as registered (deprecated legacy CIP and three
+non-canonical RDKit spellings), see the [changelog](changelog.md). The
+published-wheel chemistry gates were run on the candidate wheel before
+tagging (`candidate-wheel-verification.yml`). Public APIs were compared with
+v1.3.1.
+
 ## v1.3.1 published release
 
 The tag points to `7b5c92e12911dfb23a2622026e9de257f4cc4425`. crates.io, npm

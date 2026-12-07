@@ -20,7 +20,7 @@ Output is **bit-exact** with the reference implementation.
 
 ```toml
 [dependencies]
-chematic-inchi = { version = "1.3.1", features = ["native-inchi"] }
+chematic-inchi = { version = "1.3.2", features = ["native-inchi"] }
 ```
 
 ```rust
