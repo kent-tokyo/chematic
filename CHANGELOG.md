@@ -25,6 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Depict: bicyclo[1.1.1]pentane, twistane, diamantane and the artemisinin
+  ring skeleton are drawn from fixed templates, so they no longer come out
+  with a crossing or with bonds up to 90% off the median length.
 - Depict: atom pairs between 0.45 and 0.51 bond lengths apart are now counted
   as clashes and relieved; vancomycin and ginkgolide B no longer keep two
   atoms drawn almost on top of each other.

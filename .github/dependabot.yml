@@ -16,9 +16,9 @@ updates:
     pull-request-branch-name:
       separator: "/"
     ignore:
-      # wide >= 1.0 requires rustc 1.89; the workspace MSRV is 1.88 (#1706).
+      # wide >= 0.8 (and its safe_arch) requires rustc 1.89; the workspace MSRV is 1.88 (#1706, #1715).
       - dependency-name: "wide"
-        versions: [">= 1.0.0"]
+        versions: [">= 0.8.0"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
