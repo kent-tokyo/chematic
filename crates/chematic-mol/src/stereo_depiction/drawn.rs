@@ -18,7 +18,13 @@ pub(crate) fn drawn(mol: &Molecule, given: Option<&[(f64, f64)]>) -> (Molecule, 
             return (mol.clone(), coords.to_vec());
         }
         let d = stereo_depiction(mol, coords);
-        return (without_bond_marks(mol, &d.wedges), coords.to_vec());
+        let mut m = without_bond_marks(mol, &d.wedges);
+        // File coordinates draw every double bond; one without declared
+        // E/Z is written "either" so readers do not take it from the drawing.
+        for b in d.unspecified_double_bonds {
+            m.set_bond_stereo_unspecified(b);
+        }
+        return (m, coords.to_vec());
     }
     let (mut m, coords, either) = if stereo {
         let d = stereo_depiction(mol, &[]);

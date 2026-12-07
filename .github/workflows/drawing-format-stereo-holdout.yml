@@ -1,0 +1,67 @@
+name: Drawing-format stereo vs RDKit on unseen PDB components
+
+# Pre-registered, see
+# benchmarks/2026-12-08-drawing-format-stereo-holdout/PROTOCOL.md (v1, run
+# 47930958608, window 2025-07-01..2025-12-31), PROTOCOL-v2.md (run
+# 47938624726, 2025-01-01..2025-06-30) and PROTOCOL-v3.md (this window). Runs once when the protocol is committed (push), or on dispatch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - benchmarks/2026-12-08-drawing-format-stereo-holdout/PROTOCOL-v3.md
+
+permissions:
+  contents: read
+
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'numpy<3'
+      - name: Fetch the unseen components
+        working-directory: scripts/benchmarks
+        run: |
+          python fetch_ccd_stereo_set.py --since 2024-07-01 --until 2024-12-31 \
+            --output ../../drawing-set.json
+      - name: Published 1.3.2
+        run: |
+          python -m venv published
+          published/bin/pip install 'chematic==1.3.2' 'rdkit==2026.9.3' 'numpy<3'
+          published/bin/python scripts/validation/drawing_format_stereo_roundtrip.py \
+            --manifest drawing-set.json --output result-1.3.2.json | tee summary-1.3.2.txt
+      - name: Build the wheel under test
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD | tee source-sha.txt
+          python -m pip install dist/chematic-*.whl
+      - name: Commit under test
+        run: |
+          python scripts/validation/drawing_format_stereo_roundtrip.py \
+            --manifest drawing-set.json --output result-candidate.json | tee summary-candidate.txt
+          python - <<'PY'
+          import json
+          d = json.load(open("result-candidate.json"))
+          for row in d["rows"]:
+              if row["expressible"]:
+                  print(json.dumps(row))
+          PY
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Published 1.3.2'; echo '```'; cat summary-1.3.2.txt; echo '```';
+            echo '## Commit under test'; cat source-sha.txt; echo '```'; cat summary-candidate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: drawing-format-stereo-holdout
+          path: |
+            drawing-set.json
+            result-*.json
+            summary-*.txt
+            source-sha.txt

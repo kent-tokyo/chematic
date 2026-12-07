@@ -12,7 +12,9 @@
 
 use std::collections::HashMap;
 
+mod ez_marker;
 mod lone_pair;
+pub(crate) use ez_marker::marked_substituent;
 mod unspecified;
 use unspecified::unspecified_double_bonds;
 
@@ -85,31 +87,6 @@ fn without_bond_marks(mol: &Molecule, wedges: &HashMap<BondIdx, Wedge>) -> Molec
 /// E/Z labels of `mol`'s stereo double bonds, keyed by bond.
 fn ez_labels(mol: &Molecule) -> HashMap<BondIdx, chematic_core::atom::CipCode> {
     chematic_chem::assign_ez_bonds(mol).into_iter().collect()
-}
-
-/// The substituent of `end` (double-bonded to `other`) that carries a
-/// `/`/`\\` marker in `mol`, and whether the marker puts it above `end`.
-/// A stored direction (read from its anchor, atom1 when none) wins over a
-/// literal `Up`/`Down` order (read from atom1), as in the SMILES writer.
-pub(crate) fn marked_substituent(
-    mol: &Molecule,
-    end: AtomIdx,
-    other: AtomIdx,
-) -> Option<(AtomIdx, bool)> {
-    mol.neighbors(end).find_map(|(sub, bi)| {
-        if sub == other {
-            return None;
-        }
-        let bond = mol.bond(bi);
-        let (dir, anchor) = match (mol.bond_direction(bi), bond.order) {
-            (Some(dir), _) => (dir, mol.bond_direction_anchor(bi).unwrap_or(bond.atom1)),
-            (None, BondOrder::Up | BondOrder::Down) => (bond.order, bond.atom1),
-            _ => return None,
-        };
-        // `Up` read from `anchor`: the far atom is above the anchor.
-        let far_above = dir == BondOrder::Up;
-        Some((sub, if anchor == end { far_above } else { !far_above }))
-    })
 }
 
 /// Whether `coords` draw the stereo double bond `bond` with the geometry
@@ -410,7 +387,9 @@ fn wedge_matches_with(
             sorted[2] - sorted[1],
             sorted[0] + std::f64::consts::TAU - sorted[2],
         ];
-        if gaps.iter().any(|&g| g >= std::f64::consts::PI) {
+        // Round-off (coordinates read back from a file) must not flip the
+        // decision for bonds drawn exactly opposite each other.
+        if gaps.iter().any(|&g| g >= std::f64::consts::PI + 1e-3) {
             return None;
         }
     }
@@ -419,26 +398,17 @@ fn wedge_matches_with(
             drawn, coords, centre,
         )?;
     let declared = mol.stereo_neighbor_order(centre)?;
-    // A lone-pair centre (`[N@@]` with three neighbours) records three
-    // neighbours; chematic reads that order as seen from the lone pair
-    // (verified by RDKit round trips of asymmetric bridgehead amines).
-    let with_lone_pair;
-    let declared = if declared.len() == 3 && order.len() == 4 && order.contains(&u32::MAX) {
-        with_lone_pair = [u32::MAX, declared[0], declared[1], declared[2]];
-        &with_lone_pair[..]
-    } else {
-        declared
-    };
+    let (declared, order) = lone_pair::aligned_orders(declared, order);
     let want = lone_pair::declared_chirality(mol, centre);
     if !want.is_tetrahedral() || !chirality.is_tetrahedral() || declared.len() != order.len() {
         return None;
     }
     let odd = match (
-        <[u32; 4]>::try_from(declared),
+        <[u32; 4]>::try_from(declared.as_slice()),
         <[u32; 4]>::try_from(order.as_slice()),
     ) {
         (Ok(a), Ok(b)) => chematic_core::remap_tetrahedral_parity(a, b).ok()?,
-        _ => permutation_is_odd(declared, &order)?,
+        _ => permutation_is_odd(&declared, &order)?,
     };
     Some((chirality == want) != odd)
 }
@@ -705,11 +675,36 @@ fn depict_on(mol: &Molecule, layout: Vec<(f64, f64)>, given: bool) -> StereoDepi
     let (target, ez_bonds) = depict_double_bonds(mol, &mut out, given);
     let centres = tetrahedral_centres(mol);
     place_initial_wedges(mol, &mut out, &centres, &ez_bonds, given);
+    wedge_unexpressed_first(mol, &mut out, &centres, &ez_bonds);
     if !given {
         retry_coincident_centres(mol, &mut out, &centres, &ez_bonds, &target);
         improve_bridge_centres(mol, &mut out, &centres, &ez_bonds, &target);
     }
     out
+}
+
+/// A wedge placed earlier can end at a centre and leave it no consistent
+/// wedge of its own; place the centres left without one first.
+fn wedge_unexpressed_first(
+    mol: &Molecule,
+    out: &mut StereoDepiction,
+    centres: &[AtomIdx],
+    ez_bonds: &[BondIdx],
+) {
+    if out.unexpressed_centres.is_empty() {
+        return;
+    }
+    let mut order = out.unexpressed_centres.clone();
+    order.extend(
+        centres
+            .iter()
+            .filter(|c| !out.unexpressed_centres.contains(c)),
+    );
+    let (wedges, unexpressed) = place_wedges(mol, &out.coords, &order, ez_bonds);
+    if unexpressed.len() < out.unexpressed_centres.len() {
+        out.wedges = wedges;
+        out.unexpressed_centres = unexpressed;
+    }
 }
 
 fn widest_gap_direction(

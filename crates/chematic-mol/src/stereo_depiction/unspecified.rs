@@ -38,11 +38,17 @@ pub(super) fn unspecified_double_bonds(
     let distinct = |subs: &[AtomIdx]| {
         // Atom-map numbers tell otherwise equal substituents apart, as
         // they do for readers that perceive stereo from a mapped drawing.
-        subs.len() < 2 || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map || {
-            let classes =
-                classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));
-            classes[subs[0].0 as usize] != classes[subs[1].0 as usize]
-        }
+        // Stereocentres (for example the two mirror-image bridgeheads on an
+        // iminium nitrogen) tell otherwise equal substituents apart too:
+        // RDKit's ranking uses their configurations.
+        subs.len() < 2
+            || mol.atom(subs[0]).atom_map != mol.atom(subs[1]).atom_map
+            || subs.iter().any(|&s| mol.atom(s).chirality.is_tetrahedral())
+            || {
+                let classes =
+                    classes.get_or_init(|| chematic_smiles::topological_equivalence_classes(mol));
+                classes[subs[0].0 as usize] != classes[subs[1].0 as usize]
+            }
     };
     let mut out: Vec<BondIdx> = mol
         .bonds()

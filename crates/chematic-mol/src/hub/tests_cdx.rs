@@ -316,3 +316,50 @@ fn chemdraw_output_is_drawn_as_chemdraw_draws() {
     let back = hub_read("cdxml", &x, &o).expect("read");
     assert_eq!(smiles(&back[0]), smiles(&s[0]));
 }
+
+/// A nitrogen stereocentre read from a drawing (CDX, CDXML, MOL) stores its
+/// lone pair as an explicit fourth neighbour. Writing that structure to a
+/// drawing again (CDX -> CDXML in the hub) found no wedge for it and dropped
+/// the nitrogen's configuration (1.3.2: 0/4 bridgehead examples).
+#[test]
+fn drawn_nitrogen_stereo_survives_rewriting_between_drawing_formats() {
+    let o = HubOptions::default();
+    for smi in [
+        "CN1C=C(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)C2=CC=CC=C21",
+        "CN1C=C(C2=NC[C@@]3(C[N@]4CC[C@@H]3C4)O2)C2=CC=CC=C21",
+        "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+        "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+        "CC1=CC2=C(C=C1)[N@]1CC3=C(C=CC(C)=C3)[N@@](C1)C2",
+        "CC1=CC2=C(C=C1)[N@@]1CC3=C(C=CC(C)=C3)[N@](C1)C2",
+        // Drawing-format holdout (2025H2 PDB components A1CCE, R3U): a
+        // bridged nitrogen whose bonds read back exactly opposite, and a
+        // ring-fusion centre at the wide end of a neighbour's wedge.
+        "O=C1NC[C@@H]2CN(c3ncc(-c4ccc5nc6n(c5n4)[C@@H]4C[N@](Cc5ccccc54)C6)cn3)CCN12",
+        // Holdout v2 (A1EB6): an iminium whose nitrogen carries two
+        // mirror-image bridgeheads has no declared E/Z.
+        "CC1(C)C2=CC(=[N+]3[C@@H]4CC[C@H]3COC4)C=CC2=C(c2cc(C(=O)NCCOCCOCCCCCCCl)ccc2C(=O)O)c2ccc(N3[C@@H]4CC[C@H]3COC4)cc21",
+        "CC[C@H]1[C@@H](O)[C@H]2[C@H]3CC[C@H]([C@H](C)CCC(=O)NS(=O)(=O)c4ccc(OC(F)(F)F)cc4)[C@@]3(C)CC[C@@H]2[C@@]2(C)CC[C@@H](O)[C@H](F)[C@@H]12",
+    ] {
+        let s = read_smi(smi);
+        let want = smiles(&s[0]);
+        let cdx = hub_write_bytes("cdx", &s, &o).expect("cdx");
+        for (from, to) in [
+            ("cdx", "cdxml"),
+            ("cdx", "cdx"),
+            ("cdx", "mol"),
+            ("cdx", "sdf"),
+        ] {
+            let out = hub_convert_bytes(&cdx, from, to, &o).expect("convert");
+            let back = hub_read_bytes(to, &out, &o).expect("read back");
+            assert_eq!(smiles(&back[0]), want, "{smi}: {from} -> {to}");
+        }
+        for format in ["cdxml", "cdx", "mol"] {
+            let text = hub_write(format, &s, &o).expect("write");
+            for to in ["cdxml", "cdx", "mol"] {
+                let again = hub_convert(&text, format, to, &o).expect("convert");
+                let back = hub_read(to, &again, &o).expect("read back");
+                assert_eq!(smiles(&back[0]), want, "{smi}: {format} -> {to}");
+            }
+        }
+    }
+}

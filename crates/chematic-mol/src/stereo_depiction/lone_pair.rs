@@ -20,6 +20,25 @@ pub(super) fn declared_chirality(mol: &Molecule, centre: AtomIdx) -> Chirality {
     }
 }
 
+/// `declared` (the centre's stored neighbour order) and `order` (the order a
+/// wedge reading returned) in one form. A lone-pair centre (`[N@@]` with
+/// three neighbours) from SMILES records three neighbours, read as seen from
+/// the lone pair (verified by RDKit round trips of asymmetric bridgehead
+/// amines); one read from a drawing (MOL, CDX, CDXML) records the lone pair
+/// as an explicit last entry, while the wedge reading may return three.
+pub(super) fn aligned_orders(declared: &[u32], mut order: Vec<u32>) -> (Vec<u32>, Vec<u32>) {
+    let lone_pair = u32::MAX;
+    if declared.len() == 3 && order.len() == 4 && order.contains(&lone_pair) {
+        let mut with_lone_pair = vec![lone_pair];
+        with_lone_pair.extend_from_slice(declared);
+        return (with_lone_pair, order);
+    }
+    if declared.len() == 4 && declared.contains(&lone_pair) && order.len() == 3 {
+        order.push(lone_pair);
+    }
+    (declared.to_vec(), order)
+}
+
 /// Store each tag of `mol` in `copy` as the configuration it declares: a copy
 /// keeps no ring-closure provenance, so the lone-pair convention is lost.
 pub(super) fn store_declared(mol: &Molecule, copy: &mut Molecule) {
