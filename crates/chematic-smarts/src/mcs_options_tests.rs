@@ -271,6 +271,11 @@ fn ring_fusion_falls_back_to_the_first_common_bond_like_rdkit() {
         complete_rings_only: true,
         ..McsConfig::default()
     };
-    let result = run_with(&["c1ccccc1", "C1CC1"], &config, McsBondComparison::Order, &strict);
+    let result = run_with(
+        &["c1ccccc1", "C1CC1"],
+        &config,
+        McsBondComparison::Order,
+        &strict,
+    );
     assert_eq!(counts(result), (0, 0));
 }

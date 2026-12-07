@@ -274,7 +274,10 @@ fn first_common_bond(
         return None;
     }
     let ring_sets: Vec<RingSet> = mols.iter().map(|mol| find_sssr(mol)).collect();
-    let valences = search.extras.as_ref().and_then(|extras| extras.valences.as_ref());
+    let valences = search
+        .extras
+        .as_ref()
+        .and_then(|extras| extras.valences.as_ref());
     let query = mols[query_input];
     let atom_ok = |qa: AtomIdx, mi: usize, ta: AtomIdx| {
         atoms_compatible(
