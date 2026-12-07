@@ -335,6 +335,9 @@ fn drawn_nitrogen_stereo_survives_rewriting_between_drawing_formats() {
         // bridged nitrogen whose bonds read back exactly opposite, and a
         // ring-fusion centre at the wide end of a neighbour's wedge.
         "O=C1NC[C@@H]2CN(c3ncc(-c4ccc5nc6n(c5n4)[C@@H]4C[N@](Cc5ccccc54)C6)cn3)CCN12",
+        // Holdout v2 (A1EB6): an iminium whose nitrogen carries two
+        // mirror-image bridgeheads has no declared E/Z.
+        "CC1(C)C2=CC(=[N+]3[C@@H]4CC[C@H]3COC4)C=CC2=C(c2cc(C(=O)NCCOCCOCCCCCCCl)ccc2C(=O)O)c2ccc(N3[C@@H]4CC[C@H]3COC4)cc21",
         "CC[C@H]1[C@@H](O)[C@H]2[C@H]3CC[C@H]([C@H](C)CCC(=O)NS(=O)(=O)c4ccc(OC(F)(F)F)cc4)[C@@]3(C)CC[C@@H]2[C@@]2(C)CC[C@@H](O)[C@H](F)[C@@H]12",
     ] {
         let s = read_smi(smi);
