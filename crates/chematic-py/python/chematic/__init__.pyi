@@ -6098,9 +6098,12 @@ class PreparedFingerprintIndex:
 
     @staticmethod
     def from_smiles(
-        smiles: list[str], fp: str = "ecfp4"
+        smiles: list[str], fp: str = "ecfp4", *, population_sorted: bool = False
     ) -> PreparedFingerprintIndex: ...
     def search(self, query: str, k: int = 10) -> list[tuple[int, float]]: ...
+    def search_threshold(
+        self, query: str, threshold: float, k: int = 10
+    ) -> list[tuple[int, float]]: ...
     def get_smiles(self, index: int) -> str: ...
     def failed_indices(self) -> list[int]:
         """Return original input positions rejected during index construction."""

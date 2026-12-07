@@ -100,3 +100,43 @@ def test_exact_top_k_keeps_disjoint_rdkit_morgan_rows():
 def test_prepared_fingerprint_index_rejects_unknown_fp():
     with pytest.raises(ValueError, match="unknown fingerprint type"):
         chematic.PreparedFingerprintIndex.from_smiles(SMILES_LIST, fp="unknown")
+
+
+@pytest.mark.parametrize(
+    "fp", ["ecfp4", "rdkit_ecfp4", "ecfp6", "ecfp4_chiral", "fcfp4", "maccs", "topo_path"]
+)
+def test_population_sorted_index_preserves_results_and_original_ids(fp):
+    import math
+
+    # Repeated and disjoint fingerprints exercise equal-score ordering. The
+    # invalid input exercises compact-to-original ID mapping.
+    rows = [
+        "invalid",
+        *(["CC", "C", "c1ccccc1", "O", "CCO", "C", "F[C@H](Cl)Br", "F[C@@H](Cl)Br"] * 525),
+    ]
+    normal = chematic.PreparedFingerprintIndex.from_smiles(rows, fp=fp)
+    sorted_index = chematic.PreparedFingerprintIndex.from_smiles(
+        rows, fp=fp, population_sorted=True
+    )
+    assert len(sorted_index) == len(normal)
+    assert sorted_index.failed_indices() == normal.failed_indices() == [0]
+    assert sorted_index.get_smiles(0) == normal.get_smiles(0) == "CC"
+    for i in [4, 1234, len(normal) - 1]:
+        assert sorted_index.get_smiles(i) == normal.get_smiles(i)
+    for query in ["C", "CCO", "c1ccccc1", "F[C@H](Cl)Br"]:
+        for k in [0, 1, 10, 16, 17, len(normal) + 1]:
+            assert sorted_index.search(query, k=k) == normal.search(query, k=k)
+            for threshold in [0.0, 0.5, math.nextafter(0.5, 1.0), 0.9, 0.99, 1.0]:
+                assert sorted_index.search_threshold(query, threshold, k=k) == (
+                    normal.search_threshold(query, threshold, k=k)
+                )
+    for invalid in [-0.1, 1.1, float("nan")]:
+        with pytest.raises(ValueError):
+            sorted_index.search_threshold("C", invalid)
+
+
+def test_population_sorted_empty_index():
+    index = chematic.PreparedFingerprintIndex.from_smiles([], population_sorted=True)
+    assert len(index) == 0
+    assert index.search("C") == []
+    assert index.search_threshold("C", 1.0) == []
