@@ -1,0 +1,2716 @@
+{
+ "since": "2026-06-01",
+ "until": "2026-12-07",
+ "excluded_components": 300,
+ "resolution_max": 2.0,
+ "components_found": 1468,
+ "kept": 300,
+ "skipped": {
+  "no_entry": 397,
+  "prefilter": 27,
+  "atom_count": 21
+ },
+ "fetched_utc": "2026-12-07T06:35:12Z",
+ "rows": [
+  {
+   "pdb_id": "15OT",
+   "comp_id": "A1D4C",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1ccc(O[C@H]2CCN(c3ncnc4[nH]ccc34)C2)nc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9RY5",
+   "comp_id": "A1JKR",
+   "resolution": 1.24,
+   "entry_release_date": "2026-07-22T00:00:00Z",
+   "comp_release_date": "2026-07-22T00:00:00Z",
+   "smiles": "O=C(O)c1ccccc1Nc1ccc(OCCCN(CCO)CCCOc2ccc(Nc3ccccc3C(=O)O)cc2Cl)c(Cl)c1",
+   "heavy_atoms": 46
+  },
+  {
+   "pdb_id": "9YMN",
+   "comp_id": "A1CZE",
+   "resolution": 1.25,
+   "entry_release_date": "2026-07-22T00:00:00Z",
+   "comp_release_date": "2026-07-22T00:00:00Z",
+   "smiles": "N#Cc1c(N)sc2c(F)ccc(-c3c(Cl)cc4c(N5[C@@H]6CC[C@H]5CNC6)nc(OC[C@@]56CCCN5C[C@H](F)C6)nc4c3F)c12",
+   "heavy_atoms": 44
+  },
+  {
+   "pdb_id": "15QJ",
+   "comp_id": "A1PQA",
+   "resolution": 0.95,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CN(CC1(O)CCCCC1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "13UY",
+   "comp_id": "A1C1O",
+   "resolution": 1.53,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "c1ccc2oc(-c3nn[nH]n3)cc2c1",
+   "heavy_atoms": 14
+  },
+  {
+   "pdb_id": "34CM",
+   "comp_id": "A1KTO",
+   "resolution": 1.7,
+   "entry_release_date": "2026-11-11T00:00:00Z",
+   "comp_release_date": "2026-11-11T00:00:00Z",
+   "smiles": "O=C1NC[C@@H](O)CC12CNC2",
+   "heavy_atoms": 11
+  },
+  {
+   "pdb_id": "15JG",
+   "comp_id": "A1D2E",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(c1ncnc2[nH]ccc12)N1CC(O)C1",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "9YSP",
+   "comp_id": "A1C0C",
+   "resolution": 1.75,
+   "entry_release_date": "2026-06-10T00:00:00Z",
+   "comp_release_date": "2026-06-10T00:00:00Z",
+   "smiles": "CSc1nc(-c2ccc(Cl)cc2)c(C#N)c(N2CCN(CCO)CC2)n1",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "15CM",
+   "comp_id": "A1DXV",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1[nH]c2ncnc(N3CC(F)(F)C[C@H]3CO)c2c1C",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "9TPD",
+   "comp_id": "A1JW7",
+   "resolution": 1.5,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "N#Cc1cnc2ccc(N3CCNCC3)cc2c1Nc1ccc(F)c(Cl)c1",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "14AJ",
+   "comp_id": "A1DBQ",
+   "resolution": 1.01,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "Cc1ccc([C@@H](CC(=O)O)NC(=O)c2ncnc3[nH]ccc23)cc1",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "14VJ",
+   "comp_id": "A1DON",
+   "resolution": 1.979,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "O=c1nc(NCc2cccs2)c2ccccc2[nH]1",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15EQ",
+   "comp_id": "A1DYQ",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1CCCCN1Nc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15LF",
+   "comp_id": "A1PQX",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC1(C)CN(c2ncnc3[nH]ccc23)[C@@H]1CO",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "14AM",
+   "comp_id": "A1DBL",
+   "resolution": 0.99,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "CC(C)[C@H](Nc1ncnc2[nH]cc(Cl)c12)c1ccc2c(c1)OCCO2",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "9YV2",
+   "comp_id": "A1CZA",
+   "resolution": 1.67,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "NC(=O)C[C@H](NC(=O)c1c[nH]c(-c2cnn(C3CCNCC3)c2)c1-c1ccc(Cl)cc1F)c1ccc(F)c(Cl)c1",
+   "heavy_atoms": 40
+  },
+  {
+   "pdb_id": "15NK",
+   "comp_id": "A1DUE",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O[C@@H]1CCCC[C@@H]1CNc1ncnc2[nH]ccc12",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15QD",
+   "comp_id": "A1PRY",
+   "resolution": 0.95,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@](C)(O)CNc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15OK",
+   "comp_id": "A1DTG",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O[C@@H]([C@H]1CCCN(c2ncnc3[nH]ccc23)C1)C(F)(F)F",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15ME",
+   "comp_id": "A1DXB",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H]1CCCN(c2ncnc3[nH]c(Cl)cc23)[C@H]1CO",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9SZ4",
+   "comp_id": "A1JSA",
+   "resolution": 1.59,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "FC1(F)CCN(c2cncc(-c3cn(Cc4cn5cc(CNCC6CCC6)ccc5n4)nn3)c2)C1",
+   "heavy_atoms": 35
+  },
+  {
+   "pdb_id": "15PB",
+   "comp_id": "A1D3U",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)C[C@@H](NC(=O)c1ncnc2[nH]ccc12)C1CCOCC1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15GK",
+   "comp_id": "A1DX7",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1cccc(NC(=O)[C@H]2CCCO2)c1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "15MY",
+   "comp_id": "A1D3D",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NC1CCCCC1)OC[C@H]1CCCN1c1ncnc2[nH]ccc12",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "12LB",
+   "comp_id": "A1DI6",
+   "resolution": 1.26,
+   "entry_release_date": "2026-08-12T00:00:00Z",
+   "comp_release_date": "2026-08-12T00:00:00Z",
+   "smiles": "CCC(=O)N1CCN(C2CN(c3cc(N4CCC(c5c(C)cnn5C)CC4)nc(C(F)(F)F)n3)C2)CC1",
+   "heavy_atoms": 37
+  },
+  {
+   "pdb_id": "15BV",
+   "comp_id": "A1DSY",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1[nH]c2ncnc(NN3C(=O)CC[C@H]3c3ccccc3)c2c1C",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "15GO",
+   "comp_id": "A1DYU",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)Oc1ccc(CNC(=O)c2ncnc3[nH]ccc23)cc1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "28IR",
+   "comp_id": "A1JZB",
+   "resolution": 1.69,
+   "entry_release_date": "2026-07-15T00:00:00Z",
+   "comp_release_date": "2026-07-15T00:00:00Z",
+   "smiles": "O=Cc1ccc(Oc2ccc(Cn3cc(C4CC4)nn3)cc2O)c(F)c1",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "9SUE",
+   "comp_id": "A1JQQ",
+   "resolution": 1.42,
+   "entry_release_date": "2026-10-07T00:00:00Z",
+   "comp_release_date": "2026-10-07T00:00:00Z",
+   "smiles": "O=C(O)c1cccc(-n2ccc(CO)c2)n1",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "15AM",
+   "comp_id": "A1DTR",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "N#Cc1c[nH]c2ncnc(NN3CCCC3=O)c12",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15KB",
+   "comp_id": "A1DSG",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Fc1cccnc1O[C@@H]1CCCN(c2ncnc3[nH]ccc23)C1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "38HC",
+   "comp_id": "A1D0V",
+   "resolution": 1.12,
+   "entry_release_date": "2026-10-14T00:00:00Z",
+   "comp_release_date": "2026-10-14T00:00:00Z",
+   "smiles": "Cc1n[nH]cc1-c1cncc(NS(=O)(=O)c2ccccc2)c1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9ZRW",
+   "comp_id": "A1C33",
+   "resolution": 1.87,
+   "entry_release_date": "2026-10-28T00:00:00Z",
+   "comp_release_date": "2026-10-28T00:00:00Z",
+   "smiles": "CCC[C@@H](NC(=O)c1ccc(F)c2c1CC(=O)N2)[C@@H](O)c1cccc(F)c1Cl",
+   "heavy_atoms": 28
+  },
+  {
+   "pdb_id": "15KF",
+   "comp_id": "A1D21",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1cc2c(N3CCC[C@H]3C(C)(C)O)ncnc2[nH]1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9Q9X",
+   "comp_id": "A1I5B",
+   "resolution": 1.78,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "C#CCNC(=O)CN1C(=O)c2cc(NC(C)C)c3c4c(cc(NC(C)C)c(c24)C1=O)C(=O)N(C(C)C)C3=O",
+   "heavy_atoms": 38
+  },
+  {
+   "pdb_id": "32SH",
+   "comp_id": "A1KFA",
+   "resolution": 1.61,
+   "entry_release_date": "2026-11-11T00:00:00Z",
+   "comp_release_date": "2026-11-11T00:00:00Z",
+   "smiles": "CCc1cc(=O)c2c[nH]nc2[nH]1",
+   "heavy_atoms": 12
+  },
+  {
+   "pdb_id": "15FE",
+   "comp_id": "A1DWU",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Oc1ccccc1[C@@H]1CCN(c2ncnc3[nH]ccc23)C1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15OB",
+   "comp_id": "A1PQZ",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@H](CCO)NC(=O)c1ccc(NC(N)=O)cc1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "9OC9",
+   "comp_id": "A1CAQ",
+   "resolution": 1.71,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(CNc1ccccc1C(F)(F)F)Nc1ccccc1C(=O)O",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "9SXN",
+   "comp_id": "A1JRP",
+   "resolution": 1.64,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "OCc1ccc(-c2cnc3[nH]cc(-c4cc[nH]n4)c3c2)cc1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9XEG",
+   "comp_id": "A1EZO",
+   "resolution": 1.45,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "O=C(O)[C@H]1[C@H]2CC[C@H](CC2)[C@@H]1Nc1nc(-c2n[nH]c3ncc(F)cc23)nc(C2CC2)c1F",
+   "heavy_atoms": 32
+  },
+  {
+   "pdb_id": "9RRA",
+   "comp_id": "A1JIV",
+   "resolution": 1.599,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "Cc1ccccc1[C@@H](S[C@@H]1O[C@H](CO)[C@H](O)[C@H](n2cc(-c3cc(F)c(F)c(F)c3)nn2)[C@H]1O)C1(O)CCOCC1",
+   "heavy_atoms": 40
+  },
+  {
+   "pdb_id": "9PT7",
+   "comp_id": "A1CK8",
+   "resolution": 1.9,
+   "entry_release_date": "2026-07-29T00:00:00Z",
+   "comp_release_date": "2026-07-29T00:00:00Z",
+   "smiles": "O=P(O)(O)O[C@H]1[C@H](OP(=O)(O)O)[C@@H](OP(=O)(O)O)[C@H](O)[C@@H](O)[C@H]1OP(=O)(O)O",
+   "heavy_atoms": 28
+  },
+  {
+   "pdb_id": "9Y5A",
+   "comp_id": "A1CSK",
+   "resolution": 1.7,
+   "entry_release_date": "2026-07-15T00:00:00Z",
+   "comp_release_date": "2026-07-15T00:00:00Z",
+   "smiles": "COc1ccc(F)cc1C(=O)NCc1ccc(-n2ncc(Nc3ccc(N4CCN(C5COC5)C[C@@H]4C)cn3)c2C(N)=O)cc1",
+   "heavy_atoms": 45
+  },
+  {
+   "pdb_id": "15IV",
+   "comp_id": "A1DSO",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O[C@@H]1CCC[C@H]1CNc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9SXT",
+   "comp_id": "A1JRJ",
+   "resolution": 1.72,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "O=C(CN1CCCC1)Nc1cc(-c2c[nH]c3ncc(-c4ccc(CO)cc4)cc23)n[nH]1",
+   "heavy_atoms": 31
+  },
+  {
+   "pdb_id": "9TFI",
+   "comp_id": "A1JVV",
+   "resolution": 1.9,
+   "entry_release_date": "2026-07-15T00:00:00Z",
+   "comp_release_date": "2026-07-15T00:00:00Z",
+   "smiles": "COCCOc1cc2ncnc(N3CCN(c4ncc(Cc5ccccc5)cn4)CC3)c2cc1OCCOC",
+   "heavy_atoms": 39
+  },
+  {
+   "pdb_id": "9P33",
+   "comp_id": "A1C7T",
+   "resolution": 1.01,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "Cc1ccc(C(C)C)cc1Oc1nccc(-c2c(-c3ccc(C(F)(F)F)cc3)ncn2[C@H]2CNC[C@@H]2O)n1",
+   "heavy_atoms": 38
+  },
+  {
+   "pdb_id": "15DU",
+   "comp_id": "A1D4U",
+   "resolution": 0.95,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=[S@]1C[C@@H]2C[C@@H](CN(c3ncnc4[nH]c5ccccc5c34)C2)C1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "9NTP",
+   "comp_id": "A1B6E",
+   "resolution": 1.55,
+   "entry_release_date": "2026-07-29T00:00:00Z",
+   "comp_release_date": "2026-07-29T00:00:00Z",
+   "smiles": "O=S(=O)(Nc1cc2c(Nc3ccc(F)c(Cl)c3)ncnc2cc1O[C@H]1CCOC1)C1CCC1",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "15FY",
+   "comp_id": "A1D1U",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CNC(=O)Nc1ccc(C(=O)N[C@H](C)[C@H](C)S(C)(=O)=O)cc1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "15DZ",
+   "comp_id": "A1DWX",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCC1CC1)c1cc2c(NN3CCCC3=O)ncnc2[nH]1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15AK",
+   "comp_id": "A1DTP",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1NCC[C@H]1Nc1ncnc2[nH]c3ccccc3c12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15HE",
+   "comp_id": "A1D1E",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCC[C@@H]1CCCC[C@H]1O)c1cccc2ncnn12",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "29UT",
+   "comp_id": "A1J4V",
+   "resolution": 1.4,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "Cc1ccc2cccc(S(=O)(=O)NC(=O)c3cc4c(C(F)(F)F)cc(N(C)C)cc4o3)c2n1",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "38HB",
+   "comp_id": "A1D0T",
+   "resolution": 0.97,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "Cc1cc(O)c(C(=O)N[C@H]2CCC[C@H]2C(=O)O)cc1C",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15FS",
+   "comp_id": "A1DVD",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(N[C@H]1C=C[C@@H](CO)C1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "26RW",
+   "comp_id": "A1MG3",
+   "resolution": 1.24,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "CCc1c2c(nc3ccc(OCCCF)cc13)-c1cc3c(c(=O)n1C2)COC(=O)[C@]3(O)CC",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "15PV",
+   "comp_id": "A1PP7",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)(CNc1ncnc2[nH]ccc12)c1ccccc1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15AI",
+   "comp_id": "A1PR2",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)C[C@H](NC(=O)c1cccc2c1OCO2)c1ccc(Cl)cc1",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "15KP",
+   "comp_id": "A1D2O",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "OC[C@@H]1CCC[C@H]1Nc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15RK",
+   "comp_id": "A1PRA",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)C[C@H](NC(=O)c1cccc2nccn12)c1ccc(F)cc1F",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "43ZY",
+   "comp_id": "A1MIP",
+   "resolution": 1.9,
+   "entry_release_date": "2026-10-14T00:00:00Z",
+   "comp_release_date": "2026-10-14T00:00:00Z",
+   "smiles": "C=CC(=O)NC[C@H]1O[C@@H](n2cc(C#Cc3cc(OC)cc(OC)c3)c3c(N)ncnc32)[C@H](O)[C@@H]1O",
+   "heavy_atoms": 35
+  },
+  {
+   "pdb_id": "15RB",
+   "comp_id": "A1PRE",
+   "resolution": 0.94,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1ccc(C(=O)NCc2ccnc3[nH]ccc23)cc1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "29OI",
+   "comp_id": "A1J4B",
+   "resolution": 1.78,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "Brc1cccc2c3c([nH]c12)CNCC3",
+   "heavy_atoms": 14
+  },
+  {
+   "pdb_id": "9ZJB",
+   "comp_id": "A1C2K",
+   "resolution": 1.88,
+   "entry_release_date": "2026-06-10T00:00:00Z",
+   "comp_release_date": "2026-06-10T00:00:00Z",
+   "smiles": "CC(C)C[C@H](N[P@]1(=O)OC[C@H](C)N1Cc1ccccc1)C(=O)N[C@H](CO)C[C@@H]1CCNC1=O",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "13VC",
+   "comp_id": "A1C1U",
+   "resolution": 1.0,
+   "entry_release_date": "2026-09-02T00:00:00Z",
+   "comp_release_date": "2026-09-02T00:00:00Z",
+   "smiles": "O=C1CC[C@@H](c2cccs2)N1Nc1ncnc2[nH]cc(Cl)c12",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9R3R",
+   "comp_id": "A1JC9",
+   "resolution": 1.5,
+   "entry_release_date": "2026-06-10T00:00:00Z",
+   "comp_release_date": "2026-06-10T00:00:00Z",
+   "smiles": "Nc1cc2c(c(C(F)(F)F)n1)C(=O)N(CC1(O)CCC(F)(F)CC1)C2",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "29MG",
+   "comp_id": "A1J22",
+   "resolution": 1.42,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "COc1c(-c2cccn3c(C(=O)c4cc(F)c(NC(=O)CCCN[C@H]5CC[C@H](OC)CC5)c(F)c4)ccc23)c(C(F)(F)F)cc2c1nc(C)n2C",
+   "heavy_atoms": 51
+  },
+  {
+   "pdb_id": "15HI",
+   "comp_id": "A1D1I",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1ccc(CNC(=O)c2ncnc3[nH]ccc23)cc1C",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9SZF",
+   "comp_id": "A1JSD",
+   "resolution": 1.82,
+   "entry_release_date": "2026-10-28T00:00:00Z",
+   "comp_release_date": "2026-10-28T00:00:00Z",
+   "smiles": "CC(C)CN(C[C@@H]1CCCCN1)C(=O)Cc1ccc(Cn2ccc3c(N4CC5(CCOCC5)C4)cncc3c2=O)cc1",
+   "heavy_atoms": 42
+  },
+  {
+   "pdb_id": "15CL",
+   "comp_id": "A1DXU",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "OC[C@@H](Cc1ccccc1)Nc1ncnc2[nH]ncc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15BE",
+   "comp_id": "A1DV9",
+   "resolution": 1.08,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H]1CCC(=O)N1Nc1nc(Cl)nc2[nH]cc(Br)c12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9Z4S",
+   "comp_id": "A1C0W",
+   "resolution": 1.61,
+   "entry_release_date": "2026-11-25T00:00:00Z",
+   "comp_release_date": "2026-11-25T00:00:00Z",
+   "smiles": "CC(C)[C@H](NC(=O)[C@H](CCCC(=O)O)NC(=O)[C@]1(C)Cc2ccccc2N1)C(=O)N1C[C@H]2[C@@H]([C@H]1C(=O)N[C@H](CO)CC(=O)O)C2(C)C",
+   "heavy_atoms": 47
+  },
+  {
+   "pdb_id": "15NN",
+   "comp_id": "A1DUA",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1cncc(C[C@H]2CCCN2c2ncnc3[nH]ccc23)c1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15IL",
+   "comp_id": "A1DUU",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@H](Nc1ncnc2[nH]ccc12)C(=O)N(C)C",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9Y57",
+   "comp_id": "A1CSJ",
+   "resolution": 1.4,
+   "entry_release_date": "2026-07-15T00:00:00Z",
+   "comp_release_date": "2026-07-15T00:00:00Z",
+   "smiles": "COc1ccc(F)cc1C(=O)NCc1ccc(-n2ncc(Nc3ccc(N4CCN(C5COC5)C[C@@H]4C)c([C@H](C)O)n3)c2C(N)=O)cc1",
+   "heavy_atoms": 48
+  },
+  {
+   "pdb_id": "15AU",
+   "comp_id": "A1PQK",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "COC(=O)c1[nH]c2ncnc(NN3C(=O)CC[C@@H]3C)c2c1Br",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "15CT",
+   "comp_id": "A1DS4",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CNS(=O)(=O)Nc1cccc2c1[nH]c1ncnc(NN3CCCC3=O)c12",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "29HY",
+   "comp_id": "A1J2M",
+   "resolution": 1.5,
+   "entry_release_date": "2026-11-25T00:00:00Z",
+   "comp_release_date": "2026-11-25T00:00:00Z",
+   "smiles": "CCCCCCCCCCCCCCC1(C(=O)NCCCC[C@H](NC(=O)[C@H](CCCCN)NC(C)=O)C(N)=O)CC1",
+   "heavy_atoms": 41
+  },
+  {
+   "pdb_id": "15HS",
+   "comp_id": "A1PQW",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1cccc(COCC(F)(F)F)c1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "14AC",
+   "comp_id": "A1DBO",
+   "resolution": 1.01,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "O=C(O)C[C@@H](NC(=O)c1ncnc2[nH]ccc12)c1ccc(Cl)cc1",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "15AW",
+   "comp_id": "A1PQM",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1[nH]c2nc(Cl)nc(NN3C(=O)CC[C@@H]3C)c2c1C",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "7ILW",
+   "comp_id": "A1CNC",
+   "resolution": 1.56,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "CCNC(=O)c1ccc(N(C)C)c(F)c1",
+   "heavy_atoms": 15
+  },
+  {
+   "pdb_id": "9RR8",
+   "comp_id": "A1JIT",
+   "resolution": 1.3,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "Cc1ccccc1[C@@H](S[C@@H]1O[C@H](CO)[C@H](O)[C@H](n2cc(-c3cc(F)c(F)c(F)c3)nn2)[C@H]1O)C(C)(C)O",
+   "heavy_atoms": 37
+  },
+  {
+   "pdb_id": "12XD",
+   "comp_id": "A1DC3",
+   "resolution": 2.0,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "Cc1ccc(S(=O)(=O)Nc2cc(Cl)c(Cl)cc2N2CCN(C(=O)c3cc(=O)[nH]c(=O)[nH]3)CC2)cc1",
+   "heavy_atoms": 35
+  },
+  {
+   "pdb_id": "15KN",
+   "comp_id": "A1D2M",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O[C@@H]1CCC[C@@H]1CNc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9P34",
+   "comp_id": "A1CGY",
+   "resolution": 0.99,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "Cc1ccc(C(C)C)cc1Oc1nccc(-c2c(-c3ccc(C(F)(F)F)cc3)ncn2[C@H]2CC[C@@H](N)C2)n1",
+   "heavy_atoms": 38
+  },
+  {
+   "pdb_id": "9SP5",
+   "comp_id": "A1JPH",
+   "resolution": 1.7,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "NC1N=CN=C2C1=NCN2[C@@H]1O[C@H](Cn2cc(CC(=O)O)nn2)[C@@H](O)[C@H]1O",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "15CA",
+   "comp_id": "A1D4O",
+   "resolution": 1.04,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CCC(=O)CNc1ncnc2[nH]cc(Br)c12",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "9WX1",
+   "comp_id": "A1EYR",
+   "resolution": 1.9,
+   "entry_release_date": "2026-09-30T00:00:00Z",
+   "comp_release_date": "2026-09-30T00:00:00Z",
+   "smiles": "Cc1nn(C)c(O)c1C(=O)c1ccc(S(C)(=O)=O)c2c1cnn2C(C)C",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "9SU1",
+   "comp_id": "A1JQN",
+   "resolution": 1.43,
+   "entry_release_date": "2026-12-02T00:00:00Z",
+   "comp_release_date": "2026-12-02T00:00:00Z",
+   "smiles": "O=C(CCCO)C[C@H](O)c1ccc(F)cc1",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "15AH",
+   "comp_id": "A1PR1",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)C[C@H](NC(=O)c1cccc2nccn12)c1ccc(Cl)c(F)c1",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "37DK",
+   "comp_id": "A1DMZ",
+   "resolution": 1.163,
+   "entry_release_date": "2026-10-07T00:00:00Z",
+   "comp_release_date": "2026-10-07T00:00:00Z",
+   "smiles": "Cc1n[nH]c(C)c1N1CCC(c2ccccc2)CC1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15FB",
+   "comp_id": "A1DX0",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cccc(N)c3)cc12",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15LT",
+   "comp_id": "A1D27",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "OC[C@@H]1CCC[C@@H]1Nc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15DQ",
+   "comp_id": "A1DT0",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)(O)[C@H]1CCCN1c1ncnc2[nH]c(-c3ccns3)cc12",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15RY",
+   "comp_id": "A1PRN",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "COC[C@](C)(O)CNc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9ZG2",
+   "comp_id": "A1DEV",
+   "resolution": 1.93,
+   "entry_release_date": "2026-11-25T00:00:00Z",
+   "comp_release_date": "2026-11-25T00:00:00Z",
+   "smiles": "Cc1nn(C)cc1-c1cc(C(N)=O)cc(N2CCC(O)(c3ccc(F)c(F)c3)CC2)n1",
+   "heavy_atoms": 31
+  },
+  {
+   "pdb_id": "9RAK",
+   "comp_id": "A1JDT",
+   "resolution": 1.9,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "C[C@@H]1O[C@@H](O[C@@H]2[C@@H](C)CCC[C@H]2O[C@@H]2O[C@H](CO)[C@H](O)[C@H](O[C@@H](CC3CCCCC3)C(=O)O)[C@H]2OC(=O)c2ccccc2)[C@@H](O)[C@H](O)[C@@H]1O",
+   "heavy_atoms": 49
+  },
+  {
+   "pdb_id": "32RY",
+   "comp_id": "A1KEY",
+   "resolution": 1.92,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "Cc1ccc(CNc2cc(C)nc3nncn23)cc1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9T3V",
+   "comp_id": "A1JTG",
+   "resolution": 1.9,
+   "entry_release_date": "2026-11-11T00:00:00Z",
+   "comp_release_date": "2026-11-11T00:00:00Z",
+   "smiles": "O=C(NC1CCN(Cc2ccc(Cl)cc2)CC1)N[C@]12C[C@H]3C[C@](F)(C[C@@H](C1)c1ccccc13)C2",
+   "heavy_atoms": 34
+  },
+  {
+   "pdb_id": "9SZ6",
+   "comp_id": "A1JSB",
+   "resolution": 1.57,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=c1c2cncc(N3CC4(CCOCC4)C3)c2ccn1Cc1cn2cc(CNC[C@]34C[C@](F)(C3)C4)ccc2n1",
+   "heavy_atoms": 39
+  },
+  {
+   "pdb_id": "12YF",
+   "comp_id": "A1DEK",
+   "resolution": 2.0,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "O=C(c1cc(=O)[nH]c(=O)[nH]1)N1CCN(c2cc(Cl)c(Cl)cc2NS(=O)(=O)C2CC2)CC1",
+   "heavy_atoms": 31
+  },
+  {
+   "pdb_id": "9RJD",
+   "comp_id": "A1KD0",
+   "resolution": 1.51,
+   "entry_release_date": "2026-06-24T00:00:00Z",
+   "comp_release_date": "2026-07-22T00:00:00Z",
+   "smiles": "CCCCCC/C=C\\CCCC(=O)O",
+   "heavy_atoms": 14
+  },
+  {
+   "pdb_id": "9TNH",
+   "comp_id": "A1JW5",
+   "resolution": 1.77,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "N#Cc1c(N)cccc1-n1cc(CCC(=O)O)c2ccccc21",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15LR",
+   "comp_id": "A1D2Q",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@H](CO)Nc1cc(NCc2ccccc2)ncn1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "27JX",
+   "comp_id": "A1E05",
+   "resolution": 1.96001018958,
+   "entry_release_date": "2026-09-30T00:00:00Z",
+   "comp_release_date": "2026-09-30T00:00:00Z",
+   "smiles": "COc1cc(/C=C2/CN(C(C)=O)[C@@H](Cc3ccccc3)CN2C(=O)c2ccccc2)cc2c1OCO2",
+   "heavy_atoms": 36
+  },
+  {
+   "pdb_id": "15MZ",
+   "comp_id": "A1D3S",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(N[C@@H]1C=C[C@H](C(=O)O)C1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15AE",
+   "comp_id": "A1DV6",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1CCCN1Nc1ncnc2[nH]c3ncccc3c12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15OW",
+   "comp_id": "A1DXK",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(Cl)cc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15IT",
+   "comp_id": "A1DSM",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1ccc(OC[C@@H]2CCCN(c3ncnc4[nH]ccc34)C2)cc1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "29SY",
+   "comp_id": "A1J4J",
+   "resolution": 1.4,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "NS(=O)(=O)Oc1ccccc1SCc1ccccc1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15CU",
+   "comp_id": "A1DSW",
+   "resolution": 1.04,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(N[C@H](CC1(O)CS(=O)(=O)C1)c1ccccc1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "9SY7",
+   "comp_id": "A1JRX",
+   "resolution": 1.65,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "Cc1cn(CCC(=O)NS(C)(=O)=O)c2ccccc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9ZPA",
+   "comp_id": "A1C3N",
+   "resolution": 1.68,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "C[C@@]12CCCN(C1)c1nc(OC[C@@]34CCCN3C[C@H](F)C4)nc3c(F)c(ncc13)-c1cc(O)cc3ccc(F)c(c13)CCCOC(=O)N2",
+   "heavy_atoms": 48
+  },
+  {
+   "pdb_id": "35WJ",
+   "comp_id": "A1DH7",
+   "resolution": 1.7,
+   "entry_release_date": "2026-09-23T00:00:00Z",
+   "comp_release_date": "2026-09-23T00:00:00Z",
+   "smiles": "O=C(O)c1ccc2noc(-c3ccc(-c4ccccc4)cc3)c2c1",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "9IGH",
+   "comp_id": "A1I36",
+   "resolution": 1.95,
+   "entry_release_date": "2026-06-24T00:00:00Z",
+   "comp_release_date": "2026-06-24T00:00:00Z",
+   "smiles": "Cc1cc(N(CC[C@H](O)CO)c2nc(C(=O)O)cs2)nnc1Nc1nc2ccccc2s1",
+   "heavy_atoms": 32
+  },
+  {
+   "pdb_id": "32QO",
+   "comp_id": "A1KEG",
+   "resolution": 1.3,
+   "entry_release_date": "2026-07-29T00:00:00Z",
+   "comp_release_date": "2026-07-29T00:00:00Z",
+   "smiles": "CSc1cc(F)ccc1-c1ccc(C(=O)N(C)C[C@@H]2CCCC[C@H]2N)c(S(C)(=O)=O)c1",
+   "heavy_atoms": 31
+  },
+  {
+   "pdb_id": "15AB",
+   "comp_id": "A1DV3",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1CCCN1Nc1cc(Nc2cccc(F)c2)ncn1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9RFL",
+   "comp_id": "A1JFK",
+   "resolution": 1.3,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "CC(C)Cc1ccc([C@@H](C)C(=O)NCCS(N)(=O)=O)cc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9SP4",
+   "comp_id": "A1JPG",
+   "resolution": 1.9,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "Nc1ncnc2c1ncn2[C@@H]1O[C@H](Cn2cc(Cc3ccccc3C(=O)O)nn2)[C@@H](O)[C@H]1O",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "9VQ5",
+   "comp_id": "A1ES6",
+   "resolution": 1.5,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "O=C(/C=C/c1ccc(O)c2oc(-c3ccc(O)c(O)c3)cc12)O[C@H](Cc1ccc(O)c(O)c1)C(=O)O",
+   "heavy_atoms": 36
+  },
+  {
+   "pdb_id": "35XL",
+   "comp_id": "A1DIN",
+   "resolution": 1.25,
+   "entry_release_date": "2026-11-25T00:00:00Z",
+   "comp_release_date": "2026-11-25T00:00:00Z",
+   "smiles": "CCCCN1CCC(N(Cc2ccccc2)C(=O)c2[nH]nc3cc(C)ccc23)CC1",
+   "heavy_atoms": 30
+  },
+  {
+   "pdb_id": "9U0D",
+   "comp_id": "A1JYH",
+   "resolution": 1.55,
+   "entry_release_date": "2026-12-02T00:00:00Z",
+   "comp_release_date": "2026-12-02T00:00:00Z",
+   "smiles": "CCCC[C@H](NC(=O)[C@@H](S)Cc1ccccc1)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)O",
+   "heavy_atoms": 32
+  },
+  {
+   "pdb_id": "15EN",
+   "comp_id": "A1DWI",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)C[C@H](NC(=O)c1nccc2[nH]ccc12)c1ccc(Br)cc1",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "9RYL",
+   "comp_id": "A1JKJ",
+   "resolution": 1.437,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "C[C@H]1c2c(Cl)cc(Cl)cc2CCN1C(=O)[C@H]1CN(c2cncc3nc(N)oc23)CCO1",
+   "heavy_atoms": 31
+  },
+  {
+   "pdb_id": "14UN",
+   "comp_id": "A1DNX",
+   "resolution": 1.928,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "Nc1nc2nccnc2s1",
+   "heavy_atoms": 10
+  },
+  {
+   "pdb_id": "9ZPE",
+   "comp_id": "A1C3O",
+   "resolution": 1.91,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "COC(=O)N[C@]1(C)CCCN(c2nc(OC[C@@]34CCCN3C[C@H](F)C4)nc3c(F)c(-c4cc(O)cc5ccc(F)c(F)c45)ncc23)C1",
+   "heavy_atoms": 47
+  },
+  {
+   "pdb_id": "15CJ",
+   "comp_id": "A1PQP",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1cccnc1-c1cncnc1NN1CCCC1=O",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15BK",
+   "comp_id": "A1DWA",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1[nH]c2nc(Cl)nc(NN3CCCC3=O)c2c1C",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "12SV",
+   "comp_id": "A1DC0",
+   "resolution": 2.0,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "O=C(c1[nH]c(=O)[nH]c(=O)c1Cl)N1CCN(c2cc(Cl)c(Cl)c(Cl)c2)CC1",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "36TD",
+   "comp_id": "A1DLL",
+   "resolution": 2.0,
+   "entry_release_date": "2026-07-22T00:00:00Z",
+   "comp_release_date": "2026-07-22T00:00:00Z",
+   "smiles": "CCC(=O)N1CCN([C@@H](CC2CC2)c2ccc([C@H](C)Nc3ncc4c(n3)N(CC)C(=O)OC4)cc2)CC1",
+   "heavy_atoms": 37
+  },
+  {
+   "pdb_id": "15BS",
+   "comp_id": "A1D4N",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1cc2c(NN3C(=O)CC[C@H]3c3ccccc3)ncnc2[nH]1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15IH",
+   "comp_id": "A1D1Z",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@@H](O)[C@H]1CCCN(c2ncnc3[nH]ccc23)C1",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "9U41",
+   "comp_id": "A1EN1",
+   "resolution": 1.22,
+   "entry_release_date": "2026-09-23T00:00:00Z",
+   "comp_release_date": "2026-09-23T00:00:00Z",
+   "smiles": "N#Cc1c(N)[se]c2cccc(-c3c(Cl)cc4c(N5C[C@H]6CC[C@@H](C5)N6)nc(OC[C@@]56C[C@@H]7C[C@@H](C[C@@](O)(C7)C5)C6)nc4c3F)c12",
+   "heavy_atoms": 45
+  },
+  {
+   "pdb_id": "15LU",
+   "comp_id": "A1D28",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=S1(=O)CCCN1[C@H]1CCCN(c2ncnc3[nH]ccc23)C1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9SXM",
+   "comp_id": "A1JRQ",
+   "resolution": 1.42,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "CC(=O)Nc1cc(-c2c[nH]c3ncc(-c4cccc(CCCO)c4)cc23)n[nH]1",
+   "heavy_atoms": 28
+  },
+  {
+   "pdb_id": "9RR5",
+   "comp_id": "A1JIQ",
+   "resolution": 1.461,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "CN(C(=O)[C@@H](S[C@@H]1O[C@H](CO)[C@H](O)[C@H](n2cc(-c3cc(F)c(F)c(F)c3)nn2)[C@H]1O)C1(O)CCCCC1)C1CCC1",
+   "heavy_atoms": 41
+  },
+  {
+   "pdb_id": "15BN",
+   "comp_id": "A1PP6",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1cc2c(NN3C(=O)CC[C@@H]3C)ncnc2[nH]1",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "14XK",
+   "comp_id": "A1DO0",
+   "resolution": 1.82,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "CCOC(=O)Nc1sccc1C(N)=O",
+   "heavy_atoms": 14
+  },
+  {
+   "pdb_id": "15QB",
+   "comp_id": "A1PR9",
+   "resolution": 0.96,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H](Nc1ncnc2[nH]ccc12)[C@](C)(O)c1ccccc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "30VA",
+   "comp_id": "A1J7U",
+   "resolution": 1.39,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "COCCO[P@H](=O)Nc1cc(Cl)ccc1C",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "15FX",
+   "comp_id": "A1D1T",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NC[C@@H]1CCCS1(=O)=O)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "13UP",
+   "comp_id": "A1C1K",
+   "resolution": 1.47,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "O=S(=O)(N1CCCCC1)N1CCCCC1",
+   "heavy_atoms": 15
+  },
+  {
+   "pdb_id": "15NT",
+   "comp_id": "A1DXH",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "NC(=O)Nc1ccc(C(=O)NC2(CCO)CCC2)cc1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15HT",
+   "comp_id": "A1DUS",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(=O)Nc1cccc(CNC(=O)c2ncnc3[nH]ccc23)c1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15LD",
+   "comp_id": "A1D3M",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1ccc(N[C@@H]2CCCN(c3ncnc4[nH]ccc34)C2)cc1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9SUH",
+   "comp_id": "A1JQL",
+   "resolution": 1.46,
+   "entry_release_date": "2026-10-07T00:00:00Z",
+   "comp_release_date": "2026-10-07T00:00:00Z",
+   "smiles": "O=C(O)c1nc(-n2cccc2)ccc1-c1ccc(F)cc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "32QN",
+   "comp_id": "A1KEF",
+   "resolution": 1.8,
+   "entry_release_date": "2026-07-29T00:00:00Z",
+   "comp_release_date": "2026-07-29T00:00:00Z",
+   "smiles": "CSc1cc(F)ccc1-c1ccc(C(=O)N(C)C[C@@H]2CCCC[C@H]2O)c(S(C)(=O)=O)c1",
+   "heavy_atoms": 31
+  },
+  {
+   "pdb_id": "15HO",
+   "comp_id": "A1PRT",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(c1ncnc2[nH]ccc12)N1CC[C@H]1CO",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15AC",
+   "comp_id": "A1DV4",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1CCCN1Nc1cc(Nc2ccccc2F)ncn1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "35FS",
+   "comp_id": "A1KVY",
+   "resolution": 1.801,
+   "entry_release_date": "2026-11-11T00:00:00Z",
+   "comp_release_date": "2026-11-11T00:00:00Z",
+   "smiles": "Nc1ncnc2c1ncn2[C@H]1CN(CCF)C[C@@H](COP(=O)(O)O)O1",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "15GH",
+   "comp_id": "A1DX4",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC1(O)CN(C(=O)c2ncnc3[nH]ccc23)C1",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15IA",
+   "comp_id": "A1D1Y",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccc2c(c1)OCO2)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "13VB",
+   "comp_id": "A1C1T",
+   "resolution": 1.0,
+   "entry_release_date": "2026-09-02T00:00:00Z",
+   "comp_release_date": "2026-09-02T00:00:00Z",
+   "smiles": "C[C@H]1CCC(=O)N1Nc1ncnc2[nH]c(I)cc12",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15MT",
+   "comp_id": "A1D3P",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CNc1cc(N[C@@H](CO)C(C)C)ncn1",
+   "heavy_atoms": 15
+  },
+  {
+   "pdb_id": "15NS",
+   "comp_id": "A1DXG",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1nc(N2CCC[C@H]2[C@H]2CCCO2)c2cc[nH]c2n1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "32NU",
+   "comp_id": "A1KEA",
+   "resolution": 1.9,
+   "entry_release_date": "2026-09-02T00:00:00Z",
+   "comp_release_date": "2026-09-02T00:00:00Z",
+   "smiles": "COc1ccc(NCc2c(O)ccc3ccccc23)cc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9T3G",
+   "comp_id": "A1JTA",
+   "resolution": 1.946,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](c1ccccn1)C2",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15OS",
+   "comp_id": "A1D4B",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)(O)[C@@H]1CCCN1c1ncnc(N)c1Cl",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9Y5B",
+   "comp_id": "A1CSL",
+   "resolution": 1.904,
+   "entry_release_date": "2026-07-15T00:00:00Z",
+   "comp_release_date": "2026-07-15T00:00:00Z",
+   "smiles": "COc1ccc(F)cc1C(=O)NCc1ccc(-n2ncc(Nc3ccc(C4CCNCC4)cc3)c2C(N)=O)cc1",
+   "heavy_atoms": 40
+  },
+  {
+   "pdb_id": "15HJ",
+   "comp_id": "A1D1J",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1[C@H](Nc2ncnc3[nH]ccc23)CCN1C1CC1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15FT",
+   "comp_id": "A1DVE",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC[C@H](CO)NC(=O)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "14WN",
+   "comp_id": "A1DOW",
+   "resolution": 1.906,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "FC(F)(F)CN1[C@@H]2CC[C@H]1C[C@H](n1cc(Cl)cn1)C2",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "13UQ",
+   "comp_id": "A1C1L",
+   "resolution": 2.0,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "O=S(=O)(c1ccccc1)N1CCCC1",
+   "heavy_atoms": 14
+  },
+  {
+   "pdb_id": "9YMP",
+   "comp_id": "A1AG3",
+   "resolution": 1.12,
+   "entry_release_date": "2026-07-22T00:00:00Z",
+   "comp_release_date": "2026-07-22T00:00:00Z",
+   "smiles": "CCc1c(F)ccc2cc(O)cc(-c3ncc4c(N5CCC[C@@](C)(O)C5)nc(OC[C@@]56CCCN5C[C@H](F)C6)nc4c3F)c12",
+   "heavy_atoms": 44
+  },
+  {
+   "pdb_id": "9ZBG",
+   "comp_id": "A1C1D",
+   "resolution": 2.0,
+   "entry_release_date": "2026-11-25T00:00:00Z",
+   "comp_release_date": "2026-11-25T00:00:00Z",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(C3(Cc4nncn4C)COC3)c2)nc(C2CC2)n1",
+   "heavy_atoms": 30
+  },
+  {
+   "pdb_id": "29HZ",
+   "comp_id": "A1J2N",
+   "resolution": 1.25,
+   "entry_release_date": "2026-11-25T00:00:00Z",
+   "comp_release_date": "2026-11-25T00:00:00Z",
+   "smiles": "CCCCCCCCCCSCC1(CC(=O)NCCCC[C@H](NC(=O)[C@H](CCCCN)NC(C)=O)C(N)=O)CC1",
+   "heavy_atoms": 40
+  },
+  {
+   "pdb_id": "9VPH",
+   "comp_id": "A1ES5",
+   "resolution": 1.5,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "O=c1[nH]c(-c2ccc(F)cc2)c(-c2ccc(F)c(Cl)c2)c(=O)n1-c1cncc(F)c1",
+   "heavy_atoms": 30
+  },
+  {
+   "pdb_id": "15QW",
+   "comp_id": "A1PRX",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1cccc(C(=O)NCc2ccnc3[nH]ccc23)c1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "9S40",
+   "comp_id": "A1JLM",
+   "resolution": 1.47,
+   "entry_release_date": "2026-08-12T00:00:00Z",
+   "comp_release_date": "2026-08-12T00:00:00Z",
+   "smiles": "O=C(NCCc1ccccc1)Nc1ccc(O)c(C(=O)O)c1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9V89",
+   "comp_id": "W1H",
+   "resolution": 1.27,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "O=C(NCCCCCNc1c2ccccc2nc2ccccc12)c1cnc2ccccc2n1",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "29MD",
+   "comp_id": "A1J26",
+   "resolution": 1.2,
+   "entry_release_date": "2026-06-24T00:00:00Z",
+   "comp_release_date": "2026-06-24T00:00:00Z",
+   "smiles": "C[C@H]1CC[C@H](C(C)(C)O)[C@H](O)C1",
+   "heavy_atoms": 12
+  },
+  {
+   "pdb_id": "15FK",
+   "comp_id": "A1D0A",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(c1ncnc2[nH]ccc12)N1CC2(CC2)C[C@H]1CO",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "9Z5M",
+   "comp_id": "A1C03",
+   "resolution": 1.9,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "Nc1ncnc2c1c(Oc1cc(-c3ccccc3)ccn1)nn2C1CC1",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "31FK",
+   "comp_id": "A1J9B",
+   "resolution": 1.11,
+   "entry_release_date": "2026-11-18T00:00:00Z",
+   "comp_release_date": "2026-11-18T00:00:00Z",
+   "smiles": "NS(=O)(=O)c1cc(Cl)c(NC/C(=N/O)c2ccccc2)c(Cl)c1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "29OJ",
+   "comp_id": "A1J33",
+   "resolution": 1.52,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1c(NC(=O)OCCOCCO)cccc1NC(=O)OCCOCCO",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "9SXO",
+   "comp_id": "A1JRO",
+   "resolution": 1.44,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "CS(=O)(=O)Nc1cc(-c2c[nH]c3ncc(-c4ccc(CO)cc4)cc23)n[nH]1",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "9YO2",
+   "comp_id": "A1CYO",
+   "resolution": 1.95,
+   "entry_release_date": "2026-10-21T00:00:00Z",
+   "comp_release_date": "2026-10-21T00:00:00Z",
+   "smiles": "CCOCc1cc(OC)c(-c2ccc(C[C@H](NC(=O)c3c(F)cccc3F)C(=O)O)cc2)c(OC)c1",
+   "heavy_atoms": 36
+  },
+  {
+   "pdb_id": "15BM",
+   "comp_id": "A1DWB",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H]1CCC(=O)N1Nc1ncnc2[nH]cc(C(N)=O)c12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "29NV",
+   "comp_id": "A1J32",
+   "resolution": 1.17,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cc1ccc(NC(=O)O)cc1NC(=O)O",
+   "heavy_atoms": 15
+  },
+  {
+   "pdb_id": "10OH",
+   "comp_id": "A1C9K",
+   "resolution": 1.85,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "NNC1=N[C@H](CO)[C@@H](O)[C@H](O)[C@H]1O",
+   "heavy_atoms": 13
+  },
+  {
+   "pdb_id": "9RHO",
+   "comp_id": "A1JGA",
+   "resolution": 1.6,
+   "entry_release_date": "2026-06-24T00:00:00Z",
+   "comp_release_date": "2026-06-24T00:00:00Z",
+   "smiles": "CO[P@@](=O)(O)O[P@](=O)(O)OC[C@H]1O[C@@](C#N)(c2ccc3c(N)ncnn23)[C@H](O)[C@@H]1O",
+   "heavy_atoms": 30
+  },
+  {
+   "pdb_id": "14AO",
+   "comp_id": "A1DBN",
+   "resolution": 1.02,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "CC(C)[C@H](Nc1ncnc2[nH]ccc12)c1ccc2c(n1)OCCO2",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "15JB",
+   "comp_id": "A1D19",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O[C@@H]1CCC[C@@H]1[C@H]1CCCN1c1ncnc2[nH]ccc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15OA",
+   "comp_id": "A1PQY",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "OC[C@H]1C[C@H]1Nc1ncnc2[nH]ccc12",
+   "heavy_atoms": 15
+  },
+  {
+   "pdb_id": "15DL",
+   "comp_id": "A1DWF",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H]1CCN(Nc2ncnc3[nH]c4cc(F)ccc4c23)C1=O",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "14AN",
+   "comp_id": "A1DBM",
+   "resolution": 0.98,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "Cc1c[nH]c2ncnc(N[C@H](c3ccc4c(c3)OCCO4)C(C)C)c12",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "9ZZH",
+   "comp_id": "A1C4H",
+   "resolution": 1.87,
+   "entry_release_date": "2026-06-10T00:00:00Z",
+   "comp_release_date": "2026-06-10T00:00:00Z",
+   "smiles": "COC(=O)[C@H]1CO[P@@](=O)(N[C@@H](CC(C)C)C(=O)N[C@H](CO)C[C@@H]2CCNC2=O)N1Cc1ccccc1",
+   "heavy_atoms": 36
+  },
+  {
+   "pdb_id": "15PG",
+   "comp_id": "A1DTE",
+   "resolution": 0.95,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ncccc1O)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "37NC",
+   "comp_id": "A1DVP",
+   "resolution": 1.92,
+   "entry_release_date": "2026-12-02T00:00:00Z",
+   "comp_release_date": "2026-12-02T00:00:00Z",
+   "smiles": "COc1cc2ncnc(Nc3cccc(Cl)c3F)c2cc1OCCON1CCN(C)CC1",
+   "heavy_atoms": 32
+  },
+  {
+   "pdb_id": "15EE",
+   "comp_id": "A1D4Y",
+   "resolution": 0.93,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cccnc3)cc12",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "15IQ",
+   "comp_id": "A1D13",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC[C@@H](Nc1ncnc2[nH]ccc12)[C@@H](O)c1ccccc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15FR",
+   "comp_id": "A1D1S",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCC1(CO)CCC1)c1cccc2ncnn12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "32QL",
+   "comp_id": "A1KED",
+   "resolution": 1.4,
+   "entry_release_date": "2026-07-29T00:00:00Z",
+   "comp_release_date": "2026-07-29T00:00:00Z",
+   "smiles": "CSc1cc(F)ccc1-c1ccc(C(=O)N(C)CC2CCCCC2)c(S(C)(=O)=O)c1",
+   "heavy_atoms": 30
+  },
+  {
+   "pdb_id": "15KA",
+   "comp_id": "A1DSH",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(N[C@@H]1CCC[C@@H]1CO)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15QC",
+   "comp_id": "A1PSA",
+   "resolution": 0.96,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@@](O)(CNc1ncnc2[nH]ccc12)C1CCCC1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9T0W",
+   "comp_id": "A1JSV",
+   "resolution": 1.74,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "Cc1ncc(COP(=O)(O)O)c(/C=N/[C@H]2Cc3ccc(Br)cc3N(O)C2=O)c1O",
+   "heavy_atoms": 29
+  },
+  {
+   "pdb_id": "43ZV",
+   "comp_id": "A1MIO",
+   "resolution": 1.92,
+   "entry_release_date": "2026-10-14T00:00:00Z",
+   "comp_release_date": "2026-10-14T00:00:00Z",
+   "smiles": "C=CC(=O)NC[C@H]1O[C@@H](n2cc(-c3cc4cc(C)cc(OC)c4s3)c3c(N)ncnc32)[C@H](O)[C@@H]1O",
+   "heavy_atoms": 35
+  },
+  {
+   "pdb_id": "37DN",
+   "comp_id": "A1DM0",
+   "resolution": 1.65,
+   "entry_release_date": "2026-10-07T00:00:00Z",
+   "comp_release_date": "2026-10-07T00:00:00Z",
+   "smiles": "COc1ncccc1C1CCN(c2c(C)n[nH]c2C)CC1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15LI",
+   "comp_id": "A1DW5",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "COC(=O)c1cc2c(N3CCC[C@H](C)[C@@H]3CO)ncnc2[nH]1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "12QH",
+   "comp_id": "A1DCQ",
+   "resolution": 1.8,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "O=C(c1[nH]c(=O)[nH]c(=O)c1F)N1CCN(c2cc(Cl)c(Cl)c(Cl)c2)CC1",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "15LA",
+   "comp_id": "A1DYE",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "NC(=O)Nc1ccc(C(=O)N2CC(O)C2)cc1",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15AS",
+   "comp_id": "A1PR5",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Nc1nc(NN2C(=O)CC[C@H]2c2ccccc2)c2cc[nH]c2n1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15KE",
+   "comp_id": "A1D20",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O[C@H]1CCC[C@@H]1CNc1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9SMB",
+   "comp_id": "A1JOY",
+   "resolution": 1.45,
+   "entry_release_date": "2026-09-30T00:00:00Z",
+   "comp_release_date": "2026-09-30T00:00:00Z",
+   "smiles": "NS(=O)(=O)c1ccc(N2CCN(C(=O)NS(=O)(=O)c3ccccc3)CC2)cc1",
+   "heavy_atoms": 28
+  },
+  {
+   "pdb_id": "35VX",
+   "comp_id": "A1DIW",
+   "resolution": 1.18,
+   "entry_release_date": "2026-10-28T00:00:00Z",
+   "comp_release_date": "2026-10-28T00:00:00Z",
+   "smiles": "O=C(O)C(F)(F)C(F)(F)C(F)(F)C(F)(F)C(F)(F)F",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "14AL",
+   "comp_id": "A1DBK",
+   "resolution": 1.02,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "Cc1ccccc1[C@@H](CC(=O)O)NC(=O)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "9W3M",
+   "comp_id": "A1EUS",
+   "resolution": 1.86,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "CC(C)(O)C#Cc1ccnc(Nc2nc3c(s2)CCC[C@H]3O)c1OC1CCC1",
+   "heavy_atoms": 28
+  },
+  {
+   "pdb_id": "15QH",
+   "comp_id": "A1PP9",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCCc1ccnnc1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "9SIX",
+   "comp_id": "A1JOB",
+   "resolution": 1.23,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "CN1CCN(c2nc(-c3ccncc3)c(-c3ccc(F)cc3)nc2N)CC1",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "15DW",
+   "comp_id": "A1D4W",
+   "resolution": 0.93,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)(O)[C@H]1CCCN1c1ncnc2[nH]c(-c3ccn[nH]3)cc12",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "9IGE",
+   "comp_id": "A1I38",
+   "resolution": 1.8,
+   "entry_release_date": "2026-06-24T00:00:00Z",
+   "comp_release_date": "2026-06-24T00:00:00Z",
+   "smiles": "Cc1c(Nc2nc3ccccc3s2)nnc2c1ccn2-c1nc(C(=O)O)cs1",
+   "heavy_atoms": 28
+  },
+  {
+   "pdb_id": "15FJ",
+   "comp_id": "A1DX3",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccccn1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9Y7U",
+   "comp_id": "A1CS9",
+   "resolution": 1.65,
+   "entry_release_date": "2026-07-22T00:00:00Z",
+   "comp_release_date": "2026-07-22T00:00:00Z",
+   "smiles": "C[C@@H](C#Cc1cnc(N)nc1N)c1cc(-c2cc(F)c(O)c(F)c2)cc2c1OCO2",
+   "heavy_atoms": 30
+  },
+  {
+   "pdb_id": "13DZ",
+   "comp_id": "A1DFI",
+   "resolution": 1.72,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "CCc1c(-c2cccc(CNC(=O)Nc3cccc(OC)c3)c2)nn2c(=O)cc(-c3cccc(C(=O)O)c3)[nH]c12",
+   "heavy_atoms": 40
+  },
+  {
+   "pdb_id": "15RQ",
+   "comp_id": "A1PRH",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1ccc(CO[C@@H]2CCN(c3ncnc4[nH]ccc34)C2)nc1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "15ON",
+   "comp_id": "A1DTC",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(C(=O)O)cc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9ZPJ",
+   "comp_id": "A1C3P",
+   "resolution": 1.176,
+   "entry_release_date": "2026-09-23T00:00:00Z",
+   "comp_release_date": "2026-09-23T00:00:00Z",
+   "smiles": "CCCCC[C@@H](O)CC(=O)N[C@H]1CCOC1=O",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15MX",
+   "comp_id": "A1D3C",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccc2occc2c1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9RT3",
+   "comp_id": "A1JJI",
+   "resolution": 1.8,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "CC(=O)NCCS/C(=C/c1cc[n+](C)cc1)c1cccc2ccccc12",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "12AV",
+   "comp_id": "A1DBF",
+   "resolution": 1.51,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "Cc1ncc(COP(=O)(O)O)c(CNC2=C(C#N)CC(C(=O)O)=C2)c1O",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "15PP",
+   "comp_id": "A1PP0",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "NC(=O)Nc1ccc(C(=O)N2CCC(Br)CC2)cc1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9VLX",
+   "comp_id": "A1ETM",
+   "resolution": 1.99,
+   "entry_release_date": "2026-07-01T00:00:00Z",
+   "comp_release_date": "2026-07-01T00:00:00Z",
+   "smiles": "O=C(CC(=O)N1CCCCC1)Cc1cc(F)c(F)cc1F",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15GC",
+   "comp_id": "A1D0C",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@@H](O)CNC(=O)c1cccc2ncnn12",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "9VF3",
+   "comp_id": "A1ERY",
+   "resolution": 1.964,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "CC(C)C[C@@H](C(=O)N1C[C@]2(C[C@H]1C=N)C(=O)Nc1ccccc12)n1ccc2nc(C3CC3)[nH]c2c1=O",
+   "heavy_atoms": 36
+  },
+  {
+   "pdb_id": "15GR",
+   "comp_id": "A1D0H",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CNc1ccc(CNC(=O)c2ncnc3[nH]ccc23)cc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9T2X",
+   "comp_id": "A1JSZ",
+   "resolution": 1.1,
+   "entry_release_date": "2026-08-19T00:00:00Z",
+   "comp_release_date": "2026-08-19T00:00:00Z",
+   "smiles": "CC(C)N1C2=C(C(=O)CCC2)[C@@]2(O)C(=O)c3ccccc3[C@@]12O",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "15LP",
+   "comp_id": "A1D25",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1nc(N2CCC23CCC3)c2cc[nH]c2n1",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "15JI",
+   "comp_id": "A1D2G",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1nc(N2CCC[C@@H](C[C@H]3CCOC3)C2)c2cc[nH]c2n1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15IS",
+   "comp_id": "A1DSL",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccc2c(n1)CCCC2)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "9RZB",
+   "comp_id": "A1JKG",
+   "resolution": 1.53,
+   "entry_release_date": "2026-07-29T00:00:00Z",
+   "comp_release_date": "2026-07-29T00:00:00Z",
+   "smiles": "O=C(O)c1ccccc1CNC(=O)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9T57",
+   "comp_id": "A1JTO",
+   "resolution": 1.51,
+   "entry_release_date": "2026-10-14T00:00:00Z",
+   "comp_release_date": "2026-10-14T00:00:00Z",
+   "smiles": "NS(=O)(=O)c1ccc(NC(=O)[C@H]2O[C@@H](n3cc(COc4ccc5c(C(F)(F)F)cc(=O)oc5c4)nn3)[C@@H](O)[C@H](O)[C@@H]2O)cc1",
+   "heavy_atoms": 44
+  },
+  {
+   "pdb_id": "9SW7",
+   "comp_id": "A1JQ5",
+   "resolution": 1.39,
+   "entry_release_date": "2026-10-14T00:00:00Z",
+   "comp_release_date": "2026-10-14T00:00:00Z",
+   "smiles": "CCCc1nn(C)c2c(=O)[nH]c(-c3cc(S(=O)(=O)NCc4ccc(S(N)(=O)=O)cc4)ccc3OCC)nc12",
+   "heavy_atoms": 38
+  },
+  {
+   "pdb_id": "9TXD",
+   "comp_id": "A1JXU",
+   "resolution": 1.9,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "COc1ccc(C2=NN(C(=O)CSc3nc4c(cnn4-c4ccc(S(N)(=O)=O)cc4)c(=O)[nH]3)[C@@H](c3ccc(OC)cc3)C2)cc1",
+   "heavy_atoms": 45
+  },
+  {
+   "pdb_id": "15JQ",
+   "comp_id": "A1DSS",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1nc(N2CCC[C@@H](OCC3CC3)C2)c2cc[nH]c2n1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15FW",
+   "comp_id": "A1DVK",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(N[C@@H]1CCS(=O)(=O)C1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15KD",
+   "comp_id": "A1D2Z",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)C[C@@H](NC(=O)c1ncnc2[nH]ccc12)c1ccc(F)cc1F",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "15FQ",
+   "comp_id": "A1D1R",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CS(=O)(=O)N1CCC[C@@H](NC(=O)c2ncnc3[nH]ccc23)C1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "9TKU",
+   "comp_id": "A1JWM",
+   "resolution": 1.87,
+   "entry_release_date": "2026-06-24T00:00:00Z",
+   "comp_release_date": "2026-06-24T00:00:00Z",
+   "smiles": "Nc1c2ncc(N3CCC4(CC3)Cc3ccccc3[C@H]4N)nc2nn1-c1cccc(Cl)c1Cl",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "15CP",
+   "comp_id": "A1DT1",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)(O)c1ccc2[nH]c3ncnc(NN4CCCC4=O)c3c2c1",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "13FA",
+   "comp_id": "A1DH2",
+   "resolution": 2.0,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "Nc1cc(Cl)c(Cl)cc1N1CCN(C(=O)c2cc(=O)[nH]c(=O)[nH]2)CC1",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "9TFG",
+   "comp_id": "A1JVT",
+   "resolution": 1.7,
+   "entry_release_date": "2026-07-15T00:00:00Z",
+   "comp_release_date": "2026-07-15T00:00:00Z",
+   "smiles": "COc1cc2nccc(N3CCN(c4ncc(Cc5ccccc5)cn4)CC3)c2cc1OC",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "9XAM",
+   "comp_id": "A1EZH",
+   "resolution": 1.23,
+   "entry_release_date": "2026-08-19T00:00:00Z",
+   "comp_release_date": "2026-08-19T00:00:00Z",
+   "smiles": "CCc1c(F)ccc2cc(O)cc(-c3ncc4c(N5CCC[C@]6(CCO6)C5)nc(OC[C@@]56CCCN5C[C@H](F)C6)nc4c3F)c12",
+   "heavy_atoms": 45
+  },
+  {
+   "pdb_id": "15IG",
+   "comp_id": "A1D1N",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "OC[C@H]1CN(c2ncnc3[nH]ccc23)C2(CCC2)C1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "14CN",
+   "comp_id": "WVB",
+   "resolution": 1.926,
+   "entry_release_date": "2026-10-14T00:00:00Z",
+   "comp_release_date": "2026-10-14T00:00:00Z",
+   "smiles": "Nc1ccc(S(=O)(=O)c2ccc(O)c(O)c2)cc1",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "9OCA",
+   "comp_id": "A1CAP",
+   "resolution": 1.745,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(CNc1ccccc1OC(F)(F)F)Nc1ccccc1C(=O)O",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "15RL",
+   "comp_id": "A1PRB",
+   "resolution": 0.96,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H](CCO)NC(=O)c1ccc(NC(N)=O)cc1",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15NB",
+   "comp_id": "A1D3R",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O[C@@H]1CCN(c2ncnc3[nH]ccc23)C12CCC2",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "9WY2",
+   "comp_id": "A1MCD",
+   "resolution": 1.9,
+   "entry_release_date": "2026-08-12T00:00:00Z",
+   "comp_release_date": "2026-08-12T00:00:00Z",
+   "smiles": "CC(C)(NC(=O)c1cnc(-n2cccn2)nc1O)c1ccccc1",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "15PU",
+   "comp_id": "A1PP5",
+   "resolution": 0.95,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1nc(N2CC[C@@]23CCOC3)c2cc[nH]c2n1",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9WGC",
+   "comp_id": "A1EWI",
+   "resolution": 1.8,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "CCOCCn1c(C(F)(F)F)nc2ccc(C(=O)C3=C(O)CCCC3=O)c(C)c2c1=O",
+   "heavy_atoms": 31
+  },
+  {
+   "pdb_id": "15RV",
+   "comp_id": "A1PRK",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@@](O)(CNc1ncnc2[nH]ccc12)CC1CCCCC1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15QX",
+   "comp_id": "A1PSL",
+   "resolution": 0.93,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccnc2[nH]ccc12)C1CCOCC1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15IM",
+   "comp_id": "A1DUV",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccc(F)c(F)c1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9W3B",
+   "comp_id": "A1EYZ",
+   "resolution": 1.59,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "COc1ccc(C[C@H](NC(=O)c2ccc3ccccc3n2)C(=O)N2[C@H](C(=O)N[C@H](CO)C[C@@H]3CCNC3=O)C[C@@H]3CCCC[C@@H]32)cc1",
+   "heavy_atoms": 47
+  },
+  {
+   "pdb_id": "15IE",
+   "comp_id": "A1D1L",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CC(C)Oc1cccc(CNC(=O)c2ncnc3[nH]ccc23)c1",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "9WW2",
+   "comp_id": "A1MCA",
+   "resolution": 1.54,
+   "entry_release_date": "2026-10-14T00:00:00Z",
+   "comp_release_date": "2026-10-14T00:00:00Z",
+   "smiles": "COc1c(O)cc(O)c2c1O[C@](O)(c1ccccc1O)[C@@H](O)C2=O",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "9RDO",
+   "comp_id": "OGL",
+   "resolution": 1.65,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "NC(=O)c1ccc(F)cc1O",
+   "heavy_atoms": 11
+  },
+  {
+   "pdb_id": "9SJ0",
+   "comp_id": "A1JOE",
+   "resolution": 1.75,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "NCCNc1nc(-c2ccncc2)c(-c2ccc(F)cc2)nc1N",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "12AX",
+   "comp_id": "A1DBA",
+   "resolution": 1.58,
+   "entry_release_date": "2026-09-16T00:00:00Z",
+   "comp_release_date": "2026-09-16T00:00:00Z",
+   "smiles": "C=CC1=C(NCc2c(COP(=O)(O)O)cnc(C)c2O)C=C(C(=O)O)C1",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "15EA",
+   "comp_id": "A1DWY",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1CCCN1Nc1ncnc2[nH]c(-c3ccn[nH]3)cc12",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15JL",
+   "comp_id": "A1DUY",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H]1CN(c2ncnc3[nH]ccc23)CCN1",
+   "heavy_atoms": 16
+  },
+  {
+   "pdb_id": "9WUQ",
+   "comp_id": "A1MCB",
+   "resolution": 1.53,
+   "entry_release_date": "2026-08-26T00:00:00Z",
+   "comp_release_date": "2026-08-26T00:00:00Z",
+   "smiles": "CCCCC/C=C/C=C1/C(=O)CC[C@@H]1C/C=C\\CCCC(=O)O",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "9VDF",
+   "comp_id": "A1ERX",
+   "resolution": 1.9,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "O=C1[C@H]2CC[C@H]([C@H](O)C2)N1Cc1ccccc1",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9WYI",
+   "comp_id": "4N4",
+   "resolution": 1.83,
+   "entry_release_date": "2026-09-30T00:00:00Z",
+   "comp_release_date": "2026-09-30T00:00:00Z",
+   "smiles": "O=C(/C=C/c1ccc(O)c(O)c1/C=C/c1ccc(O)c(O)c1)O[C@H](Cc1ccc(O)c(O)c1)C(=O)O",
+   "heavy_atoms": 36
+  },
+  {
+   "pdb_id": "15JU",
+   "comp_id": "A1D2X",
+   "resolution": 1.01,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CNC(=O)Nc1ccc(C(=O)NC[C@@H]2CCOC2=O)cc1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "12ZG",
+   "comp_id": "A1DEX",
+   "resolution": 1.8,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "O=C(Nc1cc(Cl)c(Cl)cc1N1CCN(C(=O)c2cc(=O)[nH]c(=O)[nH]2)CC1)C1CC1",
+   "heavy_atoms": 30
+  },
+  {
+   "pdb_id": "15NX",
+   "comp_id": "A1D36",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "FC(F)[C@H]1CCCN1c1ncnc2[nH]ccc12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "27RD",
+   "comp_id": "A1MHQ",
+   "resolution": 2.0,
+   "entry_release_date": "2026-07-15T00:00:00Z",
+   "comp_release_date": "2026-07-15T00:00:00Z",
+   "smiles": "CC(C)c1ccc(C(C)C)c(O)c1",
+   "heavy_atoms": 13
+  },
+  {
+   "pdb_id": "9TK2",
+   "comp_id": "A1JWK",
+   "resolution": 1.924,
+   "entry_release_date": "2026-06-24T00:00:00Z",
+   "comp_release_date": "2026-06-24T00:00:00Z",
+   "smiles": "CNC(=O)c1cccc(C(=O)N[C@H](C)c2ccccc2)n1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15QG",
+   "comp_id": "A1PRW",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@@H](CNc1ncnc2[nH]ccc12)c1ccccc1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "9X1J",
+   "comp_id": "A1E2M",
+   "resolution": 1.55,
+   "entry_release_date": "2026-10-07T00:00:00Z",
+   "comp_release_date": "2026-10-07T00:00:00Z",
+   "smiles": "CC[C@@H](CC(=O)c1cc2cc(OCCCOc3c(OC)cc4c(c3F)CN(C(=O)CCC(=O)O)C4)c(OC)cc2[se]1)C(=O)O",
+   "heavy_atoms": 44
+  },
+  {
+   "pdb_id": "15JM",
+   "comp_id": "A1DUZ",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "c1cn(C[C@H]2CCCN2c2ncnc3[nH]ccc23)cn1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "9X7O",
+   "comp_id": "A1E63",
+   "resolution": 2.0,
+   "entry_release_date": "2026-06-03T00:00:00Z",
+   "comp_release_date": "2026-06-03T00:00:00Z",
+   "smiles": "Cc1c(OCC(F)(F)F)cc[n+](-c2nc3ccccc3[nH]2)c1CS",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "15IU",
+   "comp_id": "A1DSN",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)[C@@H]1CCCN1S(=O)(=O)c1cccc2c1OCCO2",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "29OO",
+   "comp_id": "A1J34",
+   "resolution": 1.56,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "COC[C@@H](C)OC(=O)Nc1cccc(NC(=O)O[C@H](C)COC)c1C",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "9SIZ",
+   "comp_id": "A1JOD",
+   "resolution": 1.5,
+   "entry_release_date": "2026-09-09T00:00:00Z",
+   "comp_release_date": "2026-09-09T00:00:00Z",
+   "smiles": "Nc1nc(-c2ccc(F)cc2)c(-c2ccncc2)nc1NC1CCNCC1",
+   "heavy_atoms": 27
+  },
+  {
+   "pdb_id": "15QV",
+   "comp_id": "A1PSP",
+   "resolution": 0.96,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(O)[C@@H](Cc1ccccc1)Nc1ncnc2[nH]ccc12",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "15FI",
+   "comp_id": "A1DX2",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CS(=O)(=O)[C@H]1CC[C@@H](NC(=O)c2ncnc3[nH]ccc23)C1",
+   "heavy_atoms": 21
+  },
+  {
+   "pdb_id": "9RF4",
+   "comp_id": "A1JFE",
+   "resolution": 1.81,
+   "entry_release_date": "2026-06-17T00:00:00Z",
+   "comp_release_date": "2026-06-17T00:00:00Z",
+   "smiles": "CCCCC(=O)Nc1ccc(O)c(C(=O)O)c1",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "9ZJ5",
+   "comp_id": "A1C2W",
+   "resolution": 1.76,
+   "entry_release_date": "2026-06-10T00:00:00Z",
+   "comp_release_date": "2026-06-10T00:00:00Z",
+   "smiles": "CC(C)C[C@H](N[P@]1(=O)OC[C@@H](C)N1Cc1ccccc1)C(=O)N[C@H](CO)C[C@@H]1CCNC1=O",
+   "heavy_atoms": 33
+  },
+  {
+   "pdb_id": "9Z5L",
+   "comp_id": "A1C04",
+   "resolution": 1.8,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "CN[C@H]1CC[C@@H](n2nc(Oc3cc(C(F)(F)F)ccn3)c3c(N)ncnc32)CC1",
+   "heavy_atoms": 29
+  },
+  {
+   "pdb_id": "13LW",
+   "comp_id": "A1DG6",
+   "resolution": 1.95,
+   "entry_release_date": "2026-06-10T00:00:00Z",
+   "comp_release_date": "2026-06-10T00:00:00Z",
+   "smiles": "O=C1C[C@@H](c2cccc(O)c2)c2cnn(C3CCCC3)c2N1",
+   "heavy_atoms": 22
+  },
+  {
+   "pdb_id": "15RC",
+   "comp_id": "A1PQ4",
+   "resolution": 0.95,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccnc2[nH]ccc12)c1cccc(F)c1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15BD",
+   "comp_id": "A1DV8",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H]1CCC(=O)N1Nc1ncnc2[nH]c(Br)cc12",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15PY",
+   "comp_id": "A1PSK",
+   "resolution": 0.97,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H](C(=O)Nc1ncnc2[nH]ccc12)c1ccccc1",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15DP",
+   "comp_id": "A1DTZ",
+   "resolution": 1.08,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "OC1(CNc2ncnc3[nH]c(I)cc23)CCCCC1",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15BZ",
+   "comp_id": "A1DYB",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=S(=O)(Cc1ccccc1)Nc1ncnc2[nH]ccc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15HL",
+   "comp_id": "A1D0Q",
+   "resolution": 0.98,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1ccc[nH]c1=O)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 20
+  },
+  {
+   "pdb_id": "15HX",
+   "comp_id": "A1D2T",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CS(=O)(=O)c1cccc(C[C@H]2CCCN(c3ncnc4[nH]ccc34)C2)c1",
+   "heavy_atoms": 26
+  },
+  {
+   "pdb_id": "15BI",
+   "comp_id": "A1DTX",
+   "resolution": 1.02,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C1CCCN1Nc1ncnc2[nH]cc(Br)c12",
+   "heavy_atoms": 17
+  },
+  {
+   "pdb_id": "15MB",
+   "comp_id": "A1DW8",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "C[C@H](C(=O)O)[C@H]1CCCN1c1ncnc2[nH]ccc12",
+   "heavy_atoms": 19
+  },
+  {
+   "pdb_id": "15MW",
+   "comp_id": "A1D3B",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "O=C(NCc1cccc(OC2CCCC2)c1)c1ncnc2[nH]ccc12",
+   "heavy_atoms": 25
+  },
+  {
+   "pdb_id": "9TF6",
+   "comp_id": "A1JVL",
+   "resolution": 1.73,
+   "entry_release_date": "2026-07-08T00:00:00Z",
+   "comp_release_date": "2026-07-08T00:00:00Z",
+   "smiles": "CC(C)[C@H]1CN(c2nc(NC3CC3)ccc2C#N)C[C@@H]1C(=O)O",
+   "heavy_atoms": 23
+  },
+  {
+   "pdb_id": "9VRF",
+   "comp_id": "A1ES9",
+   "resolution": 1.45,
+   "entry_release_date": "2026-07-01T00:00:00Z",
+   "comp_release_date": "2026-07-01T00:00:00Z",
+   "smiles": "CNC(=O)Oc1cccc2ccccc12",
+   "heavy_atoms": 15
+  },
+  {
+   "pdb_id": "15CX",
+   "comp_id": "A1DT3",
+   "resolution": 1.0,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "Cn1ncc(-c2cc3c(NN4CCCC4=O)ncnc3[nH]2)c1C#N",
+   "heavy_atoms": 24
+  },
+  {
+   "pdb_id": "9YBV",
+   "comp_id": "A1CT9",
+   "resolution": 1.2,
+   "entry_release_date": "2026-08-05T00:00:00Z",
+   "comp_release_date": "2026-08-05T00:00:00Z",
+   "smiles": "Cc1ccc(CNc2cnc3c(c2)COCC3)s1",
+   "heavy_atoms": 18
+  },
+  {
+   "pdb_id": "15NJ",
+   "comp_id": "A1DUD",
+   "resolution": 0.99,
+   "entry_release_date": "2026-11-04T00:00:00Z",
+   "comp_release_date": "2026-11-04T00:00:00Z",
+   "smiles": "CNc1cc(N2CCC[C@H]2C(C)(C)O)ncn1",
+   "heavy_atoms": 17
+  }
+ ]
+}
