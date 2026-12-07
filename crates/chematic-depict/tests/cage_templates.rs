@@ -57,7 +57,11 @@ fn measure(smiles: &str) -> Measures {
     }
 }
 
-const CASES: &[(&str, &str)] = &[("bicyclo[1.1.1]pentane", "C1C2CC1C2")];
+const CASES: &[(&str, &str)] = &[
+    ("bicyclo[1.1.1]pentane", "C1C2CC1C2"),
+    ("twistane", "C1CC2CC3C1CC2CC3"),
+    ("diamantane", "C1C2CC3C4C1C5CC(C4)CC3C5C2"),
+];
 
 #[test]
 fn templated_cages_are_clean_and_even() {

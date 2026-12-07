@@ -44,7 +44,84 @@ const BICYCLO_111_PENTANE: CageTemplate = CageTemplate {
     ],
 };
 
-const TEMPLATES: &[&CageTemplate] = &[&BICYCLO_111_PENTANE];
+/// Twistane (C10, three six-membered rings): a planar drawing, found from a
+/// Tutte embedding of one ring and then relaxed. Worst bond deviation from
+/// the median 0.209, nearest non-bonded pair 0.558, nearest atom to a bond
+/// it is not on 0.335, no crossing.
+const TWISTANE: CageTemplate = CageTemplate {
+    bonds: &[
+        (0, 1),
+        (0, 5),
+        (1, 2),
+        (2, 3),
+        (2, 7),
+        (3, 4),
+        (4, 5),
+        (4, 9),
+        (5, 6),
+        (6, 7),
+        (7, 8),
+        (8, 9),
+    ],
+    xy: &[
+        (-0.5555, 0.1534),
+        (0.3771, 0.3469),
+        (-0.2716, -0.3306),
+        (0.5092, -0.2013),
+        (1.0101, 0.4609),
+        (0.0763, 0.8229),
+        (-0.8978, 0.5966),
+        (-1.0698, -0.4028),
+        (-0.0915, -0.8600),
+        (0.9135, -0.5859),
+    ],
+};
+
+/// Diamantane (C14, five six-membered rings): a planar drawing, found like
+/// twistane's. Worst bond deviation from the median 0.316, nearest
+/// non-bonded pair 0.573, nearest atom to a bond it is not on 0.324, no
+/// crossing. (Drawings with every bond within 0.01 of the median exist, but
+/// they cross two bonds.)
+const DIAMANTANE: CageTemplate = CageTemplate {
+    bonds: &[
+        (0, 1),
+        (0, 5),
+        (1, 2),
+        (1, 13),
+        (2, 3),
+        (3, 4),
+        (3, 11),
+        (4, 5),
+        (4, 9),
+        (5, 6),
+        (6, 7),
+        (6, 12),
+        (7, 8),
+        (8, 9),
+        (8, 10),
+        (10, 11),
+        (11, 12),
+        (12, 13),
+    ],
+    xy: &[
+        (0.7428, -0.9811),
+        (1.3712, 0.1717),
+        (0.4838, 1.0877),
+        (-0.8322, 1.0530),
+        (-1.3235, -0.1501),
+        (-0.5547, -1.1966),
+        (0.1383, -0.5590),
+        (-0.5810, -0.6078),
+        (0.2256, 0.1304),
+        (-0.4724, -0.0420),
+        (-0.7119, 0.4785),
+        (0.0365, 0.7005),
+        (0.7871, 0.3084),
+        (0.6906, -0.3935),
+    ],
+};
+
+const TEMPLATES: &[&CageTemplate] = &[&BICYCLO_111_PENTANE, &TWISTANE, &DIAMANTANE];
 
 /// The graph isomorphisms from `t` onto the ring system `adj`: for each, the
 /// ring-system atom that template atom `k` maps to. At most `LIMIT` are
