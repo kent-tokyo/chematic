@@ -1,0 +1,100 @@
+[
+  {
+    "bond": "4,5",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 70,
+    "rdkit": "p"
+  },
+  {
+    "bond": "8,9",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 70,
+    "rdkit": "p"
+  },
+  {
+    "bond": "13,14",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2636,
+    "rdkit": "p"
+  },
+  {
+    "bond": "9,10",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2636,
+    "rdkit": "p"
+  },
+  {
+    "bond": "11,12",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2670,
+    "rdkit": "p"
+  },
+  {
+    "bond": "7,8",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2670,
+    "rdkit": "p"
+  },
+  {
+    "bond": "12,13",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2678,
+    "rdkit": "p"
+  },
+  {
+    "bond": "8,9",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2678,
+    "rdkit": "p"
+  },
+  {
+    "bond": "10,11",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2842,
+    "rdkit": "p"
+  },
+  {
+    "bond": "14,15",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2842,
+    "rdkit": "p"
+  },
+  {
+    "bond": "2,3",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2869,
+    "rdkit": "p"
+  },
+  {
+    "bond": "6,7",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2869,
+    "rdkit": "p"
+  },
+  {
+    "bond": "2,3",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2870,
+    "rdkit": "m"
+  },
+  {
+    "bond": "6,7",
+    "chematic": null,
+    "classification": "label_missing",
+    "i": 2870,
+    "rdkit": "m"
+  }
+]

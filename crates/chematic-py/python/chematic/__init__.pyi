@@ -4027,6 +4027,10 @@ def from_cxsmiles(s: str | bytes) -> tuple[Mol, dict]:
     - ``atom_labels``: list of atom label strings (or ``None`` per atom)
     - ``atom_props``: list of ``{"atom_idx", "key", "value"}`` dicts
     - ``atom_radicals``: list of radical class integers (or ``None`` per atom)
+    - ``wavy_bonds``: list of ``(bond_index, start_atom_index_or_None)`` pairs
+    - ``coordinates``: list of 3D triples in atom order, or ``None``
+    - ``atom_values``: decoded molfile values in atom order, or ``None``
+    - ``wedges``: list of ``(start_atom, bond, is_up)`` triples
 
     CXSMILES without a CX extension block behaves like :func:`from_smiles`
     (all CX fields contain ``None`` entries).
@@ -4038,6 +4042,14 @@ def from_cxsmiles(s: str | bytes) -> tuple[Mol, dict]:
 
         mol, cx = chematic.from_cxsmiles("CC |$R1;R2$|")
         print(cx['atom_labels'])   # ['R1', 'R2']
+    """
+    ...
+
+def normalize_cxsmiles_wavy_checked(s: str | bytes) -> str:
+    """Write supported wavy pairs, rejecting metadata the writer cannot preserve.
+
+    Atom values, coordinates, zero and dative bonds, supported wedges and atom stereo groups are retained.
+    Unrecognized CX field classes are rejected; not all known-field payloads are validated.
     """
     ...
 

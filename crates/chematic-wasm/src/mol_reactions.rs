@@ -16,6 +16,8 @@ mod rgroup_columns;
 pub use rgroup_columns::*;
 mod cx;
 pub use cx::normalize_reaction_cxsmiles;
+mod cx_smiles;
+pub use cx_smiles::*;
 
 fn bounded_json_output(output: String) -> Result<String, JsValue> {
     if output.len() > WASM_MAX_OUTPUT_BYTES {
@@ -183,66 +185,6 @@ impl McsConfigJson {
         }
         config
     }
-}
-
-/// Parse CXSMILES and return preserved metadata as JSON.
-///
-/// Supported CX fields: atom labels (`$...$`), `atomProp`, atom radicals (`^n:`),
-/// and zero-order bonds (`Z:`). The `cxsmiles` field is a re-serialized
-/// round-trip form using the supported fields.
-/// Returns error if atom count exceeds 10,000.
-#[wasm_bindgen]
-pub fn parse_cxsmiles_json(s: &str) -> Result<String, JsValue> {
-    enforce_wasm_input_len("cxsmiles", s)?;
-    let cx = chematic_smiles::parse_cxsmiles(s).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    enforce_wasm_molecule_size(&cx.mol)?;
-    let atom_props = cx
-        .atom_props
-        .iter()
-        .map(|p| {
-            format!(
-                r#"{{"atom":{},"key":"{}","value":"{}"}}"#,
-                p.atom.0,
-                escape_json_string(&p.key),
-                escape_json_string(&p.value)
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(",");
-    let zero_bonds = cx
-        .mol
-        .bonds()
-        .filter_map(|(bidx, bond)| {
-            (bond.order == chematic_core::BondOrder::Zero).then_some(bidx.0.to_string())
-        })
-        .collect::<Vec<_>>()
-        .join(",");
-    Ok(format!(
-        r#"{{"smiles":"{}","cxsmiles":"{}","atomCount":{},"bondCount":{},"atomLabels":{},"atomProps":[{}],"atomRadicals":{},"zeroBonds":[{}]}}"#,
-        escape_json_string(&chematic_smiles::write(&cx.mol)),
-        escape_json_string(&chematic_smiles::write_cxsmiles(&cx)),
-        cx.mol.atom_count(),
-        cx.mol.bond_count(),
-        json_option_string_array(&cx.atom_labels),
-        atom_props,
-        json_option_u8_array(&cx.atom_radicals),
-        zero_bonds
-    ))
-}
-
-/// Parse and re-serialize CXSMILES, preserving supported CX metadata.
-/// Returns error if atom count exceeds 10,000.
-#[wasm_bindgen]
-pub fn normalize_cxsmiles(s: &str) -> Result<String, JsValue> {
-    let cx = chematic_smiles::parse_cxsmiles(s).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    if cx.mol.atom_count() > WASM_MAX_ATOMS {
-        return Err(JsValue::from_str(&format!(
-            "Molecule exceeds maximum atom count ({} > {})",
-            cx.mol.atom_count(),
-            WASM_MAX_ATOMS
-        )));
-    }
-    Ok(chematic_smiles::write_cxsmiles(&cx))
 }
 
 /// Parse CXSMARTS and return preserved metadata as JSON.
