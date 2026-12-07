@@ -1,0 +1,1444 @@
+{
+  "pairs": [
+    [
+      {
+        "smiles-1": {
+          "ns": 32091667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25129792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15619250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11926833,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14516625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10398833,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14484708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10745000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50429952
+      },
+      {
+        "smiles-1": {
+          "ns": 15369250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12433333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 14933750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10935375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14908083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10919416,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14922875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10907875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50249728
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31800459,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 24739167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16446375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12131458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15356250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11071500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15071542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11006458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50577408
+      },
+      {
+        "smiles-1": {
+          "ns": 15557875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12594166,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15037083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11032500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14984458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10940916,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14985416,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10970709,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50167808
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31802292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 24730417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16434083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12134000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15023167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10795500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15242916,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11091416,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50626560
+      },
+      {
+        "smiles-1": {
+          "ns": 15782958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12631708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15154333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11164458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15181125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11105125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15090583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11026583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50167808
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 32934042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 26727833,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16528042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12583209,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14663959,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10611708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14938209,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10970625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50446336
+      },
+      {
+        "smiles-1": {
+          "ns": 15781416,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12657334,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15162167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11006958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15103667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10969375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15182416,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10945042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50118656
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31123500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 24828000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16251334,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12521125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14696375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10761667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15010209,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11045209,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50462720
+      },
+      {
+        "smiles-1": {
+          "ns": 15581500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12668292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 14984334,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11013833,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14971375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10931875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14940667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10910416,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50200576
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 32262167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25385250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16190292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12558500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15035792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11008917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15072250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10982458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50462720
+      },
+      {
+        "smiles-1": {
+          "ns": 15733750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12649917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15139250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11114875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15095750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11023458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15124792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11000292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50331648
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31629917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25438333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16550250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12243417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15294834,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11029958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15050458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11068000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50479104
+      },
+      {
+        "smiles-1": {
+          "ns": 15661500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12542708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15063542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10989083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14990000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10900667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15048875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10899458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50282496
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31864292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25399917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16443583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12379792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15250750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10810667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15098333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10984708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50528256
+      },
+      {
+        "smiles-1": {
+          "ns": 15765042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12654500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15120250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11016208,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15067292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10991625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15081875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10992958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50167808
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31750333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 24991792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16148667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12548916,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15094250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11020542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14990250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11004167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50528256
+      },
+      {
+        "smiles-1": {
+          "ns": 15640417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12657083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15127167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11123291,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15075750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11008708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15101125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10980750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50216960
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31953083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25212583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16500417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12280750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15305042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11206333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15157375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11046667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50577408
+      },
+      {
+        "smiles-1": {
+          "ns": 15630250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12523458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15313500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11119167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15044625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10994958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15051625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10916792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50266112
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 32118166,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25458042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16409541,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12538416,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14772000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11015209,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14996666,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11084750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50462720
+      },
+      {
+        "smiles-1": {
+          "ns": 15554125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12461541,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15037083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10898458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15025000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10878958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15027000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10890791,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50282496
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31820250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25279916,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16297334,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12332583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15162292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10927250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15037917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11043333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50380800
+      },
+      {
+        "smiles-1": {
+          "ns": 15701709,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12659250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15065583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10997500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15066708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10979417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15083417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10984584,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50216960
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31936750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25227917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16409542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12347542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15057083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11104541,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15061791,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11041291,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50413568
+      },
+      {
+        "smiles-1": {
+          "ns": 15602042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12557834,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 14987167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10922000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14967125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10856542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14981209,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10851792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50184192
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31710459,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25171292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16191792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12301000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14851500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11190541,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15054917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10985417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50511872
+      },
+      {
+        "smiles-1": {
+          "ns": 15701166,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12603333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15019875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10981541,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14983459,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10889666,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14967000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10926750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50102272
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31868208,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25463583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16464209,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12276125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15103792,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11054125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15074750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11016916,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50544640
+      },
+      {
+        "smiles-1": {
+          "ns": 15619417,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12741250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15119292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11113042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15042709,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11093875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15068583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10963250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50282496
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31499333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 24404750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16334375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12214250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15220875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11185458,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15000583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11024791,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50446336
+      },
+      {
+        "smiles-1": {
+          "ns": 15633708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12567542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15023000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10970875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15017125,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10888333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15018000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10916917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50085888
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31387333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 24592250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16179834,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12287000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15132667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10957375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15058000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11038291,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50593792
+      },
+      {
+        "smiles-1": {
+          "ns": 15579583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12507375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15038667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 10971542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 14971292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10976542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15003333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10932292,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50315264
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31835916,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25210000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16559375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12402250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15043958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11061667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 14926000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10926833,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50364416
+      },
+      {
+        "smiles-1": {
+          "ns": 15616750,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12566958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15011709,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11012708,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15029875,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10981958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15017250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10944291,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50315264
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31908042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 24894917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16518500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12294042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15183625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10929333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15026666,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10958500,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50462720
+      },
+      {
+        "smiles-1": {
+          "ns": 15691958,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12695917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15212375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11080083,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15163583,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11055959,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15184625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 11011000,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50282496
+      }
+    ],
+    [
+      {
+        "smiles-1": {
+          "ns": 31736333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 25342167,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 16514042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 12054333,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15058666,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 11030541,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15005042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10974625,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50429952
+      },
+      {
+        "smiles-1": {
+          "ns": 15740250,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1": {
+          "ns": 12667375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-10": {
+          "ns": 15092375,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-10": {
+          "ns": 11012667,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-100": {
+          "ns": 15038042,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-100": {
+          "ns": 10991542,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "smiles-1000": {
+          "ns": 15043917,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "molecules-1000": {
+          "ns": 10943834,
+          "sha256": "da2b0ef1845e07488e00581eb76033bdc1ffe4f1b1599346b1493873f82b2cda"
+        },
+        "rss": 50069504
+      }
+    ]
+  ]
+}
