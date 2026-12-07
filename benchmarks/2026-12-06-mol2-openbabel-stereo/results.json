@@ -1,0 +1,191 @@
+{
+  "counts": {
+    "openbabel_exact": 15,
+    "openbabel_nonzero_exit": 0,
+    "rdkit_exact": 15,
+    "rejected": 4,
+    "returned": 15
+  },
+  "extension_sha256": "beda40fa3384912b4e80e93fd4a140b013a404b383394b2f17fdb3ba06cdfce9",
+  "fixture_sha256": "243fab07a0c45750445015eb72ae70ef871c036d1b7c98eb78c64a004b1c1932",
+  "max_seeds": 2,
+  "openbabel_version": "Open Babel 3.2.1 -- Jul 11 2026 -- 19:21:27",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6 (v3.13.6:4e665351082, Aug  6 2025, 11:22:35) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "rdkit": "2026.09.3",
+  "rows": [
+    {
+      "expected": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@H](Cc2ccc([N+](=O)[O-])cc2)C(=O)O)cc1",
+      "index": 397,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@H](Cc2ccc([N+](=O)[O-])cc2)C(=O)O)cc1",
+      "outcome": "returned",
+      "rdkit": "C#CCN(Cc1ccc2nc(C)nc(O)c2c1)c1ccc(C(=O)N[C@H](Cc2ccc([N+](=O)[O-])cc2)C(=O)O)cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "O=[N+]([O-])O[C@H]1CO[C@H]2[C@@H]1OC[C@H]2O[N+](=O)[O-]",
+      "index": 467,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "O=[N+]([O-])O[C@H]1CO[C@H]2[C@@H]1OC[C@H]2O[N+](=O)[O-]",
+      "outcome": "returned",
+      "rdkit": "O=[N+]([O-])O[C@H]1CO[C@H]2[C@@H]1OC[C@H]2O[N+](=O)[O-]",
+      "rdkit_exact": true
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CN/C(=C\\[N+](=O)[O-])NC1c2cc(C#N)ccc2OC(C)(C)[C@H]1O, got CN/C(=C\\[N+](=O)[O-])N[C@H]1c2cc(C#N)ccc2OC(C)(C)[C@H]1O",
+      "index": 489,
+      "outcome": "rejected"
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "index": 554,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "index": 568,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "outcome": "returned",
+      "rdkit": "CCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1cc([N+](=O)[O-])cc([N+](=O)[O-])c1",
+      "index": 624,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1cc([N+](=O)[O-])cc([N+](=O)[O-])c1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1cc([N+](=O)[O-])cc([N+](=O)[O-])c1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1ccc([N+](=O)[O-])cc1",
+      "index": 638,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1ccc([N+](=O)[O-])cc1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1ccc([N+](=O)[O-])cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccccc1[N+](=O)[O-]",
+      "index": 734,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccccc1[N+](=O)[O-]",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccccc1[N+](=O)[O-]",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "index": 735,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(C)=O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "index": 760,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(C)=O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(C)=O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "index": 761,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "rdkit_exact": true
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CCCC(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1, got CCC[C@@H](NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)Oc1ccc([N+](=O)[O-])cc1",
+      "index": 762,
+      "outcome": "rejected"
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1ccc(/N=N\\c2ccc([N+](=O)[O-])cc2)cc1",
+      "index": 770,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1ccc(/N=N\\c2ccc([N+](=O)[O-])cc2)cc1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)c1ccc(/N=N\\c2ccc([N+](=O)[O-])cc2)cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)OCc1ccc([N+](=O)[O-])cc1",
+      "index": 900,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)OCc1ccc([N+](=O)[O-])cc1",
+      "outcome": "returned",
+      "rdkit": "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)OCc1ccc([N+](=O)[O-])cc1",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "O=[N+]([O-])O[C@@H]1CO[C@H]2[C@@H]1OC[C@H]2N1CCN(CCCSc2ccccc2)CC1",
+      "index": 3075,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "O=[N+]([O-])O[C@@H]1CO[C@H]2[C@@H]1OC[C@H]2N1CCN(CCCSc2ccccc2)CC1",
+      "outcome": "returned",
+      "rdkit": "O=[N+]([O-])O[C@@H]1CO[C@H]2[C@@H]1OC[C@H]2N1CCN(CCCSc2ccccc2)CC1",
+      "rdkit_exact": true
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CCCC[C@@H](C[C@@H](CCc1ccc(-c2ccc([S+](C)[O-])cc2)cc1)C(=O)N[C@H](C(=O)NC)C(C)(C)C)C(=O)O, got CCCC[C@@H](C[C@@H](CCc1ccc(-c2ccc([S@@+](C)[O-])cc2)cc1)C(=O)N[C@H](C(=O)NC)C(C)(C)C)C(=O)O",
+      "index": 3249,
+      "outcome": "rejected"
+    },
+    {
+      "expected": "O=C(C[C@@H](Cc1ccc(-c2cccc([N+](=O)[O-])c2)cc1)C(=O)N[C@H]1c2ccccc2C[C@H]1O)NO",
+      "index": 3538,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "O=C(C[C@@H](Cc1ccc(-c2cccc([N+](=O)[O-])c2)cc1)C(=O)N[C@H]1c2ccccc2C[C@H]1O)NO",
+      "outcome": "returned",
+      "rdkit": "O=C(C[C@@H](Cc1ccc(-c2cccc([N+](=O)[O-])c2)cc1)C(=O)N[C@H]1c2ccccc2C[C@H]1O)NO",
+      "rdkit_exact": true
+    },
+    {
+      "expected": "N[C@H](Cc1cc([N+](=O)[O-])cc([N+](=O)[O-])c1O)C(=O)O",
+      "index": 3793,
+      "openbabel_exact": true,
+      "openbabel_exit": 0,
+      "openbabel_rdkit_canonical": "N[C@H](Cc1cc([N+](=O)[O-])cc([N+](=O)[O-])c1O)C(=O)O",
+      "outcome": "returned",
+      "rdkit": "N[C@H](Cc1cc([N+](=O)[O-])cc([N+](=O)[O-])c1O)C(=O)O",
+      "rdkit_exact": true
+    },
+    {
+      "error": "writing mol2: MOL2 read-back identity differs: expected CC[S+]([O-])CCN1C[C@@H](c2ccc3c(c2)OCO3)[C@H](C(=O)O)[C@H]1c1ccc(OC)cc1, got CC[S@+]([O-])CCN1C[C@@H](c2ccc3c(c2)OCO3)[C@H](C(=O)O)[C@H]1c1ccc(OC)cc1",
+      "index": 4040,
+      "outcome": "rejected"
+    }
+  ],
+  "script_sha256": "4fa484d4296e9dbefc3c6e25ed2ee327efd6eabb89a2b3bf4b729a042e68945f",
+  "seed": 42,
+  "timeout_seconds": 45
+}

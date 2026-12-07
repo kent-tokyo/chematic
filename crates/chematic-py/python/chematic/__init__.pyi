@@ -7137,6 +7137,15 @@ def convert_to_mol2_with_report(
     """
     ...
 
+def smiles_to_mol2_or_mol_checked(smiles: str | bytes, *, random_seed: int = 42, max_seeds: int = 2) -> tuple[str, str, Optional[str]]:
+    """Return (text, format, mol2_rejection): checked 3D MOL2 or 2D V2000 MOL.
+
+    The format is ``"mol2"`` or ``"mol"``. The in-process identity check
+    cannot guarantee other readers agree. A MOL fallback is not a 3D conformer;
+    its third field explains why MOL2 failed. The field is None for MOL2.
+    """
+    ...
+
 def read_structures(
     text: str | bytes,
     input_format: str,

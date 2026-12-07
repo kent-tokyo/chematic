@@ -553,9 +553,11 @@ pub fn hub_smiles_to_mol2_3d_checked(
     structure.two_dimensional = false;
     structure.implicit_hydrogens = false;
     let text = hub_write("mol2", &structures, &options)?;
-    let actual = chematic_smiles::rdkit_mol_from_mol2_block(&text, true, true, true)
-        .map_err(|e| fail(format!("MOL2 read-back: {e}")))?
-        .smiles;
+    let actual = chematic_smiles::rdkit::rdkit_mol_from_mol2_block_with_charge_fallback(
+        &text, true, true, true,
+    )
+    .map_err(|e| fail(format!("MOL2 read-back: {e}")))?
+    .smiles;
     if actual != expected {
         return Err(fail(format!(
             "MOL2 read-back identity differs: expected {expected}, got {actual}"
@@ -709,6 +711,93 @@ pub fn hub_convert_to_mol2_with_report(
     Ok(HubMol2ConversionReport {
         text: output,
         structures: reports,
+    })
+}
+
+/// A checked conversion whose format is either `mol2` or V2000 `mol`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedMol2OrMol {
+    /// Generated text. A `mol2` result has screened 3D coordinates; a `mol`
+    /// result is a 2D V2000 representation.
+    pub text: String,
+    /// Exact output format identifier: `mol2` or `mol`.
+    pub format: &'static str,
+    /// The checked MOL2 rejection when V2000 was used; absent for MOL2.
+    pub mol2_rejection: Option<String>,
+}
+
+/// Try checked 3D MOL2, then checked 2D V2000 when MOL2 cannot be returned.
+///
+/// Both identity checks use chematic's in-process readers and canonical
+/// writer, not an external reader. Other readers can differ; atom maps or
+/// other properties not covered by canonical identity may not be preserved.
+/// A V2000 result is not a MOL2 record or a 3D conformer.
+pub fn hub_smiles_to_mol2_or_mol_checked(
+    smiles: &str,
+    random_seed: i32,
+    max_seeds: usize,
+) -> Result<CheckedMol2OrMol, HubError> {
+    let fail = |message: String| HubError::Write {
+        format: "mol".into(),
+        message,
+    };
+    if !(1..=16).contains(&max_seeds)
+        || random_seed < 0
+        || random_seed.checked_mul(max_seeds as i32).is_none()
+    {
+        return Err(fail("invalid 3D seed schedule".into()));
+    }
+    let token = smiles.trim();
+    if token.is_empty() || token.chars().any(char::is_whitespace) || token.contains('|') {
+        return Err(fail(
+            "expected one plain SMILES token without title or CX fields".into(),
+        ));
+    }
+    if token.contains('.') {
+        return Err(fail("disconnected SMILES are not supported".into()));
+    }
+    let options = HubOptions::default();
+    let structures = hub_read("smi", token, &options)?;
+    if structures.len() != 1 {
+        return Err(fail("expected exactly one SMILES record".into()));
+    }
+    let input = graph::graph(&structures[0], &options).map_err(&fail)?;
+    if input.has_atropisomers() {
+        return Err(fail("conversion does not verify atropisomer stereo".into()));
+    }
+    let expected = chematic_smiles::rdkit_canonical_smiles(&input)
+        .map_err(|error| fail(format!("input identity: {error}")))?;
+    let mol2_rejection = match hub_smiles_to_mol2_3d_checked(token, random_seed, max_seeds) {
+        Ok(text) => {
+            return Ok(CheckedMol2OrMol {
+                text,
+                format: "mol2",
+                mol2_rejection: None,
+            });
+        }
+        Err(error) => error.to_string(),
+    };
+    let fail_fallback =
+        |message: String| fail(format!("MOL2 rejected: {mol2_rejection}; V2000: {message}"));
+    let text = hub_write("mol", &structures, &options).map_err(|e| fail_fallback(e.to_string()))?;
+    let output = hub_read("mol", &text, &options).map_err(|e| fail_fallback(e.to_string()))?;
+    if output.len() != 1 {
+        return Err(fail_fallback(
+            "read-back did not return exactly one molecule".into(),
+        ));
+    }
+    let output_graph = graph::graph(&output[0], &options).map_err(&fail_fallback)?;
+    let actual = chematic_smiles::rdkit_canonical_smiles(&output_graph)
+        .map_err(|error| fail_fallback(format!("read-back identity: {error}")))?;
+    if actual != expected {
+        return Err(fail_fallback(format!(
+            "read-back identity differs: expected {expected}, got {actual}"
+        )));
+    }
+    Ok(CheckedMol2OrMol {
+        text,
+        format: "mol",
+        mol2_rejection: Some(mol2_rejection),
     })
 }
 
