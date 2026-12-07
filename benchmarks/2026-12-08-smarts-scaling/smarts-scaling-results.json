@@ -1,0 +1,304 @@
+{
+  "blocks": [
+    {
+      "order": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "arms": {
+        "1": {
+          "threads": 1,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 18122649001,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57606144
+        },
+        "2": {
+          "threads": 2,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 10499576129,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57081856
+        },
+        "4": {
+          "threads": 4,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 5740130167,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 58228736
+        },
+        "8": {
+          "threads": 8,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 4349022294,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 59473920
+        },
+        "16": {
+          "threads": 16,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3723684828,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 61603840
+        },
+        "32": {
+          "threads": 32,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3816154845,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 61964288
+        }
+      }
+    },
+    {
+      "order": [
+        2,
+        4,
+        8,
+        16,
+        32,
+        1
+      ],
+      "arms": {
+        "2": {
+          "threads": 2,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 10503184880,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57081856
+        },
+        "4": {
+          "threads": 4,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 6094861463,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57671680
+        },
+        "8": {
+          "threads": 8,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 4455305462,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 59293696
+        },
+        "16": {
+          "threads": 16,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3814239541,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 60997632
+        },
+        "32": {
+          "threads": 32,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3874886458,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 62439424
+        },
+        "1": {
+          "threads": 1,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 18177214924,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57229312
+        }
+      }
+    },
+    {
+      "order": [
+        4,
+        8,
+        16,
+        32,
+        1,
+        2
+      ],
+      "arms": {
+        "4": {
+          "threads": 4,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 5968618918,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 58179584
+        },
+        "8": {
+          "threads": 8,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 4456611624,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 59572224
+        },
+        "16": {
+          "threads": 16,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3831255912,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 60489728
+        },
+        "32": {
+          "threads": 32,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3865463332,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 62439424
+        },
+        "1": {
+          "threads": 1,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 18152723335,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57180160
+        },
+        "2": {
+          "threads": 2,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 10507991538,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57114624
+        }
+      }
+    },
+    {
+      "order": [
+        8,
+        16,
+        32,
+        1,
+        2,
+        4
+      ],
+      "arms": {
+        "8": {
+          "threads": 8,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 4293196129,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 59392000
+        },
+        "16": {
+          "threads": 16,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3849985834,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 60342272
+        },
+        "32": {
+          "threads": 32,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3869090920,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 62488576
+        },
+        "1": {
+          "threads": 1,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 18131057082,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 56983552
+        },
+        "2": {
+          "threads": 2,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 10422921334,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57114624
+        },
+        "4": {
+          "threads": 4,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 6054105123,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 58671104
+        }
+      }
+    },
+    {
+      "order": [
+        16,
+        32,
+        1,
+        2,
+        4,
+        8
+      ],
+      "arms": {
+        "16": {
+          "threads": 16,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3801781506,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 61390848
+        },
+        "32": {
+          "threads": 32,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 3838740841,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 62095360
+        },
+        "1": {
+          "threads": 1,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 18164713007,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57180160
+        },
+        "2": {
+          "threads": 2,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 10489216884,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57049088
+        },
+        "4": {
+          "threads": 4,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 6098339706,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 57344000
+        },
+        "8": {
+          "threads": 8,
+          "rows": 1000000,
+          "failures": 0,
+          "timed_ns": 4453225915,
+          "output_sha256": "744f3d9c789bdc5583c18e6604b2fb4c4c75ba6862f5405bca2226facb3547f4",
+          "rss": 59949056
+        }
+      }
+    }
+  ]
+}
