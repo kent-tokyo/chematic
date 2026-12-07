@@ -306,6 +306,9 @@ fn nearest_neighbors_from_prepared_fp(
         return vec![];
     }
 
+    if k <= 16 && db_fps.len() >= 4096 {
+        return small_top_k(query_fp, db_fps, db_popcounts, k);
+    }
     let query_popcount = query_fp.popcount();
     let mut scores: Vec<(usize, f64)> = db_fps
         .iter()
@@ -333,6 +336,9 @@ fn nearest_neighbors_from_prepared_fp_threshold(
         return vec![];
     }
 
+    if threshold == 0.0 && k <= 16 && db_fps.len() >= 4096 {
+        return small_top_k(query_fp, db_fps, db_popcounts, k);
+    }
     let query_popcount = query_fp.popcount();
     // A Tanimoto score of 1 requires equal populations; discard other
     // candidates before reading their fingerprint words.
@@ -364,6 +370,46 @@ fn nearest_neighbors_from_prepared_fp_threshold(
             .collect()
     };
     rank_top_k(&mut scores, k);
+    scores
+}
+
+// BinaryHeap keeps the worst currently retained hit at its root. All scores
+// are finite Tanimoto values, so the public ranking is a total order here.
+#[derive(Debug, PartialEq)]
+struct HeapHit((usize, f64));
+impl Eq for HeapHit {}
+impl Ord for HeapHit {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        compare_rank(&self.0, &other.0)
+    }
+}
+impl PartialOrd for HeapHit {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+fn small_top_k(
+    query_fp: &BitVec2048,
+    db_fps: &[BitVec2048],
+    db_popcounts: &[u32],
+    k: usize,
+) -> Vec<(usize, f64)> {
+    let mut best = std::collections::BinaryHeap::with_capacity(k);
+    let query_popcount = query_fp.popcount();
+    for (i, (fp, popcount)) in db_fps.iter().zip(db_popcounts.iter().copied()).enumerate() {
+        let hit = HeapHit((
+            i,
+            query_fp.tanimoto_with_counts_f64(fp, query_popcount, popcount),
+        ));
+        if best.len() < k {
+            best.push(hit);
+        } else if hit < *best.peek().expect("nonzero k") {
+            *best.peek_mut().expect("nonzero k") = hit;
+        }
+    }
+    let mut scores: Vec<_> = best.into_iter().map(|hit| hit.0).collect();
+    scores.sort_unstable_by(compare_rank);
     scores
 }
 
@@ -564,6 +610,30 @@ mod tests {
         let cutoff = f64::from_bits(0.5_f64.to_bits() + 1);
         assert_eq!(index.search_fp_threshold(&query, 0.5, 1), vec![(0, 0.5)]);
         assert!(index.search_fp_threshold(&query, cutoff, 1).is_empty());
+    }
+
+    #[test]
+    fn small_top_k_matches_full_ranking_with_ties_and_empty_fingerprints() {
+        let mut fps = Vec::new();
+        for i in 0..5000 {
+            let mut fp = BitVec2048::new();
+            for bit in 0..(i % 25) {
+                fp.set((bit * 17 + (i % 7)) % 2048);
+            }
+            fps.push(fp);
+        }
+        let index = PreparedFingerprintIndex {
+            fp_type: FpType::Ecfp4,
+            popcounts: fps.iter().map(BitVec2048::popcount).collect(),
+            fingerprints: fps,
+        };
+        for query in [BitVec2048::new(), index.fingerprints[321].clone()] {
+            let all = index.search_fp(&query, index.len());
+            for k in [1, 2, 10, 16, 17] {
+                assert_eq!(index.search_fp(&query, k), all[..k]);
+                assert_eq!(index.search_fp_threshold(&query, 0.0, k), all[..k]);
+            }
+        }
     }
 
     #[test]
