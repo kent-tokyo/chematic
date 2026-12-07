@@ -1,0 +1,165 @@
+//! Fixed drawings for small bridged ring systems that neither the polygon
+//! placement nor stress majorization nor a Schlegel drawing draws cleanly.
+//!
+//! A template is the ring-system graph, as a list of bonds, together with
+//! one coordinate per atom in bond lengths. [`template_cage`] looks for a
+//! graph isomorphism between the template and the ring system being drawn,
+//! tries every such mapping and its mirror image, and keeps the one that
+//! leaves the substituents the most room, then lies closest to the current
+//! drawing.
+//!
+//! The coordinates are original. Each was obtained by minimising, from
+//! starting points of the system's graph (a planar Tutte embedding of one
+//! face, or classical multidimensional scaling of the graph distances
+//! followed by stress majorization), the sum of the squared bond-length
+//! errors plus a hinge penalty that keeps non-bonded atoms at least 0.6 bond
+//! lengths apart and every atom at least 0.35 bond lengths from every bond it
+//! is not on. They were then centred, turned onto their principal axes,
+//! scaled so that the median bond is one bond length and rounded to four
+//! decimals; the figures quoted with each template are for the rounded
+//! values.
+
+use super::*;
+
+/// One template: the bonds of the ring-system graph (atom numbers are the
+/// template's own) and the position of each atom in bond lengths.
+struct CageTemplate {
+    bonds: &'static [(usize, usize)],
+    xy: &'static [(f64, f64)],
+}
+
+/// Bicyclo[1.1.1]pentane: bridgeheads 1 and 3, bridges 0, 2 and 4. The
+/// middle bridge sits on the line between the bridgeheads, the other two
+/// above and below it. Bonds 0.832 and 1.0 bond lengths (worst deviation
+/// from the median 0.168), nearest non-bonded pair 0.555, nearest atom to a
+/// bond it is not on 0.462, no crossing.
+const BICYCLO_111_PENTANE: CageTemplate = CageTemplate {
+    bonds: &[(0, 1), (0, 3), (1, 2), (1, 4), (2, 3), (3, 4)],
+    xy: &[
+        (0.0, 0.5547),
+        (-0.8321, 0.0),
+        (0.0, 0.0),
+        (0.8321, 0.0),
+        (0.0, -0.5547),
+    ],
+};
+
+const TEMPLATES: &[&CageTemplate] = &[&BICYCLO_111_PENTANE];
+
+/// The graph isomorphisms from `t` onto the ring system `adj`: for each, the
+/// ring-system atom that template atom `k` maps to. At most `LIMIT` are
+/// returned (the largest automorphism group among the templates has 12
+/// elements).
+fn embeddings(adj: &[Vec<usize>], t: &CageTemplate) -> Vec<Vec<usize>> {
+    const LIMIT: usize = 256;
+    let n = adj.len();
+    let mut tadj: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for &(a, b) in t.bonds {
+        tadj[a].push(b);
+        tadj[b].push(a);
+    }
+    // Template atoms in breadth-first order, so every atom after the first
+    // has an earlier neighbour that fixes its candidates.
+    let mut order = vec![0usize];
+    let mut queued = vec![false; n];
+    queued[0] = true;
+    let mut head = 0;
+    while head < order.len() {
+        let v = order[head];
+        head += 1;
+        for &w in &tadj[v] {
+            if !queued[w] {
+                queued[w] = true;
+                order.push(w);
+            }
+        }
+    }
+    if order.len() != n {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    let mut map = vec![usize::MAX; n];
+    let mut used = vec![false; n];
+    fn extend(
+        depth: usize,
+        order: &[usize],
+        tadj: &[Vec<usize>],
+        adj: &[Vec<usize>],
+        map: &mut [usize],
+        used: &mut [bool],
+        found: &mut Vec<Vec<usize>>,
+    ) {
+        if found.len() >= LIMIT {
+            return;
+        }
+        if depth == order.len() {
+            found.push(map.to_vec());
+            return;
+        }
+        let v = order[depth];
+        for (c, nbs) in adj.iter().enumerate() {
+            if used[c] || nbs.len() != tadj[v].len() {
+                continue;
+            }
+            // Bonded to the image of exactly the neighbours already mapped.
+            let consistent = order[..depth]
+                .iter()
+                .all(|&u| tadj[v].contains(&u) == nbs.contains(&map[u]));
+            if !consistent {
+                continue;
+            }
+            map[v] = c;
+            used[c] = true;
+            extend(depth + 1, order, tadj, adj, map, used, found);
+            used[c] = false;
+            map[v] = usize::MAX;
+        }
+    }
+    extend(0, &order, &tadj, adj, &mut map, &mut used, &mut found);
+    found
+}
+
+/// The drawing of a ring system (`adj`, in local indices; `substituted[i]`
+/// when atom `i` has a bond outside the system) from the template of its
+/// graph, if it has one. Of every mapping of the template onto the system
+/// and its mirror image, the one with the fewest close pairs among the ring
+/// atoms and the substituent stubs (see [`crowding`]), then the closest to
+/// the current drawing `old` after the best turn. `None` when no template
+/// fits, or when the drawing would crowd the substituents more than `old`
+/// does.
+pub(super) fn template_cage(
+    adj: &[Vec<usize>],
+    substituted: &[bool],
+    old: &[Point],
+) -> Option<Vec<Point>> {
+    let n = adj.len();
+    let bond_count = graph_bonds(adj).len();
+    let mut best: Option<((usize, f64), Vec<Point>)> = None;
+    for t in TEMPLATES
+        .iter()
+        .filter(|t| t.xy.len() == n && t.bonds.len() == bond_count)
+    {
+        for map in embeddings(adj, t) {
+            for mirror in [1.0, -1.0] {
+                let mut x = vec![Point::new(0.0, 0.0); n];
+                for (k, &(px, py)) in t.xy.iter().enumerate() {
+                    x[map[k]] = Point::new(mirror * px * BOND_LEN, py * BOND_LEN);
+                }
+                let fit: f64 = turn_onto(&x, old)
+                    .iter()
+                    .zip(old)
+                    .map(|(a, b)| a.dist(b).powi(2))
+                    .sum();
+                let key = (crowding(adj, substituted, &x), fit);
+                if best
+                    .as_ref()
+                    .is_none_or(|(k, _)| key.0 < k.0 || (key.0 == k.0 && key.1 < k.1 - 1e-9))
+                {
+                    best = Some((key, x));
+                }
+            }
+        }
+    }
+    let ((crowded, _), x) = best?;
+    (crowded <= crowding(adj, substituted, old)).then_some(x)
+}

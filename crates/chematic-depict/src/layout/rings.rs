@@ -270,9 +270,10 @@ pub(super) fn untangle_bridged_system(
             }
         }
     }
-    // Ring systems with a template (adamantane-type cages, porphyrins) are
-    // drawn from it, turned onto the polygon drawing. An anchored one keeps
-    // its entry atom where the bond to the already-placed chain put it.
+    // Ring systems with a template (adamantane-type cages, porphyrins, the
+    // fixed drawings of `templates`) are drawn from it, turned onto the
+    // polygon drawing. An anchored one keeps its entry atom where the bond
+    // to the already-placed chain put it.
     // (Stress-majorized systems below keep the centred fit: shifting them
     // onto their entry atom stacked a second artemisinin unit on the first.)
     {
@@ -280,8 +281,10 @@ pub(super) fn untangle_bridged_system(
             .iter()
             .map(|a| placed[a.0 as usize].unwrap())
             .collect();
-        if let Some(t) =
-            adamantane_cage(mol, &atoms, &adj, &old).or_else(|| porphyrin_core(&adj, &old))
+        let substituted = substituted_atoms(mol, &atoms, &adj);
+        if let Some(t) = adamantane_cage(mol, &atoms, &adj, &old)
+            .or_else(|| porphyrin_core(&adj, &old))
+            .or_else(|| template_cage(&adj, &substituted, &old))
         {
             let mut aligned = turn_onto(&t, &old);
             if let Some(k) = anchor.and_then(|a| atoms.binary_search(&a).ok()) {

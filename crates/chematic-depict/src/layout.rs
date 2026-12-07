@@ -408,6 +408,8 @@ mod rings;
 use rings::*;
 mod cages;
 use cages::*;
+mod templates;
+use templates::*;
 mod chains;
 pub use chains::suggest_bond_direction;
 use chains::*;
