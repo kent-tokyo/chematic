@@ -1,0 +1,1 @@
+| How do 100 PAINS or mixed SMARTS scan one million ChEMBL 36 molecules? | [Million-row SMARTS](../2026-12-08-million-smarts/README.md) | Three rotating fresh-process blocks per set, Apple M4, Python 3.13; 100 million match decisions agree in each set |

@@ -1,0 +1,3494 @@
+{
+ "set": "categories",
+ "host": {
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6",
+  "cpus": 10
+ },
+ "protocol": {
+  "attempts": 1,
+  "budget_s": 5.0,
+  "seed_schedule": "42*(k+1)",
+  "mmff_iters": 200,
+  "jobs": 1,
+  "prepared_mmff_only": true,
+  "thresholds_A": [
+   1.0,
+   1.5,
+   2.0
+  ],
+  "budgets_s": [
+   1,
+   5,
+   15,
+   30,
+   60
+  ]
+ },
+ "arms": {
+  "rdkit-2026.9.3": "2026.09.3",
+  "cosmolkit-0.6.5": "0.6.5",
+  "chematic-1.3.1": "1.3.1"
+ },
+ "summary": {
+  "rdkit-2026.9.3": {
+   "molecules": 55,
+   "conformers": 55,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 10,
+   "seconds_per_conformer": {
+    "n": 55,
+    "median": 0.010999958,
+    "p90": 0.029999,
+    "p95": 0.049384833,
+    "p99": 0.071602668,
+    "max": 0.140904667
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.010999958,
+    "p90": 0.029999,
+    "p95": 0.049384833,
+    "p99": 0.071602668,
+    "max": 0.140904667
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 0.0,
+    "p90": 0.0,
+    "p95": 0.0,
+    "p99": 0.0,
+    "max": 0.0
+   }
+  },
+  "cosmolkit-0.6.5": {
+   "molecules": 55,
+   "conformers": 55,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 10,
+   "seconds_per_conformer": {
+    "n": 55,
+    "median": 0.040960917,
+    "p90": 0.07751425,
+    "p95": 0.10615025,
+    "p99": 0.159079,
+    "max": 0.327289459
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.040960917,
+    "p90": 0.07751425,
+    "p95": 0.10615025,
+    "p99": 0.159079,
+    "max": 0.327289459
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 3.552713678800501e-15,
+    "p90": 1.4510117125610122e-06,
+    "p95": 0.14150628115903885,
+    "p99": 1.2456825152044289,
+    "max": 1.9154749849691228
+   }
+  },
+  "chematic-1.3.1": {
+   "molecules": 55,
+   "conformers": 55,
+   "embedding_failures": 0,
+   "no_conformer": 0,
+   "timeouts": 0,
+   "errors": 0,
+   "stereo_inverted_conformers": 0,
+   "mmff_not_converged": 10,
+   "seconds_per_conformer": {
+    "n": 55,
+    "median": 0.003282791,
+    "p90": 0.019271375,
+    "p95": 0.034056874,
+    "p99": 0.050010708,
+    "max": 0.106011791
+   },
+   "seconds_per_molecule": {
+    "n": 55,
+    "median": 0.003282791,
+    "p90": 0.019271375,
+    "p95": 0.034056874,
+    "p99": 0.050010708,
+    "max": 0.106011791
+   },
+   "lowest_energy_minus_first_arm": {
+    "n": 55,
+    "median": 3.552713678800501e-15,
+    "p90": 7.830024238941746e-05,
+    "p95": 0.22881130790220539,
+    "p99": 2.492261577879404,
+    "max": 4.815532382503044
+   }
+  }
+ },
+ "molecules": [
+  {
+   "name": "norbornane",
+   "category": "bridged",
+   "smiles": "C1CC2CCC1C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5632397499866784,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5602000,
+       "opt_ns": 3663958,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 19.77612378969715
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.5155517091043293,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11936500,
+       "opt_ns": 27722958,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 19.77612378922066
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10208075004629791,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1719708,
+       "opt_ns": 555084,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 19.776123789504737
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "camphor",
+   "category": "bridged",
+   "smiles": "CC1(C)C2CCC1(C)C(=O)C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5660938750952482,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6043292,
+       "opt_ns": 4956666,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 45.556023239161604
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.1046174590010196,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12143333,
+       "opt_ns": 28959750,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 45.556023239161576
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10088400007225573,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2023958,
+       "opt_ns": 1239541,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 45.55602323916169
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "quinuclidine",
+   "category": "bridged",
+   "smiles": "C1CN2CCC1CC2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.566754583036527,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5486500,
+       "opt_ns": 4191167,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.677419565211324
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10261183395050466,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11427292,
+       "opt_ns": 28390458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.677419565211338
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09951620898209512,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1527834,
+       "opt_ns": 760375,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.67741956521134
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "tropane_cocaine",
+   "category": "bridged",
+   "smiles": "COC(=O)[C@H]1[C@@H](OC(=O)c2ccccc2)C[C@@H]2CC[C@H]1N2C",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5920815409626812,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 19363500,
+       "opt_ns": 10635500,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.94687750608846
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.13993983413092792,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 41758542,
+       "opt_ns": 35755708,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.946877488441565
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.11684300005435944,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 14402917,
+       "opt_ns": 4868458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.94687749126764
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "morphine",
+   "category": "bridged",
+   "smiles": "CN1CC[C@]23c4c5ccc(O)c4O[C@H]2[C@@H](O)C=C[C@H]3[C@H]1C5",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.57913654204458,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10873417,
+       "opt_ns": 10232834,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 105.93452698905111
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.11699845804832876,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 21590250,
+       "opt_ns": 33607458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 105.93452788631478
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10863954108208418,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6608125,
+       "opt_ns": 4438000,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 105.93452707724016
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "bicyclo222octane",
+   "category": "bridged",
+   "smiles": "C1CC2CCC1CC2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5618974580429494,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5601000,
+       "opt_ns": 4171584,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.526709376033736
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10386129189282656,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11599583,
+       "opt_ns": 28215791,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.526709376033761
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10205879202112556,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1502167,
+       "opt_ns": 796458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.526709376033761
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "DABCO",
+   "category": "bridged",
+   "smiles": "C1CN2CCN1CC2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5699599999934435,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5404083,
+       "opt_ns": 3934125,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 121.81921511448233
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.09970629191957414,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11201209,
+       "opt_ns": 27529167,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 121.81921511448232
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.099094457924366,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1430208,
+       "opt_ns": 653709,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 121.81921511448236
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "epibatidine",
+   "category": "bridged",
+   "smiles": "Clc1ccc(cn1)[C@H]1C[C@@H]2CC[C@H]1N2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5673830411396921,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 7508416,
+       "opt_ns": 5174291,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 43.338117727787136
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10468683298677206,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 14933584,
+       "opt_ns": 28703083,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 43.33811790131183
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10459433286450803,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 3466292,
+       "opt_ns": 1410708,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 43.338117682688846
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "artemisinin",
+   "category": "bridged",
+   "smiles": "C[C@@H]1CC[C@H]2[C@@H](C)C(=O)O[C@@H]3O[C@@]4(C)CC[C@@H]1[C@]32OO4",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5737836249172688,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 8514500,
+       "opt_ns": 9898917,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 81.79376470838969
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.11364408303052187,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 16714417,
+       "opt_ns": 34022834,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 81.79376470856637
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10591366584412754,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 3984500,
+       "opt_ns": 4157208,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 81.79376470839131
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "strychnine",
+   "category": "bridged",
+   "smiles": "C1CN2CC3=CCO[C@H]4CC(=O)N5[C@H]6[C@H]4[C@H]3C[C@H]2[C@@]61C7=CC=CC=C75",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5841492500621825,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12701708,
+       "opt_ns": 13487458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 57.62984928802352
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.12358270911499858,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 25010792,
+       "opt_ns": 36835625,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 57.629849223526136
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.11248424998484552,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 7881250,
+       "opt_ns": 6345125,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 57.62984923348317
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "atropine",
+   "category": "bridged",
+   "smiles": "CN1[C@H]2CC[C@@H]1CC(C2)OC(=O)C(CO)c1ccccc1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5747037080582231,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11006459,
+       "opt_ns": 11993042,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 59.00927642191181
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.12135941605083644,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 22080041,
+       "opt_ns": 36696875,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 59.008444877945934
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.11158108408562839,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6387292,
+       "opt_ns": 5678250,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 59.01124949085122
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "bicyclo311nonane",
+   "category": "bridged",
+   "smiles": "C1CC2CC(C1)C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5697012080345303,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5532333,
+       "opt_ns": 3816958,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 19.772527576140796
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.09987483290024102,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11377250,
+       "opt_ns": 27365500,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 19.772527576140796
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10263945814222097,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1653041,
+       "opt_ns": 614333,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 19.772527576140803
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cineole",
+   "category": "bridged",
+   "smiles": "CC12CCC(CC1)C(C)(C)O2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5663982089608908,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6292959,
+       "opt_ns": 5275542,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 38.381935125991774
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10208670911379158,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12180834,
+       "opt_ns": 28780083,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 38.38193512599139
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.1026799997780472,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2064666,
+       "opt_ns": 1457125,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 38.38193512599115
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "adamantane",
+   "category": "cage",
+   "smiles": "C1C2CC3CC1CC(C2)C3",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5648940831888467,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6036208,
+       "opt_ns": 4674375,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 17.76913444916535
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10313791711814702,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11755917,
+       "opt_ns": 28771000,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 17.76913444916536
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10025670914910734,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1794625,
+       "opt_ns": 1053166,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 17.76913444916533
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cubane",
+   "category": "cage",
+   "smiles": "C12C3C4C1C5C2C3C45",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5677795000374317,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5372000,
+       "opt_ns": 3621875,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 68.97173812543308
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.09994433401152492,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11239916,
+       "opt_ns": 27256375,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 68.97173812543309
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09982858295552433,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1436708,
+       "opt_ns": 488667,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 68.97173812543309
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "twistane",
+   "category": "cage",
+   "smiles": "C1CC2CC3CC1CC2C3",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5597122919280082,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6321125,
+       "opt_ns": 4619542,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 31.444587732761633
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10589904198423028,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12515167,
+       "opt_ns": 28660917,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 31.44458773276161
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10372970788739622,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2229875,
+       "opt_ns": 1052916,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 31.44458773276161
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "amantadine",
+   "category": "cage",
+   "smiles": "NC12CC3CC(CC(C3)C1)C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5713722920045257,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5894833,
+       "opt_ns": 5506792,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.710958458153726
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.101423499872908,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11880208,
+       "opt_ns": 28839750,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.71095845815389
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10086437501013279,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1897666,
+       "opt_ns": 1469166,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.710958458154174
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "diamantane",
+   "category": "cage",
+   "smiles": "C1C2CC3C4CC5CC(C4)C3CC1C5C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5642867498099804,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6532292,
+       "opt_ns": 6648042,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 88.5190330754879
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10444891592487693,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 13193083,
+       "opt_ns": 29924292,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 88.51903307548804
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10429579112678766,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2508250,
+       "opt_ns": 2143750,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 88.51903307548804
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "hexamine",
+   "category": "cage",
+   "smiles": "C1N2CN3CN1CN(C2)C3",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5632385839708149,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5524625,
+       "opt_ns": 4066042,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": -335.0636577631477
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10225770808756351,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11423625,
+       "opt_ns": 28019750,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": -335.0636577631478
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10209929198026657,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1582750,
+       "opt_ns": 765834,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": -335.0636577631473
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "prismane",
+   "category": "cage",
+   "smiles": "C12C3C1C4C2C34",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5625893329270184,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5586250,
+       "opt_ns": 3252291,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 48.473822124236534
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.1016241661272943,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11203791,
+       "opt_ns": 27493625,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 48.473822124236555
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09928379114717245,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1415584,
+       "opt_ns": 326125,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 48.47382212423652
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "basketane",
+   "category": "cage",
+   "smiles": "C1CC2C3C4C1C5C2C3C45",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5704269579146057,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5762292,
+       "opt_ns": 4514334,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 52.21699677804901
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10151812480762601,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11822583,
+       "opt_ns": 28149750,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 52.21699677805081
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10042195813730359,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1866125,
+       "opt_ns": 960916,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 52.21699677805151
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "congressane_like_noradamantane",
+   "category": "cage",
+   "smiles": "C1C2CC3CC1CC3C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5641873339191079,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5734459,
+       "opt_ns": 4261750,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 32.20098082492751
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10030645807273686,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11643000,
+       "opt_ns": 28010958,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 32.20098082493621
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.1036847080104053,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1847292,
+       "opt_ns": 891791,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 32.20098082494431
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "memantine",
+   "category": "cage",
+   "smiles": "CC12CC3CC(C)(C1)CC(N)(C3)C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5908146668225527,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6145833,
+       "opt_ns": 6076792,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.28801042288073
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10346754104830325,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12281625,
+       "opt_ns": 29706042,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.28801042288072
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10340175009332597,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2074833,
+       "opt_ns": 1843417,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.2880104228807
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "bullvalene",
+   "category": "cage",
+   "smiles": "C1=CC2C=CC3C1C23",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5645924580749124,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5974416,
+       "opt_ns": 3612917,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 48.55523324148925
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10313466703519225,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11893750,
+       "opt_ns": 27782209,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 48.55523324148937
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10007166699506342,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1934666,
+       "opt_ns": 470834,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 48.55523324148928
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclopropane",
+   "category": "smallring",
+   "smiles": "C1CC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5629009171389043,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 4996041,
+       "opt_ns": 2965666,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.550734238039558
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10021950001828372,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10793375,
+       "opt_ns": 27318084,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.55073423803956
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09881895896978676,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1158000,
+       "opt_ns": 157167,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.55073423803956
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclobutane",
+   "category": "smallring",
+   "smiles": "C1CCC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5625633329618722,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5219875,
+       "opt_ns": 3127459,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 10.283252782366993
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10081362491473556,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10857583,
+       "opt_ns": 27441083,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 10.283252782367
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10005354206077754,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1210709,
+       "opt_ns": 233209,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 10.283252782366997
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "spiropentane",
+   "category": "smallring",
+   "smiles": "C1CC11CC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5641202919650823,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5621834,
+       "opt_ns": 3232458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.252092784344924
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10115004191175103,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11063084,
+       "opt_ns": 27460042,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.25209278434492
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09966537496075034,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1315750,
+       "opt_ns": 312959,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.25209278434492
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "bicyclobutane",
+   "category": "smallring",
+   "smiles": "C1C2CC12",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5628992500714958,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5153875,
+       "opt_ns": 3027583,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 17.792548337227267
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.09904345800168812,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10894542,
+       "opt_ns": 26998417,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 17.792548337227245
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10081433388404548,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1252917,
+       "opt_ns": 232834,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 17.792548337227245
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "propellane111",
+   "category": "smallring",
+   "smiles": "C1C23CC12C3",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5623968329746276,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5737500,
+       "opt_ns": 3144625,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 5.97215516640889
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10114091611467302,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11072959,
+       "opt_ns": 27353625,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 5.972155166408898
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09923766716383398,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1305791,
+       "opt_ns": 278916,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 5.972155166408898
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "bcp_amine",
+   "category": "smallring",
+   "smiles": "NC12CC(C1)C2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5694141250569373,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5272084,
+       "opt_ns": 3534875,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 68.07543494406542
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10004541696980596,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11136500,
+       "opt_ns": 27341292,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 68.07543494406433
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09951029112562537,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1361291,
+       "opt_ns": 441625,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 68.07543494406536
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "oxetane",
+   "category": "smallring",
+   "smiles": "C1COC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5618457498494536,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5058166,
+       "opt_ns": 2927000,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.124947294711863
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10087654204107821,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10815541,
+       "opt_ns": 27344125,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.1249472947118555
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09907620796002448,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1173875,
+       "opt_ns": 176583,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.124947294711863
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "aziridine",
+   "category": "smallring",
+   "smiles": "C1CN1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5678103750105947,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5077875,
+       "opt_ns": 2946333,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 21.430687749412144
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.09873733320273459,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10718667,
+       "opt_ns": 26727791,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 21.430687749412147
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10114591615274549,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1112542,
+       "opt_ns": 144083,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 21.430687749412147
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclopropylbenzene",
+   "category": "smallring",
+   "smiles": "C1CC1c1ccccc1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5654138750396669,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6000417,
+       "opt_ns": 3803000,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 27.85174804820026
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10073941689915955,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11961750,
+       "opt_ns": 27592666,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 27.85174799569912
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10226395796053112,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2020833,
+       "opt_ns": 633083,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 27.85174799825866
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "tranylcypromine",
+   "category": "smallring",
+   "smiles": "N[C@@H]1C[C@H]1c1ccccc1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5681718331761658,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6514750,
+       "opt_ns": 5089084,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.599313238196842
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10310887498781085,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12845542,
+       "opt_ns": 28542167,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.599313237578542
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.1017327499575913,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2440292,
+       "opt_ns": 1396750,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 16.599313234633733
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "betalactam_penicillinG",
+   "category": "smallring",
+   "smiles": "CC1(C)S[C@@H]2[C@H](NC(=O)Cc3ccccc3)C(=O)N2[C@H]1C(=O)O",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5819079580251127,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 13460500,
+       "opt_ns": 11157292,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 46.371072122277766
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.12332829087972641,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 25494375,
+       "opt_ns": 35364417,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 46.36415237024208
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.11089012515731156,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 8071667,
+       "opt_ns": 5123791,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 46.36266860437563
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "housane",
+   "category": "smallring",
+   "smiles": "C1CC2CC12",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5603076668921858,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5251042,
+       "opt_ns": 3217417,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 35.85209029905575
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.09926783409900963,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10906875,
+       "opt_ns": 27059875,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 35.852090299055746
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10108812502585351,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1297125,
+       "opt_ns": 328292,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 35.85209029905577
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclobutanone",
+   "category": "smallring",
+   "smiles": "O=C1CCC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5674281248357147,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5302542,
+       "opt_ns": 3165166,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.082759765706389
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10135141690261662,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11073042,
+       "opt_ns": 27414791,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.082759765704642
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09901554207317531,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1305584,
+       "opt_ns": 235792,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.082759765705947
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "azetidine_amide",
+   "category": "smallring",
+   "smiles": "O=C(N1CCC1)c1ccccc1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.57108104089275,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6459625,
+       "opt_ns": 4778084,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.39587981183722
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10281687509268522,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12797709,
+       "opt_ns": 28685875,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 32.88116089858312
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10154070798307657,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 2458791,
+       "opt_ns": 1264458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 33.395879812654584
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "spiro33heptane",
+   "category": "smallring",
+   "smiles": "C1CC2(C1)CCC2",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5651807920075953,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5620459,
+       "opt_ns": 3780125,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 30.03182065842915
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10225337510928512,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11569375,
+       "opt_ns": 27959791,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 30.031820658422927
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.09965408383868635,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1669750,
+       "opt_ns": 629291,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 30.03182065842809
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "epoxide_styrene",
+   "category": "smallring",
+   "smiles": "C1OC1c1ccccc1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5661386251449585,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5743250,
+       "opt_ns": 3744084,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 21.614967962016973
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.09971587499603629,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11673709,
+       "opt_ns": 27309042,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 21.614967962017168
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10311270877718925,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1967375,
+       "opt_ns": 531458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 21.614967962017833
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclododecane",
+   "category": "macro",
+   "smiles": "C1CCCCCCCCCCC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5695541249588132,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 7885250,
+       "opt_ns": 6150167,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 13.383035599561518
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.1070177920628339,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 15869208,
+       "opt_ns": 29741333,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 13.383035599562035
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.1061343748588115,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 3756542,
+       "opt_ns": 1988083,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 13.383035599560836
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "18crown6",
+   "category": "macro",
+   "smiles": "C1COCCOCCOCCOCCOCCO1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5703940410166979,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 8470209,
+       "opt_ns": 7912625,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 149.08530920952361
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.11215095897205174,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 16948750,
+       "opt_ns": 32403709,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 149.08530906800434
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10519504197873175,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 4110000,
+       "opt_ns": 3169041,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 149.08530904881292
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclooctane",
+   "category": "macro",
+   "smiles": "C1CCCCCCC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.570040208986029,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5800375,
+       "opt_ns": 4394458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 14.129498593287032
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.1001107501797378,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 11471000,
+       "opt_ns": 27874000,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 14.12949859328704
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10024879104457796,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 1647375,
+       "opt_ns": 883166,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 14.129498593287046
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "erythromycin",
+   "category": "macro",
+   "smiles": "CC[C@@H]1[C@@]([C@@H]([C@H](C(=O)[C@@H](C[C@@]([C@@H]([C@H]([C@@H]([C@H](C(=O)O1)C)O[C@H]2C[C@@]([C@H]([C@@H](O2)C)O)(C)OC)C)O[C@H]3[C@@H]([C@H](C[C@H](O3)C)N(C)C)O)(C)O)C)C)O)(C)O",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.6929323750082403,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 85222708,
+       "opt_ns": 55681959,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 235.72365042156338
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.39110612496733665,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 232347792,
+       "opt_ns": 94941667,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 236.4722162355759
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.20373179111629725,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 71756583,
+       "opt_ns": 34255208,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 236.33067332741487
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclicpentaGly",
+   "category": "macro",
+   "smiles": "O=C1CNC(=O)CNC(=O)CNC(=O)CNC(=O)CN1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5748325421009213,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 8218250,
+       "opt_ns": 8776167,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 28.428365756097474
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.11013666586950421,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 15955625,
+       "opt_ns": 32748625,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 28.42856886094264
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.1072073329705745,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 3986375,
+       "opt_ns": 3763708,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 28.428444056339863
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "lactone16",
+   "category": "macro",
+   "smiles": "O=C1CCCCCCCCCCCCCCO1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5764696670230478,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10150750,
+       "opt_ns": 9787583,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.465344477373472
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.11515770805999637,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 20061833,
+       "opt_ns": 33662292,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.465344477374945
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.11053558299317956,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 5559125,
+       "opt_ns": 4193500,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 6.4653444794666814
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclohexadecane",
+   "category": "macro",
+   "smiles": "C1CCCCCCCCCCCCCCC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.579469250049442,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 10654000,
+       "opt_ns": 12314458,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.198467074195154
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.12147999997250736,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 21355541,
+       "opt_ns": 37326042,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.198467075732742
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10997058311477304,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 6029833,
+       "opt_ns": 5901250,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 15.198467073501838
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "cyclosporin_fragment_macrocycle",
+   "category": "macro",
+   "smiles": "CC(C)C[C@@H]1NC(=O)[C@H](C)NC(=O)[C@H](Cc2ccccc2)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](C)NC1=O",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.625007958849892,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 43309959,
+       "opt_ns": 28292709,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 93.21992632001106
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.22230166685767472,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 102348125,
+       "opt_ns": 56730875,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 95.13540130498018
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.14796758303418756,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 33501791,
+       "opt_ns": 16508917,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 95.71218789789046
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "dibenzo18crown6",
+   "category": "macro",
+   "smiles": "C1COc2ccccc2OCCOCCOc2ccccc2OCCO1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.581838124897331,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 12047458,
+       "opt_ns": 13704666,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 149.74363609792428
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.12298774998635054,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 23069500,
+       "opt_ns": 38225417,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 149.743637548936
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.11274791602045298,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 7222541,
+       "opt_ns": 6942500,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 149.74363606591743
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "ibuprofen",
+   "category": "ref",
+   "smiles": "CC(C)Cc1ccc(cc1)[C@@H](C)C(=O)O",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5686753750778735,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 7922583,
+       "opt_ns": 6362667,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 23.79349213168359
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.10989574994891882,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 16107708,
+       "opt_ns": 30685000,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 23.79349213877986
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10624074982479215,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 3823250,
+       "opt_ns": 2221666,
+       "ok": true,
+       "status": 0,
+       "stereo_ok": true,
+       "mmff_energy": 23.793492126638274
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "atorvastatin",
+   "category": "ref",
+   "smiles": "CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CC[C@@H](O)C[C@@H](O)CC(=O)O",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.6178117080125958,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 30565583,
+       "opt_ns": 28070875,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 40.22260376009965
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.18357416684739292,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 66710958,
+       "opt_ns": 55392708,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 41.46828627530408
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.13897237507626414,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 24545125,
+       "opt_ns": 16432916,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 45.038136142602696
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "imatinib",
+   "category": "ref",
+   "smiles": "Cc1ccc(NC(=O)c2ccc(CN3CCN(C)CC3)cc2)cc1Nc1nccc(-c2cccnc2)n1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.6091585829854012,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 25689541,
+       "opt_ns": 23695292,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 76.08330710480568
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.16751658380962908,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 56310500,
+       "opt_ns": 49839750,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 76.22481338596472
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.1317130420356989,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 20477666,
+       "opt_ns": 13579208,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 76.31211841270789
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "celecoxib",
+   "category": "ref",
+   "smiles": "Cc1ccc(cc1)-c1cc(nn1-c1ccc(cc1)S(N)(=O)=O)C(F)(F)F",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5725527908653021,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 8937792,
+       "opt_ns": 10633834,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 60.098011008247155
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.11334229190833867,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 17271708,
+       "opt_ns": 34522667,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 60.084528053244476
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.10929954098537564,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 4681375,
+       "opt_ns": 4896250,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 60.073720082876136
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "sildenafil",
+   "category": "ref",
+   "smiles": "CCCc1nn(C)c2c1nc([nH]c2=O)-c1cc(ccc1OCC)S(=O)(=O)N1CCN(C)CC1",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5954113341867924,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 20097417,
+       "opt_ns": 20015958,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": -4.385634041430201
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.14564012503251433,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 38549459,
+       "opt_ns": 45442958,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": -11.012791243627186
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.12488783313892782,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 14530166,
+       "opt_ns": 11040833,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": -4.7039130359798875
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "oseltamivir",
+   "category": "ref",
+   "smiles": "CCC(CC)O[C@@H]1C=C(C[C@@H](N)[C@H]1NC(C)=O)C(=O)OCC",
+   "results": {
+    "rdkit-2026.9.3": {
+     "outcome": "ok",
+     "wall_s": 0.5868650828488171,
+     "prepared_mmff_only": true,
+     "version": "2026.09.3",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 16228708,
+       "opt_ns": 13567667,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 24.179454244081086
+      }
+     ]
+    },
+    "cosmolkit-0.6.5": {
+     "outcome": "ok",
+     "wall_s": 0.12939762510359287,
+     "prepared_mmff_only": true,
+     "version": "0.6.5",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 29713500,
+       "opt_ns": 38383666,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 23.416484381599723
+      }
+     ]
+    },
+    "chematic-1.3.1": {
+     "outcome": "ok",
+     "wall_s": 0.1142869999166578,
+     "prepared_mmff_only": true,
+     "version": "1.3.1",
+     "ff": "MMFF94",
+     "scored": [
+      {
+       "attempt": 0,
+       "embed_ns": 9105542,
+       "opt_ns": 6743625,
+       "ok": true,
+       "status": 1,
+       "stereo_ok": true,
+       "mmff_energy": 23.416495260371306
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

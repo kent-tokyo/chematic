@@ -1,0 +1,1 @@
+| How fast is parse plus Morgan radius-2 fingerprint on one million ChEMBL 36 SMILES? | [Million-row Morgan](../2026-12-08-million-morgan/README.md) | Five rotating fresh-process blocks, Apple M4, Python 3.13; row-level fingerprint SHA-256 values agree |

@@ -575,4 +575,29 @@ mod tests {
             assert!(find_matches(&reparsed, &unseen).is_empty(), "{smarts}");
         }
     }
+
+    #[test]
+    fn writes_ring_and_hydrogen_predicates_and_disconnected_parts() {
+        let carbon_with = |predicate: AtomPrimitive| {
+            AtomQuery::And(
+                Box::new(AtomQuery::Primitive(AtomPrimitive::AtomicNum(6))),
+                Box::new(AtomQuery::Primitive(predicate)),
+            )
+        };
+        let mut query = QueryMolecule::new();
+        query.add_atom(carbon_with(AtomPrimitive::RingMembership(true)));
+        query.add_atom(carbon_with(AtomPrimitive::RingMembership(false)));
+        query.add_atom(carbon_with(AtomPrimitive::HCount(1)));
+        let smarts = mcs_query_to_smarts(&query).unwrap();
+        assert_eq!(smarts.matches('.').count(), 2, "{smarts}");
+        for part in ["[#6;R]", "[#6;!R]", "[#6;H1]"] {
+            assert!(smarts.contains(part), "{smarts}");
+        }
+        let mut unsupported = QueryMolecule::new();
+        unsupported.add_atom(carbon_with(AtomPrimitive::HCount(2)));
+        assert_eq!(
+            mcs_query_to_smarts(&unsupported),
+            Err(McsSmartsError::UnsupportedAtomQuery)
+        );
+    }
 }

@@ -12,7 +12,7 @@ WebAssembly, without a chematic backend.</p>
   <a class="chm-btn chm-btn-secondary" href="getting_started/installation/">Install chematic</a>
 </div>
 
-<p class="chm-links-row">Current release: <strong>v1.3.1</strong> · <a href="changelog/">release notes</a></p>
+<p class="chm-links-row">Current release: <strong>v1.3.2</strong> · <a href="changelog/">release notes</a></p>
 
 </div>
 
@@ -113,5 +113,6 @@ not whether every chemical result is correct.
 - [Errors and resource limits](reference/error-and-limits.md)
 - [Product naming](reference/product-naming.md)
 - [MCP protocol and transport](reference/mcp-protocol-reference.md)
+- [Speed comparison](reference/speed-comparison.md)
 - [Benchmark method and evidence](reference/benchmark.md)
 - [GitHub](https://github.com/kent-tokyo/chematic)

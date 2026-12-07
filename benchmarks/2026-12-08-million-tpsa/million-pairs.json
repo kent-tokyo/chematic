@@ -1,0 +1,244 @@
+{
+  "blocks": [
+    {
+      "order": [
+        "chematic",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "arms": {
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 5945416787,
+          "peak_rss": 49627136,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        },
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2025.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 57053595840,
+          "peak_rss": 58687488,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "971b3c4c35468a17d10bc51b9055636333f777164b635d7141e043298a77a4c7"
+        },
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 53815201365,
+          "peak_rss": 51773440,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        }
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "chematic"
+      ],
+      "arms": {
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2025.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 57076395402,
+          "peak_rss": 58769408,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "971b3c4c35468a17d10bc51b9055636333f777164b635d7141e043298a77a4c7"
+        },
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 53965626540,
+          "peak_rss": 53198848,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        },
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 5981243771,
+          "peak_rss": 49627136,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        }
+      }
+    },
+    {
+      "order": [
+        "cosmolkit",
+        "chematic",
+        "rdkit"
+      ],
+      "arms": {
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 53973811485,
+          "peak_rss": 51773440,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        },
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 6050912160,
+          "peak_rss": 49594368,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        },
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2025.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 57137642984,
+          "peak_rss": 58884096,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "971b3c4c35468a17d10bc51b9055636333f777164b635d7141e043298a77a4c7"
+        }
+      }
+    },
+    {
+      "order": [
+        "chematic",
+        "rdkit",
+        "cosmolkit"
+      ],
+      "arms": {
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 6076660358,
+          "peak_rss": 49627136,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        },
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2025.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 57558216554,
+          "peak_rss": 58802176,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "971b3c4c35468a17d10bc51b9055636333f777164b635d7141e043298a77a4c7"
+        },
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 53911414158,
+          "peak_rss": 51658752,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        }
+      }
+    },
+    {
+      "order": [
+        "rdkit",
+        "cosmolkit",
+        "chematic"
+      ],
+      "arms": {
+        "rdkit": {
+          "engine": "rdkit",
+          "version": "2025.09.3",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 57562451986,
+          "peak_rss": 58818560,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "971b3c4c35468a17d10bc51b9055636333f777164b635d7141e043298a77a4c7"
+        },
+        "cosmolkit": {
+          "engine": "cosmolkit",
+          "version": "0.6.5",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 53666943131,
+          "peak_rss": 51625984,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        },
+        "chematic": {
+          "engine": "chematic",
+          "version": "1.3.1",
+          "rows": 1000000,
+          "success": 1000000,
+          "failures": {},
+          "timed_ns": 6020437647,
+          "peak_rss": 49184768,
+          "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+          "python": "3.13.6",
+          "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+          "output_sha256": "f9b9b5fd297c0cb77d0a94ae81baff00a0e4fa24553d8a9c9296cd6570831c39"
+        }
+      }
+    }
+  ]
+}

@@ -92,6 +92,12 @@ def test_smarts_set_matches_per_pattern_search():
     assert s.get_matches_many(mols) == expected_all
     assert s.get_matches_many(mols, n_threads=2) == expected_all
     assert s.get_matches_smiles(smiles + ["C1CC"]) == expected_all + [None]
+    assert s.get_matches_smiles(smiles + ["C1CC"], n_threads=2) == expected_all + [None]
+    for threads in (0, 1):
+        assert s.get_matches_many(mols, n_threads=threads) == expected_all
+        assert s.get_matches_smiles(smiles + ["C1CC"], n_threads=threads) == expected_all + [None]
+        assert s.get_matches_many([], n_threads=threads) == []
+        assert s.get_matches_smiles([], n_threads=threads) == []
     # Kekulé benzene matches the aromatic pattern through perception.
     assert 1 in s.get_matches(chematic.from_smiles("C1=CC=CC=C1"))
 
@@ -105,3 +111,6 @@ def test_smarts_set_errors_and_options():
     assert plain.get_matches(l_ala) == [0]
     expected = [0] if l_ala.has_substructure("[C@H](N)C(=O)O", use_chirality=True) else []
     assert chiral.get_matches(l_ala) == expected
+    for threads in (0, 1, 2):
+        assert chiral.get_matches_many([l_ala], n_threads=threads) == [expected]
+        assert chiral.get_matches_smiles(["N[C@@H](C)C(=O)O"], n_threads=threads) == [expected]

@@ -81,3 +81,58 @@ jobs:
             cip-classified.json
             candidate-wheel/*.whl
           if-no-files-found: warn
+
+  # The post-release "Published wheel chemistry gates" (CIP, hybridization,
+  # Morgan, MMFF94 and MOL stereo on the exposed 10k and ChEMBL 5k corpora,
+  # 83 reactions, 310k SMARTS, BioTransformer rules) run here on the candidate
+  # wheel against the expected manifest of the version in Cargo.toml, so a
+  # count change is found before anything is published (v1.3.0 found one only
+  # after publication). Linux only; chematic and the pinned RDKit 2026.03.6
+  # run in separate virtual environments.
+  chemistry-gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Keep pinned corpora byte-identical (no CRLF conversion)
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6
+        with:
+          python-version: '3.12'
+      - name: Build the candidate wheel
+        run: |
+          python -m pip install 'maturin==1.13.3'
+          git rev-parse HEAD | tee candidate-source-commit.txt
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out candidate-wheel
+      - name: Install chematic and the pinned RDKit in separate environments
+        run: |
+          python -m venv chem-env
+          chem-env/bin/python -m pip install --disable-pip-version-check "json5==0.15.0" "numpy==2.0.2"
+          chem-env/bin/python -m pip install --disable-pip-version-check --no-deps candidate-wheel/chematic-*.whl
+          python -m venv rdkit-env
+          rdkit-env/bin/python scripts/release/install_pinned_rdkit.py
+          rdkit-env/bin/python -m pip install --disable-pip-version-check "json5==0.15.0"
+          rdkit-env/bin/python -c "from rdkit import rdBase; assert rdBase.rdkitVersion == '2026.03.6', rdBase.rdkitVersion"
+      - name: Fetch the pinned BioTransformer rule tables
+        run: python scripts/generators/fetch_biotransformer_rules.py --out-dir bt-rules
+      - name: Run the gates against the expected manifest
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          python scripts/release/published_wheel_chemistry_gates.py --phase all \
+            --wheel "$(ls candidate-wheel/chematic-*.whl)" \
+            --chematic-python chem-env/bin/python --rdkit-python rdkit-env/bin/python \
+            --rules-dir bt-rules \
+            --expected "validation/published-wheel-chemistry-gates-expected-v${version}.json" \
+            --scope "candidate_v${version}_linux-x86_64-cp312" \
+            --out-dir chemistry-gates
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: candidate-chemistry-gates
+          path: |
+            candidate-source-commit.txt
+            chemistry-gates/*.json
+            chemistry-gates/gates.log
+          if-no-files-found: warn
