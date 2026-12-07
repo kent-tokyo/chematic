@@ -255,3 +255,22 @@ fn options_work_on_rdkit_views_and_limits() {
     let single = run(&["CCO"], &McsRdkitOptions::new().with_match_valences(true));
     assert_eq!(counts(single), (3, 2));
 }
+
+#[test]
+fn ring_fusion_falls_back_to_the_first_common_bond_like_rdkit() {
+    // No bond-containing MCS passes the strict check against ferrocene's
+    // three-membered Fe rings; RDKit then returns its first bond seed.
+    let smiles = [
+        "Nc1ccc(N=Nc2ccccc2)cc1",
+        "[C]12=[C]3[CH]4[C]5=[C]1[Fe]23541678[C]2=[C]1[CH]6[C]7=[C]28",
+    ];
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    assert_eq!(counts(run(&smiles, &strict)), (2, 1));
+    // Under complete rings only a ring bond is not a fallback.
+    let config = McsConfig {
+        complete_rings_only: true,
+        ..McsConfig::default()
+    };
+    let result = run_with(&["c1ccccc1", "C1CC1"], &config, McsBondComparison::Order, &strict);
+    assert_eq!(counts(result), (0, 0));
+}

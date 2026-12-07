@@ -502,7 +502,7 @@ impl Search<'_> {
     }
 }
 
-fn mapping_from_rows(
+pub(super) fn mapping_from_rows(
     mols: &[&Molecule],
     rows: Vec<Vec<AtomIdx>>,
     bond_count: usize,

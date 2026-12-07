@@ -249,7 +249,85 @@ fn search_with_options(
         }
         return find_mcs_impl(mols, &search, rdkit_heavy, objective);
     }
+    if options.ring_compare != McsRingCompare::IgnoreRingFusion
+        && let McsOutcome::Exhaustive(query) = &outcome
+        && query.bonds.is_empty()
+        && let Some(fallback) = first_common_bond(mols, &search, rdkit_heavy, query_input)
+    {
+        return McsOutcome::Exhaustive(fallback);
+    }
     outcome
+}
+
+/// RDKit's fallback when no bond-containing MCS passes the ring-fusion
+/// check: `find` returns the first initial seed, the lowest-index bond of the
+/// query input common to every input, built while the final match check is
+/// switched off (`MaximumCommonSubgraph::find`, `getMaxNumberBonds() == 0`).
+/// Under `complete_rings_only` a ring bond is not taken.
+fn first_common_bond(
+    mols: &[&Molecule],
+    search: &SearchConfig,
+    rdkit_heavy: bool,
+    query_input: usize,
+) -> Option<QueryMolecule> {
+    if search.min_atoms > 2 {
+        return None;
+    }
+    let ring_sets: Vec<RingSet> = mols.iter().map(|mol| find_sssr(mol)).collect();
+    let valences = search.extras.as_ref().and_then(|extras| extras.valences.as_ref());
+    let query = mols[query_input];
+    let atom_ok = |qa: AtomIdx, mi: usize, ta: AtomIdx| {
+        atoms_compatible(
+            query.atom(qa),
+            mols[mi].atom(ta),
+            &search.atom,
+            rdkit_heavy,
+            search.match_chiral_tag,
+            search.match_charge,
+            search.match_isotope,
+        ) && valences.is_none_or(|v| v[query_input][qa.0 as usize] == v[mi][ta.0 as usize])
+            && (!search.ring_matches_ring_only
+                || ring_sets[query_input].contains_atom(qa) == ring_sets[mi].contains_atom(ta))
+    };
+    for (_, bond) in query.bonds() {
+        let (qa, qb) = (bond.atom1, bond.atom2);
+        let q_ring = bond_in_ring(query, &ring_sets[query_input], qa, qb);
+        if search.complete_rings_only && q_ring {
+            continue;
+        }
+        let rows: Option<Vec<(AtomIdx, AtomIdx)>> = (0..mols.len())
+            .map(|mi| {
+                if mi == query_input {
+                    return Some((qa, qb));
+                }
+                mols[mi].bonds().find_map(|(_, other)| {
+                    [(other.atom1, other.atom2), (other.atom2, other.atom1)]
+                        .into_iter()
+                        .find(|&(x, y)| {
+                            atom_ok(qa, mi, x)
+                                && atom_ok(qb, mi, y)
+                                && (!search.match_bonds
+                                    || bonds_compatible(bond.order, other.order, &search.bond))
+                                && (!search.bond_ring_matches_ring_only()
+                                    || q_ring == bond_in_ring(mols[mi], &ring_sets[mi], x, y))
+                        })
+                })
+            })
+            .collect();
+        if let Some(rows) = rows {
+            let rows = vec![
+                rows.iter().map(|&(a, _)| a).collect(),
+                rows.iter().map(|&(_, b)| b).collect(),
+            ];
+            let mapping = threshold::mapping_from_rows(mols, rows, 1, Vec::new());
+            let mut result = build_query(mols, &mapping, search, &ring_sets);
+            if let Some(extras) = &search.extras {
+                extras.decorate(&mut result, mols, &mapping, search);
+            }
+            return Some(result);
+        }
+    }
+    None
 }
 
 fn outcome_is_empty(outcome: &McsOutcome) -> bool {

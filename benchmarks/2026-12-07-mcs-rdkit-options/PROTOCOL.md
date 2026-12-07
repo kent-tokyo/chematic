@@ -56,3 +56,16 @@ contains the seed and is larger; criterion 4 was added then. Nothing else
 changed.
 
 A miss is published as a miss, with the rows.
+
+## Held-out run 1 result and second held-out set (added after run 1)
+
+Run 1 (rows 6000–7999, commit `bf1c49db`): 1,608 comparisons, **1 mismatch**,
+0 errors, 7 time limits. The mismatch (row 6990, `ring_compare="strict"`,
+aniline azo dye vs ferrocene) is RDKit's fallback to its first bond seed when
+no bond-containing MCS passes the fusion check (RDKit 2 atoms / 1 bond,
+chematic 1 atom). It is fixed after the run, so rows 6000–7999 are no longer
+unseen.
+
+Second held-out set, registered before it is run: the same corpus, rows
+8000–9999, same configurations, options and criteria, run as four chunks of
+500 in parallel (`--start 8000 --stop 8500` … `--start 9500 --stop 10000`).
