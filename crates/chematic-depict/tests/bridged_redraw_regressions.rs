@@ -10,6 +10,7 @@ use chematic_smiles::parse;
 
 const ALPHA_PINENE: &str = "CC1=CCC2CC1C2(C)C";
 const BICYCLO_111_PENTANE: &str = "C1C2CC1C2";
+const VANCOMYCIN: &str = "C[C@H]1[C@H]([C@@](C[C@@H](O1)O[C@@H]2[C@H]([C@@H]([C@H](O[C@H]2OC3=C4C=C5C=C3OC6=C(C=C(C=C6)[C@H]([C@H](C(=O)N[C@H](C(=O)N[C@H]5C(=O)N[C@@H]7C8=CC(=C(C=C8)O)C9=C(C=C(C=C9O)O)[C@H](NC(=O)[C@H]([C@@H](C1=CC(=C(O4)C=C1)Cl)O)NC7=O)C(=O)O)CC(=O)N)NC(=O)[C@@H](CC(C)C)NC)O)Cl)CO)O)O)(C)N)O";
 const GINKGOLIDE_B: &str = "C[C@@H]1C(=O)O[C@@H]2[C@]1([C@@]34C(=O)O[C@H]5[C@]3([C@@H]2O)[C@@]6([C@@H](C5)C(C)(C)C)[C@H](C(=O)O[C@H]6O4)O)O";
 
 #[derive(Debug)]
@@ -132,4 +133,23 @@ fn gem_dimethyl_fused_rings_keep_terminals_off_other_bonds() {
     assert_eq!(m.carbon_on_bond, 0, "{m:?}");
     assert_eq!(m.collisions, 0, "{m:?}");
     assert_eq!(m.crossings, 0, "{m:?}");
+}
+
+// Vancomycin: a methyl drawn about 0.47 bond lengths from a ring atom
+// (between the old 0.45 clash limit and half a bond) is now a clash that the
+// relief turns away.
+#[test]
+fn vancomycin_has_no_collision() {
+    let m = overlaps(VANCOMYCIN);
+    assert_eq!(m.collisions, 0, "{m:?}");
+    assert_eq!(m.carbon_on_bond, 0, "{m:?}");
+}
+
+// Ginkgolide B: two atoms drawn 0.50 bond lengths apart are turned away
+// from each other now that the clash limit sits just over half a bond.
+#[test]
+fn ginkgolide_b_has_no_collision() {
+    let m = overlaps(GINKGOLIDE_B);
+    assert_eq!(m.collisions, 0, "{m:?}");
+    assert_eq!(m.carbon_on_bond, 0, "{m:?}");
 }
