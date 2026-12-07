@@ -1,0 +1,6019 @@
+{
+ "since": "2026-01-01",
+ "until": "2026-05-31",
+ "excluded_components": 1723,
+ "candidates": 1213,
+ "kept": 1201,
+ "skipped": {
+  "unparsed": 2,
+  "element": 10
+ },
+ "fetched_utc": "2026-12-07T13:12:52Z",
+ "rows": [
+  {
+   "comp_id": "A1BL8",
+   "smiles": "O=C(O)Cc1nc(-c2cccc3c2C[C@H](C(=O)Nc2ccccc2)C3)sc1C(=O)Nc1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3Z",
+   "smiles": "CSCc1cn(-c2cccc(C(=O)N3CCC(c4nnc(-c5ccccc5)[nH]4)CC3)c2)nn1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IE6",
+   "smiles": "NC(=O)c1cccc(CNc2nc(Nc3cc(C4CCC4)n[nH]3)c3occc3n2)c1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXZ",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3ccsc3C#N)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8Z",
+   "smiles": "O=C(Cc1ccc(-c2ccc(OCCN3CCN(C(=O)[C@H]4C[C@@H]4F)CC3)cc2)cc1F)NCc1ccccc1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTH",
+   "smiles": "CC(C)(C)CC(=O)N[C@@H](C(=O)NO)c1ccc2cccnc2c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ETX",
+   "smiles": "CN(CC#N)C(=O)C[C@H](Nc1nc2ccccc2[nH]1)c1cccc(C(F)(F)F)c1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPD",
+   "smiles": "CCCN(CCC)C(=O)/C(C)=C/Cc1c(OC)ccc2ccc(=O)oc12",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B9W",
+   "smiles": "Nc1ncnc2c1ncn2[C@@H]1O[C@H](CSCCCNCc2cccc(-c3ccc(Cl)cc3)c2)[C@@H](O)[C@H]1O",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I17",
+   "smiles": "NC(=O)[C@H]1CCc2ccccc2N1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CT4",
+   "smiles": "CC(C)(C)CC(=O)N[C@@H](C(=O)NO)c1ccc2scnc2c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZU",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCOCCCCNCc1cc(Cc3cnco3)cc(OC(F)(F)F)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IE8",
+   "smiles": "c1cncc(CNc2nc(Nc3cc(C4CCC4)n[nH]3)c3occc3n2)c1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J3B",
+   "smiles": "COc1cc2ncc(C#N)c3c2cc1OCCOCCOc1ccccc1N3",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E30",
+   "smiles": "COC1=C(C)C(=O)c2c(c(COC(N)=O)c3n2C[C@H](N(C)C)[C@H]3O)C1=O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JA9",
+   "smiles": "O=S(=O)(O)c1cc(Cl)sc1Cl",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJH",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(C#CC(=O)O)c2)no1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B98",
+   "smiles": "NCC[C@@H](O)c1ccc(F)c(/N=N/c2c(F)cccc2F)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JAE",
+   "smiles": "COc1cc(-c2cccc(-c3cccc(NC(=O)c4ccc(CNC(CO)(CO)CO)cn4)c3Cl)c2Cl)ccc1CNC(CO)(CO)CO",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBH",
+   "smiles": "COCc1cc(O)oc2nnc(C)c1-2",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1LVR",
+   "smiles": "O=c1cc(-c2cc(F)c(Cl)nc2Cl)[nH]c2c(-c3ccccc3)c(C(F)(F)F)nn12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQR",
+   "smiles": "O=C(Cc1nn(CCc2ccccc2)c2nccc(Cl)c12)N1CCCC1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2R",
+   "smiles": "O=C1C=C(C(F)(F)F)CC=N1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ELU",
+   "smiles": "COC(=O)C1=CO[C@@H](O)[C@@H]2[C@@H](C)[C@@H](O)C[C@H]12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8H",
+   "smiles": "Nc1cc(-c2ccn[nH]2)c(Cl)cn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVD",
+   "smiles": "Nc1ccc(Oc2ccccc2F)nc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJL",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(C#CC(=O)NC[C@@H](O)CO)c2)no1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JI0",
+   "smiles": "O=P(O)(S)OC[C@H]1O[C@H](O)C[C@@H]1O",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IZC",
+   "smiles": "C#CC(=O)N(c1ccc(OC)c(Cl)c1)[C@H](C(=O)NCc1ccccc1)c1ccc(S(N)(=O)=O)cc1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPK",
+   "smiles": "Cc1cccc2sc(NNC(=O)c3ccc(S(=O)(=O)N4C[C@H](C)C[C@H](C)C4)cc3)nc12",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CE6",
+   "smiles": "O=C(c1cc(Cl)cc(Cl)c1)N(O)C/C=C/P(=O)(O)O",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EE9",
+   "smiles": "O=P(O)(O)C(Cn1ccnc1)P(=O)(O)O",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JVG",
+   "smiles": "O=C(Cn1c(=O)oc2ccc(-c3ccccc3)cc21)NC1(C(=O)O)CCCCC1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8U",
+   "smiles": "C[C@H](O)CCn1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MC9",
+   "smiles": "NC(=O)c1ccnc(CCN2CCC[C@H](C(=O)Nc3nccs3)C2)c1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3Y",
+   "smiles": "NC(=O)c1cncc(NC(=O)C(=O)N(Cc2ccccc2)Cc2ccccc2)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I46",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(N3CCN(C)CC3)cc1)N=C[C@@H]1CCCN1C2=O",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFO",
+   "smiles": "Cc1c(-c2ccccc2)[nH]c(C(=O)O)c1-c1cc(Cl)cc(Cl)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8Z",
+   "smiles": "C[C@H](CCO)n1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EC2",
+   "smiles": "CCOc1ccc(Oc2ccc([N+](=O)[O-])c(N)c2Cl)cc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BYA",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(F)c2N)no1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6X",
+   "smiles": "Cn1cc(C(=O)Nc2ccc(F)cc2-c2ccc(Cl)c(Cl)c2)c(C(F)F)n1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQW",
+   "smiles": "CC[C@H](O)CNC(=O)C#Cc1cccc(NC(=O)c2cc(C)on2)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JS0",
+   "smiles": "O=C(O)c1coc2c1CC[C@@H](c1c(Cl)cccc1Br)C2",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9J",
+   "smiles": "CCOC(=O)Cc1c[nH]c2ccccc12",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COR",
+   "smiles": "Cc1nc2ccc(Br)cc2c(=O)o1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EO6",
+   "smiles": "CCN1C(=O)c2cccc3c(NC(=O)c4cc(OC)ccc4OC)ccc1c23",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EO5",
+   "smiles": "CS(=O)(=O)N1CCC(Nc2ncc3ccc(=O)n(C4CCN(Cc5cn([C@H](CO)c6ccccc6)nn5)CC4)c3n2)CC1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E4R",
+   "smiles": "O=C(O)c1ccc(-c2ccc(Cl)cc2)cc1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTL",
+   "smiles": "Cc1nccc2c1ncn2CC(=O)Nc1c(Cl)cc(Cl)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JU5",
+   "smiles": "CN(C)CC1(COc2nc(N3C[C@H]4CC[C@@H](C3)N4)c3cc(F)c(-c4cc(O)cc5ccccc45)c(F)c3n2)CC1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENB",
+   "smiles": "Nc1ccc(Cn2cccn2)cc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1INB",
+   "smiles": "CCCCCCCCCCCCC(=O)O[C@H](COC(=O)CCCCCCCCCCC)COP(=O)(O)OCCN",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EN8",
+   "smiles": "O=C(O)c1c(Cn2cc(CF)nn2)ccc2c1OB(O)CC2",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JVH",
+   "smiles": "O=C(Cn1c(=O)sc2ccc(Cl)cc21)NC1(C(=O)O)CCCCC1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I47",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(N3CCN(C)CC3)cc1)N[C@@H](O)[C@@H]1CCCN1C2=O",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJQ",
+   "smiles": "CCOC(=O)[C@@H]1O[C@@]1(C)c1ccccc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EZ6",
+   "smiles": "Cc1cncc(N2C(=O)NC3(CC(c4ccccc4Cl)C3)C2=O)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CV3",
+   "smiles": "O=C(C1CCC1)N1CCOCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CHJ",
+   "smiles": "[H]/N=C\\[C@H](C[C@@H]1CCNC1=O)NC(=O)[C@@H]1[C@@H]2[C@H](CN1C(=O)[C@@H](NC(=O)C(F)(F)F)C(C)(C)C(F)(F)F)[C@@H]1C=C[C@H]2C1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1AP0",
+   "smiles": "COCCN1C(=O)c2ccccc2Sc2cc(NC(=O)c3ccoc3)ccc21",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CR4",
+   "smiles": "COC(=O)N[C@H](C(=O)N1C[C@H]2[C@@H]([C@H]1C(=O)N[C@@H](CCSC)[C@@H](O)C(=O)NC1CC1)C2(C)C)C(C)(C)C",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I31",
+   "smiles": "CC[C@H](O)CCC(=O)C1=C(O)[C@H](CC(=O)O)OC1=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWU",
+   "smiles": "N#Cc1ccc(N2CCNCC2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MC1",
+   "smiles": "O=C(Nc1ccccc1)Nc1ccc(O)cc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUW",
+   "smiles": "CN1[C@@H]2CC[C@H]1CC(NC(=O)Cc1ccccc1F)C2",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2O",
+   "smiles": "O=c1[nH]ncn1-c1ccccc1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IRO",
+   "smiles": "C[C@@H]1O[C@H](NC(=O)CC#N)[C@@H](O)[C@H](O)[C@@H]1O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DA8",
+   "smiles": "[H]/N=C\\[C@H](C[C@@H]1CCNC1=O)NC(=O)[C@H](CC1CC1)NC(=O)[C@@H](Cc1ccccc1)NC(=O)C(F)(F)F",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EGM",
+   "smiles": "Cn1cc(C(=O)Nc2cccc3c2[C@H]2CC[C@@H]3C2=C(Cl)Cl)c(C(F)F)n1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP5",
+   "smiles": "O=c1[nH]c2cc(Cl)ccc2s1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3U",
+   "smiles": "Cc1cc2sc(N)nc2c2ccccc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I28",
+   "smiles": "O=C(c1ccncc1)N1CCNCC1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IZ2",
+   "smiles": "[H]/N=C(/NCCC[C@H](NC(=O)OCc1ccccc1)C(=O)OCc1ccccc1)NCCC[C@H]1O[C@@H](n2cnc3c(N)ncnc32)[C@H](O)[C@@H]1O",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IZI",
+   "smiles": "[H]/N=C(/NCCC[C@H](NC(=O)OCc1ccccc1)C(=O)OCc1ccccc1)N(C)CCC[C@H]1O[C@@H](n2cnc3c(N)ncnc32)[C@H](O)[C@@H]1O",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8A",
+   "smiles": "Clc1cnc2[nH]ccc2c1-c1ccc[nH]1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5W",
+   "smiles": "Cc1ccc(-c2cc(C(=O)N[C@@H](CC(C)C)C(=O)O)cc(-n3nnnc3-c3ccccc3C)c2)s1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO5",
+   "smiles": "COc1ccc(C2=NC(=O)[SH]=C2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J21",
+   "smiles": "CC(/C=C\\C1=NC(=O)COC1)C(=O)N(Cc1ccc(C(=O)Nc2cccc(CCN(C)C(=O)c3ccc(CO)cc3)c2)cc1)C1CC1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I96",
+   "smiles": "Cc1nc(C)c(C(=O)NC2=NCCS2)s1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUO",
+   "smiles": "CN[C@@H](C)C(=O)Nc1ccc(-c2c(C)n[nH]c2C)c(C#Cc2cncs2)n1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPH",
+   "smiles": "Nc1nsc(Nc2ccccc2)n1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JG1",
+   "smiles": "CC/C(C)=C1\\OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2cnccc2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B1G",
+   "smiles": "CC1(C)Cn2nc(-c3ccc4cc(OC5CC5)ccc4c3)c(C(N)=O)c2N[C@H]1O",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPB",
+   "smiles": "c1ccc(-c2cc3cccnc3[nH]2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JS5",
+   "smiles": "Cc1cc(C=O)c(C)n1-c1ccc(OCC(=O)O)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EM9",
+   "smiles": "CN1CCCN(c2ccc(CN)cc2)CC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3B",
+   "smiles": "NC(=O)c1ccc2sc(C(F)(F)P(=O)(O)O)c(Br)c2c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQN",
+   "smiles": "C[C@@H](NC(=O)[C@@H](CC(=O)N1CCC(N2CCCCC2)CC1)N1C(=O)[C@@H](N2C(=O)OC[C@@H]2c2ccccc2)[C@H]1/C=C/c1ccccc1)c1ccccc1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8D",
+   "smiles": "O=C(NS(=O)(=O)c1ccc(C(F)(F)F)cc1)c1ccccn1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JU2",
+   "smiles": "C#Cc1cccc2cc(O)cc(-c3c(F)cc4c(N5C[C@]6(C)C[C@@H](OC)[C@](C)(C5)[NH2+]6)nc(OC[C@@]56CCC[NH+]5C[C@H](F)C6)nc4c3F)c12",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQP",
+   "smiles": "Cc1nn(CC2CCCCC2)c2ncc(C(=O)NCCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E3X",
+   "smiles": "COC1=C(C)C(=O)C2=C(C1=O)[C@H](COC(N)=O)[C@@]1(OC)[C@@H]3[C@H](CN21)N3C",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EAZ",
+   "smiles": "CCc1nn(CCCN2CCN(c3cccc(Cl)c3)CC2)c(=O)n1CCOc1ccccc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESQ",
+   "smiles": "NC[C@@]1(CC(=O)O)[C@@H]2CC[C@H]3C[C@@H]2[C@@H]1C3",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9B",
+   "smiles": "CCn1cc(-c2cc(F)cc(-c3cc4c(cn3)C(=O)N[C@@H]4Cc3ccccc3)c2)cn1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX6",
+   "smiles": "Cn1ncc(-c2cc3c(NN4C(=O)OCC45CCN(S(C)(=O)=O)CC5)ncnc3[nH]2)c1C#N",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVC",
+   "smiles": "CC(=O)c1ccc(-n2ccnc2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHH",
+   "smiles": "CN1CCCN(c2ncc(Cl)c(N3CC(C(=O)NCc4cncc5ccccc45)C3)n2)CC1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I94",
+   "smiles": "CCc1ncc(C(=O)NS(C)(=O)=O)s1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESX",
+   "smiles": "CCC(=O)Nc1ccc2c(-c3ccnc(Nc4cn(CCN5CCOCC5)nc4C)n3)cn(C)c2c1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I0D",
+   "smiles": "CCOC(=O)N1CCCCC1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXB",
+   "smiles": "COc1ccc(-c2c[nH]cn2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EIX",
+   "smiles": "CN(C)C(=O)CCS[C@@H](SCCC(=O)O)c1cccc(/C=C/c2ccc3ccc(Cl)cc3n2)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENG",
+   "smiles": "O=C1CC(C(F)(F)F)=NN1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JAA",
+   "smiles": "NCc1ncc(C(=O)Nc2c[nH]c(C(N)=O)c2)s1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOG",
+   "smiles": "CCc1cc(Nc2nc(Nc3ccc4nccnc4c3N(C)S(C)(=O)=O)c3cc[nH]c3n2)c(OC)cc1N1CCC(N2CCN(C)CC2)CC1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IYR",
+   "smiles": "O=c1ccccn1-c1ccc(N[C@H]2CC[C@H](Nc3ncc(OC(F)F)cn3)C2)nc1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L3G",
+   "smiles": "CCOc1ccc(-c2nc(-c3cccc4c3CC[C@H]4NCCO)no2)cc1OCC",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUO",
+   "smiles": "CCOc1ccc2c(NC3CCN(Cc4ccccc4)CC3)nc(N3CCC(N(C)C)CC3)nc2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CS6",
+   "smiles": "O=C(COc1ccc(C(F)(F)F)cn1)N1CCC[C@H]1CO",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWC",
+   "smiles": "OCc1cccc(COc2ccccc2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JKU",
+   "smiles": "O=C(N[C@@H]1CCS(=O)(=O)C1)c1cc(O)c(-c2ccccc2)[nH]c1=O",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JWR",
+   "smiles": "Cn1nc(O)c(C(=O)O)c1CNc1cccc(S(F)(F)(F)(F)F)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B97",
+   "smiles": "COc1cc(C(=O)c2nc(-c3cccc4[nH]ncc34)c[nH]2)cc(OC)c1OC",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CAU",
+   "smiles": "O=C1NC(=O)C(=C/C=C\\c2ccc([N+](=O)[O-])cc2)C(=O)N1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1D6M",
+   "smiles": "COc1ccc(CC(=O)c2ccc(O)cc2O)cc1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBG",
+   "smiles": "COc1ccccc1-c1nnc(N)s1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUD",
+   "smiles": "O=C(Nc1ccccc1F)c1cccnc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXP",
+   "smiles": "COc1cc(O)c(C(=O)c2nc3cc(OC)c(O)cc3s2)cc1O",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JQ7",
+   "smiles": "Cc1ccc(NS(=O)(=O)c2ccc(C(=O)O)cc2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8O",
+   "smiles": "Cc1cscc1-c1nc(CC(=O)N[C@@H](C)c2ccccc2)no1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EUI",
+   "smiles": "COc1ccc(-c2cc(=O)c3c(OC)c(OC)c(OC)c(OC)c3o2)cc1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I1F",
+   "smiles": "COC(=O)c1cc(-c2ccc(NC(=O)CCCOc3cc4c(cc3OC)C(=O)N3CCC[C@H]3[C@H](O)N4)cc2)co1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTV",
+   "smiles": "O=C(Nc1cn[nH]c1-c1cc2c(cn1)cnn2CC(F)(F)F)N1CC[C@](O)(C(F)(F)F)CC12CC2",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6L",
+   "smiles": "O=C(O)c1coc2c1CC[C@@H](c1sccc1Br)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQC",
+   "smiles": "CC(=O)c1nc2ccccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BWU",
+   "smiles": "O=C(CCl)N1CCC(Cc2ccccc2)CC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JG8",
+   "smiles": "COC(=O)Cn1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3I",
+   "smiles": "C[C@@H](O)[C@@H](C(=O)O)[C@@]1(C)C=C(S[C@H]2C=NC2)C(C(=O)O)=N1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2L",
+   "smiles": "CS(=O)(=O)N1CCOCC1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B60",
+   "smiles": "O=C(O)c1ccc(-c2ccc(OP(=O)(O)O)cc2)cc1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENL",
+   "smiles": "O=C(O)c1c(Cn2cc(-c3cccs3)nn2)ccc2c1O[B-](O)(O)CO2",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C6T",
+   "smiles": "O=C/C=C/[C@@H](O)COP(=O)(O)O",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I77",
+   "smiles": "O=C(O)c1cc(NC2CC2)ncc1Cl",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C5H",
+   "smiles": "Cc1nn(C2CC2)c2c1OC[C@@H]1COC[C@H]1Nc1nc(ncc1C(F)(F)F)N2",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JEE",
+   "smiles": "CN1CCC[C@H]1c1ccc[n+]([C@@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2O)c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHU",
+   "smiles": "CC(=O)Nc1ccc(/N=N/c2ccccc2OC[C@@H](O)CNC(C)C)cc1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E06",
+   "smiles": "CC(=O)O[C@@H]1C[C@]23C4=CC[C@@]5(C)[C@H](C(=O)O)[C@@](C)([C@H](C)C(C)C)CC[C@]5(C)[C@H]4CC[C@H]2[C@@](C)(CO[C@H]3O)[C@H]1O[C@@H]1O[C@H](CO)[C@@H](O)[C@H](O)[C@H]1O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IVO",
+   "smiles": "CCCCCCCCCCCCCCCCCC(=O)O[C@H](COC(=O)CCCCCCCCCCC)COP(=O)(O)OCCN",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUX",
+   "smiles": "O=C1Nc2ccccc2[C@@H]2C[C@H]3CCO[C@]132",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQ0",
+   "smiles": "O=C(NCCC(=O)N1CCCC1)c1cnc2c(c(-c3ccccc3)nn2CCc2ccccc2)c1Cl",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E2R",
+   "smiles": "COC(=O)N[C@H]1C=CS(=O)(=O)C1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BX1",
+   "smiles": "C1=C(c2ccnc3[nH]ccc23)SCCN1c1ccncn1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUZ",
+   "smiles": "O=C(c1ccc(F)cc1)c1ccccc1C(=O)N1CCCC1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3N",
+   "smiles": "Oc1ccc(-c2ncc[nH]2)cc1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CS8",
+   "smiles": "CC[C@@H](O)C(=O)N1CCNC(=O)[C@@H]1c1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I14",
+   "smiles": "O=c1[nH]c2ccc(Cl)cc2o1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L7I",
+   "smiles": "CC[C@H](C)C(=O)Nc1ncc(-c2c[nH]c3ccccc23)nc1CCCN=C(N)N",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSQ",
+   "smiles": "COc1ccc2c(c1)Oc1cc(OP(=O)(O)O)ccc1[C@]21OC(=O)c2ccccc21",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "AQF",
+   "smiles": "ClCc1nc2ccccc2[nH]1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EO0",
+   "smiles": "[H]/N=C(/NCCF)N1CC(Oc2ccc3c(c2C(=O)O)O[B-](O)(O)CC3)C1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9W",
+   "smiles": "O=C(NCc1ccc2c(c1)CN(C(=O)c1cc(-c3ccccc3)no1)C2)C1CCC=CCC1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DA1",
+   "smiles": "Cc1ncc(C(=O)NCCN2CCCC2(C)C)cc1Nc1nn(C)c2nc(Nc3cnn(C)c3)ncc12",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVP",
+   "smiles": "CC(=O)Nc1c(F)cc(F)cc1C#N",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I4I",
+   "smiles": "c1ncc(C2CC2)cc1-c1nnc(C2(c3ccc(N4CCC[C@@H](NCC5CC5)C4)cn3)COC2)s1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3Q",
+   "smiles": "Nc1nc2c(ccc3ccccc32)s1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSJ",
+   "smiles": "Cc1cc(C(F)(F)F)nc(-c2ccnc3cc(CN4C(=O)C5C(C4=O)C5(C)C)sc23)c1C(=O)N1CC[C@H](N)C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVH",
+   "smiles": "COC(=O)[C@H]1CCCCN1C(=O)c1ccc([C@H](C)O)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C6X",
+   "smiles": "Nc1c(C(=O)N2CCC[C@@]3(C2)OC(=O)Nc2ccc(Cl)c(F)c23)cnn1-c1ccccc1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JAX",
+   "smiles": "CO[C@H]1CC[C@@]2(C)C(=CC[C@H]3[C@@H]4C[C@@H]5O[C@]6(CC[C@@H](C)CO6)[C@@H](C)[C@@H]5[C@@]4(C)CC[C@@H]32)C1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESY",
+   "smiles": "N[C@@](CO)(COP(=O)(O)O)Cc1ccc(-c2noc(-c3ccc(C4CCCCC4)c(C(F)(F)F)c3)n2)cc1F",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXR",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cccs3)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVZ",
+   "smiles": "CC(=O)n1ccc2cccc(N)c21",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IZH",
+   "smiles": "O=C[C@@H]1CCC/[N+]1=C/C=C/c1ccccc1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTF",
+   "smiles": "Cc1nc2c([C@@H]3C[C@@H]3CN3CC[C@H](N4CCS(=O)(=O)CC4)C3)cccc2n1CC(=O)Nc1c(Cl)cc(Cl)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENY",
+   "smiles": "[H]/N=C(\\NCCF)N1CC(Oc2ccc3c(c2C(=O)O)OB(O)CC3)C1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW5",
+   "smiles": "O=C1CCCCN1Cc1ccc(Cl)nc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BXX",
+   "smiles": "C=C[C@@]1(c2nnc(-c3ncccc3Nc3ccc(C(F)(F)F)cc3)o2)CCNC1=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJQ",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(C#CC(=O)N[C@H](CO)Cc3ccc(OCc4ccccc4)c(F)c3)c2)no1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CON",
+   "smiles": "NC(=O)CSc1ccc(C(F)(F)F)cn1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPS",
+   "smiles": "O=S1(=O)CCCCN1c1ccc(Br)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JTB",
+   "smiles": "COc1ccccc1[C@H]1CCc2c(C(=O)O)coc2C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENI",
+   "smiles": "NCc1cccc(-c2cn(Cc3ccc4c(c3C(=O)O)OB(O)CO4)nn2)c1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EWC",
+   "smiles": "CN1CC[C@]2([C@@]34CCN[C@@H]3Nc3ccccc34)c3ccccc3N[C@H]12",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J20",
+   "smiles": "O=C1COc2cc(C(=O)N(Cc3ccc(C(=O)Nc4ccc5c(c4)C=CN(C(=O)CCCCCO)C5)cc3)C3CC3)ccc2N1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8J",
+   "smiles": "CC(C)=CCC/C(C)=C/CC/C(C)=C/CC1=C(O)C(=O)c2ccccc2C1=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZV",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(NCCCNCCCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L50",
+   "smiles": "O=C(Nc1ccc(C(=O)Nc2ccc3c(O)cc(S(=O)(=O)O)cc3c2)cc1)c1ccccc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWM",
+   "smiles": "N[C@@H]1CN(C(=O)CCc2ccccc2)c2ccccc21",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JPK",
+   "smiles": "CCOC(=O)c1ccc2c(c1)nc(-c1ccccc1)n2CCCN1CCCC1=O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JT6",
+   "smiles": "Cn1cc(-c2cnc3cnn(S(=O)(=O)c4cnc5ccc(-c6cnn(C)c6)cn45)c3c2)cn1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C93",
+   "smiles": "O=C(NC[C@@H]1CCOC1)c1cnccn1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ2",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(NCCNCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENJ",
+   "smiles": "Cc1ccc(C(=O)O)cc1N",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUP",
+   "smiles": "CCOc1ccc2c(NC3CCN(Cc4ccccc4)CC3)cc(N3CCC(NCc4ccc(OC)cc4)CC3)nc2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCE",
+   "smiles": "[H]/N=C(\\Nc1cc(F)cc(-c2cc(C(=O)N3CCC[C@@H](CCOCCOC)C3)c(C)o2)c1)N1CCC(C)(C)CC1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C14",
+   "smiles": "Cc1[nH][o+]c(C)c1-c1ccc2[nH]c(=O)cc(NCc3ccccc3)c2c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EI5",
+   "smiles": "CC1(C)CCC[C@]2(C)[C@H]3CCO[C@]3(C)CC[C@@H]12",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BED",
+   "smiles": "c1ccc([C@@H]2NCCc3ccccc32)cc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EW0",
+   "smiles": "CN1CC[C@@]2([C@]34CCN[C@H]3Nc3ccccc34)c3ccccc3N[C@@H]12",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPQ",
+   "smiles": "O=C(NCc1cc[nH]n1)c1ccc(F)s1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EP1",
+   "smiles": "COc1ccc2c(c1)O[C@H]1c3ccc(O)cc3OC[C@@H]21",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVF",
+   "smiles": "CNCc1ccc(N2CCCN(C)CC2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1A54",
+   "smiles": "CC(=O)Nc1cccc2c1[nH]c1ncnc(NN3CCCC3=O)c12",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJO",
+   "smiles": "COC(=O)Cc1c(F)cc(C[C@@H](CO)NC(=O)C#Cc2cccc(NC(=O)c3cc(C)on3)c2)cc1F",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JIE",
+   "smiles": "CNCC[C@H](Oc1ccc(I)cc1)c1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JMS",
+   "smiles": "CCn1c(C#CCNc2ccccc2)cc2cc(CNC)ccc21",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENC",
+   "smiles": "CNCc1ccc(-c2ccco2)nc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CV1",
+   "smiles": "c1cc2cc(N3CCOCC3)ccc2[nH]1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX5",
+   "smiles": "CC1(C)CCC(=O)N1Nc1ncnc2[nH]c3c(C4CC4)cccc3c12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESW",
+   "smiles": "CCC(=O)Nc1ccc2c(-c3ccnc(Nc4cnn(CCN5CCOCC5)c4C)n3)cn(C)c2c1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MBB",
+   "smiles": "COC(=O)/C=C/c1ccccc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I25",
+   "smiles": "Nc1nc(-c2ccccc2)cs1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I75",
+   "smiles": "Nc1ccc(Br)cn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9T",
+   "smiles": "O=C(NC1CC1)c1ccc(Cl)cn1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I0F",
+   "smiles": "O=C(Oc1cc(OC(=O)N2CCCCC2)cc([C@H](O)CN2CCCCC2)c1)N1CCCCC1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX4",
+   "smiles": "Cn1ncc(-c2cc3c(NN4C(=O)OCC45CCOCC5)ncnc3[nH]2)c1C#N",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQ1",
+   "smiles": "Cc1nn(CCc2cccnc2)c2ncc(C(=O)NCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0F",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCOCCCCNCc1ccc(OC(F)(F)F)c(F)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUO",
+   "smiles": "CC(C)(C)C(=O)Nc1ccncc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C0G",
+   "smiles": "Cc1nc(N2CC[C@@H]2C)nc2c1CCC2",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9Y",
+   "smiles": "C[C@H](NC(=O)c1ccc[nH]c1=O)C1CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L83",
+   "smiles": "Cc1cc2c(cc1Cl)N(C(=O)Nc1ccc(Oc3cccnc3C)nc1)CC2",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I0H",
+   "smiles": "CS(=O)(=O)c1ccc([C@H]2C[C@H](F)[C@H](F)c3cc(F)cc(C#N)c32)c2c1[C@H](O)[C@H](F)C2",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CBN",
+   "smiles": "N=CCn1c(=O)n(-c2cncc3ccccc23)c(=O)c2cc(C(F)(F)F)ccc21",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JD0",
+   "smiles": "C=C1/C(=C\\C=C2/CCC[C@]3(C)[C@@H]([C@@H](C)CCCC(C)(C)N(O)O)CC[C@@H]23)C[C@@H](O)C[C@@H]1O",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EK4",
+   "smiles": "Cn1cc2cc(/N=c3\\[nH]c(=O)n(Cc4ccc[nH]c4=O)c(=O)n3Cc3cc(Cl)c(F)cc3Oc3ccc(CN)s3)c(Cl)cc2n1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IR8",
+   "smiles": "CCc1cc(=O)n(-c2ccccc2)c2nc(Nc3ccc(N(C)CCN(C)C)cc3)ncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6N",
+   "smiles": "COc1cccc(OC)c1[C@H]1CCc2c(C(=O)O)coc2C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ0",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(NCCNCCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWK",
+   "smiles": "Cc1cn([C@@H]2CCNC2)c2ccc(Cl)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHV",
+   "smiles": "Cc1sc2ncc(C(=O)O)c(=O)n2c1C",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JC0",
+   "smiles": "Fc1c(Br)c(F)c2[nH]nnc2c1Br",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C5K",
+   "smiles": "C#Cc1c(F)ccc2cccc(-c3ncc4c(N(C)[C@@H]5CCN(C(=O)CCc6cnccn6)[C@@H]5C)nc(OC[C@@]56CCCN5C[C@H](F)C6)nc4c3F)c12",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQL",
+   "smiles": "CC[C@@H](O)C(=O)N1CCNC(=O)[C@H]1c1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDD",
+   "smiles": "CC(C)(c1ccc(O)c(-c2ccccc2)c1)c1ccc(O)c(-c2ccccc2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B7I",
+   "smiles": "O=CNC/C(=N/[C@@H]1O[C@H](COP(=O)(O)O)[C@@H](O)[C@H]1O)OP(=O)(O)O",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5S",
+   "smiles": "CCC(CC)CCCN1C(=O)C(O)=C(C(=O)c2ccc3c(c2)OCCO3)[C@@H]1c1ccc(O)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C95",
+   "smiles": "Nc1ccc(Cc2ccncc2)cc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EO4",
+   "smiles": "Cc1cc[n+]([C@@H]2O[C@H](COP(=O)(O)OP(=O)(O)OC[C@@H]3O[C@H](n4cnc5c(N)nncc54)[C@@H](O)[C@H]3O)[C@@H](O)[C@H]2O)cc1-c1ccc2[nH]c(=O)oc2c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUV",
+   "smiles": "C=CC[C@@H]1C(=O)NN=C1CCC",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPA",
+   "smiles": "O=C(NO)c1ccc(Cl)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BX7",
+   "smiles": "COc1ccncc1-c1cc2c(cnn2-c2cc3c(nc(N4CCN5CCC[C@@H]5C4)n3C)c(N3C[C@H]4C[C@@H]3CO4)n2)c(C)n1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCX",
+   "smiles": "Fc1c(Br)c(Br)c(F)c2[nH]nnc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EA3",
+   "smiles": "Cc1ccc(C(=O)Oc2ccc([C@H](CN(C)C)C3(O)CCCCC3)cc2)cc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EO2",
+   "smiles": "C=C(C[C@H]1OB(O)c2ccc(OCCF)cc21)C(=O)O",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EA2",
+   "smiles": "c1ccc2cc([C@]34CNC[C@H]3C4)ccc2c1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9Y",
+   "smiles": "Fc1c(-c2nnn[nH]2)cccc1[C@@H]1Cc2cc(C(F)(F)F)ccc2O1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E4Q",
+   "smiles": "O=S(=O)(Nc1cc(-c2ccc(Cl)cc2)ccc1-c1nnn[nH]1)c1ccc(-c2ccccc2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I13",
+   "smiles": "COc1ccnc(C(N)=O)c1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CMW",
+   "smiles": "C[C@H](c1ncccn1)N(Cc1ccc(C(F)(F)F)cn1)C(=O)c1ccc2nc(N)c3cnn(C)c3c2c1",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOJ",
+   "smiles": "CN1CCC(n2cc(-c3cc4ncc5n4nc3OCCOCCN(C)C(=O)c3cccc-5c3)cn2)CC1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L84",
+   "smiles": "CN(OCc1cccc(N(O)O)c1)[C@@H]1O[C@H](CO)[C@H](O)[C@H](N2C=C(c3cc(F)c(F)c(F)c3)NN2)[C@H]1O",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUT",
+   "smiles": "COC(=O)[C@H]1CCCCN1C(=O)c1ccc(CO)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JS4",
+   "smiles": "O=C(O)c1coc2c1CC[C@@H](c1c(F)cccc1Cl)C2",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQ9",
+   "smiles": "CCc1c2c(nc3ccc(OC(=O)NCC(=O)N4CCN(C)CC4)cc13)-c1cc3c(c(=O)n1C2)COC(=O)[C@]3(O)CC",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JS6",
+   "smiles": "O=C(O)c1coc2c1CC[C@@H](c1cccc(C(F)(F)F)c1)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENE",
+   "smiles": "Cn1ncc(Cl)c(Cl)c1=O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L5Z",
+   "smiles": "O=C(Nc1ccc2cc(S(=O)(=O)O)cc(O)c2c1)Nc1ccc2cc(S(=O)(=O)O)cc(O)c2c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EBR",
+   "smiles": "COC(=O)/C=C\\C(=O)N(Cc1cc2ccccc2s1)[C@H]1CCS(=O)(=O)C1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DAN",
+   "smiles": "COc1nccnc1NS(=O)(=O)c1cccc(Cl)c1Cl",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBA",
+   "smiles": "Cc1c(Cl)sc(Cl)c1S(N)(=O)=O",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSK",
+   "smiles": "Cc1cc(Cl)cc2c1O[C@H]1CCC[N@](CC/C=C/CCN3CC(=O)N(Cc4cc5nccc-2c5s4)C3=O)C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8F",
+   "smiles": "CO[C@H]1C=C2[C@H]3C[N@@](Cc4cc5c(cc43)OCO5)[C@H]2C[C@@H]1O",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JLX",
+   "smiles": "Cc1onc(-c2ccccc2)c1C(=O)N[C@H]1C(=O)N2[C@@H]1SC(C)(C)[C@H]2C(=O)O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BWH",
+   "smiles": "O=C(N[C@@H](CC1CC1)C(=O)N[C@@H](C[C@@H]1CCCNC1=O)[C@H](O)CO)c1cc2cccc(F)c2[nH]1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EVT",
+   "smiles": "COCCOC[C@H]1Cc2ccc(Cc3ccc(F)cc3)cc2C(=O)N1Cc1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBN",
+   "smiles": "O=C(O)c1ccc[n+]([C@@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2O)c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EKK",
+   "smiles": "CCCCC/C=C/C=C/[C@@H](CCCCCCCC(=O)OC)OC",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I0A",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(-c3cc(C(=O)Nc4ccc(OCCN5CCOCC5)cc4)n(C)c3)cc1)N[C@@H](O)[C@@H]1CCCN1C2=O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP0",
+   "smiles": "NC(=O)CNC(=O)c1cc2ccc(Cl)cc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JKS",
+   "smiles": "Nc1ncnc2c1ncn2[C@@H]1O[C@H](CSc2nc3ccccc3s2)[C@@H](O)[C@H]1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DAY",
+   "smiles": "CCCCc1ccc2nc(-c3cnn4cccnc34)sc2c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CFB",
+   "smiles": "O=C(c1cccc(Cl)c1)N(O)C/C=C/P(=O)(O)O",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I84",
+   "smiles": "O=C(NCCO)c1cc(NC2CC2)ncc1Cl",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQS",
+   "smiles": "Cc1nn(CCc2ccccc2)c2ncc(C(=O)NCc3cccnc3)cc12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ET4",
+   "smiles": "Cn1nc(C(F)(F)F)cc1C(=O)Nc1ccc(S(=O)(=O)N2CCCC[C@H]2CCN2CCN(C(=O)/C=N\\C(CO)(CO)CO)CC2)cc1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPK",
+   "smiles": "O=C(NOCCO)c1ccc(Cl)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQK",
+   "smiles": "CCc1ccc(NC(=O)CSC2=NC(=O)N=C(C)C2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I10",
+   "smiles": "Nc1n[nH]cc1-c1ccc(F)cc1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JGY",
+   "smiles": "CC/C(C)=C1\\OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2nccc(Cl)c2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I12",
+   "smiles": "NCc1ccc(C(=O)N2CCCC2)cc1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EVN",
+   "smiles": "O=C(NC1CCN(Cc2ccccc2)CC1)c1ccc(Cl)cc1Cl",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CEE",
+   "smiles": "CCOc1ccc2cccc([C@@H](C)N3CCC([C@@H](CN)C(=O)NCC(=O)NC/C=C\\C(F)(F)F)CC3)c2c1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8H",
+   "smiles": "O=C(O)c1csc(Cl)n1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8Y",
+   "smiles": "C[C@@H](CCO)n1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1D6F",
+   "smiles": "C=CCN1C[C@@H](C)N([C@@H](c2ccc(C(=O)N(CC)CC)cc2)c2cccc(OC)c2)C[C@@H]1C",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPJ",
+   "smiles": "OCc1nc(Nc2ccccc2)no1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JIF",
+   "smiles": "CCc1ccc(Cn2nnc3c4ccc(F)cc4c(=O)[nH]c32)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQZ",
+   "smiles": "Cc1nn(CCc2ccccc2)c2ncc(C(=O)NCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CD4",
+   "smiles": "[H]/N=C(/NS(=O)(=O)NC1CCCCC1)c1c(O)cc(Cn2cccn2)cc1OC",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPW",
+   "smiles": "O=C(NCCc1ncc[nH]1)c1cc2ccc(C(F)(F)F)cc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JQW",
+   "smiles": "O=S1(=O)C=C(Br)c2ccccc21",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L87",
+   "smiles": "CC/C=C1\\CS[C@@H]([C@@H](C=O)NC(=O)[C@@H](N)c2ccc(O)cc2)N=C1C(=O)O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MA7",
+   "smiles": "CNCc1ccc(CN2C[C@H]3[C@H]4CN(Cc5ccccc5)C[C@@H]2[C@H]43)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DAP",
+   "smiles": "C[C@H](c1ccc(Cl)cc1Cl)n1nc(C(F)(F)F)c2ncc(N3CC([C@H]4CCCN(CCO)C4)C3)nc21",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL1",
+   "smiles": "CC(=O)Nc1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E4O",
+   "smiles": "O=C(O)c1sc2c(Br)cc(Cl)cc2c1NCCO",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L92",
+   "smiles": "O=C(CC[C@@H](c1ccccc1)P(=O)(O)O)N(O)CCCCN1C(=O)c2ccccc2C1=O",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JU8",
+   "smiles": "C#Cc1cccc2cc(O)cc(-c3c(F)cc4c(N5CCOC[C@@](C)(O)C5)nc(OC[C@@]56CCCN5C[C@H](F)C6)nc4c3F)c12",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQU",
+   "smiles": "C=C[C@H]1C[N@@]2CC[C@H]1C[C@@H]2[C@@H](O)c1c(-c2ccc(NNc3ccccc3)cc2)cnc2ccc(OC)cc12",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JRF",
+   "smiles": "CNC(=O)c1ccc(-c2cnc3ncc(Cc4ccc5ncccc5c4)n3n2)cc1F",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTS",
+   "smiles": "O=C(Cn1cnc2ccccc21)Nc1ccccc1F",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JB1",
+   "smiles": "COc1ccc(S(=O)(=O)N(CC(=O)O)c2ccc(N(Cc3nnn[nH]3)S(=O)(=O)c3ccc(OC)cc3)c3ccccc23)cc1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I78",
+   "smiles": "Clc1ccc(NCCc2ccccc2)nc1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JMZ",
+   "smiles": "Nc1ncnc2c1ncn2[C@@H]1O[C@H](CSc2ccc3ccccc3c2)[C@@H](O)[C@H]1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXH",
+   "smiles": "CCC[C@H]1C(C)=C[C@H]2CCC[C@@](C)([C@@H]3C(=O)N[C@H](CCCO)C3=O)[C@H]2[C@@H]1C=O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I29",
+   "smiles": "NCc1cc2c(s1)CCC2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EN7",
+   "smiles": "C=C(C[C@H]1OB(O)c2cc(OCCF)ccc21)C(=O)O",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6P",
+   "smiles": "O=C(O)c1coc2c1CC[C@@H](c1ccccc1F)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EX5",
+   "smiles": "O=C(Nc1nc(C(F)(F)F)co1)C1c2ccccc2Oc2ccccc21",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVO",
+   "smiles": "NC(=O)C1CCC(CN2C(=O)CCC2=O)CC1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1AID",
+   "smiles": "C=CC(=O)N1CCN(c2ccc(-n3c(=O)ccc4cnc5ccc(-c6cnc7ccccc7c6)cc5c43)cc2C(F)(F)F)CC1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B9P",
+   "smiles": "NCc1cccc(-c2cnc(C3CN(C(=O)c4ccc(NC(=O)[C@@H]5CCCN5)s4)C3)s2)c1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2A",
+   "smiles": "O=c1ccc(S(=O)(=O)N2CCCC2)c[nH]1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ILK",
+   "smiles": "CCC(=O)N1CCCC[C@@H](n2/c(=N/C(=O)c3ccnc(-c4cn(C)nc4C)c3)[nH]c3ccccc32)C1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C65",
+   "smiles": "COc1cc(N2CCC(N)CC2)ccc1Nc1ncc(Cl)c(-c2c[nH]c3ccccc23)n1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EA1",
+   "smiles": "CCOC[C@@H]1[C@@H](c2ccc(Cl)c(Cl)c2)C[C@@H]2CC[C@H]1N2C",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSI",
+   "smiles": "O=C(O)c1ccc(NS(=O)(=O)c2cccc(F)c2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CGW",
+   "smiles": "Clc1cnc(CNc2cc3sncc3cc2Cl)s1",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EBS",
+   "smiles": "COC(=O)/C=C\\C(=O)NC1CCC(F)(F)CC1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EX4",
+   "smiles": "NC1(Cc2ccc(-c3ccc4c(c3)C(=O)NC4)cc2)CCN(c2ncnc3c2ccn3C(F)F)CC1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENK",
+   "smiles": "COC(=O)c1cc(Cl)n[nH]c1=O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CG5",
+   "smiles": "O=P(c1ccccc1)(c1ccccc1)c1ccccc1",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I82",
+   "smiles": "OC[C@@H](O)Cn1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I32",
+   "smiles": "O=C(CCl)Nc1cc(=O)[nH]c2ccccc12",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1INC",
+   "smiles": "CCCCCCCC/C=C/CCCCCCCC(=O)O[C@H](COC(=O)CCCCCCCC)COP(=O)(O)OCCN",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COF",
+   "smiles": "Nc1c(C(=O)NCc2ccc(F)cc2F)c(=O)n(O)c2nccc(CO)c12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E1M",
+   "smiles": "O=C(O)c1cc2cc(Cl)cc(Br)c2[nH]1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EZW",
+   "smiles": "CN1C(=O)c2c(O)c(=O)ccn2N2[C@H](c3ccccc3)c3cc(F)c(F)cc3OCC[C@@H]12",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EBJ",
+   "smiles": "Cc1ccc(C(=O)NC(C)C)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPR",
+   "smiles": "O=C(Nc1ccc(Br)cc1)c1c[nH]cn1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IR9",
+   "smiles": "CN(C)CCN(C)c1ccc(Nc2ncc3ccc(=O)n(-c4ccccc4)c3n2)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLE",
+   "smiles": "CN1CCC2(CC1)CC(=O)c1ccccc1O2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDI",
+   "smiles": "Nc1c([N+](=O)[O-])ccc(Oc2ccc3ncoc3c2)c1Cl",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BU2",
+   "smiles": "CCNCCCNC(=O)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBO",
+   "smiles": "O=C(Nc1ccc(CCO[C@H]2O[C@H]([C@@H](O)CO)[C@@H](O)[C@H](O[C@H]3O[C@H]([C@@H](O)CO)[C@@H](O)[C@H](O)[C@@H]3O)[C@@H]2O)cc1)C(F)(F)F",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JO2",
+   "smiles": "COc1ccccc1CNCCc1cn(C)c2ccccc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSO",
+   "smiles": "COCCNCc1ccc(-c2cc3nccc(Oc4ccc(NC(=O)C5(C(=O)Nc6ccc(F)cc6)CC5)cc4F)c3s2)nc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CT2",
+   "smiles": "Oc1ccc(N2CCNCC2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EM0",
+   "smiles": "O=C(N1CCOCC1)N1CCc2ccccc2[C@@H]1c1ccccc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP4",
+   "smiles": "O=C(NCCn1ccc(-c2ccccn2)n1)Nc1ccc(F)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUS",
+   "smiles": "CCOc1ccc2c(NC3CCN(Cc4ccccc4)CC3)cc(N3CCC(NCc4ccc(OCc5cn(CCOC)nn5)cc4)CC3)nc2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBT",
+   "smiles": "Cc1cc2c(c(=O)o1)C=C1CC[C@H]([C@H](C)Cn3cnc(N)c4ncnc3-4)CC1O2",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQT",
+   "smiles": "CCc1c(C#N)c(S[C@@H](C(N)=O)c2ccccc2)nc2c1c(C#N)cn2CC(=O)N(C)CCN(C)C",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CSC",
+   "smiles": "COC(=O)c1cccc(N)c1O",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EN4",
+   "smiles": "COc1ccc(-c2ccc(Cn3cncc3C)[nH]c2=O)c(OC)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E3H",
+   "smiles": "Cn1nc(C(F)(F)F)cc1C(=O)Nc1ccc(S(=O)(=O)N2CCCC[C@H]2CCN2CCN(C(=O)Cc3cccc(C#N)c3)CC2)cc1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BY3",
+   "smiles": "N#Cc1ccccc1-c1cc(C(F)(F)F)cc2c(=O)c(-c3cncc4ccccc34)c(O)[nH]c12",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPD",
+   "smiles": "CS(=O)Cc1nc2ccccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXA",
+   "smiles": "O=S1(=O)CCN(CC2CCCC2)CC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CFI",
+   "smiles": "O=S(=O)(O)c1cc(O)c2ccc(Nc3ccccc3)cc2c1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CED",
+   "smiles": "C[C@H]1c2ccccc2C[C@@H](C(=O)NCc2ccn3c(N4CCC(=O)NC4=O)cnc3c2)N1S(=O)(=O)Cc1ccccc1Cl",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNR",
+   "smiles": "CO[C@@H](C(=O)N[C@H](C=O)[C@H](C)NS(=O)(=O)O)c1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2E",
+   "smiles": "Cc1nc2ncccc2cc1C(=O)O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JMR",
+   "smiles": "CNC(=O)c1ccc(NCC#Cc2cc3c(N[C@@H]4CCN(C)C[C@@H]4F)cccc3n2CC(F)(F)F)c(OC)c1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVE",
+   "smiles": "NS(=O)(=O)CCNC(=O)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I83",
+   "smiles": "Brc1cnc2[nH]ccc2c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CR2",
+   "smiles": "C#Cc1c(F)ccc2cc(O)cc(-c3ncc4c(N5C[C@@H]6CC[C@H]5CN6)nn(C)c4c3F)c12",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JV9",
+   "smiles": "O=C(O)[C@H]1[C@H]2CC[C@H]([C@H]3C[C@H]32)[C@@H]1Nc1nc(-c2n[nH]c3ncc(F)cc23)ncc1F",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDG",
+   "smiles": "Nc1c([N+](=O)[O-])ccc(Oc2ccc3c(c2)OCO3)c1Cl",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQH",
+   "smiles": "O=C(C[C@@H]1Sc2ccc(Cl)cc2NC1=O)NC[C@H](O)CO",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLJ",
+   "smiles": "O=C1CC[C@@]2(O)[C@H]3Cc4ccc(O)c5c4[C@@]2(CCN3CC2CC2)[C@H]1O5",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLL",
+   "smiles": "Cc1cc(-c2ccc3c(c2C)OC2(CC3)CCN(Cc3ccc(N4CCN(C)CC4)cn3)CC2)ccn1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFT",
+   "smiles": "CN(C)c1ccc(S(=O)(=O)c2ccc3c(=O)n(Cc4ccccc4)ncc3c2)c2nonc12",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B1U",
+   "smiles": "COc1ccc(-c2cc3cnc(Nc4cccc(S(=O)(=O)N5CCNCC5)c4)nc3n(C)c2=O)c(Cl)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ETU",
+   "smiles": "COc1ccc(C(=O)Cc2c(Cl)cncc2Cl)c2ccc(Cl)nc12",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3C",
+   "smiles": "CC(=O)N(C)c1ccccn1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JG2",
+   "smiles": "CCC(C)=C1OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2nsnc2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVI",
+   "smiles": "Oc1ccc(C(c2ccccc2)(c2ccccc2)c2ccc(O)cc2)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JO9",
+   "smiles": "COCCOCCOc1cc([C@H](C(=O)N2C[C@H](O)C[C@H]2C(=O)N[C@@H](C)c2ccc(-c3scnc3C)nc2)C(C)C)on1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JS1",
+   "smiles": "O=C(O)c1coc2c1C(=O)C[C@H](c1c(Cl)cccc1Br)C2",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EWE",
+   "smiles": "CC(C)(C)c1ccc2sc3c(c2c1)[C@]12C[C@H]4C[C@H](O[C@@]4(C)C1)[C@H]2[C@](C)(CCC(=O)Nc1c(O)ccc(C(=O)O)c1O)C3=O",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I86",
+   "smiles": "O=C(NCCc1ccn(-c2ccccc2)n1)c1cc(NC2CC2)ncc1Cl",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8B",
+   "smiles": "Clc1cnc2[nH]ccc2c1-c1ccn[nH]1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0D",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCC/C=N/C(=O)CCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JMO",
+   "smiles": "CN1CCC(Nc2cccc3c2cc(C#CCNc2ccc(P(C)(C)=O)cc2)n3CC(F)(F)F)CC1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C5G",
+   "smiles": "Cc1nn(C2CCC2)c2c1OC[C@@H]1COC[C@H]1Nc1nc(ncc1C(F)(F)F)N2",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CR1",
+   "smiles": "C#Cc1c(F)ccc2cc(O)cc(-c3ncc4c(C5[C@H]6CNC[C@@H]56)nn(C)c4c3F)c12",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUX",
+   "smiles": "O=C(O[C@@H]1CCOC1)[C@H]1CCCCN1C(=O)c1ccccc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CI4",
+   "smiles": "CSc1ccccc1-c1cc(=O)c(O)c(C(=O)O)[nH]1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPN",
+   "smiles": "NC(=O)CCCSc1nc2ccccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFR",
+   "smiles": "CCc1c(-c2ccccc2)[nH]c(C(=O)O)c1-c1ccc(CS(C)(=O)=O)c(F)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CMZ",
+   "smiles": "CN(C(=O)C1CC1)N(Cc1ccc(C(F)(F)F)cn1)C(=O)c1ccc2nc(N)c3cnn(C)c3c2c1",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPT",
+   "smiles": "O=C(O)CSCC(=O)Nc1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO9",
+   "smiles": "OCc1cc2ccc(Br)cc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFL",
+   "smiles": "Cc1c(-c2ccccc2)[nH]c(C(=O)O)c1-c1ccc(CC(=O)O)cc1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IJI",
+   "smiles": "CN1CCC(n2nc(-c3ccc(OC(C)(C)C)cc3)c3c(N)ncnc32)CC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLN",
+   "smiles": "Cc1cc(-c2ccc3c(c2C)OC2(CCN(Cc4ccccn4)CC2)CC3=O)ccn1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJN",
+   "smiles": "Cc1n(C)cc[n+]1CCCCCCCCCCCCCCCCCC(=O)ON1C(=O)CCC1=O",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I34",
+   "smiles": "O=C(Nc1cccc(C(=O)N2CCC(c3nnc(-c4ccccc4)[nH]3)CC2)c1)c1ccccc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW7",
+   "smiles": "O=C1NCCCc2occc21",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CNQ",
+   "smiles": "NC(=O)[C@H](c1ccc(Br)cc1)N1CCc2cncnc2C1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO6",
+   "smiles": "COc1ccc(C2=NC(=O)NC(=O)C2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOO",
+   "smiles": "[H]/N=C(\\N)NCCCn1c(=O)c(C#N)cc2cnc(NC3CCN(S(C)(=O)=O)CC3)nc21",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8T",
+   "smiles": "Clc1cnc2[nH]ccc2c1-c1cn(-c2ccccc2)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B79",
+   "smiles": "CCN(CC)CCn1c(Cc2ccc(OCCF)cc2)nc2cc([N+](=O)[O-])ccc21",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EZJ",
+   "smiles": "CCCCCCCCCCCCCCCC(=O)O[C@H](COC(=O)CCCCCCCCCCCCCC)COP(=O)(O)OC[C@@H](N)C(=O)O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8W",
+   "smiles": "Nc1nc(C(=O)O)nc(=O)[nH]1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CG8",
+   "smiles": "[H]/N=C\\[C@@H](NC(=O)[C@@H]1[C@@H]2[C@H](CN1C(=O)[C@@H](NC(=O)C(F)(F)F)C(C)(C)C)C2(C)C)c1cncc(OC)c1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B7H",
+   "smiles": "CNS(=O)(=O)c1ccc(Nc2ncc(C(F)(F)F)c(C3CCC(C)(O)CC3)n2)c(C)c1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW9",
+   "smiles": "O=C(NC[C@H]1CCCO1)c1ccc[nH]1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9M",
+   "smiles": "CO/N=C(\\C(=O)N[C@@H](C=O)[C@@H]1N=C(C(=O)O)[C@@H](CCCCO)CS1)c1csc(N)n1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E6Q",
+   "smiles": "COC(=O)c1ccc2c(c1)N(C)C(=O)[C@@H](NC(=O)c1nc(Cc3ccccc3)n[nH]1)CO2",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J2J",
+   "smiles": "COC1=C(OC)C(=O)C(C/C=C(\\C)CCC=C(C)CCC=C(C)CCC=C(C)CCC=C(C)CCC=C(C)C)=C(C)C1=O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E3Z",
+   "smiles": "COC1=C(C)C(=O)c2c(c(COC(N)=O)c3n2C[C@H]2[C@@H]3N2C)C1=O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4O",
+   "smiles": "CO[C@@H](C(=O)N(Cc1ccnc(C(C)(C)O)c1)[C@@H]1CCS(=O)(=O)C1)c1ccc(-c2ccc(F)c(F)c2)cc1F",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CV4",
+   "smiles": "NNC(=S)Nc1ccc(F)cc1F",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EMG",
+   "smiles": "COc1ccc(CC(=O)N2CCC(Oc3ccc4[nH]c(=O)n(-c5ccc6[nH]cnc6c5)c4c3)CC2)cc1OC",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8P",
+   "smiles": "O=C(OCCO)c1ccc(C(=O)OCCO)o1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWV",
+   "smiles": "O=C1NC(=O)C2(CCCCC2)N1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MDL",
+   "smiles": "COc1nc(N2CC[C@@H](F)C2)cc2c1c(=O)n(Cc1ncn(C)n1)c(=O)n2Cc1cc(F)c(F)c(F)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8O",
+   "smiles": "Clc1cnc2[nH]ccc2c1-c1cn(Cc2ccccc2)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL0",
+   "smiles": "O=C(O)Cc1occc1C(=O)Nc1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFQ",
+   "smiles": "Cc1c(-c2ccccc2)[nH]c(C(=O)O)c1-c1ccc(CS(=O)(=O)N(C)C)cc1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6A",
+   "smiles": "O=C(CCl)N(c1ccc(-c2ccccc2)cc1)[C@H](c1cccnc1)c1nnnn1Cc1ccccc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JD1",
+   "smiles": "COc1ccc(N(C(=O)CCl)[C@H](C(=O)NCc2ccccc2)c2ccc(S(N)(=O)=O)cc2)cc1Cl",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JIB",
+   "smiles": "Cc1nc(C)c(CN(CC2CCNCC2)S(=O)(=O)c2ccc(S(=O)(=O)N(Cc3ccc(Cl)cc3)C3CCCC3)cc2)cc1CF",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C06",
+   "smiles": "C[C@H](Cc1cccc(-c2cc(Cc3ccccc3)ccc2C(N)=O)c1)C(=O)O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0A",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(OCCOCCCCNCc1ccc(OC(F)(F)F)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CHF",
+   "smiles": "[H]/N=C\\[C@@H](C[C@@H]1CCNC1=O)NC(=O)[C@@H]1[C@@H]2[C@H](CN1C(=O)[C@@H](NC(=O)C(F)(F)F)C(C)(C)C)[C@@H]1C=C[C@H]2C1(F)F",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUC",
+   "smiles": "NS(=O)(=O)c1cccc(Cl)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JGW",
+   "smiles": "CCC(C)=C1OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2ccccc2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLI",
+   "smiles": "C=CCN1C[C@H](C)N([C@H](c2ccc(C(=O)N(CC)CC)cc2)c2cccc(OC)c2)C[C@H]1C",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JGX",
+   "smiles": "CC/C(C)=C1\\OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2nccc(F)c2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CKQ",
+   "smiles": "CC(=O)NC1CCC(c2nnc(-c3cnc(-c4ccc5cc(C#N)cnn45)cc3NC(C)C)s2)CC1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JVD",
+   "smiles": "O=C(CN1C(=O)C(F)(F)Oc2ccc(Br)cc21)NC1(C(=O)O)CCCCC1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9W",
+   "smiles": "CC(C)(NC(=O)Nc1cccc(C(=O)N[C@H]2CCC(=O)NC2=O)c1F)c1ccc(C2(C(F)(F)F)CC2)cc1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8P",
+   "smiles": "Cc1cc(NC(=O)[C@@H](c2ccccc2)N2CCCc3ccccc32)no1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COX",
+   "smiles": "COC(=O)c1ccc2cc[nH]c2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX3",
+   "smiles": "Cn1ncc(-c2cc3c(NN4C(=O)OCC4(C)C)ncnc3[nH]2)c1C#N",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJJ",
+   "smiles": "CC[C@@H](O)CNC(=O)C#Cc1cccc(NC(=O)c2cc(C)on2)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BYU",
+   "smiles": "COc1cccc2c(N3CCC(CCP(=O)(O)O)CC3)ncnc12",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E2G",
+   "smiles": "CN1CCC(c2c[nH]c3ccc(NC(=O)c4ccc(F)cc4)cc23)CC1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOH",
+   "smiles": "CN1CCOCCOc2nn3c(cnc3cc2-c2cnn(C)c2)-c2cncc(c2)C1=O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B32",
+   "smiles": "C[C@]1(COC(=O)C2CC2)[C@H]2C[C@H](O)[C@@]3(C)Oc4cc(-c5cccnc5)oc(=O)c4[C@H](O)[C@@H]3[C@@]2(C)CC[C@@H]1OC(=O)C1CC1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CBF",
+   "smiles": "Cc1cc2c(NCc3ccccc3)cc(-n3c(C)cc4c(C(N)=O)cccc43)nc2n1CC(=O)N1CCOCC1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B1R",
+   "smiles": "CNc1ncc2cc(-c3ccc(OCC4CC4)cc3Cl)c(=O)n(C)c2n1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EK5",
+   "smiles": "COc1cc(C[C@@H](C)N)c(OC)cc1I",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3H",
+   "smiles": "CCCCCCCC/C=C\\CCCCCCCC(=O)OC[C@H](COP(=O)(O)OC[C@H](O)CO)OC(=O)CCCCCCC/C=C\\CCCCCCCC",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EKL",
+   "smiles": "OCCN1CCN(CC/C=C2/c3ccccc3Sc3ccc(C(F)(F)F)cc32)CC1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CM0",
+   "smiles": "Cn1ncc2c(N)nc3ccc(C(=O)N(Cc4ccc(C(F)(F)F)cn4)N4CCCCC4=O)cc3c21",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L7O",
+   "smiles": "Oc1cccc(C2CCN(C[C@H]3CN(Cc4ccccc4)CCCO3)CC2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EA7",
+   "smiles": "CC(=O)c1ccc(OC[C@@H](O)CN2CCN(C[C@@H](O)COc3ccc(C(C)=O)cc3)CC2)cc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXT",
+   "smiles": "Cn1ncc(-c2cc3c(NN4C(=O)CCC4(C)C)ncnc3[nH]2)c1C#N",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUK",
+   "smiles": "NS(=O)(=O)c1ccc2c(c1)COC2",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWW",
+   "smiles": "O=C1Nc2cccnc2N2CCC[C@@H]12",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CN1",
+   "smiles": "Cc1cc(Br)ccc1[C@@H](C(N)=O)N1CCn2c(CNC(=O)CCCCCCCCCCCCNc3ccc([C@H]4CCC(=O)NC4=O)cc3)cnc2C1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CYL",
+   "smiles": "C=CC(=O)Nc1cccc(Nc2cc(-c3cnn(C)c3)nc(S(C)(=O)=O)n2)c1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EKJ",
+   "smiles": "CC(C)(C)c1csc(NC(=O)c2cccc(F)c2)n1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUL",
+   "smiles": "O=C1c2nccnc2[C@H](O)N1c1ccc(Cl)cn1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L5X",
+   "smiles": "O=S(=O)(O)c1cc(O)c2ccc(Nc3ccc4c(O)cc(S(=O)(=O)O)cc4c3)cc2c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6T",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](c1ccccc1Oc1ccccc1)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHG",
+   "smiles": "Cc1nn(C)c(C)c1CNC(=O)C1CN(c2nc(N3CCCN(C)CC3)ncc2Cl)C1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IE7",
+   "smiles": "c1cncc(CNc2nc(Nc3cc(C4CCC4)n[nH]3)c3sccc3n2)c1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9I",
+   "smiles": "Cc1ccc(Cn2nc(C)ccc2=O)cc1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JJA",
+   "smiles": "CNc1cc(N2CC3(CN(c4ccc(CN5CCC(C)(C)CC5)cc4)CC(=O)N3)C2)ncn1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BYW",
+   "smiles": "Oc1ccc2nc(-c3cnn4cccnc34)sc2c1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9B",
+   "smiles": "CN(CC[C@H](Oc1cccc2ccccc12)c1cccs1)C(=S)NCc1ccc(S(N)(=O)=O)cc1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ELA",
+   "smiles": "COc1cc(C[C@@H](C)NCc2ccccc2OC)c(OC)cc1I",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I4L",
+   "smiles": "O=C1CO[C@H]2CCN(C(=O)N3CC4(CC(Cc5ccc(F)cc5F)C4)C3)C[C@H]2N1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6L",
+   "smiles": "COc1ccc([C@@H]2C[C@@H](c3cc(OC)c(OC)c(OC)c3)n3ncnc3N2)cc1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C21",
+   "smiles": "O=C(O)CCC(=O)NCCNC(=O)CN1CCN(CC(=O)O)CCN(CC(=O)O)CCN(CC(=O)O)CC1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C32",
+   "smiles": "O=C(COc1ccc(Cl)cc1)N[C@H]1CO[C@H]2[C@@H]1OC[C@H]2NC(=O)COc1ccc(Cl)cc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MAH",
+   "smiles": "CC(C)=CCc1cccc2[nH]cc(C[C@@H]3NC(=O)/C(=C(/C)O)C3=O)c12",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MCM",
+   "smiles": "CC1=C(C(=O)N(C)C)[C@H](c2ccc(OCC(C)(C)C)c(Cl)c2)NC(=O)N1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I1J",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(-c3cc(C(=O)Nc4ccc5sccc5c4)n(C)c3)cc1)N[C@@H](O)[C@@H]1CCCN1C2=O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO7",
+   "smiles": "COc1ccc2cc(C(=O)O)[nH]c2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW0",
+   "smiles": "O=c1cc(Br)[nH]cc1Cl",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3L",
+   "smiles": "O=c1[nH]c(-c2cccnc2)cs1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I7K",
+   "smiles": "Brc1cnc2c(c1)OCCN2",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L7C",
+   "smiles": "CC(=O)NCCCCNC(=O)CCNC(=O)[C@H](O)C(C)(C)COP(=O)(O)O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSL",
+   "smiles": "Cc1ccc2cc(S(=O)(=O)NCCC(=O)O)ccc2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ5",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(OCCOCCCCNCc1ccc(OC(F)(F)F)c(F)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6F",
+   "smiles": "[H]/N=C(\\Nc1cc(F)cc(-c2cc(C(=O)N3CCCCC3)c(C)o2)c1)N1CCC(C)(C)CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E5A",
+   "smiles": "Cc1cc2[nH]c(=O)c(N)c(-c3ccc(F)c4n[nH]cc34)c2c(Cl)n1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DAO",
+   "smiles": "Cc1nc(N2CC([C@H]3CCCN(C4CC(C)(C(=O)O)C4)C3)C2)nc(N[C@H](C)c2ccc(Cl)cc2Cl)c1Cl",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I21",
+   "smiles": "O=C(O)c1ccc2cnccc2c1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CGZ",
+   "smiles": "C[C@@H]1CC[C@@]2(OC1)O[C@H]1C[C@H]3[C@@H]4CC[C@H]5C[C@@H](O)CC[C@]5(C)[C@H]4CC[C@]3(C)[C@H]1[C@@H]2C",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L90",
+   "smiles": "O=C(CC[C@@H](c1ccccc1)P(=O)(O)O)N(O)CCN1C(=O)c2ccccc2C1=O",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CRL",
+   "smiles": "Cc1nn(CCC2CCCCC2)c2ncc(C(=O)NCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVB",
+   "smiles": "CN[C@@H](C)C(=O)Nc1cccc(C#Cc2cncs2)n1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JA8",
+   "smiles": "O=C(O)c1coc2ccccc12",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOK",
+   "smiles": "O=C(O)c1c(OC2CN(CCF)C2)ccc2c1OB(O)CC2",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CDF",
+   "smiles": "CCOc1ccc(F)c(C(=O)NNS(=O)(=O)c2cccc(OCCO)c2)c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVL",
+   "smiles": "O=C(NC1CCN(Cc2ccccc2)CC1)C1CCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP2",
+   "smiles": "CC(C)c1ccc2cc(C(=O)NCCNC(=O)c3ccco3)[nH]c2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQ2",
+   "smiles": "CCC(=O)N1CCN(c2ncnc3cc(-c4nc(N)ccc4C(F)(F)F)c(Cl)cc23)CC1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E26",
+   "smiles": "COc1ccc(C(=O)O[C@H]2CC[C@@]3(C)[C@@H]4CC[C@H]5[C@]6(O)C[C@H](O)[C@@]7(O)[C@@H](CN8C[C@@H](C)CC[C@H]8[C@@]7(C)O)[C@]6(O)C[C@@]53O[C@]24O)cc1OC",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C5S",
+   "smiles": "CCn1cc(N2C[C@H](c3nc4c5cccc(OC)c5nc(N)n4n3)CC[C@@H]2C)cn1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQQ",
+   "smiles": "Cc1nn(CCc2ccccc2)c2ncc(C(=O)NCCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JS7",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](c1cccs1)C2",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EKF",
+   "smiles": "COc1ccc([C@@H](O)CN(Cc2ccc(O)cc2)C(=O)N2CCOCC2)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JIC",
+   "smiles": "Cc1ccc(-n2nc3c(=O)n(CCCCS(=O)(=O)N(Cc4cc(C)c(C)nc4C)CC4CCNCC4)nc(C)c3c2C)cc1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNN",
+   "smiles": "C[C@H](NS(=O)(=O)O)[C@@H](C=O)NC(=O)Cc1c(Cl)cccc1Cl",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP7",
+   "smiles": "OC[C@H](O)CSc1ccc(Cl)cn1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CDJ",
+   "smiles": "COCc1cccc(S(=O)(=O)NNC(=O)c2cc(-c3ccccc3)cc(C)c2F)c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C1A",
+   "smiles": "COC(=O)CCCNC(=O)/C=N/C(=O)[C@H](CN)C1CCN([C@H](C)c2cccc3ccc(C(C)C)cc23)CC1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ9",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(N1CC(OCCCCNCc3ccc(OC(F)(F)F)c(Cl)c3)C1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP1",
+   "smiles": "Cn1ncc2c([nH]c3cc(Br)ccc32)c1=O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL4",
+   "smiles": "Nc1cc(C(=O)O)cn2cc(C3CC3)nc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CU4",
+   "smiles": "Cc1cccc(C)c1NC(=S)NCc1cccnc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E4P",
+   "smiles": "Cc1c(C(=O)O)[nH]c2ccc(Cl)cc12",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESV",
+   "smiles": "COC(=O)[C@H](C)NC(=O)N[C@]1(C)CC[C@]2(C)CC[C@]3(C)C4=CC=C5C(=CC(=O)C(O)=C5C)[C@]4(C)[C@@H](Br)C[C@@]3(C)[C@@H]2C1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJP",
+   "smiles": "COC(=O)Cc1ccc(C[C@@H](CO)NC(=O)C#Cc2cccc(NC(=O)c3cc(C)on3)c2)cc1Cl",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXC",
+   "smiles": "COC(=O)C[C@@H]1NC(=O)c2ccccc21",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CCT",
+   "smiles": "N#Cc1ccc(Cl)c(-c2cc(=O)c3c(F)cc(F)cc3[nH]2)c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CRW",
+   "smiles": "CC(=O)NCc1c(C2[C@H]3CNC[C@@H]23)c2c(C3CC3)nc(-c3cc(N)cc(Cl)c3C(F)(F)F)c(F)c2n1C1CC1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CAR",
+   "smiles": "N=C[C@H]1CN(C2CC(C(F)(F)F)C2)C(=O)N1c1cncc2ccccc12",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E46",
+   "smiles": "CC[C@H](NC(=O)c1[nH]nc2c1CCNC2=O)c1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JI1",
+   "smiles": "COc1ccc(Cn2nnc3c4ccc(F)cc4c(=O)[nH]c32)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B72",
+   "smiles": "C[C@@H](C(=O)c1c[nH]c2ccccc12)N1CCCCCC1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EKM",
+   "smiles": "Cc1cn([C@@H]2O[C@H](COP(=O)(O)OP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@@H]2F)c(=O)[nH]c1=O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCI",
+   "smiles": "O[C@]1(C#CCl)CN2CCC1CC2",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTN",
+   "smiles": "Cc1c(C(=O)NCc2ccccc2)ccc(NC(=O)Cn2c(N)nc3c(C)cccc32)c1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E3R",
+   "smiles": "COC1=C(C)C(=O)C2=C(C1=O)[C@@H](COC(N)=O)[C@@]1(O)[C@@H]3[C@H](CN21)N3C",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDH",
+   "smiles": "Nc1c([N+](=O)[O-])ccc(Oc2ccc3c(c2)OC(F)(F)O3)c1Cl",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CFH",
+   "smiles": "O=C(Nc1ccc2c(O)cc(S(=O)(=O)O)cc2c1)c1ccccc1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EN0",
+   "smiles": "O=C(NC1CCCC1)C(=O)[C@H](C[C@@H]1CCNC1=O)NC(=O)[C@@H]1[C@H]2CCC[C@H]2CN1C(=O)[C@@H](NC(=O)C(F)(F)F)C1CCCCC1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9R",
+   "smiles": "CCC(=O)Nc1ccc(C2=NC([C@@H](CC)C(=O)OC)c3nnc(C)n3-c3sc(C)c(C)c32)cc1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6X",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](C1CC(Br)CS1)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3O",
+   "smiles": "[H]/N=C\\c1cccc(CN2CCCCC2)c1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CDE",
+   "smiles": "O=C(NC[C@H](c1ccccc1)c1ncco1)C1=Nc2ccsc2S(=O)(=O)N1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPO",
+   "smiles": "COc1ccc(NC(=O)c2c[nH]nn2)cc1F",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4I",
+   "smiles": "C[C@H](c1ccc(C(F)(F)F)cc1)N(C)C(=O)C(=O)Nc1cnc(N)c2cn[nH]c12",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C39",
+   "smiles": "CC(=O)[C@@H](C(=O)O)C(=O)CP(=O)(O)O",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CCX",
+   "smiles": "COc1ccc(Nc2nc(C(=O)N3CCc4ccccc4C3)cs2)cc1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L6D",
+   "smiles": "CC(=O)O[C@@H]1CC(C)(C)C(=C=C/C(C)=C/C=C/C(C)=C/C=C/C=C(C)/C=C/C=C(C)/C(O)=C/C(=O)[C@]2(C)C[C@@H](O)CC2(C)C)[C@@](C)(O)C1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COZ",
+   "smiles": "NC(=S)Nc1ccc(Cl)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXM",
+   "smiles": "CNc1cc(C)nc(Nc2cc3c(c(C4=CCNCCC4)c2F)OCC3)n1",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUY",
+   "smiles": "OCc1ccccc1COc1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ELB",
+   "smiles": "Cn1cc(-c2cnn3c(N)c(Br)c(NCCCC(=O)NO)nc23)cn1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENM",
+   "smiles": "Cc1cnn(Cc2ccc3c(c2C(=O)O)O[B-](O)(O)CO3)c1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQF",
+   "smiles": "NC(=O)C1CN(C(=O)C[C@@H]2Sc3ccc(Cl)cc3NC2=O)C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8F",
+   "smiles": "Clc1cnc2[nH]ccc2c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8E",
+   "smiles": "Ic1cnc2[nH]ccc2c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ4",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(OCCOCCCCNCc1ccc(Cl)c(OC(F)(F)F)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJK",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(C#CC(=O)N[C@H](CO)c3ccccc3)c2)no1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX7",
+   "smiles": "CC1(C)COC(=O)N1Nc1ncnc2[nH]c3c(C(F)(F)F)cccc3c12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUY",
+   "smiles": "O=C(N[C@H]1CCOC1)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1A6K",
+   "smiles": "COCCN1CCN(c2nc3c(N4C[C@H]5C[C@@H]4CO5)nc(-n4ncc5c(C)nc(-c6cnccc6OC)cc54)cc3n2C)CC1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CU2",
+   "smiles": "CN(C(N)=S)c1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJM",
+   "smiles": "CCCCCCCC/C=C\\CCCCCCCC(=O)ON1C(=O)CC(S(=O)(=O)O)C1=O",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP6",
+   "smiles": "COC(=O)Nc1cccc(C)c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CT1",
+   "smiles": "S=C(NCc1cccnc1)c1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBB",
+   "smiles": "NS(=O)(=O)c1ccsc1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JPI",
+   "smiles": "CN[C@H]1Cc2ccc(O)c(c2)-n2cnc(c2)C[C@@H](C(=O)O)NC(=O)[C@H](CC(C)C)NC1=O",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IJ6",
+   "smiles": "C[C@H](NC1=C=C=C(C#N)C=C1C1CC1)C(=O)NC(N)=O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JWP",
+   "smiles": "CNC(=O)[C@H](Cn1ccc(=O)[nH]c1=O)NC(=O)c1c(OC)cnc2[nH]cnc12",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I98",
+   "smiles": "NC(=O)Nc1cccc(Cl)c1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTG",
+   "smiles": "[H]/N=C1/N[C@H]2[C@H](COC(=O)c3ccccc3)N/C(=N/[H])N3CCC(O)(O)[C@]23N1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5K",
+   "smiles": "C[C@H](N)C(=O)NC1C(O)[C@H](n2cnc3c(N)ncnc32)O[C@@H]1COP(=O)(O)O",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9E",
+   "smiles": "C=CC(=O)N1CC2(CCN(c3nc(OC4CCN(CCCOC)CC4)nc4c(OCC(F)(F)F)c(-c5c(C)ccc6n[nH]cc56)c(C5CC5)cc34)CC2)C1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9P",
+   "smiles": "Cc1noc(-c2ccc(CSCCC(=O)O)cc2)c1NC(=O)O[C@H](C)c1ccccc1Cl",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHE",
+   "smiles": "Cc1cnc(CNC(=O)C2CN(c3nc(N(C)[C@@H]4CCN(C)C4)ncc3Cl)C2)cn1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZY",
+   "smiles": "CN1CCN(c2ccc(Nc3ncc(Cl)c(Nc4ccsc4C(N)=O)n3)c(OC(F)F)c2)CC1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ETB",
+   "smiles": "Cc1nc(N2CC(c3nc4ccc(F)cn4c3C(=O)N3CCNC4(CC4)C3)C2)nc2ccccc12",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ILI",
+   "smiles": "C#CCNC(=O)c1ccc2c(c1)nc(NC(=O)c1ccnc(-c3cnn(C)c3)c1)n2[C@@H]1CCCCN(C(=O)CC)C1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQG",
+   "smiles": "O=C(O)CC/C(=N/[C@@H](Cc1c[nH]c2ccccc12)C(=O)O)C(=O)O",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "AUM",
+   "smiles": "O=NN(CC(=O)O)CP(=O)(O)O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9N",
+   "smiles": "C=C1CS[C@@H]([C@@](C=O)(NC(=O)C2SC(C(C(N)=O)C(=O)O)S2)OC)N=C1C(=O)O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPN",
+   "smiles": "NC(=O)c1cncn1Cc1ccccc1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EVQ",
+   "smiles": "CCOc1cc(CN2CCC3(CC2)CN(c2ccc(C(=O)O)cc2)C(=O)N3)c(C2CC2)cc1C",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDK",
+   "smiles": "c1ccc(NNc2ncc[nH]2)cc1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVW",
+   "smiles": "C[C@@H]1CC(=O)NN=C1c1cccs1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I1I",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(-c3cc(C(=O)Nc4ccc5sccc5c4)n(C)c3)cc1)N=C[C@@H]1CCCN1C2=O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3G",
+   "smiles": "Clc1cccc2c1CNCC2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOU",
+   "smiles": "O[C@@H]1CCCc2sc(Nc3nccc(-c4ccccc4)c3OC3CCC3)nc21",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQV",
+   "smiles": "Cc1nn(C)c2ncc(C(=O)NCc3cccnc3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ANO",
+   "smiles": "C=CCOC(=O)N[C@@H](CO[C@@]1(C(=O)O)C[C@H](O)[C@H](NC(C)=O)[C@H]([C@@H](NC(C)=O)[C@H](C)O)O1)C(=O)O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JM2",
+   "smiles": "Nc1ncnc2c1ccn2[C@@H]1O[C@H](CSc2nc3ccccc3s2)[C@@H](O)[C@H]1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E4N",
+   "smiles": "O=C(O)c1ccc(-c2ccc(Cl)cc2)cc1NS(=O)(=O)c1ccc(C2=CCOCC2)cc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B7Y",
+   "smiles": "O=c1cc(CP(=O)(O)O)c2cc(F)c(C3CC3)cc2[nH]1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JZU",
+   "smiles": "CCOc1ccccc1CN(Cc1cccc(Oc2ccc(C)cc2)c1)C(=O)c1cc(C(=O)O)c(C(=O)O)cc1C(=O)O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6W",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](c1cccc(Cl)c1Cl)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBE",
+   "smiles": "CC(C)(C)c1ccc(OCC(N)=O)cc1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVE",
+   "smiles": "OCCNC(=S)NC1CCCCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ELI",
+   "smiles": "Cn1cc(-c2cnn3c(N)c(Br)c([C@H]4CCCNC4)nc23)cn1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVB",
+   "smiles": "NCc1ccccc1N1CCOCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6R",
+   "smiles": "CC(C)(C)OC(=O)N1CCC[C@H](COc2cc(C(=O)O)ccc2-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)C1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BGD",
+   "smiles": "c1ccc(C2=NCCc3ccccc32)cc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JMT",
+   "smiles": "CC(C)=CCC/C(C)=C/CC/C(C)=C/CC/C(C)=C\\CC[C@H](C)CCOP(=O)(O)O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWB",
+   "smiles": "Cc1nc(NCc2c(F)cncc2F)ccc1S(=O)(=O)Nc1nc(C)c(Cl)c(C)n1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2D",
+   "smiles": "NC(=O)c1ccc2c[nH]nc2c1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E61",
+   "smiles": "CN(C)C(=O)CCS[C@H](SCCC(=O)O)c1cccc(/C=C/c2ccc3ccc(Cl)cc3n2)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JXD",
+   "smiles": "CC1CS[C@H]([C@@H](C=O)NC(=O)[C@H](N)c2ccccc2)N=C1C(=O)O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ6",
+   "smiles": "C[C@H](COCCCCNCc1ccc(OC(F)(F)F)c(Cl)c1)Nc1nc2cc(C(=O)O)ccc2c2cnccc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXS",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3ccc[nH]3)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EYL",
+   "smiles": "COc1ccc([C@H]2OC[C@H]3[C@@H]2CO[C@@H]3c2ccc(OC)c(OC)c2)cc1OC",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J4E",
+   "smiles": "CCCCCCCC[C@H](O)CCCCCCCCC(=O)O",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I09",
+   "smiles": "CCC[C@@H]1C[C@@H](C(=O)N[C@@H]([C@H]2O[C@H](SCCOC(=O)c3ccccc3O)[C@H](O)[C@@H](O)[C@H]2O)[C@H](C)Cl)N(C)C1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6M",
+   "smiles": "Oc1ccccc1[C@H]1CC[C@@H]2[C@@H](C1)OC[C@H]2C(O)O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPF",
+   "smiles": "c1ccc(Nc2nnn[nH]2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L3W",
+   "smiles": "NC(=O)O[C@@H]1[C@@H](O)[C@@H](N)[C@H](/N=C2/N[C@@H]3[C@H](O)CNC(=O)[C@H]3N2)O[C@@H]1CO",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I0B",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(-c3cc(C(=O)Nc4ccc(OCCN5CCOCC5)cc4)n(C)c3)cc1)N[C@H](O)[C@@H]1CCCN1C2=O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNP",
+   "smiles": "CCO/N=C(\\C(=O)N[C@H](C=O)[C@H](C)NS(=O)(=O)O)c1nsc(N)n1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JMP",
+   "smiles": "CN1CC[C@@H](Nc2cccc3c2cc(-c2noc(CNC(=O)c4cnn(C(C)(C)C)c4)n2)n3CC(F)(F)F)[C@@H](F)C1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVK",
+   "smiles": "C[C@H]1CC(C)(C)CC(c2ccc(O)cc2)(c2ccc(O)cc2)C1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO0",
+   "smiles": "CC(=O)Nc1ccc(C(F)(F)F)cc1N",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCC",
+   "smiles": "[H]/N=C(\\Nc1cc(F)cc(-c2cc(C(=O)N3CCC(OC)CC3)c(C)o2)c1)N1CCC(C)(C)CC1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUR",
+   "smiles": "O=C(NCCSCc1ccco1)c1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVC",
+   "smiles": "CN[C@@H](C)C(=O)N[C@H](C(=O)N1CCC[C@H]1C(=O)Nc1cc(OC)ccc1F)C(C)(C)C",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C6V",
+   "smiles": "Cc1ncc(COP(=O)(O)O)c(CNC2=C[C@@H](C(=O)O)C[C@H]2C(F)F)c1O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJH",
+   "smiles": "CCCCCCC/C=C/C=O",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EK8",
+   "smiles": "CC[C@@H](N)Cc1cc(OC)c(C)cc1OC",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUM",
+   "smiles": "Cc1ccccc1NC(=S)N1CCOCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0K",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCOCCCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "XDC",
+   "smiles": "CN(CC(=O)O)C(N)=NP(=O)(O)O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXY",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cncnc3)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COM",
+   "smiles": "Cc1nc(-c2cccnc2)cs1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL5",
+   "smiles": "Nc1cc(C(=O)O)cnc1N",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B95",
+   "smiles": "CNc1ncnc2c1c(-c1ccc3cc(OC4CC4)ccc3c1)nn2CC(C)(C)O",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVO",
+   "smiles": "Cc1cccc(C)c1NC(=O)[C@H](C)N1CCCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EWK",
+   "smiles": "CN1CC[C@]2([C@@]34CCN(C)[C@@H]3Nc3ccccc34)c3ccccc3N[C@H]12",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JOG",
+   "smiles": "Nc1cc(C(=O)O)ccc1O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JG3",
+   "smiles": "CC/C(C)=C1\\OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2cccc(F)c2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B75",
+   "smiles": "COc1ccc(C[C@H]2NC[C@H](O)[C@H]2OC(=O)NCC[C@@H]2CCCN2)cc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPY",
+   "smiles": "COc1ccc2c(c1)[nH]c1c(=O)n(CCc3c[nH]cn3)cnc12",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8G",
+   "smiles": "Nc1cc(-c2cc[nH]n2)ccn1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJK",
+   "smiles": "CCCC[P+](CCCC)(CCCC)Cc1ccc(NC(=O)[C@H](Cc2ccc3ccccc3c2)N/C(=N/C2CCCCC2)NC2CCCCC2)cc1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C60",
+   "smiles": "CCC(=O)N1C[C@H](C)N(c2nc(OC[C@@H]3CCCN3C)nc3c(F)c(-c4c(C)ccc5cnn(C)c45)c(C#N)cc23)C[C@H]1C",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B1T",
+   "smiles": "CC(C)(CO)Cn1nc(-c2ccc3cc(OC4CC4)ccc3c2)c(C(N)=O)c1N",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ELV",
+   "smiles": "COC(=O)C1=CO[C@@H](O[C@@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2O)[C@@H]2[C@@H](C)[C@@H](O)C[C@H]12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I80",
+   "smiles": "C[C@@H](CO)n1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBF",
+   "smiles": "O=c1cc[nH]c2cc(C(F)(F)F)ccc12",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWI",
+   "smiles": "Cc1ccnc(NCc2cccnc2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUW",
+   "smiles": "O=C(OC[C@H]1CCOC1)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JN0",
+   "smiles": "CCN(CC)CCCNC(=O)C1CCN(c2nn3cc(-c4ccc(C)cc4)nc3s2)CC1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3C",
+   "smiles": "O=C(NCc1cccnn1)c1ccc2sc(C(F)(F)P(=O)(O)O)c(Br)c2c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C0H",
+   "smiles": "NC1(c2ccc(-c3nc(N4CC[C@@H]4C(F)(F)F)nc4c3CCC4(F)F)cc2)CS(=O)(=O)C1",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I7H",
+   "smiles": "COc1ccc(-n2c(=O)c(C(=O)C3C(=O)CCCC3=O)nc3c(Cl)cccc32)cc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPV",
+   "smiles": "COC(=O)c1cc2ccc(Br)cc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUB",
+   "smiles": "CC(=O)c1ccc(S(N)(=O)=O)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E6R",
+   "smiles": "CN1C(=O)[C@@H](NC(=O)c2nnc(Cc3ccccc3)[nH]2)COc2ccc(C(=O)NCC3CC3)cc21",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BXW",
+   "smiles": "COc1cccc(Nc2nccc3c2cc(-c2ccccc2OC)n3C)c1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8W",
+   "smiles": "C[C@@H](CO)Cn1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I23",
+   "smiles": "OCc1c[nH]c(-c2ccccc2)n1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9Q",
+   "smiles": "CC(C)Nc1ncccc1C(=O)N(C)C",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9Y",
+   "smiles": "S=c1[nH]nc(NCc2cccs2)s1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ILJ",
+   "smiles": "CCC(=O)N1CCCC[C@@H](n2/c(=N/C(=O)c3ccnc(-c4cnn(C)c4)c3)[nH]c3ccccc32)C1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JMY",
+   "smiles": "CCNC(=O)NCCSC[C@H]1O[C@@H](n2cnc3c(N)ncnc32)[C@H](O)[C@@H]1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4W",
+   "smiles": "Cc1sc2c(c1C)C(c1ccc(-c3cccc(NC(=O)c4cnn5cccnc45)c3)cc1)=N[C@@H](CC(N)=O)c1nnc(C)n1-2",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1D9T",
+   "smiles": "COC(=O)/C=C/C(=O)N[C@@H]1CCS(=O)(=O)C1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J3A",
+   "smiles": "COc1cccc2c1OCCOCCOc1cc3c(c(C#N)cnc3cc1OCCOCCN1CCN(C)CC1)N2",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6F",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](c1ccccc1Br)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EZI",
+   "smiles": "CCCCCCCCCCCCCCCC(=O)OC[C@@H](COP(=O)(O)OC)OC(=O)CCCCCCCCCCCCCCC",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C94",
+   "smiles": "CC[C@H](C)NC(=O)c1ccccc1N",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3I",
+   "smiles": "c1cnn([C@H]2CCCCO2)c1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CFK",
+   "smiles": "O=S(=O)(O)c1nc2ccccc2n1Cc1ccccc1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCZ",
+   "smiles": "Fc1c(F)c(Br)c2[nH]nnc2c1Br",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6I",
+   "smiles": "COc1ccc(OC)c([C@H]2CCc3c(C(=O)O)coc3C2)c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0H",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(NCCOCCCCNCc1ccc(OC(F)(F)F)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "2IZ",
+   "smiles": "C=C1C[C@@H]2CC[C@H]1[C@@H](C(=O)N1CCC3(CC1)CN(c1ncncc1Oc1ccc(F)cc1C(=O)N(C(C)C)C(C)C)C3)N2",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EY8",
+   "smiles": "Cc1cc(N2CCc3cc(F)ccc3C2)cc(C)c1NC(=O)CC(C)(C)C",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CR3",
+   "smiles": "COC(=O)N[C@H](C(=O)N1C[C@H]2[C@@H]([C@H]1C(=O)N[C@H](C=O)CCSC)C2(C)C)C(C)(C)C",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MDP",
+   "smiles": "CC(C)c1sc(NC(=O)c2ccccc2)c(C(=O)O)c1-c1ccccc1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOQ",
+   "smiles": "O=C1C[C@@H](O[C@@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2O)CO1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DHT",
+   "smiles": "CCC[C@H](NC(=O)[C@@H]1CCCN1C(=O)[C@@H](NC(=O)[C@H](CC1CCCCC1)NC(=O)c1cnccn1)C1CCCCC1)C(=O)N[C@@H](Cc1ccccc1)C(=O)O",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C24",
+   "smiles": "NC(=O)C[C@H](NC(=O)c1c[nH]cc1-c1ccc(Cl)cc1F)c1ccc(F)c(Cl)c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EZL",
+   "smiles": "O[C@@H]1CCCc2sc(Nc3cccc(-c4ccccc4)c3OCC3CCC3)nc21",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX1",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cn(C)nc3C#N)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVD",
+   "smiles": "O=C(OCCCO)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLP",
+   "smiles": "Cc1cc(-c2ccc3c(c2C)OC2(CC3)CCN(Cc3cccc(N4CCN(C)CC4)n3)CC2)ccn1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDT",
+   "smiles": "Nc1c([N+](=O)[O-])ccc(Oc2ccc3ocnc3c2)c1Cl",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C86",
+   "smiles": "CCN1CCN(c2ccc(Nc3ncc(Cl)c(Nc4ccccc4C(N)=O)n3)c(OC)c2)CC1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJG",
+   "smiles": "CCCCCC/C(C=O)=C\\c1ccccc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EO8",
+   "smiles": "CCN1/C(=C/C=C/c2sc3ccccc3[n+]2CC)Sc2ccccc21",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9X",
+   "smiles": "Cn1cc(C(=O)NCc2ccccn2)cn1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IFV",
+   "smiles": "C[C@H](CCCC(C)(C)OP(=O)(O)O)[C@@H]1CC[C@@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@@H]3CC[C@@]21C",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "AII",
+   "smiles": "CCCc1nc(C(=O)O)c(C(=O)O)[nH]1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EV1",
+   "smiles": "Cc1ccc2nc(N3CCS(=O)(=O)c4ccccc4C3)nc(NCC3(N)COC3)c2c1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I4N",
+   "smiles": "O=C1CCN(c2ccccc2)C(=O)N1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDC",
+   "smiles": "C=CCn1c(=O)c2cnc3nc2n1-c1cc(cc(C2(O)CCC2)n1)COCc1cc(ccc1N1CCN(C)CC1)N3",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDE",
+   "smiles": "O=S(=O)(c1ccc(O)cc1)c1ccc(OCc2ccccc2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJN",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(C#CC(=O)N[C@H](CO)Cc3ccccc3)c2)no1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BY1",
+   "smiles": "N#CCCn1c(O)c(-c2cncc3ccccc23)c(=O)c2cc(Br)ccc21",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EK7",
+   "smiles": "O=C(N[C@H](CO)c1ccc(OC(F)(F)F)cc1)c1cc(F)cc2cccnc12",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP3",
+   "smiles": "COc1ccc2cc(C(=O)N3CC[C@H](n4cnc5ccccc54)C3)[nH]c2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CI1",
+   "smiles": "CN(C)CCOc1cc(Cl)ccc1-n1c(CN2CCNCC2)nc2ccc(F)cc2c1=O",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6U",
+   "smiles": "COc1cc(Cl)ccc1[C@@H]1CCc2c(C(=O)O)coc2C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFN",
+   "smiles": "O=c1c2ccc(S(=O)(=O)c3ccccc3)cc2cnn1Cc1ccccc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6Q",
+   "smiles": "CC(C)Oc1ccccc1[C@H]1CCc2c(C(=O)O)coc2C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I7L",
+   "smiles": "CS(=O)(=O)c1ccc(C(=O)C2C(=O)CCCC2=O)c(Cl)c1COC[C@@H]1CCCO1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6O",
+   "smiles": "CCNC(=O)c1cccc(COc2cc(C(=O)O)ccc2-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1LYG",
+   "smiles": "COc1cc(O)c(C)cc1C[C@@H]1C[C@@H]1C(=O)O",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CU5",
+   "smiles": "NCc1ccccc1-n1cccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO2",
+   "smiles": "C[C@@H]1Sc2ccc(C(F)(F)F)cc2NC1=O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CAS",
+   "smiles": "O=C(Nc1cncc2ccccc12)c1cc(C(F)(F)F)ccc1F",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ELY",
+   "smiles": "c1ccc(Nc2nnc(OCc3ccncc3)c3occc23)cc1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EVZ",
+   "smiles": "C[C@H]1CCC(=O)CN1C(=O)OC(C)(C)C",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6J",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](c1ccccc1)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQJ",
+   "smiles": "O=C1N=C[C@@H](C(=O)N2CCNC(=O)[C@H]2c2ccc(Br)cc2)O1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CI5",
+   "smiles": "O=C(O)c1[nH]c(-c2ccccc2Oc2ccccc2)cc(=O)c1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPE",
+   "smiles": "C[C@@]1(C(=O)O)Oc2ccccc2NC1=O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MDB",
+   "smiles": "NC(=O)c1cccc(CN[C@@H]2CCC[C@H](C(=O)Nc3nccs3)C2)c1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ7",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(N1CC[C@H](OCCCNCc3ccc(OC(F)(F)F)c(Cl)c3)C1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW3",
+   "smiles": "FC(F)(F)c1ccc(-n2ccnc2)nc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ERT",
+   "smiles": "COc1ccc(-c2oc3cc4c(c(OCc5ccncc5)c3c(=O)c2OC)C=CC(C)(C)O4)cc1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWJ",
+   "smiles": "C[C@H]1CC(=O)Nc2ccccc2O1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MBP",
+   "smiles": "C=C1CC[C@@H]2C(=C)CC[C@@H]3C(=C)C(=O)O[C@@H]3[C@@H]12",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSM",
+   "smiles": "CC(C)CNc1ncccn1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2G",
+   "smiles": "CN(C)S(=O)(=O)c1ccccc1F",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COW",
+   "smiles": "CSc1nccn1C(=O)c1ccc(Cl)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E02",
+   "smiles": "O=c1[nH]c2cc(C(F)(F)F)ccc2n1-c1cc(C(F)(F)F)ccc1O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ER0",
+   "smiles": "CO[C@@H]1CO[C@H]2[C@@H]1OC[C@H]2Oc1nc(Nc2ccc(N(C)CCN(C)C)c(NC(=O)CN)c2)ncc1Cl",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IFJ",
+   "smiles": "c1ccc(CNc2nc(Nc3cc(C4CC4)[nH]n3)c3occc3n2)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL6",
+   "smiles": "O=C(O)Cc1nc(Nc2ccccc2)sc1C(=O)Nc1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUP",
+   "smiles": "CCOc1cc(C(=O)OCCNC(=O)CCNC(=O)[C@H](O)C(C)(C)CO)ccc1N",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CKP",
+   "smiles": "CC(C)Nc1cc(-c2ccc3cc(C#N)cnn23)ncc1-c1cn(C2CCOCC2)nn1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EL5",
+   "smiles": "COc1cccc2c1C(=O)N1CCc3c([nH]c4cc(NC(=O)[C@H]5CCCN5)ccc34)[C@H]1N2C",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CU3",
+   "smiles": "Cc1cc(NC(=O)CCc2ccccc2)[nH]n1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EUN",
+   "smiles": "COc1ccc(Cn2cc(-c3ccc4c([C@@H]5CCC(=O)NC5=O)coc4c3)cn2)cc1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CV2",
+   "smiles": "OCc1ccc(N2CCOCC2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BEC",
+   "smiles": "c1ccc([C@H]2NCCc3ccccc32)cc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E6D",
+   "smiles": "[H]/N=C(\\N)NC(=O)c1cc(S(C)(=O)=O)c(-n2cccc2)cc1C",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EMQ",
+   "smiles": "O=c1cc(-c2ccc(O)cc2)oc2c([C@@H]3O[C@H](CO)[C@@H](O)[C@H](O)[C@H]3O)c(O)c([C@@H]3OC[C@H](O)[C@H](O)[C@H]3O)c(O)c12",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I20",
+   "smiles": "Nc1ccnn1Cc1ccncc1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C1C",
+   "smiles": "[H]/N=C\\N1CC[C@H](C(=O)NCc2cccc(-c3cccc(C(=O)NCC#C)c3)c2)C1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CRR",
+   "smiles": "Oc1cc(Cl)c(C2CC2)c(-c2ncc3c(N4C[C@H]5CC[C@@H](C4)N5)nc(OCC45CCCN4CCC5)nc3c2F)c1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COV",
+   "smiles": "O=c1c2ccccc2nc2ccccn12",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9Z",
+   "smiles": "CNC(=O)CN(C)C1CCCCCC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EO7",
+   "smiles": "CCN1/C(=C/C=C/c2ccc3ccccc3[n+]2CC)C=Cc2ccccc21",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BIS",
+   "smiles": "CNS(=O)(=O)Nc1cccc(Oc2c(C(=O)NC3CC3)c(Nc3ccc(I)cc3F)n(C)c(=O)c2C)c1Cl",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPM",
+   "smiles": "NC(=O)c1cncn1CC1CC1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BY2",
+   "smiles": "O=c1c(-c2cncc3ccccc23)c(O)[nH]c2ccc(Br)cc12",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CHL",
+   "smiles": "CN(c1ccccc1C(=O)Nc1ccc(CC(=O)N2CCN(c3cc(Cl)cc(Cl)c3)CC2)cc1)S(C)(=O)=O",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ECA",
+   "smiles": "COC(=O)C=CC(=O)N(CC(C)(C)C)[C@H]1CCS(=O)(=O)C1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EP0",
+   "smiles": "NC(=O)c1ccc[n+]([C@@H]2O[C@H](COP(=O)(O)OP(=O)(O)OC[C@H]3O[C@@H](n4ccc(N)nc4=O)[C@H](O)[C@@H]3O)[C@@H](O)[C@H]2O)c1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZR",
+   "smiles": "O=C(NO)c1ccc2c(c1)nc(NCCNCCCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ETZ",
+   "smiles": "CC(C)NC(=O)/C=C/c1cccc2c(=O)[nH]c(-c3ccc(O)cc3)nc12",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CBA",
+   "smiles": "COC(=O)CC[C@@H](C)[C@H]1CC[C@H]2[C@@H]3[C@H](O)C[C@@H]4C[C@H](O)CC[C@]4(C)[C@H]3C[C@H](O)[C@]12C",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C5F",
+   "smiles": "Cc1c2c(nn1C1CCOCC1)OCC[C@@H](C)Nc1nc(ncc1Cl)N2",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MCH",
+   "smiles": "COc1cc([N+](=O)[O-])ccc1S(=O)(=O)N1C[C@@H](CN2CCN(c3ccc(F)cc3)CC2)[C@H](c2cccc(F)c2)C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFS",
+   "smiles": "Cc1c(-c2ccccc2)[nH]c(C(=O)O)c1-c1ccc(CS(C)(=O)=O)c(F)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVV",
+   "smiles": "Cc1cccc(C)c1NC(=S)NCCO",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BY6",
+   "smiles": "O=c1c(-c2cncc3ccccc23)c(O)[nH]c2c(C3=CCNCC3)cc(C(F)(F)F)cc12",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBS",
+   "smiles": "O=C(Nc1ccc(CCO[C@H]2O[C@H]([C@@H](O)CO)[C@@H](O)[C@H](O[C@H]3O[C@H]([C@@H](O)CO)[C@@H](OP(=O)(O)O)[C@H](O)[C@@H]3O)[C@@H]2O)cc1)C(F)(F)F",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZ3",
+   "smiles": "CNC(=O)c1cnc(Nc2cc(N)nc(C3CC3)n2)cc1NC(C)C",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IFC",
+   "smiles": "C[C@@H]1CN(C(=O)c2cc(Cc3n[nH]c(=O)c4ccccc34)ccc2F)Cc2nnc(-c3nccs3)n21",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I97",
+   "smiles": "Cc1nc(CN)sc1C(=O)Nc1cccc(O)c1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C0I",
+   "smiles": "C[C@H]1CCN1c1nc2c(c(-c3ccc(C(N)=O)cc3)n1)CCC2",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9S",
+   "smiles": "Cc1ccc(NC(=O)c2ccco2)cc1O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E6E",
+   "smiles": "[H]/N=C(\\N)NC(=O)c1cc(S(C)(=O)=O)c(S(C)(=O)=O)cc1C",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTP",
+   "smiles": "Cc1c(CO)ccc(NC(=O)Cn2c(N)nc3c(C)cccc32)c1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZ4",
+   "smiles": "CCS(=O)(=O)Nc1ccccc1C(=O)NCC#CCN(C(=O)Cc1ccc(C(F)(F)F)cc1C(F)(F)F)c1ccccc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CY5",
+   "smiles": "COC(=O)[C@@H](NC(=O)N[C@H](Cc1ccccc1)C(=O)N[C@H]1CCCCNC(=O)CC[C@H](Cc2cccc(F)c2)NC1=O)C(C)C",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPZ",
+   "smiles": "NC(=O)c1cc2ccc(Br)cc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BX8",
+   "smiles": "Cc1cc(C(=O)Nc2ccccc2N)no1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9H",
+   "smiles": "CSc1nccn1CC(=O)c1ccc(C)cc1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EK3",
+   "smiles": "COc1cccc(OC)c1-n1c(NS(=O)(=O)[C@@H](C)[C@H](C)c2ncc(C)cn2)nnc1-c1cncc(C)c1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E5T",
+   "smiles": "COC(=O)[C@@H](NC(=O)c1nn(Cc2ccc(F)cc2)c2ccccc12)[C@@H](C)O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L91",
+   "smiles": "O=C(CC[C@@H](c1ccccc1)P(=O)(O)O)N(O)CCCN1C(=O)c2ccccc2C1=O",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BYH",
+   "smiles": "OC/C=C/CCCCCCCCCOc1ccccc1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IL9",
+   "smiles": "Cc1sc2c(c1C)C(c1ccc(NC(=O)c3ccc(S(=O)O)c(Cl)c3)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWO",
+   "smiles": "CCNc1nc2ccccc2[nH]1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6M",
+   "smiles": "O=C(O)c1ccc(-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)c(NCc2ccccc2)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C15",
+   "smiles": "COC(=O)c1ccc2nc(-c3cnn4cccnc34)sc2c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CHD",
+   "smiles": "CCC/C=C\\C(=O)N[C@H](C(=O)N[C@@H](CC(C)C)C(=O)[C@@H](CC)C(=O)N[C@@H](C)C(=O)O)[C@@H](C)c1ccccc1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JIA",
+   "smiles": "O=C(O)c1coc2c1C=C[C@@H](c1ccc(Br)s1)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3X",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(-c3cc(C(=O)Nc4ccc(N5CCN(C)CC5)cc4)n(C)c3)cc1)N[C@H](O)[C@@H]1CCCN1C2=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTW",
+   "smiles": "[H]/N=C1/N[C@H]2[C@H](CNC(=O)c3ccccc3)N/C(=N/[H])N3CCC(O)(O)[C@]23N1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1D9W",
+   "smiles": "O=[N+]([O-])c1cnc(Cl)nc1N[C@@H]1CCS(=O)(=O)C1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EMF",
+   "smiles": "C=CCSc1nnc(-c2ccccc2)[nH]1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBX",
+   "smiles": "COc1ccc(S(=O)(=O)N(CC2NNNN2)c2ccc(N(CC3NNNN3)S(=O)(=O)c3ccc(OC)cc3)c3ccccc23)cc1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTQ",
+   "smiles": "Cc1cc2nc(N)n(CC(=O)Nc3c(Cl)cc(Cl)cc3Cl)c2cc1C",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EKG",
+   "smiles": "COc1ccc(CCN(Cc2ccc(O)cc2)C(=O)N2CCOCC2)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CFA",
+   "smiles": "O=C(c1ccc(Cl)cc1)N(O)C/C=C/P(=O)(O)O",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTE",
+   "smiles": "Cc1c(F)ccc2c1nc(N)n2CC(=O)Nc1c(Cl)cc(Cl)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B68",
+   "smiles": "[H]/N=C(/N)NCCCC/N=C/c1c(COP(=O)(O)O)cnc(C)c1O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQB",
+   "smiles": "O=C(NCCO)c1cc2ccccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ET8",
+   "smiles": "C[C@H]1CCC[C@H](O)CC[C@H](O)/C=C/c2cc(O)cc(O)c2C(=O)O1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCD",
+   "smiles": "[H]/N=C(/Nc1cc(F)cc(-c2cc(C(=O)N3CCC(COC)CC3)c(C)o2)c1)N1CCC(C)(C)CC1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPU",
+   "smiles": "NC(=O)Nc1ccc(Br)cc1C(=O)O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EMZ",
+   "smiles": "C=CC(C)(C)N1c2ccccc2[C@@]2(O)C[C@H]3C(=O)N4/C=C\\C(C)(C)c5[nH]c6ccccc6c5/C=C\\4C(=O)N3[C@@H]12",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IZQ",
+   "smiles": "O=C(CCl)Nc1cc(=O)[nH]c2[nH]ccc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1D6B",
+   "smiles": "Cc1ccccc1COc1ccc(C2C3=C(CC(C)(C)CC3=O)OC3=C2C(=O)CC(C)(C)C3)cc1",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COP",
+   "smiles": "C[C@@H](O)c1nc2ccccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTM",
+   "smiles": "Cc1cccc2c1nc(N)n2CC(=O)Nc1c(Cl)cc(C(=O)COc2ccccc2)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IL8",
+   "smiles": "Cc1sc2c(c1C)C(c1ccc(NC(=O)c3cc(Cl)c(S(=O)O)c(Cl)c3)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JU7",
+   "smiles": "Oc1cc(-c2c(F)cc3c(N4CCCOCC4)nc(OC[C@@]45CCCN4C[C@H](F)C5)nc3c2F)c2c(Cl)cccc2c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MDA",
+   "smiles": "O=C(Nc1cccc2[nH]c(=O)sc12)[C@H]1CCCN(CCc2ccccn2)C1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CI3",
+   "smiles": "CCc1ccccc1-c1cc(O)c(O)c(C(=O)O)n1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CYH",
+   "smiles": "[H]/N=C(/N)NCC(=O)N[C@@H](CCC(N)=O)C(=O)NC[C@H]1O[C@@H](c2c[nH]c(=O)[nH]c2=O)[C@H](O)[C@@H]1O",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I91",
+   "smiles": "O=C(CCNCc1ccc(-c2ccccc2)c(Cl)c1)NCCCCNc1nc2cc(C(=O)O)ccc2c2cnccc12",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ3",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(OCCOCCCCNCc1cc(F)c(OC(F)(F)F)c(F)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOD",
+   "smiles": "Nc1nc(=O)n([C@H]2C[C@H](O)[C@@H](COP(=O)(O)OP(=O)(O)OP(=O)(O)O)O2)cc1CO",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOM",
+   "smiles": "[H]/N=C(\\N)NCCn1c(=O)c(C#N)cc2cnc(NC3CCN(S(C)(=O)=O)CC3)nc21",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENQ",
+   "smiles": "Nc1nonc1-c1nc2ccccc2n1Cc1ccncc1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CV5",
+   "smiles": "OCc1cccc(-n2cccc2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPM",
+   "smiles": "NC(=O)CSc1nc2cc(Cl)ccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ES7",
+   "smiles": "O=S(=O)(Nc1cc(-c2cc(F)c3ncnc(Nc4cccc(O)c4)c3c2)cnc1F)c1ccccc1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EWY",
+   "smiles": "CN1CC[C@@]2([C@@]34CCN(C)[C@@H]3Nc3ccccc34)c3ccccc3N[C@@H]12",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5I",
+   "smiles": "Cn1cnnc1SCC(=O)O",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EM7",
+   "smiles": "Cc1nc(C)c(C(=O)O)s1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BY4",
+   "smiles": "Nc1ccc(-c2cc(C(F)(F)F)cc3c(=O)c(-c4cncc5ccccc45)c(O)[nH]c23)cn1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWH",
+   "smiles": "Cc1nccn1-c1ccc(N)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IIY",
+   "smiles": "Cn1c(=O)c2c(nc(N3CCN(C(N)=O)CC3)n2Cc2nnc(-c3ccc(Cl)c(Cl)c3)o2)n(C)c1=O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOX",
+   "smiles": "O=C(O)c1c(OC2CN(CCF)C2)ccc2c1O[B-](O)(O)CC2",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESP",
+   "smiles": "CCC(=O)Nc1ccc2c(-c3ccnc(Nc4cccc(CS(=O)(=O)NCCN(C)C)c4)n3)cn(C)c2c1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNV",
+   "smiles": "C[C@H](NS(=O)(=O)O)[C@@H](C=O)NC(=O)Cc1ccc([N+](=O)[O-])cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0I",
+   "smiles": "Cc1cc(CNCCCCOCCOc2nc3cc(C(=O)O)ccc3c3c2CC=NC3)ccc1OC(F)(F)F",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I7J",
+   "smiles": "CCOC(=O)C1CC(=O)C(=C(O)C2CC2)C(=O)C1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EM6",
+   "smiles": "OC1(c2ccccc2)CCNCC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JJH",
+   "smiles": "CNc1cc(N2CC3(C2)CN(c2ccc(CN4CCC(C)(C)CC4)cc2O)CC(=O)N3)ncn1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUQ",
+   "smiles": "NC(=S)c1cccc(-n2cccc2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IYG",
+   "smiles": "O=C1COc2ccc(OCCCN[C@H]3CCN(c4ccccc4-c4ccsc4)C3)cc2N1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CR0",
+   "smiles": "Oc1ccc(C(c2ccc(O)cc2)c2ccccn2)cc1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2Z",
+   "smiles": "Cc1nc(C(F)(F)F)c[nH]1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EMB",
+   "smiles": "Cc1cnc(-c2cc(Cc3cn(C)c(N)n3)cc(-c3ccc(F)nc3C)n2)s1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CHQ",
+   "smiles": "O=C(N[C@@H]1c2ccccc2C[C@H]1N1CCCC1)c1ccc(-c2ccnc3[nH]ccc23)nc1",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUX",
+   "smiles": "Nc1cccc(COc2ccccc2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6H",
+   "smiles": "COc1cc([C@H]2CCc3c(C(=O)O)coc3C2)ccc1Cl",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJF",
+   "smiles": "O=C(c1cccc(N2Cc3cccc(Cl)c3C2=O)c1)N1CCC2(CC1)CCN(c1ccncc1)CC2",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1D9L",
+   "smiles": "O=[N+]([O-])CCc1cccc2[nH]ccc12",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9X",
+   "smiles": "CC(=O)N1C[C@@H](C)Oc2c(F)cccc21",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWT",
+   "smiles": "O=C1COCCN1c1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JL2",
+   "smiles": "CCC(=O)N(c1ccc(OC(F)(F)F)cc1)[C@H](C)c1ccc(NC(=O)[C@@H]2CCC[C@H]2N)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDM",
+   "smiles": "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)O)[C@@H](OP(=O)(O)C=C[C@H]2O[C@@H](n3cnc4c(N)ncnc43)C[C@@H]2O)[C@H]1F",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I30",
+   "smiles": "CC[C@H](O)CCC(=O)C1=C(O)[C@H](CC(=O)OC)OC1=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C6Z",
+   "smiles": "Nc1c(C(=O)N2CCC[C@@]3(C2)OC(=O)Nc2ccc(Cl)c(F)c23)cnn1-c1ccccc1OC(F)(F)F",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BWR",
+   "smiles": "C[C@@H]1CC(C)(C)CC(c2ccc(O)cc2)(c2ccc(O)cc2)C1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B1S",
+   "smiles": "CCOc1ccc2cc(-c3nn4c(c3C(N)=O)NC(=O)OCC4(C)C)ccc2n1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6R",
+   "smiles": "O=C(O)c1coc2c1CC[C@H](c1ccc(Cl)cc1)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ILN",
+   "smiles": "CCC(=O)N1CCCC[C@@H](n2/c(=N/C(=O)c3ccnc(-c4cncc5ccccc45)c3)[nH]c3ccccc32)C1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTX",
+   "smiles": "O=C(Nc1c[nH]nc1-c1ccccn1)N1[C@@H]2CC[C@H]1CC(O)C2",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQP",
+   "smiles": "CC(C)CCNC(=O)c1ccc(-c2cc(O)c(N3CC(=O)NS3(=O)=O)c(F)c2)o1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CDH",
+   "smiles": "CCOc1cc(C)c(F)c(C(=O)NNS(=O)(=O)c2cc3ccccc3s2)c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I79",
+   "smiles": "NC(=O)CNC(=O)c1cc(NC2CC2)ncc1Cl",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JQV",
+   "smiles": "O=S(=O)(c1c(F)c(F)cc(F)c1F)N1CCn2c(nnc2C(F)(F)F)C1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNO",
+   "smiles": "C[C@H](NS(=O)(=O)O)[C@@H](C=O)NC(=O)Cc1c[nH]c2ccccc12",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BTS",
+   "smiles": "O=C1O[C@@H](c2ccc(Cl)c(F)c2)CCN1c1cc(-c2cc[n+]([C@@H]3O[C@H](COP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@H]3O)cc2)n[nH]1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JLN",
+   "smiles": "Nc1cc(C(=O)OP(=O)(O)OC[C@H]2O[C@@H](n3cnc4c(N)ncnc43)[C@H](O)[C@@H]2O)ccc1O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWE",
+   "smiles": "CN(C)C(=S)Nc1ccc(F)cc1F",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6P",
+   "smiles": "O=C(O)c1ccc(-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)c(OC[C@H]2CCCNC2)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJG",
+   "smiles": "CCCCCC(=O)O[C@@]1(C(C)=O)CC[C@@H]2[C@@H]3CCC4=CC(=O)CC[C@@]4(C)[C@@H]3CC[C@]21C",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JX9",
+   "smiles": "COc1ccc2c(c1)OP(=O)(O)C=C2",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BXT",
+   "smiles": "CCC/C=C/CCC/C=C/CCCCCCCC(=O)OC[C@H](COP(=O)(O)OC[C@H](O)CO)OC(=O)CCCCCCCC/C=C/CCCCC",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JI8",
+   "smiles": "CC1(C)CCN(Cc2ccc(NCC3(O)CCN(c4cc(NCc5ccccc5)ncn4)CC3)c(O)c2)CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I11",
+   "smiles": "Cc1nc2ccccc2n1CCO",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JAC",
+   "smiles": "Cc1ncc(C(=O)Nc2nnnn2C)s1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVG",
+   "smiles": "NS(=O)(=O)CCCOC(=O)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6G",
+   "smiles": "COc1cccc(Br)c1[C@@H]1CCc2c(C(=O)O)coc2C1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E0J",
+   "smiles": "Cc1cc(NCCO)nc(-c2ccc(Br)cc2)n1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPO",
+   "smiles": "NC(=O)c1cnccc1C(F)(F)F",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6U",
+   "smiles": "O=C(O)c1ccc(-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)c(OCc2ccccc2)n1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BYM",
+   "smiles": "O=CN1C[C@H]2CCCC[C@H]2C1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX2",
+   "smiles": "CC1(C)COC(=O)N1Nc1ncnc2[nH]c3c(NC(=O)C(F)F)cccc3c12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTR",
+   "smiles": "Cc1cccc2c1nc(N)n2CC(=O)Nc1c(Cl)cc(Cl)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C67",
+   "smiles": "CCC(=O)Nc1ccc2c(-c3ccnc(Nc4cnn(CC)c4)n3)cn(C)c2c1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8C",
+   "smiles": "O=C1N[C@H]2[C@H](CS[C@H]2CCCCNC(=O)c2cccc(S)c2)N1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4E",
+   "smiles": "CNC(=O)[C@H]1C[C@@H](c2ccccc2)CN(C(=O)c2ccc(-c3cccc4c3OC(F)(F)O4)c(OC(C)C)c2)C1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQT",
+   "smiles": "Cc1nn(C)c2ncc(C(=O)NCCN(CCCc3ccccc3)CCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUG",
+   "smiles": "CC(c1ccccc1)(c1ccc(O)cc1)c1ccc(O)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CCL",
+   "smiles": "CN1C(=O)[C@@H](Cc2ccccn2)N(C2CCCC2)c2nc(Nc3ncc(-c4nnn[nH]4)s3)ncc21",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ETT",
+   "smiles": "CN(C)c1ccc(Cc2ccc(N(C)C)s2)s1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JS8",
+   "smiles": "COc1cc2nccc(Oc3ccc(NC(=O)C4(C(=O)Nc5ccc(F)cc5)CC4)cc3)c2cc1OC",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C02",
+   "smiles": "CS(=O)(=O)N1CCN(C(=O)N[C@@H](C(=O)N[C@H]2Cc3ccc(F)c(C(=O)O)c3OB2O)c2ccc(P(=O)(O)O)c(F)c2)C1=O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6K",
+   "smiles": "O=C(O)c1coc2c1CC[C@@H](c1ccc(Cl)s1)C2",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQK",
+   "smiles": "COC(=O)[C@@H]1C[C@H](OC(C)=O)C(=O)[C@H]2[C@@]1(C)CC[C@H]1C(=O)O[C@H](c3ccoc3)C[C@]21C",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BMB",
+   "smiles": "O=C(O)C1([C@H]2CCN(S(=O)(=O)c3ccco3)c3ccccc32)CC1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXJ",
+   "smiles": "CNS(=O)(=O)c1ccc(Oc2ccc(C(F)(F)F)cc2)c(-c2cnn(C)c2)c1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EA0",
+   "smiles": "N[C@@H]1CC[C@@H](c2ccc(Cl)c(Cl)c2)c2ccccc21",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JZR",
+   "smiles": "CC(C)NC(=O)N1CC[C@H](/N=C2\\Nc3cc(F)ccc3N(CC(F)F)c3ccc(Cl)cc32)C1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C2Z",
+   "smiles": "CCC(=O)NC1(c2cccc(NC(=O)C(=O)N3CC(COc4ccccc4)C3)c2)CCOCC1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUW",
+   "smiles": "O=C1CCC(=O)N1c1ccc2sc3ccccc3c(=O)c2c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1D9U",
+   "smiles": "CC(C)COC(=O)/C=C/C(=O)N[C@@H]1CCS(=O)(=O)C1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EE2",
+   "smiles": "O=C(Nc1ccccc1C(=O)NC1CC1)c1cccc(N2CCCC2=O)c1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I19",
+   "smiles": "COC(=O)[C@@H]1CC(=O)N(C)C1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I9C",
+   "smiles": "CN(CC[C@H](Oc1cccc2ccccc12)c1cccs1)C(=O)Oc1ccc(NC(=S)Nc2ccc(S(N)(=O)=O)cc2)cc1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNF",
+   "smiles": "CC(=O)N(Cc1cccc(Cl)c1)NC(=O)[C@H](Cc1ccccc1)NC(=O)[C@@H](NC(=O)c1cccs1)C(C)(C)C",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUQ",
+   "smiles": "O=C(O)c1c[nH]c2cc(Cl)ccc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I74",
+   "smiles": "Clc1ccc(NCn2cncn2)nc1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "L0O",
+   "smiles": "CC[C@H]1OC(=O)C[C@@H](O)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@@H](CCO)C[C@@H](C)C(=O)/C=C/[C@]2(C)O[C@H]2[C@@H]1C",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MDU",
+   "smiles": "COc1cccc(OC)c1S(=O)(=O)Nc1noc2cc(Cn3cccn3)c3c(c12)OCC3",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EI6",
+   "smiles": "CC[C@@]1(O)C[C@H](O[C@H]2C[C@H](N)[C@H](O)[C@H](C)O2)c2c(O)c3c(c(O)c2[C@H]1O)C(=O)c1cccc(OC)c1C3=O",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1A6C",
+   "smiles": "N[C@H](CO)C[C@@H]1CCCNC1=O",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4L",
+   "smiles": "O=C(Cc1ccc(-n2cccc2)cc1)N(Cc1ccccc1)[C@@H]1CCS(=O)(=O)C1",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IFB",
+   "smiles": "C[C@H]1CN(C(=O)c2cc(Cc3n[nH]c(=O)c4ccccc34)ccc2F)Cc2nnc(-c3nccs3)n21",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNU",
+   "smiles": "C[C@H](NS(=O)(=O)O)[C@@H](C=O)NC(=O)Cc1ccccc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBC",
+   "smiles": "NS(=O)(=O)c1ccc(Cl)c(Cl)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E5J",
+   "smiles": "Cc1nc2c(c3c(-c4ccc(F)c5[nH]ncc45)c(N)c(=O)[nH]c13)OCCC2",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DET",
+   "smiles": "COc1cc2c(cc1O)CCN[C@@]2(CS)C(=O)OC[C@H]1c2c(c(OC(C)=O)c(C)c3c2OCO3)C[C@H]2[C@H]3c4c(cc(C)c(OC)c4O)C[C@@H]([C@H](O)N12)N3C",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JRB",
+   "smiles": "Cc1ccnc(-n2c(C)cc(C=O)c2C)c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JU9",
+   "smiles": "C#Cc1cccc2cc(O)cc(-c3c(F)cc4c(N5C[C@]6(C)C[C@@H](O)[C@](C)(C5)N6)nc(OC[C@@]56CCCN5C[C@H](F)C6)nc4c3F)c12",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6B",
+   "smiles": "[H]/N=C(\\Nc1cc(F)cc(-c2ccc(C)o2)c1)N1CCC(C)CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C6O",
+   "smiles": "O=C1Nc2ccc(Cl)c(F)c2[C@@]2(CCCN(C(=O)c3cnn(Cc4ccccc4)c3)C2)O1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CEP",
+   "smiles": "COc1ccc(-n2[nH]c3c(cnc4cc(OC)ccc43)c2=O)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVJ",
+   "smiles": "CC(C)NC(=O)N1CCc2sccc2[C@@H]1C",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E2N",
+   "smiles": "C[C@@H](Cn1c(=O)nc(Nc2ccc(Oc3ccccn3)cc2)n(Cc2ccc(Cl)cc2)c1=O)C(=O)O",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CRV",
+   "smiles": "CC(C)c1nc(-c2cc(N)cc(Cl)c2C(F)(F)F)c(F)c2c1c(C1[C@H]3CNC[C@@H]13)cn2C1CC1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3W",
+   "smiles": "COc1cc2c(cc1OCCCC(=O)Nc1ccc(-c3cc(C(=O)Nc4ccc(N5CCN(C)CC5)cc4)n(C)c3)cc1)N[C@@H](O)[C@@H]1CCCN1C2=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0E",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCOCCCCNCc1cccc(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5O",
+   "smiles": "CC(=O)N(C)Cc1cccc(-c2cc3c(c(C(F)(F)F)c2)CCC[C@@H]3N(C)C(=O)COC[C@@H]2CCNC[C@@H]2F)c1",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSP",
+   "smiles": "COc1ccc2c(c1)Oc1cc(OP(=O)(O)O)ccc1[C@@]21OC(=O)c2ccccc21",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EIW",
+   "smiles": "CCc1c2c(nc3ccc(O[C@@H]4O[C@H](C(=O)O)[C@@H](O)[C@H](O)[C@H]4O)cc13)-c1cc3c(c(=O)n1C2)COC(=O)[C@]3(O)CC",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CB2",
+   "smiles": "CCc1ncc2ccccc2c1-n1c(=O)[nH]c2ccc(C(F)(F)F)cc2c1=O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IJR",
+   "smiles": "NCCOCCOCCNC(=O)[C@H](C/C=C/CNC(=O)c1csc(-c2ccccc2O)n1)NC(=O)c1csc(-c2ccccc2O)n1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B70",
+   "smiles": "CC(C)(C)OC(=O)NCCCC[C@H](CO)C(=O)O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MC7",
+   "smiles": "O=C(Nc1nccs1)[C@H]1CCCN(CCc2ccccn2)C1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IZN",
+   "smiles": "COC(=O)c1cc(-c2ccc(NC(=O)CCCOc3cc4c(cc3OC)C(=O)N3CCC[C@H]3C=N4)cc2)co1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3S",
+   "smiles": "O=C(O)c1csc2c1CCCC2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDA",
+   "smiles": "CNC(=O)c1ccc(C=O)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQA",
+   "smiles": "O=S(=O)(CCCO)Cc1ccc(Br)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9V",
+   "smiles": "CC(C)c1ccc2nc(-c3cnn4cccnc34)sc2c1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTJ",
+   "smiles": "Nc1nc2c(CN3CCOCC3)cccc2n1CC(=O)Nc1c(Cl)cc(Cl)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C66",
+   "smiles": "CCC(=O)Nc1ccc2c(-c3nc(Nc4ccc(N5CCOCC5)cc4)ncc3Cl)cn(C)c2c1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BVF",
+   "smiles": "NNC(=O)c1ccc2[nH]nc(CCl)c2c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CV0",
+   "smiles": "O=C(C1CCOCC1)N1CCCCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZT",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCOCCCCNCc1cc(Cc3cn[nH]c3)cc(OC(F)(F)F)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBK",
+   "smiles": "COc1ccc([C@H]2CC(=O)c3c(O)cc(O)cc3O2)cc1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CIX",
+   "smiles": "Oc1cccc(CNCc2ccn(-c3cccc(Cl)c3)n2)c1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPL",
+   "smiles": "O=S(=O)(O)ON=C(Cc1c[nH]c2ccccc12)S[C@@H]1O[C@H](CO)[C@@H](O)[C@H](O)[C@H]1O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CAO",
+   "smiles": "NC1=NN(c2ccc(Oc3ccccc3)c(S(=O)(=O)O)c2)C(=O)C1",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVH",
+   "smiles": "CNCc1cccc(N2CCCCC2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JM1",
+   "smiles": "Nc1ncnc2c1ncn2[C@@H]1C[C@H](CSc2nc3ccccc3s2)[C@@H](O)[C@H]1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L7J",
+   "smiles": "C#CCn1c(=O)c2c(nc(CCc3cccc(C(F)(F)F)c3)n2C)n(CCCCP(=O)(O)O)c1=O",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8C",
+   "smiles": "O=c1ccc2ccc(O)c(O)c2o1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EUW",
+   "smiles": "C[C@@H]1CC[C@H]2[C@@H](C)C(=O)O[C@@H]3O[C@@]4(C)CC[C@@H]1[C@]32OO4",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B1F",
+   "smiles": "COc1ccc(-c2cc3cnc(Nc4cccc(S(=O)(=O)N(C)C)c4)nc3n(C)c2=O)c(Cl)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IQ9",
+   "smiles": "C[C@]12CC(=O)[C@H]3[C@@H](CCC4CC(=O)CC[C@@]43C)[C@@H]1CC[C@@H]2O",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5L",
+   "smiles": "CCC(=O)N1CCN(C(=O)Cc2ccc(C(F)(F)F)cc2)C[C@H]1C(=O)N1CC2(CCC2)C1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZX",
+   "smiles": "O=C(NCC#CCN(C(=O)Cc1ccc(C(F)(F)F)cc1C(F)(F)F)c1ccccc1)c1cccnc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E1Q",
+   "smiles": "CCCCCCCCCCCCCCCCCC(=O)OC[C@@H](O)COP(=O)(O)OC[C@H](N)C(=O)O",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPP",
+   "smiles": "O=C(NCc1ccco1)c1cccs1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CFJ",
+   "smiles": "O=S(=O)(O)c1cccnc1Nc1c(Cl)cccc1Cl",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C0K",
+   "smiles": "C[C@H]1CCN1c1nc2c(c(-c3cccc(S(N)(=O)=O)c3)n1)CCC2",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO3",
+   "smiles": "CN(C[C@H](O)CO)c1ccc(C(F)(F)F)cn1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDE",
+   "smiles": "Nc1c([N+](=O)[O-])ccc(Oc2ccc3c(c2)CCC3)c1Cl",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JQP",
+   "smiles": "CS(=O)(=O)c1ccc(C(=O)Nc2cc(F)c(F)c(COc3cc(F)c(Br)cc3CN3CC[C@H](O)C3)c2F)c(Cl)c1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CDK",
+   "smiles": "CCOc1cccc(OC)c1S(=O)(=O)NC(=O)c1cc2c(F)cc(N3CCC3)cc2o1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J52",
+   "smiles": "Cn1nc(Nc2nc(N[C@@H]3c4ccccc4C[C@H]3O)nc3[nH]ncc23)cc1C(C)(C)C",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUR",
+   "smiles": "CCOc1ccc2c(NC3CCN(Cc4ccccc4)CC3)cc(N3CCC(N(C)C)CC3)nc2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQU",
+   "smiles": "Cc1nn(C)c2ncc(C(=O)NCCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCV",
+   "smiles": "O=P(O)(O)OC[C@H]1NC[C@H](O)[C@@H](O)[C@@H]1O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C6Y",
+   "smiles": "CCC(=O)N1C[C@H](C)N(c2nc(OC[C@@H]3CCCN3C)nc3c(F)c(-c4c(C)ccc5cnn(C)c45)c(Cl)cc23)C[C@H]1C",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6S",
+   "smiles": "O=C(O)c1ccc(-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)c(OCC2CCCC2)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6T",
+   "smiles": "O=C(O)c1ccc(-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)c(OCc2ccccc2)c1F",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BU1",
+   "smiles": "O=C(OC[C@@H]1C[C@H](CO)CO1)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3A",
+   "smiles": "N[C@H]1CCN(c2ccccc2)C1=O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IXB",
+   "smiles": "C#C[C@@]1(O)CN2CCC1CC2",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4F",
+   "smiles": "CNC(=O)[C@H]1C[C@@H](c2ccccc2)CN(C(=O)c2cc(OC(C)C)c(-c3cccc4c3OC(F)(F)O4)c3ncn(C)c23)C1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNT",
+   "smiles": "COC(=O)CON=C(C(=O)N[C@H](C=O)[C@H](C)NS(=O)(=O)O)c1csc(N)n1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9O",
+   "smiles": "CC(C)NC(=O)C[C@H]1CCCN(C(=O)c2ccc(N3CCCC3)cc2Cl)c2ccccc21",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXX",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cn[nH]c3)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5F",
+   "smiles": "CCC(=O)N1CCN(C(=O)Cc2ccc(C(F)(F)F)cc2)C[C@H]1C",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C91",
+   "smiles": "CNC1CCN(C(=O)C2(c3ccc(F)cc3)CCC2)CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CBY",
+   "smiles": "O=C1N=C2CC=C(C(F)(F)F)C=C2C(=O)N1c1cncc2ccccc12",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQY",
+   "smiles": "Cc1nn(CCc2ccncc2)c2ncc(C(=O)NCC(=O)N3CCCC3)c(Cl)c12",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C9U",
+   "smiles": "C[C@@H](N)c1cn(-c2ccccc2)nn1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CR9",
+   "smiles": "NC(=O)C[C@H](NC(=O)c1c[nH]c(-c2cncnc2)c1-c1ccc(Cl)cc1F)c1ccc(F)c(Cl)c1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CKR",
+   "smiles": "Oc1cc(O)cc(OC2CCCC2)c1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CIO",
+   "smiles": "O=C(NCc1nc(-c2ccc(Br)cc2)c[nH]1)Nc1nc2ccc(C(F)(F)F)cc2s1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLO",
+   "smiles": "Cc1cc(-c2ccc3c(c2C)OC2(CC3)CCN(Cc3cccc(-c4ccn[nH]4)n3)CC2)ccn1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EI0",
+   "smiles": "CCCCCCCCCCCCCCCCn1cc[n+](Cc2ccccc2)c1C",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO8",
+   "smiles": "NC(=O)Cc1nc2ccccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZZ",
+   "smiles": "Clc1cc(CNCCCCNCCNc2nc3cc(-c4nnn[nH]4)ccc3c3cnccc23)ccc1-c1ccccc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTU",
+   "smiles": "C[C@@H]1CN(c2ncc(Cl)c(Nc3ccc4c(c3)CC(=O)N4C)n2)CC[C@H]1Nc1ccc2c([C@H]3CCC(=O)NC3=O)nn(C)c2c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C90",
+   "smiles": "Nc1cccc(OCC(=O)N2CCCC2)c1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C0J",
+   "smiles": "C[C@H]1[C@H](O)CN1c1nc(-c2ccc(C3(N)COC3)cc2)c2c(n1)C(F)(F)CC2",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C37",
+   "smiles": "C[C@H](c1ccc(C(F)(F)F)cc1F)N(C)C(=O)C(=O)Nc1cnc(N)c2cn[nH]c12",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I95",
+   "smiles": "O=C(Nc1cc(Cl)ccc1O)c1cnc(-c2ccncc2)s1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CT5",
+   "smiles": "CC(C)(C)CC(=O)N[C@H](C(=O)NO)c1ccc2scnc2c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EBQ",
+   "smiles": "CNC(=O)/C=C/c1ccccc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2N",
+   "smiles": "N#Cc1cccnc1N1CCOCC1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVM",
+   "smiles": "O=C(NCc1ccccn1)c1ccccc1Cl",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ICN",
+   "smiles": "COc1ccc(C(N)=O)c(-c2c(Cl)ccc3c2C[C@](c2ccccc2)([C@@H]2CCCN2)O3)c1F",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ER4",
+   "smiles": "Cc1cnccc1-c1[nH]c(N)nc1-c1ccc2c(c1)N(C(=O)C(C)(C)N)CCO2",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1DAM",
+   "smiles": "COc1cccc2c1c(NS(=O)(=O)c1ccc(Cl)s1)nn2Cc1cccc(CNC(=O)C(C)(C)O)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLD",
+   "smiles": "Cc1ccc2c(c1C)OC1(CCN(Cc3ccccn3)CC1)CC2=O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3K",
+   "smiles": "COc1ncccc1C(=O)O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ET9",
+   "smiles": "C[C@H]1C[C@@H](O)CC(=O)CCC/C=C/c2cc(O)cc(O)c2C(=O)O1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQG",
+   "smiles": "C[C@](O)(CNC(=O)C[C@@H]1Sc2ccc(Cl)cc2NC1=O)C(=O)O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9Z",
+   "smiles": "O=C(NCCN(O)C(=O)CC[C@@H](c1ccccc1)P(=O)(O)O)c1ccccc1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EC1",
+   "smiles": "CSc1ccc(Oc2ccc([N+](=O)[O-])c(N)c2Cl)cc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW6",
+   "smiles": "CC(=O)c1ccc(C#N)c(-n2cccc2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ETY",
+   "smiles": "CN1CCN(c2ccc(Nc3nc(NC4CCC(CO)CC4)c4c(C(=O)c5ccc(F)cc5)c[nH]c4n3)cc2)CC1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JLZ",
+   "smiles": "Cc1cc(Oc2ccc(C(F)(F)F)cc2)cc(-c2cn(CCO)c3ccnc(Cl)c23)c1",
+   "release_date": "2026-02-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3A",
+   "smiles": "CC(C)(O)CCOc1ccc2cc(Br)c(C(F)(F)P(=O)(O)O)cc2c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I1A",
+   "smiles": "CC(C)c1cc2c(c(O)c1O)[C@@]1(C(=O)O)CCCC(C)(C)[C@@H]1CC2=O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I7E",
+   "smiles": "O=C(Cc1cc2c3c(c1)CCN3C(=O)CC2)c1cc2c3c(c1)CCN3C(=O)CC2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C92",
+   "smiles": "CCC1CCC(NC[C@H]2CCCO2)CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E3V",
+   "smiles": "COC1=C(C)C(=O)C2=C(C1=O)[C@@H](COC(N)=O)[C@@]1(OC)[C@@H]3[C@H](CN21)N3C",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CRK",
+   "smiles": "O=C([C@@H]1C[C@@H]2CCCC[C@@H]2N1C(=O)[C@@H]1C[C@H]1c1ccccc1)N1CCSC1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXE",
+   "smiles": "O=C1C[S@@](=O)CN1c1ccc(Cl)c(Cl)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CV7",
+   "smiles": "CC(=O)c1ccc(N2CCN(C)CC2)s1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B71",
+   "smiles": "CC(C)(C)OC(=O)NCCCC[C@@H](CO)C(=O)O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWD",
+   "smiles": "Cc1ccccc1NC(=S)NCCc1ccccn1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0J",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCNC=O)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXW",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cnn(C)c3)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUE",
+   "smiles": "N#CCC(=O)N1CCCCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUV",
+   "smiles": "O=C(OC[C@H]1CCCOC1)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL2",
+   "smiles": "O=C(O)c1nnn(-c2ccc(OC(F)(F)F)cc2)n1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JU6",
+   "smiles": "C[C@]12CC[C@H](CN(c3nc(OC[C@@]45CCCN4C[C@H](F)C5)nc4c(F)c(-c5cc(O)cc6ccccc56)c(F)cc34)C1)N2",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4S",
+   "smiles": "CC(C)(NC(=O)Nc1cccc2cc([C@H]3CCC(=O)NC3=O)ccc12)c1cc2ccc(C(F)(F)F)cc2s1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8M",
+   "smiles": "Clc1cnc2[nH]ccc2c1-c1c[nH]nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHD",
+   "smiles": "Cc1cnc(CNC(=O)C2CN(c3nc(NCCN(C)C)ncc3Cl)C2)cn1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENU",
+   "smiles": "CCOc1ccc(NC(=O)c2ccc(N3C(=O)[C@@H]4Cc5c([nH]c6ccccc56)[C@@H](c5ccc(C)cc5)N4C3=O)cc2)cc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDI",
+   "smiles": "N#C[C@@H]1C[C@H]2B(O)Oc3cccc(F)c3[C@@H]12",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C4J",
+   "smiles": "Cn1cnnc1C1CCN(S(=O)(=O)c2ccc(-n3cccc3)cc2)CC1",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EC9",
+   "smiles": "CCNC(=O)c1ccc(C)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B7L",
+   "smiles": "CC[C@@]1(O)C(=O)OCc2c1cc1n(c2=O)Cc2c-1nc1cc(F)c(C)c3c1c2[C@@H](N)CC3",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JF6",
+   "smiles": "CCC[C@H](O)CC(=O)SCCNC(=O)CCNC(=O)[C@H](O)C(C)(C)CO",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I87",
+   "smiles": "COc1ccc(C(/C=C/CN2CCC[C@@H]2[C@H](O)C(=O)O)(c2ccc(OC)cc2)c2ccc(OC)cc2)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L7V",
+   "smiles": "C[S](O)CCCC/C(=N/O)S[C@@H]1O[C@H](CO)[C@@H](O)[C@H](O)[C@H]1O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C20",
+   "smiles": "CCC(=O)N(CCc1c[nH]c2nccc(C)c12)C1CCC(NC(=O)COc2ccc(Cl)cc2)CC1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EKU",
+   "smiles": "O=C(N[C@H]1CC[C@H]1c1ccc(Cl)cc1Cl)c1cccnc1C(F)(F)F",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B7X",
+   "smiles": "Nc1ncnc2c1ncn2[C@@H]1O[C@H](CN(CCCNCc2cccc(-c3ccc(Cl)cc3)c2)CCNC(=O)NCc2ccccc2)[C@@H](O)[C@H]1O",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B91",
+   "smiles": "O=[N+]([O-])c1ccc(NCCOCCOc2ccc3cc(-n4ccc5ccncc54)ncc3c2)c2nonc12",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EOY",
+   "smiles": "Cc1cncn1Cc1ccc(-c2ccccc2)c(=O)[nH]1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I22",
+   "smiles": "O=C1C=CCC(C(F)(F)F)=N1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JFP",
+   "smiles": "CCc1c(-c2ccccc2)[nH]c(C(=O)O)c1-c1cc(Cl)cc(Cl)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWN",
+   "smiles": "NNC(=S)NCc1cccs1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CY6",
+   "smiles": "COC(=O)[C@@H](NC(=O)N[C@H](Cc1ccccc1)C(=O)N[C@@H]1CCCCNC(=O)CC[C@H](Cc2cccc(F)c2)NC1=O)C(C)C",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JXM",
+   "smiles": "C#CCOCCOCCNC(=O)CN(CCCCNCc1ccc(-c2ccccc2)c(Cl)c1)CC(=O)Nc1cccc(C(=O)O)c1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3J",
+   "smiles": "OCc1cn(Cc2ccccc2)nn1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQI",
+   "smiles": "O=c1ccc2ccc(Cl)cc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNQ",
+   "smiles": "C[C@H](NS(=O)(=O)O)[C@@H](C=O)NC(=O)C(=NOCC(=O)OC(C)(C)C)c1csc(N)n1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENH",
+   "smiles": "OCc1ccnc(N2CCCC2)c1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CHR",
+   "smiles": "CC[C@H](C)C[C@H](C)CCCCCCCCC(=O)O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C99",
+   "smiles": "CN1CCN(c2cc(-c3ccncc3)c(-c3cccc4ccccc34)nn2)CC1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENN",
+   "smiles": "CC(C)c1ccc(OCC(=O)NC2CC(C)(C)NC(C)(C)C2)c(Br)c1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JU3",
+   "smiles": "C[C@@]1(O)CNCCN(c2nc(OC[C@@]34CCCN3C[C@H](F)C4)nc3c(F)c(-c4cc(O)cc5cccc(Cl)c45)c(F)cc23)C1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUN",
+   "smiles": "COc1cc(C(=O)OCCNC(=O)CCNC(=O)[C@H](O)C(C)(C)CO)ccc1N",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JEB",
+   "smiles": "CN(C)c1ccc(S(=O)(=O)c2ccc3c(=O)n(Cc4cn[nH]c4)ccc3c2)c2nonc12",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXV",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3ccns3)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EX3",
+   "smiles": "NC1(Cc2ccc(Cl)cc2)CCN(c2nccc3occc23)CC1",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENP",
+   "smiles": "O=C(O)CC12CC3CC(CC(C3)C1)C2",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J3F",
+   "smiles": "COCc1nn(Cc2ccc(Cn3ccccc3=O)cc2)cc1C(=O)NCc1nccc(OC)c1F",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHF",
+   "smiles": "CN(C)CCNc1ncc(Cl)c(N2CC(C(=O)NCc3ccc(F)cc3F)C2)n1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C8V",
+   "smiles": "CN1C(=O)[C@@H](Cc2ccccn2)N(C2CCCC2)c2nc(Nc3cc(Cl)c(O)c(Cl)c3)ncc21",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L9J",
+   "smiles": "C[C@@H]1CN(c2ccc(-c3cc(C(=O)NCCCCNc4ccc([N+](=O)O)c5nonc45)ccc3F)cc2NC(=O)c2c[nH]c(=O)cc2C(F)(F)F)C[C@H](C)N1C",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C7M",
+   "smiles": "CC[C@H](n1ncc(C(=O)N2CCC[C@@]3(C2)OC(=O)Nc2ccc(Cl)c(F)c23)c1N)C(F)(F)F",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESZ",
+   "smiles": "CCC/N=C1\\S/C(=C\\c2ccc(OC[C@H](O)CO)c(Cl)c2)C(=O)N1c1ccccc1C",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I72",
+   "smiles": "c1cnc2[nH]cc(C3CCNCC3)c2c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW8",
+   "smiles": "[H]/N=c1/sc2cc(C)ccc2n1C",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPB",
+   "smiles": "Cc1cccc2sc(NNC(=O)c3ccc(S(=O)(=O)N4CCc5ccccc5C4)cc3)nc12",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BGG",
+   "smiles": "COc1cccc(-n2c(C)cc(C(C)=O)c2C)c1",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JQ6",
+   "smiles": "O=C(O)c1ccc(S(=O)(=O)Nc2ccc(C(=O)O)c(O)c2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JQO",
+   "smiles": "CN1CCN(CCC(=O)Nc2cc(Nc3cc(-c4cc(Cl)ccc4F)nnc3SCCO)ccn2)CC1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JWQ",
+   "smiles": "Cn1nc(O)c(C(=O)O)c1COc1cccc(C(C)(C)C)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVN",
+   "smiles": "CN(C)C(=O)Nc1cccc(Cl)c1Cl",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6O",
+   "smiles": "COc1cccc([C@H]2CCc3c(C(=O)O)coc3C2)c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQQ",
+   "smiles": "CCOc1ccc(-c2ncc(C(=O)N[C@H](CC)c3ccccc3)c(NCCCN/C(=C\\[N+](=O)[O-])NCCC(=O)O)n2)cn1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUP",
+   "smiles": "Cc1ccc(NC(=S)NCc2ccncc2)c(C)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CKS",
+   "smiles": "CC(=O)NC1[C@@H]2CC[C@H]1CN(c1nnc(-c3cnc(-c4ccc5cc(C#N)cnn45)cc3NC(C)C)s1)C2",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MGC",
+   "smiles": "COc1cccc(OC)c1S(=O)(=O)Nc1noc2cc(-c3ccccc3)c3c(c12)OCCC3",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CDG",
+   "smiles": "O=C(NNS(=O)(=O)c1sccc1F)c1cc(F)cc(-c2ccccn2)c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JI7",
+   "smiles": "CC1(C)CCN(Cc2ccc(NCC3(O)CCN(c4cc(OCc5ccccc5)ccn4)CC3)c(O)c2)CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IX5",
+   "smiles": "COC(=O)CCNc1cc(S(N)(=O)=O)ccc1O",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EI1",
+   "smiles": "C#Cc1cc(-c2ccc(OCCCCCO)cc2)ccc1C=O",
+   "release_date": "2026-01-07T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JNW",
+   "smiles": "C[C@H](NS(=O)(=O)O)[C@@H](C=O)NC(=O)Cc1cccc(O)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUR",
+   "smiles": "CS(=O)(=O)c1nc2ccccc2n1CCO",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPX",
+   "smiles": "O=C(OCCCO)c1cc2ccc(C(F)(F)F)cc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JHT",
+   "smiles": "N#C[C@@]1(c2ccc3c(N)ncnn23)O[C@H](COS(N)(=O)=O)[C@@H](O)[C@H]1O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MB7",
+   "smiles": "O=C(O)c1ccc(CCc2c(Cl)n[nH]c2Cl)cc1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDB",
+   "smiles": "C=CCn1c(=O)c2cnc3nc2n1-c1cc(cc(C(C)(C)O)n1)COCc1cc(ccc1N1CCN(C)CC1)N3",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENF",
+   "smiles": "CN1C(=O)Cc2cc(N)ccc21",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVA",
+   "smiles": "NNC(=S)Nc1cccc(C(F)(F)F)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVK",
+   "smiles": "NC(=O)c1ccc(Cl)cc1Cl",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCY",
+   "smiles": "Fc1c(Br)c(Br)c2[nH]nnc2c1F",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EQ2",
+   "smiles": "CCc1c(C#N)c(S[C@@H](C(N)=O)c2ccc(OC)cc2)nc2c1c(C#N)cn2CC(=O)N(C)CCN(C)C",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BY5",
+   "smiles": "O=c1c(-c2cncc3ccccc23)c(O)[nH]c2c(C3=CCNC3)cc(C(F)(F)F)cc12",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWG",
+   "smiles": "OCc1cccc(N2CCOCC2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IO4",
+   "smiles": "CCCCCCOC(=O)N=C(N)c1ccc(NCc2nc3cc(C(=O)N(CCC(=O)OCC)c4ccccn4)ccc3n2C)cc1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL7",
+   "smiles": "O=C(O)Cc1cnc(N2CCN(C(=O)c3ccncn3)CC2)nc1C(=O)Nc1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CYJ",
+   "smiles": "CN1CCN(c2ccc(Nc3nccc(-c4cnn5ncccc45)n3)cc2C(F)(F)F)CC1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CJM",
+   "smiles": "Cc1cc(C(=O)Nc2cccc(C#CC(=O)N[C@H](CO)Cc3c[nH]cn3)c2)no1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUV",
+   "smiles": "C=CCCOc1cc2ccccc2[nH]c1=O",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EZ7",
+   "smiles": "Nc1cncc(N2C(=O)NC3(CC(c4ccccc4Cl)C3)C2=O)c1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2T",
+   "smiles": "COC(=O)c1c(C)n[nH]c1C",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JUQ",
+   "smiles": "CCOc1ccc2c(NC3CCN(Cc4ccccc4)CC3)cc(NCCCN(C)C)nc2c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQE",
+   "smiles": "O=C(O)CNC(=O)C[C@@H]1Sc2ccc(C(F)(F)F)cc2NC1=O",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZW",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(NCCNCCCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDF",
+   "smiles": "CCc1cccc(Oc2ccc([N+](=O)[O-])c(N)c2Cl)c1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CD6",
+   "smiles": "CCOC(=O)c1ccc2nc(-c3cnn4cccnc34)sc2c1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JBL",
+   "smiles": "O=C(O)Cc1sc(-c2ccccc2)nc1-c1ccc(Cl)cc1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MAI",
+   "smiles": "CC[C@H]1OC(=O)C[C@@H](O)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@@H](CC=O)C[C@@H](C)C(=O)C=C[C@]2(C)O[C@H]2[C@@H]1C",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ8",
+   "smiles": "O=C(O)c1ccc2c(c1)nc(N1CC[C@@H](OCCCNCc3ccc(OC(F)(F)F)c(Cl)c3)C1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JVE",
+   "smiles": "O=C(Cn1c(=O)sc2c(F)cc(Br)cc21)NC1(C(=O)O)CCC(F)(F)CC1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZZ",
+   "smiles": "CNc1nccc(Nc2cc(OC(C)C)c(-c3cnn(C)c3)cn2)n1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8V",
+   "smiles": "C[C@H](CO)Cn1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3Y",
+   "smiles": "CC1(C)OCCc2cc(C(=O)N3CCC(c4nc(-c5ccccc5)n[nH]4)CC3)ccc21",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5G",
+   "smiles": "Cc1ccc(-c2cc(C(=O)N[C@@H](CC(C)C)C(=O)O)cc(-n3nnnc3-c3ccsc3)c2)s1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B6V",
+   "smiles": "COc1cccc([C@H]2CCc3c(C(=O)O)coc3C2)c1Cl",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUS",
+   "smiles": "C[C@H]1OCC[C@H]1COC(=O)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MAJ",
+   "smiles": "CC[C@H]1C[C@@H](C)C(=O)/C=C/[C@]2(C)O[C@H]2[C@H](C)[C@@H](CC)OC(=O)C[C@@H](O)[C@H](C)[C@H]1O[C@@H]1O[C@H](C)C[C@H](N(C)C)[C@H]1O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C09",
+   "smiles": "COC(=O)CCCNC(=O)/C=N/C(=O)[C@H](CN)C1CCN([C@H](C)c2cccc3ccccc23)CC1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1A09",
+   "smiles": "CC(C)C[C@H](NC(=O)OCc1ccccc1)C(=O)N[C@H](CO)C[C@@H]1CCCNC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BU0",
+   "smiles": "O=C(NCc1cocn1)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I4K",
+   "smiles": "c1ncc(C2CC2)cc1-c1cn(C2(c3ccc(N4CCC[C@@H](NCC5CC5)C4)cn3)COC2)nn1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BL3",
+   "smiles": "Cc1cc2c(cc1Cl)NC(=O)NS2(=O)=O",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IFO",
+   "smiles": "NC(=O)c1cccc(CNc2nc(Nc3cc(C4CC4)n[nH]3)c3sccc3n2)c1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5N",
+   "smiles": "CC(C)n1c2c(c3c1-c1cc(Br)cc(Br)c1C3=O)C(=O)CCC2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENA",
+   "smiles": "Nc1ccc(N2CCOCC2)nn1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CII",
+   "smiles": "C=CC(=O)N1CCN2c3c(cnc4c(F)c(-c5cc(N)c(F)c(C)c5C(F)(F)F)c(Cl)cc34)OC[C@H]2C1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JO1",
+   "smiles": "COCCOCCOc1cc([C@H](C(=O)N2C[C@H](O)C[C@H]2C(=O)N[C@@H](C)c2ccc(C#N)cc2)C(C)C)on1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BHZ",
+   "smiles": "O=C(O)/C=C(\\C(=O)O)[C@H](O)P(=O)(O)O",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IIL",
+   "smiles": "CC(C)=CCC[C@@H](C)[C@@H]1CC[C@@H]2[C@H]3CCC4=CC(=O)C=C[C@]4(C)[C@H]3CC[C@@]21C",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZS",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCNCCCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B76",
+   "smiles": "COc1ccc(C[C@H]2NC[C@H](O)[C@H]2OC(=O)NCc2cccc(F)c2)cc1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I4J",
+   "smiles": "c1cc(C2(n3cc(-c4cncc(N5CCCC5)n4)nn3)COC2)ncc1N1CCC[C@@H](NCC2CC2)C1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I8S",
+   "smiles": "OCCn1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IXX",
+   "smiles": "CN(C)C1(CNC(=O)c2ccc3c(ccn3C(=O)c3ccccc3)c2)CCOCC1",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JSR",
+   "smiles": "COCCNCc1ccc(-c2cc3nccc(Oc4ccc(NC(=S)NC(=O)Cc5ccc(F)cc5)cc4F)c3s2)nc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXG",
+   "smiles": "O=C(O)c1cn(-c2ccccc2)cn1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZX",
+   "smiles": "O=C(CCNCc1ccc(-c2ccccc2)c(Cl)c1)NCCCNc1cc(C(=O)O)ccc1-c1ccn[nH]1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ER9",
+   "smiles": "CO[C@@H]1CO[C@H]2[C@@H]1OC[C@H]2Oc1nc(Nc2ccc(N(C)CCN(C)C)c(NC(=O)c3cnn(C)c3)c2)ncc1Cl",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IF2",
+   "smiles": "C[C@H](CCCC(C)(C)O)[C@H]1CC[C@H]2[C@@H]3CCC4=CC(=O)C=C[C@]4(C)[C@H]3CC[C@]12C",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I7I",
+   "smiles": "CS(=O)(=O)c1cc(C(F)(F)F)ccc1C(=O)c1cnoc1C1CC1",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ESF",
+   "smiles": "CO[C@@H]1CO[C@@H]2C(Oc3nc(Nc4ccc(OC[C@]56CCCN5C[C@H](F)C6)c(NC(=O)c5cnn(C)c5)c4)ncc3Cl)=CO[C@@H]21",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0G",
+   "smiles": "NC(=O)c1ccc2c(c1)nc(NCCOCCCCNCc1ccc(C3CC3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPL",
+   "smiles": "Cc1noc(CCCSc2nc3cc(Cl)ccc3[nH]2)n1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6N",
+   "smiles": "O=C(O)c1ccc(-c2nn(C(=O)c3c(Cl)cccc3C(F)(F)F)c3ccc(Cl)cc23)c(OC[C@@H]2CCCNC2)c1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IRP",
+   "smiles": "CCC(=O)N1CCC[C@H]1C(=O)N[C@H]1O[C@@H](C)[C@@H](O)[C@@H](O)[C@@H]1O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JF0",
+   "smiles": "COc1ccc(CN(C)Cc2ccc(COc3ccc4c(CO)cc(=O)oc4c3)cc2)cc1OC",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EDB",
+   "smiles": "Cc1ccc(C(=O)NC2CC2)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENO",
+   "smiles": "CN(CCCN)c1ccccc1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JWS",
+   "smiles": "Cc1ncc(C[n+]2csc(CCO)c2C)c(=O)[nH]1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CSD",
+   "smiles": "C#Cc1c(F)ccc2cc(O)cc(-c3nc(C(C)C)c4c(C5[C@H]6CNC[C@@H]56)nn(C5CC5)c4c3F)c12",
+   "release_date": "2026-02-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0C",
+   "smiles": "CCNc1nc2cc(C(N)=O)ccc2c2cnccc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTO",
+   "smiles": "Cc1cccc2c1nc(N)n2CC(=O)Nc1c(Cl)cc(COC(C)C)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I7G",
+   "smiles": "CS(=O)(=O)c1ccc(C(=O)C2C(=O)CCCC2=O)c(Cl)c1COCC(F)(F)F",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXU",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3cnn(C)c3C#N)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JDS",
+   "smiles": "CCCN1CCC[C@@H]2Cc3[nH]ncc3C[C@H]21",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CUS",
+   "smiles": "CC1=NN(c2ccccc2)C(=O)CC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I1H",
+   "smiles": "CN/C(=N/CCC[C@H](NC(=O)OCc1ccccc1)C(=O)OCc1ccccc1)NCCC[C@H]1O[C@@H](n2cnc3c(N)ncnc32)[C@H](O)[C@@H]1O",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L8I",
+   "smiles": "N[C@H](CO)C[C@@H]1CCNC1=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2P",
+   "smiles": "CNS(=O)(=O)c1c(C)noc1C",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JVF",
+   "smiles": "O=C(CN1C(=O)COc2ccc(-c3ccccc3)cc21)NC1(C(=O)O)CCCCC1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B96",
+   "smiles": "CN1CCC(Cn2nc(-c3ccc4[nH]c(=O)ccc4c3)c3c(N)ncnc32)CC1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CHW",
+   "smiles": "Nc1ccc(S(=O)(=O)O)cc1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CR5",
+   "smiles": "CSCC[C@@H](C=O)NC(=O)[C@@H]1[C@@H]2[C@H](CN1C(=O)[C@@H](NC(=O)C(F)(F)F)C(C)C)C2(C)C",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C2O",
+   "smiles": "CCCCN1C(=O)S/C(=C\\c2cc(Cl)c(O)c(Cl)c2)C1=O",
+   "release_date": "2026-04-29T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EVP",
+   "smiles": "CCOc1cc(CN2CC3(CC(N4CCC(C(=O)O)CC4)=NO3)C2)cc(OCC)c1-c1ccc(F)cc1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1IXV",
+   "smiles": "O=C(CCl)Nc1cc(=O)[nH]c2c1CCCN2",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPI",
+   "smiles": "c1ccc(Nc2nncs2)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EET",
+   "smiles": "CCCCC/C=C\\C/C=C\\CCCCCCCC(=O)OC[C@@H](O)COP(=O)(O)OC[C@@H](O)CO",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E5S",
+   "smiles": "COC(=O)C1(NC(=O)c2nn(Cc3ccc(F)cc3)c3ccccc23)CC1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JLU",
+   "smiles": "C=Cc1cc(=O)n(-c2ccccc2)c2nc(Nc3ccc(N(C)CCN(C)C)cc3)ncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CTK",
+   "smiles": "Cc1nc2c(CN3CC[C@H](N4CCC(C#N)CC4)C3)cccc2n1CC(=O)Nc1c(Cl)cc(Cl)cc1Cl",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CDI",
+   "smiles": "CCOc1cc(C)c(F)c(C(=O)NNS(=O)(=O)c2ccc3cc[nH]c3c2)c1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZY",
+   "smiles": "CS(=O)(=O)NC(=O)c1ccc2c(c1)nc(NCCNCCCCNCc1ccc(-c3ccccc3)c(Cl)c1)c1ccncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BUU",
+   "smiles": "COC(=O)c1ccccc1C(=O)c1ccc(F)cc1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JWN",
+   "smiles": "N[C@@H]1c2ccccc2CC12CCN(C(=O)c1cccc(S(=O)(=O)O)c1)CC2",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JPY",
+   "smiles": "O=C(O)[C@@H]1CS[C@H](c2ccccc2O)N1C(=O)CCS",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWP",
+   "smiles": "CNC(=O)c1ccc(Br)cn1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1ENX",
+   "smiles": "O=C(c1cnc(Nc2ncc(F)c(-c3ccc4scnc4c3)n2)s1)N1CCNCC1",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B0B",
+   "smiles": "O=C(CCNCc1ccc(-c2ccccc2)c(Cl)c1)NCCCNc1cc(C(=O)O)cc2[nH]ncc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWL",
+   "smiles": "Oc1cnn(-c2ccccc2)c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CXD",
+   "smiles": "CC(=O)Nc1ccccc1N1CCOCC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C6Q",
+   "smiles": "Nc1c(C(=O)N2CCC[C@@]3(C2)OC(=O)Nc2ccc(Cl)c(F)c23)cnn1Cc1ccccc1",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JGZ",
+   "smiles": "CC/C(C)=C1\\OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2nccnc2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JM0",
+   "smiles": "CNc1ncnc2c1ncn2[C@@H]1O[C@H](CSc2nc3ccccc3s2)[C@@H](O)[C@H]1O",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J0G",
+   "smiles": "CC(C)(CC(=O)O)[C@H](N)C(=O)O",
+   "release_date": "2026-03-25T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L7U",
+   "smiles": "Cc1oc2c(C)c3oc(=O)cc(C)c3cc2c1CNC(=O)O",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JCR",
+   "smiles": "CNC(=O)c1cc(Oc2ccc(NC(=O)Nc3ccc(Cl)c(C(F)(F)F)c3)c(F)c2)ccn1",
+   "release_date": "2026-05-06T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I4E",
+   "smiles": "COc1cncc(-c2cn(C3(c4ccc(N5CCC[C@@H](NCC6CCC6)C5)cn4)COC3)nn2)c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW1",
+   "smiles": "FC(F)(F)c1cc(Cl)c2nncn2c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JAB",
+   "smiles": "CC(C)(C)CNc1ccccn1",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZV",
+   "smiles": "Cc1cc(-c2ccc3c(c2C)OC2(CCN(C)CC2)CC3=O)ccn1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J4F",
+   "smiles": "CC(C)N1CCn2c(CC3(c4ccccc4)CCCCC3)nc(=O)c(O)c2C1=O",
+   "release_date": "2026-04-15T00:00:00Z"
+  },
+  {
+   "comp_id": "DGK",
+   "smiles": "CCN1CCN(C(=O)N[C@@H](C(=O)N[C@H](C=O)C2N=C(C(=O)O)C(C)CS2)c2ccc(O)cc2)C(=O)C1=O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EJ5",
+   "smiles": "COc1ccc(S(=O)(=O)N(CC(N)=O)c2ccc(N(CC(N)=O)S(=O)(=O)c3ccc(NC(=O)CCN4CCC5(CC4)CNC5)cc3)c3ccccc23)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1A5Z",
+   "smiles": "CCNC(=O)Nc1cccc2c1[nH]c1ncnc(NN3CCCC3=O)c12",
+   "release_date": "2026-04-08T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BY7",
+   "smiles": "CC(C)OC(=O)NC1CCN(Cc2cc(Cl)c3cccnc3c2O)CC1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I81",
+   "smiles": "OC[C@H](O)Cn1cc(-c2c(Cl)cnc3[nH]ccc23)nn1",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1MDH",
+   "smiles": "O=C(C=C(O)NCCCCNCCCNC(=O)c1ccc(O)c(O)c1)CC(=O)NCCCCNCCCNC(=O)c1ccc(O)c(O)c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CO1",
+   "smiles": "CSc1nc2ccccc2[nH]1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EPV",
+   "smiles": "COc1cc(OC)cc(-c2cnc3cc(NC(=O)NCc4ccc(OC(F)(F)F)cc4)ccc3c2)c1",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZW",
+   "smiles": "Cc1cc(-c2ccc3c(c2C)OC2(CC3)CCN(Cc3ncccc3CCC(=O)NNC(=O)CCC(=O)N3CC4(COC4)C3)CC2)ccn1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I2M",
+   "smiles": "NS(=O)(=O)c1cccnc1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COO",
+   "smiles": "NC(=S)c1ccc(F)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I33",
+   "smiles": "O=C(CCl)Nc1ccc2cc[nH]c(=O)c2c1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1C3D",
+   "smiles": "CC(C)(O)CCOc1cc(C(=O)NCc2cccnn2)cc2c(Br)c(C(F)(F)P(=O)(O)O)sc12",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1E80",
+   "smiles": "COc1c(O)cc2c(c1OC)-c1c(cc(O)c(OC)c1OC)C[C@H](C)[C@H](C)C2",
+   "release_date": "2026-05-13T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CD3",
+   "smiles": "COc1cc(Cn2cccn2)cc2onc(NS(=O)(=O)NC3CCCCC3)c12",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JOW",
+   "smiles": "COc1ccccc1CNCCc1c[nH]c2ccccc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1COQ",
+   "smiles": "NC(=S)c1ccc(F)cc1F",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JAY",
+   "smiles": "O=C(Nc1ccc(CCO)cc1)C(F)(F)F",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1BZ1",
+   "smiles": "O=C(CCNCc1ccc(-c2ccccc2)c(Cl)c1)NCCCNc1nc2cc(C(=O)O)ccc2c2cnccc12",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JN7",
+   "smiles": "CC(=O)O[C@@H]1c2c3c(cc(O)c2C(=O)O[C@@H]1C)O[C@@]1(C)[C@@H](O)C[C@H]2C(C)(C)C(=O)C=C[C@]2(C)[C@@H]1C3",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP9",
+   "smiles": "CS(=O)(=O)NCCNC(=O)c1ccc(C(F)(F)F)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CQD",
+   "smiles": "O=C(NCc1ccc[nH]1)c1ccc(C(F)(F)F)c(O)c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JLV",
+   "smiles": "Nc1nnc(-c2ccccc2O)cc1N1C[C@H]2CC[C@@H](C1)N2c1ccnc(/C=C/CN2CCCCCC2)c1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CVX",
+   "smiles": "Nc1cccc(N2CCOCC2)c1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CW2",
+   "smiles": "C[C@@H]1CCCN(Cc2cnc(Cl)s2)C1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3D",
+   "smiles": "O=C1Cc2cc(C(=O)O)ccc2N1",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1J0V",
+   "smiles": "Nc1ncnc2c1ncn2[C@H]1CNC[C@@H](CO)O1",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I5M",
+   "smiles": "NC(=O)N1CCC(Oc2ccc(C(F)(F)F)cc2)CC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CU6",
+   "smiles": "CC(=O)C1CCN(C(C)=O)CC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JAM",
+   "smiles": "CNCCCSCc1cccc(CSCc2cccc(CC(=O)O)c2)n1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CLF",
+   "smiles": "CN1CCC2(CC1)CC(=O)c1ccc3ccccc3c1O2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EP2",
+   "smiles": "CSCCCC/C(=N/OS(=O)(=O)O)S[C@@H]1O[C@H](CO)[C@@H](O)[C@H](O)[C@H]1O",
+   "release_date": "2026-04-22T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JKV",
+   "smiles": "CC[C@@H]1CCN(C(=O)N[C@@H](C)CCS(C)(=O)=O)[C@@H](c2ccccc2)C1",
+   "release_date": "2026-05-27T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CU9",
+   "smiles": "CN1CCCN(c2ccc(C#N)cc2)CC1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CZQ",
+   "smiles": "Cc1cc(C)c2[nH]c(C(=O)N3CCN(c4cc(C)nc(N)n4)CC3)c(C)c2c1",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JG0",
+   "smiles": "CC/C(C)=C1\\OC(=O)[C@H](C)[C@H](O)[C@H](Cc2cccnc2)NC(=O)[C@@H](NC(=O)c2cccc(O)c2O)[C@@H](C)OC1=O",
+   "release_date": "2026-02-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CP8",
+   "smiles": "NC(=O)Nc1ccc(OC(F)(F)F)cc1",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1JO8",
+   "smiles": "COCCOCCOc1cc([C@H](C(=O)N2C[C@H](O)C[C@H]2C(=O)N[C@@H](C)c2ccc(-n3ccnc3C)cc2)C(C)C)on1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6C",
+   "smiles": "N/C(=N/c1ccccc1)N1CCCCC1",
+   "release_date": "2026-03-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I3R",
+   "smiles": "CC1CCC2(CC1)CC(=O)N2",
+   "release_date": "2026-01-21T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CWZ",
+   "smiles": "COc1ccc(N2CSCC2=O)cc1",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CPC",
+   "smiles": "O=c1c2[nH]c3ccccc3c2ncn1CCCO",
+   "release_date": "2026-05-20T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EA4",
+   "smiles": "NS(=O)(=O)c1cc2c(cc1Cl)N[C@@H]([C@H]1C[C@H]3C=C[C@@H]1C3)NS2(=O)=O",
+   "release_date": "2026-03-04T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I1L",
+   "smiles": "C[C@H]1C[C@@]2(O[C@H]3C[C@H]4[C@@H]5CC[C@H]6C[C@H](O)CC[C@]6(C)[C@H]5[C@@H](O)C[C@]4(C)[C@H]3[C@@]2(C)O)OC1(C)C",
+   "release_date": "2026-02-18T00:00:00Z"
+  },
+  {
+   "comp_id": "A1CX0",
+   "smiles": "CC(C)[C@H](CO)Nc1ncnc2[nH]c(-c3ccccc3F)cc12",
+   "release_date": "2026-01-28T00:00:00Z"
+  },
+  {
+   "comp_id": "A1I6W",
+   "smiles": "CCC(CC)CCCN1C(=O)C(O)=C(C(=O)c2ccc3c(c2)OCCO3)[C@H]1c1ccc(O)cc1",
+   "release_date": "2026-01-14T00:00:00Z"
+  },
+  {
+   "comp_id": "A1L80",
+   "smiles": "CNCCCOc1cc(F)c(-c2c(Cl)nc3nc(-c4ccc5occc5c4)nn3c2N[C@@H](C)C(F)(F)F)c(F)c1",
+   "release_date": "2026-04-01T00:00:00Z"
+  },
+  {
+   "comp_id": "A1EYK",
+   "smiles": "CC(C)=CCC/C(C)=C/CC/C(C)=C/C=C/C(C)=C/C=C/C=C(C)/C=C/C=C(C)/C=C/C=C(C)/C=C/CC(C)(C)O",
+   "release_date": "2026-03-11T00:00:00Z"
+  },
+  {
+   "comp_id": "A1B7F",
+   "smiles": "CC#CCN1C(=O)c2ccc(F)cc2Sc2cc(NC(=O)c3ccc4oc(=O)n(C)c4c3)ccc21",
+   "release_date": "2026-04-29T00:00:00Z"
+  }
+ ]
+}
