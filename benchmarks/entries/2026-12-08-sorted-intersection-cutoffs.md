@@ -1,0 +1,1 @@
+- [2026-12-08: Population-sorted intersection cutoff search](../2026-12-08-sorted-intersection-cutoffs/README.md)
