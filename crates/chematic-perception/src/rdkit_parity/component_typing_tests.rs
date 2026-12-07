@@ -105,3 +105,16 @@ fn individually_seeded_ring_data_preserves_original_partition() {
         compare(&components_only);
     }
 }
+
+#[test]
+fn exocyclic_donor_order_matches_rdkit_periodic_table() {
+    // RDKit 2026.09.3 uses outer-electron count and atomic-number tie break.
+    assert!(more_electronegative(34, 6)); // selenium > carbon
+    assert!(more_electronegative(52, 6)); // tellurium > carbon
+    assert!(more_electronegative(15, 6)); // phosphorus > carbon
+    assert!(more_electronegative(8, 16)); // oxygen > sulfur
+    assert!(more_electronegative(6, 14)); // carbon > silicon
+    assert!(!more_electronegative(6, 34));
+    assert!(!more_electronegative(16, 8));
+    assert!(!more_electronegative(6, 6));
+}

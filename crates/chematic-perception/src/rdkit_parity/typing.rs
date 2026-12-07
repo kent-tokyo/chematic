@@ -232,31 +232,28 @@ fn incident_multiple_bond(mol: &Molecule, atom_idx: AtomIdx, view: &impl OrderVi
     (explicit_valence - mol.degree(atom_idx) as f32).abs() > 1e-6
 }
 
+// RDKit's PeriodicTable::moreElectroNegative orders by outer-shell
+// electrons, then by atomic number, rather than by Pauling electronegativity.
+// Values are pinned against RDKit 2026.09.3, including the dummy atom at 0.
+const RDKIT_OUTER_ELECTRONS: [u8; 119] = [
+    0, 1, 2, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5,
+    6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 2, 3,
+    4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 3, 4, 5, 6, 7,
+    8, 9, 10, 11, 12, 13, 14, 15, 4, 5, 6, 7, 8, 9, 10, 11,
+    2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 3, 4, 5, 6, 7,
+    8, 9, 10, 11, 12, 13, 14, 15, 2, 2, 2, 2, 2, 2, 2, 2,
+    2, 2, 2, 2, 2, 2, 2,
+];
+
 fn more_electronegative(a: u8, b: u8) -> bool {
-    // RDKit's PeriodicTable::moreElectroNegative is Pauling-scale; restricted
-    // here to the elements this model's callers actually compare against
-    // (the exocyclic-multiple-bond partner check), which are always N/O/S
-    // relative to C -- matches every case in `isAtomCandForArom`'s callers.
-    fn electronegativity(an: u8) -> f32 {
-        match an {
-            1 => 2.20,
-            5 => 2.04,
-            6 => 2.55,
-            7 => 3.04,
-            8 => 3.44,
-            9 => 3.98,
-            14 => 1.90,
-            15 => 2.19,
-            16 => 2.58,
-            17 => 3.16,
-            34 => 2.55,
-            35 => 2.96,
-            52 => 2.10,
-            53 => 2.66,
-            _ => 2.20,
-        }
-    }
-    electronegativity(a) > electronegativity(b)
+    let (Some(&a_electrons), Some(&b_electrons)) = (
+        RDKIT_OUTER_ELECTRONS.get(a as usize),
+        RDKIT_OUTER_ELECTRONS.get(b as usize),
+    ) else {
+        return false;
+    };
+    a_electrons > b_electrons || (a_electrons == b_electrons && a < b)
 }
 
 /// Port of `getAtomDonorTypeArom` (default params: `exocyclicBondsStealElectrons = true`).

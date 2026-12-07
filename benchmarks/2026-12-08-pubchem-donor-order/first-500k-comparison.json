@@ -1,0 +1,173 @@
+{
+  "rows": 500000,
+  "input_sha256": "c6e483996f6c9427225ace5c8326ea61aaf8681abd17629b02dfcb8bf2a490f7",
+  "rdkit_version": "2026.09.3",
+  "chematic_version": "1.3.1",
+  "old_reasons": {
+    "fingerprint_mismatch": 41,
+    "rdkit_error": 29,
+    "atom_count_mismatch": 1
+  },
+  "new_reasons": {
+    "fingerprint_mismatch": 22,
+    "rdkit_error": 29,
+    "atom_count_mismatch": 1
+  },
+  "fixed": [
+    {
+      "source_index": 69415,
+      "cid": 76030,
+      "smiles": "CN1C2=CC=CC=C2SC1=[Se]",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "5297bdf7dc98d2477c0bfda362777e057183f61fa43bcd85b1f75ec01a149537",
+      "chematic_sha256": "afa26eac79d81fefbb3f942d4ab0a61a9579a494ddb6802d8282c29fd44c903b"
+    },
+    {
+      "source_index": 124785,
+      "cid": 137511,
+      "smiles": "CN1C=CC=CC1=[Se]",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "888ec79775aeafbfbcd2890ca97f515ab32bbe4cc14c4a3f34e213299c08c068",
+      "chematic_sha256": "1a8e24d0153a9e9222df829cf22b2ca1b780b4ac7627106e97b647f8b0f8ed4e"
+    },
+    {
+      "source_index": 130385,
+      "cid": 143474,
+      "smiles": "C1=CC=C(C=C1)C2=C3C4=CC=CC5=C4C(=CC=C5)C3=C(C2=P(C6=CC=CC=C6)(C7=CC=CC=C7)C8=CC=CC=C8)C9=CC=CC=C9",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "02ac603792a9605f1d9d6cf754dbe29d3595323ef2564f3d7c728f32b81544ac",
+      "chematic_sha256": "43783ab36f566717ca73b1a489005d379b3deeb00caa3c0f4314d18aa261f3c6"
+    },
+    {
+      "source_index": 130982,
+      "cid": 144134,
+      "smiles": "CN1C=CC=C(C1=[Se])C=O",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "0a7a3155d18d95fca2bf9be7f916f3d6476849a4a6eb40bf94000cef039523bd",
+      "chematic_sha256": "844b39f61d22c9a79f3f801a7d28cb88eb78c78f43cbb4e33328b843038cb349"
+    },
+    {
+      "source_index": 130983,
+      "cid": 144135,
+      "smiles": "CC(C)N1C=CC=C(C1=[Se])C=O",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "851ed91e8fe73a5764916bf918ac4f7eee5c314b40daa61d6f3928a07cf723fe",
+      "chematic_sha256": "42025f71962c27c71091bbde0d683aec7d0b1555fd552101d2adc442f46c56a2"
+    },
+    {
+      "source_index": 296677,
+      "cid": 326262,
+      "smiles": "COC(=O)C1=C([Se]C(=[Se])[Se]1)C(=O)OC",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "01d47f3aa8585bf6904826596fbcc68c471418792dcf532993f4e3805a53f5ad",
+      "chematic_sha256": "f7fec3d1b37b078e2a6fb3f037a954910ca855b6003e60f8b0e176516434f18a"
+    },
+    {
+      "source_index": 323215,
+      "cid": 355402,
+      "smiles": "C1=CC=C(C=C1)C(=O)[Se]C2=C([Se]C(=[Se])[Se]2)[Se]C(=O)C3=CC=CC=C3",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "8ccf1f0716cf4977ea362a20e23c15cb681b51687f5aaa77f2d701634d2d7341",
+      "chematic_sha256": "902f8effaa8b3ad9adf4d67eb59c91fb20595258f9dee1b4487d4e1a6366a67d"
+    },
+    {
+      "source_index": 348736,
+      "cid": 385061,
+      "smiles": "C12=C(N=C(N=C1Cl)Cl)SC(=[Se])S2",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "63be125c26fe659c8e24c4726a6ea308f1323981e0fb43487c1dfc2c83b6cc7a",
+      "chematic_sha256": "3af1a6b9463e8881786cc26a8bd3998f002297f6324df3cd048630889abc90ba"
+    },
+    {
+      "source_index": 358329,
+      "cid": 395765,
+      "smiles": "CCCCN1C2=C(N(C1=[Se])CCCC)S[Se][Se]SC3=C2N(C(=[Se])N3CCCC)CCCC",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "7a5fcf641d1326dd7a797592babdd96995ec465740c42fc9124561e3ab4e68fc",
+      "chematic_sha256": "d2020e331b10029d38a6bcaa183c2c9ac8a610b222ad3859836f35ae3a3b50a2"
+    },
+    {
+      "source_index": 365622,
+      "cid": 404265,
+      "smiles": "CCOC(=O)C1=C(C(=O)C(=O)C1=P(C2=CC=CC=C2)(C3=CC=CC=C3)C4=CC=CC=C4)C(=O)C5=CC=C(C=C5)C",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "a2ca816251257ab77f515ff0751a5c1777f6c21c6e56b342af8326ba041281fe",
+      "chematic_sha256": "a391211c4250686174c0de24ccfce7f97c0fffaa30bc97c5d240cd638298fdcf"
+    },
+    {
+      "source_index": 425124,
+      "cid": 475803,
+      "smiles": "CN1C=CN(C1=[Se])C",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "beadbb7689aa372d15ef1983f4b0205ff3c0df987a1804302c18707164c8fa28",
+      "chematic_sha256": "5445f0695638ce8e9d7d09851abc0f9891e517b846e93bc2a0745647fa75ec47"
+    },
+    {
+      "source_index": 447181,
+      "cid": 503595,
+      "smiles": "CCCCN1C(=O)C(=CC=CC=C2N(C3=CC=CC=C3O2)CCCS(=O)(=O)O)C(=O)N(C1=[Se])CCCC",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "f08abcc09d8420e66b89210a870bb0eb2c6096b6e0e0d1498a608fe6a20d670c",
+      "chematic_sha256": "38b0ac05b5b4e739dc1196ac94bb988ea31bf8305af06e692d4fa0659f896d30"
+    },
+    {
+      "source_index": 447182,
+      "cid": 503596,
+      "smiles": "CCCCN1C(=O)C(=CC=CC=C2N(C3=CC=CC=C3S2)CCCS(=O)(=O)O)C(=O)N(C1=[Se])CCCC",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "04385dbb71084e832e1dfd761e1f2dc159c2785310bffc66a8b7f85e3cf3aa3e",
+      "chematic_sha256": "99013ee464dfb3d129dc98de0c3e76d10fd14de25c58e150098d89505f10a2da"
+    },
+    {
+      "source_index": 447183,
+      "cid": 503597,
+      "smiles": "CCCCN1C(=O)C(=CC=CC=C2N(C3=CC4=CC=CC=C4C=C3S2)CCCS(=O)(=O)O)C(=O)N(C1=[Se])CCCC",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "e63c24fc2e505a1feef975e5bd49b5b29440cc5d9e44e07de467981e8d9d1641",
+      "chematic_sha256": "ac2873dd2a1239ef487b4c9ec1ef7c420d4e883925b3948574dd37957e1028a2"
+    },
+    {
+      "source_index": 447184,
+      "cid": 503598,
+      "smiles": "CCCCN1C(=O)C(=CC=CC=C2N(C3=C(S2)C4=CC=CC=C4C=C3)CCCS(=O)(=O)O)C(=O)N(C1=[Se])CCCC",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "ec48214262a0f323803198592990354e20dfd1c6fd552862375fdd53decf13e9",
+      "chematic_sha256": "fa686cd2499fa655d740ab76bb0c00c2be34b0a6631050d3b2c012391516ce68"
+    },
+    {
+      "source_index": 447185,
+      "cid": 503599,
+      "smiles": "CCCCN1C(=O)C(=CC=CC=C2N(C3=C(S2)C=CC4=CC=CC=C43)CCCS(=O)(=O)O)C(=O)N(C1=[Se])CCCC",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "5d88868b12d1684b2739e4c001fba57d495160523fabb86bdd7af3461f8cc397",
+      "chematic_sha256": "dfccfb491ed83d2e4133e148751c6854f638568a357e8399c64433a305878d02"
+    },
+    {
+      "source_index": 452641,
+      "cid": 510031,
+      "smiles": "CCN1C2=CC=CC=C2N(C1=[Se])CCC3=CC=CC=C3",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "9d5a3ce58ee7f1f1ab0b13e1c4b1d85e8d49f0d20fdc4862c70964acc181877a",
+      "chematic_sha256": "2d8d4e4e05b4af2bdfd1d3b14e58550191180c73110e48d6f2401617216b7690"
+    },
+    {
+      "source_index": 452643,
+      "cid": 510033,
+      "smiles": "CN1C2=CC=CC=C2N(C1=[Se])CCC3=CC=CC=C3",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "ef3ec3b1eeea7a98c7968131d9ec4b85cbcd7580633c98b870ad9d0993f149b7",
+      "chematic_sha256": "b74cc734c95d90798da72b50493961769152cf28ad403a6e30057f8d7b0d05d3"
+    },
+    {
+      "source_index": 476722,
+      "cid": 537705,
+      "smiles": "C12=C(N=C(NC1=O)N)SC(=[Se])S2",
+      "reason": "fingerprint_mismatch",
+      "rdkit_sha256": "e52e3203f06282f15e9d8f85f58a4829e48883d174d786ce8b1856231979a47e",
+      "chematic_sha256": "0439280e5dc3dec65d3539a49b1424029e33a0cc1c7a84ddcc50f404515210ae"
+    }
+  ],
+  "introduced": [],
+  "changed": [],
+  "seconds": 35.1519159169402
+}
