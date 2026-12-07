@@ -78,3 +78,41 @@ jobs:
         with:
           name: holdout-v2-shard-${{ matrix.shard }}
           path: shard-${{ matrix.shard }}.json
+
+  collect:
+    needs: bench
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - name: Summarize and push the results to a results branch
+        run: |
+          out=benchmarks/2026-12-07-3d-pdb-holdout-v2
+          mkdir -p "$out" validation/benchmark_corpora
+          cp artifacts/pdb-holdout-v2-dataset/* validation/benchmark_corpora/
+          python scripts/benchmarks/summarize_3d_pdb_recent.py artifacts/holdout-v2-shard-*/shard-*.json \
+            --json "$out/summary.json" --markdown "$out/summary.md"
+          python - "$out/rows.json.gz" artifacts/holdout-v2-shard-*/shard-*.json <<'EOF2'
+          import gzip, json, sys
+          rows = [r for p in sys.argv[2:] for r in json.load(open(p))["rows"]]
+          for r in rows:
+              for a in r["arms"].values():
+                  if "rms_matrix" in a:
+                      a["rms_matrix"] = [[round(x, 2) for x in row] for row in a["rms_matrix"]]
+          with gzip.open(sys.argv[1], "wt") as fh:
+              json.dump(sorted(rows, key=lambda r: r["name"]), fh, separators=(",", ":"))
+          EOF2
+          cp artifacts/wheel-head/source-sha.txt "$out/wheel-source.txt" 2>/dev/null || true
+          cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$out/summary.md"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "bench/pdb-holdout-v2-results-${GITHUB_RUN_ID}"
+          git add "$out" validation/benchmark_corpora
+          git commit -m "Record 3D holdout v2 comparison (run ${GITHUB_RUN_ID})"
+          git push origin "bench/pdb-holdout-v2-results-${GITHUB_RUN_ID}"
