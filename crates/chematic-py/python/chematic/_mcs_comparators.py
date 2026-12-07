@@ -35,8 +35,24 @@ class McsBondCompare(str, Enum):
     ANY = "any"
 
 
+class McsRingCompare(str, Enum):
+    """RDKit FMCS ``RingCompare`` for partially matched fused rings.
+
+    IGNORE applies no ring-fusion check (RDKit ``IgnoreRingFusion``).
+    PERMISSIVE rejects an MCS when, against some input, both that input and
+    the query input (the fewest-bond input) have a ring whose only missing
+    bonds are fusion bonds; STRICT rejects it when either has one, and adds
+    RDKit's ring constraints to the SMARTS.
+    """
+
+    IGNORE = "ignore"
+    PERMISSIVE = "permissive"
+    STRICT = "strict"
+
+
 McsAtomComparison = Union[
     McsAtomCompare,
     Literal["elements", "any_heavy_atom", "rdkit_any_heavy_atom", "any", "isotopes"],
 ]
 McsBondComparison = Union[McsBondCompare, Literal["order_or_aromatic", "order", "any"]]
+McsRingComparison = Union[McsRingCompare, Literal["ignore", "permissive", "strict"]]

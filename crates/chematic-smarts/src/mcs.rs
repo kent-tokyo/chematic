@@ -24,11 +24,24 @@ use complete_ring::{CompleteRingQuery, mapping_has_complete_rings};
 mod frontier;
 use frontier::{bond_in_ring, extend_frontier_atom, mapped_rows_share_common_bond};
 
+#[path = "mcs_options.rs"]
+mod options;
+pub use options::{
+    McsOptionsError, McsRdkitOptions, McsRingCompare, find_mcs_with_options_checked,
+};
+
+#[path = "mcs_threshold.rs"]
+mod threshold;
+
 #[path = "mcs_stereo.rs"]
 mod stereo;
 use stereo::{
     StereoConflict, consider_stereo_subgraphs, constrain_query_chirality, mapped_stereo_conflict,
 };
+
+#[cfg(test)]
+#[path = "mcs_options_tests.rs"]
+mod options_tests;
 
 #[cfg(test)]
 #[path = "mcs_comparator_tests.rs"]
@@ -129,6 +142,8 @@ pub(crate) struct SearchConfig {
     base: McsConfig,
     pub(crate) atom: McsAtomComparison,
     pub(crate) bond: McsBondComparison,
+    /// RDKit FMCS options acting inside the search ([`McsRdkitOptions`]).
+    pub(crate) extras: Option<Box<options::Extras>>,
 }
 
 impl std::ops::Deref for SearchConfig {
@@ -153,7 +168,14 @@ impl SearchConfig {
             base: config.clone(),
             atom,
             bond,
+            extras: None,
         }
+    }
+
+    fn valences_match(&self, a0: AtomIdx, mi: usize, ai: AtomIdx) -> bool {
+        self.extras
+            .as_ref()
+            .is_none_or(|e| e.valences_match(a0, mi, ai))
     }
 }
 
@@ -488,7 +510,11 @@ fn find_mcs_impl(
     let result = if state.best.size < config.min_atoms {
         QueryMolecule::new()
     } else {
-        build_query(mols, &state.best, config, &state.ring_sets)
+        let mut query = build_query(mols, &state.best, config, &state.ring_sets);
+        if let Some(extras) = &config.extras {
+            extras.decorate(&mut query, mols, &state.best, config);
+        }
+        query
     };
     if state.resource_limited {
         McsOutcome::ResourceLimited(result)
@@ -819,6 +845,9 @@ fn record_mapping(state: &mut McsState<'_>, mapping: &PartialMapping) {
                     state.config,
                 )
             }))
+        && state.config.extras.as_ref().is_none_or(|extras| {
+            extras.accepts(state.mols, mapping, state.config, &state.ring_sets)
+        })
     {
         state.best = mapping.clone();
         state.proven_optimal = state.best.size == state.absolute_atom_upper_bound
@@ -1100,7 +1129,8 @@ fn collect_seed_candidates(
                     config.match_chiral_tag,
                     config.match_charge,
                     config.match_isotope,
-                ) {
+                ) || !config.valences_match(a0, mi, *ai)
+                {
                     return false;
                 }
                 if config.ring_matches_ring_only {

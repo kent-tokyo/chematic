@@ -1,0 +1,293 @@
+//! Tests for the RDKit FMCS options (`mcs_options.rs`, `mcs_threshold.rs`).
+//! Expected values are RDKit 2026.09.3 `rdFMCS.FindMCS` results with
+//! `maximizeBonds=True` on the same (RDKit-canonical) SMILES.
+
+use super::*;
+use chematic_smiles::parse;
+
+const RDKIT_RING_THRESHOLD: (usize, usize) = (3, 2);
+
+fn run(smiles: &[&str], options: &McsRdkitOptions) -> Result<McsOutcome, McsOptionsError> {
+    run_with(
+        smiles,
+        &McsConfig::default(),
+        McsBondComparison::Order,
+        options,
+    )
+}
+
+fn run_with(
+    smiles: &[&str],
+    config: &McsConfig,
+    bond: McsBondComparison,
+    options: &McsRdkitOptions,
+) -> Result<McsOutcome, McsOptionsError> {
+    let mols: Vec<Molecule> = smiles.iter().map(|s| parse(s).unwrap()).collect();
+    let refs: Vec<&Molecule> = mols.iter().collect();
+    find_mcs_with_options_checked(
+        &refs,
+        config,
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        bond,
+        options,
+    )
+}
+
+fn counts(outcome: Result<McsOutcome, McsOptionsError>) -> (usize, usize) {
+    let outcome = outcome.unwrap();
+    assert!(!outcome.was_timed_out() && !outcome.was_resource_limited());
+    let query = outcome.into_query();
+    (query.atoms.len(), query.bonds.len())
+}
+
+#[test]
+fn defaults_match_the_comparison_entry_point() {
+    let smiles = ["c1ccccc1CCN", "NCCC1CCCCC1", "c1ccccc1CO"];
+    let mols: Vec<Molecule> = smiles.iter().map(|s| parse(s).unwrap()).collect();
+    let refs: Vec<&Molecule> = mols.iter().collect();
+    let plain = find_mcs_with_comparison_checked(
+        &refs,
+        &McsConfig::default(),
+        McsObjective::BondCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::Order,
+    )
+    .into_query();
+    let with_options = run(&smiles, &McsRdkitOptions::new()).unwrap().into_query();
+    assert_eq!(
+        crate::mcs_query_to_smarts(&plain).unwrap(),
+        crate::mcs_query_to_smarts(&with_options).unwrap()
+    );
+}
+
+#[test]
+fn threshold_counts_follow_rdkit() {
+    assert_eq!(threshold::threshold_targets(4, 0.5), 1);
+    assert_eq!(threshold::threshold_targets(4, 1.0), 3);
+    assert_eq!(threshold::threshold_targets(4, 0.0), 1);
+    assert_eq!(threshold::threshold_targets(5, 0.8), 3);
+    assert_eq!(threshold::threshold_targets(1, 0.5), 0);
+}
+
+#[test]
+fn threshold_allows_inputs_without_the_mcs() {
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    // RDKit: 3 atoms, 2 bonds ([#6]-,:[#6]-[#8]).
+    assert_eq!(
+        counts(run(&["CCO", "CCN", "CCC", "Oc1ccccc1"], &options)),
+        (3, 2)
+    );
+    let all = McsRdkitOptions::new();
+    assert_eq!(
+        counts(run(&["CCO", "CCN", "CCC", "Oc1ccccc1"], &all)),
+        (2, 1)
+    );
+}
+
+#[test]
+fn threshold_finds_ring_shared_by_most_inputs() {
+    let options = McsRdkitOptions::new().with_threshold(0.6);
+    let smiles = ["c1ccccc1CC", "c1ccccc1CO", "c1ccccc1CN", "CCCC"];
+    assert_eq!(counts(run(&smiles, &options)), (7, 7));
+}
+
+#[test]
+fn threshold_single_atom_and_empty_results() {
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    assert_eq!(counts(run(&["O", "N", "S", "O"], &options)), (1, 0));
+    assert_eq!(counts(run(&["O", "N", "S", "C"], &options)), (0, 0));
+}
+
+#[test]
+fn threshold_respects_valences_and_ring_matching() {
+    let options = McsRdkitOptions::new()
+        .with_threshold(0.5)
+        .with_match_valences(true);
+    assert_eq!(
+        counts(run(&["CC=O", "CCO", "CC=O", "CO"], &options)),
+        (3, 2)
+    );
+    // RDKit stops at the bondless smallest input: no result.
+    assert_eq!(counts(run(&["CC=O", "CCO", "CC=O", "N"], &options)), (0, 0));
+    let config = McsConfig {
+        ring_matches_ring_only: true,
+        ..McsConfig::default()
+    };
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    let result = run_with(
+        &["CCC1CC1", "CCCCC", "C1CCC1", "CC"],
+        &config,
+        McsBondComparison::Order,
+        &options,
+    );
+    assert_eq!(counts(result), RDKIT_RING_THRESHOLD);
+}
+
+#[test]
+fn threshold_rejects_unsupported_options_and_bad_values() {
+    let options = McsRdkitOptions::new()
+        .with_threshold(0.5)
+        .with_seed_smarts("CC");
+    assert!(matches!(
+        run(&["CC", "CC", "CC"], &options),
+        Err(McsOptionsError::UnsupportedWithThreshold("seed_smarts"))
+    ));
+    for bad in [1.5, -0.1, f64::NAN] {
+        let options = McsRdkitOptions::new().with_threshold(bad);
+        let error = run(&["CC", "CC"], &options).unwrap_err();
+        assert!(matches!(error, McsOptionsError::InvalidThreshold(_)));
+        assert!(error.to_string().contains("threshold"));
+    }
+}
+
+#[test]
+fn threshold_honours_search_limits() {
+    let config = McsConfig {
+        max_search_nodes: Some(1),
+        ..McsConfig::default()
+    };
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    let outcome = run_with(
+        &["CCCCCC", "CCCCCC", "CCCCCC", "CC"],
+        &config,
+        McsBondComparison::Order,
+        &options,
+    )
+    .unwrap();
+    assert!(outcome.was_resource_limited());
+}
+
+#[test]
+fn match_valences_compares_total_valence() {
+    let options = McsRdkitOptions::new().with_match_valences(true);
+    assert_eq!(counts(run(&["CCO", "CC=O"], &options)), (2, 1));
+    let result = run_with(
+        &["CCO", "CC=O"],
+        &McsConfig::default(),
+        McsBondComparison::Any,
+        &options,
+    );
+    assert_eq!(counts(result), (3, 2));
+}
+
+#[test]
+fn total_valence_uses_kekule_orders() {
+    let mol = parse("O=c1cc[nH]cc1").unwrap();
+    assert_eq!(options::total_valences(&mol), vec![2, 4, 4, 4, 3, 4, 4]);
+    let mol = parse("CS(=O)(=O)C").unwrap();
+    assert_eq!(options::total_valences(&mol), vec![4, 6, 2, 2, 4]);
+}
+
+#[test]
+fn ring_fusion_modes_follow_rdkit() {
+    let smiles = ["CC1CCC2CCCC2C1", "CC1CC2CC2C1"];
+    let ignore = McsRdkitOptions::new();
+    assert_eq!(counts(run(&smiles, &ignore)), (7, 7));
+    let permissive = McsRdkitOptions::new().with_ring_compare(McsRingCompare::PermissiveRingFusion);
+    assert_eq!(counts(run(&smiles, &permissive)), (7, 7));
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    let query = run(&smiles, &strict).unwrap().into_query();
+    assert_eq!((query.atoms.len(), query.bonds.len()), (7, 6));
+    let smarts = crate::mcs_query_to_smarts(&query).unwrap();
+    assert!(smarts.contains('@'), "{smarts}");
+}
+
+#[test]
+fn strict_ring_fusion_marks_complete_rings() {
+    let config = McsConfig {
+        complete_rings_only: true,
+        ..McsConfig::default()
+    };
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    let query = run_with(
+        &["CC1CCC2CCCC2C1", "CC1CC2CC2C1"],
+        &config,
+        McsBondComparison::Order,
+        &strict,
+    )
+    .unwrap()
+    .into_query();
+    // RDKit: [#6;r5,!R1]1-&@[#6;r5,!R1]-&@[#6]-&@[#6]-&@[#6;r5,!R1]-&@1
+    assert_eq!((query.atoms.len(), query.bonds.len()), (5, 5));
+    let smarts = crate::mcs_query_to_smarts(&query).unwrap();
+    assert_eq!(smarts.matches("r5").count(), 3, "{smarts}");
+}
+
+#[test]
+fn seed_smarts_constrains_the_result() {
+    let seed = McsRdkitOptions::new().with_seed_smarts("CCN");
+    assert_eq!(counts(run(&["NCCc1ccccc1", "NCCC1CCCCC1"], &seed)), (9, 9));
+    // A seed that is not common is ignored, as in RDKit.
+    let absent = McsRdkitOptions::new().with_seed_smarts("CCO");
+    assert_eq!(
+        counts(run(&["NCCc1ccccc1", "NCCC1CCCCC1"], &absent)),
+        (9, 9)
+    );
+    let bad = McsRdkitOptions::new().with_seed_smarts("C(");
+    assert!(matches!(
+        run(&["CC", "CC"], &bad),
+        Err(McsOptionsError::InvalidSeedSmarts(_))
+    ));
+}
+
+#[test]
+fn options_work_on_rdkit_views_and_limits() {
+    let options = McsRdkitOptions::new()
+        .with_rdkit_view(true)
+        .with_match_valences(true);
+    assert_eq!(
+        counts(run(&["C1=CC=CC=C1O", "c1ccccc1N"], &options)),
+        (6, 6)
+    );
+    let config = McsConfig {
+        max_atoms_per_molecule: 2,
+        ..McsConfig::default()
+    };
+    let outcome = run_with(
+        &["CCCC", "CCCC"],
+        &config,
+        McsBondComparison::Order,
+        &McsRdkitOptions::new(),
+    )
+    .unwrap();
+    assert!(outcome.was_resource_limited());
+    let single = run(&["CCO"], &McsRdkitOptions::new().with_match_valences(true));
+    assert_eq!(counts(single), (3, 2));
+}
+
+#[test]
+fn ring_fusion_falls_back_to_the_first_common_bond_like_rdkit() {
+    // No bond-containing MCS passes the strict check against ferrocene's
+    // three-membered Fe rings; RDKit then returns its first bond seed.
+    let smiles = [
+        "Nc1ccc(N=Nc2ccccc2)cc1",
+        "[C]12=[C]3[CH]4[C]5=[C]1[Fe]23541678[C]2=[C]1[CH]6[C]7=[C]28",
+    ];
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    assert_eq!(counts(run(&smiles, &strict)), (2, 1));
+    // Under complete rings only a ring bond is not a fallback.
+    let config = McsConfig {
+        complete_rings_only: true,
+        ..McsConfig::default()
+    };
+    let result = run_with(
+        &["c1ccccc1", "C1CC1"],
+        &config,
+        McsBondComparison::Order,
+        &strict,
+    );
+    assert_eq!(counts(result), (0, 0));
+}
+
+#[test]
+fn rdkit_rings_recover_the_third_bicyclooctane_ring() {
+    // RDKit's RingInfo lists all three six-membered rings.
+    let mol = parse("O=C1OC(=O)C2C3C=CC(CC3)C12").unwrap();
+    let rings = options::rdkit_rings(&mol);
+    assert_eq!(rings.iter().filter(|ring| ring.len() == 6).count(), 3);
+    // With them the strict fusion check rejects a benzene-to-cage ring match.
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    let smiles = ["CC(I)(C#N)CS(=O)(=O)c1ccccc1", "O=C1OC(=O)C2C3C=CC(CC3)C12"];
+    assert_eq!(counts(run(&smiles, &strict)), (2, 1));
+}

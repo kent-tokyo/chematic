@@ -91,6 +91,32 @@ impl From<BondCompareJson> for chematic_smarts::McsBondComparison {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+enum RingCompareJson {
+    #[default]
+    #[serde(rename = "ignore")]
+    Ignore,
+    #[serde(rename = "permissive")]
+    Permissive,
+    #[serde(rename = "strict")]
+    Strict,
+}
+
+impl From<RingCompareJson> for chematic_smarts::McsRingCompare {
+    fn from(v: RingCompareJson) -> Self {
+        use chematic_smarts::McsRingCompare as R;
+        match v {
+            RingCompareJson::Ignore => R::IgnoreRingFusion,
+            RingCompareJson::Permissive => R::PermissiveRingFusion,
+            RingCompareJson::Strict => R::StrictRingFusion,
+        }
+    }
+}
+
+fn default_threshold() -> f64 {
+    1.0
+}
+
 fn default_true() -> bool {
     true
 }
@@ -137,6 +163,14 @@ struct McsConfigJson {
     bond_count_first: bool,
     #[serde(default)]
     rdkit_view: bool,
+    #[serde(default = "default_threshold")]
+    threshold: f64,
+    #[serde(default)]
+    match_valences: bool,
+    #[serde(default)]
+    ring_compare: RingCompareJson,
+    #[serde(default)]
+    seed_smarts: Option<String>,
 }
 
 impl McsConfigJson {
@@ -153,18 +187,21 @@ impl McsConfigJson {
     fn search(
         self,
         mols: &[&chematic_core::Molecule],
-    ) -> Result<chematic_smarts::McsOutcome, chematic_perception::AromaticityError> {
+    ) -> Result<chematic_smarts::McsOutcome, chematic_smarts::McsOptionsError> {
         let objective = self.objective();
         let (atom, bond) = (self.atom_compare.into(), self.bond_compare.into());
-        let rdkit_view = self.rdkit_view;
-        let config = self.into_mcs_config();
-        if rdkit_view {
-            chematic_smarts::find_mcs_with_rdkit_view_checked(mols, &config, objective, atom, bond)
-        } else {
-            Ok(chematic_smarts::find_mcs_with_comparison_checked(
-                mols, &config, objective, atom, bond,
-            ))
+        let mut options = chematic_smarts::McsRdkitOptions::new()
+            .with_rdkit_view(self.rdkit_view)
+            .with_threshold(self.threshold)
+            .with_match_valences(self.match_valences)
+            .with_ring_compare(self.ring_compare.into());
+        if let Some(seed) = &self.seed_smarts {
+            options = options.with_seed_smarts(seed.clone());
         }
+        let config = self.into_mcs_config();
+        chematic_smarts::find_mcs_with_options_checked(
+            mols, &config, objective, atom, bond, &options,
+        )
     }
 
     fn into_mcs_config(self) -> chematic_smarts::McsConfig {

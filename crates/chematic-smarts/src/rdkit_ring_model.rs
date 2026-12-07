@@ -204,6 +204,11 @@ impl RdkitParityRingModel {
         }
     }
 
+    /// Rings accepted beyond the SSSR basis.
+    pub(crate) fn extra_rings(&self) -> &[Vec<AtomIdx>] {
+        &self.extra_rings
+    }
+
     pub(crate) fn has_extra_ring_of_size(&self, atom: AtomIdx, size: usize) -> bool {
         self.extra_rings
             .iter()

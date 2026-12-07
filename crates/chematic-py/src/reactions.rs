@@ -6,6 +6,10 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use std::sync::Arc;
 
+#[path = "reactions_mcs.rs"]
+mod mcs_helpers;
+use mcs_helpers::{build_mcs_config, find_mcs_resolved, mcs_rdkit_options, qmol_to_mol};
+
 fn rejection_diagnostics_to_python<'py>(
     py: Python<'py>,
     diagnostics: Vec<Vec<chematic_rxn::ProductSanitizationDiagnostic>>,
@@ -50,6 +54,7 @@ fn rejection_diagnostics_to_python<'py>(
 /// ``reaction_smiles``: reaction SMILES in ``"R>>P"`` or ``"R>A>P"`` format.
 ///
 ///     ok = chematic.reaction_smarts_match("[OH]>>[O-]", "CCO>>CC[O-]")
+
 #[pyfunction]
 fn reaction_smarts_match(smarts: &str, reaction_smiles: &str) -> PyResult<bool> {
     let query = chematic_rxn::parse_reaction_query(smarts)
@@ -970,185 +975,6 @@ fn run_smirks_strict(smirks: &str, reactants: Vec<Mol>) -> PyResult<Vec<Vec<Mol>
         .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
-/// Build a full `McsConfig` from the individual keyword arguments shared by
-/// [`find_mcs`] and [`find_mcs_checked`] -- kept as one function so the two
-/// entry points can never silently drift apart on how a given argument set
-/// maps to `McsConfig`.
-/// Comparison modes for `find_mcs_with_comparison_checked`; the strings were
-/// validated by `build_mcs_config`.
-fn mcs_comparisons(
-    atom_compare: &str,
-    bond_compare: &str,
-) -> (
-    chematic_smarts::McsAtomComparison,
-    chematic_smarts::McsBondComparison,
-) {
-    use chematic_smarts::{McsAtomComparison as A, McsBondComparison as B};
-    let atom = match atom_compare {
-        "any_heavy_atom" => A::AnyHeavyAtom,
-        "rdkit_any_heavy_atom" => A::RdkitAnyHeavyAtom,
-        "any" => A::Any,
-        "isotopes" => A::Isotopes,
-        _ => A::Elements,
-    };
-    let bond = match bond_compare {
-        "order" => B::Order,
-        "any" => B::Any,
-        _ => B::OrderExact,
-    };
-    (atom, bond)
-}
-
-fn find_mcs_resolved(
-    refs: &[&chematic_core::Molecule],
-    config: &chematic_smarts::McsConfig,
-    objective: chematic_smarts::McsObjective,
-    atom_compare: &str,
-    bond_compare: &str,
-) -> chematic_smarts::McsOutcome {
-    let (atom, bond) = mcs_comparisons(atom_compare, bond_compare);
-    chematic_smarts::find_mcs_with_comparison_checked(refs, config, objective, atom, bond)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn build_mcs_config(
-    match_bonds: bool,
-    min_atoms: usize,
-    timeout_ms: Option<u64>,
-    ring_matches_ring_only: bool,
-    complete_rings_only: bool,
-    atom_compare: &str,
-    bond_compare: &str,
-    match_chiral_tag: bool,
-    match_charge: bool,
-    match_isotope: bool,
-    maximize_bonds: bool,
-) -> PyResult<chematic_smarts::McsConfig> {
-    use chematic_smarts::{AtomCompare, BondCompare, McsConfig};
-
-    let atom_compare = match atom_compare {
-        "elements" => AtomCompare::Elements,
-        "any_heavy_atom" => AtomCompare::AnyHeavyAtom,
-        "rdkit_any_heavy_atom" => AtomCompare::AnyHeavyAtom,
-        "any" => AtomCompare::Any,
-        // Resolved by `mcs_comparisons`; the McsConfig field is overridden.
-        "isotopes" => AtomCompare::Elements,
-        other => {
-            return Err(PyValueError::new_err(format!(
-                "invalid atom_compare {other:?}: expected \"elements\", \"any_heavy_atom\", \"rdkit_any_heavy_atom\", \"any\", or \"isotopes\""
-            )));
-        }
-    };
-    let bond_compare = match bond_compare {
-        "order_or_aromatic" => BondCompare::OrderOrAromatic,
-        "order" => BondCompare::OrderOrAromatic,
-        "any" => BondCompare::Any,
-        other => {
-            return Err(PyValueError::new_err(format!(
-                "invalid bond_compare {other:?}: expected \"order_or_aromatic\", \"order\", or \"any\""
-            )));
-        }
-    };
-    Ok(McsConfig {
-        match_bonds,
-        min_atoms,
-        timeout_ms,
-        ring_matches_ring_only,
-        complete_rings_only,
-        atom_compare,
-        bond_compare,
-        match_chiral_tag,
-        match_charge,
-        match_isotope,
-        maximize_bonds,
-        ..McsConfig::default()
-    })
-}
-
-/// Reconstruct a concrete `Mol` from a `QueryMolecule` produced by MCS search
-/// by selecting the first input's observed atom and bond alternatives --
-/// `None` when the query has no atoms (no common substructure).
-fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> {
-    use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder};
-    use chematic_smarts::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery};
-
-    if qmol.atoms.is_empty() {
-        return None;
-    }
-
-    fn extract_atomic_num(q: &AtomQuery) -> Option<u8> {
-        match q {
-            AtomQuery::Primitive(AtomPrimitive::AtomicNum(n)) => Some(*n),
-            AtomQuery::And(lhs, rhs) => extract_atomic_num(lhs).or_else(|| extract_atomic_num(rhs)),
-            AtomQuery::Or(lhs, _) => extract_atomic_num(lhs),
-            _ => None,
-        }
-    }
-
-    // Choose the first input's bond order when MCS produced an observed-order OR.
-    fn first_bond_order(q: &BondQuery) -> BondOrder {
-        match q {
-            BondQuery::Primitive(BondPrimitive::Double) => BondOrder::Double,
-            BondQuery::Primitive(BondPrimitive::Triple) => BondOrder::Triple,
-            BondQuery::Primitive(BondPrimitive::Aromatic) => BondOrder::Aromatic,
-            BondQuery::Or(lhs, _) | BondQuery::And(lhs, _) => first_bond_order(lhs),
-            _ => BondOrder::Single,
-        }
-    }
-
-    // `build_query`/`molecule_to_query` never encode aromaticity as a per-atom
-    // constraint (matches RDKit's own `CompareElements` representation) -- it's
-    // carried entirely by the aromatic bond queries, so an atom is aromatic here
-    // iff at least one of its query bonds is `BondPrimitive::Aromatic`.
-    let mut aromatic_atoms = vec![false; qmol.atoms.len()];
-    for (atom_idx, neighbors) in qmol.adj.iter().enumerate() {
-        for (bond_idx, neighbor_idx) in neighbors {
-            if first_bond_order(&qmol.bonds[*bond_idx].query) == BondOrder::Aromatic {
-                aromatic_atoms[atom_idx] = true;
-                aromatic_atoms[*neighbor_idx] = true;
-            }
-        }
-    }
-
-    let mut builder = MoleculeBuilder::new();
-    for (idx, qa) in qmol.atoms.iter().enumerate() {
-        let number = extract_atomic_num(&qa.query);
-        let mut atom = if let AtomQuery::Primitive(AtomPrimitive::Isotope(mass)) = &qa.query {
-            // atom_compare="isotopes": `[N*]`, any element with label N.
-            let mut atom = Atom::wildcard();
-            atom.isotope = (*mass != 0).then_some(*mass);
-            atom
-        } else if number == Some(0) {
-            Atom::wildcard()
-        } else {
-            Atom::new(
-                number
-                    .and_then(Element::from_atomic_number)
-                    .unwrap_or(Element::C),
-            )
-        };
-        atom.aromatic = aromatic_atoms[idx];
-        builder.add_atom(atom);
-    }
-    for (atom_idx, neighbors) in qmol.adj.iter().enumerate() {
-        for (bond_idx, neighbor_idx) in neighbors {
-            if atom_idx < *neighbor_idx {
-                let order = first_bond_order(&qmol.bonds[*bond_idx].query);
-                let _ = builder.add_bond(
-                    AtomIdx(atom_idx as u32),
-                    AtomIdx(*neighbor_idx as u32),
-                    order,
-                );
-            }
-        }
-    }
-    Some(Mol {
-        num_rings_cache: Default::default(),
-        inner: Arc::new(builder.build()),
-        props: Default::default(),
-    })
-}
-
 /// Find the Maximum Common Substructure (MCS) of a list of molecules.
 ///
 /// Returns the MCS as a Mol, or ``None`` when there is no common substructure.
@@ -1178,6 +1004,11 @@ fn qmol_to_mol(qmol: &chematic_smarts::QueryMolecule) -> Option<Mol> {
     match_charge=false,
     match_isotope=false,
     maximize_bonds=true,
+    *,
+    threshold=1.0,
+    match_valences=false,
+    ring_compare="ignore",
+    seed_smarts=None,
 ))]
 #[allow(clippy::too_many_arguments)]
 fn find_mcs(
@@ -1193,7 +1024,12 @@ fn find_mcs(
     match_charge: bool,
     match_isotope: bool,
     maximize_bonds: bool,
+    threshold: f64,
+    match_valences: bool,
+    ring_compare: &str,
+    seed_smarts: Option<&str>,
 ) -> PyResult<Option<Mol>> {
+    let options = mcs_rdkit_options(threshold, match_valences, ring_compare, seed_smarts, false)?;
     let config = build_mcs_config(
         match_bonds,
         min_atoms,
@@ -1214,7 +1050,8 @@ fn find_mcs(
         chematic_smarts::McsObjective::AtomCount,
         atom_compare,
         bond_compare,
-    )
+        &options,
+    )?
     .into_query();
     Ok(qmol_to_mol(&qmol))
 }
@@ -1247,6 +1084,11 @@ fn find_mcs(
     match_isotope=false,
     maximize_bonds=true,
     max_search_nodes=None,
+    *,
+    threshold=1.0,
+    match_valences=false,
+    ring_compare="ignore",
+    seed_smarts=None,
 ))]
 #[allow(clippy::too_many_arguments)]
 fn find_mcs_checked(
@@ -1263,7 +1105,12 @@ fn find_mcs_checked(
     match_isotope: bool,
     maximize_bonds: bool,
     max_search_nodes: Option<usize>,
+    threshold: f64,
+    match_valences: bool,
+    ring_compare: &str,
+    seed_smarts: Option<&str>,
 ) -> PyResult<(Option<Mol>, bool)> {
+    let options = mcs_rdkit_options(threshold, match_valences, ring_compare, seed_smarts, false)?;
     let mut config = build_mcs_config(
         match_bonds,
         min_atoms,
@@ -1287,7 +1134,8 @@ fn find_mcs_checked(
         chematic_smarts::McsObjective::AtomCount,
         atom_compare,
         bond_compare,
-    );
+        &options,
+    )?;
     match outcome {
         chematic_smarts::McsOutcome::Exhaustive(qmol) => Ok((qmol_to_mol(&qmol), false)),
         chematic_smarts::McsOutcome::TimedOut(qmol) => Ok((qmol_to_mol(&qmol), true)),
@@ -1312,6 +1160,10 @@ fn find_mcs_checked(
 /// `match_chiral_tag` retains absolute tetrahedral orientation with at least
 /// three common bonds and chirality presence on smaller frames.
 /// Non-tetrahedral and relative stereo raise a serialization error.
+/// RDKit FMCS options: `threshold` (fraction of inputs that must contain the
+/// MCS), `match_valences`, `ring_compare` (`"ignore"`, `"permissive"`,
+/// `"strict"` ring fusion) and `seed_smarts` (a fragment the MCS must contain,
+/// ignored when not common to every input).
 #[pyfunction]
 #[pyo3(signature = (
     mols,
@@ -1330,6 +1182,10 @@ fn find_mcs_checked(
     bond_count_first=false,
     match_chiral_tag=false,
     rdkit_view=false,
+    threshold=1.0,
+    match_valences=false,
+    ring_compare="ignore",
+    seed_smarts=None,
 ))]
 #[allow(clippy::too_many_arguments)]
 fn find_mcs_smarts_checked(
@@ -1348,7 +1204,18 @@ fn find_mcs_smarts_checked(
     bond_count_first: bool,
     match_chiral_tag: bool,
     rdkit_view: bool,
+    threshold: f64,
+    match_valences: bool,
+    ring_compare: &str,
+    seed_smarts: Option<&str>,
 ) -> PyResult<(Option<String>, bool)> {
+    let options = mcs_rdkit_options(
+        threshold,
+        match_valences,
+        ring_compare,
+        seed_smarts,
+        rdkit_view,
+    )?;
     let mut config = build_mcs_config(
         match_bonds,
         min_atoms,
@@ -1371,13 +1238,14 @@ fn find_mcs_smarts_checked(
     } else {
         chematic_smarts::McsObjective::AtomCount
     };
-    let outcome = if rdkit_view {
-        let (atom, bond) = mcs_comparisons(atom_compare, bond_compare);
-        chematic_smarts::find_mcs_with_rdkit_view_checked(&refs, &config, objective, atom, bond)
-            .map_err(|error| PyValueError::new_err(error.to_string()))?
-    } else {
-        find_mcs_resolved(&refs, &config, objective, atom_compare, bond_compare)
-    };
+    let outcome = find_mcs_resolved(
+        &refs,
+        &config,
+        objective,
+        atom_compare,
+        bond_compare,
+        &options,
+    )?;
     let timed_out = outcome.was_timed_out();
     if outcome.was_resource_limited() {
         return Err(crate::errors::input_error(

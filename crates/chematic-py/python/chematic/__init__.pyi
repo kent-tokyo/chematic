@@ -5724,6 +5724,11 @@ def find_mcs(
     match_charge: bool = False,
     match_isotope: bool = False,
     maximize_bonds: bool = True,
+    *,
+    threshold: float = 1.0,
+    match_valences: bool = False,
+    ring_compare: McsRingComparison = "ignore",
+    seed_smarts: Optional[str] = None,
 ) -> Optional[Mol]:
     """Find the Maximum Common Substructure (MCS) of a list of molecules.
 
@@ -5766,6 +5771,11 @@ def find_mcs_checked(
     match_isotope: bool = False,
     maximize_bonds: bool = True,
     max_search_nodes: Optional[int] = None,
+    *,
+    threshold: float = 1.0,
+    match_valences: bool = False,
+    ring_compare: McsRingComparison = "ignore",
+    seed_smarts: Optional[str] = None,
 ) -> tuple[Optional[Mol], bool]:
     """Like :func:`find_mcs`, but also reports whether ``timeout_ms`` was reached
     before the search finished exhaustively.
@@ -5805,8 +5815,19 @@ def find_mcs_smarts_checked(
     bond_count_first: bool = False,
     match_chiral_tag: bool = False,
     rdkit_view: bool = False,
+    threshold: float = 1.0,
+    match_valences: bool = False,
+    ring_compare: McsRingComparison = "ignore",
+    seed_smarts: Optional[str] = None,
 ) -> tuple[Optional[str], bool]:
     """Return the MCS SMARTS query and whether the deadline stopped the search.
+
+    RDKit FMCS options: ``threshold`` is the fraction of inputs that must
+    contain the MCS (RDKit ``Threshold``; with ``threshold < 1`` chirality,
+    complete rings, ring fusion and seeds raise ``ValueError``),
+    ``match_valences`` compares total valence, ``ring_compare`` checks fused
+    rings (:class:`McsRingCompare`), and ``seed_smarts`` is a fragment the MCS
+    must contain (ignored, as in RDKit, when it is not common to all inputs).
 
     Unlike :func:`find_mcs_checked`, this retains all observed atom and bond
     alternatives under relaxed comparison. A resource limit raises
@@ -7568,6 +7589,8 @@ from ._mcs_comparators import (
     McsAtomComparison as McsAtomComparison,
     McsBondCompare as McsBondCompare,
     McsBondComparison as McsBondComparison,
+    McsRingCompare as McsRingCompare,
+    McsRingComparison as McsRingComparison,
 )
 
 from ._crystal_stl import (
