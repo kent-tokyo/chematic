@@ -14,7 +14,7 @@
 use crate::fmath::DetMath;
 use chematic_core::{AtomIdx, Molecule};
 #[allow(unused_imports)]
-use wide::{CmpGt, CmpLt, f32x4};
+use wide::f32x4;
 
 use crate::coords::{Coords3D, Point3};
 use crate::dg::generate_coords;
@@ -475,11 +475,11 @@ fn count_exposed_points(
         };
         for &(cx, cy, cz, low, high, first, count) in &packs {
             let dot = cx * x + cy * y + cz * z;
-            if dot.cmp_lt(low).any() {
+            if dot.simd_lt(low).any() {
                 is_exposed = false;
                 break;
             }
-            let unclear = (!dot.cmp_gt(high).move_mask() as u8) & ((1u8 << count) - 1);
+            let unclear = (!dot.simd_gt(high).to_bitmask() as u8) & ((1u8 << count) - 1);
             if unclear == 0 {
                 continue;
             }
