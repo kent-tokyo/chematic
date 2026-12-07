@@ -1065,8 +1065,24 @@ fn is_b_tag(line: &str) -> bool {
 ///
 /// `coords[i]` is the `(x, y)` position for atom `i`, in the same
 /// **ChemDraw Y-down convention** `parse_cdxml` produces. Atoms beyond
-/// `coords.len()` receive `(0.0, 0.0)`.
+/// `coords.len()` receive `(0.0, 0.0)`. With no `coords` at all and a
+/// molecule that has tetrahedral stereo, chematic's stereo depiction is used
+/// (14.4-point bonds), since atoms all at the origin cannot carry wedges.
 pub fn write_cdxml(mol: &Molecule, coords: &[(f64, f64)]) -> String {
+    let laid_out;
+    let coords = if coords.is_empty()
+        && mol.atom_count() > 0
+        && crate::stereo_depiction::needs_stereo_depiction(mol)
+    {
+        // Å, y up -> CDXML points (14.4 pt bonds for 1.5 Å), y down.
+        laid_out = crate::stereo_depiction::mol_block_coords(mol)
+            .into_iter()
+            .map(|(x, y)| (x * 9.6, -y * 9.6))
+            .collect::<Vec<_>>();
+        &laid_out[..]
+    } else {
+        coords
+    };
     let mut out =
         String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML>\n<page>\n<fragment>\n");
 

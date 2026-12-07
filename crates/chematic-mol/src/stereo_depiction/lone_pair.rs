@@ -48,4 +48,18 @@ mod tests {
             );
         }
     }
+
+    /// The drawing-format preparation rebuilds the graph without SMILES
+    /// ring-closure provenance; the nitrogen's tag must keep its meaning.
+    #[test]
+    fn drawn_molecule_keeps_bridgehead_nitrogen_configuration() {
+        for smi in [
+            "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+            "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+        ] {
+            let mol = parse(smi).unwrap();
+            let (drawn, _) = crate::stereo_depiction::drawn(&mol, None);
+            assert_eq!(canonical_smiles(&drawn), canonical_smiles(&mol), "{smi}");
+        }
+    }
 }

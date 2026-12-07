@@ -970,3 +970,45 @@ fn wavy_carrier_leaves_alkene_unspecified() {
     let smiles = chematic_smiles::canonical_smiles(&mol);
     assert!(!smiles.contains(['/', '\\']), "{smiles}");
 }
+
+/// A bridgehead `[N@@]` opened by a ring bond stores its tag in the SMILES
+/// reader's lone-pair convention; the CDXML writer must draw its wedge from
+/// the declared configuration, as the MOL writers do.
+#[test]
+fn write_cdxml_bridgehead_nitrogen_reads_back_as_declared() {
+    for smi in [
+        "CN1C=C(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)C2=CC=CC=C21",
+        "CN1C=C(C2=NC[C@@]3(C[N@]4CC[C@@H]3C4)O2)C2=CC=CC=C21",
+        "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+        "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+    ] {
+        let mol = chematic_smiles::parse(smi).unwrap();
+        let mb = crate::stereo_depiction::mol_block_coords(&mol);
+        let coords: Vec<(f64, f64)> = mb.iter().map(|&(x, y)| (x * 20.0, -y * 20.0)).collect();
+        let cdxml = write_cdxml(&mol, &coords);
+        let (back, _) = parse_cdxml(&cdxml).unwrap();
+        assert_eq!(
+            chematic_smiles::canonical_smiles(&back),
+            chematic_smiles::canonical_smiles(&mol),
+            "{smi}\n{cdxml}"
+        );
+    }
+}
+
+/// No coordinates: the writer lays the molecule out so wedges survive.
+#[test]
+fn write_cdxml_without_coordinates_keeps_tetrahedral_stereo() {
+    for smi in [
+        "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+        "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+        "N[C@@H](C)C(=O)O",
+    ] {
+        let mol = chematic_smiles::parse(smi).unwrap();
+        let back = parse_cdxml(&write_cdxml(&mol, &[])).unwrap().0;
+        assert_eq!(
+            chematic_smiles::canonical_smiles(&back),
+            chematic_smiles::canonical_smiles(&mol),
+            "{smi}"
+        );
+    }
+}
