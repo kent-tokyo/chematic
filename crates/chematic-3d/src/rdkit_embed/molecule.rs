@@ -21,7 +21,7 @@ pub use checked_fallback::{
 mod compact_ensemble;
 pub use compact_ensemble::{
     CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
-    compact_conformer_ensemble,
+    CompactFilledEnsemble, compact_conformer_ensemble, compact_conformer_ensemble_with_fill,
 };
 
 #[path = "molecule/prepared_corrected.rs"]
@@ -33,7 +33,9 @@ use checked_optimization::optimize_checked_ensemble_with_field;
 
 mod corrected_retry;
 mod geometry_checked_retry;
+mod uff_terminal_rescue;
 pub use geometry_checked_retry::{CheckedCorrectedEmbedding, etkdg_embed_corrected_checked};
+pub use uff_terminal_rescue::{UffTerminalRescueReport, uff_terminal_angle_rescue};
 mod quality_retry;
 pub use corrected_retry::{CorrectedEmbedding, etkdg_embed_corrected_with_retries};
 use quality_retry::{

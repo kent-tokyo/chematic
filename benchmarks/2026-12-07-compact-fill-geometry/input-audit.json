@@ -1,0 +1,30 @@
+{
+  "chematic": "1.3.0",
+  "datasets": {
+    "ez10.sdf.gz": {
+      "counts": {
+        "declared_atoms": 5,
+        "declared_bonds": 10,
+        "graph_verified": 10,
+        "input": 10,
+        "molecules_with_declared_atoms": 3,
+        "molecules_with_declared_bonds": 10
+      },
+      "errors": [],
+      "sha256": "df70f5bdb3a93a4d8a2180be11b242741959b0d4002f69da0a2608446ff6e18c"
+    },
+    "scaffold19.sdf.gz": {
+      "counts": {
+        "declared_atoms": 19,
+        "declared_bonds": 0,
+        "graph_verified": 19,
+        "input": 19,
+        "molecules_with_declared_atoms": 14,
+        "molecules_with_declared_bonds": 0
+      },
+      "errors": [],
+      "sha256": "5c7db0caddcac1c158e76e8af31ed0684c48258c887aaffb1abae7340ec43a6b"
+    }
+  },
+  "rdkit": "2026.09.3"
+}

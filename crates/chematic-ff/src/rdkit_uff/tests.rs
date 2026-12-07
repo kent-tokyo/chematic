@@ -129,3 +129,32 @@ fn int_pow_matches_rdkit_recursive_halving_bit_for_bit() {
         }
     }
 }
+
+#[test]
+fn uff_report_evaluates_returned_position_and_preserves_optimizer_status() {
+    use crate::rdkit_mmff::tests::{COORDS, paracetamol};
+    let field = RdkitUffField::new(&paracetamol(), &COORDS, 10.0, true);
+    for limit in [0, 1, 200] {
+        let mut expected = COORDS.as_flattened().to_vec();
+        let mut actual = expected.clone();
+        let (status, cached_energy) = field.optimize(&mut expected, limit);
+        let report = field.optimize_with_report(&mut actual, limit).unwrap();
+        assert_eq!(actual, expected);
+        assert_eq!(
+            (report.status, report.cached_energy),
+            (status, cached_energy)
+        );
+        assert_eq!(report.energy_at_position, field.energy(&actual));
+        let mut gradient = vec![0.0; actual.len()];
+        field.gradient(&actual, &mut gradient);
+        assert_eq!(
+            report.max_abs_gradient,
+            gradient.iter().fold(0.0_f64, |m, v| m.max(v.abs()))
+        );
+    }
+    let mut wrong_count = vec![0.0; 3];
+    assert!(field.optimize_with_report(&mut wrong_count, 1).is_err());
+    let mut nonfinite = COORDS.as_flattened().to_vec();
+    nonfinite[0] = f64::NAN;
+    assert!(field.optimize_with_report(&mut nonfinite, 1).is_err());
+}

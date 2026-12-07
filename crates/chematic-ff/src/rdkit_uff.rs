@@ -774,6 +774,19 @@ pub struct RdkitUffField {
     restraints: ForceFieldRestraints,
 }
 
+/// UFF optimizer status and quantities evaluated at the returned coordinates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RdkitUffOptimizationReport {
+    /// RDKit-compatible optimizer status: 0, 1, or -1.
+    pub status: i32,
+    /// Energy returned by the compatibility optimizer, which may use its last trial cache.
+    pub cached_energy: f64,
+    /// Energy freshly evaluated at the returned position using this same field.
+    pub energy_at_position: f64,
+    /// Maximum absolute unscaled Cartesian gradient component at the returned position.
+    pub max_abs_gradient: f64,
+}
+
 /// Outcome of cooperatively cancellable UFF minimization.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum RdkitUffInterruptibleOptimization {
@@ -1333,6 +1346,44 @@ impl RdkitUffField {
             },
         );
         (cached.outcome.status, self.energy_from_cached(pos, &cached))
+    }
+
+    /// Optimize with RDKit-compatible status and separately evaluate the returned point.
+    ///
+    /// The field must have been built for these initial coordinates and all atoms
+    /// must have UFF parameters. `status == 0` alone does not certify a small
+    /// final gradient or a local minimum. Non-finite inputs and results are refused.
+    pub fn optimize_with_report(
+        &self,
+        pos: &mut [f64],
+        max_iters: u32,
+    ) -> Result<RdkitUffOptimizationReport, &'static str> {
+        if pos.len() != self.n * 3 || pos.iter().any(|x| !x.is_finite()) {
+            return Err("invalid UFF coordinates");
+        }
+        let mut gradient = vec![0.0; pos.len()];
+        let initial_energy = self.energy(pos);
+        self.gradient(pos, &mut gradient);
+        if !initial_energy.is_finite() || gradient.iter().any(|x| !x.is_finite()) {
+            return Err("non-finite initial UFF energy or gradient");
+        }
+        let (status, cached_energy) = self.optimize(pos, max_iters);
+        if pos.iter().any(|x| !x.is_finite()) || !cached_energy.is_finite() {
+            return Err("non-finite UFF optimization result");
+        }
+        let energy_at_position = self.energy(pos);
+        gradient.fill(0.0);
+        self.gradient(pos, &mut gradient);
+        if !energy_at_position.is_finite() || gradient.iter().any(|x| !x.is_finite()) {
+            return Err("non-finite final UFF energy or gradient");
+        }
+        let max_abs_gradient = gradient.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
+        Ok(RdkitUffOptimizationReport {
+            status,
+            cached_energy,
+            energy_at_position,
+            max_abs_gradient,
+        })
     }
 
     /// Minimize UFF while polling for cancellation between evaluations and
