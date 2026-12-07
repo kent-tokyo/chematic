@@ -1,0 +1,8 @@
+{
+  "rows": 100000,
+  "first_cid": 11595561,
+  "last_cid": 11699308,
+  "prefix_sha256": "88249ae056371fdfb063b96f34bd7a8854116c453499bbc0c26ee78233315ec0",
+  "extra_raw_sha256": "fb97b800d3f2dad9e84bf9b9943413230f5f6ee69f839c512d50087cada7e381",
+  "smiles_sha256": "eaca038b99907e37eca5520742295a2d0c92d5ce5607af956f757d9c3ed814bf"
+}

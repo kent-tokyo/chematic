@@ -137,6 +137,43 @@ impl PySimilarityIndex {
 // PreparedFingerprintIndex — exact reusable top-k search
 // ---------------------------------------------------------------------------
 
+enum PreparedIndexStorage {
+    Original(chematic_fp::PreparedFingerprintIndex),
+    PopulationSorted(chematic_fp::PopulationSortedFingerprintIndex),
+}
+
+impl PreparedIndexStorage {
+    fn len(&self) -> usize {
+        match self {
+            Self::Original(index) => index.len(),
+            Self::PopulationSorted(index) => index.len(),
+        }
+    }
+
+    fn try_search(
+        &self,
+        query: &chematic_core::Molecule,
+        k: usize,
+    ) -> Result<Vec<(usize, f64)>, chematic_fp::PreparedFingerprintError> {
+        match self {
+            Self::Original(index) => index.try_search(query, k),
+            Self::PopulationSorted(index) => index.try_search(query, k),
+        }
+    }
+
+    fn try_search_threshold(
+        &self,
+        query: &chematic_core::Molecule,
+        threshold: f64,
+        k: usize,
+    ) -> Result<Vec<(usize, f64)>, chematic_fp::PreparedFingerprintError> {
+        match self {
+            Self::Original(index) => index.try_search_threshold(query, threshold, k),
+            Self::PopulationSorted(index) => index.try_search_threshold(query, threshold, k),
+        }
+    }
+}
+
 /// Exact top-k fingerprint search with one-time database preparation.
 ///
 /// Unlike :class:`SimilarityIndex`, this class computes the selected
@@ -144,7 +181,7 @@ impl PySimilarityIndex {
 /// with many queries against a fixed library.
 #[pyclass(name = "PreparedFingerprintIndex")]
 pub struct PyPreparedFingerprintIndex {
-    inner: chematic_fp::PreparedFingerprintIndex,
+    inner: PreparedIndexStorage,
     original_indices: Vec<usize>,
     smiles: Vec<String>,
     failed_indices: Vec<usize>,
@@ -158,9 +195,12 @@ impl PyPreparedFingerprintIndex {
     /// their original positions are available through ``failed_indices()``.
     /// Returned search indices refer to the original input list. ``fp``
     /// defaults to ``"ecfp4"`` and also accepts ``"rdkit_ecfp4"``.
+    /// Set ``population_sorted=True`` to group fingerprints by bit count for
+    /// selective threshold queries. This adds a one-time reordering cost and
+    /// temporary memory usage; result IDs and ordering are unchanged.
     #[staticmethod]
-    #[pyo3(signature = (smiles, fp = "ecfp4"))]
-    fn from_smiles(smiles: Vec<String>, fp: &str) -> PyResult<Self> {
+    #[pyo3(signature = (smiles, fp = "ecfp4", *, population_sorted = false))]
+    fn from_smiles(smiles: Vec<String>, fp: &str, population_sorted: bool) -> PyResult<Self> {
         let fp_type = parse_fp_type(fp)?;
         let mut inner = chematic_fp::PreparedFingerprintIndex::new(&[], fp_type);
         let mut original_indices = Vec::new();
@@ -178,6 +218,11 @@ impl PyPreparedFingerprintIndex {
             original_indices.push(index);
             valid_smiles.push(smi);
         }
+        let inner = if population_sorted {
+            PreparedIndexStorage::PopulationSorted(inner.into_population_sorted())
+        } else {
+            PreparedIndexStorage::Original(inner)
+        };
         Ok(Self {
             inner,
             original_indices,

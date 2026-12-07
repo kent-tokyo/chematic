@@ -1,0 +1,18 @@
+{"input_rows": 1000000, "seconds": 64.0}
+{"input_rows": 2000000, "seconds": 139.7}
+{"input_rows": 3000000, "seconds": 221.4}
+{"input_rows": 4000000, "seconds": 304.0}
+{"input_rows": 5000000, "seconds": 383.8}
+{"input_rows": 6000000, "seconds": 464.8}
+{"input_rows": 7000000, "seconds": 532.1}
+{"input_rows": 8000000, "seconds": 598.2}
+{"input_rows": 9000000, "seconds": 680.0}
+{"input_rows": 10000000, "seconds": 759.2}
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/json/encoder.py", line 200, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/json/encoder.py", line 261, in iterencode
+    return _iterencode(o, 0)
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/json/encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+                    f'is not JSON serializable')
+TypeError: Object of type int64 is not JSON serializable

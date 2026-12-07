@@ -1,0 +1,9 @@
+{
+  "rows": 10000000,
+  "first_cid": 1,
+  "last_cid": 11595559,
+  "source_prefix_sha256": "88249ae056371fdfb063b96f34bd7a8854116c453499bbc0c26ee78233315ec0",
+  "smiles_sha256": "1fb5c7227b6150e296ab131bb7029082fcf2ec473d9fb166063e3eecf24b6745",
+  "source_url": "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/CID-SMILES.gz",
+  "source_note": "first ten million CID records; different CIDs do not guarantee distinct SMILES"
+}

@@ -1,0 +1,8 @@
+import json,os,subprocess,sys
+sites={'base':'/private/tmp/frontier-threshold3-site','candidate':'/private/tmp/frontier-topk-site'};results=[]
+for block in range(6):
+ for arm in (['base','candidate'] if block%2==0 else ['candidate','base']):
+  env=os.environ.copy();env['PYTHONPATH']=sites[arm]
+  p=subprocess.run([sys.executable,'/private/tmp/similarity-topk-small-worker.py'],env=env,text=True,capture_output=True,check=True)
+  results.append({'block':block,'arm':arm,'data':json.loads(p.stdout)})
+json.dump(results,open('/private/tmp/similarity-topk-small-pairs.json','w'),indent=2)
