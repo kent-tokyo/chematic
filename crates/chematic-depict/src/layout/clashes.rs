@@ -59,8 +59,13 @@ impl Bonded<'_> {
 }
 
 /// Non-bonded atom pairs closer than this are a clash (the quality lane
-/// counts pairs under 0.4 bond lengths).
-const CLASH_DIST: f64 = 0.45 * BOND_LEN;
+/// counts pairs under 0.4 bond lengths). Half a bond is the distance under
+/// which two atoms read as one when a drawing is scaled to its median bond;
+/// the extra hundredth keeps a pair just over half of `BOND_LEN` from
+/// counting as a clash once the drawing's median bond is a little longer. A
+/// limit of 0.45 left pairs between 0.45 and 0.5 bond lengths apart (a methyl
+/// beside a ring atom of vancomycin) uncounted and so never relieved.
+const CLASH_DIST: f64 = 0.51 * BOND_LEN;
 
 /// Atoms within two bonds of a clashing atom or a crossing bond's atom.
 pub(super) fn atoms_near_defects(

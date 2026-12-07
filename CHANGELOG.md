@@ -21,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Depict: bicyclo[1.1.1]pentane, twistane, diamantane and the artemisinin
   ring skeleton are drawn from fixed templates, so they no longer come out
   with a crossing or with bonds up to 90% off the median length.
+- Depict: atom pairs between 0.45 and 0.51 bond lengths apart are now counted
+  as clashes and relieved; vancomycin and ginkgolide B no longer keep two
+  atoms drawn almost on top of each other.
 - Accurate CIP: an atropisomer axis met inside another stereo element's
   digraph now counts as an auxiliary descriptor (Rules 4 and 5 read `M` as
   `R` and `P` as `S`, as RDKit's `CIPLabeler` does), so two axes that only
