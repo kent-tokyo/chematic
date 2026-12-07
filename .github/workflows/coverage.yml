@@ -157,6 +157,11 @@ jobs:
             || status=$?
           # Per-file table, for picking the next tests to write.
           cat target/coverage/summary.txt
+          # Uncovered line numbers per file: the artifact is not reachable
+          # from every environment, the job log is.
+          echo '::group::Uncovered lines'
+          cat target/coverage/uncovered-lines.txt
+          echo '::endgroup::'
           {
             echo '### Rust coverage'
             echo '```text'
