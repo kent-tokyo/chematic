@@ -404,6 +404,13 @@ export class MolHandle {
      */
     compact_conformer_ensemble_json(max_conformers: number, candidates: number, rms_threshold: number, random_seed: number, max_iters: number): string;
     /**
+     * Keep the ordinary compact result as a prefix, then fill spare slots
+     * using `fill_rms_threshold` against all retained conformers. The JSON
+     * field `primaryCount` identifies the prefix; the suffix only meets the
+     * smaller threshold. This does not certify stereochemistry or pose quality.
+     */
+    compact_conformer_ensemble_with_fill_json(max_conformers: number, candidates: number, rms_threshold: number, fill_rms_threshold: number, random_seed: number, max_iters: number): string;
+    /**
      * CYP3A4 metabolic inhibition risk score (0.0–1.0).
      */
     cyp3a4_inhibition_risk(): number;
@@ -846,6 +853,13 @@ export class MolHandle {
      */
     rdkit_stereoisomer_smiles_json(max_isomers: number): string;
     /**
+     * Optimize explicit-H UFF and report both cached and returned-position energy.
+     * `status == 0` is not a certificate of a small final gradient or a minimum.
+     * The gradient is raw kcal/mol/Å, evaluated in the initial-coordinate field.
+     * Accepts at most 512 atoms, 10,000 iterations and 100,000 JSON bytes.
+     */
+    rdkit_uff_optimize_report_json(coords_json: string, max_iters: number, vdw_thresh: number, ignore_interfrag_interactions: boolean): string;
+    /**
      * Returns `true` if the molecule passes the REOS (Rapid Elimination Of Swill) filter.
      */
     reos_passes(): boolean;
@@ -884,6 +898,12 @@ export class MolHandle {
      * Topological polar surface area (Å²).
      */
     tpsa(): number;
+    /**
+     * Experimentally retry short-angle UFF stalls using terminal heavy-atom moves.
+     * Screened declared stereo and geometry are bounded diagnostics; unspecified
+     * stereo and physical conformer quality are not certified.
+     */
+    uff_terminal_angle_rescue_json(coords_json: string, max_iters: number, gradient_tolerance: number, max_trials: number): string;
     /**
      * Returns `true` if the molecule passes Veber's oral bioavailability criteria
      * (TPSA ≤ 140 Å² and rotatable bonds ≤ 10).
@@ -1431,6 +1451,12 @@ export function convert_formats_with_tolerance(text: string, input_format: strin
  * Unlisted pairs stay unbonded; alternate locations and models are refused.
  */
 export function convert_pdb_with_explicit_connectivity(text: string, output_format: string): string;
+
+/**
+ * Return MOL2 text and selected source-graph losses and stereo risks as JSON.
+ * This is not an exhaustive loss report. Indices refer to source graphs.
+ */
+export function convert_to_mol2_with_report_json(text: string, input_format: string, file_name: string | null | undefined, all_frames: boolean, perceive_bonds: boolean): string;
 
 /**
  * Checked MOL2/CJSON/CML conversion using the shared report schema.
@@ -2250,8 +2276,10 @@ export function mcs_smiles_json(smiles_json: string): string;
  * `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
  * `"rdkit_any_heavy_atom"` |
  * `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
- * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`, and
- * `maxSearchNodes`.
+ * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`,
+ * `maxSearchNodes`, and the RDKit FMCS options `threshold` (fraction of
+ * inputs that must contain the MCS), `matchValences`, `ringCompare`
+ * (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`.
  *
  * Returns a JSON object with `smiles`, `wasTimedOut`, and
  * `wasResourceLimited`. `smiles` is `null` when there is no common
@@ -2773,6 +2801,13 @@ export function neutralize_charges(mol: MolHandle): MolHandle;
 export function normalize_cxsmiles(s: string): string;
 
 /**
+ * Normalize supported wavy pairs; rejects metadata the checked writer cannot preserve.
+ * Atom values, coordinates, zero and dative bonds, supported wedges and atom stereo groups are retained.
+ * Unknown field classes are rejected; not all known-field payloads are validated.
+ */
+export function normalize_cxsmiles_wavy_checked(s: string): string;
+
+/**
  * Enhanced-atom-stereo reaction CXSMILES with group indices remapped after
  * component/atom ordering (RDKit #9732). Other CX fields are rejected.
  */
@@ -2966,9 +3001,11 @@ export function parse_cxsmarts_json(s: string): string;
 /**
  * Parse CXSMILES and return preserved metadata as JSON.
  *
- * Supported CX fields: atom labels (`$...$`), `atomProp`, atom radicals (`^n:`),
- * and zero-order bonds (`Z:`). The `cxsmiles` field is a re-serialized
- * round-trip form using the supported fields.
+ * Metadata includes atom labels, molfile atom values, properties, radicals,
+ * coordinates and supported bond annotations. The `cxsmiles` field uses the
+ * legacy writer and does not retain atom values or coordinates. Its wavy bond indices and
+ * start atoms are not guaranteed to round-trip; use `wavyBonds` to inspect
+ * input and `normalize_cxsmiles_wavy_checked` for supported wavy output.
  * Returns error if atom count exceeds 10,000.
  */
 export function parse_cxsmiles_json(s: string): string;
@@ -3942,6 +3979,18 @@ export function smiles_array_to_sdf(smiles_json: string): string;
 export function smiles_to_mol2(smiles: string, atom_bond_adjacent?: boolean | null): string;
 
 /**
+ * Generate screened 3D MOL2 from one SMILES and check chematic's read-back.
+ * Other MOL2 readers may interpret the output differently.
+ */
+export function smiles_to_mol2_3d_checked(smiles: string, random_seed: number, max_seeds: number): string;
+
+/**
+ * Return JSON with `text`, `format`, and `mol2_rejection` (null on success).
+ * Other readers may interpret the output differently.
+ */
+export function smiles_to_mol2_or_mol_checked(smiles: string, random_seed: number, max_seeds: number): string;
+
+/**
  * Write a molecule to AutoDock PDBQT format.
  *
  * `coords_json` — JSON array of `[x,y,z]` arrays (Å). Pass `"[]"` for zero coords.
@@ -4650,6 +4699,7 @@ export interface InitOutput {
     readonly convert_formats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly convert_formats_with_tolerance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly convert_pdb_with_explicit_connectivity: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly convert_to_mol2_with_report_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly convert_with_report_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly cpk_color: (a: number, b: number) => [number, number];
     readonly cube_grid_json: (a: number, b: number) => [number, number, number, number];
@@ -4837,6 +4887,7 @@ export interface InitOutput {
     readonly molhandle_chi4: (a: number) => number;
     readonly molhandle_chi4v: (a: number) => number;
     readonly molhandle_compact_conformer_ensemble_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly molhandle_compact_conformer_ensemble_with_fill_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly molhandle_cyp3a4_inhibition_risk: (a: number) => number;
     readonly molhandle_depict_png: (a: number) => [number, number];
     readonly molhandle_depict_svg: (a: number) => [number, number];
@@ -4924,6 +4975,7 @@ export interface InitOutput {
     readonly molhandle_rdkit_smiles: (a: number) => [number, number, number, number];
     readonly molhandle_rdkit_stereoisomer_count: (a: number) => [number, number, number, number];
     readonly molhandle_rdkit_stereoisomer_smiles_json: (a: number, b: number) => [number, number, number, number];
+    readonly molhandle_rdkit_uff_optimize_report_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_reos_passes: (a: number) => number;
     readonly molhandle_ring_count: (a: number) => number;
     readonly molhandle_rotatable_bond_count: (a: number) => number;
@@ -4933,6 +4985,7 @@ export interface InitOutput {
     readonly molhandle_to_inchi: (a: number) => [number, number];
     readonly molhandle_to_inchikey: (a: number) => [number, number];
     readonly molhandle_tpsa: (a: number) => number;
+    readonly molhandle_uff_terminal_angle_rescue_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_veber_passes: (a: number) => number;
     readonly molhandle_wiener_index: (a: number) => number;
     readonly molhandle_zagreb_index_m1: (a: number) => number;
@@ -4944,6 +4997,7 @@ export interface InitOutput {
     readonly nearest_neighbors_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly neutralize_charges: (a: number) => number;
     readonly normalize_cxsmiles: (a: number, b: number) => [number, number, number, number];
+    readonly normalize_cxsmiles_wavy_checked: (a: number, b: number) => [number, number, number, number];
     readonly normalize_reaction_cxsmiles: (a: number, b: number, c: number) => [number, number, number, number];
     readonly normalize_reaction_smiles: (a: number, b: number) => [number, number, number, number];
     readonly nucleic_acid_apply_json_command: (a: number, b: number, c: number, d: number) => [number, number];
@@ -5116,6 +5170,8 @@ export interface InitOutput {
     readonly smarts_match_atoms_with_config: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly smiles_array_to_sdf: (a: number, b: number) => [number, number, number, number];
     readonly smiles_to_mol2: (a: number, b: number, c: number) => [number, number];
+    readonly smiles_to_mol2_3d_checked: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly smiles_to_mol2_or_mol_checked: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly smiles_to_pdbqt: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
     readonly smiles_to_pdbqt_checked: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly smiles_to_pdbqt_isotope_projection: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
