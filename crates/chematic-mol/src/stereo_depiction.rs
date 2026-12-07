@@ -51,11 +51,14 @@ fn without_bond_marks(mol: &Molecule, wedges: &HashMap<BondIdx, Wedge>) -> Molec
                 copy.set_bond_order(idx, BondOrder::Single);
             }
         }
+        lone_pair::store_declared(mol, &mut copy);
         return copy;
     }
     let mut b = MoleculeBuilder::new();
-    for (_, atom) in mol.atoms() {
-        b.add_atom(atom.clone());
+    for (idx, atom) in mol.atoms() {
+        let mut atom = atom.clone();
+        atom.chirality = lone_pair::declared_chirality(mol, idx);
+        b.add_atom(atom);
     }
     for (idx, bond) in mol.bonds() {
         let (a1, a2, order) = match wedges.get(&idx) {

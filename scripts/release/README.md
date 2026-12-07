@@ -18,7 +18,12 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
 3. Review the versioned published-wheel chemistry expectation manifest
    required by preflight. Check the complete distribution matrix and Python 3.9
    runner support. Verify the required checks on the versioned `main` commit.
-4. Tag and push the version-matching commit on `main`. An RC tag qualifies
+4. Run the [Candidate wheel verification](../../.github/workflows/candidate-wheel-verification.yml)
+   workflow on the release-prep commit (macOS arm64 and Linux x86-64 wheels
+   built from source; InChI, descriptor, search, bridgehead-nitrogen and
+   multi-axis CIP probes against RDKit 2026.9.3). Do not tag while a gate
+   fails or a known issue is unexplained; link the run in the release PR.
+5. Tag and push the version-matching commit on `main`. An RC tag qualifies
    source without publishing registry packages.
 
 ## After tagging

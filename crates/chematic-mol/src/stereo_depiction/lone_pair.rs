@@ -20,6 +20,17 @@ pub(super) fn declared_chirality(mol: &Molecule, centre: AtomIdx) -> Chirality {
     }
 }
 
+/// Store each tag of `mol` in `copy` as the configuration it declares: a copy
+/// keeps no ring-closure provenance, so the lone-pair convention is lost.
+pub(super) fn store_declared(mol: &Molecule, copy: &mut Molecule) {
+    for (idx, atom) in mol.atoms() {
+        let declared = declared_chirality(mol, idx);
+        if declared != atom.chirality {
+            copy.set_chirality(idx, declared);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::mol2000::{MolMetadata, read_mol_with_diagnostics, write_laid_out_mol};
@@ -46,6 +57,20 @@ mod tests {
                 canonical_smiles(&mol),
                 "{smi}\n{v2}"
             );
+        }
+    }
+
+    /// The drawing-format preparation rebuilds the graph without SMILES
+    /// ring-closure provenance; the nitrogen's tag must keep its meaning.
+    #[test]
+    fn drawn_molecule_keeps_bridgehead_nitrogen_configuration() {
+        for smi in [
+            "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+            "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+        ] {
+            let mol = parse(smi).unwrap();
+            let (drawn, _) = crate::stereo_depiction::drawn(&mol, None);
+            assert_eq!(canonical_smiles(&drawn), canonical_smiles(&mol), "{smi}");
         }
     }
 }
