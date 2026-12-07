@@ -94,3 +94,25 @@ fn removed_and_readded_bond_matches_reference() {
     mol.add_bond(first.atom1, first.atom2, first.order).unwrap();
     compare(&mol);
 }
+
+#[test]
+fn saturated_heteroatom_cycles_match_rdkit_aromatic_atoms() {
+    // Atom indices were checked against RDKit 2026.09.3.
+    for (smiles, expected) in [
+        ("P12P3P1SP(S2)S3", vec![0, 1, 2, 3, 4, 5, 6]),
+        ("P12P3P1P23", vec![0, 1, 2, 3]),
+        ("S1SSSS1", vec![0, 1, 2, 3, 4]),
+        ("S1SSSSSS1", vec![0, 1, 2, 3, 4, 5, 6]),
+        ("[Se]1[Se][Se][Se][Se]1", vec![0, 1, 2, 3, 4]),
+        ("CC1(CC(N2N1N2C(F)(F)F)(C(F)(F)F)C(F)(F)F)C", vec![4, 5, 6]),
+        ("C1CCCCC1", vec![]),
+        ("S1CCCCC1", vec![]),
+        ("N1CCNCC1", vec![]),
+        ("S1SSSSS1", vec![]),
+    ] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let actual = apply_aromaticity_rdkit_parity_experimental(&mol).unwrap();
+        let aromatic: Vec<_> = actual.atoms().filter_map(|(i, a)| a.aromatic.then_some(i.0)).collect();
+        assert_eq!(aromatic, expected, "{smiles}");
+    }
+}

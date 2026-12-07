@@ -1,0 +1,222 @@
+[
+  {
+    "block": 0,
+    "arm": "base",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 928965625,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 595726750,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1024147417,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 821205083,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 0,
+    "arm": "candidate",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 939407333,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 593491750,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1033200084,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 818297083,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 1,
+    "arm": "candidate",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 938683834,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 607913167,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1033338584,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 804304000,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 1,
+    "arm": "base",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 928429083,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 601585708,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1024938041,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 806129583,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 2,
+    "arm": "base",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 960187208,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 646243958,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1069042750,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 835879042,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 2,
+    "arm": "candidate",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 943526083,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 616998916,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1042063000,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 825585875,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 3,
+    "arm": "candidate",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 966968584,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 627517292,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1052785583,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 824914750,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 3,
+    "arm": "base",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 957889416,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 626861792,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1055011708,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 837932334,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 4,
+    "arm": "base",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 961004167,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 609784792,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1065716125,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 840042792,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  },
+  {
+    "block": 4,
+    "arm": "candidate",
+    "data": {
+      "chembl-morgan": {
+        "time_ns": 938912667,
+        "sha256": "614070476fea7c648ed8bea5a54e7a64841624a8b3370b95a0dccbe03c6be14e"
+      },
+      "chembl-tpsa": {
+        "time_ns": 592312625,
+        "sha256": "0afcd6f0152842afd00158cc6bbb8b2f4625ca2217365edd9dad7be295360071"
+      },
+      "pubchem-morgan": {
+        "time_ns": 1019675958,
+        "sha256": "407270dcdf2f14de548d54a5bc5faa1aa50657c4957c907b36b5c19981d8ec91"
+      },
+      "pubchem-tpsa": {
+        "time_ns": 799126292,
+        "sha256": "f7f0d8d1d70e9f1b4b1cc00e47468c745b97c2582752528f27fdd15ba9d9598f"
+      }
+    }
+  }
+]

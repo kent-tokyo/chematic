@@ -1,0 +1,94 @@
+{
+  "accepted": 10000000,
+  "source_rows_scanned": 10000949,
+  "last_cid": 11596556,
+  "excluded": {
+    "fingerprint_mismatch": 130,
+    "rdkit_error": 215,
+    "atom_count_mismatch": 604
+  },
+  "source_scanned_sha256": "1cb968004c9025ce719b958d7156732c6f68b75178443f288be701a131823b45",
+  "smiles_sha256": "ec570e69d33b3a74b628ecaddb7430c996c8eedefcdd7c3a57529c35b42d91a1",
+  "cid_u32_le_sha256": "3625fe2d0f3ca83608715007a444a4a964d4f2d17069256cbbd6f1a2cf0619a1",
+  "rdkit_version": "2026.09.3",
+  "chematic_version": "1.3.1",
+  "fingerprint": "Morgan radius 2, 2048 bit, no chirality",
+  "chunks": [
+    {
+      "block": 0,
+      "source_start": 0,
+      "source_end": 2525000,
+      "seen": 2525000,
+      "accepted": 2524918,
+      "last_cid": 2992666,
+      "excluded": {
+        "fingerprint_mismatch": 49,
+        "rdkit_error": 32,
+        "atom_count_mismatch": 1
+      },
+      "source_sha256": "18317dfac69084f87462d8941dc90a334339459739c892b550f81498d67d1019",
+      "smiles_sha256": "39e7cf5bc2a3ec5f14de837d7eabe412728a7aca75267b62ab4ceb68b9ebf9b2",
+      "cid_u32_le_sha256": "81f2fd09a483d8c18733998f96ffb253bf58cd0215ae6ffaab49e565a8f3cb27",
+      "rdkit_version": "2026.09.3",
+      "chematic_version": "1.3.1",
+      "seconds": 256.0863205830101
+    },
+    {
+      "block": 1,
+      "source_start": 2525000,
+      "source_end": 5050000,
+      "seen": 2525000,
+      "accepted": 2524939,
+      "last_cid": 5888010,
+      "excluded": {
+        "atom_count_mismatch": 2,
+        "fingerprint_mismatch": 31,
+        "rdkit_error": 28
+      },
+      "source_sha256": "a51723e32cf1738a7e4205f5285cf4ab5ab6b9f9432e1948293599df47b17884",
+      "smiles_sha256": "d6d831d6ef366feccb1ea82b1cf098b56ce9265373b1bfac4cf460be23917d81",
+      "cid_u32_le_sha256": "f49c9a187f015e6d6e23295d192982f46cd187544a68bb2f0ef7c446a1e485d1",
+      "rdkit_version": "2026.09.3",
+      "chematic_version": "1.3.1",
+      "seconds": 288.7319256251212
+    },
+    {
+      "block": 2,
+      "source_start": 5050000,
+      "source_end": 7575000,
+      "seen": 2525000,
+      "accepted": 2524895,
+      "last_cid": 8995687,
+      "excluded": {
+        "fingerprint_mismatch": 7,
+        "rdkit_error": 98
+      },
+      "source_sha256": "6b6fb77cdfabe53c99e94b7b7d722630075e15dcd098f681af3c00cace6d37fc",
+      "smiles_sha256": "7d477dd19f95e2c256bb5adee0713c341df0f345a33650a195ab6c8217a5eeeb",
+      "cid_u32_le_sha256": "6bb0ab07d102e2c8b6df2e1c33f55d676562cedf2ed2b3901594ce616faa5686",
+      "rdkit_version": "2026.09.3",
+      "chematic_version": "1.3.1",
+      "seconds": 262.90876450017095
+    },
+    {
+      "block": 3,
+      "source_start": 7575000,
+      "source_end": 10100000,
+      "seen": 2525000,
+      "accepted": 2524280,
+      "last_cid": 11699308,
+      "excluded": {
+        "fingerprint_mismatch": 43,
+        "rdkit_error": 57,
+        "atom_count_mismatch": 620
+      },
+      "source_sha256": "fb5d1e1f67a0121bb24e5a4d9bc8285bcdd5c41e8e1be402a1533fe5e123681c",
+      "smiles_sha256": "d2f37794164f8f8ccbaff50e30653b46fcbc130e44dff9975a1954ebcc2af65e",
+      "cid_u32_le_sha256": "73c348a908b11a8c8294ff5f082ec26ea5982f8a6e1ef2b8b0124c9c931e2d8b",
+      "rdkit_version": "2026.09.3",
+      "chematic_version": "1.3.1",
+      "seconds": 292.83280312502757
+    }
+  ],
+  "merge_seconds": 8.434982792008668
+}
