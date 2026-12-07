@@ -29,11 +29,13 @@ The pre-registered condition was **zero differing molecules in every lane**. It 
 
 ## What the misses are
 
-- `cip_legacy` is `cip_stereo(mode="legacy")`, chematic's non-default legacy
-  engine, compared with RDKit's new `rdCIPLabeler`. Its differences are
-  missing and wrong atoms on ring systems with several centres (for example
-  1,4-disubstituted cyclohexanes where RDKit labels four centres and the legacy
-  mode two). It is not the default engine and was not part of the recent CIP work.
+- `cip_legacy` is `cip_stereo(mode="legacy")`, chematic's old approximate
+  engine (the default through 1.2.12, now deprecated), compared with RDKit's
+  `rdCIPLabeler`. It differs on ring centres of sugars, nucleotides and
+  phosphates (for example one of four ring centres labelled the other way);
+  it also differs from RDKit's own old `_CIPCode` labels on 76 of 543
+  molecules, so it matches neither RDKit labeler. It is not the default and
+  was not part of the recent CIP work.
 - The three `isomers` rows are bridged bicyclic enumerations where RDKit's own
   enumerator emits a spelling that is not its canonical one; the lane records
   them as `rdkit_noncanonical_spelling`, not as a configuration difference. They

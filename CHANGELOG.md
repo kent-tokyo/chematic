@@ -16,6 +16,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust `find_mcs_with_options_checked` / `McsRdkitOptions`, the Python
   `find_mcs*` functions and the WASM `mcs_*_json_with_config` configs.
 
+### Deprecated
+
+- Python `Mol.cip_stereo(mode="legacy")` now emits a `DeprecationWarning`.
+  The labels are unchanged; the legacy engine disagrees with RDKit's
+  `rdCIPLabeler` on ring centres (72 of 582 recent PDB components) and is kept
+  only to reproduce old output. Use the default `mode="accurate"`.
+
 ### Fixed
 
 - Depict: atom pairs between 0.45 and 0.51 bond lengths apart are now counted
