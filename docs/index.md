@@ -113,5 +113,6 @@ not whether every chemical result is correct.
 - [Errors and resource limits](reference/error-and-limits.md)
 - [Product naming](reference/product-naming.md)
 - [MCP protocol and transport](reference/mcp-protocol-reference.md)
+- [Speed comparison](reference/speed-comparison.md)
 - [Benchmark method and evidence](reference/benchmark.md)
 - [GitHub](https://github.com/kent-tokyo/chematic)
