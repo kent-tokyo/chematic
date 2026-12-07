@@ -7142,7 +7142,9 @@ def convert(
     Program outputs give their last geometry
     unless ``all_frames=True``. ``pdb_explicit_connectivity=True`` uses only
     PDB CONECT bonds, including an empty or partial list, and applies the
-    strict single-model PDB profile. Refusals raise ValueError.
+    strict single-model PDB profile. A ChemDraw CDX file may be passed as raw
+    ``bytes`` with ``input_format="cdx"``; binary output (``cdx``) is returned
+    base64-encoded. Refusals raise ValueError.
     """
     ...
 

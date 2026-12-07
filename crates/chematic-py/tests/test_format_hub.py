@@ -124,3 +124,18 @@ def test_pdb_explicit_connectivity_hub():
         chematic.convert(WATER, "xyz", "sdf", pdb_explicit_connectivity=True)
     with pytest.raises(ValueError):
         chematic.read_structures(source.replace("CONECT   50   10", "CONECT   50  999"), "pdb", pdb_explicit_connectivity=True)
+
+
+@pytest.mark.parametrize("smiles", [
+    "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+    "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+])
+def test_cdx_bytes_to_cdxml_keeps_bridgehead_nitrogen(smiles):
+    import base64
+    want = chematic.from_smiles(smiles).smiles
+    cdx = base64.b64decode(chematic.convert(smiles, "smi", "cdx"))
+    assert cdx.startswith(b"VjCD0100")
+    for text in (cdx, base64.b64encode(cdx).decode()):
+        cdxml = chematic.convert(text, "cdx", "cdxml")
+        back = chematic.convert(cdxml, "cdxml", "can").split()[0]
+        assert chematic.from_smiles(back).smiles == want

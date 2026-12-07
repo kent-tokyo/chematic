@@ -35,7 +35,7 @@ fn hub_options(
 #[pyo3(signature = (text, input_format, output_format, *, file_name=None, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn convert(
-    #[pyo3(from_py_with = serialized_text)] text: &str,
+    text: &Bound<'_, PyAny>,
     input_format: &str,
     output_format: &str,
     file_name: Option<&str>,
@@ -44,24 +44,31 @@ pub(super) fn convert(
     bond_tolerance: Option<f64>,
     pdb_explicit_connectivity: bool,
 ) -> PyResult<String> {
+    let options = hub_options(
+        all_frames,
+        perceive_bonds,
+        bond_tolerance,
+        pdb_explicit_connectivity,
+    )?;
+    // A binary file (ChemDraw CDX) as `bytes`: read it as it is. The text
+    // API takes it base64-encoded, and binary output stays base64.
+    if let Ok(bytes) = text.cast::<pyo3::types::PyBytes>()
+        && chematic_mol::hub_format(input_format).is_some_and(|f| f.id == "cdx")
+    {
+        let structures = chematic_mol::hub_read_bytes(input_format, bytes.as_bytes(), &options)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        return chematic_mol::hub_write(output_format, &structures, &options)
+            .map_err(|e| PyValueError::new_err(e.to_string()));
+    }
+    let text = serialized_text(text)?;
     let input = if input_format.eq_ignore_ascii_case("auto") {
         chematic_mol::hub_detect_format(file_name, text)
             .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
     } else {
         input_format
     };
-    chematic_mol::hub_convert(
-        text,
-        input,
-        output_format,
-        &hub_options(
-            all_frames,
-            perceive_bonds,
-            bond_tolerance,
-            pdb_explicit_connectivity,
-        )?,
-    )
-    .map_err(|e| PyValueError::new_err(e.to_string()))
+    chematic_mol::hub_convert(text, input, output_format, &options)
+        .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
 /// Generate a screened 3D MOL2 from one SMILES and check chematic's MOL2 read-back.

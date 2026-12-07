@@ -316,3 +316,42 @@ fn chemdraw_output_is_drawn_as_chemdraw_draws() {
     let back = hub_read("cdxml", &x, &o).expect("read");
     assert_eq!(smiles(&back[0]), smiles(&s[0]));
 }
+
+/// A nitrogen stereocentre read from a drawing (CDX, CDXML, MOL) stores its
+/// lone pair as an explicit fourth neighbour. Writing that structure to a
+/// drawing again (CDX -> CDXML in the hub) found no wedge for it and dropped
+/// the nitrogen's configuration (1.3.2: 0/4 bridgehead examples).
+#[test]
+fn drawn_nitrogen_stereo_survives_rewriting_between_drawing_formats() {
+    let o = HubOptions::default();
+    for smi in [
+        "CN1C=C(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)C2=CC=CC=C21",
+        "CN1C=C(C2=NC[C@@]3(C[N@]4CC[C@@H]3C4)O2)C2=CC=CC=C21",
+        "C[C@@]2(C[N@@]3CC[C@@H]2C3)O",
+        "C[C@@]2(C[N@]3CC[C@@H]2C3)O",
+        "CC1=CC2=C(C=C1)[N@]1CC3=C(C=CC(C)=C3)[N@@](C1)C2",
+        "CC1=CC2=C(C=C1)[N@@]1CC3=C(C=CC(C)=C3)[N@](C1)C2",
+    ] {
+        let s = read_smi(smi);
+        let want = smiles(&s[0]);
+        let cdx = hub_write_bytes("cdx", &s, &o).expect("cdx");
+        for (from, to) in [
+            ("cdx", "cdxml"),
+            ("cdx", "cdx"),
+            ("cdx", "mol"),
+            ("cdx", "sdf"),
+        ] {
+            let out = hub_convert_bytes(&cdx, from, to, &o).expect("convert");
+            let back = hub_read_bytes(to, &out, &o).expect("read back");
+            assert_eq!(smiles(&back[0]), want, "{smi}: {from} -> {to}");
+        }
+        for format in ["cdxml", "cdx", "mol"] {
+            let text = hub_write(format, &s, &o).expect("write");
+            for to in ["cdxml", "cdx", "mol"] {
+                let again = hub_convert(&text, format, to, &o).expect("convert");
+                let back = hub_read(to, &again, &o).expect("read back");
+                assert_eq!(smiles(&back[0]), want, "{smi}: {format} -> {to}");
+            }
+        }
+    }
+}

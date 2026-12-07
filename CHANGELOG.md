@@ -8,6 +8,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- Format hub: rewriting a drawing read from a file (CDX -> CDXML, CDXML ->
+  CDXML/MOL, MOL -> CDXML) kept its coordinates but lost stereo. A nitrogen
+  stereocentre read from a drawing (lone pair stored as a fourth neighbour)
+  got no wedge, so bridgehead amines lost their configuration (CDX -> CDXML
+  0/4 in 1.3.2, now 4/4 read back by RDKit 2026.09.3); double bonds without
+  declared E/Z were not drawn "either", so readers took a configuration from
+  the drawing; and a neighbouring centre's wedge could be read as a double
+  bond's E/Z marker. rdkit-js 10k stereo molecules, six conversion paths read
+  back by RDKit: 30 mismatches in 1.3.2, 0 now.
+- Python `convert` accepts a ChemDraw CDX file as raw `bytes` with
+  `input_format="cdx"` (it only accepted base64 text).
+
 ## [1.3.2] - 2026-12-07
 
 ### Validation
