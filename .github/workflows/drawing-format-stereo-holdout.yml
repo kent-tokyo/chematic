@@ -1,14 +1,15 @@
 name: Drawing-format stereo vs RDKit on unseen PDB components
 
 # Pre-registered, see
-# benchmarks/2026-12-08-drawing-format-stereo-holdout/PROTOCOL.md.
-# Runs once when the protocol is committed (push), or on dispatch.
+# benchmarks/2026-12-08-drawing-format-stereo-holdout/PROTOCOL.md (v1, run
+# 47930958608, window 2025-07-01..2025-12-31) and PROTOCOL-v2.md (this
+# window). Runs once when the protocol is committed (push), or on dispatch.
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - benchmarks/2026-12-08-drawing-format-stereo-holdout/PROTOCOL.md
+      - benchmarks/2026-12-08-drawing-format-stereo-holdout/PROTOCOL-v2.md
 
 permissions:
   contents: read
@@ -26,7 +27,7 @@ jobs:
       - name: Fetch the unseen components
         working-directory: scripts/benchmarks
         run: |
-          python fetch_ccd_stereo_set.py --since 2025-07-01 --until 2025-12-31 \
+          python fetch_ccd_stereo_set.py --since 2025-01-01 --until 2025-06-30 \
             --output ../../drawing-set.json
       - name: Published 1.3.2
         run: |
