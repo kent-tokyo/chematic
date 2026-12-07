@@ -29,6 +29,32 @@ without "either" (RDKit then reads E/Z from the drawing; 2 per CDXML lane),
 and a neighbouring stereocentre's wedge taken as the E/Z marker of an
 exocyclic double bond (CDXML -> MOL, 22 rapamycin analogues).
 
-## Unseen set
+## Unseen set (pre-registered): condition NOT met
 
-Result added after the workflow run.
+Run [47930958608](https://github.com/kent-tokyo/chematic/actions/runs/47930958608)
+on commit 77940d4c (2026-12-07), RDKit 2026.9.3. Fetched 1,402 components
+released 2025-07-01..2025-12-31 (15 unparsed, 7 element skipped); 757 carry
+stereo, 756 expressible. Mismatches over expressible molecules (no errors in
+either arm):
+
+| Lane | chematic 1.3.2 (PyPI) | commit under test |
+|---|---:|---:|
+| SMILES -> CDXML | 1 | 1 |
+| SMILES -> CDX -> CDXML | 6 | 2 |
+| CDXML -> CDXML | 6 | 1 |
+| SMILES -> MOL | 1 | 1 |
+| MOL -> CDXML | 6 | 2 |
+| CDXML -> MOL | 2 | 1 |
+
+The two molecules left for the commit under test:
+
+- `R3U` (steroid acylsulfonamide): one ring-fusion centre written without a
+  wedge in every lane, including SMILES -> MOL (the direct writer's layout
+  leaves that centre undrawable; not a rewrite issue).
+- `A1CCE` (bridged `[N@]` in a fused azabicycle): SMILES -> CDX -> CDXML
+  and MOL -> CDXML lose the nitrogen (the rewrite path on file coordinates);
+  the direct and CDXML -> CDXML/MOL lanes keep it.
+
+The condition (zero mismatches in every lane) is not met. Both molecules are
+now exposed and are used only as development cases; a new unseen set is
+needed before any claim.
