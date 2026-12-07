@@ -10,7 +10,9 @@ engines as RDKit-canonical SMILES. chematic runs with ``bond_count_first``
 
 A row fails when the atom/bond counts differ, when chematic's SMARTS does not
 match the inputs that must contain it (or, for strict ring fusion, the inputs
-RDKit's own SMARTS matches), or when chematic errors. Rows where either engine
+RDKit's own SMARTS matches), or when chematic errors. A larger chematic result
+is not a failure when RDKit itself confirms it satisfies the options
+(``rdkit_smaller``: RDKit's search stopped short; see ``verified_larger``). Rows where either engine
 hits its time limit, or chematic its search-node limit, are reported
 separately, not compared.
 """
@@ -150,11 +152,59 @@ def compare(smiles, config, timeout_s):
     )
     if timed_out or reference.canceled:
         row["status"] = "timeout"
-    elif counts != row["reference_counts"] or (query is not None and matched < needed):
+    elif query is not None and matched < needed:
         row["status"] = "mismatch"
-    else:
+    elif counts == row["reference_counts"]:
         row["status"] = "match"
+    elif larger(counts, row["reference_counts"]) and verified_larger(oracle, query, config, seed):
+        row["status"] = "rdkit_smaller"
+    else:
+        row["status"] = "mismatch"
     return row
+
+
+def larger(counts, reference):
+    """chematic's result is larger under RDKit's maximizeBonds objective."""
+    return (counts[1], counts[0]) > (reference[1], reference[0])
+
+
+MAX_MATCHES = 20000
+
+
+def verified_larger(oracle, query, config, seed) -> bool:
+    """chematic's larger result satisfies the options RDKit enforces, checked
+    with RDKit itself: an embedding in each input with equal total valences
+    (``match_valences``, pairs) whose query-input image covers a match of the
+    seed (``seed_smarts``). Only pair configurations without ring options are
+    verified; anything else stays a mismatch."""
+    if len(oracle) != 2 or config.get("ring_compare", "ignore") != "ignore":
+        return False
+    if config.get("complete_rings_only") or config.get("ring_matches_ring_only"):
+        return False
+    first, second = (m.GetSubstructMatches(query, uniquify=False, maxMatches=MAX_MATCHES)
+                     for m in oracle)
+    if not first or not second:
+        return False
+    query_input = min(range(2), key=lambda i: oracle[i].GetNumBonds())
+    seeds = []
+    if seed:
+        pattern = Chem.MolFromSmarts(seed)
+        seeds = [set(m) for m in oracle[query_input].GetSubstructMatches(pattern, uniquify=False)]
+
+    def valences_equal(a, b):
+        return all(oracle[0].GetAtomWithIdx(i).GetTotalValence()
+                   == oracle[1].GetAtomWithIdx(j).GetTotalValence() for i, j in zip(a, b))
+
+    for a in first:
+        image = set(a if query_input == 0 else ())
+        for b in second:
+            covered = set(b) if query_input == 1 else image
+            if seed and not any(s <= covered for s in seeds):
+                continue
+            if config.get("match_valences") and not valences_equal(a, b):
+                continue
+            return True
+    return False
 
 
 def canonical_smiles(smiles: str) -> str | None:
@@ -205,7 +255,8 @@ def main() -> int:
     for row in rows:
         key = json.dumps(row["config"], sort_keys=True) + (" seed" if row["seed_smarts"] else "")
         bucket = summary.setdefault(
-            key, {"match": 0, "mismatch": 0, "error": 0, "timeout": 0, "limit": 0})
+            key, {"match": 0, "rdkit_smaller": 0, "mismatch": 0, "error": 0,
+                  "timeout": 0, "limit": 0})
         bucket[row["status"]] += 1
     failures = [r for r in rows if r["status"] in ("mismatch", "error")]
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -223,6 +274,7 @@ def main() -> int:
         "failures": len(failures),
         "timeouts": sum(r["status"] == "timeout" for r in rows),
         "limits": sum(r["status"] == "limit" for r in rows),
+        "rdkit_smaller": sum(r["status"] == "rdkit_smaller" for r in rows),
         "summary": summary,
         "rows": rows,
     }, indent=1) + "\n")

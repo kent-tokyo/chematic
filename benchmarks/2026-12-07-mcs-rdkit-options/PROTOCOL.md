@@ -43,5 +43,16 @@ are concatenated without filtering.
 2. **Zero errors** from chematic.
 3. Rows where RDKit or chematic reaches its time limit, or chematic its
    search-node limit, are listed with counts and not scored either way.
+4. A larger chematic result is not a mismatch only when RDKit confirms it
+   (`rdkit_smaller`): a pair without ring options, chematic's SMARTS matches
+   both inputs, and RDKit finds embeddings with equal total valences
+   (`match_valences`) whose query-input image covers a seed match
+   (`seed_smarts`). Such rows are listed separately.
+
+Amended before the held-out run (same day) after two development rows
+(pinned cases 27 and 42, `seed_smarts` with `match_valences`) where RDKit
+returned only the seed although its own unseeded `matchValences` result
+contains the seed and is larger; criterion 4 was added then. Nothing else
+changed.
 
 A miss is published as a miss, with the rows.
