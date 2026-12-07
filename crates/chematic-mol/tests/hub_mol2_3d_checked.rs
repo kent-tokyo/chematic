@@ -77,3 +77,10 @@ fn checked_3d_mol2_refuses_unverified_or_lossy_cases() {
         .to_string();
     assert!(error.contains("MOL2 read-back identity differs"), "{error}");
 }
+
+#[test]
+fn hub_read_refuses_write_only_format() {
+    let error =
+        chematic_mol::hub_read("acesin", "", &chematic_mol::HubOptions::default()).unwrap_err();
+    assert!(matches!(error, chematic_mol::HubError::NotReadable(ref id) if id == "acesin"));
+}

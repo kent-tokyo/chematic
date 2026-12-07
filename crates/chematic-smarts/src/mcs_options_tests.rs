@@ -466,3 +466,20 @@ fn threshold_single_atom_fallback_ties_and_limits() {
     let result = run_with(&smiles, &config, McsBondComparison::Order, &options);
     assert_eq!(counts(result), (0, 0));
 }
+
+#[test]
+fn seeded_search_keeps_a_stopped_outcome() {
+    let config = McsConfig {
+        max_search_nodes: Some(1),
+        ..McsConfig::default()
+    };
+    let options = McsRdkitOptions::new().with_seed_smarts("CC");
+    let outcome = run_with(
+        &["CCCCCC", "CCCCCC"],
+        &config,
+        McsBondComparison::Order,
+        &options,
+    )
+    .unwrap();
+    assert!(outcome.was_resource_limited());
+}
