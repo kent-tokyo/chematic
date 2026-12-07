@@ -3012,7 +3012,8 @@ class Mol:
         Atropisomer axes in accurate mode get ``"P"``/``"M"`` (``"p"``/``"m"``).
         ``mode="accurate"`` (the default since 1.2.13) uses the
         hierarchical-digraph engine that matches RDKit's ``rdCIPLabeler``;
-        ``mode="legacy"`` keeps the pre-1.2.13 fast engine. Accurate labels
+        ``mode="legacy"`` (deprecated, emits ``DeprecationWarning``) keeps the
+        pre-1.2.13 fast engine for reproducing old output only. Accurate labels
         that flip with the ring's Kekulé spelling carry ``"kekule_dependent":
         True``. Saturated ring lone-pair centres use the recorded ligand order.
         Call :meth:`rdkit_parsed` first to apply RDKit's reader conventions.

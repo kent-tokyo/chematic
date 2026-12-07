@@ -253,14 +253,21 @@ impl Mol {
     ///   ``"kekule_dependent": True``. Saturated ring lone-pair centres use
     ///   the recorded ligand order. Use :meth:`rdkit_parsed` before calling
     ///   this method to apply RDKit's SMILES reader conventions.
-    /// - ``"legacy"`` — the original fast engine (the default through 1.2.12).
-    ///   It disagrees with ``rdCIPLabeler`` on about 15% of fully specified
-    ///   stereoisomers in that differential; kept for reproducing old output.
+    /// - ``"legacy"`` (deprecated) — the original fast engine (the default
+    ///   through 1.2.12). It disagrees with ``rdCIPLabeler`` on about 15% of
+    ///   fully specified stereoisomers in that differential and emits a
+    ///   ``DeprecationWarning``; kept only for reproducing old output.
     #[pyo3(signature = (mode = "accurate"))]
     fn cip_stereo<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Vec<Bound<'py, PyDict>>> {
         use chematic_core::CipCode;
         let (assignments, mut ez_bonds, relative_bonds) = match mode {
             "legacy" => {
+                PyErr::warn(
+                    py,
+                    py.get_type::<pyo3::exceptions::PyDeprecationWarning>().as_any(),
+                    c"cip_stereo(mode=\"legacy\") is deprecated: it disagrees with RDKit's rdCIPLabeler on ring centres; use the default mode=\"accurate\"",
+                    1,
+                )?;
                 let assignments = chematic_chem::assign_cip(&self.inner).assignments;
                 let ez_bonds = if assignments
                     .iter()
