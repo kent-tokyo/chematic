@@ -38,3 +38,16 @@ The corpus SHA-256 is `f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340
 The reference SHA-256 is `ad27c22b540ca5ffa181d16f488c837869717d664df36afa73643efb13850e36`.
 Compare and dependency results are diagnostic. They deliberately do not fail
 when known mismatches remain, so they are not a release gate.
+
+## 2026-12-07 result after auxiliary axes
+
+With axes as auxiliary stereo elements in `chematic-cip` (and no MANCUDE
+fractions for all-carbon rings, as RDKit's `SeedTypes`), a local build of
+main 37543a76 plus that change gives 91/91 labels equal to RDKit 2026.09.3
+on this set (`compare.py`: `{"equal": 91}`). The five axes 1.3.0 did not read
+were already read on main before the change. A development check outside
+this set, every rdkit-js 10k molecule with a non-ring biaryl bond (897
+molecules) with random axis senses for seeds 1-3, compared all R/S, E/Z and
+P/M labels: 1.3.1 differed on 14, 14 and 12 molecules, the change on 0.
+`scripts/validation/rdkit_stereo_differential.py` counts were identical to
+1.3.1 on all four corpora.

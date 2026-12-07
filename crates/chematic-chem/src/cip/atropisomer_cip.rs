@@ -135,4 +135,32 @@ mod tests {
         assert!(labels("Cc1ccccc1-c1c([C@H](C)O)cccc1[C@H](C)O |wU:6.5|").is_empty());
         assert_eq!(AtropisomerCip::P.as_str(), "P");
     }
+
+    #[test]
+    fn neighbouring_axis_breaks_a_constitutional_tie() {
+        // Each phenylene end ties constitutionally; the other axis's P/M
+        // decides, so both labels are pseudoasymmetric.
+        assert_eq!(
+            labels("Cc1nc(O)ccc1-c1ccc(-n2ccnc2)cc1 |wU:7.6,11.18|"),
+            [((7, 8), "p"), ((11, 12), "p")]
+        );
+        assert_eq!(
+            labels("Cc1c(-c2ccc(-n3ccnc3)cc2)cnc(O)c1C#N |wU:6.12,2.15|"),
+            [((2, 3), "m"), ((6, 7), "m")]
+        );
+        assert_eq!(
+            labels("O=c1cnn(-c2ccc(-c3ccc4oc5ccc(Cl)cc5c(=O)c4c3)cc2)c(=O)[nH]1 |wU:8.27,4.30|"),
+            [((4, 5), "p"), ((8, 9), "p")]
+        );
+    }
+
+    #[test]
+    fn tropone_end_keeps_integral_atomic_numbers() {
+        // The exocyclic =O duplicate counts as oxygen: the ring carbon next
+        // to C=O outranks the one next to C-OMe, as in RDKit.
+        assert_eq!(
+            labels("COc1ccc(-c2ccccc2F)ccc1=O |wU:5.13|"),
+            [((5, 6), "P")]
+        );
+    }
 }

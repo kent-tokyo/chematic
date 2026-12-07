@@ -38,8 +38,13 @@ pub(crate) fn resolve_chirality(
         }
     };
     if !mol.atom(atom_idx).chirality.is_tetrahedral() {
-        cache.insert(node_id, None);
-        return Ok(None);
+        let axis = if mol.has_atropisomers() {
+            crate::axis_auxiliary::resolve_axis(graph, mol, node_id, atom_idx, cache)?
+        } else {
+            None
+        };
+        cache.insert(node_id, axis);
+        return Ok(axis);
     }
     let Some(parent_id) = graph.node(node_id).parent else {
         // True digraph root -- use assign_one_with_rule4b instead.
