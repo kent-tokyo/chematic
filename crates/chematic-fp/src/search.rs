@@ -109,6 +109,7 @@ pub struct PreparedFingerprintIndex {
     fp_type: FpType,
     fingerprints: Vec<BitVec2048>,
     popcounts: Vec<u32>,
+    popcount_buckets: Option<Vec<Vec<usize>>>,
 }
 
 impl PreparedFingerprintIndex {
@@ -123,6 +124,7 @@ impl PreparedFingerprintIndex {
             fp_type,
             fingerprints: Vec::with_capacity(db.len()),
             popcounts: Vec::with_capacity(db.len()),
+            popcount_buckets: None,
         };
         for mol in db {
             index.try_push(mol)?;
@@ -140,8 +142,19 @@ impl PreparedFingerprintIndex {
                 index: self.len(),
                 source,
             })?;
-        self.popcounts.push(fingerprint.popcount());
+        let popcount = fingerprint.popcount();
+        let entry = self.len();
+        self.popcounts.push(popcount);
         self.fingerprints.push(fingerprint);
+        if let Some(buckets) = &mut self.popcount_buckets {
+            buckets[popcount as usize].push(entry);
+        } else if self.len() == 4096 {
+            let mut buckets = vec![Vec::new(); 2049];
+            for (i, &count) in self.popcounts.iter().enumerate() {
+                buckets[count as usize].push(i);
+            }
+            self.popcount_buckets = Some(buckets);
+        }
         Ok(())
     }
 
@@ -194,6 +207,48 @@ impl PreparedFingerprintIndex {
         threshold: f64,
         k: usize,
     ) -> Vec<(usize, f64)> {
+        if k > 0
+            && threshold > 0.0
+            && threshold < 1.0
+            && let Some(buckets) = &self.popcount_buckets
+        {
+            let query_count = query_fp.popcount();
+            // An upper bound for the Tanimoto of two populations is
+            // min(q, p) / max(q, p). Division uses the same f64 rounding
+            // as the score, preserving inclusive cutoff boundaries.
+            let (mut lo, mut hi) = (0u32, 2048u32);
+            if query_count == 0 {
+                hi = 0;
+            } else {
+                while lo < query_count && f64::from(lo) / f64::from(query_count) < threshold {
+                    lo += 1;
+                }
+                while hi > query_count && f64::from(query_count) / f64::from(hi) < threshold {
+                    hi -= 1;
+                }
+            }
+            let eligible = &buckets[lo as usize..=hi as usize];
+            let count: usize = eligible.iter().map(Vec::len).sum();
+            // Random fingerprint reads can cost more than a sequential scan;
+            // use the buckets only when the population bound is selective.
+            if count <= self.len() / 16 {
+                let mut scores = Vec::new();
+                for bucket in eligible {
+                    for &i in bucket {
+                        let score = query_fp.tanimoto_with_counts_f64(
+                            &self.fingerprints[i],
+                            query_count,
+                            self.popcounts[i],
+                        );
+                        if score >= threshold {
+                            scores.push((i, score));
+                        }
+                    }
+                }
+                rank_top_k(&mut scores, k);
+                return scores;
+            }
+        }
         nearest_neighbors_from_prepared_fp_threshold(
             query_fp,
             &self.fingerprints,
@@ -603,6 +658,7 @@ mod tests {
         let mut candidate = BitVec2048::new();
         candidate.set(1);
         let index = PreparedFingerprintIndex {
+            popcount_buckets: None,
             fp_type: FpType::Ecfp4,
             fingerprints: vec![candidate],
             popcounts: vec![1],
@@ -623,6 +679,7 @@ mod tests {
             fps.push(fp);
         }
         let index = PreparedFingerprintIndex {
+            popcount_buckets: None,
             fp_type: FpType::Ecfp4,
             popcounts: fps.iter().map(BitVec2048::popcount).collect(),
             fingerprints: fps,
@@ -632,6 +689,77 @@ mod tests {
             for k in [1, 2, 10, 16, 17] {
                 assert_eq!(index.search_fp(&query, k), all[..k]);
                 assert_eq!(index.search_fp_threshold(&query, 0.0, k), all[..k]);
+            }
+        }
+    }
+
+    #[test]
+    fn popcount_buckets_follow_appends_across_creation_boundary() {
+        let mut index =
+            PreparedFingerprintIndex::try_new(&vec![ethane(); 4095], FpType::Ecfp4).unwrap();
+        assert!(index.popcount_buckets.is_none());
+        index.try_push(&benzene()).unwrap();
+        assert_eq!(
+            index
+                .popcount_buckets
+                .as_ref()
+                .unwrap()
+                .iter()
+                .map(Vec::len)
+                .sum::<usize>(),
+            4096
+        );
+        index.try_push(&toluene()).unwrap();
+        for (i, &count) in index.popcounts.iter().enumerate() {
+            assert!(index.popcount_buckets.as_ref().unwrap()[count as usize].contains(&i));
+        }
+        let query = compute_fp(&benzene(), FpType::Ecfp4).unwrap();
+        let all = index.search_fp(&query, index.len());
+        let expected: Vec<_> = all.into_iter().filter(|(_, score)| *score >= 0.9).collect();
+        assert_eq!(
+            index.search_fp_threshold(&query, 0.9, index.len()),
+            expected
+        );
+    }
+
+    #[test]
+    fn bucketed_threshold_search_matches_full_ranking() {
+        let mut index = PreparedFingerprintIndex {
+            fp_type: FpType::Ecfp4,
+            fingerprints: Vec::new(),
+            popcounts: Vec::new(),
+            popcount_buckets: Some(vec![Vec::new(); 2049]),
+        };
+        for i in 0..5000 {
+            let mut fp = BitVec2048::new();
+            let count = if i % 20 == 0 { i % 7 } else { 40 + i % 20 };
+            for bit in 0..count {
+                fp.set((bit * 17 + i % 13) % 2048);
+            }
+            let popcount = fp.popcount();
+            index.popcount_buckets.as_mut().unwrap()[popcount as usize].push(i);
+            index.popcounts.push(popcount);
+            index.fingerprints.push(fp);
+        }
+        for query in [BitVec2048::new(), index.fingerprints[40].clone()] {
+            let all = index.search_fp(&query, index.len());
+            for threshold in [
+                0.0,
+                0.5,
+                0.7,
+                f64::from_bits(0.7f64.to_bits() + 1),
+                0.9,
+                1.0,
+            ] {
+                for k in [1, 10, 5000] {
+                    let expected: Vec<_> = all
+                        .iter()
+                        .copied()
+                        .filter(|(_, score)| *score >= threshold)
+                        .take(k)
+                        .collect();
+                    assert_eq!(index.search_fp_threshold(&query, threshold, k), expected);
+                }
             }
         }
     }
@@ -650,6 +778,7 @@ mod tests {
             }
         }
         let index = PreparedFingerprintIndex {
+            popcount_buckets: None,
             fp_type: FpType::Ecfp4,
             popcounts: db.iter().map(BitVec2048::popcount).collect(),
             fingerprints: db,
@@ -707,6 +836,7 @@ mod tests {
         disjoint.set(2);
         let db = [disjoint.clone(), matching, disjoint, BitVec2048::new()];
         let index = PreparedFingerprintIndex {
+            popcount_buckets: None,
             fp_type: FpType::Ecfp4,
             fingerprints: db.to_vec(),
             popcounts: db.iter().map(BitVec2048::popcount).collect(),
