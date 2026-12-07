@@ -101,6 +101,7 @@ nav:
     - Reaction CXSMILES Atom Groups: reference/reaction-cxsmiles.md
     - Substructure Queries & Edits: reference/substructure-edits.md
     - SMARTS Sets: reference/smarts-set.md
+    - Prepared Fingerprint Search: reference/prepared-fingerprint-search.md
     - Reaction Template Sets: reference/reaction-template-set.md
     - BigSMILES Polymers: reference/bigsmiles.md
     - Salt Remover: reference/salt-remover.md

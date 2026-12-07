@@ -1,0 +1,1 @@
+- [2026-12-08: Early exit for exact fingerprint matches](../2026-12-08-sorted-exact-early-exit/README.md)
