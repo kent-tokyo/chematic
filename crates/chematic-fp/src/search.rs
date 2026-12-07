@@ -334,18 +334,35 @@ fn nearest_neighbors_from_prepared_fp_threshold(
     }
 
     let query_popcount = query_fp.popcount();
-    let mut scores: Vec<(usize, f64)> = db_fps
-        .iter()
-        .zip(db_popcounts.iter().copied())
-        .enumerate()
-        .map(|(i, (fp, popcount))| {
-            (
-                i,
-                query_fp.tanimoto_with_counts_f64(fp, query_popcount, popcount),
-            )
-        })
-        .filter(|(_, score)| *score >= threshold)
-        .collect();
+    // A Tanimoto score of 1 requires equal populations; discard other
+    // candidates before reading their fingerprint words.
+    let mut scores: Vec<(usize, f64)> = if threshold == 1.0 {
+        db_fps
+            .iter()
+            .zip(db_popcounts.iter().copied())
+            .enumerate()
+            .filter_map(|(i, (fp, popcount))| {
+                if popcount != query_popcount {
+                    return None;
+                }
+                let score = query_fp.tanimoto_with_counts_f64(fp, query_popcount, popcount);
+                (score >= threshold).then_some((i, score))
+            })
+            .collect()
+    } else {
+        db_fps
+            .iter()
+            .zip(db_popcounts.iter().copied())
+            .enumerate()
+            .map(|(i, (fp, popcount))| {
+                (
+                    i,
+                    query_fp.tanimoto_with_counts_f64(fp, query_popcount, popcount),
+                )
+            })
+            .filter(|(_, score)| *score >= threshold)
+            .collect()
+    };
     rank_top_k(&mut scores, k);
     scores
 }
@@ -547,6 +564,54 @@ mod tests {
         let cutoff = f64::from_bits(0.5_f64.to_bits() + 1);
         assert_eq!(index.search_fp_threshold(&query, 0.5, 1), vec![(0, 0.5)]);
         assert!(index.search_fp_threshold(&query, cutoff, 1).is_empty());
+    }
+
+    #[test]
+    fn threshold_pruning_matches_unfiltered_scores_at_boundaries() {
+        let sizes = [0usize, 1, 2, 7, 16, 31, 64, 127, 256, 1024, 2048];
+        let mut db = Vec::new();
+        for &size in &sizes {
+            for offset in [0usize, 11, 500] {
+                let mut fp = BitVec2048::new();
+                for bit in 0..size {
+                    fp.set((bit + offset) % 2048);
+                }
+                db.push(fp);
+            }
+        }
+        let index = PreparedFingerprintIndex {
+            fp_type: FpType::Ecfp4,
+            popcounts: db.iter().map(BitVec2048::popcount).collect(),
+            fingerprints: db,
+        };
+        for &size in &sizes {
+            let mut query = BitVec2048::new();
+            for bit in 0..size {
+                query.set(bit);
+            }
+            let all = index.search_fp(&query, index.len());
+            for &(_, score) in &all {
+                for threshold in [
+                    score,
+                    f64::from_bits(score.to_bits().saturating_sub(1)),
+                    f64::from_bits(score.to_bits() + 1),
+                ] {
+                    if !(0.0..=1.0).contains(&threshold) {
+                        continue;
+                    }
+                    let expected: Vec<_> = all
+                        .iter()
+                        .copied()
+                        .filter(|(_, s)| *s >= threshold)
+                        .collect();
+                    assert_eq!(
+                        index.search_fp_threshold(&query, threshold, index.len()),
+                        expected,
+                        "query size {size}, threshold {threshold}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
