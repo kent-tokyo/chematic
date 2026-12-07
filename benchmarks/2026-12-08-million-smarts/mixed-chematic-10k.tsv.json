@@ -1,0 +1,14 @@
+{
+  "engine": "chematic",
+  "version": "1.3.1",
+  "rows": 10000,
+  "success": 10000,
+  "failures": {},
+  "timed_ns": 180702979,
+  "peak_rss": 46956544,
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6",
+  "input_sha256": "472ac73c39efec2f5438e10fec0e57590789e57b4145333b3b74a98428c86497",
+  "patterns_sha256": "833bb607b825de50a7ebc3cd912f5fec6b95291e68092a4d91bfd30f8e05894e",
+  "output_sha256": "6254ed2cc3437e60ac9730e114ee29c96c31f33d52794ed0ba852ea9183afa10"
+}
