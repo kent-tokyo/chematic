@@ -81,3 +81,22 @@ chematic counted as equal substituents, so the bond was not written "either"
 and RDKit read E/Z from the drawing. Fixed afterwards (stereocentres now
 make substituents distinct for "either" marking); A1EB6 is a development
 case from here on. Next: [PROTOCOL-v3.md](PROTOCOL-v3.md).
+
+## Unseen set v3 (pre-registered, [PROTOCOL-v3.md](PROTOCOL-v3.md)): condition MET
+
+Run [47943746853](https://github.com/kent-tokyo/chematic/actions/runs/47943746853)
+on commit d7ac4253, RDKit 2026.9.3. 1,281 components released
+2024-07-01..2024-12-31; 711 carry stereo, 710 expressible. Mismatches (no
+errors in either arm):
+
+| Lane | chematic 1.3.2 (PyPI) | commit under test |
+|---|---:|---:|
+| SMILES -> CDXML | 0 | **0** |
+| SMILES -> CDX -> CDXML | 4 | **0** |
+| CDXML -> CDXML | 4 | **0** |
+| SMILES -> MOL | 0 | **0** |
+| MOL -> CDXML | 4 | **0** |
+| CDXML -> MOL | 1 | **0** |
+
+Zero mismatches and zero errors in every lane: the pre-registered condition
+is met on the third unseen set. v1 and v2 stay published above as failures.

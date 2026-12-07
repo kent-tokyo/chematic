@@ -17,8 +17,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   0/4 in 1.3.2, now 4/4 read back by RDKit 2026.09.3); double bonds without
   declared E/Z were not drawn "either", so readers took a configuration from
   the drawing; and a neighbouring centre's wedge could be read as a double
-  bond's E/Z marker. rdkit-js 10k stereo molecules, six conversion paths read
-  back by RDKit: 30 mismatches in 1.3.2, 0 now.
+  bond's E/Z marker. Also fixed from unseen-set failures: a centre at the
+  wide end of a neighbour's wedge, bonds drawn exactly opposite after
+  round-off, and undeclared double bonds whose substituents differ only by
+  stereo. rdkit-js 10k stereo molecules, six conversion paths read back by
+  RDKit: 30 mismatches in 1.3.2, 0 now; pre-registered unseen PDB set
+  (2024H2, 710 molecules): 13 in 1.3.2, 0 now (two earlier unseen sets
+  failed and are recorded in
+  `benchmarks/2026-12-08-drawing-format-stereo-holdout`).
 - Python `convert` accepts a ChemDraw CDX file as raw `bytes` with
   `input_format="cdx"` (it only accepted base64 text).
 
