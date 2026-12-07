@@ -393,6 +393,18 @@ impl PopulationSortedFingerprintIndex {
             return Vec::new();
         }
         let query_count = query_fp.popcount();
+        if threshold == 1.0 {
+            // Each population bucket is built in insertion order, and the
+            // stable grouping preserves it. All exact scores tie, so the
+            // first k equal fingerprints are already the final ranking.
+            let start = self.offsets[query_count as usize];
+            let end = self.offsets[query_count as usize + 1];
+            return (start..end)
+                .filter(|&i| self.fingerprints[i] == *query_fp)
+                .take(k)
+                .map(|i| (self.original_indices[i], 1.0))
+                .collect();
+        }
         // min(q, p) / max(q, p) is an inclusive upper bound on
         // Tanimoto for populations q and p. The f64 division preserves
         // the same cutoff rounding as the score calculation.
@@ -420,7 +432,7 @@ impl PopulationSortedFingerprintIndex {
                 continue;
             }
             let mut min_intersection = 0u32;
-            let mut max_intersection = if threshold > 0.0 && threshold < 1.0 {
+            let mut max_intersection = if threshold > 0.0 {
                 query_count.min(population)
             } else {
                 0
@@ -441,22 +453,15 @@ impl PopulationSortedFingerprintIndex {
             }
             for i in self.offsets[population as usize]..self.offsets[population as usize + 1] {
                 let fp = &self.fingerprints[i];
-                let score = if threshold == 1.0 {
-                    if query_fp != fp {
-                        continue;
-                    }
+                let intersection = query_fp.intersection_popcount(fp);
+                if intersection < min_intersection {
+                    continue;
+                }
+                let union = query_count + population - intersection;
+                let score = if union == 0 {
                     1.0
                 } else {
-                    let intersection = query_fp.intersection_popcount(fp);
-                    if intersection < min_intersection {
-                        continue;
-                    }
-                    let union = query_count + population - intersection;
-                    if union == 0 {
-                        1.0
-                    } else {
-                        f64::from(intersection) / f64::from(union)
-                    }
+                    f64::from(intersection) / f64::from(union)
                 };
                 if score < threshold {
                     continue;
@@ -764,6 +769,36 @@ mod tests {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn population_sorted_exact_exit_preserves_interleaved_ties() {
+        let mut query = BitVec2048::new();
+        query.set(1);
+        let mut other = BitVec2048::new();
+        other.set(2);
+        let fingerprints: Vec<_> = (0..9000)
+            .map(|i| match i % 3 {
+                0 => query.clone(),
+                1 => other.clone(),
+                _ => BitVec2048::new(),
+            })
+            .collect();
+        let index = PreparedFingerprintIndex {
+            fp_type: FpType::Ecfp4,
+            popcounts: fingerprints.iter().map(BitVec2048::popcount).collect(),
+            fingerprints,
+            popcount_buckets: None,
+        };
+        let sorted = index.clone().into_population_sorted();
+        for query in [query, other, BitVec2048::new()] {
+            for k in [0, 1, 10, 16, 17, 1000, 9001] {
+                assert_eq!(
+                    sorted.search_fp_threshold(&query, 1.0, k),
+                    index.search_fp_threshold(&query, 1.0, k)
+                );
             }
         }
     }
