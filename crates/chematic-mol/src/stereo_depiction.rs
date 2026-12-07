@@ -51,22 +51,12 @@ fn without_bond_marks(mol: &Molecule, wedges: &HashMap<BondIdx, Wedge>) -> Molec
                 copy.set_bond_order(idx, BondOrder::Single);
             }
         }
-        // The copy keeps no SMILES ring-closure provenance, so a bridgehead
-        // nitrogen's tag must be stored as the configuration it declares.
-        for (idx, _) in mol.atoms() {
-            let declared = lone_pair::declared_chirality(mol, idx);
-            if declared != mol.atom(idx).chirality {
-                copy.set_chirality(idx, declared);
-            }
-        }
+        lone_pair::store_declared(mol, &mut copy);
         return copy;
     }
     let mut b = MoleculeBuilder::new();
     for (idx, atom) in mol.atoms() {
         let mut atom = atom.clone();
-        // The rebuilt graph keeps no SMILES ring-closure provenance, so a
-        // bridgehead nitrogen's tag must be stored as the configuration it
-        // declares (see `lone_pair`).
         atom.chirality = lone_pair::declared_chirality(mol, idx);
         b.add_atom(atom);
     }

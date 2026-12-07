@@ -20,6 +20,17 @@ pub(super) fn declared_chirality(mol: &Molecule, centre: AtomIdx) -> Chirality {
     }
 }
 
+/// Store each tag of `mol` in `copy` as the configuration it declares: a copy
+/// keeps no ring-closure provenance, so the lone-pair convention is lost.
+pub(super) fn store_declared(mol: &Molecule, copy: &mut Molecule) {
+    for (idx, atom) in mol.atoms() {
+        let declared = declared_chirality(mol, idx);
+        if declared != atom.chirality {
+            copy.set_chirality(idx, declared);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::mol2000::{MolMetadata, read_mol_with_diagnostics, write_laid_out_mol};
