@@ -278,8 +278,15 @@ def run_enhanced(rows):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--only-manifest', type=Path,
+                   help='run only on the SMILES of this PDB-ligand manifest (rows[].smiles), '
+                        'as corpus "manifest" with its stereoisomers; skips the default corpora')
     args = p.parse_args()
-    sources = {name: read_smiles(path) for name, path in CORPORA.items()}
+    if args.only_manifest:
+        smiles = [row['smiles'] for row in json.loads(args.only_manifest.read_text())['rows']]
+        sources = {'manifest': smiles}
+    else:
+        sources = {name: read_smiles(path) for name, path in CORPORA.items()}
     corpora = dict(sources)
     corpora['stereoisomers-v1'] = stereoisomer_corpus(sources.values())
     result = {
