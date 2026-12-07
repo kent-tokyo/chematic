@@ -3,6 +3,8 @@
 Pure-Rust cheminformatics library for Python — SMILES parsing, descriptors,
 fingerprints, substructure search, formats, reactions, and bounded 3D tools.
 
+In our [Python benchmark](https://kent-tokyo.github.io/chematic/reference/speed-comparison/), chematic screened one million ChEMBL molecules against 100 SMARTS patterns **about 21× as fast as RDKit**.
+
 See [PyPI](https://pypi.org/project/chematic/) for available versions and
 the [validation report](https://kent-tokyo.github.io/chematic/reference/validation/)
 for package results.

@@ -21,6 +21,15 @@ WebAssembly, without a chematic backend.</p>
 [![crates.io](https://img.shields.io/crates/v/chematic)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic)](https://www.npmjs.com/package/@kent-tokyo/chematic)
 
+## One million molecules, 100 SMARTS patterns
+
+In a single-thread Python benchmark on Apple M4, chematic 1.3.1 screened
+one million ChEMBL records in **18.6 seconds** of processing time. RDKit took
+389.4 seconds and COSMolKit took 399.3 seconds. All three agreed on all
+100 million match decisions.
+
+[Compare search, fingerprint and descriptor timings](reference/speed-comparison.md)
+
 ## Choose chematic when local execution and explicit boundaries matter
 
 - **Local-first:** parsing, descriptors, fingerprints, similarity search, and

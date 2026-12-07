@@ -4,6 +4,8 @@ chematic benchmarks are specific to a package or source revision, comparator,
 corpus, host, runtime, options, and timed operation. A speed result counts only
 when the stated work and outputs are equivalent.
 
+See the [speed comparison](speed-comparison.md) for timings on one million ChEMBL records and the checks used to compare results.
+
 Start with the [benchmark index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md)
 or the [historical inventory](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/archive-index.md).
 For chemistry and release qualification, see [validation](validation.md).
