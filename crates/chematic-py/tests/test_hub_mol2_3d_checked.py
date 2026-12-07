@@ -4,9 +4,22 @@ import shutil
 import subprocess
 
 Chem = pytest.importorskip('rdkit.Chem')
+from rdkit import rdBase
+
+# The checked MOL2 writer targets the RDKit 2026.09 reader, which guesses formal
+# charges when UNITY_ATOM_ATTR has no numeric AtomExpr charge (#1658). RDKit
+# 2026.03 does not fall back, so it reads the pyridinium N as neutral and
+# rejects it as 4-valent (seen on the Windows CI job, which pins 2026.3.6).
+_RDKIT_2609 = tuple(int(x) for x in rdBase.rdkitVersion.split('.')[:2]) >= (2026, 9)
 
 
-@pytest.mark.parametrize('smiles', ['C[C@H](O)F', 'C[C@@H](O)F', 'C/C=C/C', 'C[n+]1ccccc1'])
+@pytest.mark.parametrize('smiles', [
+    'C[C@H](O)F',
+    'C[C@@H](O)F',
+    'C/C=C/C',
+    pytest.param('C[n+]1ccccc1', marks=pytest.mark.skipif(
+        not _RDKIT_2609, reason='RDKit < 2026.09 cannot read charged N.ar MOL2 atoms')),
+])
 def test_checked_3d_mol2_read_by_rdkit(smiles):
     text = chematic.smiles_to_mol2_3d_checked(smiles)
     result = Chem.MolFromMol2Block(text)
