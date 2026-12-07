@@ -1,0 +1,1 @@
+| How fast is parse plus RDKit-default TPSA on one million ChEMBL 36 SMILES? | [Million-row TPSA](../2026-12-08-million-tpsa/README.md) | Five rotating fresh-process blocks, Apple M4, Python 3.13; all atom counts and TPSA outputs agree within 1e-9 |
