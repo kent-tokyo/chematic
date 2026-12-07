@@ -1,0 +1,72 @@
+[
+  {
+    "position": 12,
+    "cid": 14,
+    "smiles": "CCCCCC(=O)C=CC1C(CC(=O)C1CCCCCCC(=O)O)O",
+    "heavy_atoms": 25,
+    "set_bits": 43
+  },
+  {
+    "position": 1000000,
+    "cid": 1110623,
+    "smiles": "CC1=C([C@@H](C2=C(N1)C[C@H](CC2=O)C3=CC=C(C=C3)Cl)C4=C(C=CC(=C4)OC)OC)C#N",
+    "heavy_atoms": 31,
+    "set_bits": 56
+  },
+  {
+    "position": 2000000,
+    "cid": 2378324,
+    "smiles": "C1=CC=C(C=C1)CNC(=O)/C(=C/C2=CN(N=C2C3=CC=CS3)C4=CC=CC=C4)/C#N",
+    "heavy_atoms": 30,
+    "set_bits": 54
+  },
+  {
+    "position": 3000002,
+    "cid": 3487221,
+    "smiles": "CC1=CC(=C(C(=C1OC)C)C)S(=O)(=O)NC2CC([NH2+]C(C2)(C)C)(C)C",
+    "heavy_atoms": 25,
+    "set_bits": 40
+  },
+  {
+    "position": 4000002,
+    "cid": 4503496,
+    "smiles": "CCC1=CC=C(C=C1)C2C(=C(C3=CC4=C(C=C3)OC(C4)C)O)C(=O)C(=O)N2CCCN(C)C",
+    "heavy_atoms": 33,
+    "set_bits": 61
+  },
+  {
+    "position": 5000000,
+    "cid": 5789099,
+    "smiles": "C/C(=N/NC(=O)C1=CC=C(C=C1)CN2CCC(CC2)CC3=CC=CC=C3)/C(C)(C)C",
+    "heavy_atoms": 30,
+    "set_bits": 49
+  },
+  {
+    "position": 6000000,
+    "cid": 7348844,
+    "smiles": "C[C@H]1C[NH+](C[C@@H](O1)C)CN2C(=O)/C(=C\\C3=CC=CC=C3OC)/SC2=O",
+    "heavy_atoms": 25,
+    "set_bits": 49
+  },
+  {
+    "position": 7000000,
+    "cid": 8401161,
+    "smiles": "C[C@H](C(=O)NC1=C(C=CC(=C1)F)F)OC(=O)[C@H]2CCC(=O)N2",
+    "heavy_atoms": 22,
+    "set_bits": 46
+  },
+  {
+    "position": 8000000,
+    "cid": 9439046,
+    "smiles": "CC1=CSC2=NC(=CC(=O)N12)CSC3=NN=C(S3)NCC4=CC=CO4",
+    "heavy_atoms": 25,
+    "set_bits": 57
+  },
+  {
+    "position": 9000000,
+    "cid": 10568414,
+    "smiles": "CC1=CC(=C(C(=C1CC2=CC=CC(=C2)CCC(=O)O)O)OC)OC",
+    "heavy_atoms": 24,
+    "set_bits": 43
+  }
+]
