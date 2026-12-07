@@ -244,6 +244,19 @@ fn embeddings(adj: &[Vec<usize>], t: &CageTemplate) -> Vec<Vec<usize>> {
     found
 }
 
+/// The drawing of a ring system from the first template that fits it:
+/// adamantane-type cages, porphyrin cores, then the fixed drawings below.
+pub(super) fn fixed_ring_drawing(
+    mol: &Molecule,
+    atoms: &[AtomIdx],
+    adj: &[Vec<usize>],
+    old: &[Point],
+) -> Option<Vec<Point>> {
+    adamantane_cage(mol, atoms, adj, old)
+        .or_else(|| porphyrin_core(adj, old))
+        .or_else(|| template_cage(mol, atoms, adj, old))
+}
+
 /// The drawing of a ring system (`adj`, in local indices; `substituted[i]`
 /// when atom `i` has a bond outside the system) from the template of its
 /// graph, if it has one. Of every mapping of the template onto the system
@@ -253,10 +266,12 @@ fn embeddings(adj: &[Vec<usize>], t: &CageTemplate) -> Vec<Vec<usize>> {
 /// fits, or when the drawing would crowd the substituents more than `old`
 /// does.
 pub(super) fn template_cage(
+    mol: &Molecule,
+    atoms: &[AtomIdx],
     adj: &[Vec<usize>],
-    substituted: &[bool],
     old: &[Point],
 ) -> Option<Vec<Point>> {
+    let substituted = &substituted_atoms(mol, atoms, adj);
     let n = adj.len();
     let bond_count = graph_bonds(adj).len();
     let mut best: Option<((usize, f64), Vec<Point>)> = None;

@@ -281,11 +281,7 @@ pub(super) fn untangle_bridged_system(
             .iter()
             .map(|a| placed[a.0 as usize].unwrap())
             .collect();
-        let substituted = substituted_atoms(mol, &atoms, &adj);
-        if let Some(t) = adamantane_cage(mol, &atoms, &adj, &old)
-            .or_else(|| porphyrin_core(&adj, &old))
-            .or_else(|| template_cage(&adj, &substituted, &old))
-        {
+        if let Some(t) = fixed_ring_drawing(mol, &atoms, &adj, &old) {
             let mut aligned = turn_onto(&t, &old);
             if let Some(k) = anchor.and_then(|a| atoms.binary_search(&a).ok()) {
                 let (sx, sy) = (old[k].x - aligned[k].x, old[k].y - aligned[k].y);
