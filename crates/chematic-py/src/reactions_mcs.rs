@@ -2,10 +2,6 @@
 
 use super::*;
 
-/// Build a full `McsConfig` from the individual keyword arguments shared by
-/// [`find_mcs`] and [`find_mcs_checked`] -- kept as one function so the two
-/// entry points can never silently drift apart on how a given argument set
-/// maps to `McsConfig`.
 /// Comparison modes for `find_mcs_with_comparison_checked`; the strings were
 /// validated by `build_mcs_config`.
 pub(super) fn mcs_comparisons(
@@ -74,6 +70,10 @@ pub(super) fn find_mcs_resolved(
         .map_err(|error| PyValueError::new_err(error.to_string()))
 }
 
+/// Build a full `McsConfig` from the individual keyword arguments shared by
+/// [`find_mcs`] and [`find_mcs_checked`] -- kept as one function so the two
+/// entry points can never silently drift apart on how a given argument set
+/// maps to `McsConfig`.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn build_mcs_config(
     match_bonds: bool,

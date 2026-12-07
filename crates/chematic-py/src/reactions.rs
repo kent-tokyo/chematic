@@ -6,6 +6,10 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use std::sync::Arc;
 
+#[path = "reactions_mcs.rs"]
+mod mcs_helpers;
+use mcs_helpers::{build_mcs_config, find_mcs_resolved, mcs_rdkit_options, qmol_to_mol};
+
 fn rejection_diagnostics_to_python<'py>(
     py: Python<'py>,
     diagnostics: Vec<Vec<chematic_rxn::ProductSanitizationDiagnostic>>,
@@ -50,10 +54,6 @@ fn rejection_diagnostics_to_python<'py>(
 /// ``reaction_smiles``: reaction SMILES in ``"R>>P"`` or ``"R>A>P"`` format.
 ///
 ///     ok = chematic.reaction_smarts_match("[OH]>>[O-]", "CCO>>CC[O-]")
-
-#[path = "reactions_mcs.rs"]
-mod mcs_helpers;
-use mcs_helpers::{build_mcs_config, find_mcs_resolved, mcs_rdkit_options, qmol_to_mol};
 
 #[pyfunction]
 fn reaction_smarts_match(smarts: &str, reaction_smiles: &str) -> PyResult<bool> {
