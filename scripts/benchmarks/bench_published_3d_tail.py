@@ -32,6 +32,13 @@ molecule). Attempts stop at ``--attempts`` or when the molecule's elapsed
 embedding + optimization time passes ``--budget`` seconds. Each attempt is
 written as it finishes, so a hard timeout keeps the finished ones.
 
+With ``--prepared-mmff-only``, prepare hydrogenated molecules before the
+timer, skip chematic's preflight embedding, copy the prepared COSMolKit
+molecule, and reject unsupported MMFF molecules instead of using UFF. The
+timer then covers the first embedding and MMFF optimization. The APIs still
+perform different copies and initialization; this is not identical code. Use
+a different output path for each protocol because partial results are resumed.
+
 Everything is scored afterwards with one RDKit build: declared CIP / E-Z
 stereo of each optimized conformer, symmetry-aware heavy-atom RMS to the
 reference pose (``GetBestRMS``), RDKit MMFF94 energy of each optimized
@@ -77,6 +84,7 @@ BUDGETS = (1, 5, 15, 30, 60)
 
 def worker(kind: str, job: dict, out_path: Path) -> None:
     smiles, attempts, budget = job["smiles"], job["attempts"], job["budget"]
+    prepared_mmff_only = job.get("prepared_mmff_only", False)
     sink = out_path.open("w")
 
     def emit(record: dict) -> None:
@@ -122,7 +130,8 @@ def worker(kind: str, job: dict, out_path: Path) -> None:
             p = cosmolkit.EmbedParams.etkdg_v3()
             p.random_seed = seed
             p.num_threads = 1
-            m = cosmolkit.Molecule.from_smiles(smiles).with_hydrogens()
+            m = (mh.copy() if prepared_mmff_only else
+                 cosmolkit.Molecule.from_smiles(smiles).with_hydrogens())
             r = m.embed_3d_conformer_result_(p)
             return m if r.ok else None
 
@@ -136,11 +145,14 @@ def worker(kind: str, job: dict, out_path: Path) -> None:
 
         emit({"version": chematic.__version__})
         mh = chematic.from_smiles(smiles).add_hydrogens()
-        try:
-            mh.rdkit_mmff_energy(mh.rdkit_embed(random_seed=1))
-            mmff = True
-        except (ValueError, RuntimeError):
-            mmff = False
+        if prepared_mmff_only:
+            mmff = True  # The timed MMFF call reports unsupported molecules.
+        else:
+            try:
+                mh.rdkit_mmff_energy(mh.rdkit_embed(random_seed=1))
+                mmff = True
+            except (ValueError, RuntimeError):
+                mmff = False
 
         def embed(seed):
             try:
@@ -154,10 +166,13 @@ def worker(kind: str, job: dict, out_path: Path) -> None:
                     status, _, c = mh.rdkit_mmff_optimize(coords, max_iters=ITERS)
                     return status, [list(x) for x in c]
                 except ValueError:
-                    pass
+                    if prepared_mmff_only:
+                        raise
             status, _, c = mh.rdkit_uff_optimize(coords, max_iters=ITERS)
             return status, [list(x) for x in c]
 
+    if prepared_mmff_only and not mmff:
+        raise ValueError("prepared-MMFF benchmark requires MMFF parameters")
     emit({"ff": "MMFF94" if mmff else "UFF"})
     elapsed = 0
     for k in range(attempts):
@@ -284,7 +299,7 @@ def run_one(kind: str, path: str, row: dict, args) -> dict:
         job = Path(tmp) / "job.json"
         res = Path(tmp) / "out.jsonl"
         job.write_text(json.dumps({"smiles": row["smiles"], "attempts": args.attempts,
-                                   "budget": args.budget}))
+                                   "budget": args.budget, "prepared_mmff_only": args.prepared_mmff_only}))
         env = os.environ.copy()
         env["PYTHONPATH"] = path
         env["RAYON_NUM_THREADS"] = "1"
@@ -302,7 +317,8 @@ def run_one(kind: str, path: str, row: dict, args) -> dict:
         lines = [json.loads(x) for x in res.read_text().splitlines()] if res.exists() else []
     meta = {k: v for line in lines if "attempt" not in line for k, v in line.items()}
     attempts = [x for x in lines if "attempt" in x]
-    return {"outcome": outcome, "wall_s": wall, **meta, "attempts": attempts}
+    return {"outcome": outcome, "wall_s": wall, "prepared_mmff_only": args.prepared_mmff_only,
+            **meta, "attempts": attempts}
 
 
 def quantiles(values):
@@ -392,6 +408,8 @@ def main() -> None:
     ap.add_argument("--arm", action="append", default=[], help="name=site-packages path; "
                     "name starts with chematic, rdkit or cosmolkit")
     ap.add_argument("--scorer", help="site-packages path of the RDKit used for scoring")
+    ap.add_argument("--prepared-mmff-only", action="store_true",
+                    help="time embedding and MMFF optimization on prepared molecules; reject UFF")
     ap.add_argument("--attempts", type=int, default=10)
     ap.add_argument("--budget", type=float, default=60.0, help="seconds of embed+optimize per molecule")
     ap.add_argument("--grace", type=float, default=120.0)
@@ -413,6 +431,8 @@ def main() -> None:
     if partial.exists():
         for line in partial.read_text().splitlines():
             x = json.loads(line)
+            if x["result"].get("prepared_mmff_only", False) != args.prepared_mmff_only:
+                raise ValueError("partial results use a different MMFF benchmark protocol")
             if x["name"] in results:
                 results[x["name"]][x["arm"]] = x["result"]
     by_name = {row["name"]: row for row in rows}
@@ -440,7 +460,8 @@ def main() -> None:
         "host": {"platform": platform.platform(), "python": platform.python_version(),
                  "cpus": os.cpu_count()},
         "protocol": {"attempts": args.attempts, "budget_s": args.budget, "seed_schedule": "42*(k+1)",
-                     "mmff_iters": ITERS, "jobs": args.jobs, "thresholds_A": THRESHOLDS,
+                     "mmff_iters": ITERS, "jobs": args.jobs, "prepared_mmff_only": args.prepared_mmff_only,
+                     "thresholds_A": THRESHOLDS,
                      "budgets_s": BUDGETS},
         "arms": {name: results[rows[0]["name"]].get(name, {}).get("version") for name, _ in arms},
         "summary": summarize(rows, results, [n for n, _ in arms], args.set),

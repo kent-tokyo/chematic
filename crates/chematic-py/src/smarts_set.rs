@@ -74,6 +74,9 @@ impl PySmartsSet {
         let targets: Vec<Arc<chematic_core::Molecule>> =
             mols.iter().map(|m| m.inner.clone()).collect();
         let set = &self.inner;
+        if matches!(n_threads, Some(0 | 1)) {
+            return Ok(py.detach(|| targets.iter().map(|m| matches(set, m)).collect()));
+        }
         run_parallel(py, n_threads, || {
             targets.par_iter().map(|m| matches(set, m)).collect()
         })
@@ -90,6 +93,14 @@ impl PySmartsSet {
         n_threads: Option<usize>,
     ) -> PyResult<Vec<Option<Vec<usize>>>> {
         let set = &self.inner;
+        if matches!(n_threads, Some(0 | 1)) {
+            return Ok(py.detach(|| {
+                smiles
+                    .iter()
+                    .map(|s| chematic_smiles::parse(s).ok().map(|m| matches(set, &m)))
+                    .collect()
+            }));
+        }
         run_parallel(py, n_threads, || {
             smiles
                 .par_iter()

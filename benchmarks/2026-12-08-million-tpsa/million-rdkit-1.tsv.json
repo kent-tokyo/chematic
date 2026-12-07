@@ -1,0 +1,13 @@
+{
+  "engine": "rdkit",
+  "version": "2025.09.3",
+  "rows": 1000000,
+  "success": 1000000,
+  "failures": {},
+  "timed_ns": 56699779027,
+  "peak_rss": 58916864,
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6",
+  "input_sha256": "9ef5a21195bcf0f4482047941406a9c7ce720079c503de711dd3f0559556d4f1",
+  "output_sha256": "971b3c4c35468a17d10bc51b9055636333f777164b635d7141e043298a77a4c7"
+}

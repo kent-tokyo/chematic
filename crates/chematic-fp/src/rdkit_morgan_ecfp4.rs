@@ -434,6 +434,35 @@ mod tests {
     use chematic_smiles::parse;
 
     #[test]
+    fn saturated_heteroatom_cycles_match_rdkit_morgan_bits() {
+        // Morgan radius 2 / 2048-bit reference: RDKit 2026.09.3.
+        let cases: &[(&str, &[usize])] = &[
+            (
+                "P12P3P1SP(S2)S3",
+                &[30, 234, 531, 675, 725, 1320, 1983, 2033],
+            ),
+            ("P12P3P1P23", &[425, 1320, 1659]),
+            ("S1SSSS1", &[675, 1590, 1976]),
+            ("S1SSSSSS1", &[675, 1590, 1976]),
+            ("[Se]1[Se][Se][Se][Se]1", &[686, 1073, 1381]),
+            (
+                "CC1(CC(N2N1N2C(F)(F)F)(C(F)(F)F)C(F)(F)F)C",
+                &[
+                    114, 492, 648, 672, 686, 821, 926, 935, 1019, 1057, 1060, 1083, 1257, 1274,
+                    1348, 1386, 1453, 1644, 1885, 1928, 1968, 2017, 2035,
+                ],
+            ),
+            ("S1SSSSS1", &[675, 688, 1356]),
+        ];
+        for &(smiles, expected) in cases {
+            let mol = parse(smiles).unwrap();
+            let fp = rdkit_morgan_ecfp4_bitvec(&mol).unwrap();
+            let actual: Vec<_> = (0..2048).filter(|&bit| fp.get(bit)).collect();
+            assert_eq!(actual, expected, "{smiles}");
+        }
+    }
+
+    #[test]
     fn benzene_matches_rdkit_ground_truth_radius0_and_folds_correctly() {
         let mol = parse("c1ccccc1").unwrap();
         let result = rdkit_morgan_ecfp4_experimental(&mol).unwrap();

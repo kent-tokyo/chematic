@@ -1,0 +1,11 @@
+{
+  "counts": {
+    "agree": 1000000,
+    "atom_difference": 0,
+    "fingerprint_difference": 0,
+    "both_error": 0,
+    "reference_error": 0,
+    "candidate_error": 0
+  },
+  "examples": []
+}

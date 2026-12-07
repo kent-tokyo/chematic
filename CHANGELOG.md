@@ -8,6 +8,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-07
+
+### Validation
+
+- Stereochemistry vs RDKit 2026.09.3 on unseen PDB components (pre-registered
+  protocols, sets fetched at run time). Holdout v2 (1,123 components released
+  before 2026): every default lane (accurate CIP, chiral centres, canonical
+  SMILES stereo, stereoisomer count, CXSMILES enhanced stereo) had zero
+  differing molecules, but the condition as registered was not met: the
+  deprecated `cip_legacy` lane differed on 72 of 582 components, and 3
+  `isomers` rows differed only because RDKit's enumerator emitted a
+  non-canonical spelling. `cip_legacy` was then deprecated (see Deprecated)
+  and excluded from the condition before a second set was fetched. Holdout
+  v3 (1,201 components released 2026-01 to 2026-05): zero differing molecules
+  in every default lane, including `isomers`; the excluded `cip_legacy` lane
+  still differs (42 of 557). One RDKit version, one platform.
+- MCS options vs RDKit 2026.09.3 `rdFMCS`: on the pre-registered unseen set
+  (rows 3000-4999 of the 10k corpus, 1,608 comparisons) 1,522 match, 0
+  mismatch, and 86 are not settled (45 where RDKit or both hit the 10 s
+  limit, 41 where chematic stopped at its 1M search-node limit, several of
+  them `seed_smarts` runs where chematic is slower than RDKit). Earlier
+  held-out sets found 5 mismatches that were fixed before this run.
+- Multi-axis CIP reproduction set: 91 of 91 labels equal to RDKit 2026.09.3.
+
 ### Added
 
 - MCS: the RDKit FMCS options `threshold` (fraction of inputs that must
@@ -15,6 +39,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   ring-fusion checks) and `seed_smarts` (a fragment the MCS must contain), on
   Rust `find_mcs_with_options_checked` / `McsRdkitOptions`, the Python
   `find_mcs*` functions and the WASM `mcs_*_json_with_config` configs.
+- Checked 3D MOL2 from SMILES: Rust, Python and WASM
+  `smiles_to_mol2_3d_checked` embeds one conformer, writes MOL2 and refuses
+  the output when chematic's RDKit-compatible MOL2 reader does not read back
+  the input's canonical identity; `smiles_to_mol2_or_mol_checked` falls back
+  to MOL. On 400 exposed (not held-out) molecules it returned 246 MOL2
+  outputs, all read back to the input by RDKit 2026.09.3, and refused 154.
+- MOL2 conversion report (`convert_to_mol2_with_report`, Rust/Python/WASM):
+  lists isotopes, atom maps, stereo that relies on coordinates, atropisomers,
+  enhanced groups and bond types (dative, quadruple, zero, query) that the
+  MOL2 writer cannot encode, without changing the MOL2 text.
+- MOL2 reader: opt-in RDKit 2026.09.3 formal-charge fallback when
+  `UNITY_ATOM_ATTR` gives no numeric charge (the 2026.03-style default is
+  unchanged).
+- CXSMILES: reads RDKit's `w:atom.bond` wavy-bond declarations (and the
+  legacy bond-only form) as explicitly unspecified double-bond or
+  tetrahedral stereo.
 
 ### Deprecated
 
@@ -38,6 +78,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   longer use MANCUDE fractional atomic numbers (RDKit seeds them only with a
   heteroatom or charged atom), which fixes tropone axes. Multiple-axis
   reproduction set: 91/91 labels equal to RDKit 2026.09.3 (was 77/91).
+- CDXML/CDX output: a stereo bridgehead nitrogen read from SMILES kept the
+  wrong configuration through the conversion hub, and `write_cdxml` without
+  coordinates (Python `to_cdxml()` default, CLI) put every atom at the origin
+  and lost tetrahedral stereo; it now lays the molecule out.
+- Stereo: a double bond explicitly marked unspecified is no longer given E/Z
+  from neighbouring bond directions in CIP labels, CIP Rule 3 or SMILES
+  output.
+- CXSMILES: radical lists with several atoms (`|^1:0,2|`) kept only the first
+  atom; atom labels, properties and radicals are written on the right atoms
+  after a graph edit.
+- Compact conformer ensembles: UFF is set up for each candidate instead of
+  reusing the first candidate's field (five-coordinate phosphorus could get
+  different coordinates and energies), and RMS pruning stops once the
+  requested number of conformers is reached (same output, less work).
+
+### Security
+
+- `serde_json` updated to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
 
 ## [1.3.1] - 2026-12-06
 

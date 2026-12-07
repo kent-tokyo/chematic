@@ -1221,6 +1221,37 @@ export class MolHandle {
         }
     }
     /**
+     * Keep the ordinary compact result as a prefix, then fill spare slots
+     * using `fill_rms_threshold` against all retained conformers. The JSON
+     * field `primaryCount` identifies the prefix; the suffix only meets the
+     * smaller threshold. This does not certify stereochemistry or pose quality.
+     * @param {number} max_conformers
+     * @param {number} candidates
+     * @param {number} rms_threshold
+     * @param {number} fill_rms_threshold
+     * @param {number} random_seed
+     * @param {number} max_iters
+     * @returns {string}
+     */
+    compact_conformer_ensemble_with_fill_json(max_conformers, candidates, rms_threshold, fill_rms_threshold, random_seed, max_iters) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_compact_conformer_ensemble_with_fill_json(this.__wbg_ptr, max_conformers, candidates, rms_threshold, fill_rms_threshold, random_seed, max_iters);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
      * CYP3A4 metabolic inhibition risk score (0.0–1.0).
      * @returns {number}
      */
@@ -2883,6 +2914,40 @@ export class MolHandle {
         }
     }
     /**
+     * Optimize explicit-H UFF and report both cached and returned-position energy.
+     * `status == 0` is not a certificate of a small final gradient or a minimum.
+     * The gradient is raw kcal/mol/Å, evaluated in the initial-coordinate field.
+     * Accepts at most 512 atoms, 10,000 iterations and 100,000 JSON bytes.
+     * @param {string} coords_json
+     * @param {number} max_iters
+     * @param {number} vdw_thresh
+     * @param {boolean} ignore_interfrag_interactions
+     * @returns {string}
+     */
+    rdkit_uff_optimize_report_json(coords_json, max_iters, vdw_thresh, ignore_interfrag_interactions) {
+        let deferred6_0;
+        let deferred6_1;
+        try {
+            const val2 = +max_iters;
+            const val3 = +vdw_thresh;
+            const val4 = +ignore_interfrag_interactions;
+            const ptr0 = passStringToWasm0(coords_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_rdkit_uff_optimize_report_json(this.__wbg_ptr, ptr0, len0, val2, val3, val4);
+            var ptr5 = ret[0];
+            var len5 = ret[1];
+            if (ret[3]) {
+                ptr5 = 0; len5 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred6_0 = ptr5;
+            deferred6_1 = len5;
+            return getStringFromWasm0(ptr5, len5);
+        } finally {
+            wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+        }
+    }
+    /**
      * Returns `true` if the molecule passes the REOS (Rapid Elimination Of Swill) filter.
      * @returns {boolean}
      */
@@ -3020,6 +3085,39 @@ export class MolHandle {
     tpsa() {
         const ret = wasm.molhandle_tpsa(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * Experimentally retry short-angle UFF stalls using terminal heavy-atom moves.
+     * Screened declared stereo and geometry are bounded diagnostics; unspecified
+     * stereo and physical conformer quality are not certified.
+     * @param {string} coords_json
+     * @param {number} max_iters
+     * @param {number} gradient_tolerance
+     * @param {number} max_trials
+     * @returns {string}
+     */
+    uff_terminal_angle_rescue_json(coords_json, max_iters, gradient_tolerance, max_trials) {
+        let deferred6_0;
+        let deferred6_1;
+        try {
+            const val2 = +max_iters;
+            const val3 = +gradient_tolerance;
+            const val4 = +max_trials;
+            const ptr0 = passStringToWasm0(coords_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_uff_terminal_angle_rescue_json(this.__wbg_ptr, ptr0, len0, val2, val3, val4);
+            var ptr5 = ret[0];
+            var len5 = ret[1];
+            if (ret[3]) {
+                ptr5 = 0; len5 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred6_0 = ptr5;
+            deferred6_1 = len5;
+            return getStringFromWasm0(ptr5, len5);
+        } finally {
+            wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+        }
     }
     /**
      * Returns `true` if the molecule passes Veber's oral bioavailability criteria
@@ -4765,6 +4863,51 @@ export function convert_pdb_with_explicit_connectivity(text, output_format) {
         return getStringFromWasm0(ptr3, len3);
     } finally {
         wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * Return MOL2 text and selected source-graph losses and stereo risks as JSON.
+ * This is not an exhaustive loss report. Indices refer to source graphs.
+ * @param {string} text
+ * @param {string} input_format
+ * @param {string | null | undefined} file_name
+ * @param {boolean} all_frames
+ * @param {boolean} perceive_bonds
+ * @returns {string}
+ */
+export function convert_to_mol2_with_report_json(text, input_format, file_name, all_frames, perceive_bonds) {
+    let deferred7_0;
+    let deferred7_1;
+    try {
+        const val4 = +all_frames;
+        const val5 = +perceive_bonds;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(input_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.convert_to_mol2_with_report_json(ptr0, len0, ptr1, len1, ptr2, len2, val4, val5);
+        var ptr6 = ret[0];
+        var len6 = ret[1];
+        if (ret[3]) {
+            ptr6 = 0; len6 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred7_0 = ptr6;
+        deferred7_1 = len6;
+        return getStringFromWasm0(ptr6, len6);
+    } finally {
+        wasm.__wbindgen_free(deferred7_0, deferred7_1, 1);
     }
 }
 
@@ -7094,8 +7237,10 @@ export function mcs_smiles_json(smiles_json) {
  * `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
  * `"rdkit_any_heavy_atom"` |
  * `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
- * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`, and
- * `maxSearchNodes`.
+ * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`,
+ * `maxSearchNodes`, and the RDKit FMCS options `threshold` (fraction of
+ * inputs that must contain the MCS), `matchValences`, `ringCompare`
+ * (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`.
  *
  * Returns a JSON object with `smiles`, `wasTimedOut`, and
  * `wasResourceLimited`. `smiles` is `null` when there is no common
@@ -8532,6 +8677,34 @@ export function normalize_cxsmiles(s) {
 }
 
 /**
+ * Normalize supported wavy pairs; rejects metadata the checked writer cannot preserve.
+ * Atom values, coordinates, zero and dative bonds, supported wedges and atom stereo groups are retained.
+ * Unknown field classes are rejected; not all known-field payloads are validated.
+ * @param {string} s
+ * @returns {string}
+ */
+export function normalize_cxsmiles_wavy_checked(s) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(s, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.normalize_cxsmiles_wavy_checked(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Enhanced-atom-stereo reaction CXSMILES with group indices remapped after
  * component/atom ordering (RDKit #9732). Other CX fields are rejected.
  * @param {string} text
@@ -9336,9 +9509,11 @@ export function parse_cxsmarts_json(s) {
 /**
  * Parse CXSMILES and return preserved metadata as JSON.
  *
- * Supported CX fields: atom labels (`$...$`), `atomProp`, atom radicals (`^n:`),
- * and zero-order bonds (`Z:`). The `cxsmiles` field is a re-serialized
- * round-trip form using the supported fields.
+ * Metadata includes atom labels, molfile atom values, properties, radicals,
+ * coordinates and supported bond annotations. The `cxsmiles` field uses the
+ * legacy writer and does not retain atom values or coordinates. Its wavy bond indices and
+ * start atoms are not guaranteed to round-trip; use `wavyBonds` to inspect
+ * input and `normalize_cxsmiles_wavy_checked` for supported wavy output.
  * Returns error if atom count exceeds 10,000.
  * @param {string} s
  * @returns {string}
@@ -12940,6 +13115,68 @@ export function smiles_to_mol2(smiles, atom_bond_adjacent) {
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Generate screened 3D MOL2 from one SMILES and check chematic's read-back.
+ * Other MOL2 readers may interpret the output differently.
+ * @param {string} smiles
+ * @param {number} random_seed
+ * @param {number} max_seeds
+ * @returns {string}
+ */
+export function smiles_to_mol2_3d_checked(smiles, random_seed, max_seeds) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        const val2 = +random_seed;
+        const val3 = +max_seeds;
+        const ptr0 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.smiles_to_mol2_3d_checked(ptr0, len0, val2, val3);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * Return JSON with `text`, `format`, and `mol2_rejection` (null on success).
+ * Other readers may interpret the output differently.
+ * @param {string} smiles
+ * @param {number} random_seed
+ * @param {number} max_seeds
+ * @returns {string}
+ */
+export function smiles_to_mol2_or_mol_checked(smiles, random_seed, max_seeds) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        const val2 = +random_seed;
+        const val3 = +max_seeds;
+        const ptr0 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.smiles_to_mol2_or_mol_checked(ptr0, len0, val2, val3);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
     }
 }
 
