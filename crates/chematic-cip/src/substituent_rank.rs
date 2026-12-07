@@ -165,8 +165,9 @@ impl SubstituentRanker {
             BranchComparison::Higher => Ordering::Greater,
             BranchComparison::Lower => Ordering::Less,
             BranchComparison::Equal => {
-                auxiliary =
-                    configured && mol.atoms().any(|(_, atom)| atom.chirality.is_tetrahedral());
+                auxiliary = configured
+                    && (mol.has_atropisomers()
+                        || mol.atoms().any(|(_, atom)| atom.chirality.is_tetrahedral()));
                 crate::rule3::compare(graph, node_a, node_b, &mut ctx, auxiliary)?
             }
             BranchComparison::Unresolved => return Ok(None),

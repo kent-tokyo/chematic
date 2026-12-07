@@ -151,6 +151,19 @@ impl MancudeContext {
             };
         }
         let mut types = seed_types(kekule_mol, &ring_bonds);
+        // RDKit's `SeedTypes` reports relevant rings only when an atom other
+        // than a neutral `=C<` is typed; otherwise every atomic number stays
+        // integral. That matters for a carbocycle such as tropone, whose
+        // exocyclic `=O` duplicate would otherwise take the ring average.
+        if types
+            .iter()
+            .all(|t| matches!(t, SeedType::Cv4D3 | SeedType::Other))
+        {
+            return Self {
+                fractional_atomic_numbers: vec![None; n],
+                component_ids: vec![None; n],
+            };
+        }
         relax_types(kekule_mol, &mut types, &ring_bonds);
 
         let parts = visit_parts(kekule_mol, &types, &ring_bonds);
@@ -1024,12 +1037,21 @@ mod tests {
     }
 
     #[test]
-    fn context_benzene_all_atoms_integer_six() {
-        let kmol = kekule_clone("c1ccccc1");
-        let ctx = MancudeContext::compute(&kmol);
-        for i in 0..kmol.atom_count() {
-            let f = ctx.fractional_atomic_number(AtomIdx(i as u32)).unwrap();
-            assert_eq!((f.numerator(), f.denominator()), (6, 1), "atom {i}");
+    fn context_carbocycles_have_no_fractions() {
+        // As RDKit's `SeedTypes`: neutral `=C<` atoms alone are no resonance
+        // system, so even tropone's exocyclic `=O` keeps its own number.
+        for smiles in ["c1ccccc1", "O=c1cccccc1", "O=C1C=CC(=O)C=C1"] {
+            let kmol = kekule_clone(smiles);
+            let ctx = MancudeContext::compute(&kmol);
+            for i in 0..kmol.atom_count() {
+                let atom = AtomIdx(i as u32);
+                assert_eq!(
+                    ctx.fractional_atomic_number(atom),
+                    None,
+                    "{smiles} atom {i}"
+                );
+                assert_eq!(ctx.component_id(atom), None, "{smiles} atom {i}");
+            }
         }
     }
 

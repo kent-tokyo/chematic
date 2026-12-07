@@ -32,6 +32,7 @@
 
 pub mod assign;
 mod auxiliary;
+mod axis_auxiliary;
 pub mod budget;
 pub mod compare;
 pub mod debug;
