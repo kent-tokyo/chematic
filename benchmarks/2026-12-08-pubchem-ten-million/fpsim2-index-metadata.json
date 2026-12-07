@@ -1,0 +1,8 @@
+{
+  "rows": 10000000,
+  "bytes": 1313884561,
+  "sha256": "5508daf921dcb36aebba618074aef5a97efe2d3b6009716acdabddd5369731f3",
+  "popcount_order": "verified monotonic for all rows",
+  "build_seconds": null,
+  "note": "Sorting completed; elapsed time was not recorded because JSON serialization failed after building."
+}

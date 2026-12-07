@@ -1,0 +1,1 @@
+- [2026-12-08: PubChem ten-million-CID similarity comparison](../2026-12-08-pubchem-ten-million/README.md)
