@@ -45,7 +45,7 @@ import time
 
 KNOWN_ARMS = ("chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7", "chematic-1.2.8",
               "chematic-1.2.9", "chematic-1.2.10", "chematic-1.2.12", "chematic-1.2.13",
-              "rdkit", "cosmolkit")
+              "chematic-1.3.1", "rdkit", "cosmolkit")
 DEFAULT_ARMS = ("chematic-1.2.5", "chematic-1.2.6", "chematic-1.2.7", "rdkit", "cosmolkit")
 ARMS = DEFAULT_ARMS
 OPS = ("smarts_match", "mol_match", "mol_match_chiral", "delete", "replace", "sidechain",
