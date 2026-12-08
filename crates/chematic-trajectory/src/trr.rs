@@ -63,6 +63,10 @@ impl<R: Read> TrrReader<R> {
             done: false,
         }
     }
+    /// Number of bytes consumed since construction.
+    pub fn consumed(&self) -> u64 {
+        self.xdr.consumed()
+    }
     fn frame(&mut self, magic: i32) -> Result<TrrFrame, TrrError> {
         if magic != 1993 {
             return Err(TrrError::Invalid("magic"));

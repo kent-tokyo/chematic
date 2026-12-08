@@ -16,6 +16,9 @@ pub struct XdrReader<R> {
 }
 
 impl<R: Read> XdrReader<R> {
+    pub fn consumed(&self) -> u64 {
+        self.consumed
+    }
     pub fn remaining_budget(&self) -> u64 {
         self.max_bytes.saturating_sub(self.consumed)
     }
