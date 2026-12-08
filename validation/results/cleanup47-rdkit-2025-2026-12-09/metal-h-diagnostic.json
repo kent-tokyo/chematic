@@ -1,0 +1,450 @@
+{
+  "candidate_wheel_sha256": "f5624b0556f1d72c26ccb19092f8239c3a22fc54a14cf462e1958c7b0150490a",
+  "candidate_files_verified": 50,
+  "rdkit_version": "2025.09.3",
+  "cases_sha256": "ac6f9684dc8d1340ec415367fe5057b0b97ae2b1a53f168527636924922a3ee0",
+  "script_sha256": "dc76c1f3a93b511639a73c25758eab6062e3e87f1eb3845766191f77ff9d2789",
+  "rows": [
+    {
+      "label": "constructed-1",
+      "input": "[FeH](N)C",
+      "chematic": {
+        "input_formula": "CH6FeN",
+        "output_formula": "CH6FeN",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[FeH+2].[NH2-]"
+      },
+      "rdkit": {
+        "input_formula": "CH6FeN",
+        "output_formula": "CH5FeN",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[Fe+2].[NH2-]"
+      }
+    },
+    {
+      "label": "constructed-2",
+      "input": "[PtH](N)C",
+      "chematic": {
+        "input_formula": "CH6NPt",
+        "output_formula": "CH6NPt",
+        "input_metals": [
+          {
+            "element": "Pt",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Pt",
+            "attached_h": 1,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[NH2-].[PtH+2]"
+      },
+      "rdkit": {
+        "input_formula": "CH6NPt",
+        "output_formula": "CH5NPt",
+        "input_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[NH2-].[Pt+2]"
+      }
+    },
+    {
+      "label": "constructed-3",
+      "input": "[CoH](N)C",
+      "chematic": {
+        "input_formula": "CH6CoN",
+        "output_formula": "CH6CoN",
+        "input_metals": [
+          {
+            "element": "Co",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Co",
+            "attached_h": 1,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[CoH+2].[NH2-]"
+      },
+      "rdkit": {
+        "input_formula": "CH6CoN",
+        "output_formula": "CH5CoN",
+        "input_metals": [
+          {
+            "element": "Co",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Co",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Co",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[Co+2].[NH2-]"
+      }
+    },
+    {
+      "label": "constructed-4",
+      "input": "[NiH](N)C",
+      "chematic": {
+        "input_formula": "CH6NNi",
+        "output_formula": "CH6NNi",
+        "input_metals": [
+          {
+            "element": "Ni",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Ni",
+            "attached_h": 1,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[NH2-].[NiH+2]"
+      },
+      "rdkit": {
+        "input_formula": "CH6NNi",
+        "output_formula": "CH5NNi",
+        "input_metals": [
+          {
+            "element": "Ni",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Ni",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Ni",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[NH2-].[Ni+2]"
+      }
+    },
+    {
+      "label": "constructed-5",
+      "input": "[FeH]C",
+      "chematic": {
+        "input_formula": "CH4Fe",
+        "output_formula": "CH4Fe",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 1
+          }
+        ],
+        "output": "[CH3-].[FeH+]"
+      },
+      "rdkit": {
+        "input_formula": "CH4Fe",
+        "output_formula": "CH3Fe",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 1
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 1
+          }
+        ],
+        "output": "[CH3-].[Fe+]"
+      }
+    },
+    {
+      "label": "constructed-6",
+      "input": "[PtH]C",
+      "chematic": {
+        "input_formula": "CH4Pt",
+        "output_formula": "CH4Pt",
+        "input_metals": [
+          {
+            "element": "Pt",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Pt",
+            "attached_h": 1,
+            "charge": 1
+          }
+        ],
+        "output": "[CH3-].[PtH+]"
+      },
+      "rdkit": {
+        "input_formula": "CH4Pt",
+        "output_formula": "CH3Pt",
+        "input_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 0,
+            "charge": 1
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 0,
+            "charge": 1
+          }
+        ],
+        "output": "[CH3-].[Pt+]"
+      }
+    },
+    {
+      "label": "constructed-7",
+      "input": "[FeH](C)C",
+      "chematic": {
+        "input_formula": "C2H7Fe",
+        "output_formula": "C2H7Fe",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[CH3-].[FeH+2]"
+      },
+      "rdkit": {
+        "input_formula": "C2H7Fe",
+        "output_formula": "C2H6Fe",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output": "[CH3-].[CH3-].[Fe+2]"
+      }
+    },
+    {
+      "label": "original-2025",
+      "input": "[NH2][Fe@@H]([CH2]NCP(=O)(O)O)[C](=[O:27])O.[NaH]",
+      "chematic": {
+        "input_formula": "C3H12FeN2NaO5P",
+        "output_formula": "C3H12FeN2NaO5P",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "attached_h": 1,
+            "charge": 2
+          }
+        ],
+        "output": "CNCP(=O)([O-])O.O[C]=[O:27].[FeH+2].[NH2-].[NaH]"
+      },
+      "rdkit": {
+        "input_formula": "C3H12FeN2NaO5P",
+        "output_formula": "C3H11FeN2NaO5P",
+        "input_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Fe",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output": "CNCP(=O)([O-])O.OC=[O:27].[Fe+2].[NH2-].[NaH]"
+      }
+    },
+    {
+      "label": "original-2203",
+      "input": "CCO[C](=O)[Pt@@H]1[C@H](O)CC[C@@H]2CN3CCc4cc5c(cc4[C@@H]3C[C@@H]21)OCO5",
+      "chematic": {
+        "input_formula": "C20H27NO5Pt",
+        "output_formula": "C20H27NO5Pt",
+        "input_metals": [
+          {
+            "element": "Pt",
+            "attached_h": 1,
+            "charge": 0
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Pt",
+            "attached_h": 1,
+            "charge": 2
+          }
+        ],
+        "output": "CCO[C]=O.O[CH-]CC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[PtH+2]"
+      },
+      "rdkit": {
+        "input_formula": "C20H27NO5Pt",
+        "output_formula": "C20H26NO5Pt",
+        "input_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 1,
+            "charge": 0
+          }
+        ],
+        "disconnected_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output_metals": [
+          {
+            "element": "Pt",
+            "explicit_h": 0,
+            "charge": 2
+          }
+        ],
+        "output": "CCOC=O.[O-]CCC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[Pt+2]"
+      }
+    }
+  ]
+}
