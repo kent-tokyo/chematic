@@ -27,3 +27,9 @@ def test_aligned_rmsd_and_input_validation():
         chematic.trajectory_aligned_rmsd(reference, mobile, [0, 0])
     with pytest.raises(ValueError):
         chematic.TrajectoryRmsf(0)
+
+
+def test_existing_lammps_api_remains_registered():
+    assert callable(chematic.parse_lammps_data)
+    assert callable(chematic.parse_lammps_dump_all)
+    assert callable(chematic.write_lammps_trajectory)

@@ -280,6 +280,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     nucleic_acid::register(m)?;
     crystal::register(m)?;
     volumetric::register(m)?;
+    lammps::register(m)?;
     trajectory::register(m)?;
 
     Ok(())
