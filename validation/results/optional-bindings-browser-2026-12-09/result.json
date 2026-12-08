@@ -1,0 +1,48 @@
+{
+  "scope": "headless local Chrome; combined unmerged snapshots; not published artifacts or physical device",
+  "hashes": {
+    "demo": {
+      "index.html": "78821f39e65f7a744a67d44b1a8f89e049bacdf1ed4701deb7abc60f2c16b3ee",
+      "app.js": "5d228e4381ba3de98fedeff7b623485e71ab85cafca31036af64f11b65225bbf",
+      "translations.js": "a71191e6db6f07558892240ff29b1e512adbd2cf909e0d6e77495084a3b5a5e1",
+      "styles.css": "cf869e8f486eac37353a38f31b6a2c4eb7fc9fc52da9a42dcb7c7ca314b256e9"
+    },
+    "full": {
+      "chematic_wasm.js": "6404201ebd02ae6333cd7bfc9987c6f9dce9c6c3406b3092deb36bbb7f522fcf",
+      "chematic_wasm_bg.wasm": "e2d890b06c2a118f0283bc30b9de77aca1778441ef982caee7c9c2d9e4068579"
+    },
+    "minimal": {
+      "chematic_wasm.js": "cdf2e8e7485c15f32a24e9891d13e84e2dc0cfe1bc81b5dd151de8cd8ebffb6e",
+      "chematic_wasm_bg.wasm": "b301cee33c8f1ca69504f06356b1fee6fc8b4bf3790fd1c8180b450337c9780e"
+    },
+    "driver_sha256": "33d1fc7d517061b6cd56bcccceb0172e76652a3609ede5209c820bac07a284cc"
+  },
+  "browser": "158.0.8127.108",
+  "full": {
+    "valid_smiles": true,
+    "cube_values": 8,
+    "lammps_frames": 1,
+    "surface": "function",
+    "trajectory": "function",
+    "frames": 2,
+    "rmsf": [
+      1
+    ]
+  },
+  "minimal": {
+    "valid_smiles": true,
+    "cube_values": 8,
+    "lammps_frames": 1,
+    "surface": "undefined",
+    "trajectory": "undefined",
+    "rmsf": "undefined"
+  },
+  "surface_status": "20 triangles",
+  "surface_opaque_pixels": 52690,
+  "obj_filename": "chematic-isosurface.obj",
+  "obj_vertices": 22,
+  "obj_faces": 20,
+  "slice_status": "min -4, max -1",
+  "mobile_viewport_overflow_px": 0,
+  "page_errors": []
+}
