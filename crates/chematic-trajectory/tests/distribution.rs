@@ -8,6 +8,7 @@ fn frame(positions: Vec<[f64; 3]>) -> Frame {
     Frame {
         positions,
         velocities: None,
+        forces: None,
         cell: None,
         time_ps: None,
         step: None,

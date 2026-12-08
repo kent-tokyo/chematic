@@ -87,6 +87,7 @@ impl<'a> HistoryFrames<'a> {
             frame: Frame {
                 positions,
                 velocities,
+                forces: None,
                 cell,
                 time_ps: None,
                 step: Some(step),
