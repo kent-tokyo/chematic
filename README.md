@@ -32,9 +32,9 @@ npm install @kent-tokyo/chematic
 
 The Python wheels install without a C/C++ compiler. In the browser, WebAssembly processes molecules on the user's device.
 
-### v1.3.2 release boundary
+### v1.3.3 release boundary
 
-The current release is **v1.3.2**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.2) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+The current release is **v1.3.3**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.3) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
 
 ## Molecular search and analysis
 

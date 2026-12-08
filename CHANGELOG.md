@@ -8,8 +8,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Fingerprint search: an opt-in population-sorted prepared index (Rust
+  `PreparedFingerprintIndex::into_population_sorted` /
+  `PopulationSortedFingerprintIndex`, Python `population_sorted=True`). It
+  scans only the bit-population groups that can reach the Tanimoto cutoff and
+  keeps original ids, scores and tie order; the default index is unchanged.
+  See `docs/reference/prepared-fingerprint-search.md`.
+
+### Changed
+
+- Faster prepared fingerprint searches with identical ordered results:
+  cutoff 1.0 skips candidates with a different bit population and stops
+  after `k` hits in the sorted index; top-k searches with k <= 16 over at
+  least 4,096 entries keep a bounded heap instead of ranking every score;
+  highly selective cutoffs use bit-population buckets; sorted-index searches
+  avoid a division per rejected candidate.
+- Repeated substructure searches with the same query molecule reuse its
+  cached query graph (about 1.1-1.3x on three 1,000-row corpora).
+- `SmartsSet.get_matches_many` / `get_matches_smiles` with `n_threads=0` or
+  `1` run serially instead of creating a thread pool (about 2x for size-1
+  batches).
+
 ### Fixed
 
+- MCS with RDKit FMCS options now finishes every comparison RDKit 2026.09.3
+  finishes within 10 s, with zero mismatches on a pre-registered unseen set
+  (2,412 comparisons). `seed_smarts` grows from the seed's placements as RDKit
+  does, and ring-only / ring-fusion checks prune earlier. A tied result's
+  SMARTS may now be spelled from the other input. Record:
+  `benchmarks/2026-12-08-mcs-rdkit-options-v2/`.
+- RDKit-compatible aromaticity: all-single heteroatom cycles such as
+  `S1SSSS1` and phosphorus cages are no longer skipped, and exocyclic donor
+  partners are ordered by outer-shell electrons as in RDKit 2026.09.3
+  (Se/Te/P cases). Morgan fingerprint differences against RDKit on the first
+  500,000 PubChem CIDs fell from 41 (each fix alone: 20 and 22).
 - Format hub: rewriting a drawing read from a file (CDX -> CDXML, CDXML ->
   CDXML/MOL, MOL -> CDXML) kept its coordinates but lost stereo. A nitrogen
   stereocentre read from a drawing (lone pair stored as a fourth neighbour)
