@@ -47,6 +47,7 @@ pub mod rdkit_descriptors_3d;
 pub mod rdkit_embed;
 pub mod rdkit_shape_descriptors;
 pub mod rdkit_shape_similarity;
+pub mod rdkit_tfd;
 pub mod sasa;
 pub mod sasa_checked;
 pub mod shape_descriptors;
@@ -132,6 +133,11 @@ pub use rdkit_shape_descriptors::{
 pub use rdkit_shape_similarity::{
     RdkitShapeError, RdkitShapeGridOptions, rdkit_shape_protrude_distance,
     rdkit_shape_tanimoto_distance, rdkit_shape_tversky_index,
+};
+pub use rdkit_tfd::{
+    RdkitTfdError, RdkitTfdMaxDev, RdkitTfdOptions, RdkitTorsion, RdkitTorsionLists, rdkit_tfd,
+    rdkit_tfd_from_angles, rdkit_tfd_matrix, rdkit_torsion_angles, rdkit_torsion_lists,
+    rdkit_torsion_weights,
 };
 pub use sasa::{
     PerElementSasa, SasaDescriptor, calc_mol_sasa, calc_mol_sasa_with_probe, sasa, sasa_descriptor,

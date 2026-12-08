@@ -2733,6 +2733,45 @@ class Mol:
         """RDKit ``CalcCoulombMat``: n x n Coulomb matrix."""
         ...
 
+    def rdkit_tfd(
+        self,
+        coords1: list[list[float]],
+        coords2: list[list[float]],
+        *,
+        use_weights: bool = True,
+        max_dev: str = "equal",
+        symm_radius: int = 2,
+        ignore_colinear_bonds: bool = True,
+    ) -> float:
+        """RDKit ``TorsionFingerprints.GetTFDBetweenConformers`` for one pair."""
+        ...
+
+    def rdkit_tfd_matrix(
+        self,
+        conformers: list[list[list[float]]],
+        *,
+        use_weights: bool = True,
+        max_dev: str = "equal",
+        symm_radius: int = 2,
+        ignore_colinear_bonds: bool = True,
+    ) -> list[float]:
+        """RDKit ``GetTFDMatrix``: lower triangle, row by row."""
+        ...
+
+    def rdkit_torsion_lists(
+        self,
+        *,
+        max_dev: str = "equal",
+        symm_radius: int = 2,
+        ignore_colinear_bonds: bool = True,
+    ) -> tuple[list[tuple[list[tuple[int, int, int, int]], float]], list[tuple[list[tuple[int, int, int, int]], float]]]:
+        """RDKit ``CalculateTorsionLists``: ``(non_ring, ring)``."""
+        ...
+
+    def rdkit_torsion_weights(self, *, ignore_colinear_bonds: bool = True) -> list[float]:
+        """RDKit ``CalculateTorsionWeights`` (central bond chosen automatically)."""
+        ...
+
     def eem_charges(self, coords: list[list[float]]) -> list[float]:
         """EEM partial charges; ionic charges sum to the molecule formal charge."""
         ...

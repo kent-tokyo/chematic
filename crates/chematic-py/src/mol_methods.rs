@@ -46,6 +46,7 @@ mod path_enumeration;
 mod properties;
 mod quality_search_methods;
 mod rdkit_descriptors_3d;
+mod rdkit_tfd;
 mod rooted;
 mod sasa_checked;
 mod square_planar_geometry;

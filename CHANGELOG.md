@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit-compatible torsion fingerprint deviation (TFD): `Mol.rdkit_tfd`,
+  `rdkit_tfd_matrix`, `rdkit_torsion_lists` and `rdkit_torsion_weights`
+  (Rust `chematic_3d::rdkit_tfd*`), ports of RDKit 2026.09.3
+  `TorsionFingerprints`. Equal to RDKit on every molecule and setting of the
+  development set and both pre-registered held-out sets; record
+  `benchmarks/2026-12-08-rdkit-tfd/`.
 - RDKit-compatible grid shape scores: `rdkit_shape_tanimoto_dist`,
   `rdkit_shape_protrude_dist` and `rdkit_shape_tversky_index` (Python
   module functions; Rust `chematic_3d::rdkit_shape_*` with
