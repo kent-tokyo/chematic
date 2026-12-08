@@ -114,10 +114,11 @@ def test_population_sorted_index_preserves_results_and_original_ids(fp):
         "invalid",
         *(["CC", "C", "c1ccccc1", "O", "CCO", "C", "F[C@H](Cl)Br", "F[C@@H](Cl)Br"] * 525),
     ]
-    normal = chematic.PreparedFingerprintIndex.from_smiles(rows, fp=fp)
-    sorted_index = chematic.PreparedFingerprintIndex.from_smiles(
-        rows, fp=fp, population_sorted=True
+    normal = chematic.PreparedFingerprintIndex.from_smiles(
+        rows, fp=fp, population_sorted=False
     )
+    # The population-sorted layout is the default.
+    sorted_index = chematic.PreparedFingerprintIndex.from_smiles(rows, fp=fp)
     assert len(sorted_index) == len(normal)
     assert sorted_index.failed_indices() == normal.failed_indices() == [0]
     assert sorted_index.get_smiles(0) == normal.get_smiles(0) == "CC"
@@ -136,7 +137,10 @@ def test_population_sorted_index_preserves_results_and_original_ids(fp):
 
 
 def test_population_sorted_empty_index():
-    index = chematic.PreparedFingerprintIndex.from_smiles([], population_sorted=True)
-    assert len(index) == 0
-    assert index.search("C") == []
-    assert index.search_threshold("C", 1.0) == []
+    for population_sorted in (True, False):
+        index = chematic.PreparedFingerprintIndex.from_smiles(
+            [], population_sorted=population_sorted
+        )
+        assert len(index) == 0
+        assert index.search("C") == []
+        assert index.search_threshold("C", 1.0) == []

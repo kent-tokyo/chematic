@@ -1,0 +1,1 @@
+- [2026-12-08: MCS with the default node limit vs RDKit: completion rate and p95, before and after the 3+ input fix](../2026-12-08-mcs-default-limit/README.md)

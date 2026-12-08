@@ -240,7 +240,18 @@ fn search_with_options(
     let valences = options
         .match_valences
         .then(|| mols.iter().map(|mol| total_valences(mol)).collect());
-    if needed + 1 < mols.len() {
+    // Three or more inputs that must all contain the MCS: grow connected
+    // bond subgraphs of the query input and test containment in each target
+    // (RDKit's approach, `threshold::find_threshold_mcs` with every target
+    // needed) instead of mapping all inputs at once, whose branching grows
+    // with every input and often hit the default node limit. Options that
+    // module does not support keep the simultaneous search.
+    let query_subgraphs = mols.len() > 2
+        && !config.match_chiral_tag
+        && !config.complete_rings_only
+        && options.ring_compare == McsRingCompare::IgnoreRingFusion
+        && seed.is_none();
+    if needed + 1 < mols.len() || query_subgraphs {
         return threshold::find_threshold_mcs(
             mols,
             &search,
