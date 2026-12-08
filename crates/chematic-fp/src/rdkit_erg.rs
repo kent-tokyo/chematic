@@ -194,3 +194,7 @@ fn distances(adj: &[Vec<usize>], removed: &[bool], start: usize) -> Vec<Option<u
     }
     dist
 }
+
+#[cfg(test)]
+#[path = "rdkit_erg_tests.rs"]
+mod tests;

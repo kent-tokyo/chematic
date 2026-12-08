@@ -140,4 +140,42 @@ mod tests {
             ]
         );
     }
+
+    /// Same molecule, RDKit 2026.09.3 `GetSparseCountFingerprint` with the
+    /// feature invariant generator (radius 2).
+    #[test]
+    fn phenylacetic_acid_sparse_counts_match_rdkit() {
+        let mol = chematic_smiles::parse("c1ccccc1CC(=O)O").unwrap();
+        let counts =
+            rdkit_morgan_feature_sparse_counts(&mol, &RdkitMorganConfig::default()).unwrap();
+        let mut got: Vec<(u32, u32)> = counts.into_iter().collect();
+        got.sort_unstable();
+        assert_eq!(
+            got,
+            [
+                (0, 1),
+                (1, 1),
+                (2, 1),
+                (4, 6),
+                (32, 1),
+                (594405804, 1),
+                (605976925, 1),
+                (1230563926, 3),
+                (1725174542, 1),
+                (1911274690, 1),
+                (2864267110, 1),
+                (3205495832, 1),
+                (3205496734, 1),
+                (3532240404, 2),
+                (3764344801, 5),
+                (3766522983, 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn empty_molecule_has_no_feature_invariants() {
+        let mol = chematic_core::MoleculeBuilder::new().build();
+        assert!(rdkit_feature_invariants(&mol).unwrap().is_empty());
+    }
 }

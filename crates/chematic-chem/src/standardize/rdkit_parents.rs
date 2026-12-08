@@ -174,4 +174,28 @@ mod tests {
             smiles(&chematic_smiles::parse("O=c1cccc[nH]1").unwrap())
         );
     }
+
+    /// RDKit 2026.09.3 `LargestFragmentChooser().choose` and `StereoParent`.
+    #[test]
+    fn fragment_ties_and_stereo_parent_match_rdkit() {
+        let rdkit = |m: &Molecule| chematic_smiles::rdkit_canonical_smiles(m).unwrap();
+        for input in ["Cl.Br", "Br.Cl"] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            assert_eq!(rdkit(&rdkit_largest_fragment(&mol)), "Br", "{input}");
+        }
+        let same = chematic_smiles::parse("CCO.OCC").unwrap();
+        assert_eq!(rdkit(&rdkit_largest_fragment(&same)), "CCO");
+        let stereo = chematic_smiles::parse("C[C@H](N)O.C/C=C/C").unwrap();
+        assert_eq!(
+            rdkit(&rdkit_stereo_parent(&stereo).unwrap()),
+            "CC(N)O.CC=CC"
+        );
+    }
+
+    #[test]
+    fn error_displays_message() {
+        let err = RdkitParentError("stage".into());
+        assert_eq!(err.to_string(), "stage");
+        let _: &dyn std::error::Error = &err;
+    }
 }
