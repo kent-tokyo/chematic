@@ -17,3 +17,10 @@ const mapped = JSON.parse(wasm.cube_sample_points_json(cube, JSON.stringify(mesh
 assert.deepEqual(mapped, Array(mesh.vertices.length).fill(0.5));
 assert.throws(() => wasm.cube_sample_points_json(cube, JSON.stringify([[2, 0, 0]])), /OutsideGrid/);
 assert.throws(() => wasm.cube_sample_points_json(cube, '[1]'), /invalid points JSON/);
+const metrics = JSON.parse(wasm.surface_mesh_metrics_json(JSON.stringify({vertices: mesh.vertices, triangles: mesh.triangles})));
+assert.ok(Math.abs(metrics.area - 1.0) < 1e-12);
+assert.equal(metrics.signed_volume, null);
+assert.equal(metrics.vertex_normals.length, mesh.vertices.length);
+const tetra = {vertices:[[0,0,0],[1,0,0],[0,1,0],[0,0,1]], triangles:[[0,2,1],[0,1,3],[0,3,2],[1,2,3]]};
+assert.ok(Math.abs(JSON.parse(wasm.surface_mesh_metrics_json(JSON.stringify(tetra))).signed_volume - 1/6) < 1e-12);
+assert.throws(() => wasm.surface_mesh_metrics_json(JSON.stringify({vertices:[[0,0,0]],triangles:[[0,1,2]]})), /InvalidMesh/);

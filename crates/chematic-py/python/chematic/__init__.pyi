@@ -15,6 +15,14 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class SurfaceMeshMetrics(TypedDict):
+    area: float
+    vertex_normals: list[list[float]]
+    signed_volume: float | None
+
+def surface_mesh_metrics(vertices: list[tuple[float, float, float]],
+                         triangles: list[tuple[int, int, int]]) -> SurfaceMeshMetrics: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,

@@ -38,3 +38,16 @@ def test_interpolate_many_maps_other_field_on_mesh_vertices():
         other.interpolate_many(vertices, max_points=1)
     with pytest.raises(ValueError):
         other.interpolate_many([(0., 0., 0.), (2., 0., 0.)])
+
+
+def test_mesh_metrics_open_closed_and_invalid():
+    open_vertices = [(0., 0., 0.), (1., 0., 0.), (0., 1., 0.)]
+    metrics = chematic.surface_mesh_metrics(open_vertices, [(0, 1, 2)])
+    assert metrics["area"] == pytest.approx(0.5)
+    assert metrics["vertex_normals"] == [[0., 0., 1.]] * 3
+    assert metrics["signed_volume"] is None
+    tetra = open_vertices + [(0., 0., 1.)]
+    closed = chematic.surface_mesh_metrics(tetra, [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)])
+    assert closed["signed_volume"] == pytest.approx(1. / 6.)
+    with pytest.raises(ValueError):
+        chematic.surface_mesh_metrics(open_vertices, [(0, 1, 3)])

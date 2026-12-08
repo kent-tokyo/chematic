@@ -392,6 +392,7 @@ impl PyVolumetricGrid {
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    crate::surface_metrics::register(m)?;
     m.add_class::<PyVolumetricGrid>()?;
     Ok(())
 }

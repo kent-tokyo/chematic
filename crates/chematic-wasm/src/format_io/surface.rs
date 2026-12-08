@@ -58,3 +58,31 @@ pub fn cube_sample_points_json(text: &str, points_json: &str) -> Result<String, 
         .map_err(|e| JsValue::from_str(&format!("grid sample: {e:?}")))?;
     to_json_string(&serde_json::json!(values))
 }
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SurfaceMeshInput {
+    vertices: Vec<[f64; 3]>,
+    triangles: Vec<[usize; 3]>,
+}
+
+/// Area, vertex normals, and signed volume when consistently edge-closed.
+/// Does not establish self-intersection freedom or correct shell nesting.
+#[wasm_bindgen]
+pub fn surface_mesh_metrics_json(mesh_json: &str) -> Result<String, JsValue> {
+    check_input_len("mesh JSON", mesh_json)?;
+    let input: SurfaceMeshInput = serde_json::from_str(mesh_json)
+        .map_err(|e| JsValue::from_str(&format!("invalid mesh JSON: {e}")))?;
+    if input.vertices.len() > 1_000_000 || input.triangles.len() > 1_000_000 {
+        return Err(JsValue::from_str("mesh exceeds vertex or triangle limit"));
+    }
+    let metrics = chematic_surface::mesh::Mesh {
+        vertices: input.vertices,
+        triangles: input.triangles,
+    }
+    .metrics()
+    .map_err(|e| JsValue::from_str(&format!("surface mesh: {e:?}")))?;
+    to_json_string(
+        &serde_json::json!({"area": metrics.area, "vertex_normals": metrics.vertex_normals, "signed_volume": metrics.signed_volume}),
+    )
+}
