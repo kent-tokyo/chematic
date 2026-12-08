@@ -4137,6 +4137,13 @@ def atom_color_rgb(atomic_num: int) -> tuple[int, int, int]:
     """
     ...
 
+def radius_graph(
+    coordinates: ndarray, cutoff: float, max_candidate_pairs: int = 10_000_000,
+    max_edges: int = 1_000_000,
+) -> dict[str, ndarray]:
+    """Build a non-periodic graph: edge_index (2, E), displacement (E, 3), distance (E,)."""
+    ...
+
 def euclidean_distance_matrix_checked(descriptor_matrix: Iterable[Iterable[float]]) -> list[float]:
     """Condensed Euclidean distances: (1,0), (2,0), (2,1), ...
 
@@ -7941,6 +7948,9 @@ def generate_conformers_timed(
 ) -> dict[str, object]: ...
 
 
+def spatial_contacts(coordinates: ndarray, references: list[int], candidates: list[int], cutoff: float, include_self: bool = False, max_pair_checks: int = 10_000_000, max_edges: int = 1_000_000) -> list[tuple[int, int, float]]: ...
+def select_within(coordinates: ndarray, references: list[int], candidates: list[int], cutoff: float, include_self: bool = False, max_pair_checks: int = 10_000_000, max_edges: int = 1_000_000) -> list[int]: ...
+def nearest_atoms(coordinates: ndarray, references: list[int], candidates: list[int], include_self: bool = False, max_pair_checks: int = 10_000_000) -> list[Optional[tuple[int, float]]]: ...
 def rdkit_shape_tanimoto_dist(
     mol1: Mol,
     coords1: list[list[float]],

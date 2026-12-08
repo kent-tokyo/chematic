@@ -58,6 +58,7 @@ mod pickle;
 mod pipeline_v2;
 #[cfg(feature = "trajectory")]
 mod rdf;
+mod radius_graph;
 mod reaction_template_set;
 mod reactions;
 mod reports;
@@ -67,6 +68,7 @@ mod shape_similarity;
 mod similarity;
 mod smarts_set;
 mod sparse_similarity;
+mod spatial_selection;
 mod substruct_edit;
 mod substruct_library;
 #[cfg(feature = "surface")]
@@ -270,12 +272,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     bulk::register(&bulk_mod)?;
     m.add_submodule(&bulk_mod)?;
 
-    // io functions (iter_sdf, iter_sdf_str)
-    io::register(m)?;
-    pickle::register(m)?;
-
-    // SimilarityIndex class
-    index::register(m)?;
+    register_io_and_index(m)?;
 
     formats::register(m)?;
     reactions::register(m)?;
@@ -285,12 +282,19 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     misc::register(m)?;
     nucleic_acid::register(m)?;
     crystal::register(m)?;
+    radius_graph::register(m)?;
     volumetric::register(m)?;
     lammps::register(m)?;
     #[cfg(feature = "trajectory")]
     trajectory::register(m)?;
 
     Ok(())
+}
+
+fn register_io_and_index(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    io::register(m)?;
+    pickle::register(m)?;
+    index::register(m)
 }
 
 #[cfg(test)]

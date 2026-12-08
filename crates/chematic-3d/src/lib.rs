@@ -43,6 +43,7 @@ pub mod pdb;
 pub mod pharmacophore_fp_3d;
 pub mod pipeline_v2;
 pub(crate) mod prng;
+pub mod radius_graph;
 pub mod rdkit_descriptors_3d;
 pub mod rdkit_embed;
 pub mod rdkit_shape_align;
@@ -52,6 +53,7 @@ pub mod rdkit_tfd;
 pub mod sasa;
 pub mod sasa_checked;
 pub mod shape_descriptors;
+pub mod spatial_selection;
 pub mod square_planar_checked;
 pub mod square_planar_embedding;
 pub mod square_planar_geometry;
@@ -652,10 +654,8 @@ mod tests {
         assert_eq!(mol.bond_count(), 1);
     }
 
-    // =========================================================================
-    // Point3 additional tests
-    // =========================================================================
-
+    // ==================================================================    // Point3 additional tests
+    // ==================================================================
     #[test]
     fn test_point3_zero() {
         let p = Point3::zero();
@@ -730,10 +730,8 @@ mod tests {
         let _ = p.normalize();
     }
 
-    // =========================================================================
-    // Coords3D additional tests
-    // =========================================================================
-
+    // ==================================================================    // Coords3D additional tests
+    // ==================================================================
     #[test]
     fn test_coords3d_new_zeroed() {
         let coords = Coords3D::new_zeroed(5);
@@ -763,10 +761,8 @@ mod tests {
         assert_eq!(coords.atom_count(), 10);
     }
 
-    // =========================================================================
-    // XYZ edge cases
-    // =========================================================================
-
+    // ==================================================================    // XYZ edge cases
+    // ==================================================================
     #[test]
     fn test_xyz_unknown_element() {
         let xyz = "2\n\nXx   0.0 0.0 0.0\nC    1.0 1.0 1.0\n";
@@ -838,10 +834,8 @@ mod tests {
         ));
     }
 
-    // =========================================================================
-    // PDB edge cases
-    // =========================================================================
-
+    // ==================================================================    // PDB edge cases
+    // ==================================================================
     #[test]
     fn test_pdb_atom_record_parsed() {
         // ATOM record (not only HETATM)
@@ -871,10 +865,8 @@ mod tests {
         assert!(pdb.ends_with("END\n"), "PDB should end with 'END\\n'");
     }
 
-    // =========================================================================
-    // Conformer ensemble tests
-    // =========================================================================
-
+    // ==================================================================    // Conformer ensemble tests
+    // ==================================================================
     #[test]
     fn test_conformer_ensemble_basic() {
         use super::ConformerConfig;
