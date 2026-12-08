@@ -262,12 +262,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     bulk::register(&bulk_mod)?;
     m.add_submodule(&bulk_mod)?;
 
-    // io functions (iter_sdf, iter_sdf_str)
-    io::register(m)?;
-    pickle::register(m)?;
-
-    // SimilarityIndex class
-    index::register(m)?;
+    register_io_and_index(m)?;
 
     formats::register(m)?;
     reactions::register(m)?;
@@ -282,6 +277,12 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     lammps::register(m)?;
 
     Ok(())
+}
+
+fn register_io_and_index(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    io::register(m)?;
+    pickle::register(m)?;
+    index::register(m)
 }
 
 #[cfg(test)]
