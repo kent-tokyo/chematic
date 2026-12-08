@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Evaluate a preselected 3DCS set under the frozen stereochemistry protocol."""
 import argparse
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -57,7 +58,7 @@ def main():
     verified = {'chematic': GEO.OPENBIND.verify_wheel(args.chematic_wheel, args.chematic_site),
                 'rdkit': VERSIONS.verify_wheel(args.rdkit_wheel, args.rdkit_site, VERSIONS.WHEEL_2025)}
     raw = args.selection.read_bytes()
-    selection = json.loads(raw)
+    selection = json.loads(gzip.decompress(raw) if args.selection.suffix == '.gz' else raw)
     if selection['protocol_commit'] != '6939de7c7e50e1e6added18f259420a50e96e683' or len(selection['selected']) != 100:
         raise ValueError('unexpected selection or protocol')
     rows = []
