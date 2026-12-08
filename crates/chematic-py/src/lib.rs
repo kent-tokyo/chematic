@@ -272,7 +272,6 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     formats::register(m)?;
     reactions::register(m)?;
     similarity::register(m)?;
-    shape_similarity::register(m)?;
     fold_density::register(m)?;
     reports::register(m)?;
     misc::register(m)?;

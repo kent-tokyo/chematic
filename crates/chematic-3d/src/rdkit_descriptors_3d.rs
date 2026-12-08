@@ -845,12 +845,9 @@ struct GetawayAcc {
     r0_t: f64,
 }
 
-fn getaway_core(
-    mol: &Molecule,
-    p: &Prepared,
-    weights: &[&[f64]],
-    precision: usize,
-) -> (Vec<f64>, Vec<GetawayAcc>) {
+/// Leverage matrix H = X pinv(XᵀX) Xᵀ (singular values <= 1e-3 dropped) and
+/// the R matrix sqrt(h_ii h_jj) / r_ij.
+fn getaway_leverage(p: &Prepared) -> (Vec<f64>, Vec<f64>) {
     let n = p.n;
     let x = centred(&p.pos);
     // Weighted = X^T X; H = X pinv(Weighted) X^T with singular values <= 1e-3 dropped.
@@ -890,6 +887,12 @@ fn getaway_core(
         }
     }
 
+    (h, r)
+}
+
+/// ITH, ISH, HIC, HGM, RCON, RARS, REIG.
+fn getaway_head(mol: &Molecule, p: &Prepared, h: &[f64], r: &[f64], precision: usize) -> Vec<f64> {
+    let n = p.n;
     let mut head = vec![0.0; 7];
     let heavy_lev: Vec<f64> = (0..n)
         .filter(|&i| p.z[i] > 1)
@@ -927,7 +930,7 @@ fn getaway_core(
     // RCON, RARS, REIG
     let row_sums: Vec<f64> = (0..n).map(|i| r[i * n..(i + 1) * n].iter().sum()).collect();
     let rars = row_sums.iter().sum::<f64>() / n as f64;
-    let (r_evals, _) = sym_eigen(r.clone(), n);
+    let (r_evals, _) = sym_eigen(r.to_vec(), n);
     let reig = r_evals.iter().fold(0.0f64, |m, v| m.max(v.abs()));
     let mut rcon = 0.0;
     for i in 0..n.saturating_sub(1) {
@@ -941,59 +944,77 @@ fn getaway_core(
     head[5] = round3(rars);
     head[6] = round3(reig);
 
+    head
+}
+
+fn getaway_accumulate(p: &Prepared, h: &[f64], r: &[f64], w: &[f64], far: &[f64]) -> GetawayAcc {
+    let n = p.n;
+    let mut acc = GetawayAcc::default();
+    // i == 0: diagonal of H.
+    for j in 0..n {
+        let hjj = h[j * n + j];
+        if hjj > 0.0 {
+            acc.hats_k[0] += w[j] * hjj * w[j] * hjj;
+            acc.h_k[0] += w[j] * hjj * w[j];
+        }
+    }
+    for lag in 1..9 {
+        let lagf = lag as f64;
+        let (mut hats, mut h0, mut r0, mut rmax) = (0.0, 0.0, 0.0, 0.0f64);
+        for j in 0..n.saturating_sub(1) {
+            for k in (j + 1)..n {
+                if p.topo[j * n + k] == lagf {
+                    hats += w[j] * h[j * n + j] * w[k] * h[k * n + k];
+                    if h[j * n + k] > 0.0 {
+                        h0 += w[j] * h[j * n + k] * w[k];
+                    }
+                    let t = w[j] * r[j * n + k] * w[k];
+                    r0 += t;
+                    if t > rmax {
+                        rmax = t;
+                    }
+                }
+            }
+        }
+        acc.hats_k[lag] = hats;
+        acc.h_k[lag] = h0;
+        acc.r_k[lag - 1] = r0;
+        acc.r_p[lag - 1] = rmax;
+    }
+    for &d in far {
+        for j in 0..n.saturating_sub(1) {
+            for k in (j + 1)..n {
+                if p.topo[j * n + k] == d {
+                    acc.hats_t += 2.0 * (w[j] * h[j * n + j] * w[k] * h[k * n + k]);
+                    if h[j * n + k] > 0.0 {
+                        acc.h0_t += 2.0 * (w[j] * h[j * n + k] * w[k]);
+                    }
+                    acc.r0_t += 2.0 * (w[j] * r[j * n + k] * w[k]);
+                }
+            }
+        }
+    }
+    acc
+}
+
+fn getaway_core(
+    mol: &Molecule,
+    p: &Prepared,
+    weights: &[&[f64]],
+    precision: usize,
+) -> (Vec<f64>, Vec<GetawayAcc>) {
+    let (h, r) = getaway_leverage(p);
+    let head = getaway_head(mol, p, &h, &r, precision);
     // Distinct topological distances >= 9 that occur (RDKit iterates every
     // integer up to the maximum; absent distances contribute nothing).
     let mut far: Vec<f64> = p.topo.iter().copied().filter(|&d| d >= 9.0).collect();
     far.sort_by(f64::total_cmp);
     far.dedup();
 
-    let mut accs = vec![GetawayAcc::default(); weights.len()];
-    for (acc, w) in accs.iter_mut().zip(weights) {
-        // i == 0: diagonal of H.
-        for j in 0..n {
-            let hjj = h[j * n + j];
-            if hjj > 0.0 {
-                acc.hats_k[0] += w[j] * hjj * w[j] * hjj;
-                acc.h_k[0] += w[j] * hjj * w[j];
-            }
-        }
-        for lag in 1..9 {
-            let lagf = lag as f64;
-            let (mut hats, mut h0, mut r0, mut rmax) = (0.0, 0.0, 0.0, 0.0f64);
-            for j in 0..n.saturating_sub(1) {
-                for k in (j + 1)..n {
-                    if p.topo[j * n + k] == lagf {
-                        hats += w[j] * h[j * n + j] * w[k] * h[k * n + k];
-                        if h[j * n + k] > 0.0 {
-                            h0 += w[j] * h[j * n + k] * w[k];
-                        }
-                        let t = w[j] * r[j * n + k] * w[k];
-                        r0 += t;
-                        if t > rmax {
-                            rmax = t;
-                        }
-                    }
-                }
-            }
-            acc.hats_k[lag] = hats;
-            acc.h_k[lag] = h0;
-            acc.r_k[lag - 1] = r0;
-            acc.r_p[lag - 1] = rmax;
-        }
-        for &d in &far {
-            for j in 0..n.saturating_sub(1) {
-                for k in (j + 1)..n {
-                    if p.topo[j * n + k] == d {
-                        acc.hats_t += 2.0 * (w[j] * h[j * n + j] * w[k] * h[k * n + k]);
-                        if h[j * n + k] > 0.0 {
-                            acc.h0_t += 2.0 * (w[j] * h[j * n + k] * w[k]);
-                        }
-                        acc.r0_t += 2.0 * (w[j] * r[j * n + k] * w[k]);
-                    }
-                }
-            }
-        }
-    }
+    let accs = weights
+        .iter()
+        .map(|w| getaway_accumulate(p, &h, &r, w, &far))
+        .collect();
     (head, accs)
 }
 
