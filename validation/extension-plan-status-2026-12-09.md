@@ -1,0 +1,60 @@
+# Chematic extension plan: review snapshot, 2026-12-09
+
+This is a review aid for the oxidane/MolNova-inspired P0–P6 plan. It describes
+open pull requests as of 2026-12-09 02:21 JST, not functionality already
+merged or released. The PRs include independent work and stacked changes;
+individual PR descriptions contain their exact scope, validation and limits.
+A green individual PR does not establish that all of the branches compile
+when combined. The status and CI results will change after this snapshot.
+
+## Pull requests by plan area
+
+| Area | Pull requests |
+| --- | --- |
+| P0: correctness, release and measurements | [#1793](https://github.com/kent-tokyo/chematic/pull/1793), [#1794](https://github.com/kent-tokyo/chematic/pull/1794), [#1797](https://github.com/kent-tokyo/chematic/pull/1797), [#1802](https://github.com/kent-tokyo/chematic/pull/1802), [#1803](https://github.com/kent-tokyo/chematic/pull/1803), [#1815](https://github.com/kent-tokyo/chematic/pull/1815), [#1818](https://github.com/kent-tokyo/chematic/pull/1818) |
+| P1: normalization and scaffold split | [#1767](https://github.com/kent-tokyo/chematic/pull/1767), [#1768](https://github.com/kent-tokyo/chematic/pull/1768), [#1807](https://github.com/kent-tokyo/chematic/pull/1807) |
+| P2: trajectory model, alignment and periodic geometry | [#1770](https://github.com/kent-tokyo/chematic/pull/1770), [#1771](https://github.com/kent-tokyo/chematic/pull/1771), [#1784](https://github.com/kent-tokyo/chematic/pull/1784), [#1785](https://github.com/kent-tokyo/chematic/pull/1785), [#1786](https://github.com/kent-tokyo/chematic/pull/1786), [#1795](https://github.com/kent-tokyo/chematic/pull/1795), [#1799](https://github.com/kent-tokyo/chematic/pull/1799), [#1800](https://github.com/kent-tokyo/chematic/pull/1800), [#1801](https://github.com/kent-tokyo/chematic/pull/1801), [#1812](https://github.com/kent-tokyo/chematic/pull/1812) |
+| P3: trajectory formats and conversions | [#1772](https://github.com/kent-tokyo/chematic/pull/1772), [#1773](https://github.com/kent-tokyo/chematic/pull/1773), [#1774](https://github.com/kent-tokyo/chematic/pull/1774), [#1783](https://github.com/kent-tokyo/chematic/pull/1783), [#1787](https://github.com/kent-tokyo/chematic/pull/1787), [#1790](https://github.com/kent-tokyo/chematic/pull/1790), [#1806](https://github.com/kent-tokyo/chematic/pull/1806), [#1814](https://github.com/kent-tokyo/chematic/pull/1814), [#1816](https://github.com/kent-tokyo/chematic/pull/1816), [#1817](https://github.com/kent-tokyo/chematic/pull/1817) |
+| P4: surfaces, volumes and Playground | [#1776](https://github.com/kent-tokyo/chematic/pull/1776), [#1777](https://github.com/kent-tokyo/chematic/pull/1777), [#1778](https://github.com/kent-tokyo/chematic/pull/1778), [#1780](https://github.com/kent-tokyo/chematic/pull/1780), [#1788](https://github.com/kent-tokyo/chematic/pull/1788), [#1789](https://github.com/kent-tokyo/chematic/pull/1789), [#1805](https://github.com/kent-tokyo/chematic/pull/1805), [#1811](https://github.com/kent-tokyo/chematic/pull/1811), [#1813](https://github.com/kent-tokyo/chematic/pull/1813) |
+| P5: spatial search, RDF, molecular features | [#1779](https://github.com/kent-tokyo/chematic/pull/1779), [#1781](https://github.com/kent-tokyo/chematic/pull/1781), [#1782](https://github.com/kent-tokyo/chematic/pull/1782), [#1791](https://github.com/kent-tokyo/chematic/pull/1791), [#1792](https://github.com/kent-tokyo/chematic/pull/1792), [#1796](https://github.com/kent-tokyo/chematic/pull/1796), [#1808](https://github.com/kent-tokyo/chematic/pull/1808), [#1809](https://github.com/kent-tokyo/chematic/pull/1809), [#1810](https://github.com/kent-tokyo/chematic/pull/1810) |
+| P6: conditional comparison and assessment | [#1798](https://github.com/kent-tokyo/chematic/pull/1798), [#1804](https://github.com/kent-tokyo/chematic/pull/1804) |
+
+The common-frame force addition and several independent adapters conflict at
+the source-contract level, even where Git has no textual conflict. Draft
+[#1812](https://github.com/kent-tokyo/chematic/pull/1812) contains the tested
+integration patch against a **temporary combined snapshot**, not main. Drafts
+[#1816](https://github.com/kent-tokyo/chematic/pull/1816) and
+[#1817](https://github.com/kent-tokyo/chematic/pull/1817) build on that patch.
+Review the actual prerequisite PRs and apply the small compatibility patches
+when the accepted changes are combined; do not merge the temporary snapshot
+into main as a shortcut. Other PRs also have explicit base branches and should be
+reviewed in dependency order.
+
+## Open acceptance work
+
+- The 47 previously exposed Cleanup residuals were rechecked; 32 remain in a
+  broad chemical-difference category without independent adjudication. The
+  triage labels are not verified chemical root causes. [#1802](https://github.com/kent-tokyo/chematic/pull/1802)
+- The 210-reference 3D comparison, including a shared MMFF scorer, is
+  exploratory. An independently established unused holdout, broader physical
+  checks and memory evidence remain open. [#1803](https://github.com/kent-tokyo/chematic/pull/1803),
+  [#1818](https://github.com/kent-tokyo/chematic/pull/1818)
+- McSplit has not met the agreed exactness and hard-input speed gates; no
+  production backend was adopted. MØD GML remains conditional on a real
+  workflow and pinned independent fixtures. [#1804](https://github.com/kent-tokyo/chematic/pull/1804),
+  [#1798](https://github.com/kent-tokyo/chematic/pull/1798)
+- The Playground tests run the actual WASM under Node, but visual browser and
+  physical-device checks have not been completed. The local browser integration
+  was unavailable on the measurement host. [#1780](https://github.com/kent-tokyo/chematic/pull/1780)
+- The new Python/WASM bindings currently include the relevant crates by default;
+  the planned optional-dependency policy is not fully implemented. One fixed
+  optimized-WASM size comparison is evidence about size, not a substitute for
+  that design decision. [#1815](https://github.com/kent-tokyo/chematic/pull/1815)
+- XTC, TRR and DCD measurements are fixed-host synthetic warm-cache reads;
+  they do not establish cold-storage performance or general scaling. Formats,
+  surface topology and DelPhi/MRC support have explicit subsets and limitations
+  in the individual PRs. No single test or benchmark proves full compatibility.
+- Published-channel checks cover the observed artifacts and endpoints only;
+  they are not full cross-platform release qualification. Several CI checks
+  were still pending at this snapshot. Review and validate the actual merged
+  source and delivery artifacts before treating the plan as complete.
