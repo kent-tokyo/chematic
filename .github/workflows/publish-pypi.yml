@@ -315,7 +315,7 @@ jobs:
       - name: Extract release notes
         run: |
           OLD=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null | sed 's/^v//' || echo '0.0.0')
-          python3 scripts/release/make_release_notes.py --old "$OLD" --notes-file /tmp/release_notes.md
+          python3 scripts/release/make_release_notes.py --old "$OLD" --expect-version "${GITHUB_REF_NAME#v}" --notes-file /tmp/release_notes.md
       - name: Generate machine-readable release metadata
         run: |
           VERSION="${GITHUB_REF_NAME#v}"

@@ -317,6 +317,49 @@ pub fn rdkit_morgan_fingerprint(
     Ok(result)
 }
 
+/// Per-atom RDKit Morgan identifiers at `radius` with
+/// `includeRedundantEnvironments=True`, on the molecule's own graph
+/// (explicit hydrogen atoms stay atoms, as for an RDKit molecule read with
+/// `removeHs=False`). An atom with no environment at that radius (a
+/// degree-0 atom past radius 0) gets 0. This is the invariant RDKit's
+/// `TorsionFingerprints` uses to find symmetric torsion neighbours.
+pub fn rdkit_morgan_redundant_atom_ids(
+    mol: &Molecule,
+    radius: u32,
+) -> Result<Vec<u32>, RdkitMorganError> {
+    let radius = radius.min(crate::ecfp::MAX_ECFP_RADIUS);
+    let mut ids = vec![0u32; mol.atom_count()];
+    if mol.atom_count() == 0 {
+        return Ok(ids);
+    }
+    reject_known_rdkit_coordination_sanitization_gap(mol)?;
+    let config = RdkitMorganConfig::default();
+    chematic_perception::with_rdkit_parity_view(mol, |view| {
+        let aromatized = view.map_err(|e| RdkitMorganError::from(e.clone()))?;
+        with_rdkit_morgan_aromatized_input(
+            mol,
+            aromatized,
+            &config,
+            |molecule, ring_atoms, bond_invariants, _| {
+                crate::rdkit_morgan_hash::expand_one_pass_with_chirality_into(
+                    molecule,
+                    ring_atoms,
+                    bond_invariants,
+                    radius,
+                    false,
+                    None,
+                    |atom_idx, r, raw_id| {
+                        if r == radius {
+                            ids[atom_idx as usize] = raw_id;
+                        }
+                    },
+                );
+            },
+        )
+    })?;
+    Ok(ids)
+}
+
 /// RDKit-bit-exact folded Morgan bits without materializing sparse counts or
 /// bit provenance. The preprocessing and emission lifecycle are shared with
 /// [`rdkit_morgan_fingerprint`]; callers needing explanations must use that

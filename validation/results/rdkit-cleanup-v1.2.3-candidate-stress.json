@@ -11,7 +11,7 @@
     "crates/chematic-chem/src/hydrogen.rs": "eece20f4b21ee2956418db63582aec0ef6c0673507fc22545d57c21a79623e93",
     "crates/chematic-chem/src/standardize/groups.rs": "e81db77b03a2efc3a36fcdece1eae722abb50a3538bc0011f1bcf2bc32a3d646",
     "crates/chematic-core/src/molecule/builder.rs": "79723431848df447a0de67f262bb40d68652fba16ac4c01eb1b86a23a1fa35b7",
-    "crates/chematic-core/src/molecule/metadata.rs": "6a76be7bcc3b9303435f3b4be2380879eda6ee99e278b559195157c3ce685cd5",
+    "crates/chematic-core/src/molecule/metadata.rs": "6a37e6b32363f17b66d45d12d1f12b97df376016f8aac41d158b60c914e45fa2",
     "crates/chematic-chem/examples/cleanup_rdkit_dump.rs": "8194ab3a575fa95e6ceaa53ff9ea52f9c91c8c3e0641bbb4d58662157e1d3032",
     "crates/chematic-smiles/src/lib.rs": "6abdce1a46a80737c8afcbc91c88add49d8a80f8c91ce7b09d73cba48a842180",
     "crates/chematic-smiles/src/rdkit/mod.rs": "64edca4547eb9f2b2851c283ffc1640cbc1efb2a862e8ebab096eacf7cc10db6",
