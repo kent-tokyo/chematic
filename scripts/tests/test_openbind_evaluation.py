@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 try:
@@ -68,6 +69,25 @@ class FrozenEvaluationTest(unittest.TestCase):
             wheel.write_bytes(b'not the published wheel')
             with self.assertRaisesRegex(ValueError, 'wheel hash mismatch'):
                 driver.verify_wheel(wheel, Path(temp))
+
+    def test_version_probe_rejects_changed_installed_wheel_file(self):
+        probe = load('version_probe', 'scripts/benchmarks/probe_openbind_versions.py')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            wheel = root / 'package.whl'
+            site = root / 'site'
+            (site / 'pkg').mkdir(parents=True)
+            with zipfile.ZipFile(wheel, 'w') as archive:
+                archive.writestr('pkg/data.txt', b'original')
+            installed = site / 'pkg/data.txt'
+            installed.write_bytes(b'original')
+            expected = hashlib.sha256(wheel.read_bytes()).hexdigest()
+            self.assertEqual(probe.verify_wheel(wheel, site, expected), 1)
+            installed.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'installed file mismatch'):
+                probe.verify_wheel(wheel, site, expected)
+            with self.assertRaisesRegex(ValueError, 'wheel hash mismatch'):
+                probe.verify_wheel(wheel, site, 'not-the-hash')
 
     def test_common_gradient_matches_finite_difference(self):
         driver = load('gradient_bench', 'scripts/benchmarks/measure_openbind_gradients.py')

@@ -272,3 +272,48 @@ python3 scripts/benchmarks/probe_openbind_stopping.py \
   --chematic-site /path/to/chematic/site-packages \
   --output /tmp/openbind-stopping-probe.json
 ```
+
+### Three-version same-start comparison
+
+A separate post-hoc comparison extends the same-start probe to all 76 exposed
+molecules: one RDKit 2025 ETKDGv3 conformer per molecule, seed 42, was supplied
+by atom index to chematic 1.3.3, RDKit 2025.09.3 and RDKit 2026.03.6. Each
+optimizer used MMFF94 and at most 1,000 iterations. A single RDKit 2025.09.3
+scorer measured the energy and Cartesian gradient at every final structure.
+All three arms reported convergence for all 76 cases.
+
+| Common-scorer result | chematic 1.3.3 | RDKit 2025.09.3 | RDKit 2026.03.6 |
+| --- | ---: | ---: | ---: |
+| Median gradient L2 norm, kcal mol⁻¹ Å⁻¹ | 0.005829 | 0.000736 | 0.005790 |
+| 90th percentile gradient norm | 0.009889 | 0.001395 | 0.009665 |
+| Maximum gradient norm | 0.015763 | 0.001717 | 0.015763 |
+| Meets recomputed 2025-style criterion | 0 / 76 | 76 / 76 | 0 / 76 |
+| Meets recomputed 2026-style criterion | 76 / 76 | 76 / 76 | 76 / 76 |
+
+Percentiles use the nearest observed value. The median absolute difference
+between chematic and RDKit 2026 gradient norms was 8.47e-9, while the maximum
+was 0.0040512; the outputs are close on many cases but are not identical in all
+cases. Common-scorer final energies differed by at most 6.14e-7 kcal/mol between
+those arms and 8.43e-6 kcal/mol between chematic and RDKit 2025. This provides
+stronger evidence that the original gradient gap reflects the version-specific
+stopping rules on this series, although the probe does not instrument internal
+exit reasons. It does not establish a general conformer-quality ranking.
+
+The script verifies the SHA-256 of each published macOS arm64 Python 3.13 wheel
+and checks all installed wheel files except RECORD: 50 chematic, 969 RDKit
+2025, and 973 RDKit 2026 files. The two RDKit wheels came from PyPI. Python,
+NumPy and OS libraries are shared dependencies and are not checked by the
+wheel verifier. All three versions run in separate processes; the common scorer
+runs in the parent. `posthoc-versions.json` records each molecule, status,
+energy, gradient, both recomputed criteria, script and wheel hashes. Reproduce
+with RDKit 2025.09.3 in the parent:
+
+```sh
+PYTHONPATH=/path/to/rdkit2025/site python3 -s scripts/benchmarks/probe_openbind_versions.py \
+  --chematic-wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site \
+  --rdkit-2025-wheel /path/to/rdkit-2025.9.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --rdkit-2025-site /path/to/rdkit2025/site \
+  --rdkit-2026-wheel /path/to/rdkit-2026.3.6-cp313-cp313-macosx_11_0_arm64.whl \
+  --rdkit-2026-site /path/to/rdkit2026/site --output /tmp/openbind-versions.json
+```
