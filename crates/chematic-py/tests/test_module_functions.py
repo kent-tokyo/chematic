@@ -323,13 +323,16 @@ def test_run_smirks_checked_rdkit_profile_follows_rdkit_reaction_stereo():
     assert report["status"] == "products"
     d_alanine = chematic.from_smiles("C[C@@H](N)C(=O)O").smiles
     assert [p.smiles for p in report["products"][0]] == [d_alanine]
-    ambiguous = chematic.run_smirks_checked(
+    # Two ring closures on the centre: RDKit orders them by ring number,
+    # which the SMILES reader records (RDKit 2026.09.3 gives C[C@@](N)(O)F).
+    fused = chematic.run_smirks_checked(
         "[CH3:1][C@:2]([CH2:3])([CH2:4])[CH:5]>>[CH3:1][C@:2](O)(N)F",
         [chematic.from_smiles("C[C@]12CCC[C@H]1CCC2")],
         rdkit_compat=True,
     )
-    assert ambiguous["status"] == "typed_unsupported"
-    assert ambiguous["reason"] == "ambiguous_stereo_bond_order"
+    assert fused["status"] == "products"
+    expected = chematic.from_smiles("C[C@@](N)(O)F").smiles
+    assert {p.smiles for s in fused["products"] for p in s} == {expected}
     ordinary = chematic.run_smirks_checked(smirks, [alanine])
     assert ordinary["status"] != "typed_unsupported"
 

@@ -1,0 +1,58 @@
+{
+  "protocol": "benchmarks/2026-12-08-rdkit-3d-descriptors/PROTOCOL.md",
+  "input": "validation/benchmark_corpora/pdb-recent-ligands-2026h2-v2.sdf",
+  "rdkit": "2026.09.3",
+  "chematic": "1.3.3",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "molecules_compared": 300,
+  "skipped": {
+    "rdkit_unreadable": 0,
+    "chematic_unreadable": 0,
+    "getaway_multi_fragment": 0
+  },
+  "families": {
+    "autocorr3d": {
+      "molecules": 300,
+      "molecules_differing": 0,
+      "values": 24000,
+      "values_differing": 0
+    },
+    "rdf": {
+      "molecules": 300,
+      "molecules_differing": 0,
+      "values": 63000,
+      "values_differing": 0
+    },
+    "morse": {
+      "molecules": 300,
+      "molecules_differing": 0,
+      "values": 67200,
+      "values_differing": 0
+    },
+    "whim": {
+      "molecules": 300,
+      "molecules_differing": 0,
+      "values": 34200,
+      "values_differing": 0
+    },
+    "getaway": {
+      "molecules": 300,
+      "molecules_differing": 0,
+      "values": 81900,
+      "values_differing": 0
+    },
+    "coulomb": {
+      "molecules": 300,
+      "molecules_differing": 0,
+      "values": 202558,
+      "values_differing": 0
+    }
+  },
+  "seconds": {
+    "rdkit": 0.549,
+    "chematic": 0.43
+  },
+  "examples": [],
+  "pass": true
+}
