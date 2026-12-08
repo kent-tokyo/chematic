@@ -206,6 +206,7 @@ impl ReactionTemplateSet {
                             .atoms()
                             .any(|(_, a)| a.chirality != Chirality::None))
                         || (variant.has_ez_stereo
+                            && profile == TemplateProfile::Native
                             && template
                                 .bonds()
                                 .any(|(_, b)| matches!(b.order, BondOrder::Up | BondOrder::Down)));
@@ -402,8 +403,10 @@ impl ReactionTemplateSet {
             (!variant.has_stereo
                 || profile != Profile::Native
                 || smirks_chirality_ok(template, target, m))
+                // RDKit matches without the reactant template's `/` `\`.
                 && (!variant.has_ez_stereo
-                    || smirks_ez_stereo_ok(template, target, m, profile == Profile::Native))
+                    || profile != Profile::Native
+                    || smirks_ez_stereo_ok(template, target, m, true))
         };
         if e.ring_model && !rdkit_ring_model_is_sssr(target) {
             // RDKit's ring model on a cage: the parity matcher decides.

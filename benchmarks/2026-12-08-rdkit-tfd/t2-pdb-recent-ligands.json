@@ -1,0 +1,37 @@
+{
+  "protocol": "benchmarks/2026-12-08-rdkit-tfd/PROTOCOL.md",
+  "input": "validation/benchmark_corpora/pdb-recent-ligands-2026h2-v2.sdf",
+  "rdkit": "2026.09.3",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "molecules": 300,
+  "skipped_not_embedded": 0,
+  "settings": {
+    "default": {
+      "molecules": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "no_weights": {
+      "molecules": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "max_dev_spec": {
+      "molecules": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "colinear_bonds": {
+      "molecules": 300,
+      "both_refused": 0,
+      "differing": 0
+    }
+  },
+  "seconds": {
+    "rdkit": 2.861,
+    "chematic": 0.238
+  },
+  "examples": [],
+  "pass": true
+}

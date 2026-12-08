@@ -2142,16 +2142,20 @@ fn rdkit_profile_inversion_flags_follow_rdkit() {
 }
 
 #[test]
-fn rdkit_profile_declines_unrecorded_ring_closure_order() {
+fn rdkit_profile_follows_recorded_ring_closure_order() {
     // Raw tag copy on a ring-fusion atom with two ring closures: RDKit's
-    // answer depends on the ring-closure numbers, which a parsed molecule
-    // does not keep.
-    assert_eq!(
-        rdkit_profile(
-            "[CH3:1][C@:2]([CH2:3])([CH2:4])[CH:5]>>[CH3:1][C@:2](O)(N)F",
-            &["C[C@]12CCC[C@H]1CCC2"],
-        ),
-        Err("ambiguous_stereo_bond_order")
+    // answer depends on the ring-closure numbers (`CloseMolRings` creates
+    // the bonds by ring number), which the SMILES parser records.
+    let smirks = "[CH3:1][C@:2]([CH2:3])([CH2:4])[CH:5]>>[CH3:1][C@:2](O)(N)F";
+    let got = rdkit_profile(smirks, &["C[C@]12CCC[C@H]1CCC2"]).unwrap();
+    assert!(
+        got.iter().all(|p| same_molecule(p, "C[C@@](N)(O)F")),
+        "{got:?}"
+    );
+    let got = rdkit_profile(smirks, &["C[C@]21CCC[C@H]1CCC2"]).unwrap();
+    assert!(
+        got.iter().all(|p| same_molecule(p, "C[C@](N)(O)F")),
+        "{got:?}"
     );
     // When the atom is no stereocentre in the product, any order does.
     let got = rdkit_profile(
@@ -2170,14 +2174,15 @@ fn rdkit_profile_reads_smarts_only_stereo_and_ez_matching() {
     assert!(PreparedReaction::new(smirks).is_err());
     let got = rdkit_profile(smirks, &["C[C@H](N)C(=O)O"]).unwrap();
     assert!(same_molecule(&got[0], "C[C@H](N)C(=O)O"), "{got:?}");
-    // RDKit ignores reactant `/` `\` when matching; the native check
-    // rejecting a match is reported rather than turned into no products.
+    // RDKit ignores reactant `/` `\` when matching (RDKit 2026.09.3 gives
+    // butane for the cis reactant too).
     assert_eq!(
         rdkit_profile(
             "[C:1]/[C:2]=[C:3]/[C:4]>>[C:1][C:2][C:3][C:4]",
             &["C/C=C\\C"]
-        ),
-        Err("ez_reactant_template_semantics")
+        )
+        .map(|sets| sets.iter().all(|p| same_molecule(p, "CCCC"))),
+        Ok(true)
     );
     assert!(
         rdkit_profile(
@@ -3392,4 +3397,36 @@ fn non_tetrahedral_filter_compares_tags_when_reactant_frame_is_missing() {
         Chirality::SquarePlanar(SquarePlanarPermutation::SP2),
     );
     assert!(!smirks_chirality_ok(&template, &no_frame, &full));
+}
+
+#[test]
+fn uspto_template_probes_follow_rdkit(/* scripts/validation/uspto_template_rdkit_parity.py */) {
+    // Products as RDKit 2026.09.3 `RunReactants` gives them.
+    let all_are = |smirks: &str, reactants: &[&str], want: &str| {
+        let got = rdkit_profile(smirks, reactants).unwrap();
+        assert!(!got.is_empty(), "{smirks}");
+        assert!(
+            got.iter().all(|p| same_molecule(p, want)),
+            "{smirks}: {got:?}"
+        );
+    };
+    // `[C@@;H0;D4;+0:5]` (normalized to `[C@@H0+0:5]`) has no implicit H in
+    // its neighbour order.
+    all_are(
+        "[C;D1;H3:4]-[C;H0;D4;+0:5](-[c:6])(-[C:7])-[N:10]>>[C;D1;H3:4]-[C@@;H0;D4;+0:5](-[c:6])(-[C:7])-[N:10]",
+        &["CC(c1ccccc1)(CC)N"],
+        "CC[C@](C)(N)c1ccccc1",
+    );
+    // A product template's E/Z wins over the markers carried from the
+    // reactant, whichever geometry the reactant has.
+    let smirks = r"[C:4]/[C:3](=[C:5]\[c:6])-[CH2:1]-[OH:2]>>[C:1]/[C:3](-[C:4])=[C:5]/[c:6]";
+    all_are(smirks, &[r"CC/C(=C\c1ccccc1)CO"], r"CC/C(C)=C\c1ccccc1");
+    all_are(smirks, &["CC/C(=C/c1ccccc1)CO"], r"CC/C(C)=C\c1ccccc1");
+    // The template's `\` on the azide N gives the new C=C its E/Z; the
+    // N=N beside it has none and keeps the marker.
+    all_are(
+        r"O=[CH:1]-[c:2].[C:6]-[CH2:8]-[N:9]=[N+:10]=[N-:11]>>[c:2]/[CH:1]=[C:8](\[N:9]=[N+:10]=[N-:11])-[C:6]",
+        &["O=Cc1ccccc1", "COC(=O)CN=[N+]=[N-]"],
+        "COC(=O)/C(=C/c1ccccc1)N=[N+]=[N-]",
+    );
 }
