@@ -79,6 +79,16 @@ fn big_endian_records_and_explicit_cell_convention() {
         }
     }
     assert_eq!(pos, little.len());
+    let big_reader = DcdReader::new(&big[..], big.len() as u64, 100, 3).unwrap();
+    assert_eq!(
+        big_reader.header().byte_order(),
+        chematic_trajectory::dcd::DcdByteOrder::Big
+    );
+    assert_eq!(big_reader.header().first_step(), 0);
+    assert_eq!(big_reader.header().step_interval(), 1);
+    assert_eq!(big_reader.header().raw(), &big[4..88]);
+    let delta = f32::from_be_bytes(big_reader.header().raw()[40..44].try_into().unwrap());
+    assert!((delta - 20.45483).abs() < 1e-5);
     let lhs: Vec<_> = DcdReader::new(&little[..], little.len() as u64, 100, 3)
         .unwrap()
         .map(Result::unwrap)
@@ -96,4 +106,20 @@ fn big_endian_records_and_explicit_cell_convention() {
     assert!((cell[1][1] - 32.).abs() < 1e-8);
     assert!((cell[2][2] - 35.).abs() < 1e-8);
     assert!(lhs[0].cell_matrix(CellAngles::Degrees).is_err());
+}
+
+#[test]
+fn retains_dcd_control_record_without_inferring_time_units() {
+    use chematic_trajectory::dcd::DcdByteOrder;
+    let mut bytes = include_bytes!("fixtures/mda-3frames.dcd").to_vec();
+    bytes[12..16].copy_from_slice(&3_i32.to_le_bytes());
+    bytes[16..20].copy_from_slice(&2_i32.to_le_bytes());
+    let reader = DcdReader::new(&bytes[..], bytes.len() as u64, 100, 3).unwrap();
+    let header = reader.header();
+    assert_eq!(header.byte_order(), DcdByteOrder::Little);
+    assert_eq!(header.first_step(), 3);
+    assert_eq!(header.step_interval(), 2);
+    assert_eq!(header.raw(), &bytes[4..88]);
+    let timestep = f32::from_le_bytes(header.raw()[40..44].try_into().unwrap());
+    assert!((timestep - 20.45483).abs() < 1e-5);
 }
