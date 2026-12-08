@@ -30,6 +30,7 @@ pub mod fcfp;
 pub mod feature_patterns;
 pub mod fold_density;
 pub mod fps;
+pub mod graph_features;
 pub mod hdf;
 pub mod layered;
 pub mod lsh;

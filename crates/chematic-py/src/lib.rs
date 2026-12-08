@@ -48,6 +48,7 @@ mod fingerprint_similarity;
 mod fold_density;
 mod force_field;
 mod formats;
+mod graph_features;
 mod lammps;
 mod misc;
 mod mol_methods;
@@ -284,6 +285,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crystal::register(m)?;
     radius_graph::register(m)?;
     volumetric::register(m)?;
+    graph_features::register(m)?;
     lammps::register(m)?;
     #[cfg(feature = "trajectory")]
     trajectory::register(m)?;
