@@ -10,6 +10,7 @@ pub mod dcd_write;
 pub mod dlpoly;
 pub mod dlpoly_stream;
 pub mod gro;
+pub mod distribution;
 pub mod lammps;
 pub mod periodic;
 pub mod trr;
