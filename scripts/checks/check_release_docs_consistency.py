@@ -91,6 +91,22 @@ def validation_report_errors(release_version: str) -> list[str]:
     return []
 
 
+def changelog_errors(release_version: str) -> list[str]:
+    """The first versioned CHANGELOG section must be the current release:
+    the release workflow publishes that section as the GitHub Release notes
+    (v1.3.3 shipped the 1.3.2 notes because its section was left under
+    Unreleased)."""
+    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    first = re.search(r"^## \[(\d+\.\d+\.\d+)\]", text, re.MULTILINE)
+    if first is None or first.group(1) != release_version:
+        found = first.group(1) if first else "none"
+        return [
+            f"CHANGELOG.md: first versioned section is [{found}], expected "
+            f"[{release_version}] (move the release's entries out of Unreleased)"
+        ]
+    return []
+
+
 def main() -> int:
     errors: list[str] = site_link_errors() + feature_example_errors()
     cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
@@ -100,6 +116,7 @@ def main() -> int:
         return 1
     release_version = version_match.group(1)
     errors += validation_report_errors(release_version)
+    errors += changelog_errors(release_version)
 
     release_headings = {
         Path("README.md"): f"### v{release_version} release boundary",

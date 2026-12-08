@@ -2,7 +2,7 @@
 
 The [CHANGELOG](https://github.com/kent-tokyo/chematic/blob/main/CHANGELOG.md)
 tracks completed changes. The [validation report](validation.md) records
-published v1.2.5 and links the dated evidence.
+each published release and links the dated evidence.
 
 ## Release and compatibility
 

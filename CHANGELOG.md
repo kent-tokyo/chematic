@@ -22,6 +22,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   order) are unchanged; pass `population_sorted=False` for the previous
   layout. See `benchmarks/2026-12-08-similarity-near-threshold/`.
 
+### Fixed
+
+- RDKit-compatible aromaticity: a non-aromatic ring with at least three
+  non-carbon atoms is now checked as a candidate cycle even when a multiple
+  bond elsewhere in the molecule rules out the all-single shortcut (PubChem
+  oxadiaziridines such as `CC(=O)OC(C)(C)N1N(C)O1`), and a bracket `[Si]`
+  below valence four (an RDKit radical) goes through the RDKit model, so
+  `C1=CC=C[Si]1` is no longer aromatic. Morgan fingerprints now match RDKit
+  2026.09.3 on these PubChem molecules; scan of the 10,000,949-row PubChem
+  prefix in `scripts/validation/pubchem_prefix_rdkit_rescan.py`.
+
+## [1.3.3] - 2026-12-08
+
 ### Added
 
 - Fingerprint search: an opt-in population-sorted prepared index (Rust
