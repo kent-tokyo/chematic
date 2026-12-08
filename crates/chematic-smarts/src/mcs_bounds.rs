@@ -411,6 +411,166 @@ fn update_bound(total: &mut usize, count: &mut usize, minimum: usize, excluded: 
 mod tests {
     use super::*;
 
+    /// Export deterministic synthetic branch states for the Lean checker.
+    /// Run this test with --nocapture and CHEMATIC_REACH_TRACE set.
+    #[test]
+    fn export_reach_states() {
+        if std::env::var_os("CHEMATIC_REACH_TRACE").is_none() {
+            return;
+        }
+        use chematic_core::{Atom, BondOrder, Element, molecule::MoleculeBuilder};
+        let mut rng = 7u64;
+        let mut next = || {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+        for case in 0..520 {
+            let n = match case {
+                0 => 63,
+                1 => 64,
+                2 => 65,
+                3 => 3,
+                _ => 3 + (next() % 18) as usize,
+            };
+            let mut builder = MoleculeBuilder::new();
+            let labels: Vec<_> = (0..n)
+                .map(|_| {
+                    let element = if case != 3 && next() % 3 == 0 {
+                        Element::N
+                    } else {
+                        Element::C
+                    };
+                    builder.add_atom(Atom::new(element));
+                    element.atomic_number()
+                })
+                .collect();
+            let mut edges = Vec::new();
+            for i in 0..n - 1 {
+                builder
+                    .add_bond(
+                        AtomIdx(i as u32),
+                        AtomIdx((i + 1) as u32),
+                        BondOrder::Single,
+                    )
+                    .unwrap();
+                edges.push((i, i + 1));
+            }
+            for i in 0..n {
+                for j in i + 2..n {
+                    if (case == 3 && i == 0 && j == 2) || (case != 3 && next() % 20 == 0) {
+                        builder
+                            .add_bond(AtomIdx(i as u32), AtomIdx(j as u32), BondOrder::Single)
+                            .unwrap();
+                        edges.push((i, j));
+                    }
+                }
+            }
+            let source = builder.build();
+            let mut target_builder = MoleculeBuilder::new();
+            let targets: Vec<_> = (0..n)
+                .map(|_| {
+                    let element = if case == 3 || next() % 2 == 0 {
+                        Element::C
+                    } else {
+                        Element::N
+                    };
+                    target_builder.add_atom(Atom::new(element));
+                    element.atomic_number()
+                })
+                .collect();
+            for &(a, b) in &edges {
+                if next() % 3 != 0 {
+                    target_builder
+                        .add_bond(AtomIdx(a as u32), AtomIdx(b as u32), BondOrder::Single)
+                        .unwrap();
+                }
+            }
+            let target = target_builder.build();
+            let mut atoms =
+                AtomUpperBound::new(&[&source, &target], &McsAtomComparison::Elements, false);
+            let mut reach = ReachBound::new(&source, &atoms);
+            let mapped = [0usize];
+            let mut excluded = Vec::new();
+            for i in 1..n {
+                if case != 3 && next() % 8 == 0 {
+                    atoms.set_excluded(AtomIdx(i as u32), true);
+                    excluded.push(i);
+                }
+            }
+            let allowed: Vec<_> = edges
+                .iter()
+                .copied()
+                .filter(|&(a, b)| {
+                    if case == 3 {
+                        (a, b) != (0, 1)
+                    } else {
+                        a != 0 && b != 0 || next() % 2 == 0
+                    }
+                })
+                .collect();
+            let seeds: Vec<_> = allowed
+                .iter()
+                .filter_map(|&(a, b)| {
+                    if a == 0 && !excluded.contains(&b) {
+                        Some(b)
+                    } else if b == 0 && !excluded.contains(&a) {
+                        Some(a)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            let bound = if reach.small() {
+                for &(a, b) in &edges {
+                    if a == 0 && !allowed.contains(&(a, b)) {
+                        reach.keep(AtomIdx(b as u32));
+                    }
+                }
+                reach.total_small(&atoms, 1, |x| seeds.contains(&x))
+            } else {
+                reach.total(
+                    &atoms,
+                    mapped.iter().map(|&i| AtomIdx(i as u32)),
+                    seeds.iter().map(|&i| AtomIdx(i as u32)),
+                )
+            };
+            let list = |xs: &[usize]| {
+                xs.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            };
+            let bonds = |xs: &[(usize, usize)]| {
+                xs.iter()
+                    .map(|(a, b)| format!("{a}:{b}"))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            };
+            println!(
+                "REACH {case} {bound} {} {} {} {} {} {}",
+                list(&labels.iter().map(|&x| x as usize).collect::<Vec<_>>()),
+                list(&targets.iter().map(|&x| x as usize).collect::<Vec<_>>()),
+                list(&mapped),
+                if excluded.is_empty() {
+                    "-".into()
+                } else {
+                    list(&excluded)
+                },
+                bonds(&edges),
+                bonds(&allowed)
+            );
+            if (3..100).contains(&case) {
+                let config = super::super::McsConfig {
+                    max_search_nodes: Some(100),
+                    ..Default::default()
+                };
+                let _ = super::super::find_mcs_with_config_checked(&[&source, &target], &config);
+            }
+        }
+    }
+
     #[test]
     fn exclusions_change_only_the_limiting_atom_class() {
         let source = chematic_smiles::parse("CC[*]O").unwrap();

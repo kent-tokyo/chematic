@@ -14,6 +14,8 @@ judges.
 | `lean/Graph/Edit.lean` | Reference `removeAtom`, `removeBond`, `renumber` on a model of `Molecule` (atoms, bonds, neighbour slots, bond directions + anchors, unspecified-stereo marks, stereo frames, stereo groups). |
 | `lean/Graph/Embed.lean` | `IsEmbedding Q G f` (a query graph embeds into a labelled graph, non-induced), its checker, size bounds and the "equal counts ⇒ isomorphism" theorem. |
 | `lean/Graph/Maximum.lean` | Independent exhaustive reference for the default two-input MCS objective. |
+| `lean/Graph/Threshold.lean` | Pairwise maximum theorem and a common atom-first score for three-input threshold MCS. |
+| `lean/Graph/Reach.lean` | Reachability closure and per-element upper bound for atom-objective MCS branches. |
 | `lean/Graph/Screen.lean` | Soundness of the atom-count and implied-element screens, plus an executable matcher for atom-only queries. |
 | `lean/Main.lean` | `graph-check edit`, `graph-check mcs` and `graph-check screen` judge Rust results read on stdin. |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
@@ -61,6 +63,18 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   size and element-count checks. `matchAtoms_iff` connects the executable
   atom-only matcher to the injective-assignment specification.
 
+* Threshold MCS. `threshold_pair_maximum` proves that the maximum of
+  three attained pairwise maxima bounds every candidate valid in at least one
+  pair. `rankSize_le_iff` proves that the shared score preserves atom-first,
+  bond-second ordering when bond counts are at most 15.
+
+* Reachability pruning. `certificate_contains_growth` shows that a
+  checked closure contains every valid growth sequence. The
+  `certified_completion_bound` theorem combines that containment with
+  injective, label-preserving matching to show that the completion's atom
+  count cannot exceed the per-element bound. It assumes valid vertex indices,
+  labels in 0..255, and the branch invariants stated in `Growth`.
+
 **Tested (differential, Rust vs. Lean):**
 
 * Edits: each Rust step (`remove_atom`, `with_atom_removed`, `remove_bond`,
@@ -100,8 +114,30 @@ No `sorry`; `#print axioms` on the main theorems reports only `propext`,
   gives a necessary atom assignment, so the size and count argument applies
   wherever the atom predicates have the modeled semantics.
 
+* Threshold MCS. Four fixed inputs and 128 seeded triples of connected
+  labelled graphs (up to six atoms per input) exercise all six input orders.
+  For each nonempty result Lean checks a connected query and embeddings in at
+  least two inputs. The proven pairwise reference supplies the mathematical
+  optimum, and a checked-in baseline records the Rust result sizes for all
+  792 exhaustive runs. On this corpus 301 exhaustive runs produce a smaller
+  answer than the mathematical optimum. This includes `N`, `CC`, `CC`,
+  where the result is empty even though `CC` appears twice. RDKit 2026.09.3
+  has the same result for that fixed example. The count is reported separately,
+  while invalid embeddings, results above the reference and changes to the
+  baseline fail the test. A search-node limit additionally exercises partial
+  results. A temporary mutation requiring matches in all three inputs produced
+  341 baseline mismatches.
+* Reachability bounds. A test-only trace compares 520 constructed branch
+  states and up to 4,096 states collected during actual MCS searches with a
+  Lean closure and class-count reference. The checker verifies a closure
+  certificate independently for each state. Fixed constructed cases exercise
+  63, 64 and 65 atoms and a vertex reached through an alternate path after a
+  direct frontier edge was excluded. A temporary mutation that incorrectly
+  excludes that vertex fails the fixed case (Rust bound 2, Lean bound 3).
+  Both the single-word and multiword paths are exercised.
+
 **Not covered:** chemistry of the edits (valence, implicit H, whether a frame
-still describes the same parity after a neighbour is removed); the Rust
+still describes the same parity after a neighbour is removed); threshold optimality outside the tested triples; the Rust
 implementation itself (it is tested, not proved); MCS optimality for inputs larger than six atoms or non-default options; MCS
 options other than the two listed; connectivity of the larger witnesses is
 checked by an unproved executable check; higher-level edits (`delete_substructs`, `replace_substructs`, CDXML
@@ -110,7 +146,7 @@ and leave recursive queries, rings, and stereochemistry to their existing tests.
 
 Verdicts that fail the run: edit `MISMATCH`, `BAD_INPUT`; MCS `INVALID_EMBEDDING`,
 `NO_EMBEDDING`, `SMARTS_*`, `NOT_SIMPLE`, `UNDERSIZED`, `NOT_INVARIANT`,
-and for exact cases `NON_OPTIMAL`, `DISCONNECTED`, `UNSUPPORTED_QUERY` and
+reachability `REACH_MISMATCH`, `REACH_CERTIFICATE`; and for exact cases `NON_OPTIMAL`, `DISCONNECTED`, `UNSUPPORTED_QUERY` and
 `INVALID_DEFAULT_QUERY`. Screen failures report `SCREEN_MATCH`,
 `REQUIRED_MASK`, `PRESENCE_MASK` or `BAD_INPUT`.
 Runs that hit the search-node limit are only checked for validity.

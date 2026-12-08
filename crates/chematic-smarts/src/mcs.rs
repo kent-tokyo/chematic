@@ -45,6 +45,9 @@ use stereo::{
 #[cfg(test)]
 #[path = "mcs_options_tests.rs"]
 mod options_tests;
+#[path = "mcs_reach.rs"]
+mod reach;
+use reach::reachable_atoms_can_improve;
 
 #[cfg(test)]
 #[path = "mcs_comparator_tests.rs"]
@@ -1031,52 +1034,6 @@ fn reachable_bonds_can_improve(state: &mut McsState<'_>, mapping: &PartialMappin
         || (bonds == state.best.bond_count && atoms >= state.best.size);
     state.bond_reach = Some(reach);
     can_improve
-}
-
-/// Atom-objective bound: only atoms reachable from the mapping through
-/// source bonds that are still allowed (and atoms not yet excluded) can join
-/// it. Edge exclusion in `grow` makes this much tighter than the global
-/// per-class count.
-fn reachable_atoms_can_improve(state: &mut McsState<'_>, mapping: &PartialMapping) -> bool {
-    // The mapping itself is reachable, so it alone can tie the best.
-    // Without a kept-alive frontier atom the per-class bound is already exact
-    // about what the old atom exclusion could prune.
-    if state.undo_kept.is_empty() || mapping.size >= state.best.size {
-        return true;
-    }
-    let Some(mut reach) = state.reach_bound.take() else {
-        return true;
-    };
-    let source = state.mols[0];
-    let state_ref = &*state;
-    if reach.small() {
-        let mapped = mapping
-            .query_to_mol
-            .iter()
-            .fold(0u64, |bits, row| bits | (1 << row[0].0));
-        let total = reach.total_small(&state_ref.atom_bound, mapped, |x| {
-            source.neighbors(AtomIdx(x as u32)).any(|(neighbor, bond)| {
-                mapped & (1 << neighbor.0) != 0 && state_ref.source_bond_allowed(bond)
-            })
-        });
-        let improves = total >= state.best.size;
-        state.reach_bound = Some(reach);
-        return improves;
-    }
-    let seeds = mapping.query_to_mol.iter().flat_map(|row| {
-        source
-            .neighbors(row[0])
-            .filter(|&(neighbor, bond)| {
-                !mapping.is_mapped(0, neighbor)
-                    && !state_ref.atom_bound.is_excluded(neighbor)
-                    && state_ref.source_bond_allowed(bond)
-            })
-            .map(|(neighbor, _)| neighbor)
-    });
-    let mapped = mapping.query_to_mol.iter().map(|row| row[0]);
-    let improves = reach.total(&state.atom_bound, mapped, seeds) >= state.best.size;
-    state.reach_bound = Some(reach);
-    improves
 }
 
 fn next_frontier_atom(state: &McsState<'_>, mapping: &PartialMapping) -> Option<AtomIdx> {
