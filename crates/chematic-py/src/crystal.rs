@@ -813,5 +813,6 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyPeriodicNeighbor>()?;
     m.add_class::<PyCifSymmetryStatus>()?;
     crate::periodic_spatial::register(m)?;
+    crate::rdf::register(m)?;
     Ok(())
 }
