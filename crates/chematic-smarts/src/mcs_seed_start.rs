@@ -174,15 +174,58 @@ fn place(
     }
 }
 
+/// Above this many seed placements, growing from each one repeats too much
+/// work (a mapping is found once per placement it contains); the caller's
+/// single search with [`seed_still_possible`] pruning is used instead.
+const MAX_SEED_STARTS: usize = 64;
+
 /// Seeded search when it applies; `false` leaves the search to the caller.
 pub(super) fn run(state: &mut McsState<'_>, rdkit_heavy: bool) -> bool {
     match seed_starts(state.mols, state.config, &state.ring_sets, rdkit_heavy) {
-        Some(starts) => {
+        Some(starts) if starts.len() <= MAX_SEED_STARTS => {
             search_from_starts(state, &starts);
             true
         }
-        None => false,
+        _ => false,
     }
+}
+
+/// Node checks of the RDKit options that can rule out every growth of
+/// `mapping`: complete rings, and the seed.
+pub(super) fn feasible(state: &McsState<'_>, mapping: &PartialMapping) -> bool {
+    complete_ring::complete_rings_feasible(state, mapping) && seed_still_possible(state, mapping)
+}
+
+/// Some seed match on the first input (the query input) can still be
+/// covered: none of its atoms is excluded unmapped, and each seed bond is
+/// common already or can still become common (both ends mapped without the
+/// bond, or an excluded bond or end, rule it out for every growth).
+fn seed_still_possible(state: &McsState<'_>, mapping: &PartialMapping) -> bool {
+    let Some((0, embeddings)) = state.config.extras.as_ref().and_then(|e| e.seed_matches()) else {
+        return true;
+    };
+    let mol = state.mols[0];
+    let open_atom =
+        |atom: AtomIdx| mapping.is_mapped(0, atom) || !state.atom_bound.is_excluded(atom);
+    let open_bond = |a: AtomIdx, b: AtomIdx| {
+        let Some((bond, _)) = mol.bond_between(a, b) else {
+            return false;
+        };
+        match (mapping.query_idx_of(0, a), mapping.query_idx_of(0, b)) {
+            (Some(qa), Some(qb)) => mapped_rows_share_common_bond(
+                state.mols,
+                mapping,
+                qa,
+                qb,
+                state.config,
+                &state.ring_sets,
+            ),
+            _ => state.source_bond_allowed(bond),
+        }
+    };
+    embeddings.iter().any(|(atoms, bonds)| {
+        atoms.iter().all(|&atom| open_atom(atom)) && bonds.iter().all(|&(a, b)| open_bond(a, b))
+    })
 }
 
 /// Grow the mapping from every seed placement.

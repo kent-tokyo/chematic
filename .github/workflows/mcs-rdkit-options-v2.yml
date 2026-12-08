@@ -11,6 +11,8 @@ on:
     paths:
       - '.github/workflows/mcs-rdkit-options-v2.yml'
       - 'benchmarks/2026-12-08-mcs-rdkit-options-v2/sets.json'
+      - 'scripts/validation/mcs_rdkit_options_*.py'
+      - 'crates/chematic-smarts/src/mcs*.rs'
   workflow_dispatch:
 
 permissions:

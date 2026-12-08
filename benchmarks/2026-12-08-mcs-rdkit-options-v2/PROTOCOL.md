@@ -74,3 +74,32 @@ final; `sets.json` is then switched to these six chunks and nothing else.
    chematic completed.
 
 A miss is published as a miss, with the rows.
+
+## Stage 1 result and changes before stage 2 (added 2026-12-08, before any unseen row is run)
+
+Stage 1 run 1 (commit `caff2896`, results in `results/`): 6,024
+comparisons; rows 3000–4999 went from 86 unscored to 9 (all `timeout`, both
+engines: rows 3120 and 3240, a rapamycin analog pair); 7 `chematic_timeout`
+(row 30 with `match_valences`, both ring-fusion modes and seeds; row 6590
+with seeds) and 2 `mismatch` (row 8300 with `complete_rings_only`).
+
+Changes made after run 1:
+
+- chematic grows on RDKit's query input (fewest bonds) for every pair or
+  all-input search with options, not only with `complete_rings_only`. Row 30
+  without options: over 30 s with the other input first, 12 ms this way.
+- A seed with more than 64 placements falls back to one search that prunes
+  subtrees in which no seed match can still be covered (row 6590: 28 s to
+  16 ms).
+- Row 8300 (`complete_rings_only`): chematic 25/29, RDKit 21/25 (permissive)
+  and 10/10 (strict); RDKit applies its ring checks while growing and stops
+  below the optimum. Criterion 4 (`rdkit_smaller`) now also covers
+  `complete_rings_only`: the query-input embedding must pass RDKit's own
+  closed-ring check on RDKit's RingInfo (`rings_are_closed`, a port of
+  `checkIfRingsAreClosed`), besides the existing fusion, valence and seed
+  checks. chematic's 25/29 passes it.
+
+Known before stage 2: row 30 with `ring_compare="strict"` still times out
+in chematic (RDKit returns 5 atoms / 4 bonds in 0.07 s by stopping its
+growth at the fusion check). Stage 1 is re-run with these changes before
+stage 2.

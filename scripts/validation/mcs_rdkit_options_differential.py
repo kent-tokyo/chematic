@@ -234,6 +234,25 @@ def fusion_honored(mol, bonds) -> bool:
     return True
 
 
+def rings_are_closed(mol, bonds) -> bool:
+    """RDKit FMCS ``checkIfRingsAreClosed`` (``CompleteRingsOnly``) for the
+    MCS bonds ``bonds`` of the query input, on RDKit's RingInfo: a bond on
+    exactly one ring selects it; every bond of a selected ring must be in the
+    MCS unless another selected ring shares it; with no selected ring but
+    fused bonds in the MCS, a ring through them must be complete."""
+    rings = [set(r) for r in mol.GetRingInfo().BondRings()]
+    bond_rings = {b: [i for i, r in enumerate(rings) if b in r] for b in range(mol.GetNumBonds())}
+    selected = {bond_rings[b][0] for b in bonds if len(bond_rings[b]) == 1}
+    for i in selected:
+        for b in rings[i]:
+            if b not in bonds and not any(o != i and o in selected for o in bond_rings[b]):
+                return False
+    if selected:
+        return True
+    fused = [r for b in bonds if len(bond_rings[b]) > 1 for r in bond_rings[b]]
+    return not fused or any(rings[r] <= bonds for r in fused)
+
+
 def mcs_bonds(mol, query, match):
     return {mol.GetBondBetweenAtoms(match[b.GetBeginAtomIdx()], match[b.GetEndAtomIdx()]).GetIdx()
             for b in query.GetBonds()}
@@ -245,11 +264,13 @@ def verified_larger(oracle, query, config, seed) -> bool:
     (``match_valences``) that passes RDKit's ring-fusion check
     (``ring_compare``, ported in ``fusion_honored`` on RDKit's RingInfo) and
     whose query-input image covers a match of the seed (``seed_smarts``).
-    Only pair configurations without ring-membership options are verified;
-    anything else stays a mismatch."""
+    With ``complete_rings_only`` the query-input embedding must also pass
+    RDKit's closed-ring check (``rings_are_closed``). Only pair
+    configurations without ``ring_matches_ring_only`` are verified; anything
+    else stays a mismatch."""
     if len(oracle) != 2:
         return False
-    if config.get("complete_rings_only") or config.get("ring_matches_ring_only"):
+    if config.get("ring_matches_ring_only"):
         return False
     ring_compare = config.get("ring_compare", "ignore")
     first, second = (m.GetSubstructMatches(query, uniquify=False, maxMatches=MAX_MATCHES)
@@ -269,13 +290,17 @@ def verified_larger(oracle, query, config, seed) -> bool:
     def seed_ok(index, match):
         return not seed or index != query_input or any(s <= set(match) for s in seeds)
 
+    def rings_closed(index, match):
+        return (not config.get("complete_rings_only") or index != query_input
+                or rings_are_closed(oracle[index], mcs_bonds(oracle[index], query, match)))
+
     def honored(index, match):
         return ring_compare == "ignore" or fusion_honored(
             oracle[index], mcs_bonds(oracle[index], query, match))
 
     # Per-input conditions: seed coverage (query input) and fusion honoured.
-    left = [(a, seed_ok(0, a), honored(0, a)) for a in first[:2000]]
-    right = [(b, seed_ok(1, b), honored(1, b)) for b in second[:2000]]
+    left = [(a, seed_ok(0, a) and rings_closed(0, a), honored(0, a)) for a in first[:2000]]
+    right = [(b, seed_ok(1, b) and rings_closed(1, b), honored(1, b)) for b in second[:2000]]
     for a, seed_a, h_a in left:
         if not seed_a:
             continue

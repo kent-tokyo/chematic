@@ -964,7 +964,7 @@ fn prepare_growth_node(state: &mut McsState<'_>, mapping: &PartialMapping) -> bo
         && state.bounds_can_improve()
         && reachable_atoms_can_improve(state, mapping)
         && reachable_bonds_can_improve(state, mapping)
-        && complete_ring::complete_rings_feasible(state, mapping)
+        && seed_start::feasible(state, mapping)
 }
 
 /// Reusable traversal storage for the connected portion of the source graph.

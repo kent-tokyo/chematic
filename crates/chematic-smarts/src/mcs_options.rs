@@ -206,14 +206,15 @@ fn search_with_options(
     seed: Option<QueryMolecule>,
     needed: usize,
 ) -> McsOutcome {
-    if mols.len() >= 2 && needed + 1 >= mols.len() && config.complete_rings_only {
+    if mols.len() >= 2 && needed + 1 >= mols.len() {
         let query_input = (0..mols.len())
             .min_by_key(|&index| mols[index].bond_count())
             .expect("two or more inputs");
         if query_input != 0 {
-            // Grow on RDKit's query input so that the complete-ring check can
-            // prune (`complete_rings_feasible`); the optimum does not depend on
-            // the input order.
+            // Grow on RDKit's query input (fewest bonds): fewer start atoms,
+            // often a much smaller search, and the complete-ring and seed
+            // checks can prune there. The optimum does not depend on the
+            // input order.
             let reordered: Vec<&Molecule> = std::iter::once(mols[query_input])
                 .chain(
                     (0..mols.len())
