@@ -11,6 +11,7 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod align;
+pub mod aromatic_geometry;
 pub(crate) mod clock;
 pub mod conformer;
 pub mod conformer_prune;

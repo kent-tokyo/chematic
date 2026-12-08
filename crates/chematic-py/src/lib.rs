@@ -36,6 +36,7 @@ macro_rules! register_pyfunctions {
 mod annotated;
 mod annotated_fasta;
 mod annotated_io;
+mod aromatic_geometry;
 mod cml_named;
 mod conformer_pruning;
 mod crystal;
