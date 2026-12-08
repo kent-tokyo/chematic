@@ -12,6 +12,8 @@ pub mod gro;
 pub mod lammps;
 pub mod periodic;
 pub mod trr;
+pub mod trr_index;
+pub mod trr_write;
 pub mod xdr;
 pub mod xtc;
 pub mod xtc_index;
@@ -19,11 +21,13 @@ pub mod xtc_write;
 pub mod periodic_geometry;
 pub mod xyz;
 
-/// One ordered frame. Cell vectors are in Å and velocities in Å/ps.
+/// One ordered frame. Positions and cell vectors are in Å, velocities in
+/// Å/ps, and forces in kJ/(mol Å). Arrays follow the same atom ordering.
 #[derive(Debug, Clone)]
 pub struct Frame {
     pub positions: Vec<[f64; 3]>,
     pub velocities: Option<Vec<[f64; 3]>>,
+    pub forces: Option<Vec<[f64; 3]>>,
     pub cell: Option<[[f64; 3]; 3]>,
     pub time_ps: Option<f64>,
     pub step: Option<i64>,
@@ -44,6 +48,7 @@ impl TryFrom<&chematic_3d::MDFrame> for Frame {
         Ok(Self {
             positions,
             velocities: None,
+            forces: None,
             cell: None,
             time_ps: None,
             step: Some(i64::try_from(source.step).map_err(|_| Error::NumericOverflow)?),

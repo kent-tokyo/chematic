@@ -96,6 +96,7 @@ impl<R: BufRead> LammpsTrajectoryReader<R> {
             frame: Frame {
                 positions,
                 velocities: None,
+                forces: None,
                 cell: Some(cell),
                 time_ps: None,
                 step: Some(source.timestep),

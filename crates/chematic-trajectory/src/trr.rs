@@ -31,12 +31,19 @@ pub struct TrrFrame {
 }
 
 impl TrrFrame {
-    /// Project positional frames to the common representation; force, virial,
-    /// pressure and lambda remain available on the original TRR frame.
+    /// Project positional frames to the common representation. Convert forces
+    /// from kJ/(mol nm) to kJ/(mol Å); virial, pressure and lambda remain on
+    /// the original TRR frame.
     pub fn to_frame(&self) -> Option<crate::Frame> {
         Some(crate::Frame {
             positions: self.positions.clone()?,
             velocities: self.velocities.clone(),
+            forces: self.forces.as_ref().map(|values| {
+                values
+                    .iter()
+                    .map(|v| [v[0] * 0.1, v[1] * 0.1, v[2] * 0.1])
+                    .collect()
+            }),
             cell: self.cell,
             time_ps: Some(self.time_ps),
             step: Some(i64::from(self.step)),
@@ -104,6 +111,10 @@ impl<R: Read> TrrReader<R> {
             atom_count: None,
             done: false,
         }
+    }
+    /// Number of bytes consumed since construction.
+    pub fn consumed(&self) -> u64 {
+        self.xdr.consumed()
     }
     fn header(&mut self, magic: i32) -> Result<([usize; 10], usize, usize), TrrError> {
         if magic != 1993 {

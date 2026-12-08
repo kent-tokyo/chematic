@@ -88,6 +88,7 @@ impl<R: BufRead> Iterator for XyzTrajectoryReader<R> {
             frame: Frame {
                 positions,
                 velocities: None,
+                forces: None,
                 cell,
                 time_ps: None,
                 step: None,
