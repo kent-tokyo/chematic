@@ -9,6 +9,7 @@ pub mod periodic;
 pub mod trr;
 pub mod xdr;
 pub mod xtc;
+pub mod xtc_write;
 pub mod xyz;
 
 /// One ordered frame. Cell vectors are in Å and velocities in Å/ps.
