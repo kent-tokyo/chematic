@@ -809,6 +809,15 @@ pub(crate) const RDKIT_N_OUTER_ELECS: [u8; 118] = [
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
 ];
 
+/// RDKit's `PeriodicTable::getNouterElecs(atomic_number)`; 0 for a dummy
+/// atom (atomic number 0) or an atomic number above 118.
+pub fn rdkit_n_outer_elecs(atomic_number: u8) -> u8 {
+    match atomic_number {
+        1..=118 => RDKIT_N_OUTER_ELECS[atomic_number as usize - 1],
+        _ => 0,
+    }
+}
+
 /// RDKit's `findAllPathsOfLengthN(mol, target_len, use_bonds, useHs=false)`
 /// (`Subgraphs.cpp`), in RDKit's order: atom paths grown one atom at a time
 /// from every start atom (neighbours in ascending index), a ring may close

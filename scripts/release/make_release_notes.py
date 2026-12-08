@@ -30,6 +30,10 @@ def extract_latest_block(text: str) -> tuple[str, str]:
 def main() -> None:
     text = CHANGELOG.read_text()
     version, body = extract_latest_block(text)
+    if "--expect-version" in sys.argv:
+        expected = sys.argv[sys.argv.index("--expect-version") + 1]
+        if version != expected:
+            sys.exit(f"CHANGELOG.md's latest section is [{version}], not [{expected}]")
     tag = f"v{version}"
 
     footer = f"""
