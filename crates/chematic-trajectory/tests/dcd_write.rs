@@ -132,3 +132,31 @@ fn writes_nonzero_start_and_stride_with_varying_frames() {
         std::fs::write(format!("{prefix}-metadata.dcd"), bytes).unwrap();
     }
 }
+
+#[test]
+fn constructor_and_frame_shape_refusals() {
+    let mut o = options(false);
+    o.atoms = 0;
+    assert!(matches!(
+        DcdWriter::new(Vec::new(), o),
+        Err(DcdWriteError::Limit)
+    ));
+    let mut o = options(false);
+    o.stride = 0;
+    assert!(matches!(
+        DcdWriter::new(Vec::new(), o),
+        Err(DcdWriteError::Invalid("time metadata"))
+    ));
+    let mut o = options(false);
+    o.expected_frames = 1;
+    let mut writer = DcdWriter::new(Vec::new(), o).unwrap();
+    assert!(matches!(
+        writer.write_frame(&frame(true)),
+        Err(DcdWriteError::Invalid("frame shape or cell presence"))
+    ));
+    writer.write_frame(&frame(false)).unwrap();
+    assert!(matches!(
+        writer.write_frame(&frame(false)),
+        Err(DcdWriteError::FrameCount)
+    ));
+}

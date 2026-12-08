@@ -203,3 +203,40 @@ fn orthogonal_minimum_image_matches_explicit_enumeration_and_keeps_limits() {
         Err(PeriodicError::SearchLimit)
     );
 }
+
+#[test]
+fn analysis_refusals_cover_nonfinite_overflow_and_empty_state() {
+    use chematic_trajectory::{Error, RmsfAccumulator, aligned_rmsd, weighted_aligned_rmsd};
+    let mut coords = chematic_core::Coords3D::new_zeroed(1);
+    coords.points[0].x = f64::NAN;
+    let source = chematic_3d::MDFrame {
+        step: 0,
+        coords,
+        potential_energy: 0.,
+        kinetic_energy: 0.,
+        temperature_k: 0.,
+    };
+    assert_eq!(
+        chematic_trajectory::Frame::try_from(&source).unwrap_err(),
+        Error::NonFiniteCoordinate
+    );
+    let good = [[0., 0., 0.], [1., 0., 0.]];
+    let bad = [[0., 0., 0.], [f64::INFINITY, 0., 0.]];
+    assert_eq!(
+        aligned_rmsd(&good, &bad, &[0]).unwrap_err(),
+        Error::NonFiniteCoordinate
+    );
+    // A positive weight that underflows during normalisation.
+    assert_eq!(
+        weighted_aligned_rmsd(&good, &good, &[0, 1], &[f64::MAX, 1e-300]).unwrap_err(),
+        Error::NumericOverflow
+    );
+    let acc = RmsfAccumulator::new(2);
+    assert_eq!(acc.mean_positions().unwrap_err(), Error::NoFrames);
+    let mut acc = RmsfAccumulator::new(1);
+    acc.push(&[[f64::MAX, 0., 0.]]).unwrap();
+    assert_eq!(
+        acc.push(&[[-f64::MAX, 0., 0.]]).unwrap_err(),
+        Error::NumericOverflow
+    );
+}

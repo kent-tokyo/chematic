@@ -90,3 +90,40 @@ fn zero_box_and_line_endings_are_explicit() {
     assert!(frames.next().unwrap().unwrap().frame.cell.is_none());
     assert!(frames.next().is_none());
 }
+
+fn limited(text: &str, limits: GroParseLimits, bytes: u64) -> GroTrajectoryReader<Cursor<&[u8]>> {
+    GroTrajectoryReader::new(Cursor::new(text.as_bytes()), limits, bytes, 10)
+}
+
+#[test]
+fn byte_line_and_count_budgets_are_refused() {
+    let text = frame("O", false);
+    // Budget ends exactly after the title line: the next read has none left.
+    let title = "frame\n".len() as u64;
+    let mut r = reader(&text, 10, title);
+    assert!(matches!(r.next().unwrap(), Err(GroTrajectoryError::Limit)));
+    // Budget ends inside a line.
+    let mut r = reader(&text, 10, title + 1);
+    assert!(matches!(r.next().unwrap(), Err(GroTrajectoryError::Limit)));
+    // A line longer than the parser limit, with more input after it.
+    let short = GroParseLimits {
+        max_line_len: 8,
+        ..GroParseLimits::default()
+    };
+    let mut r = limited("frame\n2\n0123456789abcdef\n", short, 4096);
+    assert!(matches!(r.next().unwrap(), Err(GroTrajectoryError::Limit)));
+    let mut r = reader("frame\n0\n", 10, 4096);
+    assert!(matches!(r.next().unwrap(), Err(GroTrajectoryError::Limit)));
+    let tiny = GroParseLimits {
+        max_input_bytes: 6,
+        ..GroParseLimits::default()
+    };
+    let mut r = limited(&text, tiny, 4096);
+    assert!(matches!(r.next().unwrap(), Err(GroTrajectoryError::Limit)));
+    let small = GroParseLimits {
+        max_input_bytes: 12,
+        ..GroParseLimits::default()
+    };
+    let mut r = limited(&text, small, 4096);
+    assert!(matches!(r.next().unwrap(), Err(GroTrajectoryError::Limit)));
+}

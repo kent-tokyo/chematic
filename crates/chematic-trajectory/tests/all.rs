@@ -5,6 +5,8 @@
 mod analysis;
 #[path = "dcd.rs"]
 mod dcd;
+#[path = "dcd_errors.rs"]
+mod dcd_errors;
 #[path = "dcd_index.rs"]
 mod dcd_index;
 #[path = "dcd_write.rs"]
@@ -15,6 +17,8 @@ mod distribution;
 mod dlpoly;
 #[path = "dlpoly_stream.rs"]
 mod dlpoly_stream;
+#[path = "dlpoly_stream_errors.rs"]
+mod dlpoly_stream_errors;
 #[path = "gro.rs"]
 mod gro;
 #[path = "periodic_contacts.rs"]
@@ -25,6 +29,8 @@ mod periodic_geometry;
 mod rdf;
 #[path = "trr.rs"]
 mod trr;
+#[path = "trr_errors.rs"]
+mod trr_errors;
 #[path = "trr_from_frame.rs"]
 mod trr_from_frame;
 #[path = "trr_index.rs"]
