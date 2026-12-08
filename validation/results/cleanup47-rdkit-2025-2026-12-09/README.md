@@ -193,3 +193,24 @@ python3 scripts/validation/audit_cleanup_reionization_stage.py \
 cmp /tmp/cleanup-reionization-stage.json \
   validation/results/cleanup47-rdkit-2025-2026-12-09/reionization-stage-diagnostic.json
 ```
+
+## Reionizer loop-avoidance logs
+
+The pinned RDKit reionizer's info logs were captured separately for the same
+27 stage-trace rows. It logged its loop-avoidance abort in **18 of 27** rows;
+17 of those also had a changed tracked charge/H state during reionization,
+and one did not. These are internal diagnostic messages: Cleanup still
+returned an output, and the log does not establish that either output is
+chemically wrong or that every possible proton placement is equivalent.
+Other rows and other RDKit versions may behave differently.
+
+`reionization-log-diagnostic.json` records each message and its source hashes.
+Timestamps and whitespace were normalized for repeatability. Reproduce with
+RDKit 2025.09.3:
+
+```sh
+python3 scripts/validation/audit_cleanup_reionization_logs.py \
+  --output /tmp/cleanup-reionization-logs.json
+cmp /tmp/cleanup-reionization-logs.json \
+  validation/results/cleanup47-rdkit-2025-2026-12-09/reionization-log-diagnostic.json
+```

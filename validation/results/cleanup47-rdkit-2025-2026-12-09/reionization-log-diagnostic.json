@@ -1,0 +1,264 @@
+{
+  "scope": "RDKit info logs, not a chemical correctness verdict",
+  "rdkit_version": "2025.09.3",
+  "cases_sha256": "ac6f9684dc8d1340ec415367fe5057b0b97ae2b1a53f168527636924922a3ee0",
+  "stage_sha256": "fcd7598cefc9e289254de2c2ae7f240e6dc36e397d8afb388d94293ae90b3584",
+  "script_sha256": "eb08f860116bd60154e7070f8cfb77b365b60ec26d964e21b85cee167e50de7e",
+  "counts": {
+    "rows": 27,
+    "loop_avoidance_logged": 18,
+    "loop_avoidance_and_tracked_state_changed": 17
+  },
+  "rows": [
+    {
+      "index": 65,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 83,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 101,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 403,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen",
+        "Moved proton from cyclopentadiene to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 809,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 911,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 1366,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1432,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1437,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1471,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen",
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1577,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1664,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 1854,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1875,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1878,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 1890,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 2076,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 2855,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from sp2-carbon hydrogen to sp3-carbon hydrogen"
+      ]
+    },
+    {
+      "index": 2909,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen",
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 3153,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from alpha-carbon-hydrogen-acetyl ester group to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 3154,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 3207,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from -CONH2 to sp3-carbon hydrogen",
+        "Moved proton from alpha-carbon-hydrogen-keto group to -NH2",
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 3504,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 3700,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from -NH2 to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 3849,
+      "rdkit_stage_changed": false,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from benzyl hydrogen to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 4023,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": true,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen",
+        "Moved proton from alpha-carbon-hydrogen-acetyl ester group to sp3-carbon hydrogen",
+        "Aborting reionization to avoid infinite loop due to it being ambiguous where to put a Hydrogen"
+      ]
+    },
+    {
+      "index": 4027,
+      "rdkit_stage_changed": true,
+      "aborted_to_avoid_loop": false,
+      "events": [
+        "Moved proton from alpha-carbon-hydrogen-keto group to sp3-carbon hydrogen"
+      ]
+    }
+  ]
+}
