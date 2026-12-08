@@ -1463,3 +1463,12 @@ use lammps::{
 
 #[cfg(test)]
 include!("format_io_tests.rs");
+
+/// Read a bounded DelPhi/GRASP binary PHI map as volumetric-grid JSON.
+/// The original labels and scalar quantity are not represented by the grid.
+#[wasm_bindgen]
+pub fn delphi_phi_grid_json(bytes: &[u8]) -> Result<String, JsValue> {
+    let doc = chematic_mol::delphi_phi::parse_delphi_phi(bytes, WASM_MAX_INPUT_BYTES, 1_000_000)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    to_json_string(&volumetric_grid_to_json(&doc.grid))
+}
