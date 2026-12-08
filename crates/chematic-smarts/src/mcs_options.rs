@@ -206,6 +206,27 @@ fn search_with_options(
     seed: Option<QueryMolecule>,
     needed: usize,
 ) -> McsOutcome {
+    if mols.len() >= 2 && needed + 1 >= mols.len() {
+        let query_input = (0..mols.len())
+            .min_by_key(|&index| mols[index].bond_count())
+            .expect("two or more inputs");
+        if query_input != 0 {
+            // Grow on RDKit's query input (fewest bonds): fewer start atoms,
+            // often a much smaller search, and the complete-ring and seed
+            // checks can prune there. The optimum does not depend on the
+            // input order.
+            let reordered: Vec<&Molecule> = std::iter::once(mols[query_input])
+                .chain(
+                    (0..mols.len())
+                        .filter(|&i| i != query_input)
+                        .map(|i| mols[i]),
+                )
+                .collect();
+            return search_with_options(
+                &reordered, config, objective, atom, bond, options, seed, needed,
+            );
+        }
+    }
     let rdkit_heavy = atom == McsAtomComparison::RdkitAnyHeavyAtom;
     let atom = if rdkit_heavy {
         McsAtomComparison::AnyHeavyAtom
@@ -374,11 +395,37 @@ pub(crate) struct Extras {
 }
 
 impl Extras {
+    /// The seed SMARTS matches on the query input, as (input, matches).
+    pub(super) fn seed_matches(&self) -> Option<(usize, &[SeedMatch])> {
+        self.seeds
+            .as_ref()
+            .map(|seeds| (seeds.query, seeds.embeddings.as_slice()))
+    }
+
+    /// Total valence of `atom` in input `mi` under `MatchValences`.
+    pub(super) fn valence(&self, mi: usize, atom: AtomIdx) -> Option<u8> {
+        self.valences
+            .as_ref()
+            .map(|valences| valences[mi][atom.0 as usize])
+    }
+
     /// `MatchValences` for atom `a0` of the first input and `ai` of input `mi`.
     pub(super) fn valences_match(&self, a0: AtomIdx, mi: usize, ai: AtomIdx) -> bool {
         self.valences
             .as_ref()
             .is_none_or(|valences| valences[0][a0.0 as usize] == valences[mi][ai.0 as usize])
+    }
+
+    /// Whether some growth of `mapping` can still pass the ring-fusion check
+    /// (see [`RingFusion::can_still_pass`]).
+    pub(super) fn fusion_still_possible(
+        &self,
+        state: &McsState<'_>,
+        mapping: &PartialMapping,
+    ) -> bool {
+        self.fusion
+            .as_ref()
+            .is_none_or(|fusion| fusion.can_still_pass(state, mapping))
     }
 
     /// RDKit's final match checks: ring fusion and the initial seed.
@@ -614,6 +661,104 @@ impl RingFusion {
         })
     }
 
+    /// Whether no input's ring rules out `fusion_honored` for every growth
+    /// of `mapping` (see `permanently_dishonored`). A bond is lost when both
+    /// ends are mapped without it, or (first input) the bond or an unmapped
+    /// end is excluded, or (other inputs) its mapped end's first-input
+    /// partner has no open bond left.
+    fn can_still_pass(&self, state: &McsState<'_>, mapping: &PartialMapping) -> bool {
+        let mols = state.mols;
+        let lost: Vec<bool> = (0..mols.len())
+            .map(|mi| self.permanently_dishonored(state, mapping, mi))
+            .collect();
+        (0..mols.len()).filter(|&mi| mi != self.query).all(|mi| {
+            if self.mode == McsRingCompare::StrictRingFusion {
+                !lost[self.query] && !lost[mi]
+            } else {
+                !lost[self.query] || !lost[mi]
+            }
+        })
+    }
+
+    fn permanently_dishonored(
+        &self,
+        state: &McsState<'_>,
+        mapping: &PartialMapping,
+        mi: usize,
+    ) -> bool {
+        let mol = state.mols[mi];
+        let rings = &self.rings[mi];
+        if rings.rings.is_empty() || mapping.size < 2 {
+            return false;
+        }
+        let mut covered = vec![false; mol.bond_count()];
+        for (q1, row) in mapping.query_to_mol.iter().enumerate() {
+            for (neighbor, bond) in mol.neighbors(row[mi]) {
+                if let Some(q2) = mapping.query_idx_of(mi, neighbor)
+                    && q2 > q1
+                    && mapped_rows_share_common_bond(
+                        state.mols,
+                        mapping,
+                        q1,
+                        q2,
+                        state.config,
+                        &state.ring_sets,
+                    )
+                {
+                    covered[bond.0 as usize] = true;
+                }
+            }
+        }
+        let lost = |bond: usize| {
+            let entry = mol.bond(BondIdx(bond as u32));
+            let (a, b) = (entry.atom1, entry.atom2);
+            let (mapped_a, mapped_b) = (mapping.is_mapped(mi, a), mapping.is_mapped(mi, b));
+            if mapped_a && mapped_b {
+                return true;
+            }
+            if mi == 0 {
+                return !state.source_bond_allowed(BondIdx(bond as u32))
+                    || (!mapped_a && state.atom_bound.is_excluded(a))
+                    || (!mapped_b && state.atom_bound.is_excluded(b));
+            }
+            // Another input: a bond from a mapped atom can only become common
+            // through an open bond of its first-input partner.
+            let mapped = if mapped_a {
+                a
+            } else if mapped_b {
+                b
+            } else {
+                return false;
+            };
+            let row = mapping.query_idx_of(mi, mapped).expect("mapped");
+            let partner = mapping.query_to_mol[row][0];
+            !state.mols[0]
+                .neighbors(partner)
+                .any(|(neighbor, source_bond)| {
+                    !mapping.is_mapped(0, neighbor)
+                        && !state.atom_bound.is_excluded(neighbor)
+                        && state.source_bond_allowed(source_bond)
+                })
+        };
+        // `fusion_honored` fails for good on an incomplete ring (one with a
+        // lost bond) when every bond of it counts as common or missing fused:
+        // all its single-ring bonds are common, or it has none and some bond
+        // is common (pass 2 then drops its common bonds from the fused ones).
+        rings.rings.iter().any(|bonds| {
+            let single: Vec<usize> = bonds
+                .iter()
+                .copied()
+                .filter(|&b| rings.bond_rings[b].len() == 1)
+                .collect();
+            let failing = if single.is_empty() {
+                bonds.iter().any(|&b| covered[b])
+            } else {
+                single.iter().all(|&b| covered[b])
+            };
+            failing && bonds.iter().any(|&b| !covered[b] && lost(b))
+        })
+    }
+
     /// RDKit `generateResultSMARTSAndQueryMol` under `MatchFusedRingsStrict`:
     /// ring-bond constraints on every bond whose ring state all inputs share,
     /// and `[r<size>,!R1]` on atoms lying
@@ -692,7 +837,7 @@ impl RingFusion {
 }
 
 /// Query-input atoms of one seed match and the bonds the seed spells out.
-type SeedMatch = (Vec<AtomIdx>, Vec<(AtomIdx, AtomIdx)>);
+pub(super) type SeedMatch = (Vec<AtomIdx>, Vec<(AtomIdx, AtomIdx)>);
 
 /// Matches of the seed SMARTS on the query input.
 struct SeedEmbeddings {

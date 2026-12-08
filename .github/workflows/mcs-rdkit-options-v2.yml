@@ -1,0 +1,119 @@
+name: MCS options vs RDKit (time budget only)
+
+# Development and pre-registered evidence, not a merge gate: PRs with the
+# 'evidence' label. See benchmarks/2026-12-08-mcs-rdkit-options-v2/PROTOCOL.md.
+# The row chunks to run are listed in sets.json next to the protocol; the
+# collect job commits the per-set results back to the PR branch.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/mcs-rdkit-options-v2.yml'
+      - 'benchmarks/2026-12-08-mcs-rdkit-options-v2/sets.json'
+      - 'scripts/validation/mcs_rdkit_options_*.py'
+      - 'crates/chematic-smarts/src/mcs*.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcs-rdkit-options-v2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  OUT: benchmarks/2026-12-08-mcs-rdkit-options-v2
+
+jobs:
+  plan:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sets: ${{ steps.sets.outputs.sets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - id: sets
+        run: echo "sets=$(python3 -c "import json; print(json.dumps(json.load(open('$OUT/sets.json'))))")" >> "$GITHUB_OUTPUT"
+
+  wheel:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3'
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD > dist/source-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-head
+          path: dist/
+          if-no-files-found: error
+
+  compare:
+    needs: [plan, wheel]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.sets) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wheel-head
+          path: wheel
+      - run: python -m pip install 'rdkit==2026.9.3' 'numpy<3' wheel/chematic-*.whl
+      - name: Compare
+        run: |
+          python scripts/validation/mcs_rdkit_options_differential.py \
+            --corpus '${{ matrix.corpus }}' --start ${{ matrix.start }} --stop ${{ matrix.stop }} \
+            --pair-step 10 --group-step 40 --group-size 4 \
+            --timeout-s 10 --max-search-nodes none --reference-timeout-s 60 \
+            --output 'chunk-${{ matrix.set }}-${{ matrix.chunk }}.json' | tail -20 || true
+          test -f 'chunk-${{ matrix.set }}-${{ matrix.chunk }}.json'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: chunk-${{ matrix.set }}-${{ matrix.chunk }}
+          path: chunk-${{ matrix.set }}-${{ matrix.chunk }}.json
+
+  collect:
+    needs: [wheel, compare]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
+      - name: Summarize and commit to the PR branch
+        run: |
+          python3 scripts/validation/mcs_rdkit_options_collect.py artifacts "$OUT" \
+            --wheel-source artifacts/wheel-head/source-sha.txt | tee summary.txt
+          cat summary.txt >> "$GITHUB_STEP_SUMMARY"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git add "$OUT"
+          git commit -m "Record MCS options comparison (${GITHUB_SHA::8})" || exit 0
+          git push

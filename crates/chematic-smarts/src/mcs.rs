@@ -30,6 +30,9 @@ pub use options::{
     McsOptionsError, McsRdkitOptions, McsRingCompare, find_mcs_with_options_checked,
 };
 
+#[path = "mcs_seed_start.rs"]
+mod seed_start;
+
 #[path = "mcs_threshold.rs"]
 mod threshold;
 
@@ -460,7 +463,8 @@ fn find_mcs_impl(
     let n0 = mols[0].atom_count();
     let mut state = McsState::new(mols, config, rdkit_heavy, objective);
 
-    'outer: for a0 in 0..n0 {
+    let seeded = seed_start::run(&mut state, rdkit_heavy);
+    'outer: for a0 in 0..if seeded { 0 } else { n0 } {
         if state.timed_out || state.resource_limited || state.proven_optimal {
             break;
         }
@@ -960,6 +964,7 @@ fn prepare_growth_node(state: &mut McsState<'_>, mapping: &PartialMapping) -> bo
         && state.bounds_can_improve()
         && reachable_atoms_can_improve(state, mapping)
         && reachable_bonds_can_improve(state, mapping)
+        && seed_start::feasible(state, mapping)
 }
 
 /// Reusable traversal storage for the connected portion of the source graph.

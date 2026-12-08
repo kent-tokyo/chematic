@@ -1,0 +1,449 @@
+{
+ "dev": {
+  "by_config": {
+   "{\"complete_rings_only\": true, \"ring_compare\": \"permissive\"}": {
+    "match": 100
+   },
+   "{\"complete_rings_only\": true, \"ring_compare\": \"strict\"}": {
+    "match": 100
+   },
+   "{\"match_valences\": true, \"threshold\": 0.75}": {
+    "match": 26
+   },
+   "{\"match_valences\": true}": {
+    "match": 100
+   },
+   "{\"match_valences\": true} +seed": {
+    "match": 99,
+    "rdkit_timeout": 1
+   },
+   "{\"ring_compare\": \"permissive\"}": {
+    "match": 100
+   },
+   "{\"ring_compare\": \"strict\"}": {
+    "match": 100
+   },
+   "{\"ring_matches_ring_only\": true, \"threshold\": 0.5}": {
+    "match": 26
+   },
+   "{\"threshold\": 0.5}": {
+    "match": 26
+   },
+   "{\"threshold\": 0.75}": {
+    "match": 26
+   },
+   "{} +seed": {
+    "match": 99,
+    "rdkit_timeout": 1
+   }
+  },
+  "chematic": "1.3.2",
+  "chematic_source": "947547674482499c23e1bb4edb9f2abcf337cf1c",
+  "comparisons": 804,
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "max_search_nodes": "none",
+  "rdkit": "2026.09.3",
+  "reference_timeout_s": 60.0,
+  "rows_ranges": [
+   [
+    0,
+    500
+   ],
+   [
+    500,
+    1000
+   ]
+  ],
+  "status": {
+   "match": 802,
+   "rdkit_timeout": 2
+  },
+  "timeout_s": 10.0
+ },
+ "heldout1": {
+  "by_config": {
+   "{\"complete_rings_only\": true, \"ring_compare\": \"permissive\"}": {
+    "match": 200
+   },
+   "{\"complete_rings_only\": true, \"ring_compare\": \"strict\"}": {
+    "match": 200
+   },
+   "{\"match_valences\": true, \"threshold\": 0.75}": {
+    "match": 52
+   },
+   "{\"match_valences\": true}": {
+    "match": 201
+   },
+   "{\"match_valences\": true} +seed": {
+    "match": 199
+   },
+   "{\"ring_compare\": \"permissive\"}": {
+    "match": 200
+   },
+   "{\"ring_compare\": \"strict\"}": {
+    "match": 200
+   },
+   "{\"ring_matches_ring_only\": true, \"threshold\": 0.5}": {
+    "match": 52
+   },
+   "{\"threshold\": 0.5}": {
+    "match": 52
+   },
+   "{\"threshold\": 0.75}": {
+    "match": 52
+   },
+   "{}": {
+    "match": 1
+   },
+   "{} +seed": {
+    "match": 199
+   }
+  },
+  "chematic": "1.3.2",
+  "chematic_source": "947547674482499c23e1bb4edb9f2abcf337cf1c",
+  "comparisons": 1608,
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "max_search_nodes": "none",
+  "rdkit": "2026.09.3",
+  "reference_timeout_s": 60.0,
+  "rows_ranges": [
+   [
+    6000,
+    6500
+   ],
+   [
+    6500,
+    7000
+   ],
+   [
+    7000,
+    7500
+   ],
+   [
+    7500,
+    8000
+   ]
+  ],
+  "status": {
+   "match": 1608
+  },
+  "timeout_s": 10.0
+ },
+ "heldout2": {
+  "by_config": {
+   "{\"complete_rings_only\": true, \"ring_compare\": \"permissive\"}": {
+    "match": 199,
+    "rdkit_smaller": 1
+   },
+   "{\"complete_rings_only\": true, \"ring_compare\": \"strict\"}": {
+    "match": 199,
+    "rdkit_smaller": 1
+   },
+   "{\"match_valences\": true, \"threshold\": 0.75}": {
+    "match": 52
+   },
+   "{\"match_valences\": true}": {
+    "match": 202
+   },
+   "{\"match_valences\": true} +seed": {
+    "match": 196,
+    "rdkit_smaller": 1,
+    "rdkit_timeout": 1
+   },
+   "{\"ring_compare\": \"permissive\"}": {
+    "match": 199,
+    "rdkit_smaller": 1
+   },
+   "{\"ring_compare\": \"strict\"}": {
+    "match": 199,
+    "rdkit_smaller": 1
+   },
+   "{\"ring_matches_ring_only\": true, \"threshold\": 0.5}": {
+    "match": 52
+   },
+   "{\"threshold\": 0.5}": {
+    "match": 52
+   },
+   "{\"threshold\": 0.75}": {
+    "match": 52
+   },
+   "{}": {
+    "match": 2
+   },
+   "{} +seed": {
+    "match": 196,
+    "rdkit_smaller": 1,
+    "rdkit_timeout": 1
+   }
+  },
+  "chematic": "1.3.2",
+  "chematic_source": "947547674482499c23e1bb4edb9f2abcf337cf1c",
+  "comparisons": 1608,
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "max_search_nodes": "none",
+  "rdkit": "2026.09.3",
+  "reference_timeout_s": 60.0,
+  "rows_ranges": [
+   [
+    8000,
+    8500
+   ],
+   [
+    8500,
+    9000
+   ],
+   [
+    9000,
+    9500
+   ],
+   [
+    9500,
+    10000
+   ]
+  ],
+  "status": {
+   "match": 1600,
+   "rdkit_smaller": 6,
+   "rdkit_timeout": 2
+  },
+  "timeout_s": 10.0
+ },
+ "heldout3": {
+  "by_config": {
+   "{\"complete_rings_only\": true, \"ring_compare\": \"permissive\"}": {
+    "match": 194,
+    "rdkit_timeout": 6
+   },
+   "{\"complete_rings_only\": true, \"ring_compare\": \"strict\"}": {
+    "match": 194,
+    "rdkit_timeout": 6
+   },
+   "{\"match_valences\": true, \"threshold\": 0.75}": {
+    "match": 50,
+    "timeout": 2
+   },
+   "{\"match_valences\": true}": {
+    "match": 196,
+    "rdkit_timeout": 3,
+    "timeout": 1
+   },
+   "{\"match_valences\": true} +seed": {
+    "match": 194,
+    "rdkit_timeout": 5,
+    "timeout": 1
+   },
+   "{\"ring_compare\": \"permissive\"}": {
+    "match": 196,
+    "rdkit_timeout": 2,
+    "timeout": 2
+   },
+   "{\"ring_compare\": \"strict\"}": {
+    "match": 196,
+    "rdkit_timeout": 2,
+    "timeout": 2
+   },
+   "{\"ring_matches_ring_only\": true, \"threshold\": 0.5}": {
+    "match": 49,
+    "rdkit_timeout": 3
+   },
+   "{\"threshold\": 0.5}": {
+    "match": 49,
+    "rdkit_timeout": 3
+   },
+   "{\"threshold\": 0.75}": {
+    "match": 50,
+    "timeout": 2
+   },
+   "{} +seed": {
+    "match": 194,
+    "rdkit_timeout": 5,
+    "timeout": 1
+   }
+  },
+  "chematic": "1.3.2",
+  "chematic_source": "947547674482499c23e1bb4edb9f2abcf337cf1c",
+  "comparisons": 1608,
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "max_search_nodes": "none",
+  "rdkit": "2026.09.3",
+  "reference_timeout_s": 60.0,
+  "rows_ranges": [
+   [
+    3000,
+    3500
+   ],
+   [
+    3500,
+    4000
+   ],
+   [
+    4000,
+    4500
+   ],
+   [
+    4500,
+    5000
+   ]
+  ],
+  "status": {
+   "match": 1562,
+   "rdkit_timeout": 35,
+   "timeout": 11
+  },
+  "timeout_s": 10.0
+ },
+ "pinned": {
+  "by_config": {
+   "{\"complete_rings_only\": true, \"ring_compare\": \"permissive\"}": {
+    "match": 48
+   },
+   "{\"complete_rings_only\": true, \"ring_compare\": \"strict\"}": {
+    "match": 48
+   },
+   "{\"match_valences\": true, \"threshold\": 0.75}": {
+    "match": 15
+   },
+   "{\"match_valences\": true}": {
+    "match": 48
+   },
+   "{\"match_valences\": true} +seed": {
+    "match": 46,
+    "rdkit_smaller": 2
+   },
+   "{\"ring_compare\": \"permissive\"}": {
+    "match": 48
+   },
+   "{\"ring_compare\": \"strict\"}": {
+    "match": 48
+   },
+   "{\"ring_matches_ring_only\": true, \"threshold\": 0.5}": {
+    "match": 15
+   },
+   "{\"threshold\": 0.5}": {
+    "match": 15
+   },
+   "{\"threshold\": 0.75}": {
+    "match": 15
+   },
+   "{} +seed": {
+    "match": 48
+   }
+  },
+  "chematic": "1.3.2",
+  "chematic_source": "947547674482499c23e1bb4edb9f2abcf337cf1c",
+  "comparisons": 396,
+  "corpus": "validation/trust_holdouts/v2/mcs-comparison.jsonl",
+  "corpus_sha256": "1490cad7817ba512414690f60363cfcee3bf567ec93fc3d92140a3b8a472c5f3",
+  "max_search_nodes": "none",
+  "rdkit": "2026.09.3",
+  "reference_timeout_s": 60.0,
+  "rows_ranges": [
+   [
+    0,
+    64
+   ]
+  ],
+  "status": {
+   "match": 394,
+   "rdkit_smaller": 2
+  },
+  "timeout_s": 10.0
+ },
+ "unseen": {
+  "by_config": {
+   "{\"complete_rings_only\": true, \"ring_compare\": \"permissive\"}": {
+    "match": 298,
+    "rdkit_smaller": 1,
+    "rdkit_timeout": 1
+   },
+   "{\"complete_rings_only\": true, \"ring_compare\": \"strict\"}": {
+    "match": 298,
+    "rdkit_smaller": 1,
+    "rdkit_timeout": 1
+   },
+   "{\"match_valences\": true, \"threshold\": 0.75}": {
+    "match": 78
+   },
+   "{\"match_valences\": true}": {
+    "match": 301,
+    "rdkit_timeout": 1
+   },
+   "{\"match_valences\": true} +seed": {
+    "match": 292,
+    "rdkit_smaller": 4,
+    "rdkit_timeout": 2
+   },
+   "{\"ring_compare\": \"permissive\"}": {
+    "match": 298,
+    "rdkit_smaller": 1,
+    "rdkit_timeout": 1
+   },
+   "{\"ring_compare\": \"strict\"}": {
+    "match": 298,
+    "rdkit_smaller": 1,
+    "rdkit_timeout": 1
+   },
+   "{\"ring_matches_ring_only\": true, \"threshold\": 0.5}": {
+    "match": 78
+   },
+   "{\"threshold\": 0.5}": {
+    "match": 78
+   },
+   "{\"threshold\": 0.75}": {
+    "match": 78
+   },
+   "{}": {
+    "match": 2
+   },
+   "{} +seed": {
+    "match": 292,
+    "rdkit_smaller": 4,
+    "rdkit_timeout": 2
+   }
+  },
+  "chematic": "1.3.2",
+  "chematic_source": "abeb4cd9801924ee70b5a7baf981c1a41763313e",
+  "comparisons": 2412,
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "max_search_nodes": "none",
+  "rdkit": "2026.09.3",
+  "reference_timeout_s": 60.0,
+  "rows_ranges": [
+   [
+    1000,
+    1500
+   ],
+   [
+    1500,
+    2000
+   ],
+   [
+    2000,
+    2500
+   ],
+   [
+    2500,
+    3000
+   ],
+   [
+    5000,
+    5500
+   ],
+   [
+    5500,
+    6000
+   ]
+  ],
+  "status": {
+   "match": 2391,
+   "rdkit_smaller": 12,
+   "rdkit_timeout": 9
+  },
+  "timeout_s": 10.0
+ }
+}

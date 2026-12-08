@@ -483,3 +483,92 @@ fn seeded_search_keeps_a_stopped_outcome() {
     .unwrap();
     assert!(outcome.was_resource_limited());
 }
+
+// Held-out rows of the 2026-12-07 comparison that reached the default
+// 1M-node limit before the seeded search and the complete-ring pruning.
+const ROW_3660: [&str; 2] = [
+    "CC(C)C[C@H](O)[C@H](O)[C@H](CC1CCCCC1)NC(=O)C(NC(=O)[C@H](Cc1ccccc1)NS(=O)(=O)N1CCOCC1)Sc1cccs1",
+    "O=C(C[C@H](O)[C@H](CC1CCCCC1)NC(=O)C(Cc1c[nH]cn1)NC(=O)[C@H](Cc1ccccc1)NS(=O)(=O)N1CCOCC1)NCCN1CCOCC1",
+];
+const ROW_4150: [&str; 2] = [
+    "CC1(C)C(=O)N(c2ccc(C#N)c(C(F)(F)F)c2)C(=O)N1C/C=C/I",
+    "CC1(C)C(=O)N(c2ccc(C#N)c(C(F)(F)F)c2)C(=O)N1Cc1ccc(I)cc1",
+];
+const ROW_3970: [&str; 2] = [
+    "CC[C@H]1OC(=O)CC(O)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@@H](CCN(CC)CC)C[C@@H](C)C(=O)/C=C/[C@]2(C)O[C@H]2[C@@H]1C",
+    "CC[C@H]1OC(=O)CC(O)[C@H](C)[C@@H](O[C@@H]2O[C@H](C)C[C@H](N(C)C)[C@H]2O)[C@@H](CCN(C)CC)C[C@@H](C)C(=O)/C=C/C(C)=C/[C@@H]1C",
+];
+const ROW_4340: [&str; 2] = [
+    "CCOC(=O)C1=NO[C@]2(C(=O)CO)[C@H]1CC1C3CCC4=CC(=O)C=C[C@]4(C)[C@@]3(F)[C@@H](O)C[C@@]12C",
+    "C[C@]12C=CC(=O)C=C1CCC1C2[C@@H](O)C[C@@]2(C)C1CC[C@]2(O)C(=O)CO",
+];
+
+#[test]
+fn seeded_search_grows_from_the_seed_within_the_node_limit() {
+    let seeded = |smiles: &[&str], seed: &str, valences: bool| {
+        let options = McsRdkitOptions::new()
+            .with_seed_smarts(seed)
+            .with_match_valences(valences);
+        counts(run(smiles, &options))
+    };
+    for valences in [false, true] {
+        assert_eq!(
+            seeded(&ROW_3660, "[#6](:[#6]:[#6]):[#16]", valences),
+            (37, 39)
+        );
+        assert_eq!(
+            seeded(&ROW_4150, "[#6]/[#6]=[#6]/[#53]", valences),
+            (23, 24)
+        );
+    }
+    // A seed that is not common to the inputs is ignored, as in RDKit.
+    assert_eq!(seeded(&["CCO", "CCN"], "[#6]-[#8]", false), (2, 1));
+}
+
+#[test]
+fn complete_rings_only_prunes_rings_that_cannot_close() {
+    let config = McsConfig {
+        complete_rings_only: true,
+        ..McsConfig::default()
+    };
+    for ring_compare in [
+        McsRingCompare::PermissiveRingFusion,
+        McsRingCompare::StrictRingFusion,
+    ] {
+        let options = McsRdkitOptions::new().with_ring_compare(ring_compare);
+        let rows = [(&ROW_3970, (13, 13)), (&ROW_4340, (25, 28))];
+        for (smiles, expected) in rows {
+            let found = counts(run_with(
+                smiles,
+                &config,
+                McsBondComparison::Order,
+                &options,
+            ));
+            assert_eq!(found, expected);
+            // The optimum does not depend on the input order.
+            let reversed = [smiles[1], smiles[0]];
+            let found = counts(run_with(
+                &reversed,
+                &config,
+                McsBondComparison::Order,
+                &options,
+            ));
+            assert_eq!(found, expected);
+        }
+    }
+}
+
+#[test]
+fn ring_fusion_prunes_rings_that_stay_dishonoured() {
+    // Development row 30: RDKit's ring set gives the macrocycle sixteen
+    // 31-membered rings with no single-ring bond, so any partial cover of
+    // them fails the fusion check. Exhaustive search used to run for minutes.
+    let smiles = [
+        "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)Cc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+        "Nc1cc[n+](Cc2ccc3c(c2)Cc2cc(C[n+]4ccc(N)c5ccccc54)ccc2-3)c2ccccc12",
+    ];
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    assert_eq!(counts(run(&smiles, &strict)), (5, 4));
+    let permissive = McsRdkitOptions::new().with_ring_compare(McsRingCompare::PermissiveRingFusion);
+    assert_eq!(counts(run(&smiles, &permissive)), (36, 39));
+}

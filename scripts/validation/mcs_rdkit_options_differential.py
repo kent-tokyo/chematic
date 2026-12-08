@@ -15,6 +15,13 @@ is not a failure when RDKit itself confirms it satisfies the options
 (``rdkit_smaller``: RDKit's search stopped short; see ``verified_larger``). Rows where either engine
 hits its time limit, or chematic its search-node limit, are reported
 separately, not compared.
+
+``--max-search-nodes none`` leaves chematic bounded by the time limit only,
+as RDKit is. ``--reference-timeout-s T`` re-runs RDKit for up to ``T``
+seconds when it was canceled at ``--timeout-s``, and scores chematic against
+that longer run: ``rdkit_timeout`` when RDKit is still canceled and
+chematic's complete result is at least as large as RDKit's partial one (and
+matches the inputs), ``chematic_timeout`` when only chematic hit the limit.
 """
 
 from __future__ import annotations
@@ -87,12 +94,16 @@ def run_rdkit(mols, config, seed, timeout_s):
     return result, time.perf_counter() - started
 
 
+MAX_SEARCH_NODES = None  # chematic's default unless --max-search-nodes
+
+
 def run_chematic(smiles, config, seed, timeout_s):
     mols = [chematic.from_smiles(s) for s in smiles]
     started = time.perf_counter()
     smarts, timed_out = chematic.find_mcs_smarts_checked(
         mols,
         timeout_ms=int(timeout_s * 1000),
+        max_search_nodes=MAX_SEARCH_NODES,
         ring_matches_ring_only=config.get("ring_matches_ring_only", False),
         complete_rings_only=config.get("complete_rings_only", False),
         bond_compare="order",
@@ -111,10 +122,14 @@ def needed_inputs(n: int, threshold: float) -> int:
     return targets + 1
 
 
-def compare(smiles, config, timeout_s):
+def compare(smiles, config, timeout_s, reference_timeout_s=0.0):
     oracle = [Chem.MolFromSmiles(s) for s in smiles]
     seed = seed_for(oracle) if config.get("seed") else None
     reference, rdkit_s = run_rdkit(oracle, config, seed, timeout_s)
+    rdkit_canceled_at_limit = reference.canceled
+    long_s = None
+    if reference.canceled and reference_timeout_s > timeout_s:
+        reference, long_s = run_rdkit(oracle, config, seed, reference_timeout_s)
     row = {
         "inputs": smiles,
         "config": {k: v for k, v in config.items() if k != "seed"},
@@ -124,6 +139,8 @@ def compare(smiles, config, timeout_s):
         "reference_canceled": reference.canceled,
         "rdkit_s": round(rdkit_s, 4),
     }
+    if long_s is not None:
+        row.update(rdkit_canceled_at_limit=True, reference_long_s=round(long_s, 4))
     try:
         smarts, timed_out, chematic_s = run_chematic(smiles, config, seed, timeout_s)
     except Exception as error:  # noqa: BLE001 - recorded as a failure
@@ -150,10 +167,18 @@ def compare(smiles, config, timeout_s):
         reference_inputs_matched=ref_matched,
         smarts_equal=smarts == reference.smartsString,
     )
-    if timed_out or reference.canceled:
+    if timed_out:
+        # Only chematic hit the limit when RDKit finished within it.
+        row["status"] = "timeout" if rdkit_canceled_at_limit else "chematic_timeout"
+    elif reference.canceled and long_s is None:
         row["status"] = "timeout"
     elif query is not None and matched < needed:
         row["status"] = "mismatch"
+    elif reference.canceled:
+        # RDKit is still canceled after the longer run: chematic finished,
+        # and its result must not be smaller than RDKit's partial one.
+        row["status"] = ("mismatch" if larger(row["reference_counts"], counts)
+                         else "rdkit_timeout")
     elif counts == row["reference_counts"]:
         row["status"] = "match"
     elif larger(counts, row["reference_counts"]) and verified_larger(oracle, query, config, seed):
@@ -209,6 +234,25 @@ def fusion_honored(mol, bonds) -> bool:
     return True
 
 
+def rings_are_closed(mol, bonds) -> bool:
+    """RDKit FMCS ``checkIfRingsAreClosed`` (``CompleteRingsOnly``) for the
+    MCS bonds ``bonds`` of the query input, on RDKit's RingInfo: a bond on
+    exactly one ring selects it; every bond of a selected ring must be in the
+    MCS unless another selected ring shares it; with no selected ring but
+    fused bonds in the MCS, a ring through them must be complete."""
+    rings = [set(r) for r in mol.GetRingInfo().BondRings()]
+    bond_rings = {b: [i for i, r in enumerate(rings) if b in r] for b in range(mol.GetNumBonds())}
+    selected = {bond_rings[b][0] for b in bonds if len(bond_rings[b]) == 1}
+    for i in selected:
+        for b in rings[i]:
+            if b not in bonds and not any(o != i and o in selected for o in bond_rings[b]):
+                return False
+    if selected:
+        return True
+    fused = [r for b in bonds if len(bond_rings[b]) > 1 for r in bond_rings[b]]
+    return not fused or any(rings[r] <= bonds for r in fused)
+
+
 def mcs_bonds(mol, query, match):
     return {mol.GetBondBetweenAtoms(match[b.GetBeginAtomIdx()], match[b.GetEndAtomIdx()]).GetIdx()
             for b in query.GetBonds()}
@@ -220,11 +264,13 @@ def verified_larger(oracle, query, config, seed) -> bool:
     (``match_valences``) that passes RDKit's ring-fusion check
     (``ring_compare``, ported in ``fusion_honored`` on RDKit's RingInfo) and
     whose query-input image covers a match of the seed (``seed_smarts``).
-    Only pair configurations without ring-membership options are verified;
-    anything else stays a mismatch."""
+    With ``complete_rings_only`` the query-input embedding must also pass
+    RDKit's closed-ring check (``rings_are_closed``). Only pair
+    configurations without ``ring_matches_ring_only`` are verified; anything
+    else stays a mismatch."""
     if len(oracle) != 2:
         return False
-    if config.get("complete_rings_only") or config.get("ring_matches_ring_only"):
+    if config.get("ring_matches_ring_only"):
         return False
     ring_compare = config.get("ring_compare", "ignore")
     first, second = (m.GetSubstructMatches(query, uniquify=False, maxMatches=MAX_MATCHES)
@@ -244,13 +290,17 @@ def verified_larger(oracle, query, config, seed) -> bool:
     def seed_ok(index, match):
         return not seed or index != query_input or any(s <= set(match) for s in seeds)
 
+    def rings_closed(index, match):
+        return (not config.get("complete_rings_only") or index != query_input
+                or rings_are_closed(oracle[index], mcs_bonds(oracle[index], query, match)))
+
     def honored(index, match):
         return ring_compare == "ignore" or fusion_honored(
             oracle[index], mcs_bonds(oracle[index], query, match))
 
     # Per-input conditions: seed coverage (query input) and fusion honoured.
-    left = [(a, seed_ok(0, a), honored(0, a)) for a in first[:2000]]
-    right = [(b, seed_ok(1, b), honored(1, b)) for b in second[:2000]]
+    left = [(a, seed_ok(0, a) and rings_closed(0, a), honored(0, a)) for a in first[:2000]]
+    right = [(b, seed_ok(1, b) and rings_closed(1, b), honored(1, b)) for b in second[:2000]]
     for a, seed_a, h_a in left:
         if not seed_a:
             continue
@@ -287,7 +337,16 @@ def main() -> int:
     parser.add_argument("--group-size", type=int, default=4)
     parser.add_argument("--timeout-s", type=float, default=10.0)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-search-nodes", default="default",
+                        help="chematic node limit: 'default', 'none' or a number")
+    parser.add_argument("--reference-timeout-s", type=float, default=0.0,
+                        help="re-run RDKit this long when canceled (0: off)")
     args = parser.parse_args()
+    global MAX_SEARCH_NODES
+    if args.max_search_nodes == "none":
+        MAX_SEARCH_NODES = 2**62
+    elif args.max_search_nodes != "default":
+        MAX_SEARCH_NODES = int(args.max_search_nodes)
 
     data = args.corpus.read_bytes()
     blocks = []
@@ -307,7 +366,7 @@ def main() -> int:
         if any(s is None for s in block):
             continue
         for config in configs(len(block)):
-            row = compare(block, config, args.timeout_s)
+            row = compare(block, config, args.timeout_s, args.reference_timeout_s)
             row["row"] = index
             rows.append(row)
 
@@ -315,8 +374,8 @@ def main() -> int:
     for row in rows:
         key = json.dumps(row["config"], sort_keys=True) + (" seed" if row["seed_smarts"] else "")
         bucket = summary.setdefault(
-            key, {"match": 0, "rdkit_smaller": 0, "mismatch": 0, "error": 0,
-                  "timeout": 0, "limit": 0})
+            key, {"match": 0, "rdkit_smaller": 0, "rdkit_timeout": 0, "mismatch": 0,
+                  "error": 0, "timeout": 0, "chematic_timeout": 0, "limit": 0})
         bucket[row["status"]] += 1
     failures = [r for r in rows if r["status"] in ("mismatch", "error")]
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -328,12 +387,16 @@ def main() -> int:
         "group_step": args.group_step,
         "group_size": args.group_size,
         "timeout_s": args.timeout_s,
+        "reference_timeout_s": args.reference_timeout_s,
+        "max_search_nodes": args.max_search_nodes,
         "chematic": chematic.__version__,
         "rdkit": rdBase.rdkitVersion,
         "comparisons": len(rows),
         "failures": len(failures),
         "timeouts": sum(r["status"] == "timeout" for r in rows),
         "limits": sum(r["status"] == "limit" for r in rows),
+        "chematic_timeouts": sum(r["status"] == "chematic_timeout" for r in rows),
+        "rdkit_timeouts": sum(r["status"] == "rdkit_timeout" for r in rows),
         "rdkit_smaller": sum(r["status"] == "rdkit_smaller" for r in rows),
         "summary": summary,
         "rows": rows,
