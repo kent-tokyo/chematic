@@ -6,6 +6,7 @@
 
 pub mod lammps;
 pub mod periodic;
+pub mod rdf;
 pub mod xyz;
 
 /// One ordered frame. Cell vectors are in Å and velocities in Å/ps.
