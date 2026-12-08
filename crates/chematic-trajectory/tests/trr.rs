@@ -61,7 +61,12 @@ fn double_precision_coordinates_velocities_and_forces() {
     assert_eq!(frame.forces.as_ref().unwrap()[0], [4., 5., 6.]);
     assert_eq!(frame.cell.unwrap()[2][2], 40.);
     assert_eq!(frame.time_ps, 2.5);
-    assert_eq!(frame.to_frame().unwrap().step, Some(5));
+    let common = frame.to_frame().unwrap();
+    assert_eq!(common.step, Some(5));
+    let force = common.forces.unwrap()[0];
+    for (actual, expected) in force.into_iter().zip([0.4, 0.5, 0.6]) {
+        assert!((actual - expected).abs() < 1e-12);
+    }
     assert!(reader.next().is_none());
 }
 
@@ -91,4 +96,15 @@ fn rejects_size_limits_and_malformed_headers() {
             .unwrap()
             .is_err()
     );
+}
+
+#[test]
+fn common_frame_preserves_optional_force_semantics() {
+    let data = double_frame();
+    let mut reader = TrrReader::new(&data[..], data.len() as u64, 1, 1);
+    let mut raw = reader.next().unwrap().unwrap();
+    raw.forces = None;
+    assert!(raw.to_frame().unwrap().forces.is_none());
+    raw.positions = None;
+    assert!(raw.to_frame().is_none());
 }
