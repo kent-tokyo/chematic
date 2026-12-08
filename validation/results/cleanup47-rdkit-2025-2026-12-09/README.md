@@ -65,3 +65,25 @@ python3 scripts/validation/audit_cleanup_regressions.py \
   --chematic-version 1.3.3 --rdkit-version 2025.09.3 --skip-wheel-pyc \
   --output /tmp/cleanup47-in-memory.json
 ```
+
+## Post-hoc tautomer-key check
+
+For the 32 in-memory `chemical_difference` rows, `tautomer-keys.json` compares
+the reparsed output SMILES using the default RDKit 2025.09.3 canonical tautomer
+rules. The canonical keys differed for all 29 pairs that RDKit could parse;
+the remaining three could not be compared because RDKit could not reparse its
+own output. No comparison raised an enumerator error. The script, two input
+records and RDKit version are identified by hashes in the result.
+
+This is a limited post-hoc triage result. Different canonical tautomer keys do
+not prove that two structures cannot be related by any tautomeric, resonance,
+metal-coordination, or other chemical transformation, nor do they adjudicate
+which Cleanup output is correct. In particular, the rules may be incomplete
+for these structures. The original 32 rows remain open for independent review.
+
+```sh
+python3 scripts/validation/audit_cleanup_tautomer_keys.py \
+  --output /tmp/cleanup-tautomer-keys.json
+cmp /tmp/cleanup-tautomer-keys.json \
+  validation/results/cleanup47-rdkit-2025-2026-12-09/tautomer-keys.json
+```
