@@ -78,6 +78,7 @@ fn converts_external_xtc_fixture_without_losing_cell_or_time() {
         assert_eq!(frame.atoms.len(), 20);
         assert!(frame.lattice.is_some());
         let info = |key: &str| frame.info.iter().find(|(k, _)| k == key).unwrap().1.clone();
+        assert_eq!(info("xtc_precision_per_nm").parse::<f64>().unwrap(), 1000.);
         assert_eq!(
             info("step").parse::<i64>().unwrap(),
             reference["step"].as_i64().unwrap()
@@ -125,5 +126,34 @@ fn failed_conversions_leave_no_output_and_never_overwrite() {
             .file_name()
             .to_string_lossy()
             .ends_with(".tmp")
+    }));
+}
+
+#[test]
+fn raw_xtc_does_not_invent_precision_metadata() {
+    let dir = TestDir::new();
+    let input = dir.path("raw.xtc");
+    let output = dir.path("out.xyz");
+    let elements = dir.path("elements.txt");
+    fs::write(
+        &input,
+        include_bytes!("../../chematic-trajectory/tests/fixtures/mda-9.xtc"),
+    )
+    .unwrap();
+    fs::write(&elements, "C ".repeat(9)).unwrap();
+    let result = run(&input, &output, &elements, &[]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let text = fs::read_to_string(output).unwrap();
+    let frames = chematic_mol::parse_extxyz_all(&text).unwrap();
+    assert!(!frames.is_empty());
+    assert!(frames.iter().all(|frame| {
+        frame
+            .info
+            .iter()
+            .all(|(key, _)| key != "xtc_precision_per_nm")
     }));
 }

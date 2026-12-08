@@ -76,7 +76,11 @@ fn elements(path: &Path, max_atoms: usize) -> Result<Vec<Element>, String> {
     }
     Ok(parsed)
 }
-fn frame_text(frame: chematic_trajectory::Frame, elements: &[Element]) -> Result<String, String> {
+fn frame_text(
+    source: chematic_trajectory::xtc::XtcFrame,
+    elements: &[Element],
+) -> Result<String, String> {
+    let frame = source.frame;
     if frame.positions.len() != elements.len() {
         return Err("XTC atom count differs from element count".into());
     }
@@ -92,6 +96,9 @@ fn frame_text(frame: chematic_trajectory::Frame, elements: &[Element]) -> Result
         })
         .collect();
     let mut info = Vec::new();
+    if let Some(precision) = source.precision_per_nm {
+        info.push(("xtc_precision_per_nm".into(), precision.to_string()));
+    }
     if let Some(step) = frame.step {
         info.push(("step".into(), step.to_string()));
     }
@@ -118,7 +125,7 @@ pub(super) fn convert(options: Options) -> Result<(), String> {
     }
     let elements = elements(&options.elements, options.max_atoms)?;
     let input = File::open(&options.input).map_err(|e| format!("open XTC: {e}"))?;
-    let reader = XtcReader::new(
+    let mut reader = XtcReader::new(
         BufReader::new(input),
         options.max_input_bytes,
         options.max_atoms,
@@ -128,7 +135,7 @@ pub(super) fn convert(options: Options) -> Result<(), String> {
     let mut output = BufWriter::new(file);
     let mut size = 0u64;
     let mut frames = 0usize;
-    for frame in reader {
+    while let Some(frame) = reader.next_with_metadata() {
         let text = frame_text(frame.map_err(|e| format!("read XTC: {e:?}"))?, &elements)?;
         size = size
             .checked_add(text.len() as u64)

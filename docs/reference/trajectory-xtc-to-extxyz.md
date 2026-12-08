@@ -14,9 +14,12 @@ chematic trajectory-xtc-to-extxyz \
 
 Coordinates and cell vectors are written in Å. Each frame's XTC step and time
 in ps are stored as Extended XYZ `step` and `time_ps` metadata; the XTC cell is
-stored as `Lattice`. No periodicity flags or bonds are inferred. Compression
-parameters and original binary representation are not preserved, and XTC
-cannot supply velocities or forces. The output contains decoded coordinates,
+stored as `Lattice`. Compressed frames also include `xtc_precision_per_nm`,
+the stored integer units per nm. Raw-float frames have no such field. The
+metadata describes the quantization grid, not the accuracy of the coordinates
+before XTC encoding. No periodicity flags or bonds are inferred, and the
+original binary encoding is not preserved. XTC cannot supply velocities or
+forces. The output contains decoded coordinates,
 subject to the input XTC's quantization and floating-point precision.
 
 The converter holds at most one decoded frame and one serialized frame, plus
