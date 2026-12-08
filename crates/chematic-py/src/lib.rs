@@ -52,6 +52,7 @@ mod lammps;
 mod misc;
 mod mol_methods;
 mod nucleic_acid;
+mod periodic_spatial;
 mod pickle;
 mod pipeline_v2;
 mod reaction_template_set;

@@ -15,6 +15,17 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+def periodic_spatial_contacts(
+    positions: list[tuple[float, float, float]], references: list[int], targets: list[int],
+    cell: list[list[float]], cutoff: float, *, include_self: bool = ...,
+    max_pair_checks: int = ..., max_contacts: int = ...,
+) -> list[tuple[int, int, float, list[float]]]: ...
+
+def periodic_spatial_nearest(
+    positions: list[tuple[float, float, float]], references: list[int], targets: list[int],
+    cell: list[list[float]], *, include_self: bool = ..., max_pair_checks: int = ...,
+) -> list[tuple[int, int, float, list[float]] | None]: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,
