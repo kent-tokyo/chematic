@@ -1,0 +1,66 @@
+use chematic_core::{Atom, BondOrder, Element, MoleculeBuilder};
+use chematic_trajectory::periodic_geometry::{
+    PeriodicGeometryError, angle, reconstruct_molecules, torsion,
+};
+
+const CELL: [[f64; 3]; 3] = [[10., 0., 0.], [2., 9., 0.], [1., 1., 8.]];
+#[test]
+fn angles_and_torsions_match_mdanalysis_on_skew_cell() {
+    // MDAnalysis 2.11.0 calc_angles/calc_dihedrals, using its triclinic_box.
+    let a = [9.3, 0.1, 0.2];
+    let b = [0.2, 0.3, 0.4];
+    let c = [2.1, 8.7, 0.5];
+    let d = [3.2, 8.9, 7.4];
+    assert!((angle(CELL, a, b, c).unwrap() - 1.237971793748725).abs() < 1e-6);
+    assert!((torsion(CELL, a, b, c, d).unwrap() - 1.4705276057475425).abs() < 1e-6);
+    assert!(matches!(
+        angle(CELL, b, b, c),
+        Err(PeriodicGeometryError::Degenerate)
+    ));
+    assert!(matches!(
+        torsion(CELL, b, b, c, d),
+        Err(PeriodicGeometryError::Degenerate)
+    ));
+}
+
+fn mol(cycle: bool) -> chematic_core::Molecule {
+    let mut builder = MoleculeBuilder::new();
+    let a = builder.add_atom(Atom::organic(Element::C));
+    let b = builder.add_atom(Atom::organic(Element::C));
+    let c = builder.add_atom(Atom::organic(Element::C));
+    builder.add_atom(Atom::organic(Element::O));
+    builder.add_bond(a, b, BondOrder::Single).unwrap();
+    builder.add_bond(b, c, BondOrder::Single).unwrap();
+    if cycle {
+        builder.add_bond(c, a, BondOrder::Single).unwrap();
+    }
+    builder.build()
+}
+#[test]
+fn reconstructs_bonds_without_moving_other_components() {
+    let box10 = [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]];
+    let wrapped = [[9., 0., 0.], [0., 0., 0.], [1., 0., 0.], [7., 1., 1.]];
+    let unwrapped = reconstruct_molecules(box10, &wrapped, &mol(false), 1e-8, 10, 10).unwrap();
+    for (actual, expected) in
+        unwrapped
+            .iter()
+            .zip([[9., 0., 0.], [10., 0., 0.], [11., 0., 0.], [7., 1., 1.]])
+    {
+        for i in 0..3 {
+            assert!((actual[i] - expected[i]).abs() < 1e-10);
+        }
+    }
+    assert!(matches!(
+        reconstruct_molecules(box10, &wrapped, &mol(false), 1e-8, 3, 10),
+        Err(PeriodicGeometryError::Limit)
+    ));
+}
+#[test]
+fn refuses_periodic_cycle_that_cannot_close() {
+    let box10 = [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]];
+    let wrapped = [[0., 0., 0.], [4., 0., 0.], [8., 0., 0.], [0., 0., 0.]];
+    assert!(matches!(
+        reconstruct_molecules(box10, &wrapped, &mol(true), 1e-8, 10, 10),
+        Err(PeriodicGeometryError::InconsistentCycle)
+    ));
+}
