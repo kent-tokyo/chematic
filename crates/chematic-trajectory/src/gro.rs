@@ -177,6 +177,7 @@ impl<R: BufRead> GroTrajectoryReader<R> {
             frame: Frame {
                 positions,
                 velocities,
+                forces: None,
                 cell,
                 time_ps: None,
                 step: None,

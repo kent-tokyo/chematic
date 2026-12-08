@@ -34,6 +34,7 @@ fn main() {
             let mut frame = Frame {
                 positions,
                 velocities: None,
+                forces: None,
                 cell: Some([[100., 0., 0.], [0., 100., 0.], [0., 0., 100.]]),
                 time_ps: Some(0.),
                 step: Some(0),

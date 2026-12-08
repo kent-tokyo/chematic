@@ -7,12 +7,15 @@
 pub mod dcd;
 pub mod dcd_index;
 pub mod dcd_write;
+pub mod distribution;
 pub mod dlpoly;
 pub mod dlpoly_stream;
 pub mod gro;
-pub mod distribution;
 pub mod lammps;
 pub mod periodic;
+pub mod periodic_contacts;
+pub mod periodic_geometry;
+pub mod rdf;
 pub mod trr;
 pub mod trr_index;
 pub mod trr_write;
@@ -20,9 +23,6 @@ pub mod xdr;
 pub mod xtc;
 pub mod xtc_index;
 pub mod xtc_write;
-pub mod periodic_contacts;
-pub mod periodic_geometry;
-pub mod rdf;
 pub mod xyz;
 
 /// One ordered frame. Positions and cell vectors are in Å, velocities in

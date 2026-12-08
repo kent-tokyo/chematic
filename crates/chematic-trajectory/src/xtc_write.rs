@@ -222,6 +222,9 @@ impl<W: Write> XtcWriter<W> {
         if frame.velocities.is_some() {
             return Err(XtcWriteError::Invalid("velocities are not stored in XTC"));
         }
+        if frame.forces.is_some() {
+            return Err(XtcWriteError::Invalid("forces are not stored in XTC"));
+        }
         // Bound temporary point storage before allocating, even if compression
         // would be unusually effective.
         if n.checked_mul(12)
