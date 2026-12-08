@@ -9,12 +9,13 @@ pub enum DcdError {
     Limit,
     Unsupported(&'static str),
 }
-#[derive(Clone, Copy)]
-enum Endian {
+/// Byte order used by the source DCD records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DcdByteOrder {
     Little,
     Big,
 }
-impl Endian {
+impl DcdByteOrder {
     fn i32(self, b: [u8; 4]) -> i32 {
         match self {
             Self::Little => i32::from_le_bytes(b),
@@ -32,6 +33,35 @@ impl Endian {
             Self::Little => f64::from_le_bytes(b),
             Self::Big => f64::from_be_bytes(b),
         }
+    }
+}
+
+/// Original DCD control record and its byte order.
+///
+/// DCD writers vary in their interpretation of time fields. The two step
+/// fields are exposed as stored, without validating their meaning or inferring
+/// a physical time unit. The original 84-byte record remains available for
+/// callers that know the producer's convention.
+#[derive(Debug, Clone)]
+pub struct DcdHeader {
+    raw: [u8; 84],
+    byte_order: DcdByteOrder,
+}
+impl DcdHeader {
+    /// Original record bytes, beginning with the four-byte `CORD` tag.
+    pub fn raw(&self) -> &[u8; 84] {
+        &self.raw
+    }
+    pub fn byte_order(&self) -> DcdByteOrder {
+        self.byte_order
+    }
+    /// First step as stored in the control record; not a derived timestamp.
+    pub fn first_step(&self) -> i32 {
+        self.byte_order.i32(self.raw[8..12].try_into().unwrap())
+    }
+    /// Saved-frame step interval as stored; it is not required to be positive.
+    pub fn step_interval(&self) -> i32 {
+        self.byte_order.i32(self.raw[12..16].try_into().unwrap())
     }
 }
 
@@ -90,11 +120,12 @@ impl DcdFrame {
 }
 pub struct DcdReader<R> {
     inner: R,
-    endian: Endian,
+    endian: DcdByteOrder,
     atoms: usize,
     frames: usize,
     index: usize,
     has_cell: bool,
+    header: DcdHeader,
     remaining: u64,
     budget: u64,
     done: bool,
@@ -112,9 +143,9 @@ impl<R: Read> DcdReader<R> {
         }
         inner.read_exact(&mut first).map_err(read_error)?;
         let endian = if i32::from_le_bytes(first) == 84 {
-            Endian::Little
+            DcdByteOrder::Little
         } else if i32::from_be_bytes(first) == 84 {
-            Endian::Big
+            DcdByteOrder::Big
         } else {
             return Err(DcdError::Invalid("header marker"));
         };
@@ -125,6 +156,10 @@ impl<R: Read> DcdReader<R> {
             frames: 0,
             index: 0,
             has_cell: false,
+            header: DcdHeader {
+                raw: [0; 84],
+                byte_order: endian,
+            },
             remaining: max_bytes - 4,
             budget: max_bytes,
             done: false,
@@ -147,9 +182,15 @@ impl<R: Read> DcdReader<R> {
             return Err(DcdError::Unsupported("four-dimensional coordinates"));
         }
         r.has_cell = charmm && word(10) != 0;
+        r.header.raw = header;
         r.read_title_and_atoms(max_atoms)?;
         Ok(r)
     }
+    /// Source control record, retained without interpreting its time units.
+    pub fn header(&self) -> &DcdHeader {
+        &self.header
+    }
+
     fn read_title_and_atoms(&mut self, max_atoms: usize) -> Result<(), DcdError> {
         let title_size =
             usize::try_from(self.int()?).map_err(|_| DcdError::Invalid("title size"))?;
