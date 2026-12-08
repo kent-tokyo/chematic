@@ -13,6 +13,8 @@
 chematic is a pure-Rust cheminformatics library for searching, analyzing, and drawing molecular structures.
 Python, Rust, Node.js, and browser applications share the same Rust core.
 
+In our [Python benchmark](https://kent-tokyo.github.io/chematic/reference/speed-comparison/), chematic screened one million ChEMBL molecules against 100 SMARTS patterns **about 21× as fast as RDKit**.
+
 Its aim is **formally specified, independently validated kernels**: results are
 checked against machine-checked mathematical specifications and independent
 reference implementations, not only against another toolkit's output. Each

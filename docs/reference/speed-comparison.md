@@ -1,33 +1,40 @@
 # Speed comparison
 
-How fast is chematic on a defined chemistry workload? These measurements use
-published Python packages and include the input and output checks described in
-the linked record. They are measurements of specific versions and workloads,
-not a ranking of every cheminformatics engine.
+On one million ChEMBL records, **chematic was the fastest of the three Python
+packages tested** for mixed SMARTS screening, Morgan fingerprints and topological
+polar surface area (TPSA). The largest difference was in screening. All three
+packages agreed on every one of the 100 million match decisions.
 
 ## One million molecules
 
-These single-thread Python measurements use published chematic 1.3.1 on one
-Apple M4 host. Each workload processes the same one million SMILES from a
-pinned third-party ChEMBL 36 mirror. Values are median seconds, summed across
-per-row timed intervals; file I/O, process startup and output comparison are
-excluded. Lower is better.
+We ran the published Python packages on one Apple M4 using one thread.
+Each run parsed the same million SMILES from a pinned third-party ChEMBL 36
+mirror. Times are medians of the total processing time across rows, excluding
+file I/O, process startup and output verification.
 
-| Workload | chematic 1.3.1 | RDKit | COSMolKit 0.6.5 |
-|---|---:|---:|---:|
-| Parse + TPSA | **6.020** | 57.138 (2025.09.3) | 53.911 |
-| Parse + Morgan radius-2 fingerprint | **9.017** | 77.699 (2026.9.3) | 63.374 |
-| Parse + 100 mixed SMARTS | **18.583** | 389.375 (2026.9.3) | 399.266 |
+| Workload including SMILES parsing | chematic 1.3.1 | RDKit (version) | COSMolKit 0.6.5 | Speed vs RDKit |
+|---|---:|---:|---:|---:|
+| 100 mixed SMARTS | **18.583 s** | 389.375 s (2026.9.3) | 399.266 s | **20.9×** |
+| Morgan radius-2 fingerprint | **9.017 s** | 77.699 s (2026.9.3) | 63.374 s | **8.6×** |
+| TPSA | **6.020 s** | 57.138 s (2025.09.3) | 53.911 s | **9.5×** |
 
-TPSA agrees within 1e-9, and atom counts agree, for every row. The normalized
-fingerprint hashes agree for every row. For SMARTS, all 100 million Boolean
-results and atom counts agree. These checks cover the measured outputs, not all
-chemistry behavior. The SMARTS set includes a wildcard and produces 7,461,238
-matching pairs; chematic evaluates the set in one call while the other
-libraries call one precompiled query at a time. One COSMolKit run overlapped
-with deletion of an inactive build directory on the shared host. Five blocks
-were run for TPSA and fingerprints, and three for SMARTS. The published
-records describe the exact operations, datasets, wheel hashes and limitations:
+For each run we divided the RDKit time by the chematic time. The last column
+shows the median of those ratios across three runs for SMARTS and five each
+for Morgan and TPSA.
+
+**How we screened the molecules.** For each molecule, Python called
+`chematic.SmartsSet.get_matches` once for the full set. With RDKit and
+COSMolKit, Python made one call per pattern. All three used precompiled
+patterns. The timings therefore include the cost of those Python calls.
+The set included a wildcard and produced 7,461,238 matching pairs. Other
+patterns, match rates and APIs can change the timings. One COSMolKit run
+overlapped with deletion of an inactive build directory on the shared host.
+
+**How we checked the outputs.** Atom counts agreed for every row. The three
+packages also produced matching hashes for each normalized 2,048-bit Morgan
+fingerprint and TPSA values within an absolute tolerance of 1e-9.
+
+The following records include the inputs, package hashes, timings and reproduction steps.
 [TPSA](https://github.com/kent-tokyo/chematic/blob/56167ce2c35ce16b47833abd8125eb13b3d9b595/benchmarks/2026-12-08-million-tpsa/README.md),
 [Morgan](https://github.com/kent-tokyo/chematic/blob/9734db29c2503351575b63cca858533b34f29029/benchmarks/2026-12-08-million-morgan/README.md),
 and [SMARTS](https://github.com/kent-tokyo/chematic/blob/4337baf542032861227776375cf8f7034041716d/benchmarks/2026-12-08-million-smarts/README.md).

@@ -15,6 +15,8 @@
 chematic 是用 Rust 编写的化学信息学库，可用于分子结构的搜索、分析和绘制。
 Python、Rust、Node.js 和浏览器应用共用同一个 Rust 内核。
 
+在 [Python 性能测试](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)中，chematic 用 100 个 SMARTS 模式筛查 100 万条 ChEMBL 记录，速度约为 **RDKit 的 21 倍**。
+
 其目标是**具备形式化规范并经独立验证的计算内核**：结果不仅与其他工具包的输出对比，
 还要用经机器检查的数学规范和独立的参考实现来检验。下文每项结论都注明其依据。[如何确认正确性](#如何确认正确性)
 
