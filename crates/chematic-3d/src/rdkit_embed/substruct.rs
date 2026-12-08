@@ -106,12 +106,32 @@ impl<'a> Target<'a> {
                     .count()
                     == usize::from(*d)
             }
-            AtomPrimitive::Valence(_)
-            | AtomPrimitive::HeteroNeighborCount(_)
+            // getTotalValence. Exact for atoms without aromatic bonds (the
+            // only ones the shape-alignment pharmacophore patterns test with
+            // `v`); aromatic bonds count 1.5 here, where RDKit would use the
+            // Kekule orders.
+            AtomPrimitive::Valence(v) => self.total_valence(a) == u32::from(*v),
+            AtomPrimitive::HeteroNeighborCount(_)
             | AtomPrimitive::AliphaticHeteroNeighborCount(_) => {
                 unimplemented!("SMARTS primitive {p:?} is not used by the ETKDG torsion tables")
             }
         }
+    }
+
+    fn total_valence(&self, a: usize) -> u32 {
+        let mut sum = 0.0;
+        for &b in &self.v.atom_bonds[a] {
+            let bond = &self.v.bonds[b];
+            // A dative bond adds to its acceptor (end atom) only.
+            if bond.bond_type == 17 {
+                if bond.end == a {
+                    sum += 1.0;
+                }
+            } else {
+                sum += bond.bond_type_as_double;
+            }
+        }
+        (sum + 0.1) as u32 + self.v.atoms[a].total_num_hs
     }
 
     fn bond_matches(&self, q: &BondQuery, b: usize) -> bool {

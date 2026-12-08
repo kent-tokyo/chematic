@@ -60,6 +60,7 @@ mod reports;
 mod rwmol;
 mod salt_remover;
 mod scaffold_split;
+mod shape_similarity;
 mod similarity;
 mod smarts_set;
 mod sparse_similarity;
