@@ -22,8 +22,9 @@ published v1.2.5 and links the dated evidence.
   parity, the explicit-H policy difference, and a newly selected independent
   holdout remain open. An independent exhaustive test covers all 4,096 pairs
   of four-vertex single-bond carbon graphs, including disconnected inputs and
-  a vertex reordering; larger, labeled, stereo and constrained cases remain
-  outside this test.
+  a vertex reordering. A fixed sample of 2,048 pairs also exercises C/N
+  labels and single/double bonds against exhaustive mappings. Larger graphs,
+  other labels, stereo and constrained cases remain outside these tests.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
   and the hydrogen-total change in the 575-row metal audit. The
   [Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md)
