@@ -500,6 +500,7 @@ fn enrichment_factors(ranked_actives: Vec<bool>, fractions: Vec<f64>) -> PyResul
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    crate::shape_similarity::register(m)?;
     register_pyfunctions!(
         m,
         tanimoto,
