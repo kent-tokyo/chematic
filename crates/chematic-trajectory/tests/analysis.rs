@@ -169,3 +169,37 @@ fn unwraps_crossings_and_keeps_state_after_failure() {
     );
     assert!((u.push(&[[1.5, 0., 0.]]).unwrap()[0][0] - 11.5).abs() < 1e-12);
 }
+
+#[test]
+fn orthogonal_minimum_image_matches_explicit_enumeration_and_keeps_limits() {
+    use chematic_trajectory::periodic::{PeriodicError, minimum_image};
+    let cell = [[4.0, 0.0, 0.0], [0.0, -7.0, 0.0], [0.0, 0.0, 10.0]];
+    for x in -10..=10 {
+        for y in -10..=10 {
+            for z in [-5.0, -4.999_999_999_999, 0.1, 4.999_999_999_999, 5.0] {
+                let p = [x as f64 * 0.73, y as f64 * 0.61, z];
+                let got = minimum_image(cell, [0.0; 3], p).unwrap();
+                let got_sq: f64 = got.iter().map(|v| v * v).sum();
+                let mut expected = f64::INFINITY;
+                for i in -3..=3 {
+                    for j in -3..=3 {
+                        for k in -2..=2 {
+                            let d = [
+                                p[0] + 4.0 * i as f64,
+                                p[1] - 7.0 * j as f64,
+                                p[2] + 10.0 * k as f64,
+                            ];
+                            expected = expected.min(d.iter().map(|v| v * v).sum());
+                        }
+                    }
+                }
+                assert!((got_sq - expected).abs() < 1e-10, "point {p:?}: {got:?}");
+            }
+        }
+    }
+    let elongated = [[0.001, 0., 0.], [0., 100., 0.], [0., 0., 1.]];
+    assert_eq!(
+        minimum_image(elongated, [0.; 3], [0., 40., 0.]),
+        Err(PeriodicError::SearchLimit)
+    );
+}
