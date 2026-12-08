@@ -591,6 +591,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "chematic-trajectory"
+version = "1.3.3"
+dependencies = [
+ "chematic-3d",
+ "chematic-core",
+ "chematic-crystal",
+ "chematic-mol",
+]
+
+[[package]]
 name = "chematic-wasm"
 version = "1.3.3"
 dependencies = [
