@@ -94,6 +94,103 @@ pub fn align_coords(reference: &[[f64; 3]], mobile: &[[f64; 3]]) -> AlignResult 
     }
 }
 
+/// Error from weighted rigid alignment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WeightedAlignError {
+    Empty,
+    LengthMismatch,
+    InvalidWeight,
+    NonFiniteCoordinate,
+    NumericOverflow,
+}
+
+/// Weighted proper-rotation alignment. Weights must be finite and strictly
+/// positive, and both coordinate arrays and weights must have equal lengths.
+/// A constant rescaling of all weights does not change the result. Degenerate
+/// geometries can have more than one optimal rotation.
+pub fn align_coords_weighted(
+    reference: &[[f64; 3]],
+    mobile: &[[f64; 3]],
+    weights: &[f64],
+) -> Result<AlignResult, WeightedAlignError> {
+    if reference.is_empty() {
+        return Err(WeightedAlignError::Empty);
+    }
+    if reference.len() != mobile.len() || reference.len() != weights.len() {
+        return Err(WeightedAlignError::LengthMismatch);
+    }
+    if reference
+        .iter()
+        .chain(mobile)
+        .flatten()
+        .any(|v| !v.is_finite())
+    {
+        return Err(WeightedAlignError::NonFiniteCoordinate);
+    }
+    if weights.iter().any(|w| !w.is_finite() || *w <= 0.) {
+        return Err(WeightedAlignError::InvalidWeight);
+    }
+    let scale = weights.iter().copied().fold(0., f64::max);
+    let scaled_sum: f64 = weights.iter().map(|w| w / scale).sum();
+    if !scaled_sum.is_finite() || scaled_sum <= 0. {
+        return Err(WeightedAlignError::NumericOverflow);
+    }
+    let normalized: Vec<f64> = weights.iter().map(|w| (w / scale) / scaled_sum).collect();
+    // A positive finite weight may underflow during normalization; reject it
+    // rather than silently dropping a selected atom.
+    if normalized.contains(&0.) {
+        return Err(WeightedAlignError::NumericOverflow);
+    }
+    let mut a = [0.; 3];
+    let mut b = [0.; 3];
+    for ((r, m), &w) in reference.iter().zip(mobile).zip(&normalized) {
+        for axis in 0..3 {
+            a[axis] += w * r[axis];
+            b[axis] += w * m[axis];
+        }
+    }
+    if a.iter().chain(&b).any(|v| !v.is_finite()) {
+        return Err(WeightedAlignError::NumericOverflow);
+    }
+    let mut h = [[0.; 3]; 3];
+    for ((r, m), &w) in reference.iter().zip(mobile).zip(&normalized) {
+        let r = centered(r, a);
+        let m = centered(m, b);
+        for i in 0..3 {
+            for j in 0..3 {
+                h[i][j] += w * m[i] * r[j];
+            }
+        }
+    }
+    if h.iter().flatten().any(|v| !v.is_finite()) {
+        return Err(WeightedAlignError::NumericOverflow);
+    }
+    let rotation = rotation_from_covariance(h);
+    let translation =
+        std::array::from_fn(|i| a[i] - (0..3).map(|j| rotation[i][j] * b[j]).sum::<f64>());
+    let mut sum = 0.;
+    for ((r, m), &w) in reference.iter().zip(mobile).zip(&normalized) {
+        for i in 0..3 {
+            let transformed = translation[i] + (0..3).map(|j| rotation[i][j] * m[j]).sum::<f64>();
+            sum += w * (r[i] - transformed).powi(2);
+        }
+    }
+    let rmsd = sum.sqrt();
+    if !rmsd.is_finite()
+        || translation
+            .iter()
+            .chain(rotation.iter().flatten())
+            .any(|v| !v.is_finite())
+    {
+        return Err(WeightedAlignError::NumericOverflow);
+    }
+    Ok(AlignResult {
+        rmsd,
+        rotation,
+        translation,
+    })
+}
+
 fn centroid(coords: &[[f64; 3]]) -> [f64; 3] {
     let mut centroid = [0.0; 3];
     for point in coords {
@@ -135,6 +232,10 @@ fn kabsch_rotation(
             }
         }
     }
+    rotation_from_covariance(h)
+}
+
+fn rotation_from_covariance(mut h: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
     let scale = h.iter().flatten().fold(0.0_f64, |m, x| m.max(x.abs()));
     if scale == 0.0 {
         return [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
