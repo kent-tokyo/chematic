@@ -63,6 +63,7 @@ mod salt_remover;
 mod similarity;
 mod smarts_set;
 mod sparse_similarity;
+mod spatial_selection;
 mod substruct_edit;
 mod substruct_library;
 mod tautomer_pick;
