@@ -130,6 +130,21 @@ pub fn minimum_image(
         }
         bounds[i] = (lo, hi);
     }
+    // For a diagonal cell the axes are independent, so component-wise
+    // fractional reduction is already the nearest image. Keep a margin near
+    // half-cell ties, where the existing floating-point tie choice
+    // is observable, and for every non-diagonal cell. The checks above still
+    // enforce the same search limits before taking this fast path.
+    if cell[0][1] == 0.0
+        && cell[0][2] == 0.0
+        && cell[1][0] == 0.0
+        && cell[1][2] == 0.0
+        && cell[2][0] == 0.0
+        && cell[2][1] == 0.0
+        && base.iter().all(|v| v.abs() < 0.49)
+    {
+        return Ok(initial);
+    }
     let mut best = initial;
     let mut best_sq = radius * radius;
     for a in bounds[0].0..=bounds[0].1 {
