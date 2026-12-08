@@ -37,6 +37,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit-compatible Gaussian shape alignment: `rdkit_shape_align` and
+  `rdkit_shape_score` (Python module functions; Rust
+  `chematic_3d::rdkit_shape_align` / `rdkit_shape_score`), ports of RDKit
+  2026.09.3 `rdShapeAlign.AlignMol` / `ScoreMol` (PubChem shape with
+  Gobbi-Poppinger colour features). Scores and aligned coordinates are equal
+  to RDKit on 1,188 development alignments and on both pre-registered
+  held-out sets (997 and 300 pairs, 4 alignment and 2 score settings);
+  record `benchmarks/2026-12-08-rdkit-shape-align/`.
+- RDKit-compatible torsion fingerprint deviation (TFD): `Mol.rdkit_tfd`,
+  `rdkit_tfd_matrix`, `rdkit_torsion_lists` and `rdkit_torsion_weights`
+  (Rust `chematic_3d::rdkit_tfd*`), ports of RDKit 2026.09.3
+  `TorsionFingerprints`. Equal to RDKit on every molecule and setting of the
+  development set and both pre-registered held-out sets; record
+  `benchmarks/2026-12-08-rdkit-tfd/`.
+- RDKit-compatible grid shape scores: `rdkit_shape_tanimoto_dist`,
+  `rdkit_shape_protrude_dist` and `rdkit_shape_tversky_index` (Python
+  module functions; Rust `chematic_3d::rdkit_shape_*` with
+  `RdkitShapeGridOptions`), ported from RDKit 2026.09.3 `rdShapeHelpers`.
+  Bit-identical to RDKit on 297 development pairs and two pre-registered
+  held-out sets (300 PDB ligand pairs, 993 embedded pairs), 7 settings each;
+  record `benchmarks/2026-12-08-rdkit-shape-similarity/`.
+- RDKit-compatible Dragon-style 3D descriptor vectors: `rdkit_autocorr3d`
+  (80), `rdkit_rdf` (210), `rdkit_morse` (224), `rdkit_whim` (114),
+  `rdkit_getaway` (273) and `rdkit_coulomb_matrix`, ported from RDKit
+  2026.09.3 `rdMolDescriptors` (`CalcAUTOCORR3D` … `CalcCoulombMat`), with
+  per-atom `weights` in place of RDKit's `CustomAtomProperty` (Rust
+  `chematic_3d::rdkit_*`, Python `Mol.rdkit_*(coords)`). The older
+  `whim`/`getaway`/`rdf_descriptors`/`autocorr_3d` keep their own shorter
+  definitions. Every value matched RDKit on 297 development molecules and on
+  two pre-registered held-out sets (300 PDB ligands, 993 embedded molecules);
+  record `benchmarks/2026-12-08-rdkit-3d-descriptors/`.
 - Checked MOL2 conversion for any input format (Rust
   `hub_convert_to_mol2_checked`, Python `convert_to_mol2_checked`, WASM
   `convert_to_mol2_checked_json`): each record keeps the ordinary MOL2 when it

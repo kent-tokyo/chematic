@@ -1,0 +1,47 @@
+{
+  "protocol": "benchmarks/2026-12-08-rdkit-shape-align/PROTOCOL.md",
+  "input": "../../validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi[2000:3000]",
+  "rdkit": "2026.09.3",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "molecules": 997,
+  "skipped_not_embedded": 3,
+  "settings": {
+    "colors_opt1": {
+      "pairs": 997,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "no_colors": {
+      "pairs": 997,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "colors_opt0.5": {
+      "pairs": 997,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "colors_opt0": {
+      "pairs": 997,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "score_colors": {
+      "pairs": 997,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "score_no_colors": {
+      "pairs": 997,
+      "both_refused": 0,
+      "differing": 0
+    }
+  },
+  "alignment_seconds": {
+    "rdkit": 9.808,
+    "chematic": 9.336
+  },
+  "examples": [],
+  "pass": true
+}

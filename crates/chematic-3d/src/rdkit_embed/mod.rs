@@ -34,7 +34,7 @@ pub mod planarity;
 pub mod planarity_field;
 mod rng;
 mod stdsort;
-mod substruct;
+pub(crate) mod substruct;
 mod torsion_prefs;
 
 pub use bounds::{
