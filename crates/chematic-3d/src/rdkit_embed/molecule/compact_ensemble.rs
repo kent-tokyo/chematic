@@ -56,6 +56,32 @@ impl Default for CompactEnsembleOptions {
     }
 }
 
+/// Electrostatics used when MMFF94 minimizes and ranks compact candidates.
+/// UFF fallbacks ignore it.
+///
+/// RDKit's default is `Constant(1.0)`. `Distance(4.0)` (RDKit
+/// `SetMMFFDielectricModel(DISTANCE)`, ε = 4r) damps intramolecular
+/// electrostatics, so candidates collapse less onto internal hydrogen bonds and
+/// salt bridges that a binding site or solvent would break. On two development
+/// sets of 298 recently released PDB ligands, the first conformer was within
+/// 1 Å of the crystal pose for 90 and 96 ligands instead of 87 and 87, and the
+/// first ten for 212 and 215 instead of 201 and 204
+/// (`benchmarks/2026-12-09-3d-pose-dielectric`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum CompactDielectric {
+    /// Constant relative dielectric ε (Coulomb term over ε·r).
+    Constant(f64),
+    /// Distance-dependent dielectric ε·r (Coulomb term over ε·r²).
+    Distance(f64),
+}
+
+impl Default for CompactDielectric {
+    fn default() -> Self {
+        Self::Constant(1.0)
+    }
+}
+
 /// Force field used to minimize a compact ensemble.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -123,10 +149,19 @@ fn minimize_all(
     mh: &Molecule,
     embedded: Vec<Vec<[f64; 3]>>,
     max_iters: u32,
+    dielectric: CompactDielectric,
 ) -> Result<(Vec<Minimized>, CompactEnsembleForceField), RdkitEmbedMmffError> {
     let first = embedded[0].clone();
     let mmff_error = match chematic_ff::rdkit_mmff::RdkitMmffField::new(mh, &first, 100.0, true) {
-        Ok(field) => {
+        Ok(mut field) => {
+            let (epsilon, distance) = match dielectric {
+                CompactDielectric::Constant(e) => (e, false),
+                CompactDielectric::Distance(e) => (e, true),
+            };
+            field
+                .set_dielectric_constant(epsilon)
+                .map_err(|e| invalid(&e.to_string()))?;
+            field.set_distance_dependent_dielectric(distance);
             let optimized = optimize_mmff_conformers(&field, embedded, max_iters)
                 .into_iter()
                 .map(|c| {
@@ -173,7 +208,20 @@ pub fn compact_conformer_ensemble(
     embed: &RdkitEmbedOptions,
     options: &CompactEnsembleOptions,
 ) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
-    compact_inner(mh, embed, options, None).map(|out| out.ensemble)
+    compact_inner(mh, embed, options, None, CompactDielectric::default()).map(|out| out.ensemble)
+}
+
+/// [`compact_conformer_ensemble`] with the MMFF94 electrostatics chosen by
+/// `dielectric` for both minimization and energy ranking. Reported energies
+/// use the same model. `CompactDielectric::Constant(1.0)` gives exactly
+/// [`compact_conformer_ensemble`].
+pub fn compact_conformer_ensemble_with_dielectric(
+    mh: &Molecule,
+    embed: &RdkitEmbedOptions,
+    options: &CompactEnsembleOptions,
+    dielectric: CompactDielectric,
+) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
+    compact_inner(mh, embed, options, None, dielectric).map(|out| out.ensemble)
 }
 
 /// Preserve the primary compact ensemble, then fill any remaining slots with
@@ -191,6 +239,33 @@ pub fn compact_conformer_ensemble_with_fill(
     options: &CompactEnsembleOptions,
     fill_rms_threshold: f64,
 ) -> Result<CompactFilledEnsemble, RdkitEmbedMmffError> {
+    check_fill(options, fill_rms_threshold)?;
+    compact_inner(
+        mh,
+        embed,
+        options,
+        Some(fill_rms_threshold),
+        CompactDielectric::default(),
+    )
+}
+
+/// [`compact_conformer_ensemble_with_fill`] with the MMFF94 electrostatics
+/// chosen by `dielectric` (see [`compact_conformer_ensemble_with_dielectric`]).
+pub fn compact_conformer_ensemble_with_fill_and_dielectric(
+    mh: &Molecule,
+    embed: &RdkitEmbedOptions,
+    options: &CompactEnsembleOptions,
+    fill_rms_threshold: f64,
+    dielectric: CompactDielectric,
+) -> Result<CompactFilledEnsemble, RdkitEmbedMmffError> {
+    check_fill(options, fill_rms_threshold)?;
+    compact_inner(mh, embed, options, Some(fill_rms_threshold), dielectric)
+}
+
+fn check_fill(
+    options: &CompactEnsembleOptions,
+    fill_rms_threshold: f64,
+) -> Result<(), RdkitEmbedMmffError> {
     if !fill_rms_threshold.is_finite()
         || fill_rms_threshold < 0.0
         || fill_rms_threshold > options.rms_threshold
@@ -199,7 +274,7 @@ pub fn compact_conformer_ensemble_with_fill(
             "fill RMS threshold must be finite and between zero and the primary threshold",
         ));
     }
-    compact_inner(mh, embed, options, Some(fill_rms_threshold))
+    Ok(())
 }
 
 fn compact_inner(
@@ -207,6 +282,7 @@ fn compact_inner(
     embed: &RdkitEmbedOptions,
     options: &CompactEnsembleOptions,
     fill_rms_threshold: Option<f64>,
+    dielectric: CompactDielectric,
 ) -> Result<CompactFilledEnsemble, RdkitEmbedMmffError> {
     if options.candidates == 0 || options.max_conformers == 0 {
         return Err(invalid("candidates and max_conformers must be positive"));
@@ -220,6 +296,10 @@ fn compact_inner(
     {
         return Err(invalid("energy_window must be finite and nonnegative"));
     }
+    let (CompactDielectric::Constant(epsilon) | CompactDielectric::Distance(epsilon)) = dielectric;
+    if !epsilon.is_finite() || epsilon <= 0.0 {
+        return Err(invalid("dielectric constant must be finite and positive"));
+    }
     let embedded = rdkit_embed_multiple_confs(mh, options.candidates, embed)?;
     let count = embedded.len();
     if embedded.is_empty() {
@@ -232,7 +312,7 @@ fn compact_inner(
             primary_count: 0,
         });
     }
-    let (optimized, force_field) = minimize_all(mh, embedded, options.max_iters)?;
+    let (optimized, force_field) = minimize_all(mh, embedded, options.max_iters, dielectric)?;
     let mut order: Vec<usize> = (0..optimized.len())
         .filter(|&i| optimized[i].2.is_finite())
         .collect();
@@ -347,7 +427,8 @@ mod tests {
         let mh = mol("FP(F)(F)(F)F");
         let embedded = rdkit_embed_multiple_confs(&mh, 8, &RdkitEmbedOptions::default()).unwrap();
         assert_eq!(embedded.len(), 8);
-        let (results, force_field) = minimize_all(&mh, embedded.clone(), 50).unwrap();
+        let (results, force_field) =
+            minimize_all(&mh, embedded.clone(), 50, CompactDielectric::default()).unwrap();
         assert_eq!(force_field, CompactEnsembleForceField::Uff);
         for (input, (coords, status, energy)) in embedded.iter().zip(results) {
             let field = chematic_ff::rdkit_uff::RdkitUffField::new(&mh, input, 10.0, true);
@@ -427,7 +508,7 @@ mod tests {
             let mh = mol(smiles);
             assert!(!chematic_ff::rdkit_uff::rdkit_uff_has_all_params(&mh));
             let positions = vec![vec![[0.0; 3]; mh.atom_count()]];
-            let error = minimize_all(&mh, positions, 0)
+            let error = minimize_all(&mh, positions, 0, CompactDielectric::default())
                 .expect_err("incomplete UFF must not produce a scored ensemble");
             assert!(error.to_string().contains("UFF"), "{smiles}: {error}");
             match compact_conformer_ensemble(&mh, &RdkitEmbedOptions::default(), &options) {
@@ -503,5 +584,114 @@ mod tests {
         ] {
             assert!(compact_conformer_ensemble(&mh, &embed, &bad).is_err());
         }
+    }
+
+    #[test]
+    fn distance_dielectric_minimizes_ranks_and_reports_with_its_own_model() {
+        let mh = mol("OCCCCC(=O)O");
+        let embed = RdkitEmbedOptions {
+            random_seed: 7,
+            ..Default::default()
+        };
+        let options = CompactEnsembleOptions {
+            candidates: 12,
+            max_conformers: 6,
+            rms_threshold: 0.5,
+            ..Default::default()
+        };
+        let plain = compact_conformer_ensemble(&mh, &embed, &options).unwrap();
+        let same = compact_conformer_ensemble_with_dielectric(
+            &mh,
+            &embed,
+            &options,
+            CompactDielectric::Constant(1.0),
+        )
+        .unwrap();
+        assert_eq!(plain.conformers.len(), same.conformers.len());
+        for (a, b) in plain.conformers.iter().zip(&same.conformers) {
+            assert_eq!(a.coords, b.coords);
+            assert_eq!(a.energy.to_bits(), b.energy.to_bits());
+        }
+        let screened = compact_conformer_ensemble_with_dielectric(
+            &mh,
+            &embed,
+            &options,
+            CompactDielectric::Distance(4.0),
+        )
+        .unwrap();
+        assert_eq!(screened.force_field, CompactEnsembleForceField::Mmff94);
+        assert!(!screened.conformers.is_empty());
+        let mut field = chematic_ff::rdkit_mmff::RdkitMmffField::new(
+            &mh,
+            &screened.conformers[0].coords,
+            100.0,
+            true,
+        )
+        .unwrap();
+        field.set_dielectric_constant(4.0).unwrap();
+        field.set_distance_dependent_dielectric(true);
+        for pair in screened.conformers.windows(2) {
+            if pair[0].converged == pair[1].converged {
+                assert!(pair[0].energy <= pair[1].energy);
+            }
+        }
+        for c in &screened.conformers {
+            assert_eq!(
+                field.energy(c.coords.as_flattened()).to_bits(),
+                c.energy.to_bits()
+            );
+        }
+        assert_ne!(plain.conformers[0].energy, screened.conformers[0].energy);
+        let filled = compact_conformer_ensemble_with_fill_and_dielectric(
+            &mh,
+            &embed,
+            &options,
+            0.25,
+            CompactDielectric::Distance(4.0),
+        )
+        .unwrap();
+        assert_eq!(filled.primary_count, screened.conformers.len());
+        for (a, b) in screened.conformers.iter().zip(&filled.ensemble.conformers) {
+            assert_eq!(a.candidate_index, b.candidate_index);
+        }
+        for bad in [
+            CompactDielectric::Distance(0.0),
+            CompactDielectric::Constant(f64::NAN),
+        ] {
+            assert!(
+                compact_conformer_ensemble_with_dielectric(&mh, &embed, &options, bad).is_err()
+            );
+        }
+        assert!(
+            compact_conformer_ensemble_with_fill_and_dielectric(
+                &mh,
+                &embed,
+                &options,
+                1.0,
+                CompactDielectric::default(),
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn uff_fallback_ignores_the_dielectric() {
+        let mh = mol("CCB(O)O");
+        let options = CompactEnsembleOptions {
+            candidates: 4,
+            max_conformers: 2,
+            ..Default::default()
+        };
+        let embed = RdkitEmbedOptions::default();
+        let plain = compact_conformer_ensemble(&mh, &embed, &options).unwrap();
+        let screened = compact_conformer_ensemble_with_dielectric(
+            &mh,
+            &embed,
+            &options,
+            CompactDielectric::Distance(4.0),
+        )
+        .unwrap();
+        assert_eq!(screened.force_field, CompactEnsembleForceField::Uff);
+        assert_eq!(plain.conformers[0].coords, screened.conformers[0].coords);
     }
 }

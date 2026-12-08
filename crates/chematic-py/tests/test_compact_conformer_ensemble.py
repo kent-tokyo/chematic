@@ -112,3 +112,39 @@ def test_uff_phosphorus_candidates_match_rdkit_same_coordinates(smiles):
             field.CalcEnergy(tuple(x for point in item['coordinates'] for x in point)),
             rel=1e-8, abs=1e-6
         )
+
+
+def test_distance_dielectric_matches_rdkit_minimization():
+    mh = chematic.from_smiles("OCCCCC(=O)NCCO").add_hydrogens()
+    plain = mh.compact_conformer_ensemble(4, candidates=8)
+    same = mh.compact_conformer_ensemble(4, candidates=8, dielectric="constant", dielectric_constant=1.0)
+    assert plain == same
+    screened = mh.compact_conformer_ensemble(4, candidates=8, dielectric="distance")
+    filled = mh.compact_conformer_ensemble_with_fill(4, candidates=8, dielectric="distance")
+    assert screened["conformers"][0] == filled["conformers"][0]
+    energies = [c["energy"] for c in screened["conformers"] if c["converged"]]
+    assert energies == sorted(energies)
+    assert screened["conformers"][0]["energy"] != plain["conformers"][0]["energy"]
+    with pytest.raises(ValueError):
+        mh.compact_conformer_ensemble(4, dielectric="solvent")
+    with pytest.raises(ValueError):
+        mh.compact_conformer_ensemble(4, dielectric="distance", dielectric_constant=0.0)
+
+    Chem = pytest.importorskip("rdkit.Chem")
+    from rdkit.Chem import AllChem
+    rd = Chem.AddHs(Chem.MolFromSmiles("OCCCCC(=O)NCCO"))
+    assert rd.GetNumAtoms() == mh.atom_count
+    first = screened["conformers"][0]
+    start = mh.rdkit_embed_multiple_confs(8, random_seed=42)[first["candidate_index"]]
+    conf = Chem.Conformer(rd.GetNumAtoms())
+    for i, xyz in enumerate(start):
+        conf.SetAtomPosition(i, xyz)
+    rd.AddConformer(conf, assignId=True)
+    props = AllChem.MMFFGetMoleculeProperties(rd)
+    props.SetMMFFDielectricModel(2)
+    props.SetMMFFDielectricConstant(4.0)
+    ff = AllChem.MMFFGetMoleculeForceField(rd, props, nonBondedThresh=100.0, ignoreInterfragInteractions=True)
+    ff.Minimize(maxIts=500)
+    assert abs(ff.CalcEnergy() - first["energy"]) < 1e-5
+    pos = ff.Positions()
+    assert max(abs(pos[3 * i + k] - first["coordinates"][i][k]) for i in range(rd.GetNumAtoms()) for k in range(3)) < 1e-3

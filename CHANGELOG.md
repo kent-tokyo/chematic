@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- MMFF94 distance-dependent dielectric (RDKit `SetMMFFDielectricModel(2)`):
+  `RdkitMmffField::set_distance_dependent_dielectric`, matching RDKit
+  2026.09.3 energy, gradient and minimization. `compact_conformer_ensemble`
+  takes it as `dielectric="distance"` (Python; ε defaults to 4) and
+  `compact_conformer_ensemble_with_dielectric` (Rust): candidates are
+  minimized and ranked with ε = 4r, which on recently released PDB ligands
+  put the first and first five conformers closer to crystal poses than the
+  constant dielectric. See `benchmarks/2026-12-09-3d-pose-dielectric/`.
+
 ### Changed
 
 - MCS of three or more inputs searches connected subgraphs of the input
