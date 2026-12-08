@@ -4,6 +4,13 @@ use super::*;
 
 pub(super) fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Command::Normalize {
+            input,
+            output,
+            smiles_column,
+            format,
+            fields,
+        } => normalize_table::run(&input, &output, &smiles_column, &format, &fields),
         Command::FormatRecord {
             format,
             input,
