@@ -45,6 +45,8 @@ mod legacy_out;
 mod misc;
 #[path = "hub/mol2_charges.rs"]
 mod mol2_charges;
+#[path = "hub/mol2_checked.rs"]
+mod mol2_checked;
 #[path = "hub/mol2_out.rs"]
 mod mol2_out;
 #[path = "hub/ob_types.rs"]
@@ -127,6 +129,10 @@ mod write_more;
 mod tests_pdb_aromatic;
 
 pub use detect::{hub_detect_format, hub_detect_output_program};
+pub use mol2_checked::{
+    HubCheckedMol2Conversion, HubCheckedMol2Record, HubMol2CheckOptions,
+    hub_convert_to_mol2_checked,
+};
 pub use registry::{HUB_FORMATS, HubFormat, hub_format};
 
 /// One structure passed between a reader and a writer.
