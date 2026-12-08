@@ -69,6 +69,7 @@ pub enum Error {
     NonFiniteCoordinate,
     NoFrames,
     NumericOverflow,
+    InvalidWeights,
 }
 
 fn validate(coords: &[[f64; 3]], count: usize, selection: &[usize]) -> Result<(), Error> {
@@ -107,6 +108,30 @@ pub fn aligned_rmsd(
         return Err(Error::NumericOverflow);
     }
     Ok(result)
+}
+
+/// Weighted alignment on the selected atoms. `weights` are in selection
+/// order and must be finite and strictly positive.
+pub fn weighted_aligned_rmsd(
+    reference: &[[f64; 3]],
+    mobile: &[[f64; 3]],
+    selection: &[usize],
+    weights: &[f64],
+) -> Result<chematic_3d::AlignResult, Error> {
+    validate(reference, reference.len(), selection)?;
+    validate(mobile, reference.len(), selection)?;
+    if weights.len() != selection.len() || weights.iter().any(|w| !w.is_finite() || *w <= 0.) {
+        return Err(Error::InvalidWeights);
+    }
+    let a: Vec<_> = selection.iter().map(|&i| reference[i]).collect();
+    let b: Vec<_> = selection.iter().map(|&i| mobile[i]).collect();
+    chematic_3d::align::align_coords_weighted(&a, &b, weights).map_err(|e| match e {
+        chematic_3d::align::WeightedAlignError::InvalidWeight
+        | chematic_3d::align::WeightedAlignError::LengthMismatch => Error::InvalidWeights,
+        chematic_3d::align::WeightedAlignError::NonFiniteCoordinate => Error::NonFiniteCoordinate,
+        chematic_3d::align::WeightedAlignError::Empty => Error::EmptySelection,
+        chematic_3d::align::WeightedAlignError::NumericOverflow => Error::NumericOverflow,
+    })
 }
 
 /// Fit on `fit_selection`, then measure RMSD on `measure_selection`.
@@ -174,6 +199,14 @@ impl RmsfAccumulator {
     }
     pub fn frame_count(&self) -> u64 {
         self.count
+    }
+    /// Mean of the input frames in their supplied coordinate system. Align or
+    /// unwrap frames first when that is required for physical interpretation.
+    pub fn mean_positions(&self) -> Result<&[[f64; 3]], Error> {
+        if self.count == 0 {
+            return Err(Error::NoFrames);
+        }
+        Ok(&self.mean)
     }
     /// Population RMSF, in the same units as the input coordinates.
     pub fn rmsf(&self) -> Result<Vec<f64>, Error> {
