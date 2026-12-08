@@ -119,6 +119,55 @@ pub(super) fn convert_to_mol2_with_report<'py>(
     materials::json_loads(py, &json)
 }
 
+/// Convert to MOL2, reading every record back before returning it.
+///
+/// Each record keeps the ordinary MOL2 text when it reads back to the source
+/// identity, else uses a screened 3D MOL2 conformer, else (when
+/// `allow_mol_fallback`) a checked 2D V2000 MOL block. The returned dict has
+/// `text` (the MOL2 file, or None unless every record is MOL2), `records`
+/// (per record: `format`, `method`, `text`, `expected_identity`,
+/// `plain_mol2_identity`, `plain_mol2_preserved`, `reason`) and the counts
+/// `mol2_records`, `mol_records`, `refused_records` and `plain_mol2_losses`.
+/// The checks use chematic's readers; other readers can still differ.
+#[pyfunction]
+#[pyo3(signature = (text, input_format, *, file_name=None, random_seed=42, max_seeds=2, allow_mol_fallback=true, all_frames=false, perceive_bonds=true, bond_tolerance=None, pdb_explicit_connectivity=false))]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn convert_to_mol2_checked<'py>(
+    py: Python<'py>,
+    #[pyo3(from_py_with = serialized_text)] text: &str,
+    input_format: &str,
+    file_name: Option<&str>,
+    random_seed: i32,
+    max_seeds: usize,
+    allow_mol_fallback: bool,
+    all_frames: bool,
+    perceive_bonds: bool,
+    bond_tolerance: Option<f64>,
+    pdb_explicit_connectivity: bool,
+) -> PyResult<Bound<'py, PyDict>> {
+    let input = if input_format.eq_ignore_ascii_case("auto") {
+        chematic_mol::hub_detect_format(file_name, text)
+            .ok_or_else(|| PyValueError::new_err("could not detect the input format"))?
+    } else {
+        input_format
+    };
+    let options = hub_options(
+        all_frames,
+        perceive_bonds,
+        bond_tolerance,
+        pdb_explicit_connectivity,
+    )?;
+    let check = chematic_mol::HubMol2CheckOptions {
+        random_seed,
+        max_seeds,
+        allow_mol_fallback,
+    };
+    let result = chematic_mol::hub_convert_to_mol2_checked(text, input, &options, &check)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let json = serde_json::to_string(&result).map_err(|e| PyValueError::new_err(e.to_string()))?;
+    materials::json_loads(py, &json)
+}
+
 /// Return checked 3D MOL2, or checked 2D V2000 if MOL2 fails.
 /// The result is (text, format, mol2_rejection), with a reason on fallback.
 /// The in-process identity checks cannot guarantee other readers agree.
