@@ -3,8 +3,12 @@
 
 #[path = "analysis.rs"]
 mod analysis;
+#[path = "analysis_errors.rs"]
+mod analysis_errors;
 #[path = "dcd.rs"]
 mod dcd;
+#[path = "dcd_errors.rs"]
+mod dcd_errors;
 #[path = "dcd_index.rs"]
 mod dcd_index;
 #[path = "dcd_write.rs"]
@@ -15,16 +19,22 @@ mod distribution;
 mod dlpoly;
 #[path = "dlpoly_stream.rs"]
 mod dlpoly_stream;
+#[path = "dlpoly_stream_errors.rs"]
+mod dlpoly_stream_errors;
 #[path = "gro.rs"]
 mod gro;
 #[path = "periodic_contacts.rs"]
 mod periodic_contacts;
+#[path = "periodic_errors.rs"]
+mod periodic_errors;
 #[path = "periodic_geometry.rs"]
 mod periodic_geometry;
 #[path = "rdf.rs"]
 mod rdf;
 #[path = "trr.rs"]
 mod trr;
+#[path = "trr_errors.rs"]
+mod trr_errors;
 #[path = "trr_from_frame.rs"]
 mod trr_from_frame;
 #[path = "trr_index.rs"]
@@ -35,6 +45,8 @@ mod trr_write;
 mod weighted_alignment;
 #[path = "xtc.rs"]
 mod xtc;
+#[path = "xtc_errors.rs"]
+mod xtc_errors;
 #[path = "xtc_index.rs"]
 mod xtc_index;
 #[path = "xtc_write.rs"]

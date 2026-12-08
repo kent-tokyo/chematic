@@ -250,3 +250,158 @@ fn metrics_distinguish_open_and_closed_surfaces() {
     };
     assert!(invalid.metrics().is_err());
 }
+
+#[test]
+fn closed_volume_is_stable_under_translation_and_disconnected_shells() {
+    use chematic_surface::mesh::Mesh;
+    let tetra = |offset: f64| {
+        vec![
+            [offset, offset, offset],
+            [offset + 1., offset, offset],
+            [offset, offset + 1., offset],
+            [offset, offset, offset + 1.],
+        ]
+    };
+    let faces = vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]];
+    for offset in [0., 1e6, 1e9, 1e12] {
+        let mesh = Mesh {
+            vertices: tetra(offset),
+            triangles: faces.clone(),
+        };
+        assert!(
+            (mesh.closed_signed_volume().unwrap() - 1. / 6.).abs() < 1e-12,
+            "offset {offset}"
+        );
+    }
+    let mut vertices = tetra(0.);
+    vertices.extend(tetra(1e9));
+    let mut triangles = faces.clone();
+    triangles.extend(faces.iter().map(|f| [f[0] + 4, f[1] + 4, f[2] + 4]));
+    let mut mesh = Mesh {
+        vertices,
+        triangles,
+    };
+    assert!((mesh.closed_signed_volume().unwrap() - 1. / 3.).abs() < 1e-12);
+    for face in &mut mesh.triangles[4..] {
+        face.swap(1, 2);
+    }
+    assert!(mesh.closed_signed_volume().unwrap().abs() < 1e-12);
+}
+
+#[test]
+fn mesh_metric_and_export_refusals() {
+    use chematic_surface::mesh::{Mesh, MeshWriteError};
+    let tri = vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]];
+    let open = Mesh {
+        vertices: tri.clone(),
+        triangles: vec![[0, 1, 2]],
+    };
+    let metrics = open.metrics().unwrap();
+    assert!(metrics.signed_volume.is_none());
+    let empty = Mesh {
+        vertices: tri.clone(),
+        triangles: vec![],
+    };
+    assert!(matches!(
+        empty.closed_signed_volume(),
+        Err(SurfaceError::OpenOrInconsistentMesh)
+    ));
+    // An unused vertex has no normal.
+    let unused = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [5., 5., 5.]],
+        triangles: vec![[0, 1, 2]],
+    };
+    assert!(matches!(
+        unused.vertex_normals(),
+        Err(SurfaceError::InvalidMesh)
+    ));
+    let degenerate = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [2., 0., 0.]],
+        triangles: vec![[0, 1, 2]],
+    };
+    assert!(matches!(degenerate.area(), Err(SurfaceError::InvalidMesh)));
+    assert!(matches!(
+        degenerate.vertex_normals(),
+        Err(SurfaceError::InvalidMesh)
+    ));
+    assert!(matches!(
+        degenerate.closed_signed_volume(),
+        Err(SurfaceError::InvalidMesh)
+    ));
+    assert!(matches!(
+        degenerate.metrics(),
+        Err(SurfaceError::InvalidMesh)
+    ));
+    let repeated = Mesh {
+        vertices: tri.clone(),
+        triangles: vec![[0, 0, 1]],
+    };
+    assert!(repeated.area().is_err());
+    let nonfinite = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., f64::NAN, 0.]],
+        triangles: vec![[0, 1, 2]],
+    };
+    assert!(nonfinite.area().is_err());
+    let huge = Mesh {
+        vertices: vec![
+            [0., 0., 0.],
+            [1e300, 0., 0.],
+            [0., 1e300, 0.],
+            [1e300, 1e300, 0.],
+        ],
+        triangles: vec![[0, 1, 2], [1, 3, 2]],
+    };
+    assert!(huge.area().is_err());
+    let stray = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [f64::NAN, 0., 0.]],
+        triangles: vec![[0, 1, 2]],
+    };
+    assert!(matches!(
+        stray.write_obj(Vec::new()),
+        Err(MeshWriteError::Invalid(SurfaceError::InvalidMesh))
+    ));
+    assert!(matches!(
+        stray.write_ply(Vec::new()),
+        Err(MeshWriteError::Invalid(SurfaceError::InvalidMesh))
+    ));
+}
+
+#[test]
+fn isosurface_refuses_invalid_levels_and_triangle_budgets() {
+    use chematic_surface::mesh::isosurface_tetrahedral;
+    let n = 5;
+    let values: Vec<f64> = (0..n * n * n)
+        .map(|i| {
+            let (x, y, z) = (
+                (i / 25) as f64 - 2.,
+                ((i / 5) % 5) as f64 - 2.,
+                (i % 5) as f64 - 2.,
+            );
+            x * x + y * y + z * z
+        })
+        .collect();
+    let grid = VolumetricGrid {
+        origin: [0.; 3],
+        axes: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        shape: [n, n, n],
+        values,
+        atoms: vec![],
+        units: GridUnits::Angstrom,
+    };
+    assert!(matches!(
+        isosurface(&grid, f64::NAN, 100),
+        Err(SurfaceError::InvalidLevel)
+    ));
+    assert!(matches!(
+        isosurface_tetrahedral(&grid, f64::INFINITY, 100),
+        Err(SurfaceError::InvalidLevel)
+    ));
+    assert!(matches!(
+        isosurface(&grid, 2.5, 1),
+        Err(SurfaceError::TriangleLimit)
+    ));
+    assert!(matches!(
+        isosurface_tetrahedral(&grid, 2.5, 1),
+        Err(SurfaceError::TriangleLimit)
+    ));
+}

@@ -51,3 +51,16 @@ def test_mesh_metrics_open_closed_and_invalid():
     assert closed["signed_volume"] == pytest.approx(1. / 6.)
     with pytest.raises(ValueError):
         chematic.surface_mesh_metrics(open_vertices, [(0, 1, 3)])
+
+
+def test_mesh_volume_is_stable_for_translated_disconnected_shells():
+    faces = [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)]
+
+    def tetra(offset):
+        return [(offset, offset, offset), (offset + 1., offset, offset),
+                (offset, offset + 1., offset), (offset, offset, offset + 1.)]
+
+    vertices = tetra(0.) + tetra(1e9)
+    triangles = faces + [tuple(i + 4 for i in face) for face in faces]
+    metrics = chematic.surface_mesh_metrics(vertices, triangles)
+    assert metrics["signed_volume"] == pytest.approx(1. / 3., abs=1e-12)

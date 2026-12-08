@@ -143,3 +143,40 @@ fn rejects_forces_without_writing() {
     ));
     assert!(writer.into_inner().is_empty());
 }
+
+#[test]
+fn writer_limits_and_float_range() {
+    let mut o = options();
+    o.precision = 0.;
+    assert!(matches!(
+        XtcWriter::new(Vec::new(), o),
+        Err(XtcWriteError::Invalid("precision"))
+    ));
+    let mut writer = XtcWriter::new(Vec::new(), options()).unwrap();
+    let mut empty = frame(2, false);
+    empty.positions.clear();
+    assert!(matches!(
+        writer.write_frame(&empty),
+        Err(XtcWriteError::Limit)
+    ));
+    let mut far = frame(2, false);
+    far.positions[0][0] = 1e40;
+    assert!(matches!(
+        writer.write_frame(&far),
+        Err(XtcWriteError::Invalid("float range"))
+    ));
+    let mut o = options();
+    o.max_frame_bytes = 40;
+    let mut writer = XtcWriter::new(Vec::new(), o).unwrap();
+    assert!(matches!(
+        writer.write_frame(&frame(3, false)),
+        Err(XtcWriteError::Limit)
+    ));
+    let mut o = options();
+    o.max_total_bytes = 100;
+    let mut writer = XtcWriter::new(Vec::new(), o).unwrap();
+    assert!(matches!(
+        writer.write_frame(&frame(12, false)),
+        Err(XtcWriteError::Limit)
+    ));
+}

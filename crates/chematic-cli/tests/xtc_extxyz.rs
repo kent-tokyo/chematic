@@ -195,3 +195,38 @@ fn periodicity_is_only_emitted_when_explicitly_supplied() {
         assert!(!output.exists());
     }
 }
+
+#[test]
+fn refuses_bad_limits_element_files_and_empty_input() {
+    let (dir, input, output, elements) = prepare();
+    let fails = |r: Output, needle: &str| {
+        assert!(!r.status.success());
+        let stderr = String::from_utf8_lossy(&r.stderr);
+        assert!(stderr.contains(needle), "{stderr}");
+    };
+    fails(
+        run(&input, &output, &elements, &["--max-atoms", "0"]),
+        "max-atoms",
+    );
+    fails(
+        run(&input, &output, &dir.path("missing.txt"), &[]),
+        "open elements",
+    );
+    let empty_elements = dir.path("empty.txt");
+    fs::write(&empty_elements, "  \n").unwrap();
+    fails(
+        run(&input, &output, &empty_elements, &[]),
+        "invalid element count",
+    );
+    let long_elements = dir.path("long.txt");
+    fs::write(&long_elements, "C ".repeat(100)).unwrap();
+    fails(
+        run(&input, &output, &long_elements, &["--max-atoms", "20"]),
+        "byte limit",
+    );
+    fails(run(&input, &output, &dir.0, &[]), "read elements");
+    let empty = dir.path("empty.xtc");
+    fs::write(&empty, b"").unwrap();
+    fails(run(&empty, &output, &elements, &[]), "no frames");
+    assert!(!output.exists());
+}

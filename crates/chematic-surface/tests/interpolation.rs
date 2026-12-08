@@ -97,3 +97,38 @@ fn sample_mesh_vertices_from_another_field() {
         Err(SurfaceError::OutsideGrid)
     ));
 }
+
+fn unit_grid(axes: [[f64; 3]; 3], values: Vec<f64>) -> VolumetricGrid {
+    VolumetricGrid {
+        origin: [0.; 3],
+        axes,
+        shape: [2, 2, 2],
+        values,
+        atoms: vec![],
+        units: GridUnits::Angstrom,
+    }
+}
+
+#[test]
+fn sampler_refuses_overflow_and_nearly_coplanar_axes() {
+    let cube = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+    let flat = unit_grid([[1., 0., 0.], [0., 1., 0.], [1., 1., 1e-14]], vec![0.; 8]);
+    assert!(matches!(
+        GridSampler::new(&flat),
+        Err(SurfaceError::DegenerateAxes)
+    ));
+    let mut zero = unit_grid(cube, vec![0.; 8]);
+    zero.origin = [-f64::MAX, 0., 0.];
+    let sampler = GridSampler::new(&zero).unwrap();
+    assert!(matches!(
+        sampler.sample([f64::MAX, 0., 0.]),
+        Err(SurfaceError::NumericOverflow)
+    ));
+    let tiny = unit_grid(
+        [[1e-300, 0., 0.], [0., 1e-300, 0.], [0., 0., 1e-300]],
+        vec![0.; 8],
+    );
+    if let Ok(s) = GridSampler::new(&tiny) {
+        assert!(s.sample([1e10, 0., 0.]).is_err());
+    }
+}
