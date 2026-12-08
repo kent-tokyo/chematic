@@ -49,3 +49,17 @@ Per set, for all calls, the call without options and the option calls:
 
 No pass threshold: the numbers are published as measured. Any `mismatch` is
 listed with its rows.
+
+## Addendum (2026-12-08, written before any unseen result was seen)
+
+While the first run (commit `33022399`, chematic as on `main`) was in
+progress, a local check on the 10k development corpus showed that three or
+more inputs often hit the default limit (groups of 4 every 40th row: 104 of
+250 with the bond objective, 147 of 250 with the atom objective). chematic
+now searches such inputs as RDKit does (connected subgraphs of the query
+input, containment tested in every target), unless an option the
+subgraph search does not support is set (`match_chiral_tag`,
+`complete_rings_only`, ring fusion, seed). On the same development groups
+it hit no limit and gave the same atom/bond counts wherever both searches
+finished. The fix was designed on development rows only. The same sets are
+then run a second time on the fixed commit; both runs are reported.

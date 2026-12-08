@@ -6,13 +6,8 @@ name: MCS options vs RDKit (time budget only)
 # collect job commits the per-set results back to the PR branch.
 
 on:
-  pull_request:
-    types: [opened, reopened, synchronize, labeled]
-    paths:
-      - '.github/workflows/mcs-rdkit-options-v2.yml'
-      - 'benchmarks/2026-12-08-mcs-rdkit-options-v2/sets.json'
-      - 'scripts/validation/mcs_rdkit_options_*.py'
-      - 'crates/chematic-smarts/src/mcs*.rs'
+  # The pre-registered runs are recorded; pull_request trigger removed
+  # (2026-12-08) so later MCS changes do not overwrite them.
   workflow_dispatch:
 
 permissions:

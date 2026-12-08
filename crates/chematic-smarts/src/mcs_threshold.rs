@@ -1,5 +1,6 @@
 //! RDKit FMCS `Threshold < 1`: the MCS need only occur in a query input and
-//! a number of the other inputs (`ThresholdCount`).
+//! a number of the other inputs (`ThresholdCount`). Also used for three or
+//! more inputs with every input needed (see `search_with_options`).
 //!
 //! RDKit grows bond seeds on the query input and counts the targets that
 //! contain each seed. This module does the same exhaustively: it enumerates

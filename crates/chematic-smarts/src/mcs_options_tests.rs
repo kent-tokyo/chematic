@@ -603,3 +603,65 @@ fn seeded_search_keeps_ring_only_and_complete_ring_constraints() {
         );
     }
 }
+
+/// rdkit-js-browser-10k-v1 rows 6000-6003: RDKit finishes in about 10 ms
+/// (20 atoms, 20 bonds); mapping all four inputs at once hit the default
+/// node limit.
+#[test]
+fn four_inputs_finish_within_the_default_node_limit() {
+    let smiles = [
+        "O=[N+]([O-])c1ccc(C(Nc2ccccc2)c2ccc3cccnc3c2O)cc1",
+        "Cc1ccnc(NC(c2ccccc2)c2ccc3cccnc3c2O)c1",
+        "CCOC(=O)c1ccccc1NC(c1ccccc1)c1ccc2cccnc2c1O",
+        "COc1ccccc1NC(c1ccccc1)c1oc(CO)cc(=O)c1O",
+    ];
+    assert_eq!(counts(run(&smiles, &McsRdkitOptions::new())), (20, 20));
+    let valences = McsRdkitOptions::new().with_match_valences(true);
+    assert_eq!(counts(run(&smiles, &valences)), (20, 20));
+}
+
+/// Three or more inputs: the query-subgraph search finds MCS of the same
+/// size as the simultaneous mapping of every input, for both objectives.
+#[test]
+fn query_subgraph_search_matches_simultaneous_mapping_sizes() {
+    let sets: [&[&str]; 4] = [
+        &["c1ccccc1CCN", "NCCC1CCCCC1", "c1ccccc1CO"],
+        &[
+            "CC(=O)Oc1ccccc1C(=O)O",
+            "OC(=O)c1ccccc1O",
+            "COC(=O)c1ccccc1O",
+        ],
+        &["CCN(CC)CC", "CCCN", "OCCN(C)C", "CCOCC"],
+        &["c1ccncc1", "C1CCNCC1", "O"],
+    ];
+    for smiles in sets {
+        let mols: Vec<Molecule> = smiles.iter().map(|s| parse(s).unwrap()).collect();
+        let refs: Vec<&Molecule> = mols.iter().collect();
+        for objective in [McsObjective::BondCount, McsObjective::AtomCount] {
+            let simultaneous = find_mcs_with_comparison_checked(
+                &refs,
+                &McsConfig::default(),
+                objective,
+                McsAtomComparison::Elements,
+                McsBondComparison::Order,
+            );
+            assert!(!simultaneous.was_resource_limited());
+            let simultaneous = simultaneous.into_query();
+            let subgraphs = find_mcs_with_options_checked(
+                &refs,
+                &McsConfig::default(),
+                objective,
+                McsAtomComparison::Elements,
+                McsBondComparison::Order,
+                &McsRdkitOptions::new(),
+            )
+            .unwrap()
+            .into_query();
+            assert_eq!(
+                (subgraphs.atoms.len(), subgraphs.bonds.len()),
+                (simultaneous.atoms.len(), simultaneous.bonds.len()),
+                "{smiles:?} {objective:?}"
+            );
+        }
+    }
+}
