@@ -1,0 +1,107 @@
+{
+  "candidate_wheel_sha256": "f5624b0556f1d72c26ccb19092f8239c3a22fc54a14cf462e1958c7b0150490a",
+  "candidate_files_verified": 50,
+  "rdkit_version": "2025.09.3",
+  "rule": "[N,O,P,S;-1:1]-[c:2]:[a:3]:[a:4]:[n,o,p,s;+1:5]>>[*-0:1]=[c:2]:[*:3]:[*:4]:[*+0:5]",
+  "cases_sha256": "ac6f9684dc8d1340ec415367fe5057b0b97ae2b1a53f168527636924922a3ee0",
+  "in_memory_sha256": "078b6667206ac202dc831deea17277181bc8a7417c5c9016df7678d5eaa2b524",
+  "script_sha256": "b2dc91c1ba1a03f868070bbd933d68fa6de4bf38e1597438a938f4f1104cf8ee",
+  "rows": [
+    {
+      "index": 1497,
+      "input": "CC1=CN2C(=N1)N=C1C(=C2[O-])N(C)C=[N+]1C[200O]CCO",
+      "path_indices": [
+        10,
+        9,
+        8,
+        7,
+        14
+      ],
+      "input_charges_O_N": [
+        -1,
+        1
+      ],
+      "single_rule_charges_O_N": [
+        0,
+        0
+      ],
+      "cleanup_charges_O_N": [
+        0,
+        0
+      ],
+      "candidate_charges_O_N": [
+        -1,
+        1
+      ],
+      "single_rule_output": "Cc1cn2c(=O)c3c(nc2n1)n(C[200O]CCO)cn3C",
+      "rdkit_cleanup_output": "Cc1cn2c(=O)c3c(nc2n1)n(C[200O]CCO)cn3C",
+      "candidate_output": "Cc1cn2c([O-])c3c(nc2n1)[n+](C[200O]CCO)cn3C",
+      "rdkit_output_reparseable": false,
+      "candidate_output_reparseable_by_rdkit": true
+    },
+    {
+      "index": 1630,
+      "input": "OC[CH-]OC[n+]1c2nc3nc(cn3c([O-])c2n(C)c1)[CH]",
+      "path_indices": [
+        14,
+        13,
+        15,
+        6,
+        5
+      ],
+      "input_charges_O_N": [
+        -1,
+        1
+      ],
+      "single_rule_charges_O_N": [
+        0,
+        0
+      ],
+      "cleanup_charges_O_N": [
+        0,
+        0
+      ],
+      "candidate_charges_O_N": [
+        -1,
+        1
+      ],
+      "single_rule_output": "[CH]c1cn2c(=O)c3c(nc2n1)n(CO[CH-]CO)cn3C",
+      "rdkit_cleanup_output": "[CH]c1cn2c(=O)c3c(nc2n1)n(COCC[O-])cn3C",
+      "candidate_output": "[CH]c1cn2c([O-])c3c(nc2n1)[n+](COCC[O-])cn3C",
+      "rdkit_output_reparseable": false,
+      "candidate_output_reparseable_by_rdkit": true
+    },
+    {
+      "index": 2677,
+      "input": "Cc1:C:n2c([O-])c3c(nc2n1)[n+](COCCO)cn3C",
+      "path_indices": [
+        5,
+        4,
+        6,
+        7,
+        11
+      ],
+      "input_charges_O_N": [
+        -1,
+        1
+      ],
+      "single_rule_charges_O_N": [
+        0,
+        0
+      ],
+      "cleanup_charges_O_N": [
+        0,
+        0
+      ],
+      "candidate_charges_O_N": [
+        -1,
+        1
+      ],
+      "single_rule_output": "Cc1cn2c(=O)c3c(nc2n1)n(COCCO)cn3C",
+      "rdkit_cleanup_output": "Cc1cn2c(=O)c3c(nc2n1)n(COCCO)cn3C",
+      "candidate_output": "Cc1cn2c([O-])c3c(nc2n1)[n+](COCCO)cn3C",
+      "rdkit_output_reparseable": false,
+      "candidate_output_reparseable_by_rdkit": true
+    }
+  ]
+}

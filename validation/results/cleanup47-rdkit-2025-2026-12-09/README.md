@@ -131,3 +131,65 @@ cmp /tmp/cleanup-metal-h.json \
 The mechanistic explanation narrows two cases; all 32 remain in the historical
 `chemical_difference` count, and the broader chemical-correctness review
 remains open.
+
+## Fused O−/N+ charge-recombination diagnostic
+
+The three RDKit outputs that could not be reparsed are indices **1497**,
+**1630** and **2677**. Each input has an O− and N+ separated by a five-atom
+path. Applying only RDKit 2025.09.3's in-place
+[1,5-separated-charge rule](https://github.com/rdkit/rdkit/blob/fd677c59b21ffbf50157752102216660324ac1f1/Code/GraphMol/MolStandardize/TransformCatalog/normalizations.in#L49-L51)
+changes those two charges to neutral in all three cases; the full RDKit
+`Cleanup` does the same. In index 1630 other parts of the molecule also change,
+so the isolated rule is used only to identify this charge-pair transformation,
+not to claim it explains every difference.
+
+The pinned chematic candidate retains the O−/N+ pair in these three inputs,
+and RDKit can parse the candidate's serialized output. RDKit cannot parse its
+own serialized `Cleanup` output for any of the three. The candidate's source
+and [regression test](https://github.com/kent-tokyo/chematic/blob/e98b6f1ee9a0d70080a150b30bc2f86de2ff2366/crates/chematic-chem/src/standardize/cleanup.rs#L906-L930)
+explicitly retain the original form when the proposed neutralized form cannot
+be Kekulé-assigned by chematic. This is an observed, guarded behavior difference
+in these fixed inputs, not proof of either toolkit's general chemical
+correctness. The previous 32-row audit count is unchanged.
+
+`fused-charge-diagnostic.json` stores the three atom-indexed paths, charge
+states and outputs, together with source and script hashes. It verifies the
+same candidate wheel and installed package as the metal-hydrogen diagnostic.
+The pinned RDKit `normalizations.in` SHA-256 was
+`5463fdb3c308a5635645958d3014164a1d021838fe7809db33edea462b000aaa`.
+
+```sh
+PYTHONPATH=/path/to/candidate/site-packages \
+  python3 scripts/validation/audit_cleanup_fused_charge.py \
+  --wheel /path/to/chematic-1.3.3-candidate.whl \
+  --output /tmp/cleanup-fused-charge.json
+cmp /tmp/cleanup-fused-charge.json \
+  validation/results/cleanup47-rdkit-2025-2026-12-09/fused-charge-diagnostic.json
+```
+
+## Reionization-stage trace
+
+For the remaining 27 of the 32 rows, the previously identified differing
+atom indices were followed through the pinned RDKit Cleanup sequence:
+remove hydrogens, disconnect metals, normalize in place, then reionize in
+place. These are the stages in the pinned
+[`cleanupInPlace`](https://github.com/rdkit/rdkit/blob/fd677c59b21ffbf50157752102216660324ac1f1/Code/GraphMol/MolStandardize/MolStandardize.cpp#L184-L192).
+
+In 26 of 27 rows, the formal-charge or attached-H state of at least one
+tracked atom changed during the RDKit reionization step. The other row was
+index 3849. All 27 final tracked states matched the earlier in-memory RDKit
+audit. At the tracked atoms only, the chematic final states already matched
+the pre-reionization RDKit states in four rows (403, 1366, 1854 and 3154).
+This does not assert equality of the complete intermediate molecules, locate
+every cause of the differences, or choose a chemically correct protonation
+state. The broader classification and chemical review remain open.
+
+`reionization-stage-diagnostic.json` contains every tracked atom, state and
+source hash. Reproduce with RDKit 2025.09.3:
+
+```sh
+python3 scripts/validation/audit_cleanup_reionization_stage.py \
+  --output /tmp/cleanup-reionization-stage.json
+cmp /tmp/cleanup-reionization-stage.json \
+  validation/results/cleanup47-rdkit-2025-2026-12-09/reionization-stage-diagnostic.json
+```
