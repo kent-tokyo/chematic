@@ -12,6 +12,58 @@ const ADDED: [&str; 6] = [
     "diagnostics",
 ];
 
+fn normalized_values(smiles: &str, selected: &[&str]) -> [String; 6] {
+    match super::parse_cli_smiles(smiles) {
+        Ok(mol) => {
+            let parent = (selected.contains(&"parent_smiles")
+                || selected.contains(&"tautomer_smiles"))
+            .then(|| chematic_chem::fragment_parent(&mol).0);
+            let tautomer = selected
+                .contains(&"tautomer_smiles")
+                .then(|| chematic_chem::canonical_tautomer(parent.as_ref().unwrap()));
+            let key = selected
+                .contains(&"identity_key")
+                .then(|| chematic_smiles::canonical_smiles_stable_key(&mol));
+            let diagnostic = if matches!(key, Some(None)) {
+                "stable identity key unavailable"
+            } else {
+                ""
+            };
+            [
+                if selected.contains(&"canonical_smiles") {
+                    chematic_smiles::canonical_smiles(&mol)
+                } else {
+                    String::new()
+                },
+                parent
+                    .as_ref()
+                    .map(chematic_smiles::canonical_smiles)
+                    .unwrap_or_default(),
+                tautomer
+                    .as_ref()
+                    .map(chematic_smiles::canonical_smiles)
+                    .unwrap_or_default(),
+                key.clone().flatten().unwrap_or_default(),
+                if matches!(key, Some(None)) {
+                    "warning"
+                } else {
+                    "ok"
+                }
+                .into(),
+                diagnostic.into(),
+            ]
+        }
+        Err(e) => [
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+            "error".into(),
+            e.to_string(),
+        ],
+    }
+}
+
 pub(super) fn run(
     input: &Path,
     output: &Path,
@@ -112,55 +164,7 @@ pub(super) fn run(
     for row in rows {
         let row = row?;
         let smiles = &row[matches[0]];
-        let values = match super::parse_cli_smiles(smiles) {
-            Ok(mol) => {
-                let parent = (selected.contains(&"parent_smiles")
-                    || selected.contains(&"tautomer_smiles"))
-                .then(|| chematic_chem::fragment_parent(&mol).0);
-                let tautomer = selected
-                    .contains(&"tautomer_smiles")
-                    .then(|| chematic_chem::canonical_tautomer(parent.as_ref().unwrap()));
-                let key = selected
-                    .contains(&"identity_key")
-                    .then(|| chematic_smiles::canonical_smiles_stable_key(&mol));
-                let diagnostic = if matches!(key, Some(None)) {
-                    "stable identity key unavailable"
-                } else {
-                    ""
-                };
-                [
-                    if selected.contains(&"canonical_smiles") {
-                        chematic_smiles::canonical_smiles(&mol)
-                    } else {
-                        String::new()
-                    },
-                    parent
-                        .as_ref()
-                        .map(chematic_smiles::canonical_smiles)
-                        .unwrap_or_default(),
-                    tautomer
-                        .as_ref()
-                        .map(chematic_smiles::canonical_smiles)
-                        .unwrap_or_default(),
-                    key.clone().flatten().unwrap_or_default(),
-                    if matches!(key, Some(None)) {
-                        "warning"
-                    } else {
-                        "ok"
-                    }
-                    .into(),
-                    diagnostic.into(),
-                ]
-            }
-            Err(e) => [
-                String::new(),
-                String::new(),
-                String::new(),
-                String::new(),
-                "error".into(),
-                e.to_string(),
-            ],
-        };
+        let values = normalized_values(smiles, &selected);
         let selected_values = selected.iter().map(|name| {
             values[ADDED
                 .iter()
