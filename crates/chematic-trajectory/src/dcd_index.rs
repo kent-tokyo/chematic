@@ -1,0 +1,108 @@
+//! Bounded in-memory frame offsets for seeking in an unchanged DCD stream.
+use std::io::{self, Cursor, Read, Seek, SeekFrom};
+
+use crate::dcd::{DcdError, DcdFrame, DcdReader};
+
+#[derive(Debug)]
+pub enum DcdIndexError {
+    Io(io::Error),
+    Frame(DcdError),
+    Limit,
+    OutOfRange,
+    InvalidOffset,
+    SourceChanged,
+}
+impl From<io::Error> for DcdIndexError {
+    fn from(value: io::Error) -> Self {
+        Self::Io(value)
+    }
+}
+impl From<DcdError> for DcdIndexError {
+    fn from(value: DcdError) -> Self {
+        Self::Frame(value)
+    }
+}
+
+/// Stores frame offsets and the DCD header. Use only with the same, unmodified
+/// source: this index does not authenticate file contents. Trailing bytes after
+/// the declared frames are ignored, as in `DcdReader`.
+pub struct DcdIndex {
+    header: Vec<u8>,
+    offsets: Vec<u64>,
+    end: u64,
+    max_atoms: usize,
+    max_frames: usize,
+}
+impl DcdIndex {
+    /// Scan from the current position, validating every declared frame.
+    /// Memory is bounded by the header limit, frame count and one decoded frame.
+    pub fn build<R: Read + Seek>(
+        input: &mut R,
+        max_bytes: u64,
+        max_atoms: usize,
+        max_frames: usize,
+        max_header_bytes: usize,
+    ) -> Result<Self, DcdIndexError> {
+        let start = input.stream_position()?;
+        let mut reader = DcdReader::new(&mut *input, max_bytes, max_atoms, max_frames)?;
+        let header_len = reader.consumed();
+        if header_len > max_header_bytes as u64 {
+            return Err(DcdIndexError::Limit);
+        }
+        let mut offsets = Vec::new();
+        loop {
+            let pos = start
+                .checked_add(reader.consumed())
+                .ok_or(DcdIndexError::InvalidOffset)?;
+            match reader.next() {
+                Some(frame) => {
+                    frame?;
+                    offsets.push(pos);
+                }
+                None => break,
+            }
+        }
+        let end = start
+            .checked_add(reader.consumed())
+            .ok_or(DcdIndexError::InvalidOffset)?;
+        input.seek(SeekFrom::Start(start))?;
+        let mut header = vec![0; usize::try_from(header_len).map_err(|_| DcdIndexError::Limit)?];
+        input.read_exact(&mut header)?;
+        Ok(Self {
+            header,
+            offsets,
+            end,
+            max_atoms,
+            max_frames,
+        })
+    }
+    pub fn len(&self) -> usize {
+        self.offsets.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.offsets.is_empty()
+    }
+    /// Read a frame by zero-based index; no modification detection is guaranteed.
+    pub fn read_frame<R: Read + Seek>(
+        &self,
+        input: &mut R,
+        index: usize,
+    ) -> Result<DcdFrame, DcdIndexError> {
+        let offset = *self.offsets.get(index).ok_or(DcdIndexError::OutOfRange)?;
+        let end = self.offsets.get(index + 1).copied().unwrap_or(self.end);
+        let len = end
+            .checked_sub(offset)
+            .ok_or(DcdIndexError::InvalidOffset)?;
+        input.seek(SeekFrom::Start(offset))?;
+        let total = (self.header.len() as u64)
+            .checked_add(len)
+            .ok_or(DcdIndexError::InvalidOffset)?;
+        let source = Cursor::new(&self.header).chain(input.take(len));
+        let mut reader = DcdReader::new(source, total, self.max_atoms, self.max_frames)?;
+        let frame = reader.next().ok_or(DcdIndexError::SourceChanged)??;
+        if reader.consumed() != total {
+            return Err(DcdIndexError::SourceChanged);
+        }
+        Ok(frame)
+    }
+}
