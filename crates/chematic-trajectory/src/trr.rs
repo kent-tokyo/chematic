@@ -31,6 +31,79 @@ pub struct TrrFrame {
 }
 
 impl TrrFrame {
+    /// Convert a common positional frame to TRR units. A step and time are
+    /// required; `lambda` is supplied explicitly because the common frame does
+    /// not contain it. Virial and pressure are absent because the common frame
+    /// does not carry them. Force components change from kJ/(mol Å) to
+    /// kJ/(mol nm). The caller retains the original frame on failure.
+    pub fn from_frame(frame: &crate::Frame, lambda: f64) -> Result<Self, TrrError> {
+        let n = frame.positions.len();
+        if n == 0 {
+            return Err(TrrError::Invalid("empty positions"));
+        }
+        let step = frame
+            .step
+            .and_then(|value| i32::try_from(value).ok())
+            .ok_or(TrrError::Invalid("missing or out-of-range step"))?;
+        let time_ps = frame
+            .time_ps
+            .filter(|value| value.is_finite())
+            .ok_or(TrrError::Invalid("missing or nonfinite time"))?;
+        if !lambda.is_finite() {
+            return Err(TrrError::Invalid("nonfinite lambda"));
+        }
+        for values in [&frame.velocities, &frame.forces].into_iter().flatten() {
+            if values.len() != n {
+                return Err(TrrError::Invalid("vector lengths"));
+            }
+        }
+        if frame
+            .positions
+            .iter()
+            .flatten()
+            .any(|value| !value.is_finite())
+            || frame
+                .velocities
+                .iter()
+                .flatten()
+                .flatten()
+                .any(|value| !value.is_finite())
+            || frame
+                .cell
+                .iter()
+                .flatten()
+                .flatten()
+                .any(|value| !value.is_finite())
+        {
+            return Err(TrrError::Invalid("nonfinite coordinate, velocity or cell"));
+        }
+        let forces = frame.forces.as_ref().map(|values| {
+            values
+                .iter()
+                .map(|row| row.map(|value| value * 10.0))
+                .collect::<Vec<_>>()
+        });
+        if forces
+            .iter()
+            .flatten()
+            .flatten()
+            .any(|value| !value.is_finite())
+        {
+            return Err(TrrError::Invalid("nonfinite or overflowed force"));
+        }
+        Ok(Self {
+            positions: Some(frame.positions.clone()),
+            velocities: frame.velocities.clone(),
+            forces,
+            cell: frame.cell,
+            virial: None,
+            pressure: None,
+            step,
+            time_ps,
+            lambda,
+        })
+    }
+
     /// Project positional frames to the common representation. Convert forces
     /// from kJ/(mol nm) to kJ/(mol Å); virial, pressure and lambda remain on
     /// the original TRR frame.
