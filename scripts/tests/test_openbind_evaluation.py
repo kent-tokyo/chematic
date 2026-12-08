@@ -53,6 +53,14 @@ class FrozenEvaluationTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'exposure report differs'):
                     driver.main()
 
+    def test_structured_screen_reads_only_named_smiles_fields(self):
+        screen = load('structured_screen', 'scripts/validation/screen_openbind_structured.py')
+        obj = {'smiles': 'CCO', 'nested': [{'canonical_smiles': 'CCN'},
+                                          {'other': 'CCC'}, {'smi': 'CO'}]}
+        self.assertCountEqual(list(screen.json_values(obj)), ['CCO', 'CCN', 'CO'])
+        self.assertTrue(screen.smiles_field('isomeric_smiles'))
+        self.assertFalse(screen.smiles_field('input'))
+
     def test_reference_preparation_retains_coordinates(self):
         driver = load('openbind_bench', 'scripts/benchmarks/bench_openbind_frozen.py')
         mol = Chem.AddHs(Chem.MolFromSmiles('CCO'))

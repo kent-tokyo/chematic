@@ -134,3 +134,28 @@ python3 scripts/benchmarks/bench_openbind_iterations.py \
   --chematic-site /path/to/chematic/site-packages \
   --rdkit-site /path/to/rdkit/site-packages --output /tmp/openbind-1000.json
 ```
+
+## Post-hoc structured-file exposure screen
+
+After scoring, a supplementary screen examined all 316 tracked CSV, TSV and
+JSONL files (including gzip variants) in the same baseline commit. It searched
+only string values in columns or JSON object fields named `smi` or ending in
+`smiles`, case-insensitively. It found 471,512 such values across 195 files;
+1,723 values failed RDKit parsing, and no candidate key matched a parsed value.
+No file-level parse errors were recorded. The other 121 files yielded no
+strings under the selected field names. File hashes and counts are in
+`posthoc-structured-screen.json`.
+
+This is a post-hoc diagnostic and did not change the preregistered selection,
+exclusions or scores. Unnamed columns, differently named fields, whole JSON
+files, other formats, invalid values and private or external data remain
+outside the screen. These additional zero matches therefore still do not prove
+that the molecules were unused in development. Reproduce the supplementary
+check with RDKit 2025.09.3 and compare its output to the committed record:
+
+```sh
+python3 scripts/validation/screen_openbind_structured.py \
+  --output /tmp/openbind-structured-screen.json
+cmp /tmp/openbind-structured-screen.json \
+  validation/results/openbind-3d-2026-12-09/posthoc-structured-screen.json
+```
