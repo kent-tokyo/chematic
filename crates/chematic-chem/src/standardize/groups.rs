@@ -132,6 +132,17 @@ fn aromatic_sulfur_charge_pair(mol: &Molecule) -> Option<(AtomIdx, AtomIdx, Bond
     found
 }
 
+/// RDKit matches the rule on its sanitized molecule, where a Kekulé ring
+/// written as `C=C` is aromatic and so not an aliphatic `C`/`N`.
+fn perceived_aromatic(
+    mol: &Molecule,
+    perceived: &mut Option<chematic_perception::AromaticityModel>,
+    atoms: [AtomIdx; 5],
+) -> bool {
+    let perceived = perceived.get_or_insert_with(|| chematic_perception::assign_aromaticity(mol));
+    atoms.iter().any(|&idx| perceived.is_atom_aromatic(idx))
+}
+
 fn neutral_chain_carbon(mol: &Molecule, idx: AtomIdx) -> bool {
     let atom = mol.atom(idx);
     atom.element.atomic_number() == 6 && atom.charge == 0 && !atom.aromatic && unlabelled(atom)
@@ -163,6 +174,7 @@ fn supported_iminium_end(
 /// arbitrary resonance assignment in a multiply conjugated system.
 fn conjugated_iminium_path(mol: &Molecule) -> Option<(AtomIdx, AtomIdx, [BondIdx; 4])> {
     let mut found = None;
+    let mut perceived = None;
     for (neutral_n, atom) in mol.atoms() {
         if atom.element.atomic_number() != 7
             || atom.charge != 0
@@ -186,7 +198,13 @@ fn conjugated_iminium_path(mol: &Molecule) -> Option<(AtomIdx, AtomIdx, [BondIdx
                         continue;
                     }
                     for (iminium_n, b4) in mol.neighbors(c3) {
-                        if !supported_iminium_end(mol, [neutral_n, c1, c2, c3], iminium_n, b4) {
+                        if !supported_iminium_end(mol, [neutral_n, c1, c2, c3], iminium_n, b4)
+                            || perceived_aromatic(
+                                mol,
+                                &mut perceived,
+                                [neutral_n, c1, c2, c3, iminium_n],
+                            )
+                        {
                             continue;
                         }
                         if found

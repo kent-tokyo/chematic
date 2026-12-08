@@ -518,6 +518,31 @@ impl Mol {
         Ok(packed_fingerprint_to_numpy(py, &packed, nbits))
     }
 
+    /// RDKit-compatible feature Morgan fingerprint (FCFP): RDKit's
+    /// ``GetMorganGenerator(radius, fpSize, atomInvariantsGenerator=
+    /// GetMorganFeatureAtomInvGen())`` bits, as packed bytes (LSB-first).
+    /// :meth:`fcfp4` keeps chematic's own feature classes.
+    #[pyo3(signature = (radius = 2, nbits = 2048, include_chirality = false))]
+    fn rdkit_fcfp(&self, radius: u32, nbits: usize, include_chirality: bool) -> PyResult<Vec<u8>> {
+        let config = python_rdkit_morgan_config(radius, nbits, include_chirality)?;
+        chematic_fp::rdkit_morgan_feature_bitvec(&self.inner, &config)
+            .map(|fp| bitvecn_to_bytes(&fp))
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// :meth:`rdkit_fcfp` as a dense NumPy bit vector.
+    #[pyo3(signature = (radius = 2, nbits = 2048, include_chirality = false))]
+    fn rdkit_fcfp_numpy<'py>(
+        &self,
+        py: Python<'py>,
+        radius: u32,
+        nbits: usize,
+        include_chirality: bool,
+    ) -> PyResult<Bound<'py, PyArray1<u8>>> {
+        let packed = self.rdkit_fcfp(radius, nbits, include_chirality)?;
+        Ok(packed_fingerprint_to_numpy(py, &packed, nbits))
+    }
+
     /// Same fingerprint as :meth:`rdkit_ecfp_config`, plus the raw (unfolded) data --
     /// see :meth:`rdkit_ecfp4_detail` for the return shape (identical, generalized to
     /// this method's ``radius``/``nbits``).

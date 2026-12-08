@@ -14,9 +14,16 @@ use chematic_smarts::{MatchConfig, parse_smarts};
 
 mod cleanup;
 mod groups;
+mod rdkit_parents;
+mod rdkit_uncharger;
+pub use rdkit_uncharger::rdkit_uncharge;
 mod reionize;
 pub use cleanup::{CleanupError, cleanup, cleanup_checked, cleanup_unchecked};
 pub use groups::normalize_groups;
+pub use rdkit_parents::{
+    RdkitParentError, rdkit_charge_parent, rdkit_fragment_parent, rdkit_isotope_parent,
+    rdkit_largest_fragment, rdkit_stereo_parent, rdkit_super_parent, rdkit_tautomer_parent,
+};
 
 /// Salt removal catalog: common salt patterns (counterions and solvates).
 ///

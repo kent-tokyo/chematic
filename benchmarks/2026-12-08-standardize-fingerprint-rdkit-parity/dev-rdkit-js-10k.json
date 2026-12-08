@@ -1,0 +1,439 @@
+{
+ "summary": {
+  "inputs": 10000,
+  "skipped": {
+   "rdkit_parse": 0,
+   "chematic_parse": 0
+  },
+  "rdkit": "2026.09.3",
+  "chematic": "1.3.2",
+  "seconds": 887.0,
+  "lanes": {
+   "cleanup": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 6
+   },
+   "largest_fragment": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "uncharger": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "fragment_parent": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 6
+   },
+   "charge_parent": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 2
+   },
+   "isotope_parent": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 6
+   },
+   "stereo_parent": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 6
+   },
+   "tautomer_parent": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 5
+   },
+   "super_parent": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 2
+   },
+   "canonical_tautomer": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "ecfp4": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "fcfp4": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "atom_pair": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "torsion": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "rdkit_path": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "layered": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "pattern": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "maccs": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "avalon": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "erg": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   },
+   "descriptors": {
+    "compared": 10000,
+    "mismatch": 0,
+    "rdkit_defect": 0
+   }
+  },
+  "mismatches": 0,
+  "rdkit_defects": 33
+ },
+ "rows": [
+  {
+   "id": "6991",
+   "smiles": "C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10",
+   "lanes": {
+    "cleanup": {
+     "rdkit": "C1=CCC=C1.[C-]1=C[CH-]C=C1.[Fe+2]",
+     "chematic": "[Fe+2].c1cc[cH-]c1.c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "hydrogen_change",
+      "order_dependent",
+      "unstable"
+     ]
+    },
+    "fragment_parent": {
+     "rdkit": "C1=CCC=C1",
+     "chematic": "c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent"
+     ]
+    },
+    "isotope_parent": {
+     "rdkit": "C1=CCC=C1.[C-]1=C[CH-]C=C1.[Fe+2]",
+     "chematic": "[Fe+2].c1cc[cH-]c1.c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent",
+      "unstable"
+     ]
+    },
+    "stereo_parent": {
+     "rdkit": "C1=CCC=C1.[C-]1=C[CH-]C=C1.[Fe+2]",
+     "chematic": "[Fe+2].c1cc[cH-]c1.c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent",
+      "unstable"
+     ]
+    },
+    "tautomer_parent": {
+     "rdkit": "C1=CCC=C1.[Fe+2].[c-]1cc[cH-]c1",
+     "chematic": "[Fe+2].c1cc[cH-]c1.c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent"
+     ]
+    }
+   }
+  },
+  {
+   "id": "7850",
+   "smiles": "SC#N.Cl[Co++]12(NCCN1)(NCCN2)[SH+]C#N",
+   "lanes": {
+    "cleanup": {
+     "rdkit": "N#C[S-].N#C[S-].NCCN.[Cl-].[Co+7].[NH-]CC[NH-]",
+     "chematic": "N#C[S-].N#C[S-].[Cl-].[Co+7].[NH-]CCN.[NH-]CCN",
+     "rdkit_defects": [
+      "cleanup_order_dependent",
+      "order_dependent"
+     ]
+    },
+    "fragment_parent": {
+     "rdkit": "NCCN",
+     "chematic": "[NH-]CCN",
+     "rdkit_defects": [
+      "cleanup_order_dependent",
+      "order_dependent"
+     ]
+    },
+    "isotope_parent": {
+     "rdkit": "N#C[S-].N#C[S-].NCCN.[Cl-].[Co+7].[NH-]CC[NH-]",
+     "chematic": "N#C[S-].N#C[S-].[Cl-].[Co+7].[NH-]CCN.[NH-]CCN",
+     "rdkit_defects": [
+      "cleanup_order_dependent",
+      "order_dependent"
+     ]
+    },
+    "stereo_parent": {
+     "rdkit": "N#C[S-].N#C[S-].NCCN.[Cl-].[Co+7].[NH-]CC[NH-]",
+     "chematic": "N#C[S-].N#C[S-].[Cl-].[Co+7].[NH-]CCN.[NH-]CCN",
+     "rdkit_defects": [
+      "cleanup_order_dependent",
+      "order_dependent"
+     ]
+    },
+    "tautomer_parent": {
+     "rdkit": "N#C[S-].N#C[S-].NCCN.[Cl-].[Co+7].[NH-]CC[NH-]",
+     "chematic": "N#C[S-].N#C[S-].[Cl-].[Co+7].[NH-]CCN.[NH-]CCN",
+     "rdkit_defects": [
+      "cleanup_order_dependent",
+      "order_dependent"
+     ]
+    }
+   }
+  },
+  {
+   "id": "7998",
+   "smiles": "[Na]N=[N+]=[N-]",
+   "lanes": {
+    "cleanup": {
+     "rdkit": "[N-]=[N+]=N.[NaH]",
+     "chematic": "CHEMATIC_ERROR: Cleanup cannot account for the metal hydrogen change",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "hydrogen_change"
+     ]
+    },
+    "fragment_parent": {
+     "rdkit": "[N-]=[N+]=N",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup cannot account for the metal hydrogen change",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "charge_parent": {
+     "rdkit": "[N-]=[N+]=N",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup cannot account for the metal hydrogen change",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "isotope_parent": {
+     "rdkit": "[N-]=[N+]=N.[NaH]",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup cannot account for the metal hydrogen change",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "stereo_parent": {
+     "rdkit": "[N-]=[N+]=N.[NaH]",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup cannot account for the metal hydrogen change",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "tautomer_parent": {
+     "rdkit": "[N-]=[N+]=N.[NaH]",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup cannot account for the metal hydrogen change",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "super_parent": {
+     "rdkit": "[N-]=[N+]=N",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup cannot account for the metal hydrogen change",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    }
+   }
+  },
+  {
+   "id": "8341",
+   "smiles": "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+   "lanes": {
+    "cleanup": {
+     "rdkit": "CN(C)CC1C=[C-]C=C1.[C-2]1C=CC=C1.[Fe+4]",
+     "chematic": "CN(C)C[c-]1cccc1.[Fe+2].c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "hydrogen_change",
+      "order_dependent",
+      "unstable"
+     ]
+    },
+    "fragment_parent": {
+     "rdkit": "CN(C)CC1C=[C-]C=C1",
+     "chematic": "CN(C)C[c-]1cccc1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent"
+     ]
+    },
+    "isotope_parent": {
+     "rdkit": "CN(C)CC1C=[C-]C=C1.[C-2]1C=CC=C1.[Fe+4]",
+     "chematic": "CN(C)C[c-]1cccc1.[Fe+2].c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent",
+      "unstable"
+     ]
+    },
+    "stereo_parent": {
+     "rdkit": "CN(C)CC1C=[C-]C=C1.[C-2]1C=CC=C1.[Fe+4]",
+     "chematic": "CN(C)C[c-]1cccc1.[Fe+2].c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent",
+      "unstable"
+     ]
+    },
+    "tautomer_parent": {
+     "rdkit": "CN(C)CC1C=[C-]C=C1.[Fe+4].[c-2]1cccc1",
+     "chematic": "CN(C)C[c-]1cccc1.[Fe+2].c1cc[cH-]c1",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "cleanup_order_dependent",
+      "cleanup_unstable",
+      "order_dependent"
+     ]
+    }
+   }
+  },
+  {
+   "id": "8791",
+   "smiles": "S1C2=C(C=CC=C2)N3C1=[S+][Cu]34[S+]=C5SC6=C(C=CC=C6)N45",
+   "lanes": {
+    "cleanup": {
+     "rdkit": "S=C1[N-]c2ccccc2S1.S=C1[N-]c2ccccc2S1.[Cu+2]",
+     "chematic": "S=c1[n-]c2ccccc2s1.S=c1[n-]c2ccccc2s1.[Cu+2]",
+     "rdkit_defects": [
+      "cleanup_unstable",
+      "unstable"
+     ]
+    },
+    "fragment_parent": {
+     "rdkit": "S=C1[N-]c2ccccc2S1",
+     "chematic": "S=c1[n-]c2ccccc2s1",
+     "rdkit_defects": [
+      "cleanup_unstable",
+      "unstable"
+     ]
+    },
+    "isotope_parent": {
+     "rdkit": "S=C1[N-]c2ccccc2S1.S=C1[N-]c2ccccc2S1.[Cu+2]",
+     "chematic": "S=c1[n-]c2ccccc2s1.S=c1[n-]c2ccccc2s1.[Cu+2]",
+     "rdkit_defects": [
+      "cleanup_unstable",
+      "unstable"
+     ]
+    },
+    "stereo_parent": {
+     "rdkit": "S=C1[N-]c2ccccc2S1.S=C1[N-]c2ccccc2S1.[Cu+2]",
+     "chematic": "S=c1[n-]c2ccccc2s1.S=c1[n-]c2ccccc2s1.[Cu+2]",
+     "rdkit_defects": [
+      "cleanup_unstable",
+      "unstable"
+     ]
+    }
+   }
+  },
+  {
+   "id": "9504",
+   "smiles": "CC1=[O+][Mg]2([O+]=C(C)C1)[O+]=C(C)CC(=[O+]2)C",
+   "lanes": {
+    "cleanup": {
+     "rdkit": "CC(=O)CC(C)=O.CC(=O)CC(C)=O.[MgH2]",
+     "chematic": "CHEMATIC_ERROR: Cleanup would charge the detached metal on a subsequent call",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change",
+      "hydrogen_change"
+     ]
+    },
+    "fragment_parent": {
+     "rdkit": "CC(=O)CC(C)=O",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup would charge the detached metal on a subsequent call",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "charge_parent": {
+     "rdkit": "CC(=O)CC(C)=O",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup would charge the detached metal on a subsequent call",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "isotope_parent": {
+     "rdkit": "CC(=O)CC(C)=O.CC(=O)CC(C)=O.[MgH2]",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup would charge the detached metal on a subsequent call",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "stereo_parent": {
+     "rdkit": "CC(=O)CC(C)=O.CC(=O)CC(C)=O.[MgH2]",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup would charge the detached metal on a subsequent call",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "tautomer_parent": {
+     "rdkit": "CC(=O)CC(C)=O.CC(=O)CC(C)=O.[MgH2]",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup would charge the detached metal on a subsequent call",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    },
+    "super_parent": {
+     "rdkit": "CC(=O)CC(C)=O",
+     "chematic": "CHEMATIC_ERROR: cleanup: Cleanup would charge the detached metal on a subsequent call",
+     "rdkit_defects": [
+      "cleanup_hydrogen_change"
+     ]
+    }
+   }
+  }
+ ]
+}
