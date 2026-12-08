@@ -1,0 +1,521 @@
+{
+  "scope": "synthetic MDTraj XTC through unmerged CLI into ASE; not all XTC/XYZ implementations",
+  "mdtraj": "1.11.0",
+  "ase": "3.26.0",
+  "numpy": "2.5.3",
+  "mdtraj_wheel_sha256": "125db8d7b8f795ed2a771d5d6f419461e2f9dd21ef74d43311570b9dadbf0d46",
+  "ase_wheel_sha256": "77fd0e609bd3868006d4bb3bb95cdc4081d9e292ac84f6c9fb564b5751d2689e",
+  "wheel_files_verified": {
+    "ase": 1231,
+    "mdtraj": 102
+  },
+  "binary_sha256": "569706defc139403cd8734691cb54097e187bc26ca8fbd58c29a82f4a6beef79",
+  "driver_sha256": "2eceffec9df1e06ecfd699d8a272dad125f658c9cf7e4945bc59dd52fa03f155",
+  "cli_source_sha256": "98d0ba5961e946ceca1be3599ce942c038fcbb4d14e611f46738063dc7e07320",
+  "cases": [
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "omitted",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "0cfd3d865541975063e93465a2150475b9c83611dbaa7943d298fc77d66c914e"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "FFF",
+      "ase_pbc": [
+        false,
+        false,
+        false
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "44b2fd751a9c5008ec30cd9bd3714d7678b80c06a9e655bf82ed39b242cd9f3b"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "FFT",
+      "ase_pbc": [
+        false,
+        false,
+        true
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "4b45e56900a4f89511bbd1386fd51657146e5fc92f7b6d9287f3283526d94ea6"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "FTF",
+      "ase_pbc": [
+        false,
+        true,
+        false
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "4d8c13b0aa7dc3a4b1f04edd4609ca92f35d955119369f4f90ed733a617bac3c"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "FTT",
+      "ase_pbc": [
+        false,
+        true,
+        true
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "7a9b167888b8e45f538394b1d00c38da711c3e1917aa5800b974496cf618c3e6"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "TFF",
+      "ase_pbc": [
+        true,
+        false,
+        false
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "8d9cd609a0e4ea30a42a9ec54f884cab058d2d652bcd0bbbbd8ee31261fd8613"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "TFT",
+      "ase_pbc": [
+        true,
+        false,
+        true
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "21d8c82d74a390b238954608114203134343192d379cc9297f74cdc64086d88a"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "TTF",
+      "ase_pbc": [
+        true,
+        true,
+        false
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "89454952818b3df0e36177fc34f648ee13b4354f1fa7a54649ca894682b4b327"
+    },
+    {
+      "atoms": 9,
+      "frames": 3,
+      "requested_pbc": "TTT",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": null,
+      "max_coordinate_difference_A": 0.0,
+      "input_xtc_sha256": "0971571bfbe74c4fedf31f88d98817b385c92a011787698ecc9752b540a19de0",
+      "output_extxyz_sha256": "992b2ade8875ed5367e51bacb160f3b6802acae9fcca3c0bfb343d06779c9e2c"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "omitted",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "3e3d73da65f6b29760fa630a1ff5860565b791fed7fabb1707ed1f7041689af9"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "FFF",
+      "ase_pbc": [
+        false,
+        false,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "9a9e4c36cc207db36150a568021abe220e57effb5fe0973ffe1f4e5c4f792b9b"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "FFT",
+      "ase_pbc": [
+        false,
+        false,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "2b45371088f51d41224f4c915be65f2e2d0794dbd2a20c5c0f5ef4cfe2fcb258"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "FTF",
+      "ase_pbc": [
+        false,
+        true,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "2c48796d47f46cfbed32835d48061c823417198c82c8b5bf35b4c027b6298fa8"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "FTT",
+      "ase_pbc": [
+        false,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "2b025bfa4f35e2df11bacd85ff3945d6ecaaf5fb8e207902b3fdf265e0329d20"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "TFF",
+      "ase_pbc": [
+        true,
+        false,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "d60df5bb293644fa1237ca9d80cf6d871a3fc49c9c187144cb3120034a570c13"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "TFT",
+      "ase_pbc": [
+        true,
+        false,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "2398e3a718db33a907a8e2972aa1ee627d20423eb99c37253b715be995a54a47"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "TTF",
+      "ase_pbc": [
+        true,
+        true,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "29bd734ecc77fdfeee4b499b21a7eb7d28e92dbbe7470ba8ec7869164b53132f"
+    },
+    {
+      "atoms": 10,
+      "frames": 3,
+      "requested_pbc": "TTT",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.373291016903977e-06,
+      "input_xtc_sha256": "ee3a95ceb3d0f99446e65c88f3664de03e9c7dcea6ff02940fbbde72242e6c90",
+      "output_extxyz_sha256": "d0f8ac0e39241d40246f9a7fd3bb0d4d34fbc152f72d6882bca9bf1074026c88"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "omitted",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "24f1b0e4f5e3ec984c1a2e11eebf7d687dbc06e64fa3fd6cd4e43a16fbe4bbdc"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "FFF",
+      "ase_pbc": [
+        false,
+        false,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "85d61f9e25dea2cc8f97a11fe69639cb7519f14e35832396bbbf278c5c9e369b"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "FFT",
+      "ase_pbc": [
+        false,
+        false,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "ba0fbf161980d2e766978b8f8fa6856104e715df61526d683ec5d9492a43406b"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "FTF",
+      "ase_pbc": [
+        false,
+        true,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "0fb601484a4336a8242a243f0559d3242a578bf8a8c8e3f4fdd8a30290b54610"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "FTT",
+      "ase_pbc": [
+        false,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "98684b95897d08b24072cb21597a1a225230f38b45f1e21d24bb4f576aa29303"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "TFF",
+      "ase_pbc": [
+        true,
+        false,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "a96e4159a4c3d3a6b8547d02e3600384270b41a3e40b8af4ec242ba245489299"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "TFT",
+      "ase_pbc": [
+        true,
+        false,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "df0c5d63b6213ec127dbc92323edcf0af20ebd1b7609b99d82a60ccdf282ddc6"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "TTF",
+      "ase_pbc": [
+        true,
+        true,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "8d8125e183b29f875f85523412727ccf516352e5ec5c5ab7078085638ec11073"
+    },
+    {
+      "atoms": 50,
+      "frames": 3,
+      "requested_pbc": "TTT",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5068054182165724e-06,
+      "input_xtc_sha256": "511cf9640877c55a0eb6804dc6a625fa40b20702e11cb25a8e55517dd7c08275",
+      "output_extxyz_sha256": "0293e894a41b3728980b43b93cb6e594071c0aacd9bf3647e0eec6eb664e5d7e"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "omitted",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "6b3f1cc1b6eb535e8ad03eb6920b5cb8d740c5ef7fdba0614d2b57ded8ffbd4e"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "FFF",
+      "ase_pbc": [
+        false,
+        false,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "9c5b2cfe331e65b06178589558e77d90d2049c7fc8731a4cd319c8f8d1dac87d"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "FFT",
+      "ase_pbc": [
+        false,
+        false,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "15c7e865e55e819a66567559ea770bdccfa3d90fb0e26dd53a9b22205223a051"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "FTF",
+      "ase_pbc": [
+        false,
+        true,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "a7807050f38ae007b4e7f503213eab6a35e9420960bd7c8374bcddcd46d21eae"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "FTT",
+      "ase_pbc": [
+        false,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "341a94ae6afae91f07c0204e4fdda6a91dddd2017a312c967dae0d0ebaa90550"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "TFF",
+      "ase_pbc": [
+        true,
+        false,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "719ae2fc22c93882e363e5ef6698dfc9f7a97ada36e9b5e2da70827d5f79af50"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "TFT",
+      "ase_pbc": [
+        true,
+        false,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "51b1c2336be75c1339cd7f2d07dae350340495443d0f09267c7d7ae311ae556c"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "TTF",
+      "ase_pbc": [
+        true,
+        true,
+        false
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "f553bc6e75a1f917349d862f65a6dff278f50de9ca9b5d563307ccfe78344b8e"
+    },
+    {
+      "atoms": 500,
+      "frames": 3,
+      "requested_pbc": "TTT",
+      "ase_pbc": [
+        true,
+        true,
+        true
+      ],
+      "precision_per_nm": 1000,
+      "max_coordinate_difference_A": 1.5258789076710855e-06,
+      "input_xtc_sha256": "9dc6a1abe3f57687f5360401fa54777eac53113dbaf92c92af948edcfd032c23",
+      "output_extxyz_sha256": "3a8ab26bc8f97ae335aba1f8427faa67a633bf5e6dcdb92b4ca128f4d3718e9e"
+    }
+  ]
+}

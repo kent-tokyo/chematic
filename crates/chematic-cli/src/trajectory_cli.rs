@@ -20,6 +20,10 @@ pub(super) struct Options {
     /// Whitespace-separated element symbols in trajectory atom order.
     #[arg(long)]
     elements: PathBuf,
+    /// Explicit periodic axes as three T/F values, e.g. "T T F".
+    /// XTC does not contain these flags. If omitted, consumers may infer defaults.
+    #[arg(long, value_parser = parse_pbc)]
+    pbc: Option<[bool; 3]>,
     /// Maximum input bytes.
     #[arg(long, default_value_t = 1_073_741_824)]
     max_input_bytes: u64,
@@ -32,6 +36,22 @@ pub(super) struct Options {
     /// Maximum frames.
     #[arg(long, default_value_t = 1_000_000)]
     max_frames: usize,
+}
+
+fn parse_pbc(text: &str) -> Result<[bool; 3], String> {
+    let values: Vec<_> = text.split_whitespace().collect();
+    if values.len() != 3 {
+        return Err("expected three space-separated T/F values, e.g. 'T T F'".into());
+    }
+    let mut result = [false; 3];
+    for (out, value) in result.iter_mut().zip(values) {
+        *out = match value {
+            "T" | "t" => true,
+            "F" | "f" => false,
+            _ => return Err("periodic axes must be T or F".into()),
+        };
+    }
+    Ok(result)
 }
 
 struct Temporary(PathBuf);
@@ -76,7 +96,12 @@ fn elements(path: &Path, max_atoms: usize) -> Result<Vec<Element>, String> {
     }
     Ok(parsed)
 }
-fn frame_text(frame: chematic_trajectory::Frame, elements: &[Element]) -> Result<String, String> {
+fn frame_text(
+    source: chematic_trajectory::xtc::XtcFrame,
+    elements: &[Element],
+    pbc: Option<[bool; 3]>,
+) -> Result<String, String> {
+    let frame = source.frame;
     if frame.positions.len() != elements.len() {
         return Err("XTC atom count differs from element count".into());
     }
@@ -92,6 +117,13 @@ fn frame_text(frame: chematic_trajectory::Frame, elements: &[Element]) -> Result
         })
         .collect();
     let mut info = Vec::new();
+    if let Some(pbc) = pbc {
+        let value = pbc.map(|axis| if axis { "T" } else { "F" }).join(" ");
+        info.push(("pbc".into(), value));
+    }
+    if let Some(precision) = source.precision_per_nm {
+        info.push(("xtc_precision_per_nm".into(), precision.to_string()));
+    }
     if let Some(step) = frame.step {
         info.push(("step".into(), step.to_string()));
     }
@@ -118,7 +150,7 @@ pub(super) fn convert(options: Options) -> Result<(), String> {
     }
     let elements = elements(&options.elements, options.max_atoms)?;
     let input = File::open(&options.input).map_err(|e| format!("open XTC: {e}"))?;
-    let reader = XtcReader::new(
+    let mut reader = XtcReader::new(
         BufReader::new(input),
         options.max_input_bytes,
         options.max_atoms,
@@ -128,8 +160,12 @@ pub(super) fn convert(options: Options) -> Result<(), String> {
     let mut output = BufWriter::new(file);
     let mut size = 0u64;
     let mut frames = 0usize;
-    for frame in reader {
-        let text = frame_text(frame.map_err(|e| format!("read XTC: {e:?}"))?, &elements)?;
+    while let Some(frame) = reader.next_with_metadata() {
+        let text = frame_text(
+            frame.map_err(|e| format!("read XTC: {e:?}"))?,
+            &elements,
+            options.pbc,
+        )?;
         size = size
             .checked_add(text.len() as u64)
             .ok_or("output size overflow")?;
