@@ -11,6 +11,16 @@ pub struct Mesh {
     pub triangles: Vec<[usize; 3]>,
 }
 
+/// Geometric measurements. Signed volume is absent when edge closure or
+/// orientation cannot be established; it does not prove a non-self-intersecting
+/// manifold or correct nesting of disconnected shells.
+#[derive(Debug)]
+pub struct MeshMetrics {
+    pub area: f64,
+    pub vertex_normals: Vec<[f64; 3]>,
+    pub signed_volume: Option<f64>,
+}
+
 #[derive(Debug)]
 pub enum MeshWriteError {
     Invalid(SurfaceError),
@@ -18,6 +28,24 @@ pub enum MeshWriteError {
 }
 
 impl Mesh {
+    /// Calculate area, area-weighted normals and, for an edge-closed oriented
+    /// mesh, algebraic signed volume. Open or inconsistently oriented edges
+    /// yield `None` for volume; other invalid mesh conditions return an error.
+    pub fn metrics(&self) -> Result<MeshMetrics, SurfaceError> {
+        let area = self.area()?;
+        let vertex_normals = self.vertex_normals()?;
+        let signed_volume = match self.closed_signed_volume() {
+            Ok(value) => Some(value),
+            Err(SurfaceError::OpenOrInconsistentMesh) => None,
+            Err(error) => return Err(error),
+        };
+        Ok(MeshMetrics {
+            area,
+            vertex_normals,
+            signed_volume,
+        })
+    }
+
     /// Write OBJ positions and one-indexed triangular faces. The caller owns
     /// any file replacement or buffering policy.
     pub fn write_obj<W: Write>(&self, mut output: W) -> Result<(), MeshWriteError> {

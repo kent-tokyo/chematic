@@ -97,6 +97,17 @@ impl PyVolumetricGrid {
             .map_err(|e| PyValueError::new_err(format!("grid sample: {e:?}")))
     }
 
+    /// Interpolate points in order, e.g. vertices of another grid's mesh.
+    /// Point coordinates must use this grid's units; no conversion is inferred.
+    #[pyo3(signature = (points, max_points=1_000_000))]
+    fn interpolate_many(&self, points: Vec<[f64; 3]>, max_points: usize) -> PyResult<Vec<f64>> {
+        let sampler = chematic_surface::GridSampler::new(&self.inner)
+            .map_err(|e| PyValueError::new_err(format!("grid sampler: {e:?}")))?;
+        sampler
+            .sample_points(&points, max_points)
+            .map_err(|e| PyValueError::new_err(format!("grid sample: {e:?}")))
+    }
+
     /// Extract a classic marching-cubes mesh. Ambiguous cells raise ValueError.
     /// Vertex coordinates use the grid's units, and face indices are zero-based.
     #[pyo3(signature = (level, max_triangles=1_000_000, method="classic"))]
@@ -381,6 +392,7 @@ impl PyVolumetricGrid {
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    crate::surface_metrics::register(m)?;
     m.add_class::<PyVolumetricGrid>()?;
     Ok(())
 }

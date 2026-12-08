@@ -17,6 +17,7 @@ pub enum SurfaceError {
     InvalidMesh,
     OpenOrInconsistentMesh,
     InvalidSlice,
+    PointLimit,
 }
 
 /// Reusable trilinear sampler. Coordinates use the grid's own units.
@@ -151,5 +152,20 @@ impl<'a> GridSampler<'a> {
             return Err(SurfaceError::NumericOverflow);
         }
         Ok(result)
+    }
+
+    /// Sample points in input order, such as vertices of another grid's mesh.
+    /// Coordinates must use this grid's units. No unit conversion is inferred.
+    /// The operation returns an error without a partial result if any point is
+    /// invalid or outside the sampled domain.
+    pub fn sample_points(
+        &self,
+        points: &[[f64; 3]],
+        max_points: usize,
+    ) -> Result<Vec<f64>, SurfaceError> {
+        if points.len() > max_points {
+            return Err(SurfaceError::PointLimit);
+        }
+        points.iter().map(|&point| self.sample(point)).collect()
     }
 }

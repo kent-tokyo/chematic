@@ -227,3 +227,26 @@ fn refined_grids_converge_for_sphere_and_prolate_spheroid() {
         }
     }
 }
+
+#[test]
+fn metrics_distinguish_open_and_closed_surfaces() {
+    use chematic_surface::mesh::Mesh;
+    let open = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]],
+        triangles: vec![[0, 1, 2]],
+    };
+    let metrics = open.metrics().unwrap();
+    assert!((metrics.area - 0.5).abs() < 1e-12);
+    assert_eq!(metrics.vertex_normals, vec![[0., 0., 1.]; 3]);
+    assert!(metrics.signed_volume.is_none());
+    let closed = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        triangles: vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
+    };
+    assert!((closed.metrics().unwrap().signed_volume.unwrap() - 1. / 6.).abs() < 1e-12);
+    let invalid = Mesh {
+        vertices: open.vertices,
+        triangles: vec![[0, 1, 3]],
+    };
+    assert!(invalid.metrics().is_err());
+}
