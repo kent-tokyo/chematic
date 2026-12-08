@@ -19,6 +19,12 @@ parameters and original binary representation are not preserved, and XTC
 cannot supply velocities or forces. The output contains decoded coordinates,
 subject to the input XTC's quantization and floating-point precision.
 
+XTC does not include periodicity flags. This output leaves `pbc` unspecified;
+some Extended XYZ readers infer a default from `Lattice`. For example, ASE
+3.26 treats the cell as periodic along all axes when `pbc` is omitted. This
+is a reader interpretation, not periodicity recovered from the input; verify
+the flags against the simulation before using downstream periodic calculations.
+
 The converter holds at most one decoded frame and one serialized frame, plus
 the element list. Use `--max-input-bytes`, `--max-output-bytes`, `--max-atoms`
 and `--max-frames` to set limits. The default input/output limits are 1 GiB,
