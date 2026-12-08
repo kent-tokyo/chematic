@@ -1,0 +1,13 @@
+[package]
+name = "chematic-mcs-oxidane-benchmark"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+chematic-smarts = { path = "../../../crates/chematic-smarts" }
+chematic-smiles = { path = "../../../crates/chematic-smiles" }
+oxidane = { git = "https://github.com/um-univie/oxidane.git", rev = "331159e3d6e0679b28c8a545b0769c85a844e82d" }
+serde_json = "1"
