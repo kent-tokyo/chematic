@@ -1,0 +1,51 @@
+name: Checked MOL2 conversion vs RDKit on unseen PDB components
+
+# Pre-registered, see benchmarks/2026-12-08-mol2-checked-convert/PROTOCOL.md.
+# Runs once when the protocol is committed (push), or on dispatch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - benchmarks/2026-12-08-mol2-checked-convert/PROTOCOL.md
+
+permissions:
+  contents: read
+
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'numpy<3'
+      - name: Fetch the unseen components
+        working-directory: scripts/benchmarks
+        run: |
+          python fetch_ccd_stereo_set.py --since 2023-01-01 --until 2023-06-30 \
+            --output ../../mol2-set.json
+      - name: Build the wheel under test
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD | tee source-sha.txt
+          python -m pip install dist/chematic-*.whl
+      - name: Commit under test
+        run: |
+          python scripts/validation/mol2_checked_convert_differential.py --manifest \
+            mol2-set.json result.json | tee summary.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Commit under test'; cat source-sha.txt; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: mol2-checked-convert-holdout
+          path: |
+            mol2-set.json
+            result.json
+            summary.txt
+            source-sha.txt
