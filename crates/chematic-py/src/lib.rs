@@ -285,6 +285,12 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     reports::register(m)?;
     misc::register(m)?;
     nucleic_acid::register(m)?;
+    register_structure_analysis(m)?;
+
+    Ok(())
+}
+
+fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crystal::register(m)?;
     radius_graph::register(m)?;
     volumetric::register(m)?;
@@ -292,7 +298,6 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     lammps::register(m)?;
     #[cfg(feature = "trajectory")]
     trajectory::register(m)?;
-
     Ok(())
 }
 

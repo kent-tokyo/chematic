@@ -66,13 +66,7 @@ impl<W: Write> TrrWriter<W> {
     pub fn into_inner(self) -> W {
         self.output
     }
-    pub fn write_frame(&mut self, frame: &TrrFrame) -> Result<(), TrrWriteError> {
-        if self.failed {
-            return Err(TrrWriteError::Failed);
-        }
-        if self.frames >= self.max_frames {
-            return Err(TrrWriteError::Limit);
-        }
+    fn frame_atoms(&self, frame: &TrrFrame) -> Result<usize, TrrWriteError> {
         let vectors = [&frame.positions, &frame.velocities, &frame.forces];
         let atoms = vectors
             .iter()
@@ -91,48 +85,41 @@ impl<W: Write> TrrWriter<W> {
         {
             return Err(TrrWriteError::Invalid("vector lengths"));
         }
+        Ok(atoms)
+    }
+
+    fn block_sizes(&self, frame: &TrrFrame, atoms: usize) -> Result<[usize; 10], TrrWriteError> {
         let width = self.precision.width();
         let matrix_bytes = 9 * width;
         let vector_bytes = atoms
             .checked_mul(3)
             .and_then(|v| v.checked_mul(width))
             .ok_or(TrrWriteError::Limit)?;
-        let blocks = [
+        let size = |present: bool, bytes: usize| if present { bytes } else { 0 };
+        Ok([
             0,
             0,
-            if frame.cell.is_some() {
-                matrix_bytes
-            } else {
-                0
-            },
-            if frame.virial.is_some() {
-                matrix_bytes
-            } else {
-                0
-            },
-            if frame.pressure.is_some() {
-                matrix_bytes
-            } else {
-                0
-            },
+            size(frame.cell.is_some(), matrix_bytes),
+            size(frame.virial.is_some(), matrix_bytes),
+            size(frame.pressure.is_some(), matrix_bytes),
             0,
             0,
-            if frame.positions.is_some() {
-                vector_bytes
-            } else {
-                0
-            },
-            if frame.velocities.is_some() {
-                vector_bytes
-            } else {
-                0
-            },
-            if frame.forces.is_some() {
-                vector_bytes
-            } else {
-                0
-            },
-        ];
+            size(frame.positions.is_some(), vector_bytes),
+            size(frame.velocities.is_some(), vector_bytes),
+            size(frame.forces.is_some(), vector_bytes),
+        ])
+    }
+
+    pub fn write_frame(&mut self, frame: &TrrFrame) -> Result<(), TrrWriteError> {
+        if self.failed {
+            return Err(TrrWriteError::Failed);
+        }
+        if self.frames >= self.max_frames {
+            return Err(TrrWriteError::Limit);
+        }
+        let atoms = self.frame_atoms(frame)?;
+        let width = self.precision.width();
+        let blocks = self.block_sizes(frame, atoms)?;
         let length = blocks
             .iter()
             .try_fold(76 + 2 * width, |a: usize, &b| a.checked_add(b))
@@ -148,6 +135,25 @@ impl<W: Write> TrrWriter<W> {
         {
             return Err(TrrWriteError::Limit);
         }
+        let data = encode_frame(frame, &blocks, atoms, length, self.precision)?;
+        if let Err(err) = self.output.write_all(&data) {
+            self.failed = true;
+            return Err(TrrWriteError::Io(err));
+        }
+        self.bytes = bytes;
+        self.frames += 1;
+        self.atom_count = Some(atoms);
+        Ok(())
+    }
+}
+
+fn encode_frame(
+    frame: &TrrFrame,
+    blocks: &[usize; 10],
+    atoms: usize,
+    length: usize,
+    precision: Precision,
+) -> Result<Vec<u8>, TrrWriteError> {
         let mut data = Vec::with_capacity(length);
         fn integer(out: &mut Vec<u8>, value: i32) {
             out.extend_from_slice(&value.to_be_bytes());
@@ -172,14 +178,14 @@ impl<W: Write> TrrWriter<W> {
         integer(&mut data, 13);
         integer(&mut data, 12);
         data.extend_from_slice(b"GMX_trn_file");
-        for &size in &blocks {
+        for &size in blocks {
             integer(&mut data, size as i32);
         }
         integer(&mut data, atoms as i32);
         integer(&mut data, frame.step);
         integer(&mut data, 0);
-        real(&mut data, frame.time_ps, self.precision)?;
-        real(&mut data, frame.lambda, self.precision)?;
+        real(&mut data, frame.time_ps, precision)?;
+        real(&mut data, frame.lambda, precision)?;
         for (matrix, scale) in [
             (&frame.cell, 0.1),
             (&frame.virial, 1.),
@@ -188,7 +194,7 @@ impl<W: Write> TrrWriter<W> {
             if let Some(matrix) = matrix {
                 for row in matrix {
                     for &v in row {
-                        real(&mut data, v * scale, self.precision)?;
+                        real(&mut data, v * scale, precision)?;
                     }
                 }
             }
@@ -201,19 +207,11 @@ impl<W: Write> TrrWriter<W> {
             if let Some(vector) = vector {
                 for row in vector {
                     for &v in row {
-                        real(&mut data, v * scale, self.precision)?;
+                        real(&mut data, v * scale, precision)?;
                     }
                 }
             }
         }
         debug_assert_eq!(data.len(), length);
-        if let Err(err) = self.output.write_all(&data) {
-            self.failed = true;
-            return Err(TrrWriteError::Io(err));
-        }
-        self.bytes = bytes;
-        self.frames += 1;
-        self.atom_count = Some(atoms);
-        Ok(())
-    }
+        Ok(data)
 }
