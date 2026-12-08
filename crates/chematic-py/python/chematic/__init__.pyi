@@ -6486,6 +6486,13 @@ class VolumetricGrid:
         units: str = "angstrom",
     ) -> VolumetricGrid: ...
     @staticmethod
+    def from_mrc(
+        data: bytes,
+        origin_policy: str,
+        max_input_bytes: int = 1_073_741_824,
+        max_grid_points: int = 100_000_000,
+    ) -> VolumetricGrid: ...
+    @staticmethod
     def from_cube(
         text: str,
         max_input_bytes: Optional[int] = None,
