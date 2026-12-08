@@ -20,6 +20,7 @@ pub mod xdr;
 pub mod xtc;
 pub mod xtc_index;
 pub mod xtc_write;
+pub mod periodic_contacts;
 pub mod periodic_geometry;
 pub mod rdf;
 pub mod xyz;
