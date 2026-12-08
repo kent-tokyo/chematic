@@ -1059,6 +1059,8 @@ fn reachable_atoms_can_improve(state: &mut McsState<'_>, mapping: &PartialMappin
                 mapped & (1 << neighbor.0) != 0 && state_ref.source_bond_allowed(bond)
             })
         });
+        #[cfg(test)]
+        trace_reach_state(state_ref, mapping, total);
         let improves = total >= state.best.size;
         state.reach_bound = Some(reach);
         return improves;
@@ -1074,9 +1076,74 @@ fn reachable_atoms_can_improve(state: &mut McsState<'_>, mapping: &PartialMappin
             .map(|(neighbor, _)| neighbor)
     });
     let mapped = mapping.query_to_mol.iter().map(|row| row[0]);
-    let improves = reach.total(&state.atom_bound, mapped, seeds) >= state.best.size;
+    let total = reach.total(&state.atom_bound, mapped, seeds);
+    #[cfg(test)]
+    trace_reach_state(state, mapping, total);
+    let improves = total >= state.best.size;
     state.reach_bound = Some(reach);
     improves
+}
+
+#[cfg(test)]
+fn trace_reach_state(state: &McsState<'_>, mapping: &PartialMapping, total: usize) {
+    if std::env::var_os("CHEMATIC_REACH_SEARCH_TRACE").is_none()
+        || state.mols.len() != 2
+        || state.config.atom != McsAtomComparison::Elements
+    {
+        return;
+    }
+    static TRACED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    if TRACED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 4096 {
+        return;
+    }
+    let list = |values: Vec<usize>| {
+        if values.is_empty() {
+            "-".to_owned()
+        } else {
+            values
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        }
+    };
+    let source = state.mols[0];
+    let mapped = mapping
+        .query_to_mol
+        .iter()
+        .map(|row| row[0].0 as usize)
+        .collect();
+    let excluded = source
+        .atoms()
+        .filter(|(i, _)| state.atom_bound.is_excluded(*i))
+        .map(|(i, _)| i.0 as usize)
+        .collect();
+    let labels = |m: &Molecule| {
+        m.atoms()
+            .map(|(_, a)| crate::match_vf2::effective_atomic_number(a) as usize)
+            .collect()
+    };
+    let bonds = |only_allowed: bool| {
+        let values: Vec<_> = source
+            .bonds()
+            .filter(|(i, _)| !only_allowed || state.source_bond_allowed(*i))
+            .map(|(_, b)| format!("{}:{}", b.atom1.0, b.atom2.0))
+            .collect();
+        if values.is_empty() {
+            "-".to_owned()
+        } else {
+            values.join(",")
+        }
+    };
+    println!(
+        "REACH search {total} {} {} {} {} {} {}",
+        list(labels(source)),
+        list(labels(state.mols[1])),
+        list(mapped),
+        list(excluded),
+        bonds(false),
+        bonds(true)
+    );
 }
 
 fn next_frontier_atom(state: &McsState<'_>, mapping: &PartialMapping) -> Option<AtomIdx> {

@@ -1,5 +1,6 @@
 import Graph.Edit
 import Graph.Embed
+import Graph.Reach
 import Graph.Maximum
 import Graph.Screen
 /-!
@@ -418,6 +419,51 @@ def runScreen (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
 
+/-! ## reachability upper bound -/
+
+def reachNums (s : String) : List Nat :=
+  if s == "-" then [] else nums (s.splitOn ",")
+
+def reachEdges (s : String) : List (Nat × Nat) :=
+  if s == "-" then [] else
+    (s.splitOn ",").filterMap fun pair =>
+      match pair.splitOn ":" with
+      | [u, v] => do
+        let u ← u.toNat?
+        let v ← v.toNat?
+        some (u, v)
+      | _ => none
+
+def runReach (lines : Array String) : IO UInt32 := do
+  let mut cases := 0
+  let mut searches := 0
+  let mut bugs := 0
+  for line in lines do
+    match words line with
+    | ["REACH", id, bound, labels, target, mapped, excluded, edges, allowed] =>
+      cases := cases + 1
+      if id == "search" then searches := searches + 1
+      let labels := reachNums labels
+      let mapped := reachNums mapped
+      let excluded := reachNums excluded
+      let edges := reachEdges edges
+      let allowed := reachEdges allowed
+      let reached := Reach.closure labels.length mapped excluded edges allowed
+      if !Reach.closureCertificate labels.length mapped excluded edges allowed reached then
+        IO.println s!"REACH_CERTIFICATE {id}"
+        bugs := bugs + 1
+      let computed := Reach.referenceBound labels (reachNums target) mapped excluded edges allowed
+      if bound.toNat? != some computed then
+        IO.println s!"REACH_MISMATCH {id} rust={bound} lean={computed}"
+        bugs := bugs + 1
+    | "REACH" :: _ =>
+      IO.println "BAD_INPUT malformed reach record"
+      bugs := bugs + 1
+    | _ => pure ()
+  IO.println s!"reach_cases: {cases} (search {searches})"
+  IO.println s!"BUGS: {bugs}"
+  return if cases - searches < 520 || searches < 512 || bugs > 0 then 1 else 0
+
 /-! ## driver -/
 
 partial def readLines (h : IO.FS.Stream) (acc : Array String) : IO (Array String) := do
@@ -481,5 +527,6 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["edit"] => runEdit lines
   | ["mcs"] => runMcs lines
+  | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen < cases"; return 2
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|reach < cases"; return 2

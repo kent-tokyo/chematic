@@ -18,6 +18,10 @@ harness="$CARGO_TARGET_DIR/release/graph-diff-harness"
 check="$here/lean/.lake/build/bin/graph-check"
 
 status=0
+echo "== reach: synthetic and search states"
+CHEMATIC_REACH_TRACE=1 CHEMATIC_REACH_SEARCH_TRACE=1 \
+  cargo test --manifest-path "$root/Cargo.toml" -p chematic-smarts --lib \
+  mcs::bounds::tests::export_reach_states -- --nocapture | "$check" reach || status=1
 echo "== screen: atom-only SMARTS (fixed cases + $screen_cases random cases)"
 "$harness" screen 7 "$screen_cases" | "$check" screen || status=1
 echo "== mcs: exact reference (fixed cases + $mcs_exact_cases random pairs, <= 6 atoms)"
