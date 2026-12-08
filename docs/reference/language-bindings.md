@@ -151,3 +151,7 @@ The core enforces these rules for every binding:
 See [validation](validation.md) for artifact evidence and the
 [benchmark index](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md)
 for versioned measurements.
+
+## Molecular graph features
+
+Python exposes versioned NumPy graph batches; see [molecular graph features](molecular-graph-features.md) for column definitions and scope.

@@ -7771,3 +7771,7 @@ def generate_conformers_timed(
     preview_require_regular_geometry: bool = False,
     conformer_require_regular_geometry: bool = False,
 ) -> dict[str, object]: ...
+
+def molecular_graph_batch(molecules: list[Mol]) -> dict[str, Any]:
+    """Batch molecular graph arrays using the versioned chematic-graph-v1 schema."""
+    ...

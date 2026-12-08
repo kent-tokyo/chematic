@@ -48,6 +48,7 @@ mod fingerprint_similarity;
 mod fold_density;
 mod force_field;
 mod formats;
+mod graph_features;
 mod lammps;
 mod misc;
 mod mol_methods;
@@ -277,6 +278,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     nucleic_acid::register(m)?;
     crystal::register(m)?;
     volumetric::register(m)?;
+    graph_features::register(m)?;
     lammps::register(m)?;
 
     Ok(())
