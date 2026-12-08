@@ -62,3 +62,46 @@ fn verifies_weights_and_mean_transactionally() {
     a.push(&[[3., 4., 5.]]).unwrap();
     assert_eq!(a.mean_positions().unwrap(), &[[2., 3., 4.]]);
 }
+
+#[test]
+fn weighted_fits_match_seeded_independent_svd_cases() {
+    let mut words = include_str!("fixtures/weighted_alignment/random_svd.txt").split_whitespace();
+    let count: usize = words.next().unwrap().parse().unwrap();
+    assert_eq!(count, 120);
+    for case in 0..count {
+        let n: usize = words.next().unwrap().parse().unwrap();
+        let scale: f64 = words.next().unwrap().parse().unwrap();
+        let expected: f64 = words.next().unwrap().parse().unwrap();
+        let mut reference = Vec::with_capacity(n);
+        let mut mobile = Vec::with_capacity(n);
+        let mut weights = Vec::with_capacity(n);
+        for _ in 0..n {
+            let vals: Vec<f64> = (0..7)
+                .map(|_| words.next().unwrap().parse().unwrap())
+                .collect();
+            reference.push([vals[0], vals[1], vals[2]]);
+            mobile.push([vals[3], vals[4], vals[5]]);
+            weights.push(vals[6]);
+        }
+        let selection: Vec<usize> = (0..n).collect();
+        let result = weighted_aligned_rmsd(&reference, &mobile, &selection, &weights).unwrap();
+        assert!(
+            (result.rmsd - expected).abs() <= 2e-9 * scale.max(1.),
+            "case {case}: {} vs {expected}",
+            result.rmsd
+        );
+        let r = result.rotation;
+        for i in 0..3 {
+            for j in 0..3 {
+                let product: f64 = (0..3).map(|k| r[k][i] * r[k][j]).sum();
+                let wanted = if i == j { 1. } else { 0. };
+                assert!((product - wanted).abs() < 1e-10, "case {case}");
+            }
+        }
+        let det = r[0][0] * (r[1][1] * r[2][2] - r[1][2] * r[2][1])
+            - r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0])
+            + r[0][2] * (r[1][0] * r[2][1] - r[1][1] * r[2][0]);
+        assert!((det - 1.).abs() < 1e-10, "case {case}");
+    }
+    assert!(words.next().is_none());
+}
