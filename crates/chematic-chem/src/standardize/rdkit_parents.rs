@@ -111,10 +111,18 @@ pub fn rdkit_stereo_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError>
 
 /// `rdMolStandardize.SuperParent(mol)`: cleanup, charge parent, isotope
 /// parent, stereo parent, tautomer parent, cleanup.
+///
+/// The tautomer step sees the molecule as RDKit holds it there: a hydrogen
+/// atom kept by Cleanup (it defined E/Z) stays an atom after the stereo is
+/// removed, so its proton cannot move.
 pub fn rdkit_super_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
     let charge = charge_parent_of_cleaned(&cleanup(mol)?)?;
     let plain = stereo_parent(&isotope_parent(&charge).0).0;
-    cleanup(&canonical_tautomer(&plain)?)
+    let smiles = chematic_smiles::rdkit_canonical_tautomer_keeping_hs(&plain)
+        .map_err(|e| RdkitParentError(format!("canonical tautomer: {e}")))?;
+    let tautomer = chematic_smiles::parse(&smiles)
+        .map_err(|e| RdkitParentError(format!("canonical tautomer SMILES: {e}")))?;
+    cleanup(&tautomer)
 }
 
 #[cfg(test)]
@@ -156,6 +164,10 @@ mod tests {
             chematic_smiles::rdkit_canonical_smiles(&rdkit_largest_fragment(&salt)).unwrap(),
             "N=C(N)N"
         );
+        // RDKit keeps a hydrogen atom that alone defines E/Z.
+        let imine = chematic_smiles::parse("[H]/N=C(/N)NCc1cccc(I)c1").unwrap();
+        let kept = rdkit_fragment_parent(&imine).unwrap();
+        assert_eq!(kept.atom_count(), imine.atom_count());
         let hydroxypyridine = chematic_smiles::parse("Oc1ccccn1").unwrap();
         assert_eq!(
             smiles(&rdkit_tautomer_parent(&hydroxypyridine).unwrap()),

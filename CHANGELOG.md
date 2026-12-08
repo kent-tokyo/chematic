@@ -27,6 +27,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Cleanup keeps a hydrogen atom that alone defines a double bond's E/Z
+  (`[H]/N=C(\N)...`), as RDKit does; it removed the hydrogen and the E/Z
+  with it. The RDKit descriptor list now counts such hydrogens in
+  `NHOHCount`, and `NumBridgeheadAtoms` uses RDKit's stored rings (one
+  chlorinated cage counted 2 instead of 4).
 - Cleanup/normalize: a Kekulé-written aromatic cation (for example a
   phenazinium) was rewritten by the 1,5-conjugated iminium rule into an
   exocyclic iminium; RDKit matches that rule on its aromatic form and leaves

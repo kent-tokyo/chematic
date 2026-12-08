@@ -27,9 +27,9 @@
       "decisions": 32,
       "lines": 127
     },
-    "crates/chematic-chem/src/hydrogen.rs::remove_hydrogens#1": {
+    "crates/chematic-chem/src/hydrogen.rs::remove_hydrogens_keeping#1": {
       "decisions": 29,
-      "lines": 188
+      "lines": 183
     },
     "crates/chematic-core/src/element.rs::from_symbol#1": {
       "decisions": 1,

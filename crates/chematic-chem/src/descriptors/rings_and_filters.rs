@@ -590,8 +590,12 @@ fn num_bridgehead_atoms_from(mol: &Molecule, rings: &[Vec<AtomIdx>]) -> usize {
     bridgehead_set.len()
 }
 
+/// RDKit 2026.09 `CalcNumBridgeheadAtoms` (version 2.0.0) over the ring set
+/// RDKit stores (symmetrized SSSR); in cages the choice of rings changes
+/// which atoms count.
 pub fn num_bridgehead_atoms(mol: &Molecule) -> usize {
-    num_bridgehead_atoms_from(mol, &all_ring_list(mol))
+    let rings = chematic_perception::rdkit_sssr_ring_order(mol).unwrap_or_else(|| all_ring_list(mol));
+    num_bridgehead_atoms_from(mol, &rings)
 }
 
 // ---------------------------------------------------------------------------
