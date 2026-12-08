@@ -101,3 +101,34 @@ fn io_error_disables_further_writes() {
     ));
     assert!(matches!(writer.finish(), Err(DcdWriteError::Failed)));
 }
+
+#[test]
+fn writes_nonzero_start_and_stride_with_varying_frames() {
+    let mut opts = options(true);
+    opts.expected_frames = 3;
+    opts.first_step = 3;
+    opts.stride = 2;
+    let mut writer = DcdWriter::new(Vec::new(), opts).unwrap();
+    for index in 0..3 {
+        let t = f64::from(index);
+        let sample = DcdFrame {
+            positions: vec![[1. + t, 2., 3.], [4., 5. + t, 6.]],
+            raw_cell: Some([
+                10. + t,
+                100_f64.to_radians().cos(),
+                11. + t,
+                80_f64.to_radians().cos(),
+                60_f64.to_radians().cos(),
+                12. + t,
+            ]),
+        };
+        writer.write_frame(&sample).unwrap();
+    }
+    let bytes = writer.finish().unwrap();
+    assert_eq!(i32::from_le_bytes(bytes[8..12].try_into().unwrap()), 3);
+    assert_eq!(i32::from_le_bytes(bytes[12..16].try_into().unwrap()), 3);
+    assert_eq!(i32::from_le_bytes(bytes[16..20].try_into().unwrap()), 2);
+    if let Ok(prefix) = std::env::var("CHEMATIC_DCD_EXPORT") {
+        std::fs::write(format!("{prefix}-metadata.dcd"), bytes).unwrap();
+    }
+}
