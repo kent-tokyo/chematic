@@ -146,7 +146,14 @@ impl Bits<'_> {
     }
 }
 
-fn compressed<R: Read>(input: &mut XdrReader<R>, atoms: usize) -> Result<Vec<[f64; 3]>, XtcError> {
+struct PackedHeader {
+    precision: f64,
+    min: [i64; 3],
+    size: [u32; 3],
+    small: usize,
+    payload: Vec<u8>,
+}
+fn read_packed_header<R: Read>(input: &mut XdrReader<R>) -> Result<PackedHeader, XtcError> {
     let precision = input.real(4)?;
     if !precision.is_finite() || precision <= 0. {
         return Err(XtcError::Invalid("precision"));
@@ -167,7 +174,7 @@ fn compressed<R: Read>(input: &mut XdrReader<R>, atoms: usize) -> Result<Vec<[f6
             return Err(XtcError::Invalid("coordinate range"));
         }
     }
-    let mut small = usize::try_from(input.i32()?).map_err(|_| XtcError::Invalid("small index"))?;
+    let small = usize::try_from(input.i32()?).map_err(|_| XtcError::Invalid("small index"))?;
     if !(9..MAGIC.len()).contains(&small) {
         return Err(XtcError::Invalid("small index"));
     }
@@ -177,6 +184,23 @@ fn compressed<R: Read>(input: &mut XdrReader<R>, atoms: usize) -> Result<Vec<[f6
         return Err(XtcError::Limit);
     }
     let payload = input.opaque(length, 256 * 1024 * 1024)?;
+    Ok(PackedHeader {
+        precision,
+        min,
+        size,
+        small,
+        payload,
+    })
+}
+
+fn compressed<R: Read>(input: &mut XdrReader<R>, atoms: usize) -> Result<Vec<[f64; 3]>, XtcError> {
+    let PackedHeader {
+        precision,
+        min,
+        size,
+        mut small,
+        payload,
+    } = read_packed_header(input)?;
     let mut bits = Bits {
         data: &payload,
         position: 0,
