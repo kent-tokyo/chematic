@@ -60,7 +60,10 @@ broaden the supported domain.
   v1.2.4 artifacts. Keep the recorded candidate-wheel results and their
   unsupported inputs, stereo outcomes and scorer limitations separate.
 - Evaluate typing, energy, gradient, convergence, stereo, clash, conformer
-  quality, time, and memory separately on unused data.
+  quality, time, and memory separately on unused data. A
+  [published v1.3.3 exploratory reference run](../../validation/results/published-133-3d-reference-2026-12-09/README.md)
+  covers 210 public structures, but does not establish an independent holdout
+  or measure energy and peak memory.
 
 ## Recurring evidence refreshes
 
