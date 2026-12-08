@@ -668,6 +668,27 @@ pub fn cube_grid_json(text: &str) -> Result<String, JsValue> {
     to_json_string(&volumetric_grid_to_json(&grid))
 }
 
+/// Parse an MRC2014 scalar map (modes 0, 1, 2 and 6) into the same grid
+/// JSON shape as [`cube_grid_json`]. The caller must choose `header` or
+/// `start_indices` for the origin; original header metadata is discarded.
+/// Input is limited to `WASM_MAX_INPUT_BYTES` and one million grid points.
+#[wasm_bindgen]
+pub fn mrc_grid_json(bytes: &[u8], origin_policy: &str) -> Result<String, JsValue> {
+    use chematic_mol::mrc::{OriginPolicy, parse_mrc};
+    let policy = match origin_policy {
+        "header" => OriginPolicy::HeaderOrigin,
+        "start_indices" => OriginPolicy::StartIndices,
+        _ => {
+            return Err(JsValue::from_str(
+                "origin_policy must be 'header' or 'start_indices'",
+            ));
+        }
+    };
+    let doc = parse_mrc(bytes, policy, WASM_MAX_INPUT_BYTES, 1_000_000)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    to_json_string(&volumetric_grid_to_json(&doc.grid))
+}
+
 /// Write a grid (in the JSON shape [`cube_grid_json`] returns) as a
 /// Gaussian Cube file.
 #[wasm_bindgen]
