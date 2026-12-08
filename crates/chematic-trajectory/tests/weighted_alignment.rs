@@ -105,3 +105,37 @@ fn weighted_fits_match_seeded_independent_svd_cases() {
     }
     assert!(words.next().is_none());
 }
+
+#[test]
+fn uniform_weighted_rmsd_remains_consistent_after_large_translation() {
+    let mut state = 3_141_592_653_589_793_u64;
+    let mut random = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % 1_000_000) as f64 * 0.00001 - 5.0
+    };
+    for case in 0..500 {
+        let mut reference = Vec::new();
+        let mut mobile = Vec::new();
+        for _ in 0..8 {
+            let (x, y, z) = (random(), random(), random());
+            reference.push([1e12 + x, 1e12 + y, 1e12 + z]);
+            mobile.push([
+                -1e12 + 0.6 * x - 0.8 * y,
+                -1e12 + 0.8 * x + 0.6 * y,
+                -1e12 + z,
+            ]);
+        }
+        let weighted =
+            weighted_aligned_rmsd(&reference, &mobile, &[0, 1, 2, 3, 4, 5, 6, 7], &[1.; 8])
+                .unwrap();
+        let regular = chematic_3d::align_coords(&reference, &mobile);
+        assert!(
+            (weighted.rmsd - regular.rmsd).abs() < 1e-11,
+            "case {case}: weighted={}, unweighted={}",
+            weighted.rmsd,
+            regular.rmsd
+        );
+    }
+}

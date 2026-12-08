@@ -107,7 +107,9 @@ pub enum WeightedAlignError {
 /// Weighted proper-rotation alignment. Weights must be finite and strictly
 /// positive, and both coordinate arrays and weights must have equal lengths.
 /// A constant rescaling of all weights does not change the result. Degenerate
-/// geometries can have more than one optimal rotation.
+/// geometries can have more than one optimal rotation. RMSD is evaluated in
+/// centered coordinates; applying the returned affine transform to very large
+/// absolute coordinates can introduce additional floating-point rounding.
 pub fn align_coords_weighted(
     reference: &[[f64; 3]],
     mobile: &[[f64; 3]],
@@ -168,11 +170,16 @@ pub fn align_coords_weighted(
     let rotation = rotation_from_covariance(h);
     let translation =
         std::array::from_fn(|i| a[i] - (0..3).map(|j| rotation[i][j] * b[j]).sum::<f64>());
+    // Evaluate the objective around the centroids to avoid subtracting large
+    // translated absolute coordinates. Applying the returned translation to
+    // large absolute coordinates can still incur its own rounding error.
     let mut sum = 0.;
     for ((r, m), &w) in reference.iter().zip(mobile).zip(&normalized) {
+        let r = centered(r, a);
+        let m = centered(m, b);
         for i in 0..3 {
-            let transformed = translation[i] + (0..3).map(|j| rotation[i][j] * m[j]).sum::<f64>();
-            sum += w * (r[i] - transformed).powi(2);
+            let rotated = (0..3).map(|j| rotation[i][j] * m[j]).sum::<f64>();
+            sum += w * (r[i] - rotated).powi(2);
         }
     }
     let rmsd = sum.sqrt();
