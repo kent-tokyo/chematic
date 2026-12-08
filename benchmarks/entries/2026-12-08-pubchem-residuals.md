@@ -1,0 +1,1 @@
+- [2026-12-08: PubChem residual differences vs RDKit (full-prefix rescan)](../2026-12-08-pubchem-residuals/README.md)

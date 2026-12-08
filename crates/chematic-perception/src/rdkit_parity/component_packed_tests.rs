@@ -53,6 +53,7 @@ fn reference_info(mol: &Molecule) -> ReferenceInfo {
         }
     }
     let mut any_flagged = false;
+    let mut hetero = vec![0u32; c];
     for (idx, atom) in mol.atoms() {
         any_flagged |= atom.aromatic;
         if atom.aromatic
@@ -67,6 +68,12 @@ fn reference_info(mol: &Molecule) -> ReferenceInfo {
             atoms[r as usize] += 1;
             if atom.aromatic {
                 kind[r as usize] |= COMP_FLAGGED;
+            }
+            if atom.element.atomic_number() != 6 {
+                hetero[r as usize] += 1;
+                if hetero[r as usize] >= 3 {
+                    kind[r as usize] |= COMP_HETERO_CYCLE;
+                }
             }
         }
     }

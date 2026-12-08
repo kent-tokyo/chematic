@@ -310,7 +310,10 @@ pub fn rdkit_parity_view_is_identity(mol: &Molecule) -> bool {
 /// (for example O=C1NNC(=O)N1); for a ring to qualify, its atoms that pass
 /// RDKit's donor/candidate rules must themselves contain a cycle, so a
 /// non-aromatic component with an incident multiple bond also needs the full
-/// path exactly when its candidate-induced cyclic subgraph has a cycle.
+/// path exactly when its candidate-induced cyclic subgraph has a cycle. The
+/// same check covers an all-single component with at least three non-carbon
+/// ring atoms, even when a multiple bond elsewhere keeps the molecule off the
+/// all-single shortcut (`CC(=O)OC(C)(C)N1N(C)O1`).
 #[cfg(test)]
 fn preperceived_kind(mol: &Molecule) -> Option<ParityShortcut> {
     preperceived_kind_with(mol, &ComponentInfo::new(mol))
@@ -344,6 +347,11 @@ const COMP_NON_AROMATIC_MULTIPLE: u8 = 4;
 const COMP_INCIDENT_MULTIPLE: u8 = 8;
 /// Some atom of the component is flagged aromatic.
 const COMP_FLAGGED: u8 = 16;
+/// At least three ring atoms of the component are not carbon. With no
+/// incident multiple bond, only such atoms can be aromaticity candidates
+/// (an all-single N/O ring such as the oxadiaziridine `N1N(C)O1`), and a
+/// candidate cycle needs at least three of them.
+const COMP_HETERO_CYCLE: u8 = 32;
 
 impl ComponentInfo {
     fn new(mol: &Molecule) -> Self {
@@ -382,6 +390,7 @@ impl ComponentInfo {
             }
         }
         let mut any_flagged = false;
+        let mut hetero = vec![0u32; c];
         for (idx, atom) in mol.atoms() {
             any_flagged |= atom.aromatic;
             if atom.aromatic
@@ -396,6 +405,12 @@ impl ComponentInfo {
                 atoms[r as usize] += 1;
                 if atom.aromatic {
                     kind[r as usize] |= COMP_FLAGGED;
+                }
+                if atom.element.atomic_number() != 6 {
+                    hetero[r as usize] += 1;
+                    if hetero[r as usize] == 3 {
+                        kind[r as usize] |= COMP_HETERO_CYCLE;
+                    }
                 }
             }
         }
@@ -537,7 +552,7 @@ fn preperceived_kind_with(mol: &Molecule, info: &ComponentInfo) -> Option<Parity
         {
             return None;
         }
-        if !aromatic && f & COMP_INCIDENT_MULTIPLE != 0 {
+        if !aromatic && f & (COMP_INCIDENT_MULTIPLE | COMP_HETERO_CYCLE) != 0 {
             needs_candidate_check = true;
         }
     }
@@ -548,7 +563,7 @@ fn preperceived_kind_with(mol: &Molecule, info: &ComponentInfo) -> Option<Parity
             let r = info.facts[atom];
             r != u32::MAX && {
                 let f = info.kind[r as usize];
-                f & COMP_AROMATIC == 0 && f & COMP_INCIDENT_MULTIPLE != 0
+                f & COMP_AROMATIC == 0 && f & (COMP_INCIDENT_MULTIPLE | COMP_HETERO_CYCLE) != 0
             }
         };
         let mut candidate = vec![false; n];
