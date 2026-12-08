@@ -15,6 +15,49 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class TrajectoryRmsf:
+    """Online population RMSF; align or unwrap frames before adding them."""
+    def __init__(self, atom_count: int) -> None: ...
+    def push(self, positions: list[tuple[float, float, float]]) -> None: ...
+    @property
+    def frame_count(self) -> int: ...
+    def rmsf(self) -> list[float]: ...
+
+def trajectory_aligned_rmsd(
+    reference: list[tuple[float, float, float]],
+    mobile: list[tuple[float, float, float]],
+    selection: list[int],
+) -> float: ...
+def periodic_spatial_contacts(
+    positions: list[tuple[float, float, float]], references: list[int], targets: list[int],
+    cell: list[list[float]], cutoff: float, *, include_self: bool = ...,
+    max_pair_checks: int = ..., max_contacts: int = ...,
+) -> list[tuple[int, int, float, list[float]]]: ...
+
+def periodic_spatial_nearest(
+    positions: list[tuple[float, float, float]], references: list[int], targets: list[int],
+    cell: list[list[float]], *, include_self: bool = ..., max_pair_checks: int = ...,
+) -> list[tuple[int, int, float, list[float]] | None]: ...
+class TrajectoryRdfResult(TypedDict):
+    bin_edges: list[float]
+    counts: list[int]
+    rdf: list[float]
+    coordination: list[float]
+    frame_count: int
+
+class TrajectoryRdf:
+    def __init__(self, atom_count: int, references: list[int], targets: list[int],
+                 cutoff: float, bins: int, *, max_pairs_per_frame: int = ...) -> None: ...
+    def push(self, positions: list[tuple[float, float, float]], cell: list[list[float]]) -> None: ...
+    def result(self) -> TrajectoryRdfResult: ...
+class SurfaceMeshMetrics(TypedDict):
+    area: float
+    vertex_normals: list[list[float]]
+    signed_volume: float | None
+
+def surface_mesh_metrics(vertices: list[tuple[float, float, float]],
+                         triangles: list[tuple[int, int, int]]) -> SurfaceMeshMetrics: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,
@@ -6552,6 +6595,11 @@ class PeriodicStructure:
 # VolumetricGrid (Gaussian Cube / OpenDX)
 # ---------------------------------------------------------------------------
 
+class SurfaceMesh(TypedDict):
+    vertices: list[tuple[float, float, float]]
+    triangles: list[tuple[int, int, int]]
+    units: str
+
 class VolumetricGrid:
     """A scalar field on a regular 3D grid, shared by Gaussian Cube and OpenDX.
 
@@ -6589,6 +6637,9 @@ class VolumetricGrid:
         max_grid_points: Optional[int] = None,
     ) -> VolumetricGrid: ...
     def to_cube(self) -> str: ...
+    def interpolate(self, point: tuple[float, float, float]) -> float: ...
+    def interpolate_many(self, points: list[tuple[float, float, float]], max_points: int = ...) -> list[float]: ...
+    def isosurface(self, level: float, max_triangles: int = 1000000, method: str = "classic") -> SurfaceMesh: ...
     def to_opendx(self) -> str:
         """Raises ``ValueError`` for a Bohr-units grid or a grid with atoms."""
         ...

@@ -52,8 +52,12 @@ mod lammps;
 mod misc;
 mod mol_methods;
 mod nucleic_acid;
+#[cfg(feature = "trajectory")]
+mod periodic_spatial;
 mod pickle;
 mod pipeline_v2;
+#[cfg(feature = "trajectory")]
+mod rdf;
 mod reaction_template_set;
 mod reactions;
 mod reports;
@@ -65,7 +69,11 @@ mod smarts_set;
 mod sparse_similarity;
 mod substruct_edit;
 mod substruct_library;
+#[cfg(feature = "surface")]
+mod surface_metrics;
 mod tautomer_pick;
+#[cfg(feature = "trajectory")]
+mod trajectory;
 mod volumetric;
 
 mod bulk;
@@ -279,6 +287,8 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crystal::register(m)?;
     volumetric::register(m)?;
     lammps::register(m)?;
+    #[cfg(feature = "trajectory")]
+    trajectory::register(m)?;
 
     Ok(())
 }
