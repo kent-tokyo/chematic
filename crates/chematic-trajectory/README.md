@@ -38,3 +38,10 @@ coordinates, with explicit byte, atom and frame limits. Positions and cell
 vectors are converted from nm to Å. Precision is stored by XTC in the file;
 coordinate quantization is inherent. The newer large-system magic is not
 supported. Errors terminate iteration.
+
+`DcdReader` reads 32-bit Fortran-record DCD trajectories with explicit limits.
+It supports either byte order, rejects fixed atoms and four-dimensional
+coordinates, and preserves unit-cell values as stored. Call `cell_matrix` with
+an explicit angle convention (degrees or cosines); DCD writers differ and the
+reader does not guess. DCD time units are not inferred. Other DCD variants,
+including 64-bit record markers, are not supported.
