@@ -31,7 +31,7 @@ canonical SMILES. No chematic change is needed or made.
 | rdkit-js 10k (dev, `dev-rdkit-js-10k.json`) | 10,000 | 0 | 4 |
 | rdkit-js candidates outside the 10k (seen in #1757) | 1,992 | 0 | 0 |
 | PDB recent ligands 2026H2 (300) | 300 | 0 | 0 |
-| PDB CCD 2022H2 (pre-registered, `PROTOCOL.md`) | see run | | |
+| PDB CCD 2022H2 (pre-registered, `PROTOCOL.md`, run 48056175251, wheel built from 1f61358c) | 1,790 | 0 | 0 |
 
 Reproduce: `python scripts/validation/avalon_rdkit_parity.py --smi
 validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi --output out.json`.
