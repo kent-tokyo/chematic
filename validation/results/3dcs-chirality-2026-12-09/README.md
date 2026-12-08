@@ -106,3 +106,51 @@ PYTHONPATH=/path/to/rdkit2025/site python3 -s scripts/benchmarks/evaluate_3dcs_c
   --chematic-site /path/to/chematic/site --rdkit-wheel /path/to/rdkit-2025.9.3-cp313-cp313-macosx_11_0_arm64.whl \
   --rdkit-site /path/to/rdkit2025/site --output /tmp/3dcs-evaluation.json
 ```
+
+## Post-hoc process memory on the selected 100
+
+A separate, post-hoc run measured peak RSS for a fresh child process per
+selected molecule and arm. The 100 selected molecules have 10–59 heavy atoms
+(median 30). The published chematic 1.3.3 and RDKit 2025.09.3 wheels and
+respectively 50 and 969 installed files were verified against their fixed
+hashes. This reuses the selection above; it is not a new holdout.
+
+Each process imports Python and its toolkit, embeds five conformers with seed
+42 and one thread, optimizes them with MMFF94 (up to 1,000 iterations, with
+UFF fallback), separately optimizes the original conformers with UFF, and
+runs a pruned embedding. There is no constrained embedding or parent-side
+common scorer in this measurement. The earlier fixed evaluation reported
+MMFF94 for both arms on every selected molecule; the present RSS worker
+reports the MMFF optimization status, but does not separately report which
+force field was used. Order alternated between arms by molecule. All 200
+processes completed with five embedded conformers and zero reported
+nonconverged optimizations.
+
+| macOS child peak RSS | chematic 1.3.3 | RDKit 2025.09.3 |
+| --- | ---: | ---: |
+| Minimum | 49,528,832 bytes | 72,515,584 bytes |
+| Median | 50,380,800 bytes | 73,605,120 bytes |
+| Maximum | 54,460,416 bytes | 78,315,520 bytes |
+
+The median paired difference (chematic minus RDKit) was −23,109,632 bytes.
+Each value includes the Python runtime and loaded libraries; the processes
+use different packages and initialization paths. These are one measurement
+per arm and molecule on one macOS arm64 host, not algorithm-only memory,
+repeatability evidence, or a general memory ranking. Wall times include process
+startup and polling and are not a controlled speed comparison.
+
+`posthoc-rss.json` records every outcome and the selection, wheel, script and
+worker hashes. The selection itself has the bounded historical-exposure
+limitations described above. To rerun with the fixed macOS arm64 Python 3.13
+wheels and verified installations:
+
+```sh
+PYTHONPATH=/path/to/rdkit/site python3 scripts/benchmarks/measure_3dcs_rss.py \
+  --chematic-wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site \
+  --rdkit-wheel /path/to/rdkit-2025.9.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --rdkit-site /path/to/rdkit/site --output /tmp/3dcs-rss.json
+```
+
+RSS and timing vary across processes and runs; byte-for-byte reproduction of
+the measurements is not expected.
