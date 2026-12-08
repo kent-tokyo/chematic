@@ -5,6 +5,29 @@ use std::collections::{HashMap, HashSet};
 use std::io::Write;
 type TrianglePoints = ([f64; 3], [f64; 3], [f64; 3]);
 
+fn component_root(parents: &mut [usize], mut index: usize) -> usize {
+    while parents[index] != index {
+        parents[index] = parents[parents[index]];
+        index = parents[index];
+    }
+    index
+}
+
+fn join_components(parents: &mut [usize], rank: &mut [u8], a: usize, b: usize) {
+    let mut a = component_root(parents, a);
+    let mut b = component_root(parents, b);
+    if a == b {
+        return;
+    }
+    if rank[a] < rank[b] {
+        std::mem::swap(&mut a, &mut b);
+    }
+    parents[b] = a;
+    if rank[a] == rank[b] {
+        rank[a] += 1;
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Mesh {
     pub vertices: Vec<[f64; 3]>,
@@ -134,14 +157,16 @@ impl Mesh {
             return Err(SurfaceError::OpenOrInconsistentMesh);
         }
         let mut edges: HashMap<(usize, usize), (usize, i32)> = HashMap::new();
-        let mut volume = 0.;
+        let mut parents: Vec<usize> = (0..self.vertices.len()).collect();
+        let mut rank = vec![0u8; self.vertices.len()];
         for &face in &self.triangles {
             let (a, b, c) = self.face(face)?;
             let n = cross(sub(b, a), sub(c, a));
             if !dot(n, n).is_finite() || dot(n, n) == 0. {
                 return Err(SurfaceError::InvalidMesh);
             }
-            volume += dot(a, cross(b, c)) / 6.;
+            join_components(&mut parents, &mut rank, face[0], face[1]);
+            join_components(&mut parents, &mut rank, face[0], face[2]);
             for (u, v) in [(face[0], face[1]), (face[1], face[2]), (face[2], face[0])] {
                 let key = (u.min(v), u.max(v));
                 let entry = edges.entry(key).or_insert((0, 0));
@@ -154,6 +179,22 @@ impl Mesh {
             .any(|&(n, orientation)| n != 2 || orientation != 0)
         {
             return Err(SurfaceError::OpenOrInconsistentMesh);
+        }
+        // Use an origin from each connected component. This avoids cancellation
+        // from absolute coordinates, including for widely separated shells.
+        let mut volume = 0.0;
+        let mut correction = 0.0;
+        for &[i, j, k] in &self.triangles {
+            let origin = self.vertices[component_root(&mut parents, i)];
+            let a = sub(self.vertices[i], origin);
+            let b = sub(self.vertices[j], origin);
+            let c = sub(self.vertices[k], origin);
+            let term = dot(a, cross(b, c)) / 6.0;
+            // Compensated summation reduces error when signed contributions cancel.
+            let adjusted = term - correction;
+            let next = volume + adjusted;
+            correction = (next - volume) - adjusted;
+            volume = next;
         }
         if !volume.is_finite() {
             return Err(SurfaceError::NumericOverflow);

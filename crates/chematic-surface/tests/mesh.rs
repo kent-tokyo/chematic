@@ -250,3 +250,40 @@ fn metrics_distinguish_open_and_closed_surfaces() {
     };
     assert!(invalid.metrics().is_err());
 }
+
+#[test]
+fn closed_volume_is_stable_under_translation_and_disconnected_shells() {
+    use chematic_surface::mesh::Mesh;
+    let tetra = |offset: f64| {
+        vec![
+            [offset, offset, offset],
+            [offset + 1., offset, offset],
+            [offset, offset + 1., offset],
+            [offset, offset, offset + 1.],
+        ]
+    };
+    let faces = vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]];
+    for offset in [0., 1e6, 1e9, 1e12] {
+        let mesh = Mesh {
+            vertices: tetra(offset),
+            triangles: faces.clone(),
+        };
+        assert!(
+            (mesh.closed_signed_volume().unwrap() - 1. / 6.).abs() < 1e-12,
+            "offset {offset}"
+        );
+    }
+    let mut vertices = tetra(0.);
+    vertices.extend(tetra(1e9));
+    let mut triangles = faces.clone();
+    triangles.extend(faces.iter().map(|f| [f[0] + 4, f[1] + 4, f[2] + 4]));
+    let mut mesh = Mesh {
+        vertices,
+        triangles,
+    };
+    assert!((mesh.closed_signed_volume().unwrap() - 1. / 3.).abs() < 1e-12);
+    for face in &mut mesh.triangles[4..] {
+        face.swap(1, 2);
+    }
+    assert!(mesh.closed_signed_volume().unwrap().abs() < 1e-12);
+}
