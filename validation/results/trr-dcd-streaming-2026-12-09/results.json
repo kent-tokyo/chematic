@@ -1,0 +1,101 @@
+{
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "cases": [
+    {
+      "format": "trr",
+      "frames": 1000,
+      "atoms": 1000,
+      "file_size": 12084000,
+      "file_sha256": "b240b165367bf69e9175d840059628ddd8269bc3060c5688c30374d791aa38ec",
+      "runs": [
+        {
+          "seconds": 0.01551108411513269,
+          "max_rss_bytes": 1884160,
+          "output": "format=trr frames=1000 atoms=1000 bytes=12084000 checksum=12987.000"
+        },
+        {
+          "seconds": 0.015124666970223188,
+          "max_rss_bytes": 1867776,
+          "output": "format=trr frames=1000 atoms=1000 bytes=12084000 checksum=12987.000"
+        },
+        {
+          "seconds": 0.01521216705441475,
+          "max_rss_bytes": 1884160,
+          "output": "format=trr frames=1000 atoms=1000 bytes=12084000 checksum=12987.000"
+        }
+      ]
+    },
+    {
+      "format": "trr",
+      "frames": 20000,
+      "atoms": 1000,
+      "file_size": 241680000,
+      "file_sha256": "767650c1562dea3858e9fe2de07d5b00c8e87c1d731a8958a7b8bfe48673e15d",
+      "runs": [
+        {
+          "seconds": 0.26956204208545387,
+          "max_rss_bytes": 1884160,
+          "output": "format=trr frames=20000 atoms=1000 bytes=241680000 checksum=259739.995"
+        },
+        {
+          "seconds": 0.2685361250769347,
+          "max_rss_bytes": 1851392,
+          "output": "format=trr frames=20000 atoms=1000 bytes=241680000 checksum=259739.995"
+        },
+        {
+          "seconds": 0.2671777920331806,
+          "max_rss_bytes": 1884160,
+          "output": "format=trr frames=20000 atoms=1000 bytes=241680000 checksum=259739.995"
+        }
+      ]
+    },
+    {
+      "format": "dcd",
+      "frames": 1000,
+      "atoms": 1000,
+      "file_size": 12024196,
+      "file_sha256": "e038ceedf5444f7a4979540621dd17c604fea57750eb6965d21d6b0a912ba7dd",
+      "runs": [
+        {
+          "seconds": 0.005247916793450713,
+          "max_rss_bytes": 1900544,
+          "output": "format=dcd frames=1000 atoms=1000 bytes=12024196 checksum=12987.000"
+        },
+        {
+          "seconds": 0.005119791952893138,
+          "max_rss_bytes": 1900544,
+          "output": "format=dcd frames=1000 atoms=1000 bytes=12024196 checksum=12987.000"
+        },
+        {
+          "seconds": 0.005093625048175454,
+          "max_rss_bytes": 1900544,
+          "output": "format=dcd frames=1000 atoms=1000 bytes=12024196 checksum=12987.000"
+        }
+      ]
+    },
+    {
+      "format": "dcd",
+      "frames": 20000,
+      "atoms": 1000,
+      "file_size": 240480196,
+      "file_sha256": "3d432e6e93b985df7baa247be9606efde6306ba28d686d7e0b329a458884e9d3",
+      "runs": [
+        {
+          "seconds": 0.0627824580296874,
+          "max_rss_bytes": 1900544,
+          "output": "format=dcd frames=20000 atoms=1000 bytes=240480196 checksum=259740.009"
+        },
+        {
+          "seconds": 0.06309545785188675,
+          "max_rss_bytes": 1884160,
+          "output": "format=dcd frames=20000 atoms=1000 bytes=240480196 checksum=259740.009"
+        },
+        {
+          "seconds": 0.06300412514247,
+          "max_rss_bytes": 1900544,
+          "output": "format=dcd frames=20000 atoms=1000 bytes=240480196 checksum=259740.009"
+        }
+      ]
+    }
+  ]
+}
