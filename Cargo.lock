@@ -598,6 +598,7 @@ dependencies = [
  "chematic-core",
  "chematic-crystal",
  "chematic-mol",
+ "serde_json",
 ]
 
 [[package]]
