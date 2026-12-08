@@ -2689,6 +2689,89 @@ class Mol:
         """
         ...
 
+    def rdkit_autocorr3d(
+        self, coords: list[list[float]], weights: list[float] | None = None
+    ) -> list[float]:
+        """RDKit ``CalcAUTOCORR3D`` (80 values; 10 with ``weights``).
+
+        ``coords``: one row per atom, explicit H included. ``weights`` stands in
+        for RDKit's ``CustomAtomProperty`` (one value per atom).
+        """
+        ...
+
+    def rdkit_rdf(
+        self, coords: list[list[float]], weights: list[float] | None = None
+    ) -> list[float]:
+        """RDKit ``CalcRDF`` (210 values; 30 with ``weights``)."""
+        ...
+
+    def rdkit_morse(
+        self, coords: list[list[float]], weights: list[float] | None = None
+    ) -> list[float]:
+        """RDKit ``CalcMORSE`` (224 values; 32 with ``weights``)."""
+        ...
+
+    def rdkit_whim(
+        self,
+        coords: list[list[float]],
+        thresh: float = 0.001,
+        weights: list[float] | None = None,
+    ) -> list[float]:
+        """RDKit ``CalcWHIM`` (114 values; 17 with ``weights``)."""
+        ...
+
+    def rdkit_getaway(
+        self,
+        coords: list[list[float]],
+        precision: int = 2,
+        weights: list[float] | None = None,
+    ) -> list[float]:
+        """RDKit ``CalcGETAWAY`` (273 values; 45 with ``weights``)."""
+        ...
+
+    def rdkit_coulomb_matrix(self, coords: list[list[float]]) -> list[list[float]]:
+        """RDKit ``CalcCoulombMat``: n x n Coulomb matrix."""
+        ...
+
+    def rdkit_tfd(
+        self,
+        coords1: list[list[float]],
+        coords2: list[list[float]],
+        *,
+        use_weights: bool = True,
+        max_dev: str = "equal",
+        symm_radius: int = 2,
+        ignore_colinear_bonds: bool = True,
+    ) -> float:
+        """RDKit ``TorsionFingerprints.GetTFDBetweenConformers`` for one pair."""
+        ...
+
+    def rdkit_tfd_matrix(
+        self,
+        conformers: list[list[list[float]]],
+        *,
+        use_weights: bool = True,
+        max_dev: str = "equal",
+        symm_radius: int = 2,
+        ignore_colinear_bonds: bool = True,
+    ) -> list[float]:
+        """RDKit ``GetTFDMatrix``: lower triangle, row by row."""
+        ...
+
+    def rdkit_torsion_lists(
+        self,
+        *,
+        max_dev: str = "equal",
+        symm_radius: int = 2,
+        ignore_colinear_bonds: bool = True,
+    ) -> tuple[list[tuple[list[tuple[int, int, int, int]], float]], list[tuple[list[tuple[int, int, int, int]], float]]]:
+        """RDKit ``CalculateTorsionLists``: ``(non_ring, ring)``."""
+        ...
+
+    def rdkit_torsion_weights(self, *, ignore_colinear_bonds: bool = True) -> list[float]:
+        """RDKit ``CalculateTorsionWeights`` (central bond chosen automatically)."""
+        ...
+
     def eem_charges(self, coords: list[list[float]]) -> list[float]:
         """EEM partial charges; ionic charges sum to the molecule formal charge."""
         ...
@@ -7803,3 +7886,79 @@ def generate_conformers_timed(
     preview_require_regular_geometry: bool = False,
     conformer_require_regular_geometry: bool = False,
 ) -> dict[str, object]: ...
+
+
+def rdkit_shape_tanimoto_dist(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    *,
+    grid_spacing: float = 0.5,
+    bits_per_point: int = 2,
+    vdw_scale: float = 0.8,
+    step_size: float = 0.25,
+    max_layers: int = -1,
+    ignore_hs: bool = True,
+) -> float:
+    """RDKit ``rdShapeHelpers.ShapeTanimotoDist`` on the given coordinates."""
+    ...
+
+def rdkit_shape_protrude_dist(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    *,
+    bits_per_point: int = 2,
+    vdw_scale: float = 0.8,
+    step_size: float = 0.25,
+    max_layers: int = -1,
+    ignore_hs: bool = True,
+    allow_reordering: bool = True,
+) -> float:
+    """RDKit ``rdShapeHelpers.ShapeProtrudeDist`` (0.5 A grid, as in RDKit)."""
+    ...
+
+def rdkit_shape_tversky_index(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    alpha: float,
+    beta: float,
+    *,
+    grid_spacing: float = 0.5,
+    bits_per_point: int = 2,
+    vdw_scale: float = 0.8,
+    step_size: float = 0.25,
+    max_layers: int = -1,
+    ignore_hs: bool = True,
+) -> float:
+    """RDKit ``rdShapeHelpers.ShapeTverskyIndex`` on the given coordinates."""
+    ...
+
+def rdkit_shape_align(
+    ref_mol: Mol,
+    ref_coords: list[list[float]],
+    probe: Mol,
+    probe_coords: list[list[float]],
+    *,
+    use_colors: bool = True,
+    opt_param: float = 1.0,
+    max_preiters: int = 10,
+    max_postiters: int = 30,
+) -> tuple[float, float, list[list[float]]]:
+    """RDKit ``rdShapeAlign.AlignMol``: (shape Tanimoto, colour Tanimoto, aligned probe coordinates)."""
+    ...
+
+def rdkit_shape_score(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    *,
+    use_colors: bool = True,
+) -> tuple[float, float]:
+    """RDKit ``rdShapeAlign.ScoreMol`` without moving either molecule: (shape, colour) Tanimoto."""
+    ...

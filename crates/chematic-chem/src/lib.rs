@@ -200,8 +200,8 @@ pub use topo_descriptors::{
     chi4v, eccentric_connectivity_index, graph_diameter, graph_eccentricities, graph_radius,
     gravitational_index, gutman_mti, hosoya_index, kappa_all, kappa1, kappa2, kappa3, labute_asa,
     labute_asa_per_atom, num_valence_electrons, padmakar_ivan_index, petitjean_index, randic_index,
-    schultz_mti, topological_distance_matrix, topology_bundle, vabc, wiener_index, zagreb_index_m1,
-    zagreb_index_m2,
+    rdkit_n_outer_elecs, schultz_mti, topological_distance_matrix, topology_bundle, vabc,
+    wiener_index, zagreb_index_m1, zagreb_index_m2,
 };
 pub use vsa::{estate_vsa, peoe_vsa, slogp_vsa, smr_vsa};
 pub use workflow::{

@@ -51,7 +51,10 @@ pub(super) fn find_matches_profile(
         if !combo_chirality_ok(prepared, reactants, &combo, profile) {
             continue;
         }
-        if !combo_ez_ok(prepared, reactants, &combo, profile) {
+        // RDKit's runner matches without the reactant template's `/` `\`;
+        // the product follows the product template's E/Z (or the
+        // reactant's, when the template spells none).
+        if profile == Profile::Native && !combo_ez_ok(prepared, reactants, &combo, profile) {
             ez_rejected = true;
             continue;
         }
