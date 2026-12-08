@@ -1,0 +1,89 @@
+{
+ "schema": "uspto-template-rdkit-parity/v1",
+ "data": {
+  "file": "mhn.csv.gz",
+  "sha256": "be7a15e61a8c22cd2bf48be8ce710bbe98843a60a8cf7b3d2d1b667768253c23"
+ },
+ "split": "train",
+ "shards": [
+  {
+   "start": 0,
+   "end": 10000
+  },
+  {
+   "start": 10000,
+   "end": 20000
+  },
+  {
+   "start": 20000,
+   "end": 30000
+  },
+  {
+   "start": 30000,
+   "end": 40000
+  }
+ ],
+ "cross": 5,
+ "seed": 20261208,
+ "lanes": [
+  "forward_self",
+  "retro_cross",
+  "retro_self"
+ ],
+ "rdkit": "2026.09.3",
+ "chematic": "1.3.3 + this branch",
+ "elapsed_seconds_sum": 442.5,
+ "counts": {
+  "forward_self:both_none_refused": 1,
+  "forward_self:exact": 68401,
+  "forward_self:rdkit_reactant_order_dependent": 2,
+  "retro_cross:both_none_refused": 128,
+  "retro_cross:exact": 199852,
+  "retro_self:both_none_refused": 48,
+  "retro_self:exact": 39948
+ },
+ "skipped": {
+  "forward_self:slot_count": 277,
+  "retro_cross:slot_count": 20,
+  "retro_self:slot_count": 4
+ },
+ "failing": 0,
+ "rdkit_defects": [
+  {
+   "lane": "forward_self",
+   "row": 36787,
+   "smirks": "O=C1-C-C-C(=O)-N-1-[Br;H0;D1;+0:1].[C:2]/[C:3]=[C:4]/[CH3;D1;+0:5]>>[Br;H0;D1;+0:1]-[CH2;D2;+0:5]-[C:4]=[C:3]-[C:2]",
+   "reactants": [
+    "O=C1CCC(=O)N1Br",
+    "C/C=C/C=C/C(=O)OC"
+   ],
+   "outcome": "rdkit_reactant_order_dependent",
+   "chematic_status": "products",
+   "reason": null,
+   "rdkit": [
+    "COC(=O)/C=C/C=C/CBr"
+   ],
+   "chematic": [
+    "COC(=O)/C=C/C=CCBr"
+   ]
+  },
+  {
+   "lane": "forward_self",
+   "row": 39747,
+   "smirks": "Cl-[CH2;D2;+0:1]-[C:2]=[C;D1;H2:3].Cl-[CH2;D2;+0:4]/[C:5]=[C:6](/[C:7])-[C;D1;H3:8]>>[C:7]-[C:6](-[C;D1;H3:8])=[C:5]-[CH2;D2;+0:4]-[CH2;D2;+0:1]-[C:2]=[C;D1;H2:3]",
+   "reactants": [
+    "C=CCCl",
+    "CC(C)=CCC/C(C)=C/CCl"
+   ],
+   "outcome": "rdkit_reactant_order_dependent",
+   "chematic_status": "products",
+   "reason": null,
+   "rdkit": [
+    "C=CCC/C=C(\\C)CCC=C(C)C"
+   ],
+   "chematic": [
+    "C=CCCC=C(C)CCC=C(C)C"
+   ]
+  }
+ ]
+}

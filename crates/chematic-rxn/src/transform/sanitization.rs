@@ -153,8 +153,16 @@ pub(super) fn rdkit_carried_ez(
             continue;
         };
         match template_double_stereo(template, &template_atom_of, pa, pz) {
-            // The template spells this double bond's stereo: keep it.
-            Some((_, true)) => continue,
+            // The template spells this double bond's stereo: it wins over
+            // markers carried from the reactant onto the same ends.
+            Some((_, true)) => {
+                if let Some(fact) =
+                    template_ez_fact(template, &template_atom_of, template_idx_to_new, mol, pb)
+                {
+                    derived.push(fact);
+                }
+                continue;
+            }
             // `[C:4][C:1]=[C:2][C:3]>>[C:4][C:1]=[C:2][C:3]` on an alkene,
             // BTMR0072 on a bis-allylic CH2: no E/Z.
             Some((true, false)) => {
@@ -275,6 +283,43 @@ fn template_double_stereo(
     })
 }
 
+/// The E/Z a product template spells for product double bond `pb`, with
+/// the template's marked substituents as references.
+fn template_ez_fact(
+    template: &Molecule,
+    template_atom_of: &FxHashMap<AtomIdx, AtomIdx>,
+    template_idx_to_new: &[Option<AtomIdx>],
+    mol: &Molecule,
+    pb: BondIdx,
+) -> Option<EzFact> {
+    let bond = mol.bond(pb);
+    let (pa, pz) = (bond.atom1, bond.atom2);
+    let (&ta, &tz) = (template_atom_of.get(&pa)?, template_atom_of.get(&pz)?);
+    let (tbond, _) = template.bond_between(ta, tz)?;
+    let mut ends = [EzFactEnd {
+        atom: pa,
+        reference: pb,
+        up: false,
+    }; 2];
+    for (slot, (t_end, p_end)) in [(ta, pa), (tz, pz)].into_iter().enumerate() {
+        let (t_nb, t_bond) = template
+            .neighbors(t_end)
+            .find(|&(_, nb)| nb != tbond && raw_direction(template, nb).is_some())?;
+        let up = chematic_core::ez_markers::marker_side(template, t_bond, t_end)?;
+        let p_nb = template_idx_to_new
+            .get(t_nb.0 as usize)
+            .copied()
+            .flatten()?;
+        let (reference, _) = mol.bond_between(p_end, p_nb)?;
+        ends[slot] = EzFactEnd {
+            atom: p_end,
+            reference,
+            up,
+        };
+    }
+    Some(EzFact { double: pb, ends })
+}
+
 fn product_atom_of(product: &TracedProduct, reactant: usize, atom: AtomIdx) -> Option<AtomIdx> {
     product
         .atom_sources
@@ -294,9 +339,19 @@ fn apply_carried_ez_changes(
     // Markers of dropped double bonds go first, so they cannot be read as
     // another double bond's (or conflict with its).
     let mut trial = product.molecule.clone();
+    // A marker that also gives a kept double bond its E/Z stays: RDKit
+    // resets only the dropped bond (`C=C(\N=[N+]=[N-])`, whose `N=N` has
+    // no stereo).
+    let kept_existing = read_ez_facts(&trial)
+        .map(|(facts, _)| facts)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|f| !dropped.contains(&f.double) && !derived.iter().any(|d| d.double == f.double))
+        .flat_map(|f| f.ends.into_iter().map(|e| e.reference));
     let keep: FxHashSet<BondIdx> = derived
         .iter()
         .flat_map(|f| f.ends.iter().map(|e| e.reference))
+        .chain(kept_existing)
         .collect();
     for &pb in dropped {
         let bond = trial.bond(pb);
