@@ -1,7 +1,11 @@
 """Selection and reference-preparation checks for the frozen OpenBind lane."""
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 try:
     from rdkit import Chem
@@ -28,6 +32,26 @@ class FrozenEvaluationTest(unittest.TestCase):
         self.assertEqual(screen.key(a), screen.key(b))
         self.assertIsNone(screen.key(None))
         self.assertNotEqual(screen.key(b), screen.key(Chem.MolFromSmiles('CCN')))
+
+    def test_iteration_diagnostic_rejects_changed_exposure(self):
+        driver = load('openbind_iterations', 'scripts/benchmarks/bench_openbind_iterations.py')
+        if driver.rdkit.__version__ != '2025.09.3':
+            self.skipTest('frozen diagnostic requires RDKit 2025.09.3')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            baseline = root / 'baseline.json'
+            exposure = root / 'exposure.json'
+            baseline.write_text(json.dumps({'protocol_commit': 'e7b206e1', 'rows': [{}] * 76,
+                'exposure_sha256': hashlib.sha256(b'original').hexdigest()}), encoding='utf-8')
+            exposure.write_bytes(b'changed')
+            argv = ['bench', '--wheel', 'unused', '--chematic-site', 'unused',
+                    '--rdkit-site', 'unused', '--output', str(root / 'out.json')]
+            with patch.object(driver, 'BASELINE', baseline), \
+                 patch.object(driver.OPENBIND, 'EXPOSURE', exposure), \
+                 patch.object(driver.OPENBIND, 'verify_wheel', return_value=50), \
+                 patch('sys.argv', argv):
+                with self.assertRaisesRegex(ValueError, 'exposure report differs'):
+                    driver.main()
 
     def test_reference_preparation_retains_coordinates(self):
         driver = load('openbind_bench', 'scripts/benchmarks/bench_openbind_frozen.py')

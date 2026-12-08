@@ -95,3 +95,42 @@ python3 scripts/benchmarks/bench_openbind_frozen.py \
 
 The driver itself must also import RDKit 2025.09.3. Exact coordinates,
 software builds, scorer semantics and input order all affect results.
+
+## Post-hoc 1,000-iteration diagnostic
+
+After seeing the 200-iteration results, the first three source-ordered
+molecules were tried at 1,000 iterations; both arms then reported all 15
+conformers converged. This observation motivated a **post-hoc**, not
+preregistered, rerun of all 76 unique molecules at 1,000 iterations. It uses
+the same wheel, RDKit scorer, input hashes, seed and requested five conformers;
+constrained embedding was omitted because the diagnostic concerns unconstrained
+optimization. The 200-iteration results above remain unchanged.
+
+| Measure | chematic 1.3.3 | RDKit 2025.09.3 |
+| --- | ---: | ---: |
+| Successful worker outcomes | 76 / 76 | 76 / 76 |
+| MMFF94 optimizations reported converged | 380 / 380 | 380 / 380 |
+| Median best heavy-atom RMSD to crystal, Å | 1.475 | 1.522 |
+| Best RMSD ≤ 1 Å / ≤ 2 Å | 17 / 70 | 14 / 72 |
+| Molecules with at least one converged MMFF94 conformer | 76 | 76 |
+
+For the 76 paired molecules, the median best-RMSD difference (chematic minus
+RDKit) was +0.0000145 Å; individual differences ranged from −1.462 to +1.576 Å.
+The median difference of the lowest common-scorer MMFF94 energies was
++0.00000012 kcal/mol, ranging from −4.737 to +6.872 kcal/mol. Each arm reports
+its own convergence status, and the lowest energy depends on the structures
+sampled. The higher limit resolved the observed status flags in this fixed
+run; it does not imply that 1,000 iterations suffices for arbitrary molecules,
+or does convergence prove a physically correct pose. The set remains a single
+related series with the exposure and representativeness limits above.
+
+The results and source hashes are in `posthoc-1000.json`. The driver verifies
+the baseline result's exposure-report hash, both source SDF hashes, the exact
+wheel hash and installed wheel files before running:
+
+```sh
+python3 scripts/benchmarks/bench_openbind_iterations.py \
+  --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site-packages \
+  --rdkit-site /path/to/rdkit/site-packages --output /tmp/openbind-1000.json
+```
