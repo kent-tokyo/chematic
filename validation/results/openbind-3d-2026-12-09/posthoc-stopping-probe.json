@@ -1,0 +1,193 @@
+{
+  "scope": "post-hoc same-start diagnostic, first 10 exposed OpenBind records",
+  "baseline_sha256": "052cf3eab917b944c9a2c7bd405993597b341b00997682c0291ac7fd411c59fc",
+  "driver_sha256": "532a242e42c666a33d9076f7d3fb6f9baefd9095eb733b2d0a5718f7355b12db",
+  "wheel_sha256": "daa004ee585831668d324729d89890edb125b73e8cc26d42aca30f944874c95d",
+  "wheel_files_verified": 50,
+  "rdkit": "2025.09.3",
+  "seed": 42,
+  "iterations": 1000,
+  "force_tolerance": 0.0001,
+  "rows": [
+    {
+      "source": "xtal-76.sdf#0",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -73.54238789814148,
+        "gradient_l2_kcal_mol_angstrom": 0.007822497388116743,
+        "test_2025": 0.00045748869368879096,
+        "test_2026": 6.220748425009358e-05,
+        "optimizer_reported_energy_kcal_mol": -73.54238789814146
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -73.54238802606521,
+        "gradient_l2_kcal_mol_angstrom": 0.001080077783391409,
+        "test_2025": 9.319099076125037e-05,
+        "test_2026": 1.2671738471182253e-05
+      }
+    },
+    {
+      "source": "xtal-76.sdf#1",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -80.64829284396579,
+        "gradient_l2_kcal_mol_angstrom": 0.004020170214635524,
+        "test_2025": 0.0005577353494076339,
+        "test_2026": 6.915649789223832e-05,
+        "optimizer_reported_energy_kcal_mol": -80.6482928439658
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -80.64829305983307,
+        "gradient_l2_kcal_mol_angstrom": 0.0007708207330967162,
+        "test_2025": 5.356478862554377e-05,
+        "test_2026": 6.641775863229242e-06
+      }
+    },
+    {
+      "source": "xtal-76.sdf#2",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -73.63342242787884,
+        "gradient_l2_kcal_mol_angstrom": 0.006368588216555131,
+        "test_2025": 0.0005697756395056508,
+        "test_2026": 7.738002943754578e-05,
+        "optimizer_reported_energy_kcal_mol": -73.6334224278788
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -73.63342257061231,
+        "gradient_l2_kcal_mol_angstrom": 0.0015573244809192525,
+        "test_2025": 7.654410687718496e-05,
+        "test_2026": 1.0395293903903677e-05
+      }
+    },
+    {
+      "source": "xtal-76.sdf#3",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -49.948143417694396,
+        "gradient_l2_kcal_mol_angstrom": 0.006200803719658617,
+        "test_2025": 0.00036744033593376444,
+        "test_2026": 7.356436311576633e-05,
+        "optimizer_reported_energy_kcal_mol": -49.94814341769437
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -49.948143522840226,
+        "gradient_l2_kcal_mol_angstrom": 0.0017167460260121728,
+        "test_2025": 9.709971438755908e-05,
+        "test_2026": 1.944010478450664e-05
+      }
+    },
+    {
+      "source": "xtal-76.sdf#4",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -84.64895715677004,
+        "gradient_l2_kcal_mol_angstrom": 0.013047248254914604,
+        "test_2025": 0.0008377312207494081,
+        "test_2026": 9.896533269723905e-05,
+        "optimizer_reported_energy_kcal_mol": -84.64895715677005
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -84.64895737943354,
+        "gradient_l2_kcal_mol_angstrom": 0.000512346707033529,
+        "test_2025": 3.9334672957799166e-05,
+        "test_2026": 4.646799461626445e-06
+      }
+    },
+    {
+      "source": "xtal-76.sdf#5",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -136.35778256928955,
+        "gradient_l2_kcal_mol_angstrom": 0.006833030882174647,
+        "test_2025": 0.0010897084908843958,
+        "test_2026": 7.991538659193622e-05,
+        "optimizer_reported_energy_kcal_mol": -136.35778256928955
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -136.35778272126916,
+        "gradient_l2_kcal_mol_angstrom": 0.0009097191894295358,
+        "test_2025": 8.922976409514512e-05,
+        "test_2026": 6.543796937321936e-06
+      }
+    },
+    {
+      "source": "xtal-76.sdf#6",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -70.95829872566785,
+        "gradient_l2_kcal_mol_angstrom": 0.008593945431126172,
+        "test_2025": 0.0005315832857554297,
+        "test_2026": 7.491488596853003e-05,
+        "optimizer_reported_energy_kcal_mol": -70.95829872566787
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -70.95829895924507,
+        "gradient_l2_kcal_mol_angstrom": 0.0010164173111308198,
+        "test_2025": 6.180199051302163e-05,
+        "test_2026": 8.709621202802174e-06
+      }
+    },
+    {
+      "source": "xtal-76.sdf#7",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -53.39949743512335,
+        "gradient_l2_kcal_mol_angstrom": 0.002720695121789042,
+        "test_2025": 0.00036865032481339985,
+        "test_2026": 6.90362910739533e-05,
+        "optimizer_reported_energy_kcal_mol": -53.399497435123365
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -53.399497454220565,
+        "gradient_l2_kcal_mol_angstrom": 0.0005395942332046531,
+        "test_2025": 5.425283520698759e-05,
+        "test_2026": 1.0159802581194436e-05
+      }
+    },
+    {
+      "source": "xtal-76.sdf#8",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -89.2183825856852,
+        "gradient_l2_kcal_mol_angstrom": 0.009859143128375002,
+        "test_2025": 0.0006676784621469343,
+        "test_2026": 7.483642303262973e-05,
+        "optimizer_reported_energy_kcal_mol": -89.21838258568519
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -89.21838274961523,
+        "gradient_l2_kcal_mol_angstrom": 0.000876569014612332,
+        "test_2025": 6.335920068351618e-05,
+        "test_2026": 7.101585876234618e-06
+      }
+    },
+    {
+      "source": "xtal-76.sdf#9",
+      "chematic": {
+        "status": 0,
+        "energy_kcal_mol": -69.62631235246849,
+        "gradient_l2_kcal_mol_angstrom": 0.006974035741527007,
+        "test_2025": 0.0006632529206946047,
+        "test_2026": 9.525894712576862e-05,
+        "optimizer_reported_energy_kcal_mol": -69.62631235246852
+      },
+      "rdkit": {
+        "status": 0,
+        "energy_kcal_mol": -69.62631306124369,
+        "gradient_l2_kcal_mol_angstrom": 0.0005942653056313376,
+        "test_2025": 6.855330025917685e-05,
+        "test_2026": 9.845889757063107e-06
+      }
+    }
+  ]
+}
