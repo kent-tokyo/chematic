@@ -43,8 +43,12 @@ pub mod pdb;
 pub mod pharmacophore_fp_3d;
 pub mod pipeline_v2;
 pub(crate) mod prng;
+pub mod rdkit_descriptors_3d;
 pub mod rdkit_embed;
+pub mod rdkit_shape_align;
 pub mod rdkit_shape_descriptors;
+pub mod rdkit_shape_similarity;
+pub mod rdkit_tfd;
 pub mod sasa;
 pub mod sasa_checked;
 pub mod shape_descriptors;
@@ -116,11 +120,29 @@ pub use pipeline_v2::{
     PipelineV2Config, PipelineV2Failure, PipelineV2FailureCause, PipelineV2Result,
     RingTorsionApplicationPolicy, StereoPolicy, embed_pipeline_v2,
 };
+pub use rdkit_descriptors_3d::{
+    Rdkit3dDescriptorError, rdkit_autocorr3d, rdkit_autocorr3d_custom, rdkit_coulomb_matrix,
+    rdkit_getaway, rdkit_getaway_custom, rdkit_morse, rdkit_morse_custom, rdkit_rdf,
+    rdkit_rdf_custom, rdkit_whim, rdkit_whim_custom,
+};
+pub use rdkit_shape_align::{
+    RdkitShapeAlignError, RdkitShapeAlignOptions, RdkitShapeAlignment, rdkit_shape_align,
+    rdkit_shape_score,
+};
 pub use rdkit_shape_descriptors::{
     DescriptorValue, MacrocycleStatus, MacrocycleWarning, RdkitDescriptorError,
     detect_macrocycle_status, rdkit_asphericity, rdkit_eccentricity, rdkit_inertial_shape_factor,
     rdkit_npr1, rdkit_npr2, rdkit_pbf, rdkit_pmi1, rdkit_pmi2, rdkit_pmi3,
     rdkit_radius_of_gyration, rdkit_spherocity_index,
+};
+pub use rdkit_shape_similarity::{
+    RdkitShapeError, RdkitShapeGridOptions, rdkit_shape_protrude_distance,
+    rdkit_shape_tanimoto_distance, rdkit_shape_tversky_index,
+};
+pub use rdkit_tfd::{
+    RdkitTfdError, RdkitTfdMaxDev, RdkitTfdOptions, RdkitTorsion, RdkitTorsionLists, rdkit_tfd,
+    rdkit_tfd_from_angles, rdkit_tfd_matrix, rdkit_torsion_angles, rdkit_torsion_lists,
+    rdkit_torsion_weights,
 };
 pub use sasa::{
     PerElementSasa, SasaDescriptor, calc_mol_sasa, calc_mol_sasa_with_probe, sasa, sasa_descriptor,

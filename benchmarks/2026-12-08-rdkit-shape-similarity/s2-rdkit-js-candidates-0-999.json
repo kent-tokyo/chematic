@@ -1,0 +1,45 @@
+{
+  "protocol": "benchmarks/2026-12-08-rdkit-shape-similarity/PROTOCOL.md",
+  "input": "validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi[0:1000]",
+  "centered": false,
+  "rdkit": "2026.09.3",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "molecules": 993,
+  "settings": {
+    "tanimoto": {
+      "pairs": 993,
+      "pairs_differing": 0
+    },
+    "protrude": {
+      "pairs": 993,
+      "pairs_differing": 0
+    },
+    "protrude_no_reorder": {
+      "pairs": 993,
+      "pairs_differing": 0
+    },
+    "tversky_0.3_0.7": {
+      "pairs": 993,
+      "pairs_differing": 0
+    },
+    "tanimoto_with_h": {
+      "pairs": 993,
+      "pairs_differing": 0
+    },
+    "tanimoto_custom_grid": {
+      "pairs": 993,
+      "pairs_differing": 0
+    },
+    "self": {
+      "pairs": 993,
+      "pairs_differing": 0
+    }
+  },
+  "seconds": {
+    "rdkit": 3.489,
+    "chematic": 2.404
+  },
+  "examples": [],
+  "pass": true
+}
