@@ -53,7 +53,6 @@ impl TrajectoryRdf {
         let frame = Frame {
             positions,
             velocities: None,
-            forces: None,
             cell: Some(cell),
             time_ps: None,
             step: None,
