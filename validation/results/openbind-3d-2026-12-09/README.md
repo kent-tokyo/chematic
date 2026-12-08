@@ -234,3 +234,41 @@ python3 scripts/benchmarks/measure_openbind_gradients.py \
   --chematic-site /path/to/chematic/site-packages \
   --rdkit-site /path/to/rdkit/site-packages --output /tmp/openbind-gradients.json
 ```
+
+### Same-start stopping-rule probe
+
+To investigate the gradient difference, a separate post-hoc probe took the
+first ten rows, generated one initial conformer with RDKit ETKDGv3 (seed 42),
+and fed those exact coordinates to both 1,000-iteration MMFF optimizers. Both
+reported convergence in all ten cases. At the chematic final coordinates, the
+common scorer's energy was negative in all ten; the energy difference from
+the separately optimized RDKit final coordinates was at most 7.09e-7 kcal/mol.
+The common gradient norms were higher for chematic in all ten. These cases
+show that different initial geometries alone do not explain the observed gap.
+
+The source code offers a version-specific explanation. The
+[RDKit 2025.09.3 convergence test](https://github.com/rdkit/rdkit/blob/fd677c59b21ffbf50157752102216660324ac1f1/Code/Numerics/Optimizer/BFGSOpt.h#L251-L264)
+uses `max(energy × scale, 1)` in its denominator. The
+[RDKit 2026.09.3 test](https://github.com/rdkit/rdkit/blob/2b54009e0b381fa12447402412dd0701d16f8138/Code/Numerics/Optimizer/BFGSOpt.h#L296-L309)
+and the [chematic 1.3.3 source](https://github.com/kent-tokyo/chematic/blob/v1.3.3/crates/chematic-ff/src/rdkit_bfgs.rs#L166-L181)
+use `max(abs(energy) × scale, 1)`. For these negative-energy cases, the latter
+denominator is larger. Applying both formulas to the common scorer's final
+coordinates and gradients, all ten chematic outputs meet the 2026-style 1e-4
+criterion and all ten exceed the 2025-style criterion; all ten RDKit outputs
+meet the latter. This is consistent with the stopping-rule difference explaining
+these examples. The probe computes tests after optimization with a common
+scorer, rather than instrumenting either optimizer's internal termination, so
+it does not prove the actual exit reason in each run. Small-step termination
+and differences between force-field implementations remain possible.
+
+The probe verifies the same published wheel and records every value in
+`posthoc-stopping-probe.json`. Its selected examples and formulas were chosen
+after inspecting the broader results, so they are diagnostics, not an
+independent test set:
+
+```sh
+python3 scripts/benchmarks/probe_openbind_stopping.py \
+  --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site-packages \
+  --output /tmp/openbind-stopping-probe.json
+```
