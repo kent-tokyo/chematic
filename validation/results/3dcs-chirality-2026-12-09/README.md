@@ -31,12 +31,15 @@ revision `b877dd661469358e8fe0aa40f09ef87a75dec929`, SHA-256
 The 3DCS authors release the data under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 and identify ChEMBL as the chirality source. Cite Wang et al., *3DCS: Datasets
 and Benchmark for Evaluating Conformational Sensitivity in Molecular
-Representations*, ICLR 2026, and the source authors' requested ChEMBL citation.
+Representations*, ICLR 2026, https://openreview.net/forum?id=JAb0y8lkqL; and
+Gaulton et al., *ChEMBL: a large-scale bioactivity database for drug
+discovery*, Nucleic Acids Research 40(D1), D1100–D1107 (2012).
 The coordinates were derived from xTB-optimized conformers with added noise;
 they are not experimental reference poses.
 
 `selection.json.gz` has deterministic gzip metadata (`mtime=0`) and contains
-the complete selection and exclusion audit. To reproduce its decompressed
+the complete selection and exclusion audit. A full second selection and
+exposure screen reproduced the decompressed JSON byte-for-byte. To reproduce its decompressed
 content using RDKit 2025.09.3 and the pinned files:
 
 ```sh
@@ -91,7 +94,8 @@ scorer, subtle geometric defects, untested stereo types, or broader historical
 exposure. Passing this evaluation does not establish experimental pose accuracy
 or general performance across chemical space. `evaluation.json.gz` records
 all rows, atom and bond stereo results, check coverage, optimizer status,
-common MMFF energies and gradients, and source/script/wheel hashes. The
+common MMFF energies and gradients, and source/script/wheel hashes. A full
+second evaluation reproduced the decompressed JSON byte-for-byte. The
 compressed data reports are distributed under CC BY-SA 4.0 with the 3DCS and
 ChEMBL attribution above.
 
