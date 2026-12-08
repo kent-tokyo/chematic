@@ -259,6 +259,7 @@ pub mod mol3000;
 mod mol_header;
 pub mod moljson;
 pub mod mopac;
+pub mod mrc;
 pub mod mrv;
 pub mod nucleic_acid;
 pub mod opendx;

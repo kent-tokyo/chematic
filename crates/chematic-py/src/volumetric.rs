@@ -125,6 +125,33 @@ impl PyVolumetricGrid {
         Ok(PyVolumetricGrid { inner })
     }
 
+    /// Read an MRC2014 scalar map from bytes. Modes 0, 1, 2 and 6 are supported.
+    /// ``origin_policy`` must be ``"header"`` or ``"start_indices"``; the
+    /// choice is explicit because conventions differ between MRC producers.
+    /// Header and extended-header metadata are not retained by this grid view.
+    #[staticmethod]
+    #[pyo3(signature = (data, origin_policy, max_input_bytes=1_073_741_824, max_grid_points=100_000_000))]
+    fn from_mrc(
+        data: &[u8],
+        origin_policy: &str,
+        max_input_bytes: usize,
+        max_grid_points: usize,
+    ) -> PyResult<Self> {
+        use chematic_mol::mrc::{OriginPolicy, parse_mrc};
+        let policy = match origin_policy {
+            "header" => OriginPolicy::HeaderOrigin,
+            "start_indices" => OriginPolicy::StartIndices,
+            _ => {
+                return Err(PyValueError::new_err(
+                    "origin_policy must be 'header' or 'start_indices'",
+                ));
+            }
+        };
+        let doc = parse_mrc(data, policy, max_input_bytes, max_grid_points)
+            .map_err(|err| PyValueError::new_err(err.to_string()))?;
+        Ok(Self { inner: doc.grid })
+    }
+
     /// Parse a Gaussian Cube file (text, not a path).
     ///
     /// Args:
