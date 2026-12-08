@@ -1,7 +1,7 @@
 # Chematic extension plan: review snapshot, 2026-12-09
 
 This is a review aid for the oxidane/MolNova-inspired P0–P6 plan. It describes
-open pull requests as of 2026-12-09 02:21 JST, not functionality already
+open pull requests as of 2026-12-09 02:33 JST, not functionality already
 merged or released. The PRs include independent work and stacked changes;
 individual PR descriptions contain their exact scope, validation and limits.
 A green individual PR does not establish that all of the branches compile
@@ -17,6 +17,7 @@ when combined. The status and CI results will change after this snapshot.
 | P3: trajectory formats and conversions | [#1772](https://github.com/kent-tokyo/chematic/pull/1772), [#1773](https://github.com/kent-tokyo/chematic/pull/1773), [#1774](https://github.com/kent-tokyo/chematic/pull/1774), [#1783](https://github.com/kent-tokyo/chematic/pull/1783), [#1787](https://github.com/kent-tokyo/chematic/pull/1787), [#1790](https://github.com/kent-tokyo/chematic/pull/1790), [#1806](https://github.com/kent-tokyo/chematic/pull/1806), [#1814](https://github.com/kent-tokyo/chematic/pull/1814), [#1816](https://github.com/kent-tokyo/chematic/pull/1816), [#1817](https://github.com/kent-tokyo/chematic/pull/1817) |
 | P4: surfaces, volumes and Playground | [#1776](https://github.com/kent-tokyo/chematic/pull/1776), [#1777](https://github.com/kent-tokyo/chematic/pull/1777), [#1778](https://github.com/kent-tokyo/chematic/pull/1778), [#1780](https://github.com/kent-tokyo/chematic/pull/1780), [#1788](https://github.com/kent-tokyo/chematic/pull/1788), [#1789](https://github.com/kent-tokyo/chematic/pull/1789), [#1805](https://github.com/kent-tokyo/chematic/pull/1805), [#1811](https://github.com/kent-tokyo/chematic/pull/1811), [#1813](https://github.com/kent-tokyo/chematic/pull/1813) |
 | P5: spatial search, RDF, molecular features | [#1779](https://github.com/kent-tokyo/chematic/pull/1779), [#1781](https://github.com/kent-tokyo/chematic/pull/1781), [#1782](https://github.com/kent-tokyo/chematic/pull/1782), [#1791](https://github.com/kent-tokyo/chematic/pull/1791), [#1792](https://github.com/kent-tokyo/chematic/pull/1792), [#1796](https://github.com/kent-tokyo/chematic/pull/1796), [#1808](https://github.com/kent-tokyo/chematic/pull/1808), [#1809](https://github.com/kent-tokyo/chematic/pull/1809), [#1810](https://github.com/kent-tokyo/chematic/pull/1810) |
+| Cross-cutting: optional Python/WASM bindings | [#1820](https://github.com/kent-tokyo/chematic/pull/1820) |
 | P6: conditional comparison and assessment | [#1798](https://github.com/kent-tokyo/chematic/pull/1798), [#1804](https://github.com/kent-tokyo/chematic/pull/1804) |
 
 The common-frame force addition and several independent adapters conflict at
@@ -46,10 +47,11 @@ reviewed in dependency order.
 - The Playground tests run the actual WASM under Node, but visual browser and
   physical-device checks have not been completed. The local browser integration
   was unavailable on the measurement host. [#1780](https://github.com/kent-tokyo/chematic/pull/1780)
-- The new Python/WASM bindings currently include the relevant crates by default;
-  the planned optional-dependency policy is not fully implemented. One fixed
-  optimized-WASM size comparison is evidence about size, not a substitute for
-  that design decision. [#1815](https://github.com/kent-tokyo/chematic/pull/1815)
+- The optional Python/WASM dependency policy is implemented in a draft against
+  a temporary integration snapshot; it still needs review and incorporation.
+  One fixed optimized-WASM size comparison is evidence about size, not full
+  release validation. [#1815](https://github.com/kent-tokyo/chematic/pull/1815),
+  [#1820](https://github.com/kent-tokyo/chematic/pull/1820)
 - XTC, TRR and DCD measurements are fixed-host synthetic warm-cache reads;
   they do not establish cold-storage performance or general scaling. Formats,
   surface topology and DelPhi/MRC support have explicit subsets and limitations
