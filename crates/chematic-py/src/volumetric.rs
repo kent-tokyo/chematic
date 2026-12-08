@@ -239,6 +239,22 @@ impl PyVolumetricGrid {
         Ok(PyVolumetricGrid { inner })
     }
 
+    /// Parse a DelPhi/GRASP binary PHI map (32-bit Fortran record profile).
+    /// Label metadata and the original scalar quantity are not retained in
+    /// this grid view; no potential unit is inferred.
+    #[staticmethod]
+    #[pyo3(signature = (data, max_input_bytes=1_073_741_824, max_grid_points=100_000_000))]
+    fn from_delphi_phi(
+        data: &[u8],
+        max_input_bytes: usize,
+        max_grid_points: usize,
+    ) -> PyResult<Self> {
+        let doc =
+            chematic_mol::delphi_phi::parse_delphi_phi(data, max_input_bytes, max_grid_points)
+                .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        Ok(Self { inner: doc.grid })
+    }
+
     /// Parse an OpenDX (APBS scalar-field subset) file (text, not a path).
     ///
     /// Args:

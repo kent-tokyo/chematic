@@ -6638,6 +6638,11 @@ class VolumetricGrid:
         max_grid_points: Optional[int] = None,
     ) -> VolumetricGrid: ...
     @staticmethod
+    def from_delphi_phi(
+        data: bytes, max_input_bytes: int = 1_073_741_824,
+        max_grid_points: int = 100_000_000,
+    ) -> VolumetricGrid: ...
+    @staticmethod
     def from_opendx(
         text: str,
         max_input_bytes: Optional[int] = None,

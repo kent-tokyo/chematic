@@ -29,6 +29,7 @@ pub use bgf::{
     parse_bgf, parse_bgf_with_limits, write_bgf,
 };
 
+pub mod delphi_phi;
 pub mod dlpoly_history;
 pub use dlpoly_history::{
     DlpolyHistory, DlpolyHistoryAtom, DlpolyHistoryError, DlpolyHistoryFrame, DlpolyHistoryLimits,
