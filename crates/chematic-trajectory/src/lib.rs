@@ -20,6 +20,7 @@ pub mod xtc;
 pub mod xtc_index;
 pub mod xtc_write;
 pub mod periodic_geometry;
+pub mod rdf;
 pub mod xyz;
 
 /// One ordered frame. Positions and cell vectors are in Å, velocities in
