@@ -224,6 +224,7 @@ fn refuses_bad_limits_element_files_and_empty_input() {
         run(&input, &output, &long_elements, &["--max-atoms", "20"]),
         "byte limit",
     );
+    fails(run(&input, &output, &dir.0, &[]), "read elements");
     let empty = dir.path("empty.xtc");
     fs::write(&empty, b"").unwrap();
     fails(run(&empty, &output, &elements, &[]), "no frames");

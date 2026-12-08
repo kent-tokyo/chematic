@@ -141,3 +141,9 @@ fn empty_and_blank_sources_report_no_frames() {
         Err(HistoryStreamError::BlankRecord)
     ));
 }
+
+#[test]
+fn fixed_width_header_without_separating_spaces() {
+    let header = "title\n000000000100000000000000000001\n";
+    assert!(open(header, 4096).is_ok());
+}

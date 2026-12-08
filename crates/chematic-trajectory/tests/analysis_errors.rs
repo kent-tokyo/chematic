@@ -85,3 +85,11 @@ fn rdf_refusals() {
         Err(RdfError::PeriodicSearch)
     ));
 }
+
+#[test]
+fn rdf_self_only_selection_has_no_pairs() {
+    assert!(matches!(
+        RdfAccumulator::new(2, &[0], &[0], 1., 4, 10),
+        Err(RdfError::InvalidSelection)
+    ));
+}

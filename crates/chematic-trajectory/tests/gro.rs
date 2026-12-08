@@ -127,3 +127,28 @@ fn byte_line_and_count_budgets_are_refused() {
     let mut r = limited(&text, small, 4096);
     assert!(matches!(r.next().unwrap(), Err(GroTrajectoryError::Limit)));
 }
+
+#[test]
+fn singular_and_overflowing_boxes_are_refused() {
+    let base = |box_line: &str| {
+        format!(
+            "frame\n2\n{}\n{}\n{box_line}\n",
+            atom("O", 1, 0.1, false),
+            atom("H", 2, 0.2, false)
+        )
+    };
+    let singular = base("1.0 0.0 0.0");
+    let mut r = reader(&singular, 10, 4096);
+    assert!(matches!(
+        r.next().unwrap(),
+        Err(GroTrajectoryError::InvalidCell)
+    ));
+    let huge = base("1e308 1e308 1e308");
+    let mut r = reader(&huge, 10, 4096);
+    assert!(r.next().unwrap().is_err());
+    let mut r = reader("frame\n", 10, 4096);
+    assert!(matches!(
+        r.next().unwrap(),
+        Err(GroTrajectoryError::Truncated)
+    ));
+}
