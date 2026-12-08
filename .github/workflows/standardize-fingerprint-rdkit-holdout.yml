@@ -1,14 +1,15 @@
 name: Fingerprints, descriptors and standardization vs RDKit on unseen sets
 
 # Pre-registered, see
-# benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/PROTOCOL.md.
+# benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/PROTOCOL.md (v1,
+# run 47996011643, U2 window 2024-01..06) and PROTOCOL-v2.md (this window).
 # Runs once when the protocol is committed (push), or on dispatch.
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/PROTOCOL.md
+      - benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/PROTOCOL-v2.md
 
 permissions:
   contents: read
@@ -23,23 +24,23 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'numpy<3'
-      - name: Fetch U2 (PDB components released 2024-01..06)
+      - name: Fetch V2 (PDB components released 2023-07..12)
         working-directory: scripts/benchmarks
         run: |
-          python fetch_ccd_stereo_set.py --since 2024-01-01 --until 2024-06-30 \
+          python fetch_ccd_stereo_set.py --since 2023-07-01 --until 2023-12-31 \
             --output ../../u2-set.json
       - name: Build the wheel under test
         run: |
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
           git rev-parse HEAD | tee source-sha.txt
           python -m pip install dist/chematic-*.whl
-      - name: U1 (rdkit-js candidates outside the 10k)
+      - name: U1 (regression only; seen in v1)
         run: |
           python scripts/validation/standardize_fingerprint_rdkit_parity.py \
             --smi validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi \
             --exclude-smi validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
             --output result-u1.json | tee summary-u1.txt
-      - name: U2 (PDB components)
+      - name: V2 (PDB components 2023H2)
         run: |
           python scripts/validation/standardize_fingerprint_rdkit_parity.py \
             --manifest u2-set.json --output result-u2.json | tee summary-u2.txt
@@ -61,7 +62,7 @@ jobs:
         run: |
           { echo '## Commit under test'; cat source-sha.txt;
             echo '## U1'; echo '```'; cat summary-u1.txt; echo '```';
-            echo '## U2'; echo '```'; cat summary-u2.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo '## V2'; echo '```'; cat summary-u2.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
