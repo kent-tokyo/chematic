@@ -56,17 +56,24 @@ pub(super) fn reachable_atoms_can_improve(
     improves
 }
 
-/// Test-only tracing of reachability bound states (`CHEMATIC_REACH_SEARCH_TRACE`).
+// Test-only tracing of reachability bound states (`CHEMATIC_REACH_SEARCH_TRACE`).
+// A test can collect the trace lines of its own thread instead of printing.
+#[cfg(test)]
+thread_local! {
+    static CAPTURED: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) };
+}
+
 #[cfg(test)]
 fn trace_reach_state(state: &McsState<'_>, mapping: &PartialMapping, total: usize) {
-    if std::env::var_os("CHEMATIC_REACH_SEARCH_TRACE").is_none()
+    let capturing = CAPTURED.with(|c| c.borrow().is_some());
+    if (!capturing && std::env::var_os("CHEMATIC_REACH_SEARCH_TRACE").is_none())
         || state.mols.len() != 2
         || state.config.atom != McsAtomComparison::Elements
     {
         return;
     }
     static TRACED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    if TRACED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 4096 {
+    if !capturing && TRACED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 4096 {
         return;
     }
     let list = |values: Vec<usize>| {
@@ -108,7 +115,7 @@ fn trace_reach_state(state: &McsState<'_>, mapping: &PartialMapping, total: usiz
             values.join(",")
         }
     };
-    println!(
+    let line = format!(
         "REACH search {total} {} {} {} {} {} {}",
         list(labels(source)),
         list(labels(state.mols[1])),
@@ -117,4 +124,35 @@ fn trace_reach_state(state: &McsState<'_>, mapping: &PartialMapping, total: usiz
         bonds(false),
         bonds(true)
     );
+    if capturing {
+        CAPTURED.with(|c| c.borrow_mut().as_mut().unwrap().push(line));
+    } else {
+        println!("{line}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chematic_smiles::parse;
+
+    fn traced(a: &str, b: &str) -> (McsOutcome, Vec<String>) {
+        CAPTURED.with(|c| *c.borrow_mut() = Some(Vec::new()));
+        let (x, y) = (parse(a).unwrap(), parse(b).unwrap());
+        let outcome = find_mcs_with_config_checked(&[&x, &y], &McsConfig::default());
+        (outcome, CAPTURED.with(|c| c.borrow_mut().take().unwrap()))
+    }
+
+    #[test]
+    fn reach_bound_states_are_traced_for_small_and_large_sources() {
+        let small = traced("CC(O)C(N)CC(=O)O", "OC(CN)CC(C)C(=O)N");
+        let large_chain = format!("CCC(O)CC{}", "O".repeat(60));
+        let large_target = format!("CCC(N)CC{}", "N".repeat(60));
+        let large = traced(&large_chain, &large_target);
+        for (outcome, lines) in [small, large] {
+            assert!(!lines.is_empty());
+            assert!(lines.iter().all(|l| l.starts_with("REACH search ")));
+            assert!(outcome.into_query().atoms.len() > 1);
+        }
+    }
 }
