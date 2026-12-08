@@ -7,6 +7,7 @@
 pub mod lammps;
 pub mod periodic;
 pub mod trr;
+pub mod trr_write;
 pub mod xdr;
 pub mod xyz;
 
