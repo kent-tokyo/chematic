@@ -1,6 +1,8 @@
 import Graph.Edit
 import Graph.Embed
+import Graph.Reach
 import Graph.Maximum
+import Graph.Threshold
 import Graph.Screen
 /-!
 # Differential checker
@@ -177,6 +179,7 @@ structure Run where
   q : Option Query := some ⟨[], []⟩
   e1 : Option (List Nat) := none
   e2 : Option (List Nat) := none
+  e3 : Option (List Nat) := none
   smarts : Bool := false
   sq : Option Query := some ⟨[], []⟩
   s1 : Option (List Nat) := none
@@ -232,6 +235,7 @@ def mcsLine (c : McsCase) (ws : List String) : McsCase :=
   | "qb" :: rest => upd fun r => { r with q := parseQueryBonds r.q rest }
   | "e1" :: rest => upd fun r => { r with e1 := parseEmb rest }
   | "e2" :: rest => upd fun r => { r with e2 := parseEmb rest }
+  | "e3" :: rest => upd fun r => { r with e3 := parseEmb rest }
   | ["s", st] => upd fun r => { r with smarts := st == "ok" }
   | "sq" :: _ :: rest => upd fun r => { r with sq := parseQueryAtoms rest }
   | "sqb" :: rest => upd fun r => { r with sq := parseQueryBonds r.sq rest }
@@ -363,6 +367,101 @@ def isBug (v : String) : Bool := match v.toList.head? with
   | some ch => ch.isUpper
   | none => false
 
+/-! ## threshold MCS -/
+
+/-- Rank pairs lexicographically, with atoms as the primary objective. -/
+def largerSize (x y : Nat × Nat) : Nat × Nat :=
+  if x.1 > y.1 || (x.1 == y.1 && x.2 > y.2) then x else y
+
+theorem largerSize_rank (a b c d : Nat) (hb : b < 16) (hd : d < 16) :
+    let result := largerSize (a, b) (c, d)
+    Threshold.rankSize result.1 result.2 =
+      max (Threshold.rankSize a b) (Threshold.rankSize c d) := by
+  simp only [largerSize, Threshold.rankSize]
+  split
+  · simp_all
+    omega
+  · simp_all
+    omega
+
+def judgeThreshold (c : McsCase) (baseline : List (String × String × Nat × Nat)) :
+    List String × Nat × Nat := Id.run do
+  let (some a, some b, some d) :=
+    (c.graphs.lookup "A", c.graphs.lookup "B", c.graphs.lookup "C")
+    | return (["BAD_INPUT graphs"], 0, 0)
+  if [a, b, d].any (fun g => g.atoms.length > 6) then
+    return (["BAD_INPUT size"], 0, 0)
+  let expected := largerSize (Maximum.optimum a b)
+    (largerSize (Maximum.optimum a d) (Maximum.optimum b d))
+  let mut errors := []
+  let mut exhaustive := 0
+  let mut differences := 0
+  if c.runs.map (·.name) != ["p0", "p1", "p2", "p3", "p4", "p5", "limited"] then
+    errors := errors ++ ["BAD_INPUT expected six permutations and a limited run"]
+  for run in c.runs do
+    let some q := run.q
+      | errors := errors ++ [s!"UNSUPPORTED_QUERY {run.name}"]
+    if !qsimpleB q || !q.atoms.all (·.length == 1) ||
+        !q.bonds.all (fun (u, v, classes) =>
+          u < q.atoms.length && v < q.atoms.length && classes.length == 1) then
+      errors := errors ++ [s!"INVALID_QUERY {run.name}"]
+    let edges := q.bonds.map fun (u, v, _) => (u, v, 0)
+    if !Maximum.connected (List.range q.atoms.length) edges then
+      errors := errors ++ [s!"DISCONNECTED {run.name}"]
+    if !q.atoms.isEmpty then
+      let embeddings := [(run.e1, a), (run.e2, b), (run.e3, d)]
+      let good := embeddings.filter fun (e, g) =>
+        match e with
+        | some f => checkEmbedding q g f
+        | none => false
+      if good.length < 2 then
+        errors := errors ++ [s!"TOO_FEW_EMBEDDINGS {run.name}"]
+    let actual := (q.atoms.length, q.bonds.length)
+    if largerSize actual expected != expected then
+      errors := errors ++ [s!"ABOVE_MAXIMUM {run.name} got {actual} maximum {expected}"]
+    if run.exhaustive && run.name != "limited" then
+      exhaustive := exhaustive + 1
+      if actual != expected then
+        differences := differences + 1
+      match baseline.find? (fun (id, name, _, _) => id == c.id && name == run.name) with
+      | some (_, _, atoms, bonds) =>
+        if actual != (atoms, bonds) then
+          errors := errors ++ [s!"BASELINE_MISMATCH {run.name} got {actual} expected ({atoms}, {bonds})"]
+      | none => errors := errors ++ [s!"BAD_INPUT missing baseline {run.name}"]
+  return (errors, exhaustive, differences)
+
+def runThreshold (lines : Array String) : IO UInt32 := do
+  let mut c : McsCase := {}
+  let mut baseline : List (String × String × Nat × Nat) := []
+  let mut cases := 0
+  let mut checked := 0
+  let mut differences := 0
+  let mut limited := 0
+  let mut bugs := 0
+  for line in lines do
+    let ws := words line
+    match ws with
+    | ["baseline", id, name, atoms, bonds] =>
+      match atoms.toNat?, bonds.toNat? with
+      | some a, some b => baseline := (id, name, a, b) :: baseline
+      | _, _ => bugs := bugs + 1
+    | ["end"] =>
+      let (verdicts, count, nonoptimal) := judgeThreshold c baseline
+      cases := cases + 1
+      checked := checked + count
+      limited := limited + (c.runs.filter fun r => r.name == "limited" && !r.exhaustive).length
+      differences := differences + nonoptimal
+      for verdict in verdicts do
+        IO.println s!"{verdict} case={c.id}"
+        bugs := bugs + 1
+      c := {}
+    | _ => c := mcsLine c ws
+  IO.println s!"threshold_cases: {cases} exhaustive_runs: {checked}"
+  IO.println s!"different_from_mathematical_maximum: {differences}"
+  IO.println s!"limited_runs: {limited}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases != 132 || checked != 792 || limited == 0 || baseline.length != 792 || bugs > 0 then 1 else 0
+
 /-! ## screen -/
 
 def parseScreenAtoms : List String → Option (List Screen.Atom)
@@ -417,6 +516,51 @@ def runScreen (lines : Array String) : IO UInt32 := do
   IO.println s!"screen_cases: {lines.size}"
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0
+
+/-! ## reachability upper bound -/
+
+def reachNums (s : String) : List Nat :=
+  if s == "-" then [] else nums (s.splitOn ",")
+
+def reachEdges (s : String) : List (Nat × Nat) :=
+  if s == "-" then [] else
+    (s.splitOn ",").filterMap fun pair =>
+      match pair.splitOn ":" with
+      | [u, v] => do
+        let u ← u.toNat?
+        let v ← v.toNat?
+        some (u, v)
+      | _ => none
+
+def runReach (lines : Array String) : IO UInt32 := do
+  let mut cases := 0
+  let mut searches := 0
+  let mut bugs := 0
+  for line in lines do
+    match words line with
+    | ["REACH", id, bound, labels, target, mapped, excluded, edges, allowed] =>
+      cases := cases + 1
+      if id == "search" then searches := searches + 1
+      let labels := reachNums labels
+      let mapped := reachNums mapped
+      let excluded := reachNums excluded
+      let edges := reachEdges edges
+      let allowed := reachEdges allowed
+      let reached := Reach.closure labels.length mapped excluded edges allowed
+      if !Reach.closureCertificate labels.length mapped excluded edges allowed reached then
+        IO.println s!"REACH_CERTIFICATE {id}"
+        bugs := bugs + 1
+      let computed := Reach.referenceBound labels (reachNums target) mapped excluded edges allowed
+      if bound.toNat? != some computed then
+        IO.println s!"REACH_MISMATCH {id} rust={bound} lean={computed}"
+        bugs := bugs + 1
+    | "REACH" :: _ =>
+      IO.println "BAD_INPUT malformed reach record"
+      bugs := bugs + 1
+    | _ => pure ()
+  IO.println s!"reach_cases: {cases} (search {searches})"
+  IO.println s!"BUGS: {bugs}"
+  return if cases - searches < 520 || searches < 512 || bugs > 0 then 1 else 0
 
 /-! ## driver -/
 
@@ -481,5 +625,7 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["edit"] => runEdit lines
   | ["mcs"] => runMcs lines
+  | ["threshold"] => runThreshold lines
+  | ["reach"] => runReach lines
   | ["screen"] => runScreen lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen < cases"; return 2
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|reach < cases"; return 2
