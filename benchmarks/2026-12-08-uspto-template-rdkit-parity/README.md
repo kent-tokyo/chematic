@@ -47,4 +47,17 @@ fixes.
 
 ## Unseen: test split (pre-registered)
 
-See [PROTOCOL.md](PROTOCOL.md). Result: pending.
+See [PROTOCOL.md](PROTOCOL.md). Result: **met** (workflow run
+[48055552051](https://github.com/kent-tokyo/chematic/actions/runs/48055552051),
+commit 304ba4db, RDKit 2026.09.3, test split rows 0-5006):
+
+| Lane | exact | both_none_refused | chematic_refused | differ |
+|---|---:|---:|---:|---:|
+| retro_self | 5,000 | 7 | 0 | 0 |
+| retro_cross | 25,024 | 11 | 0 | 0 |
+| forward_self | 8,578 | 0 | 0 | 0 |
+
+38,620 template applications, 0 differ, 0 chematic-only refusals, 0 RDKit
+defects needed. All 18 both-none rows are product valence failures that RDKit
+also rejects (no products). 32 forward templates were skipped by the
+pre-registered slot-count rule.
