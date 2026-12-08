@@ -2041,6 +2041,19 @@ class Mol:
         """RDKit-bit-exact ECFP4 as a numpy bit vector."""
         ...
 
+    def rdkit_fcfp(self, radius: int = 2, nbits: int = 2048, include_chirality: bool = False) -> bytes:
+        """RDKit-compatible feature Morgan fingerprint (FCFP), packed LSB-first.
+
+        Same bits as RDKit's ``GetMorganGenerator(radius, fpSize,
+        atomInvariantsGenerator=GetMorganFeatureAtomInvGen())``.
+        :meth:`fcfp4` keeps chematic's own feature classes.
+        """
+        ...
+
+    def rdkit_fcfp_numpy(self, radius: int = 2, nbits: int = 2048, include_chirality: bool = False) -> ndarray:
+        """:meth:`rdkit_fcfp` as a NumPy bit vector."""
+        ...
+
     def rdkit_ecfp_config_numpy(
         self,
         radius: int = 2,
@@ -2362,6 +2375,42 @@ class Mol:
 
     def generic_scaffold(self) -> Mol:
         """Return the generic Murcko scaffold (all atoms replaced with carbons, all bonds single)."""
+        ...
+
+    def rdkit_fragment_parent(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.FragmentParent(mol)``."""
+        ...
+
+    def rdkit_charge_parent(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.ChargeParent(mol)``."""
+        ...
+
+    def rdkit_tautomer_parent(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.TautomerParent(mol)``.
+
+        Uses the port of RDKit's ``TautomerEnumerator``; :meth:`tautomer_parent`
+        keeps chematic's own bounded rules.
+        """
+        ...
+
+    def rdkit_largest_fragment(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.LargestFragmentChooser().choose(mol)``."""
+        ...
+
+    def rdkit_uncharge(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.Uncharger().uncharge(mol)``."""
+        ...
+
+    def rdkit_isotope_parent(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.IsotopeParent(mol)``."""
+        ...
+
+    def rdkit_stereo_parent(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.StereoParent(mol)``."""
+        ...
+
+    def rdkit_super_parent(self) -> Mol:
+        """RDKit-compatible ``rdMolStandardize.SuperParent(mol)``."""
         ...
 
     def canonical_tautomer(self) -> Mol:
@@ -3469,6 +3518,15 @@ class Mol:
     @property
     def num_aliphatic_rings(self) -> int:
         """Number of aliphatic (non-aromatic) carbocyclic rings."""
+        ...
+
+    def rdkit_erg(self) -> list[float]:
+        """RDKit-compatible ErG fingerprint (315 floats).
+
+        Same values as RDKit's ``rdReducedGraphs.GetErGFingerprint(mol)`` with
+        the default fuzz 0.3 and paths 1-15. :meth:`erg_vec` keeps chematic's
+        own reduced graph.
+        """
         ...
 
     def morgan_fp_counts(self, radius: int = 2) -> dict[int, int]:

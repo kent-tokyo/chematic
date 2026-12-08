@@ -82,8 +82,8 @@ pub use molhash::RdkitHashFunction;
 pub use ogb::{OgbGraphFeatures, ogb_graph_features, ogb_graph_features_with_options};
 pub use tautomer::RdkitTautomerStatus;
 pub use tautomer_control::{
-    RdkitTautomerEnumeration, RdkitTautomerProgress, rdkit_enumerate_tautomers,
-    rdkit_enumerate_tautomers_with_callback,
+    RdkitTautomerEnumeration, RdkitTautomerProgress, rdkit_canonical_tautomer_keeping_hs,
+    rdkit_enumerate_tautomers, rdkit_enumerate_tautomers_with_callback,
 };
 pub use tautomer_pick::{
     RDKIT_TAUTOMER_PICK_MAX_CANDIDATES, RdkitTautomerPick, RdkitTautomerPickError,

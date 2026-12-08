@@ -15,6 +15,19 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## v1.3.3 release candidate
+
+Drawing-format rewrites (CDX, CDXML, MOL) keep stereo: on a pre-registered
+unseen PDB set (710 molecules) read back by RDKit 2026.09.3, 13 differing
+molecules in 1.3.2 and 0 now. MCS with RDKit FMCS options has zero
+mismatches on a pre-registered unseen set of 2,412 comparisons and finishes
+every comparison RDKit finishes within 10 s. New RDKit-compatible FCFP, ErG
+and `rdMolStandardize` parents were compared with RDKit 2026.09.3 on the
+rdkit-js 10k corpus and pre-registered unseen sets. Prepared fingerprint
+searches gain an opt-in population-sorted index. The published-wheel chemistry
+gates were run on the candidate wheel before tagging
+(`candidate-wheel-verification.yml`). Public APIs were compared with v1.3.2.
+
 ## v1.3.2 published release
 
 The tag points to `4c33446a0ad63aa56e5889fbe8af07c4a23f447e`. crates.io, npm

@@ -11,13 +11,55 @@ use chematic_core::{
 };
 
 use super::{clone_molecule, is_metal, normalize_groups};
-use crate::hydrogen::{is_removable_explicit_h, remove_hydrogens};
+use crate::hydrogen::{is_removable_explicit_h, remove_hydrogens_keeping};
+
+/// RDKit's `removeHs` keeps a hydrogen atom that alone defines a double
+/// bond's E/Z: its heavy neighbour has no other neighbour than the double
+/// bond partner (`[H]/N=C(/C)N`).
+fn defines_bond_stereo(mol: &Molecule, idx: AtomIdx) -> bool {
+    let Some((heavy, h_bond)) = mol.neighbors(idx).next() else {
+        return false;
+    };
+    let directional = |bond| {
+        matches!(mol.bond(bond).order, BondOrder::Up | BondOrder::Down)
+            || mol.bond_direction(bond).is_some()
+    };
+    if !directional(h_bond) || mol.degree(heavy) != 2 {
+        return false;
+    }
+    mol.neighbors(heavy).any(|(partner, bond)| {
+        if partner == idx
+            || mol.bond(bond).order != BondOrder::Double
+            || !mol
+                .neighbors(partner)
+                .any(|(other, other_bond)| other != heavy && directional(other_bond))
+        {
+            return false;
+        }
+        // Without two different substituents on the partner the bond has no
+        // stereo once perceived (`[H]/N=C(/N)N`), and RDKit removes the H.
+        let others: Vec<AtomIdx> = mol
+            .neighbors(partner)
+            .map(|(other, _)| other)
+            .filter(|&other| other != heavy)
+            .collect();
+        match others.as_slice() {
+            [_] => implicit_hcount(mol, partner) == 1,
+            [a, b] => !chematic_smiles::are_atoms_equivalent(mol, *a, *b),
+            _ => false,
+        }
+    })
+}
+
+fn removed_for_cleanup(mol: &Molecule, idx: AtomIdx) -> bool {
+    is_removable_explicit_h(mol, idx) && !defines_bond_stereo(mol, idx)
+}
 
 fn remove_hydrogens_for_cleanup(mol: &Molecule) -> Molecule {
-    let mut result = remove_hydrogens(mol);
+    let mut result = remove_hydrogens_keeping(mol, |idx| defines_bond_stereo(mol, idx));
     let mut next_index = 0_u32;
     for (idx, atom) in mol.atoms() {
-        if is_removable_explicit_h(mol, idx) {
+        if removed_for_cleanup(mol, idx) {
             continue;
         }
         let out_idx = AtomIdx(next_index);
@@ -31,7 +73,7 @@ fn remove_hydrogens_for_cleanup(mol: &Molecule) -> Molecule {
         }
         let explicit_h = mol
             .neighbors(idx)
-            .filter(|(neighbor, _)| is_removable_explicit_h(mol, *neighbor))
+            .filter(|(neighbor, _)| removed_for_cleanup(mol, *neighbor))
             .count();
         if explicit_h != 0 {
             // Once a metal bond is cut, valence inference can invent H on a

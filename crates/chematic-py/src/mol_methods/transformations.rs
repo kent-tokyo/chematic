@@ -98,6 +98,62 @@ impl Mol {
         Mol::bare(chematic_chem::stereo_parent(&self.inner).0)
     }
 
+    /// RDKit-compatible ``rdMolStandardize.FragmentParent(mol)``: cleanup,
+    /// then the largest fragment. :meth:`fragment_parent` keeps chematic's
+    /// own rules.
+    fn rdkit_fragment_parent(&self) -> PyResult<Mol> {
+        chematic_chem::rdkit_fragment_parent(&self.inner)
+            .map(Mol::bare)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// RDKit-compatible ``rdMolStandardize.ChargeParent(mol)``.
+    fn rdkit_charge_parent(&self) -> PyResult<Mol> {
+        chematic_chem::rdkit_charge_parent(&self.inner)
+            .map(Mol::bare)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// RDKit-compatible ``rdMolStandardize.TautomerParent(mol)`` (RDKit's
+    /// ``TautomerEnumerator``). :meth:`tautomer_parent` keeps chematic's own
+    /// bounded tautomer rules.
+    fn rdkit_tautomer_parent(&self) -> PyResult<Mol> {
+        chematic_chem::rdkit_tautomer_parent(&self.inner)
+            .map(Mol::bare)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// RDKit-compatible ``rdMolStandardize.LargestFragmentChooser().choose(mol)``.
+    fn rdkit_largest_fragment(&self) -> Mol {
+        Mol::bare(chematic_chem::rdkit_largest_fragment(&self.inner))
+    }
+
+    /// RDKit-compatible ``rdMolStandardize.Uncharger().uncharge(mol)``.
+    fn rdkit_uncharge(&self) -> Mol {
+        Mol::bare(chematic_chem::rdkit_uncharge(&self.inner))
+    }
+
+    /// RDKit-compatible ``rdMolStandardize.IsotopeParent(mol)``.
+    fn rdkit_isotope_parent(&self) -> PyResult<Mol> {
+        chematic_chem::rdkit_isotope_parent(&self.inner)
+            .map(Mol::bare)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// RDKit-compatible ``rdMolStandardize.StereoParent(mol)``.
+    fn rdkit_stereo_parent(&self) -> PyResult<Mol> {
+        chematic_chem::rdkit_stereo_parent(&self.inner)
+            .map(Mol::bare)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// RDKit-compatible ``rdMolStandardize.SuperParent(mol)``.
+    fn rdkit_super_parent(&self) -> PyResult<Mol> {
+        chematic_chem::rdkit_super_parent(&self.inner)
+            .map(Mol::bare)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
     /// Return the Murcko scaffold as a new Mol.
     fn scaffold(&self) -> Mol {
         Mol {

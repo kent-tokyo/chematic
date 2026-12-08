@@ -53,7 +53,7 @@ pub enum RdkitMorganRadius {
 }
 
 impl RdkitMorganRadius {
-    fn as_u32(self) -> u32 {
+    pub(crate) fn as_u32(self) -> u32 {
         match self {
             RdkitMorganRadius::R0 => 0,
             RdkitMorganRadius::R1 => 1,
@@ -134,7 +134,7 @@ pub struct RdkitMorganFingerprint {
     pub folded_counts: FxHashMap<usize, u32>,
 }
 
-fn with_rdkit_morgan_input<R>(
+pub(crate) fn with_rdkit_morgan_input<R>(
     mol: &Molecule,
     config: &RdkitMorganConfig,
     consume: impl FnOnce(&Molecule, &[bool], &[u32], Option<&MorganChirality>) -> R,

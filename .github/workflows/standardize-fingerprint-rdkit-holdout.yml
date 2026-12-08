@@ -1,0 +1,74 @@
+name: Fingerprints, descriptors and standardization vs RDKit on unseen sets
+
+# Pre-registered, see
+# benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/PROTOCOL.md (v1,
+# run 47996011643, U2 window 2024-01..06) and PROTOCOL-v2.md (this window).
+# Runs once when the protocol is committed (push), or on dispatch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity/PROTOCOL-v2.md
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'numpy<3'
+      - name: Fetch V2 (PDB components released 2023-07..12)
+        working-directory: scripts/benchmarks
+        run: |
+          python fetch_ccd_stereo_set.py --since 2023-07-01 --until 2023-12-31 \
+            --output ../../u2-set.json
+      - name: Build the wheel under test
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD | tee source-sha.txt
+          python -m pip install dist/chematic-*.whl
+      - name: U1 (regression only; seen in v1)
+        run: |
+          python scripts/validation/standardize_fingerprint_rdkit_parity.py \
+            --smi validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi \
+            --exclude-smi validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
+            --output result-u1.json | tee summary-u1.txt
+      - name: V2 (PDB components 2023H2)
+        run: |
+          python scripts/validation/standardize_fingerprint_rdkit_parity.py \
+            --manifest u2-set.json --output result-u2.json | tee summary-u2.txt
+      - name: Differences
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          for name in ("u1", "u2"):
+              try:
+                  d = json.load(open(f"result-{name}.json"))
+              except FileNotFoundError:
+                  continue
+              for row in d["rows"]:
+                  print(name, json.dumps(row))
+          PY
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Commit under test'; cat source-sha.txt;
+            echo '## U1'; echo '```'; cat summary-u1.txt; echo '```';
+            echo '## V2'; echo '```'; cat summary-u2.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: standardize-fingerprint-rdkit-holdout
+          path: |
+            u2-set.json
+            result-*.json
+            summary-*.txt
+            source-sha.txt

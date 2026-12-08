@@ -1,0 +1,177 @@
+//! RDKit `rdMolStandardize` parent functions composed exactly as RDKit
+//! 2026.09 composes them (`MolStandardize.cpp`), from chematic's
+//! RDKit-parity stages: `Cleanup`, `LargestFragmentChooser`, `Uncharger`,
+//! isotope and stereo removal, and the ported `TautomerEnumerator`.
+//!
+//! The native [`super::fragment_parent`], [`super::charge_parent`],
+//! [`crate::tautomer_parent`] and their pipeline keep chematic's own rules.
+
+use chematic_core::{AtomIdx, Molecule};
+
+use super::{cleanup_checked, isotope_parent, rdkit_uncharge, stereo_parent};
+
+/// A stage the RDKit-compatible parent could not reproduce.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RdkitParentError(pub String);
+
+impl std::fmt::Display for RdkitParentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for RdkitParentError {}
+
+fn cleanup(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    cleanup_checked(mol).map_err(|e| RdkitParentError(format!("cleanup: {e}")))
+}
+
+fn canonical_tautomer(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    let smiles = chematic_smiles::rdkit_canonical_tautomer(mol)
+        .map_err(|e| RdkitParentError(format!("canonical tautomer: {e}")))?;
+    chematic_smiles::parse(&smiles)
+        .map_err(|e| RdkitParentError(format!("canonical tautomer SMILES: {e}")))
+}
+
+/// `rdMolStandardize.LargestFragmentChooser().choose(mol)` with RDKit's
+/// defaults: the fragment with the most atoms counting hydrogens, then the
+/// highest `100 * Z + isotope - 0.1 * charge + H` weight, then the
+/// alphabetically first RDKit SMILES. Fragments are visited in RDKit's
+/// order (by lowest atom index); a later fragment wins only when strictly
+/// better.
+pub fn rdkit_largest_fragment(mol: &Molecule) -> Molecule {
+    let mut fragments = mol.fragments();
+    if fragments.len() <= 1 {
+        return mol.clone();
+    }
+    let mut best: Option<(usize, u32, f64, String)> = None;
+    for (index, fragment) in fragments.iter().enumerate() {
+        let mut atoms = 0u32;
+        let mut weight = 0.0f64;
+        for i in 0..fragment.atom_count() {
+            let idx = AtomIdx(i as u32);
+            let atom = fragment.atom(idx);
+            let hydrogens = u32::from(chematic_core::valence::implicit_hcount(fragment, idx));
+            atoms += 1 + hydrogens;
+            weight += 100.0 * f64::from(atom.element.atomic_number())
+                + f64::from(atom.isotope.unwrap_or(0))
+                - f64::from(atom.charge) * 0.1
+                + f64::from(hydrogens);
+        }
+        let smiles = chematic_smiles::rdkit_canonical_smiles(fragment).unwrap_or_default();
+        let better = match &best {
+            None => true,
+            Some((_, best_atoms, best_weight, best_smiles)) => {
+                atoms > *best_atoms
+                    || (atoms == *best_atoms
+                        && (weight > *best_weight
+                            || (weight == *best_weight && smiles <= *best_smiles)))
+            }
+        };
+        if better {
+            best = Some((index, atoms, weight, smiles));
+        }
+    }
+    let index = best.map_or(0, |(index, ..)| index);
+    fragments.swap_remove(index)
+}
+
+/// `rdMolStandardize.FragmentParent(mol)`: cleanup, then the largest
+/// fragment.
+pub fn rdkit_fragment_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    Ok(rdkit_largest_fragment(&cleanup(mol)?))
+}
+
+/// `rdMolStandardize.ChargeParent(mol)`: the fragment parent, uncharged,
+/// cleaned up again.
+pub fn rdkit_charge_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    charge_parent_of_cleaned(&cleanup(mol)?)
+}
+
+fn charge_parent_of_cleaned(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    cleanup(&rdkit_uncharge(&rdkit_largest_fragment(mol)))
+}
+
+/// `rdMolStandardize.TautomerParent(mol)`: cleanup, canonical tautomer,
+/// cleanup.
+pub fn rdkit_tautomer_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    cleanup(&canonical_tautomer(&cleanup(mol)?)?)
+}
+
+/// `rdMolStandardize.IsotopeParent(mol)`: cleanup, then every isotope
+/// label cleared. Hydrogens that were isotopic stay explicit atoms, as in
+/// RDKit (`[2H]C` becomes `[H]C`).
+pub fn rdkit_isotope_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    Ok(isotope_parent(&cleanup(mol)?).0)
+}
+
+/// `rdMolStandardize.StereoParent(mol)`: cleanup, then all stereo removed.
+pub fn rdkit_stereo_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    Ok(stereo_parent(&cleanup(mol)?).0)
+}
+
+/// `rdMolStandardize.SuperParent(mol)`: cleanup, charge parent, isotope
+/// parent, stereo parent, tautomer parent, cleanup.
+///
+/// The tautomer step sees the molecule as RDKit holds it there: a hydrogen
+/// atom kept by Cleanup (it defined E/Z) stays an atom after the stereo is
+/// removed, so its proton cannot move.
+pub fn rdkit_super_parent(mol: &Molecule) -> Result<Molecule, RdkitParentError> {
+    let charge = charge_parent_of_cleaned(&cleanup(mol)?)?;
+    let plain = stereo_parent(&isotope_parent(&charge).0).0;
+    let smiles = chematic_smiles::rdkit_canonical_tautomer_keeping_hs(&plain)
+        .map_err(|e| RdkitParentError(format!("canonical tautomer: {e}")))?;
+    let tautomer = chematic_smiles::parse(&smiles)
+        .map_err(|e| RdkitParentError(format!("canonical tautomer SMILES: {e}")))?;
+    cleanup(&tautomer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn smiles(m: &Molecule) -> String {
+        chematic_smiles::canonical_smiles(m)
+    }
+
+    /// RDKit 2026.09.3 `rdMolStandardize` on the same inputs.
+    #[test]
+    fn parents_match_rdkit() {
+        let zwitterion = chematic_smiles::parse("[S-]c1nc2ccccc2c2cccc[n+]12").unwrap();
+        assert_eq!(
+            smiles(&rdkit_fragment_parent(&zwitterion).unwrap()),
+            smiles(&chematic_smiles::parse("S=c1nc2ccccc2c2ccccn12").unwrap())
+        );
+        let pyridone = chematic_smiles::parse("[13CH3]Oc1ccccn1.[Na+].[Cl-]").unwrap();
+        let _ = rdkit_super_parent(&pyridone).unwrap();
+        // A Kekulé-written aromatic cation is not an aliphatic iminium for
+        // the 1,5-conjugated cation rule.
+        let phenazinium = chematic_smiles::parse(
+            "N(C1=CC=CC=C1)C2=CC3=C(C=C2)N=C4C=C(NC5=CC=CC=C5)C(=CC4=[N+]3C6=CC=CC=C6)NC7=CC=CC=C7",
+        )
+        .unwrap();
+        assert_eq!(
+            chematic_smiles::rdkit_canonical_smiles(&rdkit_charge_parent(&phenazinium).unwrap())
+                .unwrap(),
+            "c1ccc(Nc2ccc3nc4cc(Nc5ccccc5)c(Nc5ccccc5)cc4[n+](-c4ccccc4)c3c2)cc1"
+        );
+        let deuterated = chematic_smiles::parse("[2H]C([2H])([2H])NC=O").unwrap();
+        // RDKit keeps the former deuterium atoms as explicit `[H]` atoms.
+        let plain = rdkit_isotope_parent(&deuterated).unwrap();
+        assert_eq!(plain.atom_count(), 7);
+        assert!(plain.atoms().all(|(_, atom)| atom.isotope.is_none()));
+        let salt = chematic_smiles::parse("NC(N)=N.OC(O)=O").unwrap();
+        assert_eq!(
+            chematic_smiles::rdkit_canonical_smiles(&rdkit_largest_fragment(&salt)).unwrap(),
+            "N=C(N)N"
+        );
+        // RDKit keeps a hydrogen atom that alone defines E/Z.
+        let imine = chematic_smiles::parse("[H]/N=C(/N)NCc1cccc(I)c1").unwrap();
+        let kept = rdkit_fragment_parent(&imine).unwrap();
+        assert_eq!(kept.atom_count(), imine.atom_count());
+        let hydroxypyridine = chematic_smiles::parse("Oc1ccccn1").unwrap();
+        assert_eq!(
+            smiles(&rdkit_tautomer_parent(&hydroxypyridine).unwrap()),
+            smiles(&chematic_smiles::parse("O=c1cccc[nH]1").unwrap())
+        );
+    }
+}

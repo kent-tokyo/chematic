@@ -16,6 +16,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   scans only the bit-population groups that can reach the Tanimoto cutoff and
   keeps original ids, scores and tie order; the default index is unchanged.
   See `docs/reference/prepared-fingerprint-search.md`.
+- RDKit-compatible fingerprints and standardization, each compared with RDKit
+  2026.09.3 molecule by molecule: FCFP (`rdkit_fcfp`, Morgan with RDKit's
+  feature invariants), ErG (`rdkit_erg`, 315 values), and the
+  `rdMolStandardize` functions composed as RDKit composes them
+  (`rdkit_fragment_parent`, `rdkit_charge_parent`, `rdkit_isotope_parent`,
+  `rdkit_stereo_parent`, `rdkit_tautomer_parent`, `rdkit_super_parent`,
+  `rdkit_largest_fragment`, `rdkit_uncharge`; Rust in `chematic-fp` and
+  `chematic-chem`). On the rdkit-js 10k corpus, 21 lanes (10
+  standardization, 10 fingerprints, 217 descriptors) have no unexplained
+  difference; the remaining metal complexes are cases where RDKit's own
+  result changes with atom order, is not stable on re-reading or gains
+  hydrogens. Harness `scripts/validation/standardize_fingerprint_rdkit_parity.py`;
+  record and pre-registered unseen sets in
+  `benchmarks/2026-12-08-standardize-fingerprint-rdkit-parity`.
 
 ### Changed
 
@@ -44,6 +58,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   partners are ordered by outer-shell electrons as in RDKit 2026.09.3
   (Se/Te/P cases). Morgan fingerprint differences against RDKit on the first
   500,000 PubChem CIDs fell from 41 (each fix alone: 20 and 22).
+- Cleanup keeps a hydrogen atom that alone defines a double bond's E/Z
+  (`[H]/N=C(\N)...`), as RDKit does; it removed the hydrogen and the E/Z
+  with it. The RDKit descriptor list now counts such hydrogens in
+  `NHOHCount`, and `NumBridgeheadAtoms` uses RDKit's stored rings (one
+  chlorinated cage counted 2 instead of 4).
+- Cleanup/normalize: a Kekulé-written aromatic cation (for example a
+  phenazinium) was rewritten by the 1,5-conjugated iminium rule into an
+  exocyclic iminium; RDKit matches that rule on its aromatic form and leaves
+  it unchanged, as chematic now does.
 - Format hub: rewriting a drawing read from a file (CDX -> CDXML, CDXML ->
   CDXML/MOL, MOL -> CDXML) kept its coordinates but lost stereo. A nitrogen
   stereocentre read from a drawing (lone pair stored as a fourth neighbour)

@@ -430,6 +430,14 @@ impl Mol {
         chematic_fp::erg_vec(&self.inner).to_vec()
     }
 
+    /// RDKit-compatible ErG fingerprint: the 315 floats of RDKit's
+    /// ``rdReducedGraphs.GetErGFingerprint(mol)`` (fuzz 0.3, paths 1-15).
+    /// :meth:`erg_vec` keeps chematic's own reduced graph.
+    fn rdkit_erg(&self) -> PyResult<Vec<f64>> {
+        chematic_fp::rdkit_erg_fingerprint(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+    }
+
     /// Count-based Morgan (ECFP) fingerprint — hash-count map.
     ///
     /// Returns a dict mapping each substructure environment hash to how many

@@ -1,7 +1,7 @@
 //! Checked enumeration limits and synchronous cancellation checkpoints.
 use super::{
-    Molecule, RdkitSmilesError, RdkitSmilesParams, RdkitTautomerStatus, rdkit_mol_from_smiles,
-    tautomer, write,
+    Molecule, RdkitSmilesError, RdkitSmilesParams, RdkitTautomerStatus, atropisomer, parse,
+    rdkit_mol_from_smiles, sanitize, stereo, tautomer, write,
 };
 
 /// The result of [`rdkit_enumerate_tautomers`].
@@ -83,6 +83,20 @@ pub fn rdkit_enumerate_tautomers_with_callback(
         keys: res.tautomers.keys().cloned().collect(),
         status: res.status,
     })
+}
+
+/// [`rdkit_canonical_tautomer`] for a molecule RDKit holds with its
+/// hydrogen atoms still in place (no `removeHs`), as inside
+/// `rdMolStandardize.SuperParent`: a hydrogen kept as an atom stays on its
+/// atom.
+pub fn rdkit_canonical_tautomer_keeping_hs(mol: &Molecule) -> Result<String, RdkitSmilesError> {
+    let mut m = parse::from_chematic(mol)?;
+    sanitize::sanitize_keeping_hs(&mut m)?;
+    stereo::legacy_stereo_perception(&mut m, true, true);
+    let kept: Vec<usize> = (0..m.atoms.len()).collect();
+    atropisomer::tag_atropisomers(&mut m, mol, &kept);
+    let (canon, _) = tautomer::canonicalize(&m)?;
+    write::mol_to_smiles_owned(canon, &RdkitSmilesParams::default())
 }
 
 #[cfg(test)]
