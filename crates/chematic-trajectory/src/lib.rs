@@ -4,6 +4,8 @@
 //! periodic unwrapping are the caller's responsibility.
 #![forbid(unsafe_code)]
 
+pub mod dlpoly;
+pub mod gro;
 pub mod lammps;
 pub mod periodic;
 pub mod xyz;

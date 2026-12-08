@@ -20,3 +20,19 @@ coordinates do not imply wrapping, unwrapping, or molecule reconstruction.
 `periodic::minimum_image` explicitly assumes all three axes are periodic and
 uses a bounded image search, including for skewed cells. Ill-conditioned cells
 or displacements exceeding its numeric and search limits return an error.
+
+The GRO adapter reads concatenated frames with explicit byte, atom, line and
+frame limits. Positions, velocities and box vectors are converted from nm and
+nm/ps to Å and Å/ps; an all-zero box becomes `None`. Atom and residue labels
+and numbers must remain in the same row order. Repeated identical labels and
+numbers cannot independently establish atom identity; topology correspondence
+remains the caller's responsibility. Title, names and source text remain on
+the source frame. GRO title time is not inferred.
+
+The DL-POLY HISTORY adapter iterates a previously parsed document and sorts
+records by atom ID, checking that the name associated with each ID stays the
+same. HISTORY does not embed its unit system, so callers supply length and
+velocity conversion factors. Source metadata, including forces and integration
+timestep, remains on the source frame; elapsed time is not inferred. The
+existing HISTORY parser materializes the whole document and is not a streaming
+reader.
