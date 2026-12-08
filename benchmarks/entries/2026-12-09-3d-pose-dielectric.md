@@ -1,0 +1,2 @@
+- [2026-12-09: MMFF94 dielectric model and crystal-pose recovery (development)](../2026-12-09-3d-pose-dielectric/README.md)
+- [2026-12-09: 3D PDB holdout v3 protocol (pre-registered)](../2026-12-09-3d-pdb-holdout-v3/PROTOCOL.md)

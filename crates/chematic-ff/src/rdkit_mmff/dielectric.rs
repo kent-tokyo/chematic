@@ -25,9 +25,23 @@ impl std::error::Error for MmffDielectricError {}
 
 impl RdkitMmffField {
     /// Constant relative dielectric used in the buffered Coulomb term.
-    /// Defaults to 1.0. This is not a distance-dependent dielectric model.
+    /// Defaults to 1.0. With [`Self::set_distance_dependent_dielectric`] the
+    /// Coulomb denominator becomes `ε (r + 0.05)²` instead of `ε (r + 0.05)`.
     pub fn dielectric_constant(&self) -> f64 {
         self.dielectric_constant
+    }
+
+    /// Whether electrostatics use RDKit's distance-dependent dielectric model
+    /// (`MMFFMolProperties::SetMMFFDielectricModel(DISTANCE)`). Default `false`.
+    pub fn distance_dependent_dielectric(&self) -> bool {
+        self.distance_dielectric
+    }
+
+    /// Switch between RDKit's constant (`false`) and distance-dependent (`true`)
+    /// dielectric models, keeping the current dielectric constant. Energy,
+    /// gradient and minimization match RDKit with the same model and constant.
+    pub fn set_distance_dependent_dielectric(&mut self, enabled: bool) {
+        self.distance_dielectric = enabled;
     }
 
     /// Update electrostatic screening without rebuilding types, charges or pairs.

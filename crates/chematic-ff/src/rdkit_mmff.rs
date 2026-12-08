@@ -206,6 +206,8 @@ pub struct RdkitMmffField {
     /// vdW, electrostatic), as `MMFFMolProperties::SetMMFF*Term`.
     terms: [bool; 7],
     dielectric_constant: f64,
+    /// RDKit `MMFFDielectricModel::DISTANCE` (Coulomb term over r², not r).
+    distance_dielectric: bool,
     /// Caller-added restraints and fixed points (RDKit constraint contribs).
     restraints: ForceFieldRestraints,
 }
@@ -537,6 +539,7 @@ impl RdkitMmffField {
             ),
             terms,
             dielectric_constant: 1.0,
+            distance_dielectric: false,
             restraints: ForceFieldRestraints::new(n),
         })
     }
@@ -1071,7 +1074,10 @@ impl RdkitMmffField {
                 sum += vdw_energy(dist, r_star, well);
             }
             if let Some((_, charge_term, is14)) = t.ele {
-                let corr_dist = dist + 0.05;
+                let mut corr_dist = dist + 0.05;
+                if self.distance_dielectric {
+                    corr_dist *= corr_dist;
+                }
                 sum += 332.0716 * charge_term / corr_dist * (if is14 { 0.75 } else { 1.0 });
             }
         }
@@ -1126,9 +1132,15 @@ impl RdkitMmffField {
             }
             if let Some((_, charge_term, is14)) = t.ele {
                 let mut corr_dist = dist + 0.05;
-                corr_dist *= corr_dist;
+                let model = if self.distance_dielectric {
+                    corr_dist = corr_dist * (corr_dist * corr_dist);
+                    2.0
+                } else {
+                    corr_dist *= corr_dist;
+                    1.0
+                };
                 let de_dr =
-                    -332.0716 * 1.0 * charge_term / corr_dist * (if is14 { 0.75 } else { 1.0 });
+                    -332.0716 * model * charge_term / corr_dist * (if is14 { 0.75 } else { 1.0 });
                 ele_grad = de_dr / dist;
             }
             let de_dr = vdw_grad + ele_grad;

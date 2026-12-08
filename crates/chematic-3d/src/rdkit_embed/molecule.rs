@@ -20,8 +20,10 @@ pub use checked_fallback::{
 #[path = "molecule/compact_ensemble.rs"]
 mod compact_ensemble;
 pub use compact_ensemble::{
-    CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
-    CompactFilledEnsemble, compact_conformer_ensemble, compact_conformer_ensemble_with_fill,
+    CompactConformer, CompactDielectric, CompactEnsemble, CompactEnsembleForceField,
+    CompactEnsembleOptions, CompactFilledEnsemble, compact_conformer_ensemble,
+    compact_conformer_ensemble_with_dielectric, compact_conformer_ensemble_with_fill,
+    compact_conformer_ensemble_with_fill_and_dielectric,
 };
 
 #[path = "molecule/prepared_corrected.rs"]

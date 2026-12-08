@@ -83,9 +83,11 @@ pub use molecule::{
     rdkit_embed_multiple_confs_mmff_rescue, rdkit_embed_multiple_confs_with_coord_map,
 };
 pub use molecule::{
-    CompactConformer, CompactEnsemble, CompactEnsembleForceField, CompactEnsembleOptions,
-    CompactFilledEnsemble, UffTerminalRescueReport, compact_conformer_ensemble,
-    compact_conformer_ensemble_with_fill, uff_terminal_angle_rescue,
+    CompactConformer, CompactDielectric, CompactEnsemble, CompactEnsembleForceField,
+    CompactEnsembleOptions, CompactFilledEnsemble, UffTerminalRescueReport,
+    compact_conformer_ensemble, compact_conformer_ensemble_with_dielectric,
+    compact_conformer_ensemble_with_fill, compact_conformer_ensemble_with_fill_and_dielectric,
+    uff_terminal_angle_rescue,
 };
 
 #[cfg(test)]

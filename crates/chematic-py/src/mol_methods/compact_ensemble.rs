@@ -20,6 +20,20 @@ fn ensemble_dict<'py>(
     Ok(result)
 }
 
+fn dielectric(
+    model: &str,
+    constant: Option<f64>,
+) -> PyResult<chematic_3d::rdkit_embed::CompactDielectric> {
+    use chematic_3d::rdkit_embed::CompactDielectric;
+    match model {
+        "constant" => Ok(CompactDielectric::Constant(constant.unwrap_or(1.0))),
+        "distance" => Ok(CompactDielectric::Distance(constant.unwrap_or(4.0))),
+        _ => Err(PyValueError::new_err(
+            "dielectric must be \"constant\" or \"distance\"",
+        )),
+    }
+}
+
 #[pymethods]
 impl Mol {
     /// Embed `candidates` RDKit-compatible ETKDGv3 conformers (same seeds and
@@ -35,8 +49,16 @@ impl Mol {
     /// `converged`, `candidate_index`), `embedded` and `force_field`
     /// (`"MMFF94"`, `"UFF"`, or `"NOT_EVALUATED"` when no candidate embeds).
     /// Raises ValueError if neither force field has parameters for every atom.
+    ///
+    /// `dielectric="distance"` minimizes and ranks with MMFF94's
+    /// distance-dependent dielectric (RDKit `SetMMFFDielectricModel(2)`,
+    /// `dielectric_constant` defaults to 4.0 there and to 1.0 for
+    /// `"constant"`). It damps intramolecular electrostatics and, on recently
+    /// released PDB ligands, put the first conformers closer to crystal poses
+    /// than RDKit's default constant dielectric. Energies use the chosen model.
     #[pyo3(signature = (max_conformers = 10, *, candidates = 50, rms_threshold = 1.0,
-                        random_seed = 42, max_iters = 500, energy_window = None))]
+                        random_seed = 42, max_iters = 500, energy_window = None,
+                        dielectric = "constant", dielectric_constant = None))]
     #[allow(clippy::too_many_arguments)] // PyO3 exposes independent keyword-only controls.
     fn compact_conformer_ensemble<'py>(
         &self,
@@ -47,10 +69,13 @@ impl Mol {
         random_seed: i32,
         max_iters: u32,
         energy_window: Option<f64>,
+        dielectric: &str,
+        dielectric_constant: Option<f64>,
     ) -> PyResult<Bound<'py, PyDict>> {
         use chematic_3d::rdkit_embed::{
-            CompactEnsembleOptions, RdkitEmbedOptions, compact_conformer_ensemble,
+            CompactEnsembleOptions, RdkitEmbedOptions, compact_conformer_ensemble_with_dielectric,
         };
+        let model = self::dielectric(dielectric, dielectric_constant)?;
         let embed = RdkitEmbedOptions {
             random_seed,
             ..Default::default()
@@ -64,7 +89,9 @@ impl Mol {
         };
         let mol = self.inner.clone();
         let ensemble = py
-            .detach(move || compact_conformer_ensemble(&mol, &embed, &options))
+            .detach(move || {
+                compact_conformer_ensemble_with_dielectric(&mol, &embed, &options, model)
+            })
             .map_err(|error| PyValueError::new_err(error.to_string()))?;
         ensemble_dict(py, ensemble)
     }
@@ -75,7 +102,8 @@ impl Mol {
     /// This does not certify physical geometry, stereo or pose quality.
     #[pyo3(signature = (max_conformers = 10, *, candidates = 50, rms_threshold = 1.0,
                         fill_rms_threshold = 0.5, random_seed = 42, max_iters = 500,
-                        energy_window = None))]
+                        energy_window = None, dielectric = "constant",
+                        dielectric_constant = None))]
     #[allow(clippy::too_many_arguments)]
     fn compact_conformer_ensemble_with_fill<'py>(
         &self,
@@ -87,10 +115,14 @@ impl Mol {
         random_seed: i32,
         max_iters: u32,
         energy_window: Option<f64>,
+        dielectric: &str,
+        dielectric_constant: Option<f64>,
     ) -> PyResult<Bound<'py, PyDict>> {
         use chematic_3d::rdkit_embed::{
-            CompactEnsembleOptions, RdkitEmbedOptions, compact_conformer_ensemble_with_fill,
+            CompactEnsembleOptions, RdkitEmbedOptions,
+            compact_conformer_ensemble_with_fill_and_dielectric,
         };
+        let model = self::dielectric(dielectric, dielectric_constant)?;
         let embed = RdkitEmbedOptions {
             random_seed,
             ..Default::default()
@@ -105,7 +137,13 @@ impl Mol {
         let mol = self.inner.clone();
         let filled = py
             .detach(move || {
-                compact_conformer_ensemble_with_fill(&mol, &embed, &options, fill_rms_threshold)
+                compact_conformer_ensemble_with_fill_and_dielectric(
+                    &mol,
+                    &embed,
+                    &options,
+                    fill_rms_threshold,
+                    model,
+                )
             })
             .map_err(|error| PyValueError::new_err(error.to_string()))?;
         let result = ensemble_dict(py, filled.ensemble)?;

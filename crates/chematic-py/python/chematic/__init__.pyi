@@ -905,6 +905,8 @@ class Mol:
         random_seed: int = 42,
         max_iters: int = 500,
         energy_window: float | None = None,
+        dielectric: Literal["constant", "distance"] = "constant",
+        dielectric_constant: float | None = None,
     ) -> dict[str, Any]:
         """Embed ``candidates`` RDKit-compatible ETKDGv3 conformers, minimize
         them with MMFF94 (UFF when MMFF94 cannot type the molecule) and return
@@ -915,7 +917,12 @@ class Mol:
         the lowest converged energy. Call on ``add_hydrogens()`` output.
         Returns ``{"conformers": [{"coordinates", "energy", "converged",
         "candidate_index"}], "embedded": int, "force_field": "MMFF94" | "UFF" | "NOT_EVALUATED"}``.
-        A low energy does not promise an experimental pose."""
+        A low energy does not promise an experimental pose.
+        ``dielectric="distance"`` minimizes and ranks with MMFF94's
+        distance-dependent dielectric (RDKit ``SetMMFFDielectricModel(2)``;
+        ``dielectric_constant`` defaults to 4.0 there, 1.0 for ``"constant"``),
+        which on recently released PDB ligands put the first conformers closer
+        to crystal poses. Energies use the chosen model."""
         ...
 
     def compact_conformer_ensemble_with_fill(
@@ -928,6 +935,8 @@ class Mol:
         random_seed: int = 42,
         max_iters: int = 500,
         energy_window: float | None = None,
+        dielectric: Literal["constant", "distance"] = "constant",
+        dielectric_constant: float | None = None,
     ) -> dict[str, Any]:
         """Preserve the ordinary compact output, then fill spare slots at a
         smaller RMS threshold. ``primary_count`` marks the original prefix.

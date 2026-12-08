@@ -15,6 +15,8 @@ afterwards, UFF if MMFF94 cannot type the molecule):
 * ``chematic``   ``mol.rdkit_embed_multiple_confs`` (ETKDGv3-compatible)
 * ``rdkit-v3-postmin10`` (opt-in) minimize every candidate, sort by convergence
   and energy, then prune symmetry-aware heavy-atom RMSD to at most ten
+* ``chematic-compact10-distance`` ``compact_conformer_ensemble`` with MMFF94's
+  distance-dependent dielectric (ε = 4r) for minimization and ranking
 * ``chematic-v4`` ``mol.etkdg_v4_aio_embed_seeds`` (seeds 42..), only when
   the installed wheel has it
 
@@ -38,7 +40,7 @@ SEED = 42
 ITERS = 500
 FF_UNSUPPORTED = "force-field-unsupported: neither MMFF94 nor UFF has complete parameters"
 ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10", "chematic-compact10",
-        "rdkit-v3-prune10")
+        "rdkit-v3-prune10", "chematic-compact10-distance")
 
 
 def postmin_selection(mol, statuses, energies, limit=10, threshold=1.0):
@@ -131,14 +133,15 @@ def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
     out["version"] = getattr(lib, "__version__", "?")
     mh = lib.from_smiles(smiles).add_hydrogens()
     heavy = lib.from_smiles(smiles).atom_count
-    if arm == "chematic-compact10":
+    if arm in ("chematic-compact10", "chematic-compact10-distance"):
         # compact_conformer_ensemble: the same 50 ETKDGv3 candidates as
         # ``chematic``, MMFF94, energy order, 1.0 Å symmetry-aware pruning, 10 kept.
         if not hasattr(mh, "compact_conformer_ensemble"):
             raise SystemExit("no-v4-api")
         t = time.perf_counter()
         try:
-            res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS)
+            extra = {"dielectric": "distance"} if arm.endswith("-distance") else {}
+            res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS, **extra)
         except ValueError as exc:
             if "MMFF94 unavailable" in str(exc) and "UFF is missing parameters for one or more atoms" in str(exc):
                 raise SystemExit(FF_UNSUPPORTED) from exc
