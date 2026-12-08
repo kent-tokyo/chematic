@@ -54,6 +54,7 @@ mod mol_methods;
 mod nucleic_acid;
 mod pickle;
 mod pipeline_v2;
+mod rdf;
 mod reaction_template_set;
 mod reactions;
 mod reports;

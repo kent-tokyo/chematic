@@ -15,6 +15,19 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class TrajectoryRdfResult(TypedDict):
+    bin_edges: list[float]
+    counts: list[int]
+    rdf: list[float]
+    coordination: list[float]
+    frame_count: int
+
+class TrajectoryRdf:
+    def __init__(self, atom_count: int, references: list[int], targets: list[int],
+                 cutoff: float, bins: int, *, max_pairs_per_frame: int = ...) -> None: ...
+    def push(self, positions: list[tuple[float, float, float]], cell: list[list[float]]) -> None: ...
+    def result(self) -> TrajectoryRdfResult: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,
