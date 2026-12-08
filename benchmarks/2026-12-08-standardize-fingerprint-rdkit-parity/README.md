@@ -65,3 +65,22 @@ molecule per fingerprint.
 Registered in [PROTOCOL.md](PROTOCOL.md) before they were run; results
 follow below once the workflow
 `.github/workflows/standardize-fingerprint-rdkit-holdout.yml` has run.
+
+### Unseen run v1: condition NOT met
+
+Run [47996011643](https://github.com/kent-tokyo/chematic/actions/runs/47996011643),
+commit 079dba44, RDKit 2026.9.3.
+
+- **U1** (rdkit-js candidates outside the 10k, 1,992 compared): **0
+  mismatches in every lane.** 1 RDKit defect (a betaine whose RDKit Cleanup
+  result is not stable on re-reading). Rows:
+  [unseen-v1-u1-differences.jsonl](unseen-v1-u1-differences.jsonl).
+- **U2** (PDB components 2024-01..06, 1,270 compared): **not met**, 15
+  molecules ([unseen-v1-u2-differences.jsonl](unseen-v1-u2-differences.jsonl)):
+  - 14 molecules spell an imine hydrogen as an explicit atom with E/Z
+    (`[H]/N=C(\N)...`). RDKit's Cleanup keeps that hydrogen because it is
+    the only atom defining the double bond's stereo; chematic removed it and
+    the E/Z with it (cleanup and the parents built on it, 6 tautomer/2 super
+    parents). The same molecules differ in `NHOHCount`, which chematic
+    counted without explicit hydrogen atoms.
+  - 1 molecule (A1AQV, a chlorinated cage) differs in `NumBridgeheadAtoms`.
