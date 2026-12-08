@@ -721,6 +721,13 @@ impl Molecule {
         self.smiles_ring_closure_keys.contains_key(&idx.0)
     }
 
+    /// For a ring-closure bond read from SMILES, a key that sorts ring-closure
+    /// bonds by ring number and then by the occurrence of that number in the
+    /// text: the order in which RDKit's `CloseMolRings` creates them.
+    pub fn smiles_ring_closure_order_key(&self, idx: BondIdx) -> Option<u64> {
+        self.smiles_ring_closure_keys.get(&idx.0).map(|k| k >> 2)
+    }
+
     /// For a ring-closure bond read from SMILES, whether RDKit's parser
     /// makes the ring-opening atom the bond's begin atom; `None` when not
     /// recorded.

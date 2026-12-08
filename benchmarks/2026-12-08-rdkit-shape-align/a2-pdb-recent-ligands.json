@@ -1,0 +1,47 @@
+{
+  "protocol": "benchmarks/2026-12-08-rdkit-shape-align/PROTOCOL.md",
+  "input": "../../validation/benchmark_corpora/pdb-recent-ligands-2026h2-v2.sdf",
+  "rdkit": "2026.09.3",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "molecules": 300,
+  "skipped_not_embedded": 0,
+  "settings": {
+    "colors_opt1": {
+      "pairs": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "no_colors": {
+      "pairs": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "colors_opt0.5": {
+      "pairs": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "colors_opt0": {
+      "pairs": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "score_colors": {
+      "pairs": 300,
+      "both_refused": 0,
+      "differing": 0
+    },
+    "score_no_colors": {
+      "pairs": 300,
+      "both_refused": 0,
+      "differing": 0
+    }
+  },
+  "alignment_seconds": {
+    "rdkit": 2.24,
+    "chematic": 2.26
+  },
+  "examples": [],
+  "pass": true
+}
