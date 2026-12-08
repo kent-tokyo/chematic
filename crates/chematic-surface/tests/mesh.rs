@@ -164,6 +164,71 @@ fn tetrahedra_handle_equal_grid_nodes_and_closed_sphere() {
 }
 
 #[test]
+fn refined_grids_converge_for_sphere_and_prolate_spheroid() {
+    use chematic_surface::mesh::isosurface_tetrahedral;
+    let pi = std::f64::consts::PI;
+    let level: f64 = 0.93731;
+    for (a, b) in [(1.0_f64, 1.0_f64), (1.0, 0.7)] {
+        let major = a * level.sqrt();
+        let minor = b * level.sqrt();
+        let area_exact = if a == b {
+            4.0 * pi * major * major
+        } else {
+            let e = (1.0 - (b / a).powi(2)).sqrt();
+            2.0 * pi * minor * minor * (1.0 + major * e.asin() / (minor * e))
+        };
+        let volume_exact = 4.0 / 3.0 * pi * major * minor * minor;
+        let mut previous = [(f64::INFINITY, f64::INFINITY); 2];
+        for (n, h) in [(16, 0.2), (31, 0.1), (61, 0.05)] {
+            let origin = [-1.53; 3];
+            let mut values = Vec::with_capacity(n * n * n);
+            for i in 0..n {
+                for j in 0..n {
+                    for k in 0..n {
+                        let x = origin[0] + i as f64 * h;
+                        let y = origin[1] + j as f64 * h;
+                        let z = origin[2] + k as f64 * h;
+                        values.push((x / a).powi(2) + (y / b).powi(2) + (z / b).powi(2));
+                    }
+                }
+            }
+            let grid = VolumetricGrid {
+                origin,
+                axes: [[h, 0., 0.], [0., h, 0.], [0., 0., h]],
+                shape: [n, n, n],
+                values,
+                atoms: vec![],
+                units: GridUnits::Angstrom,
+            };
+            for (method, mesh) in [
+                isosurface(&grid, level, 200_000).unwrap(),
+                isosurface_tetrahedral(&grid, level, 200_000).unwrap(),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let error = (
+                    (mesh.area().unwrap() / area_exact - 1.).abs(),
+                    (mesh.closed_signed_volume().unwrap().abs() / volume_exact - 1.).abs(),
+                );
+                assert!(
+                    error.0 < previous[method].0 && error.1 < previous[method].1,
+                    "method={method}, a={a}, b={b}, h={h}: {error:?}, previous {:?}",
+                    previous[method]
+                );
+                previous[method] = error;
+            }
+        }
+        for (method, error) in previous.into_iter().enumerate() {
+            assert!(
+                error.0 < 0.005 && error.1 < 0.005,
+                "method={method}, a={a}, b={b}: {error:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn metrics_distinguish_open_and_closed_surfaces() {
     use chematic_surface::mesh::Mesh;
     let open = Mesh {
