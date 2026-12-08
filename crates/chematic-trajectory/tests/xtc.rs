@@ -135,3 +135,44 @@ fn every_truncated_prefix_stops_without_panicking() {
         assert!(reader.next().is_none());
     }
 }
+
+#[test]
+fn precision_metadata_is_per_frame_and_absent_for_raw_coordinates() {
+    let raw = one_atom_frame();
+    let mut reader = XtcReader::new(&raw[..], raw.len() as u64, 1, 1);
+    let frame = reader.next_with_metadata().unwrap().unwrap();
+    assert_eq!(frame.precision_per_nm, None);
+    assert_eq!(frame.frame.step, Some(17));
+    assert!(reader.next_with_metadata().is_none());
+
+    let data = include_bytes!("fixtures/mda-20.xtc");
+    let stored = f32::from_be_bytes(data[56..60].try_into().unwrap()) as f64;
+    let mut reader = XtcReader::new(&data[..], data.len() as u64, 20, 4);
+    let first = reader.next_with_metadata().unwrap().unwrap();
+    assert_eq!(first.precision_per_nm, Some(stored));
+    assert_eq!(first.frame.positions.len(), 20);
+    let second = reader.next().unwrap().unwrap();
+    let third = reader.next_with_metadata().unwrap().unwrap();
+    assert_eq!(second.positions.len(), 20);
+    assert_eq!(third.frame.positions.len(), 20);
+    assert!(third.precision_per_nm.unwrap() > 0.);
+
+    // The two valid copies use different header precision on the fifth frame.
+    let mut joined = data.to_vec();
+    joined.extend_from_slice(data);
+    let fifth_precision_offset = data.len() + 56;
+    joined[fifth_precision_offset..fifth_precision_offset + 4]
+        .copy_from_slice(&500_f32.to_be_bytes());
+    let mut reader = XtcReader::new(&joined[..], joined.len() as u64, 20, 8);
+    for _ in 0..4 {
+        reader.next_with_metadata().unwrap().unwrap();
+    }
+    assert_eq!(
+        reader
+            .next_with_metadata()
+            .unwrap()
+            .unwrap()
+            .precision_per_nm,
+        Some(500.)
+    );
+}
