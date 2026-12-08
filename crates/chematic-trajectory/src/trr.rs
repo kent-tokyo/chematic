@@ -44,6 +44,48 @@ impl TrrFrame {
     }
 }
 
+fn validate_layout(sizes: [usize; 10], atoms: usize, budget: u64) -> Result<usize, TrrError> {
+    if [sizes[0], sizes[1], sizes[5], sizes[6]]
+        .iter()
+        .any(|&s| s != 0)
+    {
+        return Err(TrrError::Invalid("unsupported legacy blocks"));
+    }
+    let scalar_count = atoms.checked_mul(3).ok_or(TrrError::Limit)?;
+    let width = if sizes[2] != 0 {
+        sizes[2] / 9
+    } else {
+        [sizes[7], sizes[8], sizes[9]]
+            .into_iter()
+            .find(|&s| s != 0)
+            .ok_or(TrrError::Invalid("missing precision"))?
+            / scalar_count
+    };
+    if ![4, 8].contains(&width) {
+        return Err(TrrError::Invalid("precision"));
+    }
+    let vector_size = atoms
+        .checked_mul(3)
+        .and_then(|x| x.checked_mul(width))
+        .ok_or(TrrError::Limit)?;
+    if sizes[2..5].iter().any(|&s| s != 0 && s != 9 * width)
+        || sizes[7..10].iter().any(|&s| s != 0 && s != vector_size)
+    {
+        return Err(TrrError::Invalid("inconsistent block size"));
+    }
+    let data_bytes = sizes
+        .iter()
+        .try_fold(0usize, |a, &b| a.checked_add(b))
+        .ok_or(TrrError::Limit)?;
+    let required = data_bytes
+        .checked_add(8 + 2 * width)
+        .ok_or(TrrError::Limit)?;
+    if required as u64 > budget {
+        return Err(TrrError::Limit);
+    }
+    Ok(width)
+}
+
 pub struct TrrReader<R> {
     xdr: XdrReader<R>,
     max_atoms: usize,
@@ -63,7 +105,7 @@ impl<R: Read> TrrReader<R> {
             done: false,
         }
     }
-    fn frame(&mut self, magic: i32) -> Result<TrrFrame, TrrError> {
+    fn header(&mut self, magic: i32) -> Result<([usize; 10], usize, usize), TrrError> {
         if magic != 1993 {
             return Err(TrrError::Invalid("magic"));
         }
@@ -85,44 +127,11 @@ impl<R: Read> TrrReader<R> {
         if self.atom_count.is_some_and(|n| n != atoms) {
             return Err(TrrError::AtomCountChanged);
         }
-        if [sizes[0], sizes[1], sizes[5], sizes[6]]
-            .iter()
-            .any(|&s| s != 0)
-        {
-            return Err(TrrError::Invalid("unsupported legacy blocks"));
-        }
-        let scalar_count = atoms.checked_mul(3).ok_or(TrrError::Limit)?;
-        let width = if sizes[2] != 0 {
-            sizes[2] / 9
-        } else {
-            [sizes[7], sizes[8], sizes[9]]
-                .into_iter()
-                .find(|&s| s != 0)
-                .ok_or(TrrError::Invalid("missing precision"))?
-                / scalar_count
-        };
-        if ![4, 8].contains(&width) {
-            return Err(TrrError::Invalid("precision"));
-        }
-        let vector_size = atoms
-            .checked_mul(3)
-            .and_then(|x| x.checked_mul(width))
-            .ok_or(TrrError::Limit)?;
-        if sizes[2..5].iter().any(|&s| s != 0 && s != 9 * width)
-            || sizes[7..10].iter().any(|&s| s != 0 && s != vector_size)
-        {
-            return Err(TrrError::Invalid("inconsistent block size"));
-        }
-        let data_bytes = sizes
-            .iter()
-            .try_fold(0usize, |a, &b| a.checked_add(b))
-            .ok_or(TrrError::Limit)?;
-        let required = data_bytes
-            .checked_add(8 + 2 * width)
-            .ok_or(TrrError::Limit)?;
-        if required as u64 > self.xdr.remaining_budget() {
-            return Err(TrrError::Limit);
-        }
+        let width = validate_layout(sizes, atoms, self.xdr.remaining_budget())?;
+        Ok((sizes, atoms, width))
+    }
+    fn frame(&mut self, magic: i32) -> Result<TrrFrame, TrrError> {
+        let (sizes, atoms, width) = self.header(magic)?;
         let step = self.xdr.i32()?;
         let _nre = self.xdr.i32()?;
         let time_ps = self.xdr.real(width)?;
