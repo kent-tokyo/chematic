@@ -240,3 +240,57 @@ fn analysis_refusals_cover_nonfinite_overflow_and_empty_state() {
         Error::NumericOverflow
     );
 }
+
+#[test]
+fn lammps_and_xyz_refusals() {
+    use chematic_trajectory::lammps::{LammpsTrajectoryError, LammpsTrajectoryReader};
+    use chematic_trajectory::xyz::XyzTrajectoryReader;
+    let frame = |step: u32, ids: [&str; 2], x: &str| {
+        format!(
+            "ITEM: TIMESTEP\n{step}\nITEM: NUMBER OF ATOMS\n2\nITEM: BOX BOUNDS pp pp pp\n0 1\n0 1\n0 1\nITEM: ATOMS id x y z\n{} {x} 0 0\n{} 0.1 0 0\n",
+            ids[0], ids[1]
+        )
+    };
+    let first = |text: String, scale: f64| {
+        LammpsTrajectoryReader::new(std::io::Cursor::new(text), Default::default(), scale)
+            .unwrap()
+            .next()
+            .unwrap()
+    };
+    assert!(matches!(
+        first(frame(0, ["0", "1"], "0"), 1.),
+        Err(LammpsTrajectoryError::InvalidId)
+    ));
+    assert!(matches!(
+        first(frame(0, ["1", "1"], "0"), 1.),
+        Err(LammpsTrajectoryError::InvalidId)
+    ));
+    assert!(matches!(
+        first(frame(0, ["1", "2"], "1e300"), 1e10),
+        Err(LammpsTrajectoryError::NonFiniteCoordinate)
+    ));
+    assert!(matches!(
+        first("ITEM: TIMESTEP\nx\n".into(), 1.),
+        Err(LammpsTrajectoryError::Parse(_))
+    ));
+    let changed = frame(0, ["1", "2"], "0") + &frame(1, ["1", "3"], "0");
+    let mut reader =
+        LammpsTrajectoryReader::new(std::io::Cursor::new(changed), Default::default(), 1.).unwrap();
+    assert!(reader.next().unwrap().is_ok());
+    assert!(matches!(
+        reader.next().unwrap(),
+        Err(LammpsTrajectoryError::AtomIdsChanged)
+    ));
+    assert!(reader.next().is_none());
+    let mut xyz = XyzTrajectoryReader::new(
+        std::io::Cursor::new("2\nc\nC 0 0\n"),
+        false,
+        Default::default(),
+    );
+    assert!(xyz.next().unwrap().is_err());
+    assert!(xyz.next().is_none());
+    let lattice =
+        "1\nLattice=\"1e308 0 0 0 1e308 0 0 0 1e400\" Properties=species:S:1:pos:R:3\nC 0 1 2\n";
+    let mut ext = XyzTrajectoryReader::new(std::io::Cursor::new(lattice), true, Default::default());
+    assert!(ext.next().unwrap().is_err());
+}

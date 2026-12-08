@@ -96,3 +96,26 @@ fn frame_count_and_atom_count_limits() {
     assert!(r.next().unwrap().is_ok());
     assert!(matches!(r.next().unwrap(), Err(TrrError::AtomCountChanged)));
 }
+
+#[test]
+fn single_byte_corruption_and_truncation_never_panic() {
+    let full = || {
+        let mut f = frame(3, true);
+        f.velocities = Some(vec![[0.1, 0.2, 0.3]; 3]);
+        f.forces = Some(vec![[1., 2., 3.]; 3]);
+        f
+    };
+    let data = bytes(&[full(), full()]);
+    for at in 0..data.len() {
+        for mask in [0x01u8, 0x80, 0xff] {
+            let mut bad = data.clone();
+            bad[at] ^= mask;
+            let _ = TrrReader::new(bad.as_slice(), 1 << 16, 10, 10).count();
+        }
+    }
+    for len in 1..data.len() {
+        let mut r = TrrReader::new(&data[..len], 1 << 16, 10, 10);
+        let _ = r.next();
+        let _ = r.next();
+    }
+}

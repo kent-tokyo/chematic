@@ -115,3 +115,23 @@ fn nearest_is_ordered_and_uses_periodic_distance() {
         Err(PeriodicContactsError::Limit)
     ));
 }
+
+#[test]
+fn invalid_cells_and_coordinates_are_refused() {
+    use chematic_trajectory::periodic_contacts::nearest_neighbors;
+    let cell = [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]];
+    let bad = [[f64::NAN, 0., 0.], [1., 0., 0.]];
+    assert!(matches!(
+        nearest_neighbors(cell, &bad, &[0], &[1], false, 4),
+        Err(PeriodicContactsError::InvalidCoordinate)
+    ));
+    assert!(matches!(
+        nearest_neighbors([[0.; 3]; 3], &[[0.; 3]], &[0], &[0], true, 4),
+        Err(PeriodicContactsError::Periodic(_))
+    ));
+    let far = [[0.; 3], [1e12, 0., 0.]];
+    assert!(matches!(
+        nearest_neighbors(cell, &far, &[0], &[1], false, 4),
+        Err(PeriodicContactsError::Periodic(_))
+    ));
+}

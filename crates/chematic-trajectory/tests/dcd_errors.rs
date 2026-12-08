@@ -195,3 +195,22 @@ fn index_reports_size() {
     let io: DcdIndexError = std::io::Error::other("x").into();
     assert!(matches!(io, DcdIndexError::Io(_)));
 }
+
+#[test]
+fn single_byte_corruption_and_truncation_never_panic() {
+    let data = dcd(2, 3, true, &[]);
+    for at in 0..data.len() {
+        for mask in [0x01u8, 0x80, 0xff] {
+            let mut bad = data.clone();
+            bad[at] ^= mask;
+            if let Ok(r) = DcdReader::new(bad.as_slice(), 4096, 100, 10) {
+                let _ = r.count();
+            }
+        }
+    }
+    for len in 1..data.len() {
+        if let Ok(r) = DcdReader::new(&data[..len], 4096, 100, 10) {
+            let _ = r.count();
+        }
+    }
+}

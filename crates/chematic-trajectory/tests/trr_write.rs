@@ -90,3 +90,31 @@ fn io_error_poisoning_prevents_retry() {
         Err(TrrWriteError::Failed)
     ));
 }
+
+#[test]
+fn writer_shape_limits_and_single_precision_range() {
+    let mut w = TrrWriter::new(Vec::new(), Precision::Single, 1, 2, 4096, 8192);
+    assert!(matches!(w.write_frame(&frame()), Err(TrrWriteError::Limit)));
+    let mut w = TrrWriter::new(Vec::new(), Precision::Single, 10, 3, 4096, 8192);
+    let mut uneven = frame();
+    uneven.velocities = Some(vec![[0.; 3]]);
+    assert!(matches!(
+        w.write_frame(&uneven),
+        Err(TrrWriteError::Invalid("vector lengths"))
+    ));
+    let mut huge = frame();
+    huge.time_ps = 1e300;
+    assert!(matches!(
+        w.write_frame(&huge),
+        Err(TrrWriteError::Invalid("single precision overflow"))
+    ));
+    w.write_frame(&frame()).unwrap();
+    let mut three = frame();
+    three.positions = Some(vec![[0.; 3]; 3]);
+    three.velocities = None;
+    three.forces = None;
+    assert!(matches!(
+        w.write_frame(&three),
+        Err(TrrWriteError::AtomCountChanged)
+    ));
+}

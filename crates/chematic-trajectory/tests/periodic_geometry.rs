@@ -64,3 +64,33 @@ fn refuses_periodic_cycle_that_cannot_close() {
         Err(PeriodicGeometryError::InconsistentCycle)
     ));
 }
+
+#[test]
+fn reconstruction_refuses_bad_tolerance_shape_coordinates_and_query_bonds() {
+    let mut builder = MoleculeBuilder::new();
+    let a = builder.add_atom(Atom::organic(Element::C));
+    let b = builder.add_atom(Atom::organic(Element::C));
+    builder.add_bond(a, b, BondOrder::QueryAny).unwrap();
+    let query = builder.build();
+    let points = [[0.; 3], [1., 0., 0.]];
+    assert!(matches!(
+        reconstruct_molecules(CELL, &points, &query, -1., 10, 10),
+        Err(PeriodicGeometryError::InvalidTolerance)
+    ));
+    assert!(matches!(
+        reconstruct_molecules(CELL, &points[..1], &query, 0.1, 10, 10),
+        Err(PeriodicGeometryError::AtomCountMismatch)
+    ));
+    assert!(matches!(
+        reconstruct_molecules(CELL, &[[0.; 3], [f64::NAN, 0., 0.]], &query, 0.1, 10, 10),
+        Err(PeriodicGeometryError::Periodic(_))
+    ));
+    assert!(matches!(
+        reconstruct_molecules(CELL, &points, &query, 0.1, 10, 10),
+        Err(PeriodicGeometryError::UnsupportedBond)
+    ));
+    assert!(matches!(
+        angle(CELL, [f64::NAN, 0., 0.], [0.; 3], [1., 0., 0.]),
+        Err(PeriodicGeometryError::Periodic(_))
+    ));
+}
