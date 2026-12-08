@@ -43,6 +43,7 @@ pub mod pdb;
 pub mod pharmacophore_fp_3d;
 pub mod pipeline_v2;
 pub(crate) mod prng;
+pub mod rdkit_descriptors_3d;
 pub mod rdkit_embed;
 pub mod rdkit_shape_descriptors;
 pub mod sasa;
@@ -115,6 +116,11 @@ pub use pharmacophore_fp_3d::{
 pub use pipeline_v2::{
     PipelineV2Config, PipelineV2Failure, PipelineV2FailureCause, PipelineV2Result,
     RingTorsionApplicationPolicy, StereoPolicy, embed_pipeline_v2,
+};
+pub use rdkit_descriptors_3d::{
+    Rdkit3dDescriptorError, rdkit_autocorr3d, rdkit_autocorr3d_custom, rdkit_coulomb_matrix,
+    rdkit_getaway, rdkit_getaway_custom, rdkit_morse, rdkit_morse_custom, rdkit_rdf,
+    rdkit_rdf_custom, rdkit_whim, rdkit_whim_custom,
 };
 pub use rdkit_shape_descriptors::{
     DescriptorValue, MacrocycleStatus, MacrocycleWarning, RdkitDescriptorError,

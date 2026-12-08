@@ -2689,6 +2689,50 @@ class Mol:
         """
         ...
 
+    def rdkit_autocorr3d(
+        self, coords: list[list[float]], weights: list[float] | None = None
+    ) -> list[float]:
+        """RDKit ``CalcAUTOCORR3D`` (80 values; 10 with ``weights``).
+
+        ``coords``: one row per atom, explicit H included. ``weights`` stands in
+        for RDKit's ``CustomAtomProperty`` (one value per atom).
+        """
+        ...
+
+    def rdkit_rdf(
+        self, coords: list[list[float]], weights: list[float] | None = None
+    ) -> list[float]:
+        """RDKit ``CalcRDF`` (210 values; 30 with ``weights``)."""
+        ...
+
+    def rdkit_morse(
+        self, coords: list[list[float]], weights: list[float] | None = None
+    ) -> list[float]:
+        """RDKit ``CalcMORSE`` (224 values; 32 with ``weights``)."""
+        ...
+
+    def rdkit_whim(
+        self,
+        coords: list[list[float]],
+        thresh: float = 0.001,
+        weights: list[float] | None = None,
+    ) -> list[float]:
+        """RDKit ``CalcWHIM`` (114 values; 17 with ``weights``)."""
+        ...
+
+    def rdkit_getaway(
+        self,
+        coords: list[list[float]],
+        precision: int = 2,
+        weights: list[float] | None = None,
+    ) -> list[float]:
+        """RDKit ``CalcGETAWAY`` (273 values; 45 with ``weights``)."""
+        ...
+
+    def rdkit_coulomb_matrix(self, coords: list[list[float]]) -> list[list[float]]:
+        """RDKit ``CalcCoulombMat``: n x n Coulomb matrix."""
+        ...
+
     def eem_charges(self, coords: list[list[float]]) -> list[float]:
         """EEM partial charges; ionic charges sum to the molecule formal charge."""
         ...

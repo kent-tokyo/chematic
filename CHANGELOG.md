@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit-compatible Dragon-style 3D descriptor vectors: `rdkit_autocorr3d`
+  (80), `rdkit_rdf` (210), `rdkit_morse` (224), `rdkit_whim` (114),
+  `rdkit_getaway` (273) and `rdkit_coulomb_matrix`, ported from RDKit
+  2026.09.3 `rdMolDescriptors` (`CalcAUTOCORR3D` … `CalcCoulombMat`), with
+  per-atom `weights` in place of RDKit's `CustomAtomProperty` (Rust
+  `chematic_3d::rdkit_*`, Python `Mol.rdkit_*(coords)`). The older
+  `whim`/`getaway`/`rdf_descriptors`/`autocorr_3d` keep their own shorter
+  definitions. Every value matched RDKit on 297 development molecules and on
+  two pre-registered held-out sets (300 PDB ligands, 993 embedded molecules);
+  record `benchmarks/2026-12-08-rdkit-3d-descriptors/`.
 - Fingerprint search: an opt-in population-sorted prepared index (Rust
   `PreparedFingerprintIndex::into_population_sorted` /
   `PopulationSortedFingerprintIndex`, Python `population_sorted=True`). It

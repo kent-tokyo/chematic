@@ -45,6 +45,7 @@ pub(crate) mod ogb;
 mod path_enumeration;
 mod properties;
 mod quality_search_methods;
+mod rdkit_descriptors_3d;
 mod rooted;
 mod sasa_checked;
 mod square_planar_geometry;
