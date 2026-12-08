@@ -57,6 +57,18 @@ class SurfaceMeshMetrics(TypedDict):
 
 def surface_mesh_metrics(vertices: list[tuple[float, float, float]],
                          triangles: list[tuple[int, int, int]]) -> SurfaceMeshMetrics: ...
+class ScaffoldSplitResult(TypedDict):
+    train: list[int]
+    validation: list[int]
+    test: list[int]
+    sizes: list[int]
+    fractions: tuple[float, float, float]
+    scaffold_count: int
+
+def scaffold_split(
+    smiles: list[str], fractions: tuple[float, float, float] = ...,
+    seed: int = ...,
+) -> ScaffoldSplitResult: ...
 
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
