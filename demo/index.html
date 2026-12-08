@@ -506,9 +506,22 @@
           <p id="formats-surface-help"></p>
           <label for="formats-surface-level" id="formats-surface-label"></label>
           <input id="formats-surface-level" type="number" step="any" value="3.5">
+          <label><input type="checkbox" id="formats-surface-signed"> <span id="formats-surface-signed-label"></span></label>
           <button id="formats-surface-draw" class="btn-outline"></button>
+          <button id="formats-surface-download" class="btn-outline" disabled></button>
           <div id="formats-surface-status" role="status"></div>
           <canvas id="formats-surface-canvas" width="640" height="360" tabindex="0" role="img" aria-labelledby="formats-surface-title" aria-describedby="formats-surface-help" style="width:100%;max-width:640px;touch-action:none;background:#121723;border-radius:6px"></canvas>
+        </div>
+        <div id="formats-slice-controls" hidden>
+          <h3 id="formats-slice-title"></h3>
+          <p id="formats-slice-help"></p>
+          <label for="formats-slice-axis" id="formats-slice-axis-label"></label>
+          <select id="formats-slice-axis"><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select>
+          <label for="formats-slice-index" id="formats-slice-index-label"></label>
+          <input type="number" id="formats-slice-index" min="0" step="1" value="0">
+          <button id="formats-slice-draw" class="btn-outline"></button>
+          <div id="formats-slice-status" role="status"></div>
+          <canvas id="formats-slice-canvas" width="320" height="320" role="img" aria-labelledby="formats-slice-title" style="width:100%;max-width:320px;image-rendering:pixelated"></canvas>
         </div>
         <canvas id="formats-histogram" width="600" height="140" style="display:none;width:100%;height:140px;margin-top:.75rem;border:1px solid var(--border);border-radius:6px"></canvas>
         <details style="margin-top:.75rem">
