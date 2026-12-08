@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 pub mod dlpoly;
+pub mod dlpoly_stream;
 pub mod gro;
 pub mod lammps;
 pub mod periodic;
