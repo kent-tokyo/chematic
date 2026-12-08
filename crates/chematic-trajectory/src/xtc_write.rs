@@ -124,8 +124,8 @@ fn compressed(q: &Quantized, payload_len: usize) -> Vec<u8> {
         let value: [u32; 3] =
             std::array::from_fn(|i| (i64::from(point[i]) - i64::from(q.min[i])) as u32);
         if q.separate {
-            for i in 0..3 {
-                bits.write(value[i], q.widths[i]);
+            for (&v, &width) in value.iter().zip(&q.widths) {
+                bits.write(v, width);
             }
         } else {
             let packed = (u128::from(value[0]) * u128::from(q.sizes[1]) + u128::from(value[1]))
