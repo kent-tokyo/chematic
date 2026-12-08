@@ -107,3 +107,12 @@ Changes made after run 1:
   single-ring bond) went from over 180 s to 26 ms, 5 atoms / 4 bonds as RDKit.
 
 Stage 1 is re-run with these changes before stage 2.
+
+## Stage 1 re-run (commit `94754767`) and start of stage 2
+
+6,024 comparisons: 0 `mismatch`, 0 `error`, 0 `chematic_timeout`, 0
+`limit`; 10 `rdkit_smaller`, 39 `rdkit_timeout`, 11 `timeout` (both engines:
+rows 3120, 3240 and row 3340 with ring fusion, which finished in 4–9 s
+locally but not within 10 s on the runner). Code frozen at `94754767`;
+`sets.json` now lists only the six unseen chunks (rows 1000–2999 and
+5000–5999), run once.
