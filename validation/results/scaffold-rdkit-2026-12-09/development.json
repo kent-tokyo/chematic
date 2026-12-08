@@ -1,0 +1,9 @@
+{
+  "corpus": "validation/rdkit_accuracy_split_v2/development.smi",
+  "sha256": "bd865889d0c1af84d15a14b1f81539cdf02fad20562e4e37305e704cc7d10529",
+  "rdkit": "2025.09.3",
+  "counts": {
+    "match": 2000
+  },
+  "examples": []
+}
