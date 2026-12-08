@@ -1,0 +1,1175 @@
+{
+  "scope": "RDKit stage trace only at previously identified differing atoms",
+  "rdkit_version": "2025.09.3",
+  "cases_sha256": "ac6f9684dc8d1340ec415367fe5057b0b97ae2b1a53f168527636924922a3ee0",
+  "in_memory_sha256": "078b6667206ac202dc831deea17277181bc8a7417c5c9016df7678d5eaa2b524",
+  "script_sha256": "fd1397dce3f7ef541ab61adbafdfcd8900ba1e9e71f8dde7a188f0ddfa0114c9",
+  "counts": {
+    "rows": 27,
+    "rdkit_reionization_changed": 26,
+    "candidate_matches_before_at_tracked_atoms": 4
+  },
+  "rows": [
+    {
+      "index": 65,
+      "atoms": [
+        2,
+        4
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 83,
+      "atoms": [
+        2,
+        8
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 101,
+      "atoms": [
+        2,
+        3
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 403,
+      "atoms": [
+        1,
+        6
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": true
+    },
+    {
+      "index": 809,
+      "atoms": [
+        1,
+        3
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 911,
+      "atoms": [
+        17,
+        18
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1366,
+      "atoms": [
+        4,
+        12
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": true
+    },
+    {
+      "index": 1432,
+      "atoms": [
+        30,
+        70
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1437,
+      "atoms": [
+        3,
+        19
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1471,
+      "atoms": [
+        6,
+        13
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1577,
+      "atoms": [
+        15,
+        66
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1664,
+      "atoms": [
+        17,
+        19
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          -1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1854,
+      "atoms": [
+        1,
+        5
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": true
+    },
+    {
+      "index": 1875,
+      "atoms": [
+        2,
+        6
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1878,
+      "atoms": [
+        9,
+        20
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 1890,
+      "atoms": [
+        2,
+        5
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          2
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 2076,
+      "atoms": [
+        7,
+        18
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 2855,
+      "atoms": [
+        3,
+        4
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 2909,
+      "atoms": [
+        3,
+        14
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 3153,
+      "atoms": [
+        1,
+        16
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 3154,
+      "atoms": [
+        3,
+        11
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": true
+    },
+    {
+      "index": 3207,
+      "atoms": [
+        9,
+        21
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 3504,
+      "atoms": [
+        13,
+        16
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 3700,
+      "atoms": [
+        0,
+        24
+      ],
+      "elements": [
+        "C",
+        "N"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 3849,
+      "atoms": [
+        16,
+        17
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "rdkit_stage_changed": false,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 4023,
+      "atoms": [
+        1,
+        4
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    },
+    {
+      "index": 4027,
+      "atoms": [
+        3,
+        20
+      ],
+      "elements": [
+        "C",
+        "C"
+      ],
+      "before_rdkit_reionize": [
+        [
+          -1,
+          2
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "after_rdkit_reionize": [
+        [
+          0,
+          3
+        ],
+        [
+          -1,
+          1
+        ]
+      ],
+      "candidate_cleanup": [
+        [
+          -1,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "rdkit_stage_changed": true,
+      "candidate_matches_before_at_tracked_atoms": false
+    }
+  ]
+}
