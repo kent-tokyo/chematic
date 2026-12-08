@@ -1,0 +1,58 @@
+[
+ {
+  "set": "unseen",
+  "chunk": "10008-10508",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi",
+  "start": 10008,
+  "stop": 10508
+ },
+ {
+  "set": "unseen",
+  "chunk": "10508-11008",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi",
+  "start": 10508,
+  "stop": 11008
+ },
+ {
+  "set": "unseen",
+  "chunk": "11008-11508",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi",
+  "start": 11008,
+  "stop": 11508
+ },
+ {
+  "set": "unseen",
+  "chunk": "11508-12000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi",
+  "start": 11508,
+  "stop": 12000
+ },
+ {
+  "set": "seen",
+  "chunk": "3000-3500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 3000,
+  "stop": 3500
+ },
+ {
+  "set": "seen",
+  "chunk": "3500-4000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 3500,
+  "stop": 4000
+ },
+ {
+  "set": "seen",
+  "chunk": "4000-4500",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 4000,
+  "stop": 4500
+ },
+ {
+  "set": "seen",
+  "chunk": "4500-5000",
+  "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+  "start": 4500,
+  "stop": 5000
+ }
+]
