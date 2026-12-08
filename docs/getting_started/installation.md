@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python ≥ 3.8
+- Python ≥ 3.9
 - No C/C++ compiler required
 - No conda required
 
@@ -62,7 +62,8 @@ pip install pandas scikit-learn matplotlib
 
 ## Build from source
 
-If a pre-built wheel is not available for your platform:
+Building from source requires Rust 1.88 or later. Install a current stable
+toolchain with `rustup install stable` before running the build commands.
 
 ```bash
 pip install maturin
@@ -70,5 +71,3 @@ git clone https://github.com/kent-tokyo/chematic
 cd chematic/crates/chematic-py
 maturin develop --release
 ```
-
-Requires Rust ≥ 1.75 (`rustup install stable`).
