@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Python `PreparedFingerprintIndex.from_smiles` now builds the population-sorted
+  layout by default (`population_sorted=True`). Results (ids, scores, tie
+  order) are unchanged; pass `population_sorted=False` for the previous
+  layout. See `benchmarks/2026-12-08-similarity-near-threshold/`.
+
 ### Added
 
 - Fingerprint search: an opt-in population-sorted prepared index (Rust

@@ -6156,7 +6156,7 @@ class PreparedFingerprintIndex:
 
     @staticmethod
     def from_smiles(
-        smiles: list[str], fp: str = "ecfp4", *, population_sorted: bool = False
+        smiles: list[str], fp: str = "ecfp4", *, population_sorted: bool = True
     ) -> PreparedFingerprintIndex: ...
     def search(self, query: str, k: int = 10) -> list[tuple[int, float]]: ...
     def search_threshold(

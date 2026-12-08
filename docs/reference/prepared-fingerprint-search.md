@@ -9,18 +9,17 @@ Results are sorted by descending score, then by original input position.
 from chematic import PreparedFingerprintIndex
 
 smiles = ["CCO", "CCCO", "c1ccccc1"]
-index = PreparedFingerprintIndex.from_smiles(
-    smiles, fp="rdkit_ecfp4", population_sorted=True
-)
+index = PreparedFingerprintIndex.from_smiles(smiles, fp="rdkit_ecfp4")
 print(index.search_threshold("CCO", 0.7, k=10))
 ```
 
-`population_sorted=True` groups fingerprints by their number of set bits. It
-can speed up selective threshold searches because groups that cannot reach the
-cutoff can be skipped. Grouping is done once at construction and uses temporary
-memory, so it may not pay off for a small index or a single search. The default
-is `False`; both modes return the same IDs, scores and tie order. Actual speed
-and memory use depend on the data, cutoff, query and machine.
+By default (`population_sorted=True`) fingerprints are
+grouped by their number of set bits, so searches skip groups that cannot reach
+the cutoff. Grouping is done once at construction and uses temporary memory.
+`population_sorted=False` keeps the original layout; both modes return the
+same IDs, scores and tie order. Measured search and construction times are in
+the [2026-12-08 record](../../benchmarks/2026-12-08-similarity-near-threshold/README.md).
+Actual speed and memory use depend on the data, cutoff, query and machine.
 
 Invalid inputs and fingerprint preparation failures are skipped. Use
 `index.failed_indices()` to inspect their **original input positions**. Search
