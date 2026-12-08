@@ -58,16 +58,16 @@ mod nucleic_acid;
 mod periodic_spatial;
 mod pickle;
 mod pipeline_v2;
+mod radius_graph;
 #[cfg(feature = "trajectory")]
 mod rdf;
-mod radius_graph;
 mod reaction_template_set;
 mod reactions;
 mod reports;
 mod rwmol;
 mod salt_remover;
-mod shape_similarity;
 mod scaffold_split;
+mod shape_similarity;
 mod similarity;
 mod smarts_set;
 mod sparse_similarity;

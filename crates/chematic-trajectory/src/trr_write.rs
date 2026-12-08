@@ -154,64 +154,64 @@ fn encode_frame(
     length: usize,
     precision: Precision,
 ) -> Result<Vec<u8>, TrrWriteError> {
-        let mut data = Vec::with_capacity(length);
-        fn integer(out: &mut Vec<u8>, value: i32) {
-            out.extend_from_slice(&value.to_be_bytes());
+    let mut data = Vec::with_capacity(length);
+    fn integer(out: &mut Vec<u8>, value: i32) {
+        out.extend_from_slice(&value.to_be_bytes());
+    }
+    fn real(out: &mut Vec<u8>, v: f64, precision: Precision) -> Result<(), TrrWriteError> {
+        if !v.is_finite() {
+            return Err(TrrWriteError::Invalid("nonfinite value"));
         }
-        fn real(out: &mut Vec<u8>, v: f64, precision: Precision) -> Result<(), TrrWriteError> {
-            if !v.is_finite() {
-                return Err(TrrWriteError::Invalid("nonfinite value"));
-            }
-            match precision {
-                Precision::Single => {
-                    let v = v as f32;
-                    if !v.is_finite() {
-                        return Err(TrrWriteError::Invalid("single precision overflow"));
-                    }
-                    out.extend_from_slice(&v.to_be_bytes());
+        match precision {
+            Precision::Single => {
+                let v = v as f32;
+                if !v.is_finite() {
+                    return Err(TrrWriteError::Invalid("single precision overflow"));
                 }
-                Precision::Double => out.extend_from_slice(&v.to_be_bytes()),
+                out.extend_from_slice(&v.to_be_bytes());
             }
-            Ok(())
+            Precision::Double => out.extend_from_slice(&v.to_be_bytes()),
         }
-        integer(&mut data, 1993);
-        integer(&mut data, 13);
-        integer(&mut data, 12);
-        data.extend_from_slice(b"GMX_trn_file");
-        for &size in blocks {
-            integer(&mut data, size as i32);
-        }
-        integer(&mut data, atoms as i32);
-        integer(&mut data, frame.step);
-        integer(&mut data, 0);
-        real(&mut data, frame.time_ps, precision)?;
-        real(&mut data, frame.lambda, precision)?;
-        for (matrix, scale) in [
-            (&frame.cell, 0.1),
-            (&frame.virial, 1.),
-            (&frame.pressure, 1.),
-        ] {
-            if let Some(matrix) = matrix {
-                for row in matrix {
-                    for &v in row {
-                        real(&mut data, v * scale, precision)?;
-                    }
-                }
-            }
-        }
-        for (vector, scale) in [
-            (&frame.positions, 0.1),
-            (&frame.velocities, 0.1),
-            (&frame.forces, 1.),
-        ] {
-            if let Some(vector) = vector {
-                for row in vector {
-                    for &v in row {
-                        real(&mut data, v * scale, precision)?;
-                    }
+        Ok(())
+    }
+    integer(&mut data, 1993);
+    integer(&mut data, 13);
+    integer(&mut data, 12);
+    data.extend_from_slice(b"GMX_trn_file");
+    for &size in blocks {
+        integer(&mut data, size as i32);
+    }
+    integer(&mut data, atoms as i32);
+    integer(&mut data, frame.step);
+    integer(&mut data, 0);
+    real(&mut data, frame.time_ps, precision)?;
+    real(&mut data, frame.lambda, precision)?;
+    for (matrix, scale) in [
+        (&frame.cell, 0.1),
+        (&frame.virial, 1.),
+        (&frame.pressure, 1.),
+    ] {
+        if let Some(matrix) = matrix {
+            for row in matrix {
+                for &v in row {
+                    real(&mut data, v * scale, precision)?;
                 }
             }
         }
-        debug_assert_eq!(data.len(), length);
-        Ok(data)
+    }
+    for (vector, scale) in [
+        (&frame.positions, 0.1),
+        (&frame.velocities, 0.1),
+        (&frame.forces, 1.),
+    ] {
+        if let Some(vector) = vector {
+            for row in vector {
+                for &v in row {
+                    real(&mut data, v * scale, precision)?;
+                }
+            }
+        }
+    }
+    debug_assert_eq!(data.len(), length);
+    Ok(data)
 }
