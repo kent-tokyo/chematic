@@ -46,6 +46,28 @@ Coordinates may encode stereo in 3D, while a flat drawing cannot encode a
 tetrahedral configuration. Different MOL2 readers can interpret the same
 coordinates differently. The existing conversion APIs remain available.
 
+## Checked MOL2 conversion for any input
+
+The ordinary MOL2 conversion can silently lose stereo: on the first 400
+SMILES of the rdkit-js 10k corpus only 307 read back stereo-exact in RDKit
+2026.09.3, because a flat drawing cannot encode a tetrahedral centre. Rust
+`hub_convert_to_mol2_checked`, Python `convert_to_mol2_checked` and WASM
+`convert_to_mol2_checked_json` read every record back before returning it.
+Each record keeps the ordinary MOL2 when chematic's RDKit-compatible reader
+returns the source identity (`method: "plain_mol2"`), otherwise uses a
+screened 3D MOL2 conformer (`"mol2_3d"`), otherwise a checked 2D V2000 MOL
+block (`"mol_v2000"`, `format: "mol"`; refused instead when
+`allow_mol_fallback` is off). Every record carries `format`, `method`, the
+`reason` each earlier step was rejected, and whether the ordinary MOL2 would
+have preserved the identity (`plain_mol2_preserved`, with the read-back
+identity). The top-level `text` is a MOL2 file only when every record is
+MOL2. On that 400-row development set: 307 plain, 57 3D MOL2, 36 V2000; all
+400 read back exactly in RDKit, and the in-process verdict on the plain MOL2
+agreed with RDKit on every row
+([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-08-mol2-checked-convert/README.md)). The
+checks are in-process; other readers can differ, and the 3D step generates
+new coordinates from the source identity.
+
 ```sh
 chematic convert -i auto -o can dvb_gopt.log      # program sniffed from the banner
 chematic convert -i xyz -o sdf water.xyz --all-frames
