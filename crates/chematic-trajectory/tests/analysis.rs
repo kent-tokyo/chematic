@@ -135,3 +135,24 @@ fn triclinic_minimum_image_matches_independent_image_enumeration() {
     assert!(minimum_image([[0.; 3]; 3], [0.; 3], [1.; 3]).is_err());
     assert!(minimum_image(cell, [0.; 3], [f64::NAN, 0., 0.]).is_err());
 }
+
+#[test]
+fn unwraps_crossings_and_keeps_state_after_failure() {
+    use chematic_trajectory::periodic::{PeriodicError, Unwrapper, wrap};
+    let wrapped = wrap(
+        [[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]],
+        [1., 0., 0.],
+        [11.5, -0.5, 0.],
+    )
+    .unwrap();
+    assert!((wrapped[0] - 1.5).abs() < 1e-12 && (wrapped[1] - 9.5).abs() < 1e-12);
+    let mut u = Unwrapper::new([[10., 0., 0.], [0., 10., 0.], [0., 0., 10.]]).unwrap();
+    assert_eq!(u.push(&[[9.5, 0., 0.]]).unwrap(), [[9.5, 0., 0.]]);
+    assert!((u.push(&[[0.5, 0., 0.]]).unwrap()[0][0] - 10.5).abs() < 1e-12);
+    assert_eq!(u.push(&[]), Err(PeriodicError::AtomCountMismatch));
+    assert_eq!(
+        u.push(&[[f64::NAN, 0., 0.]]),
+        Err(PeriodicError::NonFiniteCoordinate)
+    );
+    assert!((u.push(&[[1.5, 0., 0.]]).unwrap()[0][0] - 11.5).abs() < 1e-12);
+}

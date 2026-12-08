@@ -20,3 +20,7 @@ coordinates do not imply wrapping, unwrapping, or molecule reconstruction.
 `periodic::minimum_image` explicitly assumes all three axes are periodic and
 uses a bounded image search, including for skewed cells. Ill-conditioned cells
 or displacements exceeding its numeric and search limits return an error.
+`periodic::wrap` takes an explicit cell origin. `Unwrapper` accumulates
+nearest-image atom displacements for a fixed cell. It assumes each displacement
+between saved frames is uniquely recoverable from the nearest image and does
+not reconstruct bonds or support a varying cell.
