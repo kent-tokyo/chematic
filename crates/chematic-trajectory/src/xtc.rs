@@ -34,6 +34,10 @@ impl<R: Read> XtcReader<R> {
             done: false,
         }
     }
+    /// Bytes consumed since reader construction.
+    pub fn consumed(&self) -> u64 {
+        self.input.consumed()
+    }
     fn frame(&mut self, magic: i32) -> Result<crate::Frame, XtcError> {
         if magic != 1995 {
             return Err(XtcError::Invalid("magic"));
