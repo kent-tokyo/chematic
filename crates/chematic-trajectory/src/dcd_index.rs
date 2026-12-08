@@ -1,7 +1,7 @@
 //! Bounded in-memory frame offsets for seeking in an unchanged DCD stream.
 use std::io::{self, Cursor, Read, Seek, SeekFrom};
 
-use crate::dcd::{DcdError, DcdFrame, DcdReader};
+use crate::dcd::{DcdError, DcdFrame, DcdHeader, DcdReader};
 
 #[derive(Debug)]
 pub enum DcdIndexError {
@@ -28,6 +28,7 @@ impl From<DcdError> for DcdIndexError {
 /// the declared frames are ignored, as in `DcdReader`.
 pub struct DcdIndex {
     header: Vec<u8>,
+    header_metadata: DcdHeader,
     offsets: Vec<u64>,
     end: u64,
     max_atoms: usize,
@@ -48,6 +49,7 @@ impl DcdIndex {
     ) -> Result<Self, DcdIndexError> {
         let start = input.stream_position()?;
         let mut reader = DcdReader::new(&mut *input, max_bytes, max_atoms, max_frames)?;
+        let header_metadata = reader.header().clone();
         let header_len = reader.consumed();
         if header_len > max_header_bytes as u64 {
             return Err(DcdIndexError::Limit);
@@ -73,11 +75,17 @@ impl DcdIndex {
         input.read_exact(&mut header)?;
         Ok(Self {
             header,
+            header_metadata,
             offsets,
             end,
             max_atoms,
             max_frames,
         })
+    }
+    /// Control record from the source used to build the index. Its time
+    /// fields retain the source convention and are not converted to ps.
+    pub fn header(&self) -> &DcdHeader {
+        &self.header_metadata
     }
     pub fn len(&self) -> usize {
         self.offsets.len()
