@@ -65,6 +65,8 @@ use wasm_bindgen::prelude::*;
 
 mod lammps;
 pub use lammps::*;
+mod surface;
+pub use surface::*;
 
 // ---------------------------------------------------------------------------
 // Shared helpers

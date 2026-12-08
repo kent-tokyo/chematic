@@ -1,0 +1,187 @@
+use chematic_mol::{GridUnits, VolumetricGrid};
+use chematic_surface::{SurfaceError, mesh::isosurface};
+use std::collections::HashMap;
+
+#[test]
+fn sphere_mesh_is_closed_and_approaches_known_area() {
+    let n = 25;
+    let h = 0.1;
+    let mut values = Vec::new();
+    for i in 0..n {
+        for j in 0..n {
+            for k in 0..n {
+                let x = i as f64 * h - 1.2;
+                let y = j as f64 * h - 1.2;
+                let z = k as f64 * h - 1.2;
+                values.push(x * x + y * y + z * z);
+            }
+        }
+    }
+    let grid = VolumetricGrid {
+        origin: [-1.2; 3],
+        axes: [[h, 0., 0.], [0., h, 0.], [0., 0., h]],
+        shape: [n, n, n],
+        values,
+        atoms: vec![],
+        units: GridUnits::Angstrom,
+    };
+    let level = 0.91357;
+    let mesh = isosurface(&grid, level, 100_000).unwrap();
+    let mut edges = HashMap::new();
+    let mut area = 0.;
+    for &[a, b, c] in &mesh.triangles {
+        for (u, v) in [(a, b), (b, c), (c, a)] {
+            *edges.entry((u.min(v), u.max(v))).or_insert(0usize) += 1;
+        }
+        let p = mesh.vertices[a];
+        let q = mesh.vertices[b];
+        let r = mesh.vertices[c];
+        let u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+        let v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+        let cross = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ];
+        area += 0.5 * cross.iter().map(|x| x * x).sum::<f64>().sqrt();
+    }
+    assert!(!mesh.triangles.is_empty());
+    assert!(edges.values().all(|&count| count == 2));
+    assert!(
+        (area - 4. * std::f64::consts::PI * level).abs() / (4. * std::f64::consts::PI * level)
+            < 0.02
+    );
+    assert!(matches!(
+        isosurface(&grid, level, 0),
+        Err(SurfaceError::TriangleLimit)
+    ));
+    assert!((mesh.area().unwrap() - area).abs() < 1e-9);
+    let expected_volume = 4. / 3. * std::f64::consts::PI * level.powf(1.5);
+    assert!(
+        (mesh.closed_signed_volume().unwrap().abs() - expected_volume).abs() / expected_volume
+            < 0.03
+    );
+    assert_eq!(mesh.vertex_normals().unwrap().len(), mesh.vertices.len());
+    let mut open = mesh.clone();
+    open.triangles.pop();
+    assert!(matches!(
+        open.closed_signed_volume(),
+        Err(SurfaceError::OpenOrInconsistentMesh)
+    ));
+}
+
+#[test]
+fn plane_uses_skewed_axes_and_ambiguous_faces_are_rejected() {
+    let grid = VolumetricGrid {
+        origin: [1., 2., 3.],
+        axes: [[2., 0., 0.], [0.5, 1., 0.], [0.2, 0.3, 1.]],
+        shape: [2, 2, 2],
+        values: vec![0., 0., 0., 0., 1., 1., 1., 1.],
+        atoms: vec![],
+        units: GridUnits::Angstrom,
+    };
+    let mesh = isosurface(&grid, 0.5, 10).unwrap();
+    assert_eq!(mesh.triangles.len(), 2);
+    for v in &mesh.vertices {
+        assert!(
+            (v[0] - (2. + 0.5 * (v[1] - 2. - 0.3 * (v[2] - 3.)) + 0.2 * (v[2] - 3.))).abs() < 1e-12
+        );
+    }
+    assert!(matches!(
+        isosurface(&grid, 0., 10),
+        Err(SurfaceError::AmbiguousCell)
+    ));
+    let mut ambiguous = grid;
+    ambiguous.values = vec![0., 1., 1., 0., 0., 1., 1., 0.];
+    assert!(matches!(
+        isosurface(&ambiguous, 0.5, 10),
+        Err(SurfaceError::AmbiguousCell)
+    ));
+    assert!(
+        !chematic_surface::mesh::isosurface_tetrahedral(&ambiguous, 0.5, 100)
+            .unwrap()
+            .triangles
+            .is_empty()
+    );
+}
+
+#[test]
+fn exported_mesh_has_correct_indices_and_rejects_invalid_geometry() {
+    use chematic_surface::mesh::Mesh;
+    let mesh = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]],
+        triangles: vec![[0, 1, 2]],
+    };
+    let mut obj = Vec::new();
+    mesh.write_obj(&mut obj).unwrap();
+    assert_eq!(
+        String::from_utf8(obj).unwrap(),
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
+    );
+    let mut ply = Vec::new();
+    mesh.write_ply(&mut ply).unwrap();
+    let text = String::from_utf8(ply).unwrap();
+    assert!(
+        text.contains("element vertex 3\n") && text.ends_with("0 0 0\n1 0 0\n0 1 0\n3 0 1 2\n")
+    );
+    let broken = Mesh {
+        vertices: mesh.vertices,
+        triangles: vec![[0, 1, 9]],
+    };
+    let mut out = Vec::new();
+    assert!(broken.write_obj(&mut out).is_err());
+    assert!(out.is_empty());
+}
+
+#[test]
+fn tetrahedra_handle_equal_grid_nodes_and_closed_sphere() {
+    use chematic_surface::mesh::isosurface_tetrahedral;
+    let n = 9;
+    let h = 0.5;
+    let mut values = Vec::new();
+    for i in 0..n {
+        for j in 0..n {
+            for k in 0..n {
+                let x = i as f64 * h - 2.;
+                let y = j as f64 * h - 2.;
+                let z = k as f64 * h - 2.;
+                values.push(x * x + y * y + z * z);
+            }
+        }
+    }
+    let grid = VolumetricGrid {
+        origin: [-2.; 3],
+        axes: [[h, 0., 0.], [0., h, 0.], [0., 0., h]],
+        shape: [n, n, n],
+        values,
+        atoms: vec![],
+        units: GridUnits::Angstrom,
+    };
+    let mesh = isosurface_tetrahedral(&grid, 1., 100_000).unwrap();
+    assert!(!mesh.triangles.is_empty());
+    assert!(mesh.closed_signed_volume().unwrap().abs() > 0.);
+    assert_eq!(mesh.vertex_normals().unwrap().len(), mesh.vertices.len());
+}
+
+#[test]
+fn metrics_distinguish_open_and_closed_surfaces() {
+    use chematic_surface::mesh::Mesh;
+    let open = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]],
+        triangles: vec![[0, 1, 2]],
+    };
+    let metrics = open.metrics().unwrap();
+    assert!((metrics.area - 0.5).abs() < 1e-12);
+    assert_eq!(metrics.vertex_normals, vec![[0., 0., 1.]; 3]);
+    assert!(metrics.signed_volume.is_none());
+    let closed = Mesh {
+        vertices: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        triangles: vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
+    };
+    assert!((closed.metrics().unwrap().signed_volume.unwrap() - 1. / 6.).abs() < 1e-12);
+    let invalid = Mesh {
+        vertices: open.vertices,
+        triangles: vec![[0, 1, 3]],
+    };
+    assert!(invalid.metrics().is_err());
+}

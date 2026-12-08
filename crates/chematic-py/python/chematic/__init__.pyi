@@ -50,6 +50,13 @@ class TrajectoryRdf:
                  cutoff: float, bins: int, *, max_pairs_per_frame: int = ...) -> None: ...
     def push(self, positions: list[tuple[float, float, float]], cell: list[list[float]]) -> None: ...
     def result(self) -> TrajectoryRdfResult: ...
+class SurfaceMeshMetrics(TypedDict):
+    area: float
+    vertex_normals: list[list[float]]
+    signed_volume: float | None
+
+def surface_mesh_metrics(vertices: list[tuple[float, float, float]],
+                         triangles: list[tuple[int, int, int]]) -> SurfaceMeshMetrics: ...
 
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
@@ -6505,6 +6512,11 @@ class PeriodicStructure:
 # VolumetricGrid (Gaussian Cube / OpenDX)
 # ---------------------------------------------------------------------------
 
+class SurfaceMesh(TypedDict):
+    vertices: list[tuple[float, float, float]]
+    triangles: list[tuple[int, int, int]]
+    units: str
+
 class VolumetricGrid:
     """A scalar field on a regular 3D grid, shared by Gaussian Cube and OpenDX.
 
@@ -6535,6 +6547,9 @@ class VolumetricGrid:
         max_grid_points: Optional[int] = None,
     ) -> VolumetricGrid: ...
     def to_cube(self) -> str: ...
+    def interpolate(self, point: tuple[float, float, float]) -> float: ...
+    def interpolate_many(self, points: list[tuple[float, float, float]], max_points: int = ...) -> list[float]: ...
+    def isosurface(self, level: float, max_triangles: int = 1000000, method: str = "classic") -> SurfaceMesh: ...
     def to_opendx(self) -> str:
         """Raises ``ValueError`` for a Bohr-units grid or a grid with atoms."""
         ...

@@ -66,6 +66,7 @@ mod smarts_set;
 mod sparse_similarity;
 mod substruct_edit;
 mod substruct_library;
+mod surface_metrics;
 mod tautomer_pick;
 mod trajectory;
 mod volumetric;

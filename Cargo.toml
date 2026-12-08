@@ -11,6 +11,7 @@ members = [
     "crates/chematic-smarts",
     "crates/chematic-3d",
     "crates/chematic-trajectory",
+    "crates/chematic-surface",
     "crates/chematic-rxn",
     "crates/chematic-ff",
     "crates/chematic-ewald",
