@@ -557,3 +557,18 @@ fn complete_rings_only_prunes_rings_that_cannot_close() {
         }
     }
 }
+
+#[test]
+fn ring_fusion_prunes_rings_that_stay_dishonoured() {
+    // Development row 30: RDKit's ring set gives the macrocycle sixteen
+    // 31-membered rings with no single-ring bond, so any partial cover of
+    // them fails the fusion check. Exhaustive search used to run for minutes.
+    let smiles = [
+        "c1ccc2c(c1)c1cc[n+]2Cc2ccc(cc2)Cc2ccc(cc2)C[n+]2ccc(c3ccccc32)NCCCCCCCCCCN1",
+        "Nc1cc[n+](Cc2ccc3c(c2)Cc2cc(C[n+]4ccc(N)c5ccccc54)ccc2-3)c2ccccc12",
+    ];
+    let strict = McsRdkitOptions::new().with_ring_compare(McsRingCompare::StrictRingFusion);
+    assert_eq!(counts(run(&smiles, &strict)), (5, 4));
+    let permissive = McsRdkitOptions::new().with_ring_compare(McsRingCompare::PermissiveRingFusion);
+    assert_eq!(counts(run(&smiles, &permissive)), (36, 39));
+}

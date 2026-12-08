@@ -99,7 +99,11 @@ Changes made after run 1:
   `checkIfRingsAreClosed`), besides the existing fusion, valence and seed
   checks. chematic's 25/29 passes it.
 
-Known before stage 2: row 30 with `ring_compare="strict"` still times out
-in chematic (RDKit returns 5 atoms / 4 bonds in 0.07 s by stopping its
-growth at the fusion check). Stage 1 is re-run with these changes before
-stage 2.
+- Ring fusion: subtrees are pruned once a ring of any input fails RDKit's
+  fusion check for every growth (an incomplete ring with a lost bond whose
+  bonds all count as common or missing fused: all its single-ring bonds
+  common, or none and some bond common). Row 30 with `ring_compare="strict"`
+  (RDKit's ring set gives its macrocycle sixteen 31-membered rings with no
+  single-ring bond) went from over 180 s to 26 ms, 5 atoms / 4 bonds as RDKit.
+
+Stage 1 is re-run with these changes before stage 2.

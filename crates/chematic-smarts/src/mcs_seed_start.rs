@@ -191,9 +191,15 @@ pub(super) fn run(state: &mut McsState<'_>, rdkit_heavy: bool) -> bool {
 }
 
 /// Node checks of the RDKit options that can rule out every growth of
-/// `mapping`: complete rings, and the seed.
+/// `mapping`: complete rings, the seed and ring fusion.
 pub(super) fn feasible(state: &McsState<'_>, mapping: &PartialMapping) -> bool {
-    complete_ring::complete_rings_feasible(state, mapping) && seed_still_possible(state, mapping)
+    complete_ring::complete_rings_feasible(state, mapping)
+        && seed_still_possible(state, mapping)
+        && state
+            .config
+            .extras
+            .as_ref()
+            .is_none_or(|extras| extras.fusion_still_possible(state, mapping))
 }
 
 /// Some seed match on the first input (the query input) can still be
