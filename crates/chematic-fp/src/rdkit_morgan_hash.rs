@@ -297,6 +297,34 @@ pub(crate) fn expand_one_pass_with_chirality_into<F>(
     max_radius: u32,
     suppress: bool,
     chirality: Option<&MorganChirality>,
+    emit: F,
+) where
+    F: FnMut(u32, u32, u32),
+{
+    expand_one_pass_seeded_into(
+        mol,
+        ring_atoms,
+        bond_invariants,
+        max_radius,
+        suppress,
+        chirality,
+        None,
+        emit,
+    );
+}
+
+/// [`expand_one_pass_with_chirality_into`] with caller-supplied radius-0
+/// atom invariants (RDKit's `atomInvariantsGenerator`, e.g. the feature
+/// invariants of FCFP) instead of the connectivity invariants.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn expand_one_pass_seeded_into<F>(
+    mol: &Molecule,
+    ring_atoms: &[bool],
+    bond_invariants: &[u32],
+    max_radius: u32,
+    suppress: bool,
+    chirality: Option<&MorganChirality>,
+    initial: Option<&[u32]>,
     mut emit: F,
 ) where
     F: FnMut(u32, u32, u32),
@@ -310,7 +338,10 @@ pub(crate) fn expand_one_pass_with_chirality_into<F>(
     let mut current_invariants: Vec<u32> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = connectivity_invariant(mol, idx, ring_atoms);
+        let id = match initial {
+            Some(ids) => ids[i],
+            None => connectivity_invariant(mol, idx, ring_atoms),
+        };
         current_invariants.push(id);
         emit(i as u32, 0, id);
     }

@@ -482,7 +482,13 @@ fn count_values(v: &mut Values, mol: &Molecule, anum: &[u32], heavy: usize) {
     for (i, &z) in anum.iter().enumerate() {
         if z == 7 || z == 8 {
             no += 1;
-            nhoh += total_hs(mol, AtomIdx(i as u32));
+            let idx = AtomIdx(i as u32);
+            // RDKit counts hydrogens kept as atoms (`[H]/N=C`) as well.
+            let h_atoms = mol
+                .neighbors(idx)
+                .filter(|&(nb, _)| mol.atom(nb).element.atomic_number() == 1)
+                .count() as i32;
+            nhoh += total_hs(mol, idx) + h_atoms;
         }
     }
     v.insert("NHOHCount", f64::from(nhoh));

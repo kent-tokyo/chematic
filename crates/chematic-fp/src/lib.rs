@@ -44,10 +44,12 @@ pub mod pharmacophore_record;
 pub mod rdkit_atom_pair;
 pub mod rdkit_avalon;
 mod rdkit_count_simulation;
+mod rdkit_erg;
 mod rdkit_isotope_delta_table;
 pub mod rdkit_layered;
 mod rdkit_morgan_config;
 mod rdkit_morgan_ecfp4;
+mod rdkit_morgan_feature;
 mod rdkit_morgan_hash;
 pub mod rdkit_pattern;
 pub mod rdkit_rdk;
@@ -135,6 +137,7 @@ pub use pharmacophore_record::{
     PharmacophoreDimension, PharmacophoreFingerprintIndex, PharmacophoreFingerprintRecord,
     PharmacophoreRecordError,
 };
+pub use rdkit_erg::{RDKIT_ERG_LEN, RDKIT_ERG_SMARTS, RdkitErgError, rdkit_erg_fingerprint};
 pub use rdkit_morgan_config::{
     RdkitMorganConfig, RdkitMorganFingerprint, RdkitMorganFpSize, RdkitMorganRadius,
     rdkit_morgan_bitvec, rdkit_morgan_count_simulation, rdkit_morgan_fingerprint,
@@ -142,6 +145,9 @@ pub use rdkit_morgan_config::{
 pub use rdkit_morgan_ecfp4::{
     PreparedRdkitMorganEcfp4, RdkitMorganEcfp4, RdkitMorganError, prepare_rdkit_morgan_ecfp4,
     rdkit_morgan_ecfp4_bitvec, rdkit_morgan_ecfp4_experimental,
+};
+pub use rdkit_morgan_feature::{
+    RDKIT_FEATURE_SMARTS, rdkit_morgan_feature_bitvec, rdkit_morgan_feature_sparse_counts,
 };
 pub use reaction_fp::{
     ReactionFingerprint, ReactionFpConfig, reaction_fp, reaction_fp_ecfp4, reaction_fp_with_config,

@@ -348,10 +348,19 @@ fn removed_hydrogen_target(
 /// *different* root cause, independent of `remove_hydrogens` entirely;
 /// see issue #390).
 pub fn remove_hydrogens(mol: &Molecule) -> Molecule {
+    remove_hydrogens_keeping(mol, |_| false)
+}
+
+/// [`remove_hydrogens`], keeping every removable hydrogen atom for which
+/// `keep` returns true.
+pub(crate) fn remove_hydrogens_keeping(mol: &Molecule, keep: impl Fn(AtomIdx) -> bool) -> Molecule {
     let mut builder = MoleculeBuilder::new();
     let mut remap: HashMap<AtomIdx, AtomIdx> = HashMap::with_capacity(mol.atom_count());
     let removable: Vec<bool> = (0..mol.atom_count())
-        .map(|i| is_removable_explicit_h(mol, AtomIdx(i as u32)))
+        .map(|i| {
+            let idx = AtomIdx(i as u32);
+            is_removable_explicit_h(mol, idx) && !keep(idx)
+        })
         .collect();
     let is_removed = |a: AtomIdx| removable[a.0 as usize];
 

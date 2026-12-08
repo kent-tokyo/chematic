@@ -565,3 +565,12 @@ fn ferrocene_morgan_density_matches_rdkit() {
         }
     }
 }
+
+/// RDKit 2026.09.3: hydrogens kept as atoms count in `NHOHCount`, and the
+/// bridgehead count uses RDKit's stored (symmetrized SSSR) rings.
+#[test]
+fn explicit_h_and_cage_bridgeheads_match_rdkit() {
+    assert_eq!(values("[H]/N=C(/N)NCc1cccc(I)c1")["NHOHCount"], 4.0);
+    let cage = "OC1(O)C2(Cl)[C@@]3(Cl)C4(Cl)C(Cl)(Cl)C5(Cl)[C@](Cl)(C1(Cl)[C@]53Cl)[C@]24Cl";
+    assert_eq!(values(cage)["NumBridgeheadAtoms"], 4.0);
+}

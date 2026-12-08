@@ -180,11 +180,13 @@ pub use scaffold::{
 };
 pub use standardize::{
     CleanupError, FragmentDecision, FragmentPolicy, FragmentRecord, FragmentSnapshot,
-    MoleculeSnapshot, PipelineStatus, StandardizationPipeline, StandardizationReport,
-    StandardizationStep, StandardizationStepReport, StandardizationWarning, StandardizeOptions,
-    TransformationRecord, ZwitterionHandling, charge_parent, cleanup, cleanup_checked,
-    cleanup_unchecked, fragment_parent, has_zwitterion, isotope_parent, largest_fragment,
-    neutralize_charges, normalize_groups, normalize_zwitterion, prefer_organic, reionize,
+    MoleculeSnapshot, PipelineStatus, RdkitParentError, StandardizationPipeline,
+    StandardizationReport, StandardizationStep, StandardizationStepReport, StandardizationWarning,
+    StandardizeOptions, TransformationRecord, ZwitterionHandling, charge_parent, cleanup,
+    cleanup_checked, cleanup_unchecked, fragment_parent, has_zwitterion, isotope_parent,
+    largest_fragment, neutralize_charges, normalize_groups, normalize_zwitterion, prefer_organic,
+    rdkit_charge_parent, rdkit_fragment_parent, rdkit_isotope_parent, rdkit_largest_fragment,
+    rdkit_stereo_parent, rdkit_super_parent, rdkit_tautomer_parent, rdkit_uncharge, reionize,
     remove_isotopes, remove_stereo, select_fragment, standardize, stereo_parent, uncharge,
 };
 pub use stereo::{assign_complete_stereochemistry, enumerate_stereoisomers, invert_stereocenter};
