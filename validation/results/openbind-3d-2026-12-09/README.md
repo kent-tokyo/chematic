@@ -1,0 +1,97 @@
+# OpenBind EV-A71: preregistered exploratory 3D comparison
+
+The selection and scoring protocol was committed as
+[`e7b206e16b02ff49215a23b93dd52f57534862bb`](https://github.com/kent-tokyo/chematic/commit/e7b206e16b02ff49215a23b93dd52f57534862bb)
+before the two selected files were retrieved. The tested implementation was
+the published chematic 1.3.3 CPython 3.13 macOS arm64 wheel, with RDKit
+2025.09.3 as both comparator and common scorer. The wheel hash and all 50
+installed wheel files other than pip-rewritten `RECORD` were checked against
+the wheel. Each arm ran in its own process with one thread and a 45-second
+limit. The protocol requested five ETKDGv3 conformers, seed 42, and 200
+iterations of MMFF94; UFF fallback and failures were retained explicitly.
+
+The source is the [Rowan OpenBind EV-A71 benchmark](https://github.com/rowansci/openbind_ev_a71_rbfe/tree/b0a786cc2a46c5753de4e0bca92066b54802ef07)
+at commit `b0a786cc2a46c5753de4e0bca92066b54802ef07`. The two SDFs and the
+repository's MIT license are preserved under
+`validation/benchmark_corpora/openbind-2026-12-09/`. Their Git blob IDs and
+SHA-256 hashes were checked on retrieval; the upstream README identifies the
+original crystallographic data as CC0.
+
+## Selection and exposure screen
+
+| Observation | Count |
+| --- | ---: |
+| Records in source files named for 76 and 32 poses | 108 |
+| Parse failures in those source files | 0 |
+| Duplicate canonical isomeric keys | 32 |
+| Unique molecules selected by the preregistered first-occurrence rule | 76 |
+| Unique molecules matching a successfully parsed tracked reference graph | 0 |
+
+Although the upstream paths name two series, the 32-record file has the same
+32 canonical isomeric keys, in the same order, as the start of the 76-record
+file. It must not be counted as a second independent series. The source's
+representative crystal structures and this duplicate observation are retained
+without alteration. This limited collection is not a representative sample of
+general drug-like molecules.
+
+`exposure.json` records SHA-256, record and parse-failure counts for 77 tracked
+SDF/SMI files from baseline commit `e98b6f1e` and two RDKit Book SDF files.
+Twenty records in six screened files could not be parsed, so they were not
+available for matching. The screen does not cover other file types, untracked
+or private inputs, external development/training, stereoisomers or tautomers
+with different keys. Consequently, zero recorded exact matches is **not proof
+of global non-exposure**, and this should not be called an independently
+established unused holdout. The exposure-screened subset and the full set of
+76 unique molecules happen to be the same in this observation.
+
+## Results
+
+| Measure | chematic 1.3.3 | RDKit 2025.09.3 |
+| --- | ---: | ---: |
+| Successful worker outcomes | 76 / 76 | 76 / 76 |
+| Conformers generated | 380 / 380 | 380 / 380 |
+| MMFF94 optimizations not converged in 200 iterations | 376 / 380 | 377 / 380 |
+| Median best heavy-atom RMSD to crystal, Å | 1.469 | 1.415 |
+| Best RMSD ≤ 1 Å / ≤ 2 Å | 16 / 73 | 16 / 75 |
+| Conformers with detected stereo violations | 0 | 0 |
+| Molecules with at least one converged MMFF94 conformer | 3 | 3 |
+
+All RMSD summaries include nonconverged conformers, so they describe sampled
+geometry, not converged minima. The paired median best-RMSD difference
+(chematic minus RDKit) was +0.00775 Å across 76 molecules, with a range from
+−1.515 to +1.521 Å. No worker timed out. Stereo checking covers the declared
+stereochemistry represented by the shared scorer, not every stereochemical
+case. Best-of-five RMSD measures whether a pose was sampled; it does not show
+that an algorithm could select that pose without its reference.
+
+Only **two** molecules had a converged conformer from both arms, so a general
+energy comparison is unsupported. Their common-scorer minimum-energy
+(chematic minus RDKit) differences were approximately +0.00000010 and −3.7383
+kcal/mol. Each implementation supplied its own convergence flag, and the
+number of converged conformers can differ. These are force-field energies, not
+experimental energy measurements. `results.json` retains every selected row,
+outcome, score, convergence count, timing and input identity; it does not retain
+generated coordinates. This small related set and the limited exposure screen
+cannot support a population-level accuracy or speed ranking.
+
+## Reproduction
+
+The run used macOS 27.0.1 arm64, Python 3.13.6, RDKit 2025.09.3, and the
+published chematic 1.3.3 wheel. Source inputs are pinned by the frozen protocol;
+the two RDKit Book files are identified in `exposure.json`. The screen script
+SHA-256 was `381a77ce3e3ead072e54cba7a07905e9ce68d446e3e375167bab7b6a93fa17d9`;
+the driver and scorer hashes, settings and installed-wheel check are recorded
+in `results.json`.
+
+```sh
+python3 scripts/validation/screen_openbind_exposure.py \
+  --book-dir /path/to/rdkit-book-data --output /tmp/openbind-exposure.json
+cmp /tmp/openbind-exposure.json validation/results/openbind-3d-2026-12-09/exposure.json
+python3 scripts/benchmarks/bench_openbind_frozen.py \
+  --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site-packages \
+  --rdkit-site /path/to/rdkit/site-packages --output /tmp/openbind-results.json
+```
+
+The driver itself must also import RDKit 2025.09.3. Exact coordinates,
+software builds, scorer semantics and input order all affect results.

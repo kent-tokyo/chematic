@@ -41,3 +41,12 @@ untracked files, prior private work, external training or development data,
 and stereoisomers/tautomers with different keys. The two related ligand series
 are not representative of general drug-like chemical space. Even zero tracked
 matches will not prove global non-exposure or establish a broad holdout claim.
+
+## Post-observation correction
+
+The two source directory names describe different series, but all 32 records
+in the second selected file have the same canonical isomeric keys, in the same
+order, as the first 32 records of the first file. The frozen deduplication rule
+therefore selects 76 unique records from the first file. These observations
+were made after protocol commit `e7b206e1`; they do not change its selection
+or scoring rules. Do not interpret the results as two independent series.
