@@ -136,3 +136,90 @@ fn tsv_handles_empty_fields_and_rejects_same_file() {
     assert_eq!(&rows[0][4], "ok");
     assert_eq!(&rows[1][4], "error");
 }
+
+fn normalize(args: &[&str], stdin: Option<&str>) -> std::process::Output {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = Command::new(env!("CARGO_BIN_EXE_chematic"))
+        .arg("normalize")
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut pipe = child.stdin.take().unwrap();
+    pipe.write_all(stdin.unwrap_or("").as_bytes()).unwrap();
+    drop(pipe);
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn stdin_table_streams_to_stdout() {
+    let out = normalize(
+        &["-", "--output", "-", "--fields", "canonical_smiles"],
+        Some("smiles\nOCC\n"),
+    );
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        text.starts_with("smiles,canonical_smiles,status,diagnostics\n"),
+        "{text}"
+    );
+    assert!(text.contains("OCC,C(C)O,ok,"), "{text}");
+}
+
+#[test]
+fn invalid_column_and_field_requests_are_refused() {
+    let cases: [(&[&str], &str, &str); 5] = [
+        (
+            &["-", "--output", "-", "--smiles-column", "smi"],
+            "smiles\nCC\n",
+            "exactly one SMILES column",
+        ),
+        (
+            &["-", "--output", "-"],
+            "smiles,smiles\nCC,CC\n",
+            "exactly one SMILES column",
+        ),
+        (
+            &[
+                "-",
+                "--output",
+                "-",
+                "--fields",
+                "canonical_smiles,canonical_smiles",
+            ],
+            "smiles\nCC\n",
+            "duplicate output column",
+        ),
+        (
+            &["-", "--output", "-"],
+            "smiles,status\nCC,x\n",
+            "already contains a requested output column",
+        ),
+        (
+            &[
+                "-",
+                "--output",
+                "-",
+                "--format",
+                "smi",
+                "--smiles-column",
+                "structure",
+            ],
+            "CC\n",
+            "column name smiles",
+        ),
+    ];
+    for (args, input, message) in cases {
+        let out = normalize(args, Some(input));
+        assert!(!out.status.success(), "{args:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains(message), "{args:?}: {stderr}");
+    }
+}

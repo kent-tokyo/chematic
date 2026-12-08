@@ -677,4 +677,16 @@ mod tests {
         let (c, s) = make_givens(1.0, -3.0);
         assert!((c * c + s * s - 1.0).abs() < 1e-15);
     }
+
+    #[test]
+    fn canonical_transform_is_rigid() {
+        let mol = chematic_smiles::parse("CCO").unwrap();
+        let coords = [[0.0, 0.0, 0.0], [1.5, 0.2, 0.0], [2.1, 1.4, 0.3]];
+        let t = rdkit_canonical_transform(&mol, &coords).unwrap();
+        for r in 0..3 {
+            let norm: f64 = (0..3).map(|c| t[r][c] * t[r][c]).sum();
+            assert!((norm - 1.0).abs() < 1e-9, "{t:?}");
+        }
+        assert!(rdkit_canonical_transform(&mol, &coords[..2]).is_err());
+    }
 }

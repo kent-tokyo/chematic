@@ -96,3 +96,59 @@ fn rejects_nonfinite_values_trailing_bytes_and_negative_extended_header() {
         Err(MrcError::Invalid("extended header length"))
     ));
 }
+
+#[test]
+fn rejects_invalid_header_fields() {
+    let bytes = include_bytes!("fixtures/mrc/le-f4.mrc");
+    let patched = |offset: usize, value: [u8; 4]| {
+        let mut b = bytes.to_vec();
+        b[offset..offset + 4].copy_from_slice(&value);
+        parse_mrc(&b, OriginPolicy::HeaderOrigin, 4096, 100)
+    };
+    let f = |x: f32| x.to_le_bytes();
+    let i = |x: i32| x.to_le_bytes();
+    for (result, field) in [
+        (patched(28, i(0)), "sampling"),
+        (patched(40, f(-1.)), "cell"),
+        (patched(52, f(180.)), "cell"),
+        (patched(60, f(1e-12)), "cell angle"),
+        (
+            {
+                let mut b = bytes.to_vec();
+                b[52..56].copy_from_slice(&f(170.));
+                b[56..60].copy_from_slice(&f(10.));
+                parse_mrc(&b, OriginPolicy::HeaderOrigin, 4096, 100)
+            },
+            "cell geometry",
+        ),
+        (patched(196, f(f32::NAN)), "coordinates"),
+        (patched(208, *b"PAM "), "MAP signature"),
+        (patched(0, i(-1)), "dimensions"),
+        (patched(4, i(0)), "dimensions"),
+    ] {
+        match result {
+            Err(MrcError::Invalid(got)) => assert_eq!(got, field),
+            other => panic!("{field}: {other:?}"),
+        }
+    }
+    assert!(matches!(
+        patched(212, [0x22, 0x22, 0, 0]),
+        Err(MrcError::Unsupported("machine stamp"))
+    ));
+    assert!(matches!(
+        parse_mrc(bytes, OriginPolicy::HeaderOrigin, 1024, 100),
+        Err(MrcError::Limit)
+    ));
+    assert!(matches!(
+        parse_mrc(&bytes[..1030], OriginPolicy::HeaderOrigin, 4096, 100),
+        Err(MrcError::Truncated)
+    ));
+    for e in [
+        MrcError::Truncated,
+        MrcError::Invalid("x"),
+        MrcError::Unsupported("y"),
+        MrcError::Limit,
+    ] {
+        assert!(e.to_string().contains("MRC"));
+    }
+}
