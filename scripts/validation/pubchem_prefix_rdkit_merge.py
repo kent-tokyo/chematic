@@ -34,19 +34,21 @@ def main() -> int:
     for s in shards:
         counts.update(s["counts"])
         rows.extend(s["rows"])
+    # Keyed by CID: PubChem rewrites the bulk file, so row positions of a
+    # later download can shift against the recorded prefix.
     baseline = {}
     for line in open(args.baseline):
         r = json.loads(line)
-        baseline[r["source_index"]] = r["reason"]
+        baseline[r["cid"]] = r["reason"]
     baseline_counts = collections.Counter(baseline.values())
 
-    by_index = {r["source_index"]: r for r in rows}
+    by_cid = {r["cid"]: r for r in rows}
     transitions: collections.Counter[str] = collections.Counter()
-    for idx, old in baseline.items():
-        now = by_index.get(idx, {}).get("reason", "ok")
+    for cid, old in baseline.items():
+        now = by_cid.get(cid, {}).get("reason", "ok")
         transitions[f"{old} -> {now}"] += 1
     mismatches = [r for r in rows if r["reason"] in MISMATCH]
-    new = [r for r in mismatches if r["source_index"] not in baseline]
+    new = [r for r in mismatches if r["cid"] not in baseline]
 
     summary = {
         "rows_seen": sum(s["rows_seen"] for s in shards),
@@ -74,7 +76,8 @@ def main() -> int:
         out.append(f"| {k} | {v} |")
     out += ["", f"Mismatches: {len(mismatches)} (new vs baseline: {len(new)})", ""]
     for r in mismatches[:200]:
-        out.append(f"- {r['reason']} CID {r['cid']}: `{r['smiles'][:160]}`")
+        detail = f" ({r.get('error_type', '')}: {r['error']})" if "error" in r else ""
+        out.append(f"- {r['reason']} CID {r['cid']}{detail}: `{r['smiles']}`")
     open(args.markdown, "w").write("\n".join(out) + "\n")
     print("\n".join(out[:40]))
     return 0
