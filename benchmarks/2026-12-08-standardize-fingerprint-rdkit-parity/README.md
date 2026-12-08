@@ -84,3 +84,17 @@ commit 079dba44, RDKit 2026.9.3.
     parents). The same molecules differ in `NHOHCount`, which chematic
     counted without explicit hydrogen atoms.
   - 1 molecule (A1AQV, a chlorinated cage) differs in `NumBridgeheadAtoms`.
+
+Fixed after v1, from those 15 molecules only: Cleanup keeps a hydrogen atom
+that alone defines E/Z, SuperParent canonicalizes tautomers with it still an
+atom, `NHOHCount` counts hydrogen atoms, `NumBridgeheadAtoms` uses RDKit's
+symmetrized SSSR. rdkit-js 10k stayed at 0 mismatches.
+
+### Unseen run v2: condition MET
+
+Run [48007323018](https://github.com/kent-tokyo/chematic/actions/runs/48007323018),
+commit 597c3199, protocol [PROTOCOL-v2.md](PROTOCOL-v2.md).
+
+- **V2** (PDB components released 2023-07..12, 1,518 compared): **0
+  mismatches and 0 RDKit defects in all 21 lanes.**
+- U1 (regression only): 0 mismatches, same single RDKit defect as v1.
