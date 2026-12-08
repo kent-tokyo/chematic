@@ -185,7 +185,9 @@ jobs:
       - name: Check all changed public crates against v1.3.2
         if: steps.changes.outputs.run == 'true'
         run: |
-          for package in ${{ steps.changes.outputs.packages }}; do
+          python3 -m unittest scripts.tests.test_filter_semver_baseline
+          packages="$(python3 scripts/release/filter_semver_baseline.py --baseline v1.3.2 ${{ steps.changes.outputs.packages }})"
+          for package in $packages; do
             cargo semver-checks check-release -p "$package" \
               --baseline-rev v1.3.2 --release-type patch
           done
