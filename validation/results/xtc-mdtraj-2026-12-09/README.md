@@ -34,8 +34,12 @@ hashes and observed maximum errors. MDTraj's wheel SHA-256 is
 `125db8d7b8f795ed2a771d5d6f419461e2f9dd21ef74d43311570b9dadbf0d46`;
 102 installed wheel files were verified. NumPy and system dependencies are
 outside that check. Each case runs in an isolated process so a native crash or
-timeout is recorded rather than silently omitted. A second complete run
-reproduced the result JSON byte-for-byte.
+timeout is recorded rather than silently omitted. The same 18 case results were reproduced with the test adapter on the
+combined trajectory snapshot `56d6d9268e587bc31df2eecf1f3f9c5c1c6edcff`
+(#1812), with the updated adapter copied in. That shared frame also has a force
+field. The two binaries have
+different hashes. A second run on that combined build reproduced its result
+JSON byte-for-byte; see `integration-results.json`.
 
 ```sh
 cargo build --release -p chematic-trajectory --example xtc_interop_probe --locked --offline

@@ -28,14 +28,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             for frame in frames {
                 let positions: Vec<[f64; 3]> = serde_json::from_value(frame["positions"].clone())?;
                 let cell: [[f64; 3]; 3] = serde_json::from_value(frame["cell"].clone())?;
-                let frame = Frame {
-                    positions,
-                    velocities: None,
-                    cell: Some(cell),
-                    time_ps: Some(frame["time"].as_f64().ok_or("missing time")?),
-                    step: Some(frame["step"].as_i64().ok_or("missing step")?),
+                // Construct through the common conversion so this test-only
+                // adapter remains compatible when optional Frame fields grow.
+                let seed = chematic_3d::MDFrame {
+                    step: 0,
+                    coords: chematic_core::Coords3D::new_zeroed(positions.len()),
+                    potential_energy: 0.,
+                    kinetic_energy: 0.,
+                    temperature_k: 0.,
                 };
-                writer.write_frame(&frame).map_err(|e| format!("{e:?}"))?;
+                let mut converted = Frame::try_from(&seed).map_err(|e| format!("{e:?}"))?;
+                converted.positions = positions;
+                converted.cell = Some(cell);
+                converted.time_ps = Some(frame["time"].as_f64().ok_or("missing time")?);
+                converted.step = Some(frame["step"].as_i64().ok_or("missing step")?);
+                writer
+                    .write_frame(&converted)
+                    .map_err(|e| format!("{e:?}"))?;
             }
             fs::write(&args[3], writer.into_inner())?;
         }
