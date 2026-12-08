@@ -109,3 +109,36 @@ fn explicit_limits_and_empty_graph() {
     let empty = graph_batch(&[], limits()).unwrap();
     assert_eq!(empty.graph_ptr, [0]);
 }
+
+#[test]
+fn every_stored_bond_order_has_a_distinct_code() {
+    let orders = [
+        BondOrder::Single,
+        BondOrder::Double,
+        BondOrder::Triple,
+        BondOrder::Quadruple,
+        BondOrder::Aromatic,
+        BondOrder::Up,
+        BondOrder::Down,
+        BondOrder::Zero,
+        BondOrder::Dative,
+        BondOrder::QueryAny,
+        BondOrder::QuerySingleOrDouble,
+        BondOrder::QuerySingleOrAromatic,
+        BondOrder::QueryDoubleOrAromatic,
+    ];
+    let mut b = MoleculeBuilder::new();
+    let mut previous = b.add_atom(Atom::organic(Element::C));
+    for order in orders {
+        let next = b.add_atom(Atom::organic(Element::C));
+        b.add_bond(previous, next, order).unwrap();
+        previous = next;
+    }
+    let mol = b.build();
+    let batch = graph_batch(&[&mol], limits()).unwrap();
+    let mut codes: Vec<i64> = batch.edge_features.iter().map(|e| e[0]).collect();
+    codes.sort_unstable();
+    codes.dedup();
+    assert_eq!(codes, (1..=13).collect::<Vec<_>>());
+    assert!(!GraphError::EdgeLimit.to_string().is_empty());
+}

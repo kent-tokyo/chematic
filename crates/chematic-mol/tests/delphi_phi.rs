@@ -67,3 +67,24 @@ fn refuses_truncation_corruption_and_limits() {
         Err(PhiError::Invalid("metadata or trailing bytes"))
     ));
 }
+
+#[test]
+fn single_byte_corruption_never_panics_and_errors_display() {
+    for data in [
+        &include_bytes!("fixtures/delphi_phi/le.phi")[..],
+        &include_bytes!("fixtures/delphi_phi/be.phi")[..],
+    ] {
+        for at in 0..data.len() {
+            for mask in [0x01u8, 0x10, 0x80, 0xff] {
+                let mut bad = data.to_vec();
+                bad[at] ^= mask;
+                if let Err(e) = parse_delphi_phi(&bad, 1024, 27) {
+                    assert!(!e.to_string().is_empty());
+                }
+            }
+        }
+    }
+    for e in [PhiError::Truncated, PhiError::Invalid("x"), PhiError::Limit] {
+        assert!(!e.to_string().is_empty());
+    }
+}

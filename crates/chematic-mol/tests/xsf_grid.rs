@@ -112,3 +112,39 @@ fn animated_xsf_keeps_frames_and_extracts_document_grid() {
     let grids = extract_xsf_grids(&record, limits()).unwrap();
     assert_eq!(grids[0].grid.get(1, 2, 3), Some(123.));
 }
+
+#[test]
+fn line_level_corruption_never_panics_and_errors_display() {
+    let source = include_str!("fixtures/xsf_grid/ase.xsf");
+    let lines: Vec<&str> = source.lines().collect();
+    let mut variants = Vec::new();
+    for i in 0..lines.len() {
+        let mut dropped = lines.clone();
+        dropped.remove(i);
+        variants.push(dropped.join("\n"));
+        for replacement in [
+            "x",
+            "",
+            "1e999 0 0",
+            "-1 2 3",
+            "BEGIN_BLOCK_DATAGRID_3D",
+            "END_DATAGRID_3D",
+        ] {
+            let mut changed = lines.clone();
+            changed[i] = replacement;
+            variants.push(changed.join("\n"));
+        }
+        let mut doubled = lines.clone();
+        doubled.insert(i, lines[i]);
+        variants.push(doubled.join("\n"));
+    }
+    for text in variants {
+        if let Ok(record) = parse_xsf(&text) {
+            if let Err(e) = extract_xsf_grids(&record, limits()) {
+                assert!(!e.to_string().is_empty());
+            }
+        }
+    }
+    assert!(!XsfGridError::Limit.to_string().is_empty());
+    assert!(!XsfGridError::Invalid("x").to_string().is_empty());
+}

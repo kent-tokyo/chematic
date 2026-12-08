@@ -61,3 +61,52 @@ fn nearest_is_deterministic_and_respects_limits() {
         Err(SpatialError::Limit)
     ));
 }
+
+#[test]
+fn limits_coordinates_and_overflow_are_refused() {
+    let points = [[0., 0., 0.], [1., 0., 0.], [f64::NAN, 0., 0.]];
+    let small = RadiusGraphLimits {
+        max_points: 1,
+        ..limits()
+    };
+    assert!(matches!(
+        contacts_within(&points, &[0], &[1], 2., false, small),
+        Err(SpatialError::Limit)
+    ));
+    assert!(matches!(
+        contacts_within(&points, &[], &[2], 2., false, limits()),
+        Err(SpatialError::InvalidCoordinate)
+    ));
+    assert!(
+        contacts_within(&points, &[], &[1], 2., false, limits())
+            .unwrap()
+            .is_empty()
+    );
+    let one_edge = RadiusGraphLimits {
+        max_edges: 0,
+        ..limits()
+    };
+    assert!(matches!(
+        contacts_within(&points[..2], &[0], &[0], 2., true, one_edge),
+        Err(SpatialError::Limit)
+    ));
+    assert!(matches!(
+        nearest_neighbors(&points, &[0], &[1], false, 1, 10),
+        Err(SpatialError::Limit)
+    ));
+    assert!(matches!(
+        nearest_neighbors(&points, &[0], &[2], false, 10, 10),
+        Err(SpatialError::InvalidCoordinate)
+    ));
+    let far = [[-f64::MAX, 0., 0.], [f64::MAX, 0., 0.]];
+    assert!(matches!(
+        nearest_neighbors(&far, &[0], &[1], false, 10, 10),
+        Err(SpatialError::NumericOverflow)
+    ));
+    assert!(!SpatialError::Limit.to_string().is_empty());
+    assert!(
+        !chematic_3d::radius_graph::RadiusGraphError::EdgeLimit
+            .to_string()
+            .is_empty()
+    );
+}

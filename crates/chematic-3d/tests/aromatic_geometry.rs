@@ -68,3 +68,69 @@ fn rejects_degenerate_nonplanar_and_limits() {
         Err(RingGeometryError::InvalidInput)
     ));
 }
+
+#[test]
+fn ring_and_stacking_refusals() {
+    let ring = hex(0., 0.);
+    assert!(matches!(
+        ring_geometry(&ring, &[0, 1, 2, 3, 4, 5], -1., 10),
+        Err(RingGeometryError::InvalidInput)
+    ));
+    assert!(matches!(
+        ring_geometry(&ring, &[0, 1, 2, 3, 4, 5], 0.1, 3),
+        Err(RingGeometryError::Limit)
+    ));
+    assert!(matches!(
+        ring_geometry(&ring, &[0, 0, 1], 0.1, 10),
+        Err(RingGeometryError::InvalidInput)
+    ));
+    let huge = vec![[f64::MAX, 0., 0.], [-f64::MAX, 0., 0.], [0., f64::MAX, 0.]];
+    assert!(matches!(
+        ring_geometry(&huge, &[0, 1, 2], 0.1, 10),
+        Err(RingGeometryError::NumericOverflow)
+    ));
+    let big = vec![[1e200, 0., 0.], [-1e200, 0., 0.], [0., 1e200, 0.]];
+    assert!(matches!(
+        ring_geometry(&big, &[0, 1, 2], 0.1, 10),
+        Err(RingGeometryError::NumericOverflow)
+    ));
+    let benzene = chematic_smiles::parse("c1ccccc1").unwrap();
+    assert!(matches!(
+        aromatic_rings(&benzene, &ring[..5], 0.1, 100, 10, 10),
+        Err(RingGeometryError::InvalidInput)
+    ));
+    assert!(matches!(
+        aromatic_rings(&benzene, &ring, 0.1, 5, 10, 10),
+        Err(RingGeometryError::Limit)
+    ));
+    assert!(matches!(
+        aromatic_rings(&benzene, &ring, 0.1, 100, 0, 10),
+        Err(RingGeometryError::Limit)
+    ));
+    let a = ring_geometry(&ring, &[0, 1, 2, 3, 4, 5], 0.1, 10).unwrap();
+    let mut bad = criteria();
+    bad.max_normal_angle_degrees = 91.;
+    assert!(matches!(
+        stacking_geometry(&a, &a, bad),
+        Err(RingGeometryError::InvalidInput)
+    ));
+    let mut flat = a.clone();
+    flat.normal = [0.; 3];
+    assert!(matches!(
+        stacking_geometry(&a, &flat, criteria()),
+        Err(RingGeometryError::InvalidInput)
+    ));
+    let mut far = a.clone();
+    far.centroid = [f64::MAX, 0., 0.];
+    let mut opposite = a.clone();
+    opposite.centroid = [-f64::MAX, 0., 0.];
+    assert!(matches!(
+        stacking_geometry(&far, &opposite, criteria()),
+        Err(RingGeometryError::NumericOverflow)
+    ));
+    let mut tilted = a.clone();
+    tilted.normal = [1., 0., 0.];
+    tilted.centroid = [0., f64::MAX / 2., f64::MAX / 2.];
+    let _ = stacking_geometry(&a, &tilted, criteria());
+    assert!(!RingGeometryError::Limit.to_string().is_empty());
+}
