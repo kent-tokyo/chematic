@@ -4,6 +4,8 @@
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
 mod bounded_record;
+mod trajectory;
+pub use trajectory::*;
 mod dlpoly_history;
 pub use dlpoly_history::*;
 mod qchem_input;

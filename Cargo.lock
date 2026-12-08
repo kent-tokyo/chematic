@@ -620,6 +620,7 @@ dependencies = [
  "chematic-rxn",
  "chematic-smarts",
  "chematic-smiles",
+ "chematic-trajectory",
  "js-sys",
  "serde",
  "serde_json",
