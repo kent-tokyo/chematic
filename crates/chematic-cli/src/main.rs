@@ -15,6 +15,7 @@ mod gpr;
 mod gromos96;
 mod hub_cli;
 mod lpmd;
+mod normalize_table;
 mod unixyz;
 mod viewmol;
 
@@ -59,6 +60,23 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
+    /// Append molecular normalization results to a CSV or TSV table.
+    Normalize {
+        /// Input table path, or - for stdin.
+        input: PathBuf,
+        /// Output table path, or - for stdout.
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Name of the SMILES column.
+        #[arg(long, default_value = "smiles")]
+        smiles_column: String,
+        /// Input format. SMILES line input is written as TSV.
+        #[arg(long, default_value = "csv", value_parser = ["csv", "tsv", "smi"])]
+        format: String,
+        /// Result columns to append, separated by commas. Status and diagnostics are always included.
+        #[arg(long, value_delimiter = ',', default_value = "canonical_smiles,parent_smiles,tautomer_smiles,identity_key", value_parser = ["canonical_smiles", "parent_smiles", "tautomer_smiles", "identity_key"])]
+        fields: Vec<String>,
+    },
     /// Inspect or rewrite one bounded format-specific record without graph projection.
     FormatRecord {
         /// Format-specific record profile.
