@@ -195,3 +195,42 @@ python3 scripts/benchmarks/measure_openbind_rss.py \
   --chematic-site /path/to/chematic/site-packages \
   --rdkit-site /path/to/rdkit/site-packages --output /tmp/openbind-rss.json
 ```
+
+## Post-hoc common-force-field gradients
+
+We reran the same 76 molecules, five conformers per arm and 1,000-iteration
+limit. The rerun reproduces every per-molecule minimum converged common-MMFF
+energy from `posthoc-1000.json` within 1e-7 kcal/mol. On each final coordinate
+set, the *same* RDKit 2025.09.3 MMFF94 implementation evaluates the Cartesian
+energy gradient. All 380 structures per arm reported convergence in their own
+optimizer. L2 norms over all Cartesian components, in kcal mol⁻¹ Å⁻¹:
+
+| Gradient norm | chematic 1.3.3 | RDKit 2025.09.3 |
+| --- | ---: | ---: |
+| Median | 0.006167 | 0.000753 |
+| 90th percentile | 0.009855 | 0.001160 |
+| Maximum | 0.024275 | 0.001790 |
+| Norm > 0.01 (post-hoc descriptive threshold) | 36 / 380 | 0 / 380 |
+
+Percentiles use the nearest observed value. The two arms use different
+optimizers and stopping rules, and the threshold was chosen after inspecting
+the results; it is a descriptive marker, not a pass/fail standard. These are
+five correlated conformers for each of 76 related molecules, not 380 independent
+molecules. A smaller common-potential gradient means closer to a stationary
+point under this particular scorer and coordinate ordering; it does not prove
+that the conformation is physically correct, a local minimum, or close to an
+experimental pose. The input remains an exposed, narrow set with independent
+holdout status unproven. The comparison does not establish a general ranking.
+
+The scorer checks finite coordinates, matching atom counts and finite gradient
+components; an ethanol fixture checks the gradient norm against independent
+central finite differences of the common MMFF energy. Results, all 760
+per-conformer norms and statuses, source and script hashes, and wheel provenance
+are in `posthoc-gradients.json`. Reproduce with RDKit 2025.09.3:
+
+```sh
+python3 scripts/benchmarks/measure_openbind_gradients.py \
+  --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site-packages \
+  --rdkit-site /path/to/rdkit/site-packages --output /tmp/openbind-gradients.json
+```

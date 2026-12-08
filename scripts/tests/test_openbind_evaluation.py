@@ -69,6 +69,30 @@ class FrozenEvaluationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'wheel hash mismatch'):
                 driver.verify_wheel(wheel, Path(temp))
 
+    def test_common_gradient_matches_finite_difference(self):
+        driver = load('gradient_bench', 'scripts/benchmarks/measure_openbind_gradients.py')
+        mol = Chem.AddHs(Chem.MolFromSmiles('CCO'))
+        self.assertEqual(AllChem.EmbedMolecule(mol, randomSeed=42), 0)
+        conf = mol.GetConformer()
+        coords = [list(conf.GetAtomPosition(i)) for i in range(mol.GetNumAtoms())]
+        def score(points):
+            return driver.common_scores('CCO', {'optimized': [points], 'opt_status': [0]})[0]
+        result = score(coords)
+        eps = 1e-5
+        derivatives = []
+        for atom in range(len(coords)):
+            for axis in range(3):
+                plus = [p[:] for p in coords]
+                minus = [p[:] for p in coords]
+                plus[atom][axis] += eps
+                minus[atom][axis] -= eps
+                derivatives.append((score(plus)['energy_kcal_mol'] - score(minus)['energy_kcal_mol']) / (2 * eps))
+        numerical_norm = sum(x*x for x in derivatives)**0.5
+        self.assertAlmostEqual(result['gradient_l2_kcal_mol_angstrom'], numerical_norm, places=5)
+        self.assertAlmostEqual(result['gradient_max_component_kcal_mol_angstrom'], max(map(abs, derivatives)), places=5)
+        with self.assertRaisesRegex(ValueError, 'coordinate atom count'):
+            driver.common_scores('CCO', {'optimized': [coords[:-1]], 'opt_status': [0]})
+
     def test_reference_preparation_retains_coordinates(self):
         driver = load('openbind_bench', 'scripts/benchmarks/bench_openbind_frozen.py')
         mol = Chem.AddHs(Chem.MolFromSmiles('CCO'))
