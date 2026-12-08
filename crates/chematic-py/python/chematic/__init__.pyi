@@ -15,6 +15,20 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class TrajectoryRmsf:
+    """Online population RMSF; align or unwrap frames before adding them."""
+    def __init__(self, atom_count: int) -> None: ...
+    def push(self, positions: list[tuple[float, float, float]]) -> None: ...
+    @property
+    def frame_count(self) -> int: ...
+    def rmsf(self) -> list[float]: ...
+
+def trajectory_aligned_rmsd(
+    reference: list[tuple[float, float, float]],
+    mobile: list[tuple[float, float, float]],
+    selection: list[int],
+) -> float: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,

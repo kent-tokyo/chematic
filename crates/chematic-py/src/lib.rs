@@ -65,6 +65,7 @@ mod sparse_similarity;
 mod substruct_edit;
 mod substruct_library;
 mod tautomer_pick;
+mod trajectory;
 mod volumetric;
 
 mod bulk;
@@ -277,7 +278,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     nucleic_acid::register(m)?;
     crystal::register(m)?;
     volumetric::register(m)?;
-    lammps::register(m)?;
+    trajectory::register(m)?;
 
     Ok(())
 }
