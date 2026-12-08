@@ -195,11 +195,12 @@ impl PyPreparedFingerprintIndex {
     /// their original positions are available through ``failed_indices()``.
     /// Returned search indices refer to the original input list. ``fp``
     /// defaults to ``"ecfp4"`` and also accepts ``"rdkit_ecfp4"``.
-    /// Set ``population_sorted=True`` to group fingerprints by bit count for
-    /// selective threshold queries. This adds a one-time reordering cost and
-    /// temporary memory usage; result IDs and ordering are unchanged.
+    /// ``population_sorted`` (default ``True``) groups fingerprints by bit
+    /// count so that searches skip groups that cannot reach the cutoff. It
+    /// adds a one-time reordering at construction; result IDs, scores and
+    /// ordering are the same with ``population_sorted=False``.
     #[staticmethod]
-    #[pyo3(signature = (smiles, fp = "ecfp4", *, population_sorted = false))]
+    #[pyo3(signature = (smiles, fp = "ecfp4", *, population_sorted = true))]
     fn from_smiles(smiles: Vec<String>, fp: &str, population_sorted: bool) -> PyResult<Self> {
         let fp_type = parse_fp_type(fp)?;
         let mut inner = chematic_fp::PreparedFingerprintIndex::new(&[], fp_type);

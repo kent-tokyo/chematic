@@ -8,8 +8,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- MCS of three or more inputs searches connected subgraphs of the input
+  with the fewest bonds and tests containment in the others (RDKit's
+  approach) instead of mapping every input at once, unless
+  `match_chiral_tag`, `complete_rings_only`, ring fusion or a seed is set.
+  With the default node limit, unseen calls without options went from 215
+  to 251 of 252 completed (RDKit 251); see
+  `benchmarks/2026-12-08-mcs-default-limit/`.
+- Python `PreparedFingerprintIndex.from_smiles` now builds the population-sorted
+  layout by default (`population_sorted=True`). Results (ids, scores, tie
+  order) are unchanged; pass `population_sorted=False` for the previous
+  layout. See `benchmarks/2026-12-08-similarity-near-threshold/`.
+
 ### Added
 
+- Checked MOL2 conversion for any input format (Rust
+  `hub_convert_to_mol2_checked`, Python `convert_to_mol2_checked`, WASM
+  `convert_to_mol2_checked_json`): each record keeps the ordinary MOL2 when it
+  reads back to the source identity, else uses a screened 3D MOL2, else a
+  checked V2000 MOL, and reports the format, method and reason, plus whether
+  the ordinary MOL2 would have lost identity (for example stereo). Ordinary
+  `convert` output is unchanged.
 - Fingerprint search: an opt-in population-sorted prepared index (Rust
   `PreparedFingerprintIndex::into_population_sorted` /
   `PopulationSortedFingerprintIndex`, Python `population_sorted=True`). It

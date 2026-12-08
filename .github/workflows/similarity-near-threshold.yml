@@ -1,0 +1,84 @@
+name: Similarity search near 0.99 vs FPSim2
+
+# Development evidence, not a merge gate: PRs with the 'evidence' label.
+# See benchmarks/2026-12-08-similarity-near-threshold/README.md.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+    paths:
+      - '.github/workflows/similarity-near-threshold.yml'
+      - 'scripts/benchmarks/bench_similarity_near_threshold.py'
+      - 'crates/chematic-fp/src/search*.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: similarity-near-threshold-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  OUT: benchmarks/2026-12-08-similarity-near-threshold
+  CHEMREPS_URL: https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/chembl_36/chembl_36_chemreps.txt.gz
+
+jobs:
+  bench:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'evidence')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'FPSim2==0.7.5' 'numpy<3'
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          python -m pip install dist/chematic-*.whl
+          git rev-parse HEAD > source-sha.txt
+      - name: Download ChEMBL 36 chemreps
+        run: |
+          curl -fsSL --retry 4 -o /tmp/chemreps.txt.gz "$CHEMREPS_URL"
+          sha256sum /tmp/chemreps.txt.gz | tee chemreps-sha256.txt
+      - name: Prepare database and queries
+        run: python scripts/benchmarks/bench_similarity_near_threshold.py prepare --chemreps /tmp/chemreps.txt.gz --out /tmp/sim
+      - name: Run (fresh process per arm, rotated order)
+        run: python scripts/benchmarks/bench_similarity_near_threshold.py run --blocks 3 --out /tmp/sim
+      - name: Report
+        run: |
+          python scripts/benchmarks/bench_similarity_near_threshold.py report --out /tmp/sim | tee table.md
+          cat table.md >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p results
+          cp /tmp/sim/summary.json /tmp/sim/queries.json table.md source-sha.txt chemreps-sha256.txt results/
+          gzip -c /tmp/sim/raw.json > results/raw.json.gz
+          sha256sum /tmp/sim/db.smi > results/db-sha256.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: similarity-near-threshold
+          path: results/
+
+  collect:
+    needs: bench
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: similarity-near-threshold
+          path: ${{ env.OUT }}/results
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git add "$OUT"
+          git commit -m "Record similarity near-threshold comparison (${GITHUB_SHA::8})" || exit 0
+          git push
