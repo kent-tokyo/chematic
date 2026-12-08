@@ -15,6 +15,14 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class SurfaceMeshMetrics(TypedDict):
+    area: float
+    vertex_normals: list[list[float]]
+    signed_volume: float | None
+
+def surface_mesh_metrics(vertices: list[tuple[float, float, float]],
+                         triangles: list[tuple[int, int, int]]) -> SurfaceMeshMetrics: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,
@@ -6505,6 +6513,7 @@ class VolumetricGrid:
     ) -> VolumetricGrid: ...
     def to_cube(self) -> str: ...
     def interpolate(self, point: tuple[float, float, float]) -> float: ...
+    def interpolate_many(self, points: list[tuple[float, float, float]], max_points: int = ...) -> list[float]: ...
     def isosurface(self, level: float, max_triangles: int = 1000000, method: str = "classic") -> SurfaceMesh: ...
     def to_opendx(self) -> str:
         """Raises ``ValueError`` for a Bohr-units grid or a grid with atoms."""

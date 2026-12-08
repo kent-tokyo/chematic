@@ -70,3 +70,30 @@ fn slice_preserves_axis_order_and_skewed_coordinates() {
         Err(SurfaceError::InvalidSlice)
     ));
 }
+
+#[test]
+fn sample_mesh_vertices_from_another_field() {
+    let source = grid();
+    let sampler = GridSampler::new(&source).unwrap();
+    let mesh = chematic_surface::mesh::isosurface(&source, 0.5, 1000).unwrap();
+    let mut other = source.clone();
+    for value in &mut other.values {
+        *value = 2.0 * *value + 7.0;
+    }
+    let mapped = GridSampler::new(&other)
+        .unwrap()
+        .sample_points(&mesh.vertices, 1000)
+        .unwrap();
+    assert!(!mapped.is_empty());
+    for (point, value) in mesh.vertices.iter().zip(mapped) {
+        assert!((value - (2.0 * sampler.sample(*point).unwrap() + 7.0)).abs() < 1e-10);
+    }
+    assert!(matches!(
+        sampler.sample_points(&mesh.vertices, 0),
+        Err(SurfaceError::PointLimit)
+    ));
+    assert!(matches!(
+        sampler.sample_points(&[[3., -2., 1.], [100., 0., 0.]], 2),
+        Err(SurfaceError::OutsideGrid)
+    ));
+}
