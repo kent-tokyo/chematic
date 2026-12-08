@@ -7,6 +7,8 @@
 pub mod dcd;
 pub mod dcd_index;
 pub mod dcd_write;
+pub mod dlpoly;
+pub mod gro;
 pub mod lammps;
 pub mod periodic;
 pub mod trr;
