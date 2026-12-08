@@ -18,6 +18,8 @@ harness="$CARGO_TARGET_DIR/release/graph-diff-harness"
 check="$here/lean/.lake/build/bin/graph-check"
 
 status=0
+echo "== threshold: 128 seeded triples and fixed cases"
+{ cat "$here/threshold-baseline.cases"; "$harness" threshold 7 128; } | "$check" threshold || status=1
 echo "== reach: synthetic and search states"
 CHEMATIC_REACH_TRACE=1 CHEMATIC_REACH_SEARCH_TRACE=1 \
   cargo test --manifest-path "$root/Cargo.toml" -p chematic-smarts --lib \

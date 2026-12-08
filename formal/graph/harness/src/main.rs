@@ -22,8 +22,9 @@ use chematic_core::{
     molecule::{AtomIdx, MoleculeBuilder},
 };
 use chematic_smarts::{
-    AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, McsConfig, McsOutcome, QueryMolecule,
-    find_matches_with_config, find_mcs_with_config_checked, match_vf2::MatchConfig,
+    AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, McsAtomComparison, McsBondComparison,
+    McsConfig, McsObjective, McsOutcome, McsRdkitOptions, QueryMolecule, find_matches_with_config,
+    find_mcs_with_config_checked, find_mcs_with_options_checked, match_vf2::MatchConfig,
     mcs_query_to_smarts, parse_smarts,
 };
 
@@ -828,6 +829,99 @@ fn exact_fixtures(out: &mut impl Write) -> std::io::Result<()> {
     Ok(())
 }
 
+fn threshold_case(out: &mut impl Write, id: &str, mols: [&Molecule; 3]) -> std::io::Result<()> {
+    writeln!(out, "c {id}")?;
+    for (name, mol) in ["A", "B", "C"].into_iter().zip(mols) {
+        emit_graph(out, name, mol)?;
+    }
+    let permutations = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let config = McsConfig::default();
+    let options = McsRdkitOptions::new().with_threshold(0.5);
+    for (index, order) in permutations.iter().enumerate() {
+        let ordered = order.map(|i| mols[i]);
+        let outcome = find_mcs_with_options_checked(
+            &ordered,
+            &config,
+            McsObjective::AtomCount,
+            McsAtomComparison::Elements,
+            McsBondComparison::OrderExact,
+            &options,
+        )
+        .expect("supported threshold options");
+        let exhausted = matches!(outcome, McsOutcome::Exhaustive(_));
+        let q = outcome.into_query();
+        writeln!(
+            out,
+            "run p{index} A B {}",
+            if exhausted { "exh" } else { "lim" }
+        )?;
+        emit_query(out, "q", &q)?;
+        for (i, m) in mols.iter().enumerate() {
+            emit_embedding(out, &format!("e{}", i + 1), &q, m)?;
+        }
+        writeln!(out, "endrun")?;
+    }
+    let limited = McsConfig {
+        max_search_nodes: Some(1),
+        ..config
+    };
+    let outcome = find_mcs_with_options_checked(
+        &mols,
+        &limited,
+        McsObjective::AtomCount,
+        McsAtomComparison::Elements,
+        McsBondComparison::OrderExact,
+        &options,
+    )
+    .expect("supported threshold options");
+    let exhausted = matches!(outcome, McsOutcome::Exhaustive(_));
+    let q = outcome.into_query();
+    writeln!(
+        out,
+        "run limited A B {}",
+        if exhausted { "exh" } else { "lim" }
+    )?;
+    emit_query(out, "q", &q)?;
+    for (i, m) in mols.iter().enumerate() {
+        emit_embedding(out, &format!("e{}", i + 1), &q, m)?;
+    }
+    writeln!(out, "endrun")?;
+    writeln!(out, "end")
+}
+
+fn threshold_cases(out: &mut impl Write, seed: u64, count: usize) -> std::io::Result<()> {
+    for (name, a, b, c) in [
+        ("late-pair", "N", "CC", "CC"),
+        ("single", "C", "C", "N"),
+        ("empty", "C", "N", "O"),
+        ("bond-tie", "C1CC1", "CCC", "C1CC1"),
+    ] {
+        let mols = [a, b, c].map(|s| chematic_smiles::parse(s).unwrap());
+        threshold_case(out, name, [&mols[0], &mols[1], &mols[2]])?;
+    }
+    let mut rng = Rng(seed);
+    for i in 0..count {
+        let mols = [
+            random_labelled(&mut rng, 6),
+            random_labelled(&mut rng, 6),
+            random_labelled(&mut rng, 6),
+        ];
+        threshold_case(
+            out,
+            &format!("threshold-{seed}-{i}"),
+            [&mols[0], &mols[1], &mols[2]],
+        )?;
+    }
+    Ok(())
+}
+
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let mut out = BufWriter::new(std::io::stdout().lock());
@@ -870,6 +964,7 @@ fn main() -> std::io::Result<()> {
             Ok(())
         }
         Some("screen") => screen::run(&mut out, seed, count),
+        Some("threshold") => threshold_cases(&mut out, seed, count),
 
         Some("mcs-exact") => {
             exact_fixtures(&mut out)?;
@@ -909,7 +1004,7 @@ fn main() -> std::io::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen) <seed> <count> | edit-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
+                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|threshold) <seed> <count> | edit-smiles <file>... | mcs-(smiles|pairs) <max-atoms> <file>..."
             );
             std::process::exit(2)
         }
