@@ -6,6 +6,82 @@ pub enum PeriodicError {
     InvalidCell,
     NonFiniteCoordinate,
     SearchLimit,
+    AtomCountMismatch,
+}
+
+/// Wrap a Cartesian position into a fully periodic cell relative to `origin`.
+pub fn wrap(
+    cell: [[f64; 3]; 3],
+    origin: [f64; 3],
+    position: [f64; 3],
+) -> Result<[f64; 3], PeriodicError> {
+    if origin.iter().chain(position.iter()).any(|v| !v.is_finite()) {
+        return Err(PeriodicError::NonFiniteCoordinate);
+    }
+    let lattice = Lattice::from_matrix(cell).map_err(|_| PeriodicError::InvalidCell)?;
+    let delta = std::array::from_fn(|i| position[i] - origin[i]);
+    let frac = lattice.cart_to_frac(CartesianCoord(delta)).0;
+    if frac.iter().any(|v| !v.is_finite() || v.abs() > 1e9) {
+        return Err(PeriodicError::SearchLimit);
+    }
+    let cart = lattice
+        .frac_to_cart(FractionalCoord(frac.map(|v| v.rem_euclid(1.0))))
+        .0;
+    let result = std::array::from_fn(|i| cart[i] + origin[i]);
+    if result.iter().any(|v| !v.is_finite()) {
+        return Err(PeriodicError::NonFiniteCoordinate);
+    }
+    Ok(result)
+}
+
+/// Incrementally unwrap atom positions in a fixed, fully periodic cell.
+///
+/// Each step uses the nearest image of each atom relative to its previous
+/// wrapped position. The physical displacement between saved frames must be
+/// unambiguous under that assumption. This does not reconstruct bonded
+/// molecules or infer motion greater than half a cell between samples.
+pub struct Unwrapper {
+    cell: [[f64; 3]; 3],
+    previous: Option<Vec<[f64; 3]>>,
+    unwrapped: Vec<[f64; 3]>,
+}
+
+impl Unwrapper {
+    pub fn new(cell: [[f64; 3]; 3]) -> Result<Self, PeriodicError> {
+        Lattice::from_matrix(cell).map_err(|_| PeriodicError::InvalidCell)?;
+        Ok(Self {
+            cell,
+            previous: None,
+            unwrapped: Vec::new(),
+        })
+    }
+
+    /// Returns the unwrapped frame. Failed updates leave state unchanged.
+    pub fn push(&mut self, positions: &[[f64; 3]]) -> Result<&[[f64; 3]], PeriodicError> {
+        if positions.iter().flatten().any(|v| !v.is_finite()) {
+            return Err(PeriodicError::NonFiniteCoordinate);
+        }
+        if let Some(previous) = &self.previous {
+            if previous.len() != positions.len() {
+                return Err(PeriodicError::AtomCountMismatch);
+            }
+            let mut next = Vec::with_capacity(positions.len());
+            for ((old, current), accumulated) in previous.iter().zip(positions).zip(&self.unwrapped)
+            {
+                let delta = minimum_image(self.cell, *old, *current)?;
+                let point = std::array::from_fn(|i| accumulated[i] + delta[i]);
+                if point.iter().any(|v| !v.is_finite()) {
+                    return Err(PeriodicError::NonFiniteCoordinate);
+                }
+                next.push(point);
+            }
+            self.unwrapped = next;
+        } else {
+            self.unwrapped = positions.to_vec();
+        }
+        self.previous = Some(positions.to_vec());
+        Ok(&self.unwrapped)
+    }
 }
 
 /// Return the shortest Cartesian displacement from `from` to an image of `to`.
