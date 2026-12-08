@@ -1445,4 +1445,30 @@ mod tests {
         assert_eq!(step[5], -MAX_T);
         assert_eq!(bracket_step(1.0, 0.0, 1.0, -1.0, 0.0), 0.0);
     }
+
+    #[test]
+    fn bondi_radii_cover_the_rdkit_table() {
+        let known: Vec<usize> = (0..=120).filter(|&z| vdw_radius(z).is_some()).collect();
+        assert_eq!(known.len(), 44);
+        assert_eq!(vdw_radius(1), Some(1.10));
+        assert_eq!(vdw_radius(6), Some(1.70));
+        assert_eq!(vdw_radius(53), Some(1.98));
+        assert_eq!(vdw_radius(88), Some(2.83));
+        assert_eq!(vdw_radius(21), None);
+        assert!(
+            known
+                .iter()
+                .all(|&z| (1.0..3.5).contains(&vdw_radius(z).unwrap()))
+        );
+    }
+
+    #[test]
+    fn pharmacophore_features_cover_all_types() {
+        let mol = chematic_smiles::parse("NCc1ccccc1C(=O)O").unwrap();
+        let feats = rdkit_shape_features(&mol).unwrap();
+        let types: std::collections::BTreeSet<u32> = feats.iter().map(|(_, t)| *t).collect();
+        assert_eq!(types, [1, 2, 3, 4, 5].into_iter().collect());
+        let ring = feats.iter().find(|(_, t)| *t == 3).unwrap();
+        assert_eq!(ring.0.len(), 6);
+    }
 }

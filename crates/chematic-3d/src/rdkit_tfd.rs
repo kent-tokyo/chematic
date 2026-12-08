@@ -819,4 +819,55 @@ mod tests {
                 .is_empty()
         );
     }
+
+    #[test]
+    fn torsion_max_deviation_depends_on_substitution() {
+        let spec = RdkitTfdOptions {
+            max_dev: RdkitTfdMaxDev::Spec,
+            ..RdkitTfdOptions::default()
+        };
+        let max_devs = |smiles: &str| {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let lists = rdkit_torsion_lists(&mol, &spec).unwrap();
+            lists.non_ring.iter().map(|t| t.max_dev).collect::<Vec<_>>()
+        };
+        assert_eq!(max_devs("CC(C)(C)C(C)(C)C"), [60.0]);
+        assert_eq!(max_devs("CC(C)C(C)(C)C"), [30.0]);
+        let colinear = RdkitTfdOptions {
+            ignore_colinear_bonds: false,
+            ..spec
+        };
+        let mol = chematic_smiles::parse("CCC#CC#CCC").unwrap();
+        let lists = rdkit_torsion_lists(&mol, &colinear).unwrap();
+        assert_eq!(lists.non_ring.len(), 1);
+        assert_eq!(lists.non_ring[0].quartets, [[0, 1, 6, 7]]);
+        let mol = chematic_smiles::parse("C(#CCC)CC").unwrap();
+        let reversed = rdkit_torsion_lists(&mol, &colinear).unwrap();
+        assert_eq!(reversed.non_ring.len(), 1, "{reversed:?}");
+        let macrocycle = chematic_smiles::parse("C1CCCCCCCCCCCCC1").unwrap();
+        let lists = rdkit_torsion_lists(&macrocycle, &spec).unwrap();
+        assert!(!lists.ring.is_empty());
+        assert!(lists.ring.iter().all(|t| t.max_dev == 180.0));
+        for smiles in [
+            "CC(C)(CC)C(C)(CCC)CCCC",
+            "CC(CC)C(C)CCC",
+            "CCC(C)(CC)CC(C)CC",
+            "N#CCC(C)CC",
+        ] {
+            let mol = chematic_smiles::parse(smiles).unwrap();
+            let equal = rdkit_torsion_lists(&mol, &RdkitTfdOptions::default()).unwrap();
+            assert!(
+                equal.non_ring.iter().all(|t| t.max_dev == 180.0),
+                "{smiles}"
+            );
+            let lists = rdkit_torsion_lists(&mol, &spec).unwrap();
+            assert_eq!(lists.non_ring.len(), equal.non_ring.len(), "{smiles}");
+            assert!(
+                lists
+                    .non_ring
+                    .iter()
+                    .all(|t| [30.0, 60.0, 90.0, 180.0].contains(&t.max_dev))
+            );
+        }
+    }
 }
