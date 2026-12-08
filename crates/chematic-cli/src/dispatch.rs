@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Command::TrajectoryXtcToExtxyz(options) => trajectory_cli::convert(options),
         Command::FormatRecord {
             format,
             input,

@@ -379,6 +379,7 @@ dependencies = [
  "chematic-rxn",
  "chematic-smarts",
  "chematic-smiles",
+ "chematic-trajectory",
  "clap",
  "serde_json",
 ]
