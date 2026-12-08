@@ -1254,4 +1254,58 @@ mod tests {
             expected
         );
     }
+
+    fn metal_first_ferrocene() -> Molecule {
+        // Outside the RDKit-exact Morgan profile: every Fe-C bond starts at
+        // the metal, so RDKit sanitization would rewrite the graph.
+        parse("[Fe+2]123456789%10.[CH-]1%11C2=C3C4=C5%11.[CH-]6%12C7=C8C9=C%10%12").unwrap()
+    }
+
+    #[test]
+    fn fallible_profile_errors_report_database_position_and_query() {
+        let bad = metal_first_ferrocene();
+        let db = vec![benzene(), bad.clone(), toluene()];
+        assert!(matches!(
+            PreparedFingerprintIndex::try_new(&db, FpType::RdkitEcfp4),
+            Err(PreparedFingerprintError::Database { index: 1, .. })
+        ));
+
+        let mut index =
+            PreparedFingerprintIndex::try_new(&[benzene()], FpType::RdkitEcfp4).unwrap();
+        assert!(matches!(
+            index.try_push(&bad),
+            Err(PreparedFingerprintError::Database { index: 1, .. })
+        ));
+        assert_eq!(index.len(), 1);
+        index.try_push(&toluene()).unwrap();
+        assert!(matches!(
+            index.try_search(&bad, 2),
+            Err(PreparedFingerprintError::Query { .. })
+        ));
+        assert!(matches!(
+            index.try_search_threshold(&bad, 0.5, 2),
+            Err(PreparedFingerprintError::Query { .. })
+        ));
+        let threshold_hits = index.try_search_threshold(&benzene(), 1.0, 2).unwrap();
+        assert_eq!(threshold_hits, vec![(0, 1.0)]);
+
+        let sorted = index.into_population_sorted();
+        assert_eq!(sorted.fp_type(), FpType::RdkitEcfp4);
+        assert!(matches!(
+            sorted.try_search(&bad, 2),
+            Err(PreparedFingerprintError::Query { .. })
+        ));
+        assert!(matches!(
+            sorted.try_search_threshold(&bad, 0.5, 2),
+            Err(PreparedFingerprintError::Query { .. })
+        ));
+        let all = sorted.try_search(&benzene(), 2).unwrap();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0], (0, 1.0));
+        assert_eq!(all[1].0, 1);
+        assert_eq!(
+            sorted.try_search_threshold(&benzene(), 1.0, 2).unwrap(),
+            vec![(0, 1.0)]
+        );
+    }
 }

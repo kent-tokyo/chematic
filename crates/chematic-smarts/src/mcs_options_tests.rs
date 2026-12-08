@@ -572,3 +572,34 @@ fn ring_fusion_prunes_rings_that_stay_dishonoured() {
     let permissive = McsRdkitOptions::new().with_ring_compare(McsRingCompare::PermissiveRingFusion);
     assert_eq!(counts(run(&smiles, &permissive)), (36, 39));
 }
+
+#[test]
+fn seeded_search_keeps_ring_only_and_complete_ring_constraints() {
+    // RDKit 2026.09.3: (7, 7) for both, with and without seedSmarts "CC".
+    let inputs = ["CCCc1ccccc1", "CC1CCCCC1C"];
+    let seed = McsRdkitOptions::new().with_seed_smarts("CC");
+    let ring_only = McsConfig {
+        ring_matches_ring_only: true,
+        ..McsConfig::default()
+    };
+    let complete = McsConfig {
+        complete_rings_only: true,
+        ..McsConfig::default()
+    };
+    for config in [&ring_only, &complete] {
+        let unseeded = McsRdkitOptions::new();
+        assert_eq!(
+            counts(run_with(
+                &inputs,
+                config,
+                McsBondComparison::Order,
+                &unseeded
+            )),
+            (7, 7)
+        );
+        assert_eq!(
+            counts(run_with(&inputs, config, McsBondComparison::Order, &seed)),
+            (7, 7)
+        );
+    }
+}
