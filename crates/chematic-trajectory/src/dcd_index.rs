@@ -35,7 +35,10 @@ pub struct DcdIndex {
 }
 impl DcdIndex {
     /// Scan from the current position, validating every declared frame.
-    /// Memory is bounded by the header limit, frame count and one decoded frame.
+    /// Retained header memory is bounded by `max_header_bytes`; parsing the
+    /// header may temporarily allocate a title record of up to 1,000,004 bytes
+    /// before that limit is checked. Scanning retains one decoded frame and
+    /// offsets bounded by `max_frames`.
     pub fn build<R: Read + Seek>(
         input: &mut R,
         max_bytes: u64,
