@@ -65,7 +65,9 @@ use wasm_bindgen::prelude::*;
 
 mod lammps;
 pub use lammps::*;
+#[cfg(feature = "surface")]
 mod surface;
+#[cfg(feature = "surface")]
 pub use surface::*;
 
 // ---------------------------------------------------------------------------

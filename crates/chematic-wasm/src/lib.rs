@@ -4,7 +4,9 @@
 //! descriptors from JavaScript/TypeScript via `wasm-bindgen`.
 
 mod bounded_record;
+#[cfg(feature = "trajectory")]
 mod trajectory;
+#[cfg(feature = "trajectory")]
 pub use trajectory::*;
 mod dlpoly_history;
 pub use dlpoly_history::*;

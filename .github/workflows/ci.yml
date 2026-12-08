@@ -61,6 +61,7 @@ jobs:
           python3 tools/check_python_fixture_encodings.py
           python3 tools/format_audit/check_inventory.py
           python3 -m unittest scripts.tests.test_python_fixture_encodings scripts.tests.test_lpmd_observer scripts.tests.test_gromos96_observer
+          python3 -m unittest scripts.tests.test_optional_binding_features
           python3 -m unittest scripts.tests.test_sdf_data_item_framing
           python3 -m unittest scripts.tests.test_cml_source_conversion
           python3 -m unittest scripts.tests.test_cml_coordinate_precision
@@ -741,7 +742,7 @@ jobs:
       # run could ever catch -- could ship silently. This job is that backstop.
       - name: Build WASM (--target nodejs)
         working-directory: crates/chematic-wasm
-        run: wasm-pack build --target nodejs --out-dir pkg-node --release
+        run: wasm-pack build --target nodejs --out-dir pkg-node --release -- --features surface,trajectory
       - name: Node integration tests (nodejs target)
         run: |
           for f in crates/chematic-wasm/tests/*.test.mjs; do
@@ -754,7 +755,7 @@ jobs:
           done
       - name: Build WASM (--target web)
         working-directory: crates/chematic-wasm
-        run: wasm-pack build --target web --out-dir pkg-web --release
+        run: wasm-pack build --target web --out-dir pkg-web --release -- --features surface,trajectory
       - name: Python and WASM declaration compatibility
         # The published package uses the web target. Node-target glue omits
         # initSync/InitInput declarations by design and is not the npm API.

@@ -55,7 +55,7 @@ jobs:
 
       - name: Build WASM (--target web)
         working-directory: crates/chematic-wasm
-        run: wasm-pack build --target web --release -d ../../demo/pkg/
+        run: wasm-pack build --target web --release -d ../../demo/pkg/ -- --features surface,trajectory
 
       - name: Optimize WASM with wasm-opt
         run: wasm-opt -O3 -o demo/pkg/chematic_wasm_bg.wasm demo/pkg/chematic_wasm_bg.wasm
