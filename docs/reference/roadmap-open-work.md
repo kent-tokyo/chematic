@@ -24,7 +24,11 @@ published v1.2.5 and links the dated evidence.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
   and the hydrogen-total change in the 575-row metal audit. The
   [Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md)
-  records the published wheel and the subsequently tested candidate.
+  records the published wheel and the subsequently tested candidate. A
+  [47-row refresh](../../validation/results/cleanup47-rdkit-2025-2026-12-09/README.md)
+  records 44 sanitized differences and three non-reparsable RDKit outputs on a
+  separately identified candidate and comparator version; the broad labels
+  are triage rather than root-cause adjudication.
 - **CTfile:** one chematic readback failure and ten stereo-only rows remain;
   16 RDKit oracle failures stay outside the chematic failure count.
 - **Reaction/SMARTS:** retain the 80 exact reaction rows plus three jointly

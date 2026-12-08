@@ -1,0 +1,37 @@
+# Cleanup: refresh of 47 exposed residuals
+
+On 2026-12-09 JST, the 47 previously exposed rows in
+`rdkit-cleanup-v1.2.2-source-stress-2026-11-21.json` were rechecked with a
+local CPython 3.13.6 macOS arm64 wheel built from source candidate
+`31b771e4` (based on `24bb2930`, plus the trajectory Python binding). This is
+not the published v1.3.3 wheel. RDKit was 2025.09.3; the historical audit used
+RDKit 2026.09.1. The table is not a same-condition before/after comparison.
+Wheel, loaded extension and corpus hashes are recorded in `results.json`.
+
+| Result | Rows |
+| --- | ---: |
+| Different after reparsing and RDKit sanitization | 44 |
+| Cannot compare that way because RDKit's own Cleanup SMILES cannot be reparsed | 3 |
+| Exact SMILES or equality after reparsing | 0 |
+| Input/operation errors | 0 |
+
+For the 44 differences the existing heuristic classifier assigns 30 to metal
+disconnection policy, 2 to metal charge assignment and 12 to acid/base
+reionization. These are broad triage labels, not independently adjudicated
+causes, correctness judgments, or proof that the rows share one root cause.
+The remaining three have reparsable chematic output but non-reparsable RDKit
+Cleanup output on this RDKit version; no graph-equivalence result is asserted
+for them. They require in-memory graph inspection and independent chemical
+adjudication. All inputs were previously exposed, so this is not a holdout or a
+population accuracy estimate.
+
+To repeat with this exact local wheel and RDKit 2025.09.3, install the wheel in
+an isolated location and set `PYTHONPATH` to it, then run:
+
+```sh
+python3 scripts/validation/refresh_cleanup47.py --wheel /path/to/chematic.whl --output /tmp/cleanup47.json
+```
+
+The script checks that the loaded native extension matches the wheel's bytes.
+Different Python versions, builds or comparator versions need a separately
+identified run; the hashes in the JSON identify this observation.
