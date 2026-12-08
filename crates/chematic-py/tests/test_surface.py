@@ -25,3 +25,16 @@ def test_tetrahedral_surface_through_grid_nodes():
     mesh = grid.isosurface(0., method="tetrahedral")
     assert len(mesh["triangles"]) > 0
     assert all(v[0] == pytest.approx(1.) for v in mesh["vertices"])
+
+
+def test_interpolate_many_maps_other_field_on_mesh_vertices():
+    shape = (2, 2, 2)
+    axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]
+    source = chematic.VolumetricGrid((0., 0., 0.), axes, shape, [0., 0., 0., 0., 1., 1., 1., 1.])
+    other = chematic.VolumetricGrid((0., 0., 0.), axes, shape, [3., 3., 3., 3., 5., 5., 5., 5.])
+    vertices = source.isosurface(0.5)["vertices"]
+    assert other.interpolate_many(vertices) == pytest.approx([4.] * len(vertices))
+    with pytest.raises(ValueError):
+        other.interpolate_many(vertices, max_points=1)
+    with pytest.raises(ValueError):
+        other.interpolate_many([(0., 0., 0.), (2., 0., 0.)])

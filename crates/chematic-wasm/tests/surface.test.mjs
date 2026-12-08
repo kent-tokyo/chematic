@@ -13,3 +13,7 @@ assert.ok(mesh.vertices.every(p => Math.abs(p[0] - 0.5) < 1e-12));
 assert.throws(() => wasm.cube_isosurface_json(cube, 0, 100), /AmbiguousCell/);
 assert.ok(Array.isArray(JSON.parse(wasm.cube_tetrahedral_isosurface_json(cube, 0, 100)).triangles));
 assert.throws(() => wasm.cube_isosurface_json(cube, 0.5, 0), /TriangleLimit/);
+const mapped = JSON.parse(wasm.cube_sample_points_json(cube, JSON.stringify(mesh.vertices)));
+assert.deepEqual(mapped, Array(mesh.vertices.length).fill(0.5));
+assert.throws(() => wasm.cube_sample_points_json(cube, JSON.stringify([[2, 0, 0]])), /OutsideGrid/);
+assert.throws(() => wasm.cube_sample_points_json(cube, '[1]'), /invalid points JSON/);
