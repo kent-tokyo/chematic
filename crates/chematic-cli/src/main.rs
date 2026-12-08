@@ -15,6 +15,7 @@ mod gpr;
 mod gromos96;
 mod hub_cli;
 mod lpmd;
+mod trajectory_cli;
 mod unixyz;
 mod viewmol;
 
@@ -59,6 +60,8 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
+    /// Stream XTC coordinates to Extended XYZ with caller-provided elements.
+    TrajectoryXtcToExtxyz(trajectory_cli::Options),
     /// Inspect or rewrite one bounded format-specific record without graph projection.
     FormatRecord {
         /// Format-specific record profile.
