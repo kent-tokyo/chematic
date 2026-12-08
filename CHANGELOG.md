@@ -24,6 +24,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Checked MOL2 conversion for any input format (Rust
+  `hub_convert_to_mol2_checked`, Python `convert_to_mol2_checked`, WASM
+  `convert_to_mol2_checked_json`): each record keeps the ordinary MOL2 when it
+  reads back to the source identity, else uses a screened 3D MOL2, else a
+  checked V2000 MOL, and reports the format, method and reason, plus whether
+  the ordinary MOL2 would have lost identity (for example stereo). Ordinary
+  `convert` output is unchanged.
 - Fingerprint search: an opt-in population-sorted prepared index (Rust
   `PreparedFingerprintIndex::into_population_sorted` /
   `PopulationSortedFingerprintIndex`, Python `population_sorted=True`). It
