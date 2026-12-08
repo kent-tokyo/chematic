@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check full/minimal optional WASM exports and a Playground flow in Chrome.
+"""Check full/minimal optional WASM exports and a Playground flow in a browser.
 
 The Playground must come from the separately reviewed volume UI branch. The
 WASM packages must be separately built web targets; this script does not build
@@ -27,10 +27,15 @@ def main():
     ap.add_argument('--demo', type=Path, required=True)
     ap.add_argument('--full', type=Path, required=True)
     ap.add_argument('--minimal', type=Path, required=True)
-    ap.add_argument('--chrome', type=Path, required=True)
+    ap.add_argument('--engine', choices=('chromium', 'firefox', 'webkit'), default='chromium')
+    ap.add_argument('--chrome', type=Path, help='explicit Chrome executable for chromium')
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--mobile-screenshot', type=Path)
     args = ap.parse_args()
+    if args.engine == 'chromium' and args.chrome is None:
+        ap.error('chromium requires --chrome')
+    if args.engine != 'chromium' and args.chrome is not None:
+        ap.error('--chrome is supported only with chromium')
     demo_files = ('index.html', 'app.js', 'translations.js', 'styles.css')
     wasm_files = ('chematic_wasm.js', 'chematic_wasm_bg.wasm')
     hashes = {'demo': {n: sha(args.demo / n) for n in demo_files},
@@ -51,7 +56,10 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch(executable_path=str(args.chrome), headless=True)
+                launch = {'headless': True}
+                if args.chrome is not None:
+                    launch['executable_path'] = str(args.chrome)
+                browser = getattr(p, args.engine).launch(**launch)
                 page = browser.new_page(viewport={'width': 1280, 'height': 900}, locale='en-US', accept_downloads=True)
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
@@ -115,7 +123,8 @@ def main():
                 if args.mobile_screenshot:
                     page.screenshot(path=str(args.mobile_screenshot))
                 assert not errors, errors
-                report = {'scope': 'headless local Chrome; combined unmerged snapshots; not published artifacts or physical device',
+                report = {'scope': 'headless local browser; combined unmerged snapshots; not published artifacts or physical device',
+                          'engine': args.engine,
                           'hashes': hashes, 'browser': browser.version, 'full': full, 'minimal': minimal,
                           'surface_status': surface, 'surface_opaque_pixels': canvas_pixels,
                           'obj_filename': download.suggested_filename,

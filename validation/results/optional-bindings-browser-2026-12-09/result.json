@@ -1,5 +1,6 @@
 {
-  "scope": "headless local Chrome; combined unmerged snapshots; not published artifacts or physical device",
+  "scope": "headless local browser; combined unmerged snapshots; not published artifacts or physical device",
+  "engine": "chromium",
   "hashes": {
     "demo": {
       "index.html": "78821f39e65f7a744a67d44b1a8f89e049bacdf1ed4701deb7abc60f2c16b3ee",
@@ -15,7 +16,7 @@
       "chematic_wasm.js": "cdf2e8e7485c15f32a24e9891d13e84e2dc0cfe1bc81b5dd151de8cd8ebffb6e",
       "chematic_wasm_bg.wasm": "b301cee33c8f1ca69504f06356b1fee6fc8b4bf3790fd1c8180b450337c9780e"
     },
-    "driver_sha256": "33d1fc7d517061b6cd56bcccceb0172e76652a3609ede5209c820bac07a284cc"
+    "driver_sha256": "b79a68a0b1a9f47493457c393b69a367abd1f878708cc4629d3311a27d9c10e8"
   },
   "browser": "158.0.8127.108",
   "full": {
