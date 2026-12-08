@@ -15,6 +15,15 @@ impl From<XdrError> for XtcError {
     }
 }
 
+/// An XTC frame and its source-specific coordinate precision.
+#[derive(Debug)]
+pub struct XtcFrame {
+    pub frame: crate::Frame,
+    /// Compressed integer units per nanometre. `None` for the raw-float
+    /// encoding used by frames with at most nine atoms.
+    pub precision_per_nm: Option<f64>,
+}
+
 pub struct XtcReader<R> {
     input: XdrReader<R>,
     max_atoms: usize,
@@ -34,7 +43,7 @@ impl<R: Read> XtcReader<R> {
             done: false,
         }
     }
-    fn frame(&mut self, magic: i32) -> Result<crate::Frame, XtcError> {
+    fn frame(&mut self, magic: i32) -> Result<XtcFrame, XtcError> {
         if magic != 1995 {
             return Err(XtcError::Invalid("magic"));
         }
@@ -64,14 +73,17 @@ impl<R: Read> XtcReader<R> {
             return Err(XtcError::Invalid("coordinate count"));
         }
         if atoms > 9 {
-            let positions = compressed(&mut self.input, atoms)?;
+            let (positions, precision) = compressed(&mut self.input, atoms)?;
             self.atoms = Some(atoms);
-            return Ok(crate::Frame {
-                positions,
-                velocities: None,
-                cell: Some(cell),
-                time_ps: Some(time),
-                step: Some(i64::from(step)),
+            return Ok(XtcFrame {
+                precision_per_nm: Some(precision),
+                frame: crate::Frame {
+                    positions,
+                    velocities: None,
+                    cell: Some(cell),
+                    time_ps: Some(time),
+                    step: Some(i64::from(step)),
+                },
             });
         }
         let mut positions = Vec::with_capacity(atoms);
@@ -86,12 +98,15 @@ impl<R: Read> XtcReader<R> {
             positions.push(point);
         }
         self.atoms = Some(atoms);
-        Ok(crate::Frame {
-            positions,
-            velocities: None,
-            cell: Some(cell),
-            time_ps: Some(time),
-            step: Some(i64::from(step)),
+        Ok(XtcFrame {
+            precision_per_nm: None,
+            frame: crate::Frame {
+                positions,
+                velocities: None,
+                cell: Some(cell),
+                time_ps: Some(time),
+                step: Some(i64::from(step)),
+            },
         })
     }
 }
@@ -193,7 +208,10 @@ fn read_packed_header<R: Read>(input: &mut XdrReader<R>) -> Result<PackedHeader,
     })
 }
 
-fn compressed<R: Read>(input: &mut XdrReader<R>, atoms: usize) -> Result<Vec<[f64; 3]>, XtcError> {
+fn compressed<R: Read>(
+    input: &mut XdrReader<R>,
+    atoms: usize,
+) -> Result<(Vec<[f64; 3]>, f64), XtcError> {
     let PackedHeader {
         precision,
         min,
@@ -265,11 +283,12 @@ fn compressed<R: Read>(input: &mut XdrReader<R>, atoms: usize) -> Result<Vec<[f6
     if result.iter().flatten().any(|x| !x.is_finite()) {
         return Err(XtcError::Invalid("coordinate"));
     }
-    Ok(result)
+    Ok((result, precision))
 }
-impl<R: Read> Iterator for XtcReader<R> {
-    type Item = Result<crate::Frame, XtcError>;
-    fn next(&mut self) -> Option<Self::Item> {
+impl<R: Read> XtcReader<R> {
+    /// Read one frame with the precision stored by its original XTC encoding.
+    /// Calls may be mixed with `Iterator::next`; each call advances one frame.
+    pub fn next_with_metadata(&mut self) -> Option<Result<XtcFrame, XtcError>> {
         if self.done {
             return None;
         }
@@ -295,5 +314,12 @@ impl<R: Read> Iterator for XtcReader<R> {
             self.frames += 1;
         }
         Some(result)
+    }
+}
+
+impl<R: Read> Iterator for XtcReader<R> {
+    type Item = Result<crate::Frame, XtcError>;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_with_metadata().map(|r| r.map(|f| f.frame))
     }
 }

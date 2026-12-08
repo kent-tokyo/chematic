@@ -34,3 +34,9 @@ coordinates, with explicit byte, atom and frame limits. Positions and cell
 vectors are converted from nm to Å. Precision is stored by XTC in the file;
 coordinate quantization is inherent. The newer large-system magic is not
 supported. Errors terminate iteration.
+
+For XTC, `XtcReader::next_with_metadata` returns the common frame alongside the
+source precision in integer units per nm for compressed coordinates. The grid
+spacing is `10 / precision_per_nm` Å. Raw-float frames (up to nine atoms)
+return `None`: they do not contain a compressed precision field. This metadata
+alone does not certify the accuracy of the coordinates before they were saved.
