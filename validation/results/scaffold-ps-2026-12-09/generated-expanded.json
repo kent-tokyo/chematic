@@ -1,0 +1,9 @@
+{
+  "corpus": "validation/scaffold_ps/generated-expanded.smi",
+  "sha256": "9ade54c10bcd3287f060d11b7863b1f5d7b5ac15734d688fb1302c4afd88b7e2",
+  "rdkit": "2025.09.3",
+  "counts": {
+    "match": 268
+  },
+  "examples": []
+}

@@ -1,0 +1,9 @@
+{
+  "corpus": "validation/rdkit_accuracy_split_v2/exposed_holdout.smi",
+  "sha256": "a496eeccbe54dfaf9552c5ea91bc3578ce0f111c03ad67bab97f29fd86f75972",
+  "rdkit": "2025.09.3",
+  "counts": {
+    "match": 7737
+  },
+  "examples": []
+}

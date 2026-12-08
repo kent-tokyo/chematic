@@ -15,6 +15,61 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class TrajectoryRmsf:
+    """Online population RMSF; align or unwrap frames before adding them."""
+    def __init__(self, atom_count: int) -> None: ...
+    def push(self, positions: list[tuple[float, float, float]]) -> None: ...
+    @property
+    def frame_count(self) -> int: ...
+    def rmsf(self) -> list[float]: ...
+
+def trajectory_aligned_rmsd(
+    reference: list[tuple[float, float, float]],
+    mobile: list[tuple[float, float, float]],
+    selection: list[int],
+) -> float: ...
+def periodic_spatial_contacts(
+    positions: list[tuple[float, float, float]], references: list[int], targets: list[int],
+    cell: list[list[float]], cutoff: float, *, include_self: bool = ...,
+    max_pair_checks: int = ..., max_contacts: int = ...,
+) -> list[tuple[int, int, float, list[float]]]: ...
+
+def periodic_spatial_nearest(
+    positions: list[tuple[float, float, float]], references: list[int], targets: list[int],
+    cell: list[list[float]], *, include_self: bool = ..., max_pair_checks: int = ...,
+) -> list[tuple[int, int, float, list[float]] | None]: ...
+class TrajectoryRdfResult(TypedDict):
+    bin_edges: list[float]
+    counts: list[int]
+    rdf: list[float]
+    coordination: list[float]
+    frame_count: int
+
+class TrajectoryRdf:
+    def __init__(self, atom_count: int, references: list[int], targets: list[int],
+                 cutoff: float, bins: int, *, max_pairs_per_frame: int = ...) -> None: ...
+    def push(self, positions: list[tuple[float, float, float]], cell: list[list[float]]) -> None: ...
+    def result(self) -> TrajectoryRdfResult: ...
+class SurfaceMeshMetrics(TypedDict):
+    area: float
+    vertex_normals: list[list[float]]
+    signed_volume: float | None
+
+def surface_mesh_metrics(vertices: list[tuple[float, float, float]],
+                         triangles: list[tuple[int, int, int]]) -> SurfaceMeshMetrics: ...
+class ScaffoldSplitResult(TypedDict):
+    train: list[int]
+    validation: list[int]
+    test: list[int]
+    sizes: list[int]
+    fractions: tuple[float, float, float]
+    scaffold_count: int
+
+def scaffold_split(
+    smiles: list[str], fractions: tuple[float, float, float] = ...,
+    seed: int = ...,
+) -> ScaffoldSplitResult: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,
@@ -4094,6 +4149,13 @@ def atom_color_rgb(atomic_num: int) -> tuple[int, int, int]:
     """
     ...
 
+def radius_graph(
+    coordinates: ndarray, cutoff: float, max_candidate_pairs: int = 10_000_000,
+    max_edges: int = 1_000_000,
+) -> dict[str, ndarray]:
+    """Build a non-periodic graph: edge_index (2, E), displacement (E, 3), distance (E,)."""
+    ...
+
 def euclidean_distance_matrix_checked(descriptor_matrix: Iterable[Iterable[float]]) -> list[float]:
     """Condensed Euclidean distances: (1,0), (2,0), (2,1), ...
 
@@ -6552,6 +6614,11 @@ class PeriodicStructure:
 # VolumetricGrid (Gaussian Cube / OpenDX)
 # ---------------------------------------------------------------------------
 
+class SurfaceMesh(TypedDict):
+    vertices: list[tuple[float, float, float]]
+    triangles: list[tuple[int, int, int]]
+    units: str
+
 class VolumetricGrid:
     """A scalar field on a regular 3D grid, shared by Gaussian Cube and OpenDX.
 
@@ -6559,6 +6626,11 @@ class VolumetricGrid:
     ``index = (i * shape[1] + j) * shape[2] + k``.
     """
 
+    @staticmethod
+    def from_xsf(
+        text: str, grid_index: int = 0, max_input_bytes: int = 1_073_741_824,
+        max_grid_points: int = 100_000_000,
+    ) -> VolumetricGrid: ...
     def __new__(
         cls,
         origin: tuple[float, float, float],
@@ -6583,12 +6655,20 @@ class VolumetricGrid:
         max_grid_points: Optional[int] = None,
     ) -> VolumetricGrid: ...
     @staticmethod
+    def from_delphi_phi(
+        data: bytes, max_input_bytes: int = 1_073_741_824,
+        max_grid_points: int = 100_000_000,
+    ) -> VolumetricGrid: ...
+    @staticmethod
     def from_opendx(
         text: str,
         max_input_bytes: Optional[int] = None,
         max_grid_points: Optional[int] = None,
     ) -> VolumetricGrid: ...
     def to_cube(self) -> str: ...
+    def interpolate(self, point: tuple[float, float, float]) -> float: ...
+    def interpolate_many(self, points: list[tuple[float, float, float]], max_points: int = ...) -> list[float]: ...
+    def isosurface(self, level: float, max_triangles: int = 1000000, method: str = "classic") -> SurfaceMesh: ...
     def to_opendx(self) -> str:
         """Raises ``ValueError`` for a Bohr-units grid or a grid with atoms."""
         ...
@@ -7889,7 +7969,15 @@ def generate_conformers_timed(
     conformer_require_regular_geometry: bool = False,
 ) -> dict[str, object]: ...
 
+def molecular_graph_batch(molecules: list[Mol]) -> dict[str, Any]:
+    """Batch molecular graph arrays using the versioned chematic-graph-v1 schema."""
+    ...
 
+def spatial_contacts(coordinates: ndarray, references: list[int], candidates: list[int], cutoff: float, include_self: bool = False, max_pair_checks: int = 10_000_000, max_edges: int = 1_000_000) -> list[tuple[int, int, float]]: ...
+def select_within(coordinates: ndarray, references: list[int], candidates: list[int], cutoff: float, include_self: bool = False, max_pair_checks: int = 10_000_000, max_edges: int = 1_000_000) -> list[int]: ...
+def nearest_atoms(coordinates: ndarray, references: list[int], candidates: list[int], include_self: bool = False, max_pair_checks: int = 10_000_000) -> list[Optional[tuple[int, float]]]: ...
+def aromatic_ring_geometries(mol: Mol, coordinates: ndarray, planarity_tolerance: float) -> list[dict[str, Any]]: ...
+def ring_stacking_geometry(coordinates: ndarray, ring_a: list[int], ring_b: list[int], planarity_tolerance: float, max_centroid_distance: float, max_normal_angle_degrees: float, max_lateral_offset: float) -> dict[str, Any]: ...
 def rdkit_shape_tanimoto_dist(
     mol1: Mol,
     coords1: list[list[float]],

@@ -15,6 +15,11 @@ for package results.
 pip install chematic
 ```
 
+For source builds, the `surface` and `trajectory` Cargo features are optional.
+The wheel build configuration enables both, as well as `native-inchi`; direct
+minimal Cargo builds omit their APIs unless explicitly enabled. The bundled
+Python type stubs describe the full wheel, not a custom minimal build.
+
 ## Quick Start
 
 ```python

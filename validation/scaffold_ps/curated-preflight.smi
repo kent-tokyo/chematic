@@ -1,0 +1,12 @@
+CP(c1ccccc1)c1ccccc1
+C[P](C)(c1ccccc1)c1ccccc1
+C[P+](C)(c1ccccc1)c1ccccc1
+C[PH+](c1ccccc1)c1ccccc1
+C[S+](c1ccccc1)c1ccccc1
+C[S@+](c1ccccc1)c1ccccc1
+C[SH+](c1ccccc1)c1ccccc1
+O=P(C)(c1ccccc1)c1ccccc1
+O=S(C)(c1ccccc1)c1ccccc1
+Cc1ccsc1
+Cc1cc[s+]([O-])c1
+N[P@]1(Cl)=NP(N2CC2)(N2CC2)=N[P@](N)(Cl)=N1

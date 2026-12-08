@@ -65,6 +65,10 @@ use wasm_bindgen::prelude::*;
 
 mod lammps;
 pub use lammps::*;
+#[cfg(feature = "surface")]
+mod surface;
+#[cfg(feature = "surface")]
+pub use surface::*;
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -639,6 +643,34 @@ fn volumetric_grid_from_json_str(text: &str) -> Result<chematic_mol::VolumetricG
         atoms,
         units,
     })
+}
+
+/// Extract one indexed XSF/AXSF 3D grid into the Cube grid JSON shape.
+/// Structures, animation and labels remain in the XSF document, not the grid.
+#[wasm_bindgen]
+pub fn xsf_grid_json(text: &str, grid_index: usize) -> Result<String, JsValue> {
+    check_input_len("XSF input", text)?;
+    let limits = chematic_mol::xsf::XsfLimits {
+        max_input_bytes: WASM_MAX_INPUT_BYTES,
+        max_atoms: WASM_MAX_ATOMS,
+        max_frames: WASM_MAX_BATCH_ITEMS,
+    };
+    let record = chematic_mol::xsf::parse_xsf_with_limits(text, &limits)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let grids = chematic_mol::xsf_grid::extract_xsf_grids(
+        &record,
+        chematic_mol::xsf_grid::XsfGridLimits {
+            max_grids: 16,
+            max_points_per_grid: 1_000_000,
+            max_total_points: 1_000_000,
+        },
+    )
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let grid = grids
+        .into_iter()
+        .nth(grid_index)
+        .ok_or_else(|| JsValue::from_str("XSF grid index out of range"))?;
+    to_json_string(&volumetric_grid_to_json(&grid.grid))
 }
 
 /// Parse a Gaussian Cube file and return a `MolHandle` (topology only --
@@ -1378,3 +1410,12 @@ use lammps::{
 
 #[cfg(test)]
 include!("format_io_tests.rs");
+
+/// Read a bounded DelPhi/GRASP binary PHI map as volumetric-grid JSON.
+/// The original labels and scalar quantity are not represented by the grid.
+#[wasm_bindgen]
+pub fn delphi_phi_grid_json(bytes: &[u8]) -> Result<String, JsValue> {
+    let doc = chematic_mol::delphi_phi::parse_delphi_phi(bytes, WASM_MAX_INPUT_BYTES, 1_000_000)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    to_json_string(&volumetric_grid_to_json(&doc.grid))
+}

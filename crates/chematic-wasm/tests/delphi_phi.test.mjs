@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import * as wasm from '../pkg-node/chematic_wasm.js';
+const path = fileURLToPath(new URL('../../chematic-mol/tests/fixtures/delphi_phi/be.phi', import.meta.url));
+const data = await readFile(path);
+const grid = JSON.parse(wasm.delphi_phi_grid_json(data));
+assert.deepEqual(grid.shape, [3, 3, 3]);
+assert.deepEqual(grid.origin, [9.5, 19.5, 29.5]);
+assert.equal(grid.values[(2 * 3 + 1) * 3], 321);
+assert.throws(() => wasm.delphi_phi_grid_json(data.subarray(0, 200)));

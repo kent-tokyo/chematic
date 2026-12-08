@@ -16,6 +16,7 @@ mod gromos96;
 mod hub_cli;
 mod lpmd;
 mod normalize_table;
+mod trajectory_cli;
 mod unixyz;
 mod viewmol;
 
@@ -77,6 +78,8 @@ enum Command {
         #[arg(long, value_delimiter = ',', default_value = "canonical_smiles,parent_smiles,tautomer_smiles,identity_key", value_parser = ["canonical_smiles", "parent_smiles", "tautomer_smiles", "identity_key"])]
         fields: Vec<String>,
     },
+    /// Stream XTC coordinates to Extended XYZ with caller-provided elements.
+    TrajectoryXtcToExtxyz(trajectory_cli::Options),
     /// Inspect or rewrite one bounded format-specific record without graph projection.
     FormatRecord {
         /// Format-specific record profile.

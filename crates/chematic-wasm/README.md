@@ -290,5 +290,10 @@ ChemDraw/RXN compatibility.
 ## Building from source
 
 ```sh
-wasm-pack build --target bundler --release
+wasm-pack build --target bundler --release -- --features surface,trajectory
 ```
+
+The `surface` and `trajectory` Cargo features are optional and disabled by
+default for source builds. Enable either or both to include their bindings.
+The npm and Playground release workflows enable both. Without a feature its
+exports are absent; the generated declarations match that build.

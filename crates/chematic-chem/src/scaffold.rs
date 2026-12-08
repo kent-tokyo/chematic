@@ -13,6 +13,23 @@ use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Element, Molecule, Molecu
 use chematic_perception::find_sssr;
 use chematic_smiles::canonical_smiles;
 
+// In these bounded cases, recompute valence after several removals rather
+// than adding one explicit H per lost neighbor. Radical and other valence
+// cases retain existing behavior; this is not full RDKit parity.
+fn recompute_ps_hydrogens(mol: &Molecule, idx: AtomIdx, lost: u8) -> bool {
+    let atom = mol.atom(idx);
+    if atom.aromatic || lost < 2 || atom.hydrogen_count != Some(0) {
+        return false;
+    }
+    let phosphorus = atom.element == Element::P && atom.chirality != chematic_core::Chirality::None;
+    let sulfur = atom.element == Element::S
+        && atom.charge == 1
+        && mol
+            .neighbors(idx)
+            .any(|(_, bond)| mol.bond(bond).order == BondOrder::Double);
+    phosphorus || sulfur
+}
+
 /// Scaffold network of a molecule library: hierarchical scaffolds with occurrence counts.
 ///
 /// Represents a directed acyclic graph (DAG) where each node is a scaffold and edges
@@ -37,7 +54,7 @@ pub struct ScaffoldNetwork {
 /// - a removed atom that is double-bonded to a kept atom is kept (exocyclic
 ///   `C=O`, `C=C` and the like), without its own substituents;
 /// - a kept bracket atom or aromatic heteroatom that loses a neighbour gains
-///   one explicit hydrogen per removed bond, so e.g. an N-substituted pyrrole
+///   normally one explicit hydrogen per removed bond, so e.g. an N-substituted pyrrole
 ///   becomes `[nH]` rather than an invalid bare `n`;
 /// - such an atom's tetrahedral tag is cleared, as RDKit does; untouched
 ///   stereocentres keep their configuration (atoms are removed in place, so
@@ -112,7 +129,9 @@ pub fn murcko_scaffold(mol: &Molecule) -> Molecule {
             result.set_chirality(idx, chematic_core::Chirality::None);
         }
         let heteroaromatic = atom.aromatic && atom.element.atomic_number() != 6;
-        if atom.hydrogen_count.is_some() || heteroaromatic {
+        if recompute_ps_hydrogens(mol, idx, lost) {
+            result.set_hydrogen_count(idx, None);
+        } else if atom.hydrogen_count.is_some() || heteroaromatic {
             let h = chematic_core::implicit_hcount(mol, idx);
             result.set_hydrogen_count(idx, Some(h.saturating_add(lost)));
         }

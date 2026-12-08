@@ -8,6 +8,15 @@ covered by ordinary Cargo license metadata.
 The project's copyright holder is Kentaro Tanabe (kent-tokyo). See `NOTICE` for the
 project attribution notice; the third-party notices below remain separate.
 
+## scikit-image classic marching-cubes table
+
+`crates/chematic-surface/src/classic_table.rs` is decoded from the
+`CASESCLASSIC` lookup table in scikit-image v0.25.2,
+`skimage/measure/_marching_cubes_lewiner_luts.py`.
+Copyright 2009–2022 the scikit-image team, BSD-3-Clause. The full upstream
+license is retained at `crates/chematic-surface/SCIKIT-IMAGE-LICENSE`.
+Source: https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/measure/_marching_cubes_lewiner_luts.py
+
 ## RDKit aromaticity implementation
 
 `crates/chematic-perception/src/rdkit_parity.rs` is a source-verified,

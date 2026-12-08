@@ -18,6 +18,10 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["wasm32-unknown-unknown"]
 
+[features]
+surface = ["dep:chematic-surface"]
+trajectory = ["dep:chematic-trajectory"]
+
 [lib]
 crate-type = ["cdylib", "rlib"]
 
@@ -41,8 +45,10 @@ chematic-fp         = { path = "../chematic-fp",         version = "1.3.3" }
 chematic-depict     = { path = "../chematic-depict",     version = "1.3.3", default-features = false, features = [] }
 chematic-rxn        = { path = "../chematic-rxn",        version = "1.3.3" }
 chematic-smarts     = { path = "../chematic-smarts",     version = "1.3.3" }
+chematic-trajectory = { path = "../chematic-trajectory", version = "1.3.3", optional = true }
 chematic-3d         = { path = "../chematic-3d",         version = "1.3.3" }
 chematic-mol        = { path = "../chematic-mol",        version = "1.3.3" }
+chematic-surface    = { path = "../chematic-surface",    version = "1.3.3", optional = true }
 chematic-inchi      = { path = "../chematic-inchi",      version = "1.3.3" }
 chematic-iupac      = { path = "../chematic-iupac",      version = "1.3.3" }
 chematic-ff         = { path = "../chematic-ff",         version = "1.3.3" }

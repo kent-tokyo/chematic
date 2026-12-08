@@ -36,6 +36,7 @@ macro_rules! register_pyfunctions {
 mod annotated;
 mod annotated_fasta;
 mod annotated_io;
+mod aromatic_geometry;
 mod cml_named;
 mod conformer_pruning;
 mod crystal;
@@ -48,24 +49,36 @@ mod fingerprint_similarity;
 mod fold_density;
 mod force_field;
 mod formats;
+mod graph_features;
 mod lammps;
 mod misc;
 mod mol_methods;
 mod nucleic_acid;
+#[cfg(feature = "trajectory")]
+mod periodic_spatial;
 mod pickle;
 mod pipeline_v2;
+mod radius_graph;
+#[cfg(feature = "trajectory")]
+mod rdf;
 mod reaction_template_set;
 mod reactions;
 mod reports;
 mod rwmol;
 mod salt_remover;
+mod scaffold_split;
 mod shape_similarity;
 mod similarity;
 mod smarts_set;
 mod sparse_similarity;
+mod spatial_selection;
 mod substruct_edit;
 mod substruct_library;
+#[cfg(feature = "surface")]
+mod surface_metrics;
 mod tautomer_pick;
+#[cfg(feature = "trajectory")]
+mod trajectory;
 mod volumetric;
 
 mod bulk;
@@ -262,25 +275,36 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     bulk::register(&bulk_mod)?;
     m.add_submodule(&bulk_mod)?;
 
-    // io functions (iter_sdf, iter_sdf_str)
-    io::register(m)?;
-    pickle::register(m)?;
-
-    // SimilarityIndex class
-    index::register(m)?;
+    register_io_and_index(m)?;
 
     formats::register(m)?;
     reactions::register(m)?;
+    scaffold_split::register(m)?;
     similarity::register(m)?;
     fold_density::register(m)?;
     reports::register(m)?;
     misc::register(m)?;
     nucleic_acid::register(m)?;
-    crystal::register(m)?;
-    volumetric::register(m)?;
-    lammps::register(m)?;
+    register_structure_analysis(m)?;
 
     Ok(())
+}
+
+fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    crystal::register(m)?;
+    radius_graph::register(m)?;
+    volumetric::register(m)?;
+    graph_features::register(m)?;
+    lammps::register(m)?;
+    #[cfg(feature = "trajectory")]
+    trajectory::register(m)?;
+    Ok(())
+}
+
+fn register_io_and_index(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    io::register(m)?;
+    pickle::register(m)?;
+    index::register(m)
 }
 
 #[cfg(test)]
