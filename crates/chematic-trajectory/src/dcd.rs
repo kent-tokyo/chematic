@@ -144,30 +144,35 @@ impl<R: Read> DcdReader<R> {
             return Err(DcdError::Unsupported("four-dimensional coordinates"));
         }
         r.has_cell = charmm && word(10) != 0;
-        let title_size = usize::try_from(r.int()?).map_err(|_| DcdError::Invalid("title size"))?;
+        r.read_title_and_atoms(max_atoms)?;
+        Ok(r)
+    }
+    fn read_title_and_atoms(&mut self, max_atoms: usize) -> Result<(), DcdError> {
+        let title_size =
+            usize::try_from(self.int()?).map_err(|_| DcdError::Invalid("title size"))?;
         if !(4..=1_000_004).contains(&title_size) || (title_size - 4) % 80 != 0 {
             return Err(DcdError::Invalid("title size"));
         }
         let mut title = vec![0; title_size];
-        r.exact(&mut title)?;
-        let title_count = endian.i32(title[..4].try_into().unwrap());
+        self.exact(&mut title)?;
+        let title_count = self.endian.i32(title[..4].try_into().unwrap());
         if title_count < 0
             || title_count as usize != (title_size - 4) / 80
-            || r.int()? != title_size as i32
+            || self.int()? != title_size as i32
         {
             return Err(DcdError::Invalid("title record"));
         }
-        if r.int()? != 4 {
+        if self.int()? != 4 {
             return Err(DcdError::Invalid("atom marker"));
         }
-        r.atoms = usize::try_from(r.int()?).map_err(|_| DcdError::Invalid("atom count"))?;
-        if r.atoms == 0 || r.atoms > max_atoms {
+        self.atoms = usize::try_from(self.int()?).map_err(|_| DcdError::Invalid("atom count"))?;
+        if self.atoms == 0 || self.atoms > max_atoms {
             return Err(DcdError::Limit);
         }
-        if r.int()? != 4 {
+        if self.int()? != 4 {
             return Err(DcdError::Invalid("atom trailer"));
         }
-        Ok(r)
+        Ok(())
     }
     fn exact(&mut self, data: &mut [u8]) -> Result<(), DcdError> {
         if data.len() as u64 > self.remaining {
