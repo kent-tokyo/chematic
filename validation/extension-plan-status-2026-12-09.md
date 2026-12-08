@@ -1,7 +1,7 @@
 # Chematic extension plan: review snapshot, 2026-12-09
 
 This is a review aid for the oxidane/MolNova-inspired P0–P6 plan. It describes
-open pull requests as of 2026-12-09 02:43 JST, not functionality already
+open pull requests as of 2026-12-09 02:48 JST, not functionality already
 merged or released. The PRs include independent work and stacked changes;
 individual PR descriptions contain their exact scope, validation and limits.
 A green individual PR does not establish that all of the branches compile
