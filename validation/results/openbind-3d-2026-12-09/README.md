@@ -317,3 +317,49 @@ PYTHONPATH=/path/to/rdkit2025/site python3 -s scripts/benchmarks/probe_openbind_
   --rdkit-2026-wheel /path/to/rdkit-2026.3.6-cp313-cp313-macosx_11_0_arm64.whl \
   --rdkit-2026-site /path/to/rdkit2026/site --output /tmp/openbind-versions.json
 ```
+
+## Post-hoc intramolecular geometry screen
+
+A second rerun of the 76-molecule, five-conformer, 1,000-iteration diagnostic
+checked simple intramolecular geometry with the existing
+`scripts/benchmarks/platinum_geometry.py` screen. Both arms were scored by the
+same RDKit 2025.09.3 build. These checks use UFF parameters and van der Waals
+radii, rather than the MMFF94 energy used by the optimizers; they still depend
+on RDKit and are not an independent experimental measurement. This is not a
+PoseBusters evaluation and uses different, deliberately broad thresholds:
+
+- Bond lengths more than 50% above or below UFF equilibrium values are flagged.
+- Angles differing by more than 35° from UFF equilibrium values are flagged;
+  the screen uses 60° and 90° as references for three- and four-member rings.
+- Heavy-atom pairs separated by more than two bonds are flagged when closer than
+  0.65 times the sum of their van der Waals radii.
+
+| Result | chematic 1.3.3 | RDKit 2025.09.3 |
+| --- | ---: | ---: |
+| Finite optimized conformers | 380 / 380 | 380 / 380 |
+| Conformers with flagged bonds | 0 / 380 | 0 / 380 |
+| Conformers with flagged angles | 0 / 380 | 0 / 380 |
+| Conformers with flagged heavy-atom clashes | 0 / 380 | 0 / 380 |
+
+Per molecule, all bonds and all atom-centered angles had available UFF
+parameters; the number of heavy-atom pairs checked ranged from 177 to 506.
+For every candidate molecule the indexed element, charge, isotope, bond and
+atom-order graph was checked against the scoring graph. The rerun also matched
+the prior 1,000-iteration per-molecule minimum common-MMFF energy within
+1e-7 kcal/mol. The geometry results for all 760 conformers repeated exactly in
+an earlier run. The companion checker tests include deliberately distorted and
+non-finite examples.
+
+These are correlated conformers from 76 related, exposed molecules. Passing
+these generous thresholds cannot establish experimental accuracy, exact
+stereochemistry, absence of all clashes, a local energy minimum, or performance
+on independent molecules. UFF equilibrium rules and the clash criterion are
+proxies, not a chemical correctness oracle. See `posthoc-geometry.json` for
+per-conformer counts, input hashes, checker hashes and candidate wheel identity.
+
+```sh
+python3 scripts/benchmarks/audit_openbind_geometry.py \
+  --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site-packages \
+  --rdkit-site /path/to/rdkit2025/site-packages --output /tmp/openbind-geometry.json
+```
