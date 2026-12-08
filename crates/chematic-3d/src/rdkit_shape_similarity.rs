@@ -103,14 +103,14 @@ const RVDW: [f64; 119] = [
 const MAX_GRID_POINTS: u64 = 1 << 27;
 const BOX_PADDING: f64 = 2.5;
 
-struct Shape<'a> {
+pub(crate) struct Shape<'a> {
     /// Atomic numbers (0 for dummy atoms).
-    z: Vec<usize>,
-    coords: &'a [[f64; 3]],
+    pub(crate) z: Vec<usize>,
+    pub(crate) coords: &'a [[f64; 3]],
 }
 
 impl<'a> Shape<'a> {
-    fn new(mol: &Molecule, coords: &'a [[f64; 3]]) -> Result<Self, RdkitShapeError> {
+    pub(crate) fn new(mol: &Molecule, coords: &'a [[f64; 3]]) -> Result<Self, RdkitShapeError> {
         let n = mol.atom_count();
         if n == 0 {
             return Err(RdkitShapeError::ZeroAtoms);
@@ -243,6 +243,17 @@ fn eigen_self_adjoint_3(m: [[f64; 3]; 3]) -> ([f64; 3], [f64; 9]) {
     (diag, q)
 }
 
+/// Eigen's `numext::hypot` (`positive_real_hypot`).
+fn eigen_hypot(x: f64, y: f64) -> f64 {
+    let (x, y) = (x.abs(), y.abs());
+    let p = if x < y { y } else { x };
+    if p == 0.0 {
+        return 0.0;
+    }
+    let qp = (if y < x { y } else { x }) / p;
+    p * (1.0 + qp * qp).sqrt()
+}
+
 fn make_givens(p: f64, q: f64) -> (f64, f64) {
     if q == 0.0 {
         (if p < 0.0 { -1.0 } else { 1.0 }, 0.0)
@@ -274,16 +285,18 @@ fn tridiagonal_qr_step(
     end: usize,
     q: &mut [f64; 9],
 ) {
+    // Eigen 3.3's shift (RDKit's PyPI wheels): no `e != 0` guard, and
+    // Eigen's own `hypot`, not libm's.
     let td = (diag[end - 1] - diag[end]) * 0.5;
     let e = sub[end - 1];
     let mut mu = diag[end];
     if td == 0.0 {
         mu -= e.abs();
-    } else if e != 0.0 {
+    } else {
         let e2 = e * e;
-        let h = td.hypot(e);
+        let h = eigen_hypot(td, e);
         if e2 == 0.0 {
-            mu -= e / ((td + if td > 0.0 { h } else { -h }) / e);
+            mu -= (e / (td + if td > 0.0 { 1.0 } else { -1.0 })) * (e / h);
         } else {
             mu -= e2 / (td + if td > 0.0 { h } else { -h });
         }
@@ -291,7 +304,8 @@ fn tridiagonal_qr_step(
     let mut x = diag[start] - mu;
     let mut z = sub[start];
     let mut k = start;
-    while k < end && z != 0.0 {
+    // Eigen 3.3 keeps going when z is 0 (3.4 stops there).
+    while k < end {
         let (c, s) = make_givens(x, z);
         let sdk = s * diag[k] + c * sub[k];
         let dkp1 = s * sub[k] + c * diag[k + 1];
@@ -321,7 +335,7 @@ fn tridiagonal_qr_step(
 
 /// `MolTransforms::computeCanonicalTransform(conf)` with RDKit's defaults
 /// (centroid, no covariance normalisation, hydrogens ignored). Row-major 3×4.
-fn canonical_transform(shape: &Shape<'_>) -> Result<[[f64; 4]; 3], RdkitShapeError> {
+pub(crate) fn canonical_transform(shape: &Shape<'_>) -> Result<[[f64; 4]; 3], RdkitShapeError> {
     let heavy: Vec<usize> = (0..shape.z.len()).filter(|&i| shape.z[i] != 1).collect();
     if heavy.is_empty() {
         return Err(RdkitShapeError::NoHeavyAtoms);
@@ -380,7 +394,7 @@ fn canonical_transform(shape: &Shape<'_>) -> Result<[[f64; 4]; 3], RdkitShapeErr
     Ok(t)
 }
 
-fn apply(t: &[[f64; 4]; 3], p: &[f64; 3]) -> [f64; 3] {
+pub(crate) fn apply(t: &[[f64; 4]; 3], p: &[f64; 3]) -> [f64; 3] {
     [
         t[0][0] * p[0] + t[0][1] * p[1] + t[0][2] * p[2] + t[0][3],
         t[1][0] * p[0] + t[1][1] * p[1] + t[1][2] * p[2] + t[1][3],
@@ -620,6 +634,16 @@ pub fn rdkit_shape_tversky_index(
     let (t1, t2, dist) = shape_grids(mol1, coords1, mol2, coords2, opts)?;
     let inter = 0.5 * (t1 + t2 - dist) as f64;
     Ok(inter / (alpha * (t1 as f64 - inter) + beta * (t2 as f64 - inter) + inter))
+}
+
+/// RDKit `MolTransforms::computeCanonicalTransform(conf)` (centroid and
+/// principal axes of the non-hydrogen atoms): rows of the 3x4 transform.
+#[doc(hidden)]
+pub fn rdkit_canonical_transform(
+    mol: &Molecule,
+    coords: &[[f64; 3]],
+) -> Result<[[f64; 4]; 3], RdkitShapeError> {
+    canonical_transform(&Shape::new(mol, coords)?)
 }
 
 #[cfg(test)]

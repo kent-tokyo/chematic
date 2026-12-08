@@ -7905,3 +7905,28 @@ def rdkit_shape_tversky_index(
 ) -> float:
     """RDKit ``rdShapeHelpers.ShapeTverskyIndex`` on the given coordinates."""
     ...
+
+def rdkit_shape_align(
+    ref_mol: Mol,
+    ref_coords: list[list[float]],
+    probe: Mol,
+    probe_coords: list[list[float]],
+    *,
+    use_colors: bool = True,
+    opt_param: float = 1.0,
+    max_preiters: int = 10,
+    max_postiters: int = 30,
+) -> tuple[float, float, list[list[float]]]:
+    """RDKit ``rdShapeAlign.AlignMol``: (shape Tanimoto, colour Tanimoto, aligned probe coordinates)."""
+    ...
+
+def rdkit_shape_score(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    *,
+    use_colors: bool = True,
+) -> tuple[float, float]:
+    """RDKit ``rdShapeAlign.ScoreMol`` without moving either molecule: (shape, colour) Tanimoto."""
+    ...

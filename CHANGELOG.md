@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit-compatible Gaussian shape alignment: `rdkit_shape_align` and
+  `rdkit_shape_score` (Python module functions; Rust
+  `chematic_3d::rdkit_shape_align` / `rdkit_shape_score`), ports of RDKit
+  2026.09.3 `rdShapeAlign.AlignMol` / `ScoreMol` (PubChem shape with
+  Gobbi-Poppinger colour features). Scores and aligned coordinates are equal
+  to RDKit on 1,188 development alignments and on both pre-registered
+  held-out sets (997 and 300 pairs, 4 alignment and 2 score settings);
+  record `benchmarks/2026-12-08-rdkit-shape-align/`.
 - RDKit-compatible torsion fingerprint deviation (TFD): `Mol.rdkit_tfd`,
   `rdkit_tfd_matrix`, `rdkit_torsion_lists` and `rdkit_torsion_weights`
   (Rust `chematic_3d::rdkit_tfd*`), ports of RDKit 2026.09.3

@@ -133,9 +133,65 @@ fn rdkit_shape_tversky_index(
     .map_err(shape_err)
 }
 
+fn align_err(e: chematic_3d::RdkitShapeAlignError) -> PyErr {
+    PyValueError::new_err(e.to_string())
+}
+
+/// RDKit ``rdShapeAlign.AlignMol``: Gaussian shape (and pharmacophore
+/// colour) alignment of ``probe`` onto ``ref``.
+///
+/// Returns ``(shape_tanimoto, color_tanimoto, probe_coords)``; the probe's
+/// coordinates are returned moved, not changed in place.
+#[pyfunction]
+#[pyo3(signature = (ref_mol, ref_coords, probe, probe_coords, *, use_colors=true, opt_param=1.0, max_preiters=10, max_postiters=30))]
+#[allow(clippy::too_many_arguments)]
+fn rdkit_shape_align(
+    ref_mol: &Mol,
+    ref_coords: Vec<[f64; 3]>,
+    probe: &Mol,
+    probe_coords: Vec<[f64; 3]>,
+    use_colors: bool,
+    opt_param: f64,
+    max_preiters: u32,
+    max_postiters: u32,
+) -> PyResult<(f64, f64, Vec<[f64; 3]>)> {
+    let o = chematic_3d::RdkitShapeAlignOptions {
+        use_colors,
+        opt_param,
+        max_preiters,
+        max_postiters,
+    };
+    let a = chematic_3d::rdkit_shape_align(
+        &ref_mol.inner,
+        &ref_coords,
+        &probe.inner,
+        &probe_coords,
+        &o,
+    )
+    .map_err(align_err)?;
+    Ok((a.shape_tanimoto, a.color_tanimoto, a.coords))
+}
+
+/// RDKit ``rdShapeAlign.ScoreMol``: shape and colour Tanimoto of two
+/// molecules where they are.
+#[pyfunction]
+#[pyo3(signature = (mol1, coords1, mol2, coords2, *, use_colors=true))]
+fn rdkit_shape_score(
+    mol1: &Mol,
+    coords1: Vec<[f64; 3]>,
+    mol2: &Mol,
+    coords2: Vec<[f64; 3]>,
+    use_colors: bool,
+) -> PyResult<(f64, f64)> {
+    chematic_3d::rdkit_shape_score(&mol1.inner, &coords1, &mol2.inner, &coords2, use_colors)
+        .map_err(align_err)
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(rdkit_shape_tanimoto_dist, m)?)?;
     m.add_function(wrap_pyfunction!(rdkit_shape_protrude_dist, m)?)?;
     m.add_function(wrap_pyfunction!(rdkit_shape_tversky_index, m)?)?;
+    m.add_function(wrap_pyfunction!(rdkit_shape_align, m)?)?;
+    m.add_function(wrap_pyfunction!(rdkit_shape_score, m)?)?;
     Ok(())
 }
