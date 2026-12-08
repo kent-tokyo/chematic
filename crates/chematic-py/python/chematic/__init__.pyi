@@ -7239,6 +7239,33 @@ def convert_to_mol2_with_report(
     """
     ...
 
+def convert_to_mol2_checked(
+    text: str | bytes,
+    input_format: str,
+    *,
+    file_name: Optional[str] = None,
+    random_seed: int = 42,
+    max_seeds: int = 2,
+    allow_mol_fallback: bool = True,
+    all_frames: bool = False,
+    perceive_bonds: bool = True,
+    bond_tolerance: Optional[float] = None,
+    pdb_explicit_connectivity: bool = False,
+) -> dict[str, Any]:
+    """Convert to MOL2, reading every record back before returning it.
+
+    Each record keeps the ordinary MOL2 text when it reads back to the source
+    identity, else a screened 3D MOL2 conformer, else (``allow_mol_fallback``)
+    a checked 2D V2000 MOL block. ``records`` gives each record's ``format``
+    (``"mol2"``, ``"mol"`` or None when refused), ``method`` (``"plain_mol2"``,
+    ``"mol2_3d"``, ``"mol_v2000"``), ``text``, ``expected_identity``,
+    ``plain_mol2_identity``, ``plain_mol2_preserved`` and ``reason``. The
+    top-level ``text`` is the MOL2 file only when every record is MOL2.
+    Counts: ``mol2_records``, ``mol_records``, ``refused_records``,
+    ``plain_mol2_losses``. Other readers can still interpret output differently.
+    """
+    ...
+
 def smiles_to_mol2_or_mol_checked(smiles: str | bytes, *, random_seed: int = 42, max_seeds: int = 2) -> tuple[str, str, Optional[str]]:
     """Return (text, format, mol2_rejection): checked 3D MOL2 or 2D V2000 MOL.
 
