@@ -73,6 +73,10 @@ alignment matches, 4,096 stereo isomers, and 512 atoms for ETKDG/bounds output.
 
 Rust, Python and WASM expose an isotope-aware total-composition string with explicit charge. See [isotope-aware formula](isotope-aware-formula.md) for ordering, limits and examples.
 
+## Radius graphs
+
+Python exposes bounded non-periodic geometric graph arrays; see [radius graphs](radius-graph.md) for edge ordering, units, and limits.
+
 ## Copy and serialization semantics
 
 | Boundary | Contract |

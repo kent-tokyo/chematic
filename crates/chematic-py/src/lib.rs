@@ -54,6 +54,7 @@ mod mol_methods;
 mod nucleic_acid;
 mod pickle;
 mod pipeline_v2;
+mod radius_graph;
 mod reaction_template_set;
 mod reactions;
 mod reports;
@@ -276,6 +277,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
     misc::register(m)?;
     nucleic_acid::register(m)?;
     crystal::register(m)?;
+    radius_graph::register(m)?;
     volumetric::register(m)?;
     lammps::register(m)?;
 

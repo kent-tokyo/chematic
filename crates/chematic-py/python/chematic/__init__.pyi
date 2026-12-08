@@ -4011,6 +4011,13 @@ def atom_color_rgb(atomic_num: int) -> tuple[int, int, int]:
     """
     ...
 
+def radius_graph(
+    coordinates: ndarray, cutoff: float, max_candidate_pairs: int = 10_000_000,
+    max_edges: int = 1_000_000,
+) -> dict[str, ndarray]:
+    """Build a non-periodic graph: edge_index (2, E), displacement (E, 3), distance (E,)."""
+    ...
+
 def euclidean_distance_matrix_checked(descriptor_matrix: Iterable[Iterable[float]]) -> list[float]:
     """Condensed Euclidean distances: (1,0), (2,0), (2,1), ...
 
