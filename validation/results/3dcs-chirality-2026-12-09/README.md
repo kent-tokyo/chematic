@@ -45,3 +45,60 @@ python3 scripts/validation/select_3dcs_chirality.py \
   --book-dir /path/to/rdkit/Docs/Book/data --output /tmp/3dcs-selection.json
 gzip -dc validation/results/3dcs-chirality-2026-12-09/selection.json.gz | cmp - /tmp/3dcs-selection.json
 ```
+
+## Fixed-candidate evaluation
+
+The selection (`1be4f0fc`) and evaluation script were committed before
+candidate execution. Both arms used five conformers, seed 42, one thread,
+MMFF94 and at most 1,000 iterations per conformer, as described in the
+protocol. The candidate and RDKit wheel installations were checked against
+50 and 969 wheel files respectively; the parent scorer loaded the pinned RDKit
+wheel installation. Candidate indexed atom/bond graphs were checked against
+the scorer's graph before coordinates were used.
+
+| Measure | chematic 1.3.3 | RDKit 2025.09.3 |
+| --- | ---: | ---: |
+| Molecules with successful evaluation | 100 / 100 | 100 / 100 |
+| Generated optimized conformers | 500 / 500 | 500 / 500 |
+| Own optimizer reported convergence | 500 / 500 | 500 / 500 |
+| Conformers with specified stereo inversion | 0 / 500 | 0 / 500 |
+| Conformers with specified stereo unassigned | 0 / 500 | 0 / 500 |
+| Conformers with any flagged bond / angle / clash | 0 / 500 | 0 / 500 |
+
+Across the 100 scoring graphs, 452 specified atom labels and 17 specified bond
+labels were checked; 13 molecules included bond labels. All molecules had
+complete UFF reference parameters for the bond and angle screen. The geometric
+thresholds are intentionally loose: 50% relative deviation for bond lengths,
+35° for angles (with 60°/90° small-ring references), and 0.65 times the sum of
+van der Waals radii for nonbonded heavy-atom pairs more than two bonds apart.
+All 100 molecules were successfully evaluated in both arms; all 1,000
+conformers used MMFF94. There were no timeouts, embedding failures, short
+ensembles or UFF fallbacks in this run.
+
+The median common-MMFF Cartesian gradient L2 norm was 0.00610 kcal mol⁻¹ Å⁻¹
+for chematic and 0.00537 for RDKit; maxima were 0.08356 and 0.04291
+respectively. For the paired per-molecule minimum energies, chematic minus
+RDKit had median approximately −3.93e-8 kcal/mol and range −13.24 to +12.19.
+The optimizers use different version-specific stopping rules, and their five
+conformers are not paired as identical structures, so these figures are
+observations, not a general energy or performance ranking.
+
+The source molecules were selected from a ChEMBL-derived set after screening
+specified tracked files; remaining blind spots are listed above. Their source
+geometries contain artificial perturbations. The stereo and geometry checks
+use RDKit as the common scorer, and cannot rule out errors shared with that
+scorer, subtle geometric defects, untested stereo types, or broader historical
+exposure. Passing this evaluation does not establish experimental pose accuracy
+or general performance across chemical space. `evaluation.json.gz` records
+all rows, atom and bond stereo results, check coverage, optimizer status,
+common MMFF energies and gradients, and source/script/wheel hashes. The
+compressed data reports are distributed under CC BY-SA 4.0 with the 3DCS and
+ChEMBL attribution above.
+
+```sh
+PYTHONPATH=/path/to/rdkit2025/site python3 -s scripts/benchmarks/evaluate_3dcs_chirality.py \
+  --selection validation/results/3dcs-chirality-2026-12-09/selection.json.gz \
+  --chematic-wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site --rdkit-wheel /path/to/rdkit-2025.9.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --rdkit-site /path/to/rdkit2025/site --output /tmp/3dcs-evaluation.json
+```
