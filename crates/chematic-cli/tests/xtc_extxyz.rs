@@ -77,6 +77,7 @@ fn converts_external_xtc_fixture_without_losing_cell_or_time() {
     for (frame, reference) in parsed.iter().zip(expected) {
         assert_eq!(frame.atoms.len(), 20);
         assert!(frame.lattice.is_some());
+        assert!(frame.info.iter().all(|(key, _)| key != "pbc"));
         let info = |key: &str| frame.info.iter().find(|(k, _)| k == key).unwrap().1.clone();
         assert_eq!(info("xtc_precision_per_nm").parse::<f64>().unwrap(), 1000.);
         assert_eq!(
@@ -156,4 +157,41 @@ fn raw_xtc_does_not_invent_precision_metadata() {
             .iter()
             .all(|(key, _)| key != "xtc_precision_per_nm")
     }));
+}
+
+#[test]
+fn periodicity_is_only_emitted_when_explicitly_supplied() {
+    let (dir, input, _, elements) = prepare();
+    for (name, values, expected) in [
+        ("nonperiodic.xyz", "F F F", "F F F"),
+        ("mixed.xyz", "T F T", "T F T"),
+        ("periodic.xyz", "t t t", "T T T"),
+    ] {
+        let output = dir.path(name);
+        let result = run(&input, &output, &elements, &["--pbc", values]);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let frames = chematic_mol::parse_extxyz_all(&fs::read_to_string(output).unwrap()).unwrap();
+        assert!(
+            frames
+                .iter()
+                .all(|f| f.info.iter().any(|(k, v)| k == "pbc" && v == expected))
+        );
+    }
+    for (name, values) in [
+        ("bad1.xyz", "T F"),
+        ("bad2.xyz", "T X F"),
+        ("bad3.xyz", "T,T,T"),
+    ] {
+        let output = dir.path(name);
+        assert!(
+            !run(&input, &output, &elements, &["--pbc", values])
+                .status
+                .success()
+        );
+        assert!(!output.exists());
+    }
 }

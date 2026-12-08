@@ -18,7 +18,13 @@ stored as `Lattice`. Compressed frames also include `xtc_precision_per_nm`,
 the stored integer units per nm. Raw-float frames have no such field. The
 metadata describes the quantization grid, not the accuracy of the coordinates
 before XTC encoding. No periodicity flags or bonds are inferred, and the
-original binary encoding is not preserved. XTC cannot supply velocities or
+original binary encoding is not preserved. XTC does not encode periodicity
+flags, and some Extended XYZ readers treat `Lattice` without `pbc` as periodic
+in all directions. If the axes are known, supply them explicitly, for example
+`--pbc "T T F"`; the output then contains `pbc="T T F"`. With no `--pbc`, the
+field is omitted and downstream defaults may vary. The flag records the
+caller's choice; the converter cannot determine whether it matches the
+simulation or whether the selected axes form a physically valid periodic cell. XTC cannot supply velocities or
 forces. The output contains decoded coordinates,
 subject to the input XTC's quantization and floating-point precision.
 
