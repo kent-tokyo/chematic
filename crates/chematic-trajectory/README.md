@@ -61,3 +61,9 @@ velocity conversion factors. Source metadata, including forces and integration
 timestep, remains on the source frame; elapsed time is not inferred. The
 existing HISTORY parser materializes the whole document and is not a streaming
 reader.
+
+For XTC, `XtcReader::next_with_metadata` returns the common frame alongside the
+source precision in integer units per nm for compressed coordinates. The grid
+spacing is `10 / precision_per_nm` Å. Raw-float frames (up to nine atoms)
+return `None`: they do not contain a compressed precision field. This metadata
+alone does not certify the accuracy of the coordinates before they were saved.
