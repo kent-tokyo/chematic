@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- RDKit-compatible grid shape scores: `rdkit_shape_tanimoto_dist`,
+  `rdkit_shape_protrude_dist` and `rdkit_shape_tversky_index` (Python
+  module functions; Rust `chematic_3d::rdkit_shape_*` with
+  `RdkitShapeGridOptions`), ported from RDKit 2026.09.3 `rdShapeHelpers`.
+  Bit-identical to RDKit on 297 development pairs and two pre-registered
+  held-out sets (300 PDB ligand pairs, 993 embedded pairs), 7 settings each;
+  record `benchmarks/2026-12-08-rdkit-shape-similarity/`.
 - RDKit-compatible Dragon-style 3D descriptor vectors: `rdkit_autocorr3d`
   (80), `rdkit_rdf` (210), `rdkit_morse` (224), `rdkit_whim` (114),
   `rdkit_getaway` (273) and `rdkit_coulomb_matrix`, ported from RDKit

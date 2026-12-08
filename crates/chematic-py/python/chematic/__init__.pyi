@@ -7815,3 +7815,54 @@ def generate_conformers_timed(
     preview_require_regular_geometry: bool = False,
     conformer_require_regular_geometry: bool = False,
 ) -> dict[str, object]: ...
+
+
+def rdkit_shape_tanimoto_dist(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    *,
+    grid_spacing: float = 0.5,
+    bits_per_point: int = 2,
+    vdw_scale: float = 0.8,
+    step_size: float = 0.25,
+    max_layers: int = -1,
+    ignore_hs: bool = True,
+) -> float:
+    """RDKit ``rdShapeHelpers.ShapeTanimotoDist`` on the given coordinates."""
+    ...
+
+def rdkit_shape_protrude_dist(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    *,
+    bits_per_point: int = 2,
+    vdw_scale: float = 0.8,
+    step_size: float = 0.25,
+    max_layers: int = -1,
+    ignore_hs: bool = True,
+    allow_reordering: bool = True,
+) -> float:
+    """RDKit ``rdShapeHelpers.ShapeProtrudeDist`` (0.5 A grid, as in RDKit)."""
+    ...
+
+def rdkit_shape_tversky_index(
+    mol1: Mol,
+    coords1: list[list[float]],
+    mol2: Mol,
+    coords2: list[list[float]],
+    alpha: float,
+    beta: float,
+    *,
+    grid_spacing: float = 0.5,
+    bits_per_point: int = 2,
+    vdw_scale: float = 0.8,
+    step_size: float = 0.25,
+    max_layers: int = -1,
+    ignore_hs: bool = True,
+) -> float:
+    """RDKit ``rdShapeHelpers.ShapeTverskyIndex`` on the given coordinates."""
+    ...
