@@ -61,6 +61,7 @@ pub mod rgroup;
 pub mod sa_score;
 pub mod salt_remover;
 pub mod scaffold;
+pub mod scaffold_split;
 pub mod screening;
 pub mod standardize;
 pub mod stereo;

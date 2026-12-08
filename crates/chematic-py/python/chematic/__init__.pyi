@@ -15,6 +15,19 @@ Quick start::
 from __future__ import annotations
 from typing import Protocol, SupportsIndex, TypedDict
 
+class ScaffoldSplitResult(TypedDict):
+    train: list[int]
+    validation: list[int]
+    test: list[int]
+    sizes: list[int]
+    fractions: tuple[float, float, float]
+    scaffold_count: int
+
+def scaffold_split(
+    smiles: list[str], fractions: tuple[float, float, float] = ...,
+    seed: int = ...,
+) -> ScaffoldSplitResult: ...
+
 from ._mol2_hydrogen_order import (
     Mol2HydrogenOrder as Mol2HydrogenOrder,
     order_mol2_hydrogens_checked as order_mol2_hydrogens_checked,

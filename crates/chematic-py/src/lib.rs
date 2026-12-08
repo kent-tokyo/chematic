@@ -59,6 +59,7 @@ mod reactions;
 mod reports;
 mod rwmol;
 mod salt_remover;
+mod scaffold_split;
 mod similarity;
 mod smarts_set;
 mod sparse_similarity;
@@ -270,6 +271,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     formats::register(m)?;
     reactions::register(m)?;
+    scaffold_split::register(m)?;
     similarity::register(m)?;
     fold_density::register(m)?;
     reports::register(m)?;
