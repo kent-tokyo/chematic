@@ -7,8 +7,8 @@ use pyo3::types::PyDict;
 /// Invalid molecules fail with their input index. Ringless molecules share one
 /// scaffold. Requested sizes are targets and may not be attainable for large
 /// groups. The returned dictionary includes indices, sizes and scaffold count.
-/// Some sulfur and phosphorus scaffolds differ from RDKit; see the fixed-corpus
-/// comparison under `validation/results/scaffold-rdkit-2026-12-09`.
+/// Some sulfur and phosphorus radical scaffolds differ from RDKit; see
+/// `validation/results/scaffold-ps-2026-12-09`.
 #[pyfunction]
 #[pyo3(signature = (smiles, fractions=(0.8, 0.1, 0.1), seed=0))]
 fn scaffold_split<'py>(

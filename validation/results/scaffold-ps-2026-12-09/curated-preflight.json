@@ -1,0 +1,25 @@
+{
+  "corpus": "validation/scaffold_ps/curated-preflight.smi",
+  "sha256": "af9654f3e99ca9f206eb643b983e59cac8796395a209d03f0f8753d8c23fbac5",
+  "rdkit": "2025.09.3",
+  "counts": {
+    "match": 10,
+    "different": 2
+  },
+  "examples": [
+    {
+      "line": 2,
+      "input": "C[P](C)(c1ccccc1)c1ccccc1",
+      "output": "[PH2](c1ccccc1)c2ccccc2",
+      "reference": "c1ccc([P]c2ccccc2)cc1",
+      "status": "different"
+    },
+    {
+      "line": 7,
+      "input": "C[SH+](c1ccccc1)c1ccccc1",
+      "output": "[SH2+](c1ccccc1)c2ccccc2",
+      "reference": "c1ccc([S+]c2ccccc2)cc1",
+      "status": "different"
+    }
+  ]
+}

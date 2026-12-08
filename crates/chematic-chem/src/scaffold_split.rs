@@ -37,8 +37,8 @@ pub enum ScaffoldSplitError {
 ///
 /// Scaffold identity uses `canonical_smiles_stable_key` and inherits its
 /// documented domain and limitations. This is not a universal identity key.
-/// Scaffold extraction can differ from RDKit on some sulfur- or phosphorus-
-/// containing molecules; see `validation/results/scaffold-rdkit-2026-12-09`.
+/// Scaffold extraction can differ from RDKit on some phosphorus and sulfur
+/// radicals; see `validation/results/scaffold-ps-2026-12-09`.
 pub fn scaffold_split(
     molecules: &[Molecule],
     fractions: [f64; 3],
