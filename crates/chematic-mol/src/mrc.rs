@@ -56,63 +56,13 @@ impl Order {
     }
 }
 
-/// Parse one MRC map with explicit maximum input bytes and grid points.
-/// Modes 3, 4, 12 and 101 are rejected. Nonfinite values are rejected.
-pub fn parse_mrc(
-    bytes: &[u8],
+fn geometry(
+    h: &[u8; 1024],
+    order: Order,
     policy: OriginPolicy,
-    max_bytes: usize,
-    max_points: usize,
-) -> Result<MrcDocument, MrcError> {
-    if bytes.len() > max_bytes {
-        return Err(MrcError::Limit);
-    }
-    if bytes.len() < 1024 {
-        return Err(MrcError::Truncated);
-    }
-    let h: [u8; 1024] = bytes[..1024].try_into().unwrap();
-    if &h[208..212] != b"MAP " {
-        return Err(MrcError::Invalid("MAP signature"));
-    }
-    let order = match &h[212..214] {
-        [0x44, 0x41] | [0x44, 0x44] => Order::Little,
-        [0x11, 0x11] => Order::Big,
-        _ => return Err(MrcError::Unsupported("machine stamp")),
-    };
+) -> Result<([f64; 3], [[f64; 3]; 3]), MrcError> {
     let int = |offset: usize| order.int(&h[offset..offset + 4]);
     let float = |offset: usize| f64::from(order.float(&h[offset..offset + 4]));
-    let mut dims = [0usize; 3];
-    for (i, d) in dims.iter_mut().enumerate() {
-        *d = usize::try_from(int(4 * i)).map_err(|_| MrcError::Invalid("dimensions"))?;
-        if *d == 0 {
-            return Err(MrcError::Invalid("dimensions"));
-        }
-    }
-    let count = dims
-        .iter()
-        .try_fold(1usize, |a, &b| a.checked_mul(b))
-        .ok_or(MrcError::Limit)?;
-    if count > max_points {
-        return Err(MrcError::Limit);
-    }
-    let mode = int(12);
-    let width = match mode {
-        0 => 1,
-        1 | 6 => 2,
-        2 => 4,
-        _ => return Err(MrcError::Unsupported("mode")),
-    };
-    let ext = usize::try_from(int(92)).map_err(|_| MrcError::Invalid("extended header length"))?;
-    let start = 1024usize.checked_add(ext).ok_or(MrcError::Limit)?;
-    let end = start
-        .checked_add(count.checked_mul(width).ok_or(MrcError::Limit)?)
-        .ok_or(MrcError::Limit)?;
-    if end > bytes.len() {
-        return Err(MrcError::Truncated);
-    }
-    if end != bytes.len() {
-        return Err(MrcError::Invalid("trailing bytes"));
-    }
     let mapping = [int(64), int(68), int(72)];
     let mut sorted = mapping;
     sorted.sort_unstable();
@@ -170,6 +120,18 @@ pub fn parse_mrc(
     {
         return Err(MrcError::Invalid("coordinates"));
     }
+    Ok((origin, axes))
+}
+
+fn read_values(
+    bytes: &[u8],
+    start: usize,
+    dims: [usize; 3],
+    count: usize,
+    width: usize,
+    mode: i32,
+    order: Order,
+) -> Result<Vec<f64>, MrcError> {
     let mut values = vec![0.; count];
     for s in 0..dims[2] {
         for r in 0..dims[1] {
@@ -200,6 +162,67 @@ pub fn parse_mrc(
             }
         }
     }
+    Ok(values)
+}
+
+/// Parse one MRC map with explicit maximum input bytes and grid points.
+/// Modes 3, 4, 12 and 101 are rejected. Nonfinite values are rejected.
+pub fn parse_mrc(
+    bytes: &[u8],
+    policy: OriginPolicy,
+    max_bytes: usize,
+    max_points: usize,
+) -> Result<MrcDocument, MrcError> {
+    if bytes.len() > max_bytes {
+        return Err(MrcError::Limit);
+    }
+    if bytes.len() < 1024 {
+        return Err(MrcError::Truncated);
+    }
+    let h: [u8; 1024] = bytes[..1024].try_into().unwrap();
+    if &h[208..212] != b"MAP " {
+        return Err(MrcError::Invalid("MAP signature"));
+    }
+    let order = match &h[212..214] {
+        [0x44, 0x41] | [0x44, 0x44] => Order::Little,
+        [0x11, 0x11] => Order::Big,
+        _ => return Err(MrcError::Unsupported("machine stamp")),
+    };
+    let int = |offset: usize| order.int(&h[offset..offset + 4]);
+    let mut dims = [0usize; 3];
+    for (i, d) in dims.iter_mut().enumerate() {
+        *d = usize::try_from(int(4 * i)).map_err(|_| MrcError::Invalid("dimensions"))?;
+        if *d == 0 {
+            return Err(MrcError::Invalid("dimensions"));
+        }
+    }
+    let count = dims
+        .iter()
+        .try_fold(1usize, |a, &b| a.checked_mul(b))
+        .ok_or(MrcError::Limit)?;
+    if count > max_points {
+        return Err(MrcError::Limit);
+    }
+    let mode = int(12);
+    let width = match mode {
+        0 => 1,
+        1 | 6 => 2,
+        2 => 4,
+        _ => return Err(MrcError::Unsupported("mode")),
+    };
+    let ext = usize::try_from(int(92)).map_err(|_| MrcError::Invalid("extended header length"))?;
+    let start = 1024usize.checked_add(ext).ok_or(MrcError::Limit)?;
+    let end = start
+        .checked_add(count.checked_mul(width).ok_or(MrcError::Limit)?)
+        .ok_or(MrcError::Limit)?;
+    if end > bytes.len() {
+        return Err(MrcError::Truncated);
+    }
+    if end != bytes.len() {
+        return Err(MrcError::Invalid("trailing bytes"));
+    }
+    let (origin, axes) = geometry(&h, order, policy)?;
+    let values = read_values(bytes, start, dims, count, width, mode, order)?;
     Ok(MrcDocument {
         grid: VolumetricGrid {
             origin,
