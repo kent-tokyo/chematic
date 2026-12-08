@@ -65,6 +65,8 @@ use wasm_bindgen::prelude::*;
 
 mod lammps;
 pub use lammps::*;
+mod surface;
+pub use surface::*;
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -666,47 +668,6 @@ pub fn cube_grid_json(text: &str) -> Result<String, JsValue> {
     let grid = chematic_mol::parse_cube_with_limits(text, &wasm_cube_limits())
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
     to_json_string(&volumetric_grid_to_json(&grid))
-}
-
-/// Extract an isosurface directly from bounded Cube input. Output positions
-/// retain the grid's units and triangle indices are zero-based.
-#[wasm_bindgen]
-pub fn cube_isosurface_json(
-    text: &str,
-    level: f64,
-    max_triangles: usize,
-) -> Result<String, JsValue> {
-    check_input_len("cube input", text)?;
-    if max_triangles > 1_000_000 {
-        return Err(JsValue::from_str("max_triangles exceeds 1000000"));
-    }
-    let grid = chematic_mol::parse_cube_with_limits(text, &wasm_cube_limits())
-        .map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let mesh = chematic_surface::mesh::isosurface(&grid, level, max_triangles)
-        .map_err(|e| JsValue::from_str(&format!("isosurface: {e:?}")))?;
-    to_json_string(
-        &serde_json::json!({"vertices": mesh.vertices, "triangles": mesh.triangles, "units": grid_units_str(grid.units)}),
-    )
-}
-
-/// Extract a piecewise-linear tetrahedral surface for grids with ambiguous cells.
-#[wasm_bindgen]
-pub fn cube_tetrahedral_isosurface_json(
-    text: &str,
-    level: f64,
-    max_triangles: usize,
-) -> Result<String, JsValue> {
-    check_input_len("cube input", text)?;
-    if max_triangles > 1_000_000 {
-        return Err(JsValue::from_str("max_triangles exceeds 1000000"));
-    }
-    let grid = chematic_mol::parse_cube_with_limits(text, &wasm_cube_limits())
-        .map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let mesh = chematic_surface::mesh::isosurface_tetrahedral(&grid, level, max_triangles)
-        .map_err(|e| JsValue::from_str(&format!("isosurface: {e:?}")))?;
-    to_json_string(
-        &serde_json::json!({"vertices": mesh.vertices, "triangles": mesh.triangles, "units": grid_units_str(grid.units)}),
-    )
 }
 
 /// Write a grid (in the JSON shape [`cube_grid_json`] returns) as a

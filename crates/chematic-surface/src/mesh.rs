@@ -1,7 +1,7 @@
 //! Classic marching cubes, rejecting ambiguous faces rather than guessing connectivity.
 use crate::{GridSampler, SurfaceError, classic_table::TRIANGLES};
 use chematic_mol::VolumetricGrid;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
 type TrianglePoints = ([f64; 3], [f64; 3], [f64; 3]);
 
@@ -193,6 +193,146 @@ const FACES: [[usize; 4]; 6] = [
     [3, 0, 4, 7],
 ];
 
+struct TetContext<'a> {
+    indices: &'a [usize; 8],
+    values: &'a [f64; 8],
+    corners: &'a [[f64; 3]; 8],
+    level: f64,
+    max_triangles: usize,
+    edges: &'a mut HashMap<(usize, usize), usize>,
+    unique: &'a mut HashSet<[usize; 3]>,
+}
+fn add_tetrahedron(
+    ctx: &mut TetContext<'_>,
+    tet: [usize; 4],
+    mesh: &mut Mesh,
+) -> Result<(), SurfaceError> {
+    let indices = ctx.indices;
+    let values = ctx.values;
+    let corners = ctx.corners;
+    let level = ctx.level;
+    let max_triangles = ctx.max_triangles;
+    let edges = &mut ctx.edges;
+    let unique = &mut ctx.unique;
+    let low: Vec<_> = tet.iter().copied().filter(|&v| values[v] < level).collect();
+    let high: Vec<_> = tet
+        .iter()
+        .copied()
+        .filter(|&v| values[v] >= level)
+        .collect();
+    if low.is_empty() || high.is_empty() {
+        return Ok(());
+    }
+    let mut edge = |a: usize, b: usize| -> Result<usize, SurfaceError> {
+        let key = if values[a] == level {
+            (indices[a], indices[a])
+        } else if values[b] == level {
+            (indices[b], indices[b])
+        } else {
+            (indices[a].min(indices[b]), indices[a].max(indices[b]))
+        };
+        if let Some(&v) = edges.get(&key) {
+            return Ok(v);
+        }
+        let t = (level - values[a]) / (values[b] - values[a]);
+        let p = std::array::from_fn(|d| corners[a][d] + t * (corners[b][d] - corners[a][d]));
+        if !t.is_finite() || p.iter().any(|v: &f64| !v.is_finite()) {
+            return Err(SurfaceError::NumericOverflow);
+        }
+        let id = mesh.vertices.len();
+        mesh.vertices.push(p);
+        edges.insert(key, id);
+        Ok(id)
+    };
+    let mut triangles = Vec::new();
+    if low.len() == 1 || high.len() == 1 {
+        let (one, others) = if low.len() == 1 {
+            (low[0], &high)
+        } else {
+            (high[0], &low)
+        };
+        triangles.push([
+            edge(one, others[0])?,
+            edge(one, others[1])?,
+            edge(one, others[2])?,
+        ]);
+    } else {
+        let a = edge(low[0], high[0])?;
+        let b = edge(low[0], high[1])?;
+        let c = edge(low[1], high[0])?;
+        let d = edge(low[1], high[1])?;
+        triangles.push([a, b, c]);
+        triangles.push([b, d, c]);
+    }
+    let centroid = |vertices: &[usize]| -> [f64; 3] {
+        std::array::from_fn(|axis| {
+            vertices.iter().map(|&v| corners[v][axis]).sum::<f64>() / vertices.len() as f64
+        })
+    };
+    let direction = sub(centroid(&high), centroid(&low));
+    append_oriented_triangles(mesh, unique, max_triangles, triangles, direction)?;
+    Ok(())
+}
+fn append_oriented_triangles(
+    mesh: &mut Mesh,
+    unique: &mut HashSet<[usize; 3]>,
+    max_triangles: usize,
+    triangles: Vec<[usize; 3]>,
+    direction: [f64; 3],
+) -> Result<(), SurfaceError> {
+    for mut tri in triangles {
+        if tri[0] == tri[1] || tri[1] == tri[2] || tri[0] == tri[2] {
+            continue;
+        }
+        let a = mesh.vertices[tri[0]];
+        let b = mesh.vertices[tri[1]];
+        let c = mesh.vertices[tri[2]];
+        let normal = cross(sub(b, a), sub(c, a));
+        let size = dot(normal, normal);
+        if !size.is_finite() {
+            return Err(SurfaceError::NumericOverflow);
+        }
+        if size == 0. {
+            continue;
+        }
+        if dot(normal, direction) < 0. {
+            tri.swap(1, 2);
+        }
+        let mut key = tri;
+        key.sort_unstable();
+        if unique.insert(key) {
+            if mesh.triangles.len() >= max_triangles {
+                return Err(SurfaceError::TriangleLimit);
+            }
+            mesh.triangles.push(tri);
+        }
+    }
+    Ok(())
+}
+fn compact_mesh(mut mesh: Mesh) -> Mesh {
+    let mut used = vec![false; mesh.vertices.len()];
+    for face in &mesh.triangles {
+        for &v in face {
+            used[v] = true;
+        }
+    }
+    let mut remap = vec![0usize; used.len()];
+    let mut vertices = Vec::new();
+    for (i, vertex) in mesh.vertices.iter().enumerate() {
+        if used[i] {
+            remap[i] = vertices.len();
+            vertices.push(*vertex);
+        }
+    }
+    for face in &mut mesh.triangles {
+        for v in face {
+            *v = remap[*v];
+        }
+    }
+    mesh.vertices = vertices;
+    mesh
+}
+
 /// Extract an isosurface by consistently splitting each cube into six
 /// tetrahedra. This provides a piecewise-linear alternative for ambiguous
 /// classic marching-cubes cells. Values equal to the level are on the high
@@ -202,7 +342,6 @@ pub fn isosurface_tetrahedral(
     level: f64,
     max_triangles: usize,
 ) -> Result<Mesh, SurfaceError> {
-    use std::collections::HashSet;
     if !level.is_finite() {
         return Err(SurfaceError::InvalidLevel);
     }
@@ -241,118 +380,22 @@ pub fn isosurface_tetrahedral(
                 if corners.iter().flatten().any(|x| !x.is_finite()) {
                     return Err(SurfaceError::NumericOverflow);
                 }
+                let mut context = TetContext {
+                    indices: &indices,
+                    values: &values,
+                    corners: &corners,
+                    level,
+                    max_triangles,
+                    edges: &mut edges,
+                    unique: &mut unique,
+                };
                 for tet in TETS {
-                    let low: Vec<_> = tet.iter().copied().filter(|&v| values[v] < level).collect();
-                    let high: Vec<_> = tet
-                        .iter()
-                        .copied()
-                        .filter(|&v| values[v] >= level)
-                        .collect();
-                    if low.is_empty() || high.is_empty() {
-                        continue;
-                    }
-                    let mut edge = |a: usize, b: usize| -> Result<usize, SurfaceError> {
-                        let key = if values[a] == level {
-                            (indices[a], indices[a])
-                        } else if values[b] == level {
-                            (indices[b], indices[b])
-                        } else {
-                            (indices[a].min(indices[b]), indices[a].max(indices[b]))
-                        };
-                        if let Some(&v) = edges.get(&key) {
-                            return Ok(v);
-                        }
-                        let t = (level - values[a]) / (values[b] - values[a]);
-                        let p = std::array::from_fn(|d| {
-                            corners[a][d] + t * (corners[b][d] - corners[a][d])
-                        });
-                        if !t.is_finite() || p.iter().any(|v: &f64| !v.is_finite()) {
-                            return Err(SurfaceError::NumericOverflow);
-                        }
-                        let id = mesh.vertices.len();
-                        mesh.vertices.push(p);
-                        edges.insert(key, id);
-                        Ok(id)
-                    };
-                    let mut triangles = Vec::new();
-                    if low.len() == 1 || high.len() == 1 {
-                        let (one, others) = if low.len() == 1 {
-                            (low[0], &high)
-                        } else {
-                            (high[0], &low)
-                        };
-                        triangles.push([
-                            edge(one, others[0])?,
-                            edge(one, others[1])?,
-                            edge(one, others[2])?,
-                        ]);
-                    } else {
-                        let a = edge(low[0], high[0])?;
-                        let b = edge(low[0], high[1])?;
-                        let c = edge(low[1], high[0])?;
-                        let d = edge(low[1], high[1])?;
-                        triangles.push([a, b, c]);
-                        triangles.push([b, d, c]);
-                    }
-                    let centroid = |vertices: &[usize]| -> [f64; 3] {
-                        std::array::from_fn(|axis| {
-                            vertices.iter().map(|&v| corners[v][axis]).sum::<f64>()
-                                / vertices.len() as f64
-                        })
-                    };
-                    let direction = sub(centroid(&high), centroid(&low));
-                    for mut tri in triangles {
-                        if tri[0] == tri[1] || tri[1] == tri[2] || tri[0] == tri[2] {
-                            continue;
-                        }
-                        let a = mesh.vertices[tri[0]];
-                        let b = mesh.vertices[tri[1]];
-                        let c = mesh.vertices[tri[2]];
-                        let normal = cross(sub(b, a), sub(c, a));
-                        let size = dot(normal, normal);
-                        if !size.is_finite() {
-                            return Err(SurfaceError::NumericOverflow);
-                        }
-                        if size == 0. {
-                            continue;
-                        }
-                        if dot(normal, direction) < 0. {
-                            tri.swap(1, 2);
-                        }
-                        let mut key = tri;
-                        key.sort_unstable();
-                        if unique.insert(key) {
-                            if mesh.triangles.len() >= max_triangles {
-                                return Err(SurfaceError::TriangleLimit);
-                            }
-                            mesh.triangles.push(tri);
-                        }
-                    }
+                    add_tetrahedron(&mut context, tet, &mut mesh)?;
                 }
             }
         }
     }
-    let mut used = vec![false; mesh.vertices.len()];
-    for face in &mesh.triangles {
-        for &v in face {
-            used[v] = true;
-        }
-    }
-    let mut remap = vec![0usize; used.len()];
-    let mut vertices = Vec::new();
-    for (i, vertex) in mesh.vertices.iter().enumerate() {
-        if used[i] {
-            remap[i] = vertices.len();
-            vertices.push(*vertex);
-        }
-    }
-    for face in &mut mesh.triangles {
-        for v in face {
-            *v = remap[*v];
-        }
-    }
-    mesh.vertices = vertices;
-    Ok(mesh)
+    Ok(compact_mesh(mesh))
 }
 
 /// Extract a classic marching-cubes surface with shared edge vertices.
