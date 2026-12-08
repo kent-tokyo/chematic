@@ -1,0 +1,1609 @@
+{
+  "scope": "post-hoc full worker process RSS; includes Python imports, embedding, 1000-step MMFF, UFF and pruning",
+  "baseline_sha256": "052cf3eab917b944c9a2c7bd405993597b341b00997682c0291ac7fd411c59fc",
+  "iterations_report_sha256": "eb64b6b63f6a09f3721da4f5e221c9c7725416b901d2096cfbbcaa5914f8f102",
+  "driver_sha256": "3505b1ea3329768416a8d917be994b9b5938a3768435c44f85d8fc77bc40f208",
+  "scorer_sha256": "3e6d23844580af52634b7d706efb6d5136d35aa2686bed1b64f818a428d35b4b",
+  "wheel_sha256": "daa004ee585831668d324729d89890edb125b73e8cc26d42aca30f944874c95d",
+  "wheel_files_verified": 50,
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6",
+  "rows": [
+    {
+      "source": "xtal-76.sdf#0",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3185495419893414,
+          "max_rss_bytes": 50315264
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3631160829681903,
+          "max_rss_bytes": 73580544
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#1",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5315955420956016,
+          "max_rss_bytes": 73580544
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3864245000295341,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#2",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2965970418881625,
+          "max_rss_bytes": 50233344
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2914036670699716,
+          "max_rss_bytes": 73433088
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#3",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5678465000819415,
+          "max_rss_bytes": 73744384
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.4059268750716001,
+          "max_rss_bytes": 50298880
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#4",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3080854578875005,
+          "max_rss_bytes": 50282496
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3432022088672966,
+          "max_rss_bytes": 73498624
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#5",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4920587500091642,
+          "max_rss_bytes": 73629696
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.35776412510313094,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#6",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.4010605418588966,
+          "max_rss_bytes": 50151424
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.560636208858341,
+          "max_rss_bytes": 73629696
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#7",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3898922922089696,
+          "max_rss_bytes": 73351168
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3585395000409335,
+          "max_rss_bytes": 50233344
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#8",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32721795910038054,
+          "max_rss_bytes": 50298880
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.407457291148603,
+          "max_rss_bytes": 73547776
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#9",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.438344500027597,
+          "max_rss_bytes": 73564160
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.35833287495188415,
+          "max_rss_bytes": 50282496
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#10",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32651483407244086,
+          "max_rss_bytes": 50184192
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.381480332929641,
+          "max_rss_bytes": 73531392
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#11",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.531394749879837,
+          "max_rss_bytes": 73564160
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3717294579837471,
+          "max_rss_bytes": 50233344
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#12",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.26636525010690093,
+          "max_rss_bytes": 50249728
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2611297501716763,
+          "max_rss_bytes": 73318400
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#13",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3643592079170048,
+          "max_rss_bytes": 73269248
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3116882077883929,
+          "max_rss_bytes": 50298880
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#14",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.28063791687600315,
+          "max_rss_bytes": 50282496
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3047229580115527,
+          "max_rss_bytes": 73449472
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#15",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.212450792081654,
+          "max_rss_bytes": 73367552
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.26037291693501174,
+          "max_rss_bytes": 50200576
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#16",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.37150124995969236,
+          "max_rss_bytes": 50151424
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5295268329791725,
+          "max_rss_bytes": 73564160
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#17",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2717167499940842,
+          "max_rss_bytes": 73515008
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.270882457960397,
+          "max_rss_bytes": 50282496
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#18",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.35635233391076326,
+          "max_rss_bytes": 50233344
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4859985827933997,
+          "max_rss_bytes": 73433088
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#19",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.247925458010286,
+          "max_rss_bytes": 73383936
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2666797919664532,
+          "max_rss_bytes": 50331648
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#20",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.26326945796608925,
+          "max_rss_bytes": 50184192
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2256907501723617,
+          "max_rss_bytes": 73351168
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#21",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7466545419301838,
+          "max_rss_bytes": 73793536
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.40994124999269843,
+          "max_rss_bytes": 50315264
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#22",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3718540829140693,
+          "max_rss_bytes": 50216960
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5751602498348802,
+          "max_rss_bytes": 73695232
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#23",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4500657499302179,
+          "max_rss_bytes": 73547776
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.34450304112397134,
+          "max_rss_bytes": 50380800
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#24",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3609032921958715,
+          "max_rss_bytes": 50135040
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5014673329424113,
+          "max_rss_bytes": 73613312
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#25",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4868468751665205,
+          "max_rss_bytes": 73646080
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3416921249590814,
+          "max_rss_bytes": 50315264
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#26",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3722554170526564,
+          "max_rss_bytes": 50167808
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5240634579677135,
+          "max_rss_bytes": 73662464
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#27",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.1942557499278337,
+          "max_rss_bytes": 73187328
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.23924112506210804,
+          "max_rss_bytes": 50315264
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#28",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.22146391589194536,
+          "max_rss_bytes": 50135040
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.1181522079277784,
+          "max_rss_bytes": 73121792
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#29",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.60434850002639,
+          "max_rss_bytes": 73695232
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3907378329895437,
+          "max_rss_bytes": 50315264
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#30",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3716565410140902,
+          "max_rss_bytes": 50200576
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5314334591384977,
+          "max_rss_bytes": 73596928
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#31",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4241891668643802,
+          "max_rss_bytes": 73400320
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3417235831730068,
+          "max_rss_bytes": 50348032
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#32",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2858557919971645,
+          "max_rss_bytes": 50282496
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2567413749638945,
+          "max_rss_bytes": 73318400
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#33",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4816698329523206,
+          "max_rss_bytes": 73531392
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3523512501269579,
+          "max_rss_bytes": 50282496
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#34",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.27836679201573133,
+          "max_rss_bytes": 50298880
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2806871249340475,
+          "max_rss_bytes": 73367552
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#35",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5293253751005977,
+          "max_rss_bytes": 73662464
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.37648654193617404,
+          "max_rss_bytes": 50233344
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#36",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.44662645808421075,
+          "max_rss_bytes": 50839552
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7595704579725862,
+          "max_rss_bytes": 73973760
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#37",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3931742920540273,
+          "max_rss_bytes": 73596928
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.31979325017891824,
+          "max_rss_bytes": 50380800
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#38",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5833994578570127,
+          "max_rss_bytes": 51167232
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.2174502091947943,
+          "max_rss_bytes": 74399744
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#39",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3762820831034333,
+          "max_rss_bytes": 73482240
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32410550001077354,
+          "max_rss_bytes": 50331648
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#40",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.37156937504187226,
+          "max_rss_bytes": 50233344
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5211895001120865,
+          "max_rss_bytes": 73564160
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#41",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4030899999197572,
+          "max_rss_bytes": 73564160
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32669949997216463,
+          "max_rss_bytes": 50380800
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#42",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32827175012789667,
+          "max_rss_bytes": 50315264
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4320694159250706,
+          "max_rss_bytes": 73613312
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#43",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3620858748909086,
+          "max_rss_bytes": 73564160
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3135455420706421,
+          "max_rss_bytes": 50266112
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#44",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.31290420796722174,
+          "max_rss_bytes": 50331648
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3890920830890536,
+          "max_rss_bytes": 73646080
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#45",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.371859333012253,
+          "max_rss_bytes": 73318400
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32669908413663507,
+          "max_rss_bytes": 50462720
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#46",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5057017079088837,
+          "max_rss_bytes": 50954240
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.8605844168923795,
+          "max_rss_bytes": 74285056
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#47",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4771744159515947,
+          "max_rss_bytes": 73678848
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3591264998540282,
+          "max_rss_bytes": 50298880
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#48",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.4015643750317395,
+          "max_rss_bytes": 50855936
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.736220708116889,
+          "max_rss_bytes": 74678272
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#49",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3399077921640128,
+          "max_rss_bytes": 73515008
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3009257079102099,
+          "max_rss_bytes": 50298880
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#50",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3010156659875065,
+          "max_rss_bytes": 50479104
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3264301661401987,
+          "max_rss_bytes": 73383936
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#51",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.536492166807875,
+          "max_rss_bytes": 73580544
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3609398340340704,
+          "max_rss_bytes": 50216960
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#52",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3008747920393944,
+          "max_rss_bytes": 50216960
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2990177921019495,
+          "max_rss_bytes": 73416704
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#53",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5416314171161503,
+          "max_rss_bytes": 73678848
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3759685840923339,
+          "max_rss_bytes": 50216960
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#54",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3910013339482248,
+          "max_rss_bytes": 50528256
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7037456668913364,
+          "max_rss_bytes": 73695232
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#55",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.6894804169423878,
+          "max_rss_bytes": 73678848
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3864994999021292,
+          "max_rss_bytes": 50282496
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#56",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32655849982984364,
+          "max_rss_bytes": 50266112
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4072747500613332,
+          "max_rss_bytes": 73547776
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#57",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5468007498420775,
+          "max_rss_bytes": 73613312
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3829622499179095,
+          "max_rss_bytes": 50200576
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#58",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2965525828767568,
+          "max_rss_bytes": 50282496
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3359434998128563,
+          "max_rss_bytes": 73433088
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#59",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3728425409644842,
+          "max_rss_bytes": 73580544
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3130805001128465,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#60",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2644789170008153,
+          "max_rss_bytes": 50348032
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2466442079748958,
+          "max_rss_bytes": 73351168
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#61",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.603801584104076,
+          "max_rss_bytes": 73498624
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3846540830563754,
+          "max_rss_bytes": 50200576
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#62",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.19581795809790492,
+          "max_rss_bytes": 50102272
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.0647461670450866,
+          "max_rss_bytes": 73105408
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#63",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5479671249631792,
+          "max_rss_bytes": 73629696
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.35672304197214544,
+          "max_rss_bytes": 50348032
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#64",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.371352625079453,
+          "max_rss_bytes": 50249728
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5148977919016033,
+          "max_rss_bytes": 73646080
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#65",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.1044509999919683,
+          "max_rss_bytes": 73170944
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.22157245804555714,
+          "max_rss_bytes": 50216960
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#66",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3007887499406934,
+          "max_rss_bytes": 50298880
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3458906670566648,
+          "max_rss_bytes": 73433088
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#67",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.0812691659666598,
+          "max_rss_bytes": 73121792
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.20664729201234877,
+          "max_rss_bytes": 50053120
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#68",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32651204196736217,
+          "max_rss_bytes": 50266112
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.393081083195284,
+          "max_rss_bytes": 73400320
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#69",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.346423374954611,
+          "max_rss_bytes": 73302016
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3116910411044955,
+          "max_rss_bytes": 50348032
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#70",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3414040000643581,
+          "max_rss_bytes": 50315264
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4863627499435097,
+          "max_rss_bytes": 73564160
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#71",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.44154804199934,
+          "max_rss_bytes": 73449472
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3266817918047309,
+          "max_rss_bytes": 50298880
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#72",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.28156504197977483,
+          "max_rss_bytes": 50233344
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2843387918546796,
+          "max_rss_bytes": 73351168
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#73",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5842321671079844,
+          "max_rss_bytes": 73613312
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3909281250089407,
+          "max_rss_bytes": 50266112
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#74",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.40138637484051287,
+          "max_rss_bytes": 50315264
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.584656958002597,
+          "max_rss_bytes": 73793536
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#75",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4221438330132514,
+          "max_rss_bytes": 73465856
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32671062485314906,
+          "max_rss_bytes": 50266112
+        }
+      }
+    }
+  ]
+}

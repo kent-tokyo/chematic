@@ -1,0 +1,2675 @@
+{
+  "scope": "post-hoc diagnostic: 1000 iterations selected after baseline results and first-three preflight",
+  "baseline_sha256": "052cf3eab917b944c9a2c7bd405993597b341b00997682c0291ac7fd411c59fc",
+  "driver_sha256": "c228600c66ed063395b87e0d7c99c236659f2d74b9f970e2ee031a01e9047cd4",
+  "scorer_sha256": "3e6d23844580af52634b7d706efb6d5136d35aa2686bed1b64f818a428d35b4b",
+  "wheel_sha256": "daa004ee585831668d324729d89890edb125b73e8cc26d42aca30f944874c95d",
+  "wheel_files_verified": 50,
+  "rdkit": "2025.09.3",
+  "iterations": 1000,
+  "seed": 42,
+  "conformers": 5,
+  "timeout_seconds_per_arm": 45,
+  "rows": [
+    {
+      "source": "xtal-76.sdf#0",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5210590420756489,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.61808922234997,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1654721318708683,
+          "best_rms_to_reference": 1.9078498557909018
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3751178751699626,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -73.54238802606521,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9552660152277155,
+          "best_rms_to_reference": 1.979226176865729
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#1",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5366397090256214,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -84.87293009355085,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8124249029865915,
+          "best_rms_to_reference": 0.6650933223937397
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5884964580181986,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -83.94112555080844,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9080404410999492,
+          "best_rms_to_reference": 1.5090626543277
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#2",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4955705830361694,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -75.92350340619802,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1135957801561953,
+          "best_rms_to_reference": 1.6263607785944918
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3024654579348862,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -75.53149314416419,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0379009996933886,
+          "best_rms_to_reference": 1.4164122823439822
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#3",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5791598330251873,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -63.8069680723692,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.41670865338387,
+          "best_rms_to_reference": 2.497987805819454
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5979059999808669,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -60.64847828519833,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.3974842889464534,
+          "best_rms_to_reference": 2.8366196675233923
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#4",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5112370001152158,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -86.1768410284532,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8399296891841164,
+          "best_rms_to_reference": 1.6172938443075617
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3317870411556214,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -86.17684272072344,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9454837357075685,
+          "best_rms_to_reference": 1.6173007318436312
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#5",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4900074580218643,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -137.33361471499114,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9725557269035736,
+          "best_rms_to_reference": 1.7321583990192513
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5550375829916447,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -141.55992967552316,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.577894617828138,
+          "best_rms_to_reference": 1.7448602553636032
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#6",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.6048779168631881,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 4,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -86.6677731011353,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.350169612951468,
+          "best_rms_to_reference": 1.158167289802159
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5709234171081334,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -86.79478813837585,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.3236095761270663,
+          "best_rms_to_reference": 1.1581010287174076
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#7",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4005418340675533,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -61.68708755390897,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.3259237331131906,
+          "best_rms_to_reference": 1.77176194747863
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5650393329560757,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -64.05408627670991,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.298601076011933,
+          "best_rms_to_reference": 0.31009491818234197
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#8",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5302981669083238,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -82.3466420252713,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9891568685620438,
+          "best_rms_to_reference": 1.1132968441943947
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3999049998819828,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -89.21838274961523,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8929224567405316,
+          "best_rms_to_reference": 1.113301565905069
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#9",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4296328329946846,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -70.36728569664977,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.081496144811484,
+          "best_rms_to_reference": 1.7981687425137474
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5574455000460148,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -70.92833212137577,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.2215493344576203,
+          "best_rms_to_reference": 1.7982541014179472
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#10",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5322591669391841,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -72.67980786244826,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.5774121147585243,
+          "best_rms_to_reference": 2.308816315787578
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3761513750068843,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -72.9847369134532,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1761101744742075,
+          "best_rms_to_reference": 2.058296024779907
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#11",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5377026251517236,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -67.49849450800889,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.4494047338839184,
+          "best_rms_to_reference": 1.8641979704456813
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5734687498770654,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -67.49849434081717,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.5449657669571506,
+          "best_rms_to_reference": 1.6738688677229772
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#12",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.47784549999050796,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -50.33448659595783,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0683612556983975,
+          "best_rms_to_reference": 1.9463990707503442
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.259978791931644,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -49.885020475859356,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.051900551367212,
+          "best_rms_to_reference": 1.6090432054714565
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#13",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3489149580709636,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -87.22571016218046,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9603597347560697,
+          "best_rms_to_reference": 1.5584335918628756
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5076067498885095,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.43116224719638,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9366393719441164,
+          "best_rms_to_reference": 1.5921632259551852
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#14",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.48277258314192295,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -72.82338080962256,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8461968465556864,
+          "best_rms_to_reference": 0.8899388528464002
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.2963290000334382,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -70.54014053555741,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8088861658648778,
+          "best_rms_to_reference": 1.6059545863094162
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#15",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.2149684159085155,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -75.49606166250678,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8203998490943871,
+          "best_rms_to_reference": 1.1699517661962366
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4597177498508245,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -75.49606157641392,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7109064233113553,
+          "best_rms_to_reference": 1.1191784359892596
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#16",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5858457908034325,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -61.86758178092255,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.641276624591464,
+          "best_rms_to_reference": 2.237018503525751
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5531292499508709,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -62.01092924989721,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.531226839362332,
+          "best_rms_to_reference": 2.3503960969303157
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#17",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.2635058329906315,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 4,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.69089963086125,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.90219450307494,
+          "best_rms_to_reference": 1.4847303395984508
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4762683338485658,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 4,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.97270225445078,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0563614124146676,
+          "best_rms_to_reference": 1.4762266873347445
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#18",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5563727500848472,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -68.33407292867507,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.434510219111969,
+          "best_rms_to_reference": 0.6888267406033999
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4909709999337792,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -63.597329162546174,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.4986212775248164,
+          "best_rms_to_reference": 0.6888290881283524
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#19",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.2423478751443326,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -69.03091606833638,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7416295568179692,
+          "best_rms_to_reference": 0.5031452389650934
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.46845424990169704,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -68.40660595748808,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.875849668003458,
+          "best_rms_to_reference": 1.2492469403759625
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#20",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4592682078946382,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -80.351378187934,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.758349742362198,
+          "best_rms_to_reference": 0.5691438315354745
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.2310739168897271,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -81.19107404830778,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.846457963811308,
+          "best_rms_to_reference": 1.109278911591577
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#21",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.7549503750633448,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -146.76542397193896,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.07864129476297,
+          "best_rms_to_reference": 1.1185827298973723
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.6172794159501791,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -146.58310591395673,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.3935387264822774,
+          "best_rms_to_reference": 0.9418539141470096
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#22",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5760382500011474,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -34.02678086349309,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0495400899946117,
+          "best_rms_to_reference": 0.9487604083210118
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5700365419033915,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -34.88600911985643,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9354134111938268,
+          "best_rms_to_reference": 0.9487599197112869
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#23",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4523277920670807,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -45.67459758267455,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9810666921004318,
+          "best_rms_to_reference": 1.719372397518801
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5489255418069661,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -43.34089017662464,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7309502537792525,
+          "best_rms_to_reference": 1.8061347688412526
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#24",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5649888750631362,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -84.67315374404997,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.6337611555907228,
+          "best_rms_to_reference": 0.6715431269658657
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4832654579076916,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -82.70440825809128,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7235056603377976,
+          "best_rms_to_reference": 1.2536883949163777
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#25",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4713310410734266,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.76976804956965,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8359590121630238,
+          "best_rms_to_reference": 1.248299933413344
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5530867909546942,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.76976721393129,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7611067443515271,
+          "best_rms_to_reference": 1.6984826778062272
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#26",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5681717090774328,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -57.15930225632179,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.855171176368493,
+          "best_rms_to_reference": 2.0170751900817487
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.500716915819794,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -57.159302265381896,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.049971981374264,
+          "best_rms_to_reference": 1.9181321649754346
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#27",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.1858752921689302,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -61.582083296358476,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7131199890022046,
+          "best_rms_to_reference": 1.1364248778353834
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.44519616616889834,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -59.80074202370437,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7500023195445258,
+          "best_rms_to_reference": 1.1374860942088356
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#28",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.43248570803552866,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -97.06486492276915,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.65430656535558,
+          "best_rms_to_reference": 0.47311926090931034
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.131093791918829,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -95.51584427289421,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.652013481841955,
+          "best_rms_to_reference": 0.4731466567287565
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#29",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.6245342909824103,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -75.94969487141674,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.078917072450092,
+          "best_rms_to_reference": 1.7816013201674958
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.6051014161203057,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -75.19714072813078,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1759343482172655,
+          "best_rms_to_reference": 1.4734768021623257
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#30",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5813707921188325,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -78.31902917395144,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8701067858985734,
+          "best_rms_to_reference": 2.0253122162590347
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5308515829965472,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -78.31902922138316,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8436174647739925,
+          "best_rms_to_reference": 2.025334576633685
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#31",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.431491709081456,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -88.24767217995205,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.030071038283696,
+          "best_rms_to_reference": 1.2349428044124908
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5494149578735232,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -85.8825264291007,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.127502018642178,
+          "best_rms_to_reference": 1.2350157041963892
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#32",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4884113750886172,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -71.06084851635343,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9349769205465837,
+          "best_rms_to_reference": 1.1603081159109174
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.2636727499775589,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -72.65566719444581,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9281373909997925,
+          "best_rms_to_reference": 1.4488075054101108
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#33",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4825624998193234,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -82.2401499707503,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.084711211221438,
+          "best_rms_to_reference": 1.307853171149479
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5568874171003699,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -81.77159632471592,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1790064264616307,
+          "best_rms_to_reference": 1.9774798706104009
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#34",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.48305050004273653,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -85.41361211262374,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.683354438856594,
+          "best_rms_to_reference": 1.1060942197716903
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.294150749919936,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -85.41361215753234,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9627281882697232,
+          "best_rms_to_reference": 1.2098531019170768
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#35",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5419947078917176,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -73.67107995459742,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9615374599573685,
+          "best_rms_to_reference": 1.8164744922402276
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.580556291854009,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -76.28748773842605,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0126715473317547,
+          "best_rms_to_reference": 1.309771126467638
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#36",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.6427715828176588,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -92.48719743450823,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1968235100690454,
+          "best_rms_to_reference": 1.6242433182586173
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.745754832867533,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -87.84535688841767,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.2248268508775944,
+          "best_rms_to_reference": 1.6242486356713774
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#37",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3770767501555383,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.46008045708307,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.6144784763472204,
+          "best_rms_to_reference": 1.8106350429542282
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5227639579679817,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -77.37922180737192,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.5329452897652938,
+          "best_rms_to_reference": 1.9185815371847599
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#38",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.7915601248387247,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -101.55039215929054,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.871743394932561,
+          "best_rms_to_reference": 1.7749389132933424
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 2.1998827080242336,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -98.90469347624492,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.4031290694808525,
+          "best_rms_to_reference": 1.7922925861669037
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#39",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3694703748915344,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -98.43127339635122,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9736419401943415,
+          "best_rms_to_reference": 1.6917094485633524
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5230920829344541,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -99.65192212141136,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.2159165485742274,
+          "best_rms_to_reference": 1.6917341317849428
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#40",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5843335839454085,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.23102873937015,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.739636137554202,
+          "best_rms_to_reference": 1.7333675153320482
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5169430838432163,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.00456727340257,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.357345882120746,
+          "best_rms_to_reference": 1.6830622393627015
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#41",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3846072079613805,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -84.63430687083711,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.6861810494903184,
+          "best_rms_to_reference": 0.49820917639015455
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5366835000459105,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -86.7346526807408,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.4397673169707628,
+          "best_rms_to_reference": 0.7453621978556453
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#42",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5304109579883516,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -63.69591673222445,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0302227723547435,
+          "best_rms_to_reference": 1.0873610093671324
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4219904160127044,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -65.4276302896813,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.2781529888653274,
+          "best_rms_to_reference": 1.0873886869160325
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#43",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3546682079322636,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -60.16790449864352,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7527062207579789,
+          "best_rms_to_reference": 1.8203324215745427
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.516886250115931,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -60.16790441618616,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9489807772057404,
+          "best_rms_to_reference": 1.8203304498924828
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#44",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5103429579176009,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.9554595793955,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.5910526061427013,
+          "best_rms_to_reference": 0.6407966915895577
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3828324999194592,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -74.95545963074738,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.3841496421936237,
+          "best_rms_to_reference": 1.2142500112730152
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#45",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3826842079870403,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -97.0882166437454,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.4067305949894764,
+          "best_rms_to_reference": 0.5839435286457998
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5282830421347171,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -96.0277806823131,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.2288975058871627,
+          "best_rms_to_reference": 2.1603113668092413
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#46",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.7011312078684568,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -99.22887910527893,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.4010722361118586,
+          "best_rms_to_reference": 1.5842516268803837
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.862702582962811,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -98.04211392685035,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.326818676454024,
+          "best_rms_to_reference": 1.0710844198945562
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#47",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4747110831085593,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -41.877915196712024,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.038440715161498,
+          "best_rms_to_reference": 1.605649386114779
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5600043749436736,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -38.78449692264018,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1592286297018464,
+          "best_rms_to_reference": 1.3886523388214225
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#48",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.6163347498513758,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -118.02517004417436,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.253934102669723,
+          "best_rms_to_reference": 1.6941218023137437
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.674853292061016,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -124.68272074722394,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.244528869227989,
+          "best_rms_to_reference": 1.6336373321728086
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#49",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.345030790893361,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -87.97695602554057,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.177473270576882,
+          "best_rms_to_reference": 1.9508781427180157
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5081754580605775,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -87.97695560442926,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.169636839101025,
+          "best_rms_to_reference": 1.8762834100662622
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#50",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5047941249795258,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -68.74586885745,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.060998048673773,
+          "best_rms_to_reference": 1.180230156911713
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3061963750515133,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -66.70468487461537,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.634540308752444,
+          "best_rms_to_reference": 1.264872986140658
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#51",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5331587090622634,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -105.36622164593044,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8779533791339518,
+          "best_rms_to_reference": 0.8872198718422881
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5656617500353605,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -107.29487256302082,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9923918355117767,
+          "best_rms_to_reference": 0.9354993261106601
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#52",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4994643749669194,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -87.81080123434917,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.644105109647397,
+          "best_rms_to_reference": 1.9319580518065933
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.305232083890587,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -87.9232652701672,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9105672540041128,
+          "best_rms_to_reference": 1.7042773906269226
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#53",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5316225830465555,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -126.44326996762805,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.022809884803729,
+          "best_rms_to_reference": 1.7763153768911004
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5795873338356614,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -124.90249277255981,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7414556446262366,
+          "best_rms_to_reference": 1.8952201538753424
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#54",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5952500000130385,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -66.83142424752027,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1011775369802406,
+          "best_rms_to_reference": 1.9815076094688282
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.68552124989219,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -67.47737687700999,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8006482110531068,
+          "best_rms_to_reference": 1.982375579719715
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#55",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.708392292028293,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.40998180200393,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.3917540519403597,
+          "best_rms_to_reference": 0.880246156641934
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5859235830139369,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.40998111228345,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.4664916109731516,
+          "best_rms_to_reference": 0.8802959365099821
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#56",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5331620830111206,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -62.04057866587184,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.5786403957486745,
+          "best_rms_to_reference": 1.8570938061532474
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3906995409633964,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -62.040578704068864,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.3357305779325153,
+          "best_rms_to_reference": 1.8571108264641556
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#57",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5419180002063513,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -78.2436481066723,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.791215715982436,
+          "best_rms_to_reference": 1.8696256358952408
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5802769579458982,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -78.24364796410964,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.6871962666645897,
+          "best_rms_to_reference": 1.5837181438704633
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#58",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5049365421291441,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -71.25835457278605,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.931073466385683,
+          "best_rms_to_reference": 0.6913157475482922
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3235884590540081,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -71.25835480151613,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9719123932620064,
+          "best_rms_to_reference": 1.1726228580518387
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#59",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.355507707921788,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.64916832032912,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.140846867836078,
+          "best_rms_to_reference": 0.7726991022613652
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5214644998777658,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.4319078525924,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.089783988602811,
+          "best_rms_to_reference": 1.1126260325552961
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#60",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.47138187498785555,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -106.68281345313453,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1472277586725816,
+          "best_rms_to_reference": 1.2148264941306706
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.24192945798859,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -104.71195528276675,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.8687686442291553,
+          "best_rms_to_reference": 0.950988610163476
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#61",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.6029426250606775,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -120.21094898859357,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7584921404585245,
+          "best_rms_to_reference": 1.756678291627113
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.594306459184736,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -122.30126130201259,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.1533952762008335,
+          "best_rms_to_reference": 1.317066018927647
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#62",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.400205000070855,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -88.57923230315444,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.607416470246881,
+          "best_rms_to_reference": 0.528037448852022
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.0514151670504361,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -88.5792324015183,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.7450924722825039,
+          "best_rms_to_reference": 0.5280160091091082
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#63",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5426166250836104,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -59.774204143780665,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0311596086397534,
+          "best_rms_to_reference": 0.69107418154631
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5623989999294281,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -60.60812463372049,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0253333179932023,
+          "best_rms_to_reference": 0.8906438767093989
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#64",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5719483329448849,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -82.08771626560693,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0709044921337263,
+          "best_rms_to_reference": 1.6314675630479982
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4985852499958128,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -82.08470981503696,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0938545322027564,
+          "best_rms_to_reference": 1.6226865706662341
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#65",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.1081692918669432,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -59.15097506289125,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0738946168852013,
+          "best_rms_to_reference": 1.6481947069542944
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4349691248498857,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -61.54148110928285,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.78933940616854,
+          "best_rms_to_reference": 0.5802040981446062
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#66",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5057223339099437,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -84.85372670855145,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0459730440913497,
+          "best_rms_to_reference": 1.561848686089516
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3462509161327034,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -85.36566957499703,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.026748883583709,
+          "best_rms_to_reference": 1.5618028964338493
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#67",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.0713547088671476,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -108.35865412913346,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.2936596189962908,
+          "best_rms_to_reference": 1.035213597062719
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.4045984579715878,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 4,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -108.35865403224732,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.4203312931843919,
+          "best_rms_to_reference": 1.0351049608267526
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#68",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5263642920181155,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -84.99358478566346,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0200366010914346,
+          "best_rms_to_reference": 1.3809330992694289
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3723698749672621,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -84.99358514246845,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0527097199539632,
+          "best_rms_to_reference": 1.2786057732358158
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#69",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.3323025840800256,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -56.314037323089444,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0544699258045367,
+          "best_rms_to_reference": 0.8498070856915978
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5164178749546409,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -56.70632619161376,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.982271936082918,
+          "best_rms_to_reference": 0.8337227374160334
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#70",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5480869580060244,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -80.13549465162218,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.2595896386400454,
+          "best_rms_to_reference": 1.856258006721093
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4997838749550283,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -81.87859312670581,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0438313954918654,
+          "best_rms_to_reference": 1.7573286170309381
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#71",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4298848749604076,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -71.89384057563083,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0025105107150507,
+          "best_rms_to_reference": 1.3375438345520758
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5323591250926256,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -71.34531190155981,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.852513429498596,
+          "best_rms_to_reference": 1.3375513568104027
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#72",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.47658883314579725,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -86.41621907881215,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.5739611622783327,
+          "best_rms_to_reference": 1.4224520624297734
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.2640183749608696,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -90.84731411596881,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 1.9386439418153145,
+          "best_rms_to_reference": 1.2419554312575183
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#73",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.5793351249303669,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -69.81698756566662,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.2403431563238234,
+          "best_rms_to_reference": 1.6083080812473534
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5941605418920517,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -67.78701442055711,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.479464795636533,
+          "best_rms_to_reference": 1.9071832238952646
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#74",
+      "arms": {
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5984147500712425,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -56.5936119457642,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.5899602840472347,
+          "best_rms_to_reference": 1.7612070061548217
+        },
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.577854665927589,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -60.07669420152492,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.0308814176775147,
+          "best_rms_to_reference": 1.3972176604951425
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#75",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "outcome": "ok",
+          "version": "2025.09.3",
+          "wall_s": 1.4256794170942158,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -61.34159511749496,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.177586885392735,
+          "best_rms_to_reference": 1.9275107628428432
+        },
+        "chematic-1.3.3": {
+          "outcome": "ok",
+          "version": "1.3.3",
+          "wall_s": 0.5326398331671953,
+          "conformers": 5,
+          "ff": "MMFF94",
+          "opt_not_converged": 0,
+          "uff_not_converged": 0,
+          "pruned_kept": 5,
+          "stereo_inverted_conformers": 0,
+          "rdkit_mmff94_converged_min_kcal_mol": -61.66356388128678,
+          "converged_energy_conformers": 5,
+          "mean_pairwise_rms": 2.4145740544713243,
+          "best_rms_to_reference": 1.0411477572921275
+        }
+      }
+    }
+  ]
+}
