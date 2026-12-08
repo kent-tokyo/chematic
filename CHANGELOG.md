@@ -8,6 +8,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- MCS of three or more inputs searches connected subgraphs of the input
+  with the fewest bonds and tests containment in the others (RDKit's
+  approach) instead of mapping every input at once, unless
+  `match_chiral_tag`, `complete_rings_only`, ring fusion or a seed is set.
+  With the default node limit, unseen calls without options went from 215
+  to 251 of 252 completed (RDKit 251); see
+  `benchmarks/2026-12-08-mcs-default-limit/`.
+- Python `PreparedFingerprintIndex.from_smiles` now builds the population-sorted
+  layout by default (`population_sorted=True`). Results (ids, scores, tie
+  order) are unchanged; pass `population_sorted=False` for the previous
+  layout. See `benchmarks/2026-12-08-similarity-near-threshold/`.
+
+### Fixed
+
+- RDKit-compatible aromaticity: a non-aromatic ring with at least three
+  non-carbon atoms is now checked as a candidate cycle even when a multiple
+  bond elsewhere in the molecule rules out the all-single shortcut (PubChem
+  oxadiaziridines such as `CC(=O)OC(C)(C)N1N(C)O1`), and a bracket `[Si]`
+  below valence four (an RDKit radical) goes through the RDKit model, so
+  `C1=CC=C[Si]1` is no longer aromatic. Morgan fingerprints now match RDKit
+  2026.09.3 on these PubChem molecules; scan of the 10,000,949-row PubChem
+  prefix in `scripts/validation/pubchem_prefix_rdkit_rescan.py`.
+
+## [1.3.3] - 2026-12-08
+
 ### Added
 
 - RDKit-compatible Gaussian shape alignment: `rdkit_shape_align` and
@@ -41,6 +68,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   definitions. Every value matched RDKit on 297 development molecules and on
   two pre-registered held-out sets (300 PDB ligands, 993 embedded molecules);
   record `benchmarks/2026-12-08-rdkit-3d-descriptors/`.
+- Checked MOL2 conversion for any input format (Rust
+  `hub_convert_to_mol2_checked`, Python `convert_to_mol2_checked`, WASM
+  `convert_to_mol2_checked_json`): each record keeps the ordinary MOL2 when it
+  reads back to the source identity, else uses a screened 3D MOL2, else a
+  checked V2000 MOL, and reports the format, method and reason, plus whether
+  the ordinary MOL2 would have lost identity (for example stereo). Ordinary
+  `convert` output is unchanged.
 - Fingerprint search: an opt-in population-sorted prepared index (Rust
   `PreparedFingerprintIndex::into_population_sorted` /
   `PopulationSortedFingerprintIndex`, Python `population_sorted=True`). It
@@ -77,6 +111,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   batches).
 
 ### Fixed
+
+- Reactions, `run_smirks_checked(..., rdkit_compat=True)`: products now
+  match RDKit 2026.09.3 `RunReactants` on all 308,380 applications of the
+  USPTO-50k train templates (retro on own and other products, forward on own
+  reactants; `benchmarks/2026-12-08-uspto-template-rdkit-parity/`). Fixed: a
+  product-template `[C@@;H0;...]` read as having an implicit H (inverted
+  centre); a product template's `/` `\` losing to markers carried from the
+  reactant (E/Z flip); reactant-template `/` `\` now ignored when matching,
+  as RDKit does, instead of a typed refusal (also in `ReactionTemplateSet`
+  with the RDKit profile); ring-closure order on two-closure stereocentres
+  read from the SMILES ring numbers instead of a refusal; an E/Z lost when
+  the marker was shared with a reset N=N.
 
 - MCS with RDKit FMCS options now finishes every comparison RDKit 2026.09.3
   finishes within 10 s, with zero mismatches on a pre-registered unseen set

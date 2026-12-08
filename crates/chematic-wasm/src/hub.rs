@@ -83,6 +83,43 @@ pub fn convert_to_mol2_with_report_json(
     Ok(json)
 }
 
+/// Convert to MOL2, reading every record back before returning it. Returns
+/// JSON with `text` (null unless every record is MOL2), per-record `records`
+/// (`format`, `method`, `text`, `expected_identity`, `plain_mol2_identity`,
+/// `plain_mol2_preserved`, `reason`) and counts. A record that cannot be
+/// written as checked MOL2 becomes V2000 MOL when `allow_mol_fallback`.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn convert_to_mol2_checked_json(
+    text: &str,
+    input_format: &str,
+    file_name: Option<String>,
+    all_frames: bool,
+    perceive_bonds: bool,
+    random_seed: i32,
+    max_seeds: usize,
+    allow_mol_fallback: bool,
+) -> Result<String, JsValue> {
+    let input = resolve(input_format, file_name, text)?;
+    let check = chematic_mol::HubMol2CheckOptions {
+        random_seed,
+        max_seeds,
+        allow_mol_fallback,
+    };
+    let result = chematic_mol::hub_convert_to_mol2_checked(
+        text,
+        &input,
+        &hub_options(all_frames, perceive_bonds),
+        &check,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let json = serde_json::to_string(&result).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    if json.len() > WASM_MAX_OUTPUT_BYTES {
+        return Err(JsValue::from_str("output exceeds the WASM output limit"));
+    }
+    Ok(json)
+}
+
 /// Return JSON with `text`, `format`, and `mol2_rejection` (null on success).
 /// Other readers may interpret the output differently.
 #[wasm_bindgen]
