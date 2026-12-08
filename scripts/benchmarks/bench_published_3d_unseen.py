@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""3D ensemble lane on sets no chematic 3D work has used, for published wheels.
+"""Exploratory 3D ensemble comparison for published wheels.
 
-Two sets, both outside every corpus chematic's 3D code was developed or
-benchmarked on:
+Two sets; independent holdout status has not been established:
 
 * ``reference``: ligands with 3D coordinates shipped in RDKit's
   ``Docs/Book/data`` (``cdk2.sdf``, ``bzr.sdf``). Their coordinates are
@@ -42,6 +41,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import random
@@ -89,6 +89,8 @@ def worker(kind: str, job: dict) -> dict:
             for i in ids
         ]
         out["embedded"] = embedded
+        if not embedded:
+            return out
         t = time.perf_counter_ns()
         if AllChem.MMFFHasAllMoleculeParams(mh):
             res = AllChem.MMFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
@@ -142,6 +144,8 @@ def worker(kind: str, job: dict) -> dict:
     embedded = mh.rdkit_embed_multiple_confs(confs, random_seed=SEED)
     out["embed_ns"] = time.perf_counter_ns() - t
     out["embedded"] = [list(map(list, c)) for c in embedded]
+    if not embedded:
+        return out
     t = time.perf_counter_ns()
     res, out["ff"] = [], "MMFF94"
     for coords in embedded:
@@ -308,6 +312,26 @@ def score(row: dict, arm: dict) -> dict:
             m.AddConformer(c, assignId=True)
         return m
 
+    # Score both arms with the same RDKit MMFF94 implementation. Only compare
+    # converged conformers within the same molecule; optimizer flags come from
+    # each arm and do not independently establish stationary points.
+    if opt and arm["ff"] == "MMFF94":
+        from rdkit.Chem import AllChem
+        scored = as_mol(opt)
+        props = AllChem.MMFFGetMoleculeProperties(scored, mmffVariant="MMFF94")
+        if props is not None:
+            energies = []
+            for idx, status in enumerate(arm["opt_status"]):
+                if status == 0:
+                    ff = AllChem.MMFFGetMoleculeForceField(scored, props, confId=idx)
+                    energy = ff.CalcEnergy()
+                    if not math.isfinite(energy):
+                        raise ValueError("non-finite RDKit MMFF energy")
+                    energies.append(energy)
+            if energies:
+                s["rdkit_mmff94_converged_min_kcal_mol"] = min(energies)
+                s["converged_energy_conformers"] = len(energies)
+
     if len(opt) >= 2:
         m = Chem.RemoveHs(as_mol(opt))
         ids = [c.GetId() for c in m.GetConformers()]
@@ -450,7 +474,7 @@ def main() -> None:
                     s[key.replace("_ns", "_ms")] = dist(vals)
             summary[f"{subset}/{name}"] = s
     report = {
-        "schema": "published-3d-unseen/v1",
+        "schema": "published-3d-exploratory/v2",
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "host": {"platform": platform.platform(), "python": sys.version.split()[0],
                  "cpus": os.cpu_count()},

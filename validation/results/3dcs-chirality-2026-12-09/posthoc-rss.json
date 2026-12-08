@@ -1,0 +1,2118 @@
+{
+  "scope": "post-hoc process peak RSS; imports, embedding, MMFF or UFF, UFF and pruning",
+  "protocol_commit": "6939de7c7e50e1e6added18f259420a50e96e683",
+  "selection_sha256": "2b8d2d3b17ca015b2bb081a15605a6ccd9428e98375fabb29df1391ac4ee62c2",
+  "driver_sha256": "6a8345e1dee8a43bfc3c235900f2cc573114696c6ab0cbd1c9f4e74a837f6f81",
+  "rss_driver_sha256": "3505b1ea3329768416a8d917be994b9b5938a3768435c44f85d8fc77bc40f208",
+  "worker_sha256": "3e6d23844580af52634b7d706efb6d5136d35aa2686bed1b64f818a428d35b4b",
+  "candidate_wheel_sha256": "daa004ee585831668d324729d89890edb125b73e8cc26d42aca30f944874c95d",
+  "rdkit_wheel_sha256": "b3fae0bb33296426c33d7094bd5cd1bb754047c6ace0461c182457f8e5e48b4b",
+  "wheel_files_verified": {
+    "chematic": 50,
+    "rdkit": 969
+  },
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6",
+  "rows": [
+    {
+      "key": "CHEMBL4302506::en0_A14:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.31443412508815527,
+          "max_rss_bytes": 50364416
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2169285421259701,
+          "max_rss_bytes": 73383936
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2181927::en0_A10:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.196096999803558,
+          "max_rss_bytes": 73220096
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2516379579901695,
+          "max_rss_bytes": 50233344
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1200335::en1_A9:S;A12:R;A13:R;A22:R;A24:R;A27:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.44984812499023974,
+          "max_rss_bytes": 51019776
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.8858659998513758,
+          "max_rss_bytes": 74055680
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2104851::en0_A4:S;A5:S;A14:R;A19:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.0508761669043452,
+          "max_rss_bytes": 73138176
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.21113716694526374,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "key": "CHEMBL5314443::en1_A6:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.8659084581304342,
+          "max_rss_bytes": 51986432
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.976873290957883,
+          "max_rss_bytes": 75169792
+        }
+      }
+    },
+    {
+      "key": "CHEMBL44884::en1_A2:S;A9:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9830862910021096,
+          "max_rss_bytes": 72810496
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.17680866620503366,
+          "max_rss_bytes": 49594368
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2110846::en2_A5:S;A7:R;A9:S;A11:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.1764704999513924,
+          "max_rss_bytes": 49938432
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9965573749504983,
+          "max_rss_bytes": 72974336
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3909517::en1_A3:S;A14:R;A17:S;A19:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7346196249127388,
+          "max_rss_bytes": 73629696
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.4167251668404788,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2105074::en4_A4:S;A16:R;A20:S;A25:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.29654720914550126,
+          "max_rss_bytes": 50298880
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3254140000790358,
+          "max_rss_bytes": 73269248
+        }
+      }
+    },
+    {
+      "key": "CHEMBL485659::en0_A1:R;A10:S;A11:S;A12:R;A15:R;A17:R;A20:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.745585999917239,
+          "max_rss_bytes": 74006528
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.4513832910452038,
+          "max_rss_bytes": 50839552
+        }
+      }
+    },
+    {
+      "key": "CHEMBL207413::en4_A4:R;A7:S;A9:R;A14:R;A16:R;A23:S;A27:R;A29:R;A33:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.8515739589929581,
+          "max_rss_bytes": 51363840
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 3.397951625054702,
+          "max_rss_bytes": 74776576
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3188029::en0_A4:R;A8:R;A10:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9719181249383837,
+          "max_rss_bytes": 72810496
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.1812280418816954,
+          "max_rss_bytes": 50003968
+        }
+      }
+    },
+    {
+      "key": "CHEMBL110691::en1_A4:S;A10:R;A11:R;A21:R;A23:R;A26:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.35662054107524455,
+          "max_rss_bytes": 50298880
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5608774591237307,
+          "max_rss_bytes": 73547776
+        }
+      }
+    },
+    {
+      "key": "CHEMBL458876::en1_A9:R;A12:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.8995069591328502,
+          "max_rss_bytes": 72826880
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.14739245921373367,
+          "max_rss_bytes": 50167808
+        }
+      }
+    },
+    {
+      "key": "CHEMBL454446::en3_A7:S;A34:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5066870418377221,
+          "max_rss_bytes": 51003392
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.040676499949768,
+          "max_rss_bytes": 74039296
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2177913::en1_A3:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2118249998893589,
+          "max_rss_bytes": 73236480
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.251693416852504,
+          "max_rss_bytes": 50282496
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3707286::en4_A19:S;A21:R;A24:S;A26:R;A28:R;A30:S;A32:S;A34:R;A36:S;A38:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.7362371669150889,
+          "max_rss_bytes": 51363840
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.5474759170319885,
+          "max_rss_bytes": 74743808
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1306::en1_A13:S;A16:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7470891659613699,
+          "max_rss_bytes": 73826304
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.4727800418622792,
+          "max_rss_bytes": 50905088
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1549::en2_A1:R;A10:R;A11:S;A12:R;A15:R;A17:R;A20:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.6464747919235379,
+          "max_rss_bytes": 51134464
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.4137295419350266,
+          "max_rss_bytes": 74465280
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3989479::en4_A12:R;A14:R;A16:S;A18:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4040275409352034,
+          "max_rss_bytes": 73367552
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3205313750077039,
+          "max_rss_bytes": 50151424
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1276678::en1_A2:R;A11:S;A12:S;A30:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.6155216658953577,
+          "max_rss_bytes": 51200000
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.2622112079989165,
+          "max_rss_bytes": 74416128
+        }
+      }
+    },
+    {
+      "key": "CHEMBL531::en1_A5:S;A10:R;A21:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.123000041116029,
+          "max_rss_bytes": 73056256
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.22624487499706447,
+          "max_rss_bytes": 50233344
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4297460::en0_A6:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.40162916691042483,
+          "max_rss_bytes": 50380800
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.6298848330043256,
+          "max_rss_bytes": 73596928
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2107725::en1_A25:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.9305950000416487,
+          "max_rss_bytes": 74792960
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.8773749580141157,
+          "max_rss_bytes": 51609600
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4297316::en1_A3:R;A6:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.15132499998435378,
+          "max_rss_bytes": 49627136
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9315816250164062,
+          "max_rss_bytes": 72843264
+        }
+      }
+    },
+    {
+      "key": "CHEMBL240597::en4_A1:R;A7:S;A10:S;A11:R;A12:R;A15:S;A17:R;A21:S;A23:R;A26:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.8324334998615086,
+          "max_rss_bytes": 74121216
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5265917920041829,
+          "max_rss_bytes": 50790400
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1082::en4_A4:R;A5:R;A9:S;A21:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.24133712495677173,
+          "max_rss_bytes": 50135040
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.18718066602014,
+          "max_rss_bytes": 73105408
+        }
+      }
+    },
+    {
+      "key": "CHEMBL425863::en3_A1:S;A9:S;A10:R;A13:R;A15:R;A18:S;A21:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2918843750376254,
+          "max_rss_bytes": 73465856
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2666986670810729,
+          "max_rss_bytes": 50216960
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3186294::en1_A19:R;A21:S;A24:S;A26:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.49654679209925234,
+          "max_rss_bytes": 50823168
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.8627147499937564,
+          "max_rss_bytes": 74137600
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1200686::en0_A2:R;A7:S;A10:S;A13:R;A15:R;A26:R;A30:S;A34:S;A37:S;A39:S;A43:R;A45:S;A50:S;A53:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 6.180029458133504,
+          "max_rss_bytes": 78315520
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7690602079965174,
+          "max_rss_bytes": 54165504
+        }
+      }
+    },
+    {
+      "key": "CHEMBL577::en1_A1:R;A3:R;A21:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.27504979097284377,
+          "max_rss_bytes": 50102272
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2528584999963641,
+          "max_rss_bytes": 73383936
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1193948::en3_A14:S;A17:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.361276458017528,
+          "max_rss_bytes": 73465856
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3116619579959661,
+          "max_rss_bytes": 50380800
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1380::en2_A12:S;A15:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.1914099999703467,
+          "max_rss_bytes": 50200576
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.0287018748931587,
+          "max_rss_bytes": 72908800
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4802214::en4_A12:R;A20:R;A22:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.0366005420219153,
+          "max_rss_bytes": 74039296
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5714068331290036,
+          "max_rss_bytes": 51003392
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2103859::en3_A5:R;A16:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3561433330178261,
+          "max_rss_bytes": 50249728
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.522991165984422,
+          "max_rss_bytes": 73646080
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3939284::en1_A4:R;A16:R;A18:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3016356248408556,
+          "max_rss_bytes": 73318400
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.29665408399887383,
+          "max_rss_bytes": 50216960
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1200376::en2_A1:R;A3:S;A4:S;A13:S;A15:S;A17:R;A20:S;A22:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5967450409661978,
+          "max_rss_bytes": 50987008
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.1462169580627233,
+          "max_rss_bytes": 74317824
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1200412::en2_A1:S;A4:S;A5:S;A14:R;A15:S;A18:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.781097084050998,
+          "max_rss_bytes": 73760768
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.44681079196743667,
+          "max_rss_bytes": 50364416
+        }
+      }
+    },
+    {
+      "key": "CHEMBL5314957::en1_A8:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.286369166104123,
+          "max_rss_bytes": 50479104
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3620961250271648,
+          "max_rss_bytes": 73498624
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2106381::en2_A1:S;A4:R;A22:S;A23:S;A26:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 3.8443156671710312,
+          "max_rss_bytes": 75071488
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.1775451661087573,
+          "max_rss_bytes": 51888128
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2057301::en0_A3:R;A6:R;A7:R;A10:R;A12:R;A16:S;A18:R;A21:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.37634674995206296,
+          "max_rss_bytes": 50200576
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.5482087500859052,
+          "max_rss_bytes": 73596928
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1894187::en4_A21:S;A23:S;A26:R;A28:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.0464237078558654,
+          "max_rss_bytes": 74252288
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5716114589013159,
+          "max_rss_bytes": 50937856
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2110953::en0_A8:R;A22:R;A24:R;A28:S;A29:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.46649395814165473,
+          "max_rss_bytes": 51019776
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7325045422185212,
+          "max_rss_bytes": 74039296
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1200848::en4_A8:R;A14:R;A15:S;A24:R;A26:R;A29:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.967247833032161,
+          "max_rss_bytes": 74219520
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5415425829123706,
+          "max_rss_bytes": 50954240
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3120793::en4_A6:S;A9:S;A13:R;A15:S;A28:R;A31:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.6419094169978052,
+          "max_rss_bytes": 51445760
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.362515749875456,
+          "max_rss_bytes": 74563584
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4116269::en1_A2:R;A5:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3219844591803849,
+          "max_rss_bytes": 73138176
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.28626762493513525,
+          "max_rss_bytes": 50282496
+        }
+      }
+    },
+    {
+      "key": "CHEMBL284838::en1_A22:S;A27:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3557510420214385,
+          "max_rss_bytes": 50249728
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.512278958922252,
+          "max_rss_bytes": 73482240
+        }
+      }
+    },
+    {
+      "key": "CHEMBL930::en1_A5:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.7918040419463068,
+          "max_rss_bytes": 72515584
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.12133225006982684,
+          "max_rss_bytes": 49528832
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2106797::en4_A8:S;A10:R;A11:R;A20:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2516982920933515,
+          "max_rss_bytes": 50216960
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2018007091246545,
+          "max_rss_bytes": 73302016
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3989817::en4_A5:S;A6:R;A9:S;A11:S;A12:R;A14:R;A16:S;A18:R;A21:R;A25:S;A27:S;A30:S;A35:S;A37:R;A43:S;A45:S;A50:S;A53:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 7.58128304197453,
+          "max_rss_bytes": 78102528
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.0083041668403894,
+          "max_rss_bytes": 54460416
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3989789::en3_A6:R;A7:S;A9:R;A10:R;A15:R;A21:R;A24:R;A25:S;A27:S;A34:R;A36:S;A39:R;A42:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2914525838568807,
+          "max_rss_bytes": 51904512
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 4.4038272919133306,
+          "max_rss_bytes": 75530240
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2104521::en2_A1:S;A3:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9983389170374721,
+          "max_rss_bytes": 73039872
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.1655203748960048,
+          "max_rss_bytes": 50069504
+        }
+      }
+    },
+    {
+      "key": "CHEMBL364447::en0_A4:R;A6:S;A11:S;A13:S;A15:S;A21:S;A23:S;A25:R;A29:R;A32:R;A36:S;A38:S;A40:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2443171250633895,
+          "max_rss_bytes": 51625984
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 5.548616207903251,
+          "max_rss_bytes": 75153408
+        }
+      }
+    },
+    {
+      "key": "CHEMBL5095078::en4_A3:S;A7:R;A9:S;A12:R;A13:S;A16:S;A18:R;A29:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.2648805419448763,
+          "max_rss_bytes": 74219520
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.6314457498956472,
+          "max_rss_bytes": 50905088
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1561::en2_A5:S;A7:R;A9:R;A11:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.13625270896591246,
+          "max_rss_bytes": 49774592
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.8741810829378664,
+          "max_rss_bytes": 72630272
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2088033::en0_A4:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3173251249827445,
+          "max_rss_bytes": 73596928
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3012340001296252,
+          "max_rss_bytes": 50380800
+        }
+      }
+    },
+    {
+      "key": "CHEMBL3287218::en1_A12:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5067330000456423,
+          "max_rss_bytes": 51134464
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.0064198330510408,
+          "max_rss_bytes": 73957376
+        }
+      }
+    },
+    {
+      "key": "CHEMBL5314521::en2_A15:R;A18:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9784792920108885,
+          "max_rss_bytes": 73023488
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.16636891709640622,
+          "max_rss_bytes": 50151424
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2106613::en4_A7:S;A11:R;A12:R;A21:S;A26:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3416317501105368,
+          "max_rss_bytes": 50249728
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.524605083046481,
+          "max_rss_bytes": 73728000
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1496::en2_A24:R;A27:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.4784222091548145,
+          "max_rss_bytes": 73613312
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3867452919948846,
+          "max_rss_bytes": 50118656
+        }
+      }
+    },
+    {
+      "key": "CHEMBL73461::en2_A12:R;A14:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.34642479196190834,
+          "max_rss_bytes": 50413568
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.409461917122826,
+          "max_rss_bytes": 73400320
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4297442::en2_A2:S;A4:S;A6:S;A8:R;A11:R;A13:S;A26:S;A28:R;A30:R;A43:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.050028500147164,
+          "max_rss_bytes": 74203136
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.57155083399266,
+          "max_rss_bytes": 51249152
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1651649::en3_A1:S;A3:R;A5:R;A8:S;A10:S;A13:S;A14:S;A17:R;A19:R;A28:S;A33:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.6465217501390725,
+          "max_rss_bytes": 51150848
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.1846325409132987,
+          "max_rss_bytes": 74678272
+        }
+      }
+    },
+    {
+      "key": "CHEMBL159::en0_A2:S;A5:R;A19:R;A34:S;A35:R;A41:R;A46:R;A55:S;A56:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 7.156461333855987,
+          "max_rss_bytes": 76316672
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.1574821250978857,
+          "max_rss_bytes": 54067200
+        }
+      }
+    },
+    {
+      "key": "CHEMBL223824::en0_A19:R;A27:S;A29:R;A31:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5404444579035044,
+          "max_rss_bytes": 51167232
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.1054566660895944,
+          "max_rss_bytes": 74448896
+        }
+      }
+    },
+    {
+      "key": "CHEMBL5095228::en2_A24:S;A34:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 3.476870625047013,
+          "max_rss_bytes": 75153408
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9538661660626531,
+          "max_rss_bytes": 51937280
+        }
+      }
+    },
+    {
+      "key": "CHEMBL258918::en3_A1:S;A6:R;A9:S;A10:S;A13:S;A15:R;A19:S;A20:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2713564590085298,
+          "max_rss_bytes": 50167808
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3028262499719858,
+          "max_rss_bytes": 73449472
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1229211::en2_A1:R;A5:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2256863750517368,
+          "max_rss_bytes": 73302016
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2663546660915017,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4114766::en3_A14:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5516981249675155,
+          "max_rss_bytes": 51167232
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.026215667137876,
+          "max_rss_bytes": 74252288
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1742408::en0_A8:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.1083056249190122,
+          "max_rss_bytes": 73187328
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2111779588740319,
+          "max_rss_bytes": 50380800
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4802157::en2_A13:R;A20:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.6841490408405662,
+          "max_rss_bytes": 51412992
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.318006749963388,
+          "max_rss_bytes": 74907648
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2106763::en1_A3:S;A4:S;A13:S;A15:S;A17:R;A20:S;A22:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.669537166832015,
+          "max_rss_bytes": 73482240
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.3586309999227524,
+          "max_rss_bytes": 50266112
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2106868::en4_A1:S;A9:R;A14:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.18130516703240573,
+          "max_rss_bytes": 50036736
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.0124600001145154,
+          "max_rss_bytes": 72957952
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4297582::en1_A17:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.1192268340382725,
+          "max_rss_bytes": 74137600
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.563530667219311,
+          "max_rss_bytes": 51068928
+        }
+      }
+    },
+    {
+      "key": "CHEMBL191703::en0_A1:R;A2:R;A5:R;A6:R;A11:R;A17:R;A19:R;A22:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.43050991580821574,
+          "max_rss_bytes": 50823168
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.718210875056684,
+          "max_rss_bytes": 73940992
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1595::en0_A9:S;A10:R;A14:S;A15:S;A21:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.1211477499455214,
+          "max_rss_bytes": 73056256
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.21118283295072615,
+          "max_rss_bytes": 50233344
+        }
+      }
+    },
+    {
+      "key": "CHEMBL318191::en0_A9:S;A21:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.22641933290287852,
+          "max_rss_bytes": 50266112
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.1868259580805898,
+          "max_rss_bytes": 73236480
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1668::en2_A4:R;A5:S;A7:R;A23:R;A25:S;A43:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.781483459053561,
+          "max_rss_bytes": 74809344
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.7897433750331402,
+          "max_rss_bytes": 51724288
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1412614::en4_A8:R;A9:R;A11:R;A15:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.13636270794086158,
+          "max_rss_bytes": 50020352
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.8670189578551799,
+          "max_rss_bytes": 72695808
+        }
+      }
+    },
+    {
+      "key": "CHEMBL5314361::en3_A21:S;A28:R;A30:S;A32:S;A37:S;A41:S;A43:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.4006710411049426,
+          "max_rss_bytes": 74760192
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.6749938749708235,
+          "max_rss_bytes": 51478528
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1146::en1_A16:R;A20:R;A28:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.31148758297786117,
+          "max_rss_bytes": 50167808
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2871632499154657,
+          "max_rss_bytes": 73285632
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2106789::en0_A1:S;A3:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9766902499832213,
+          "max_rss_bytes": 72777728
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.16617829096503556,
+          "max_rss_bytes": 50069504
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2104010::en0_A7:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.46551995794288814,
+          "max_rss_bytes": 50790400
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7877865000627935,
+          "max_rss_bytes": 73957376
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4129286::en2_A6:S;A9:R;A13:R;A16:S;A25:R;A28:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7467907920945436,
+          "max_rss_bytes": 73957376
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.43179720803163946,
+          "max_rss_bytes": 50921472
+        }
+      }
+    },
+    {
+      "key": "CHEMBL467058::en2_A11:S;A13:R;A16:R;A23:S;A28:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5027669169940054,
+          "max_rss_bytes": 50757632
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.0324197919107974,
+          "max_rss_bytes": 73924608
+        }
+      }
+    },
+    {
+      "key": "CHEMBL857::en4_A7:S;A10:R;A15:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9329098749440163,
+          "max_rss_bytes": 72892416
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.1468111251015216,
+          "max_rss_bytes": 49971200
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1254990::en3_A1:S;A6:R;A9:R;A10:R;A11:R;A14:S;A16:R;A20:S;A22:R;A25:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5215687919408083,
+          "max_rss_bytes": 50757632
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.8124917910899967,
+          "max_rss_bytes": 73842688
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1027::en0_A14:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2412527077831328,
+          "max_rss_bytes": 73334784
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.26667479192838073,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "key": "CHEMBL511142::en1_A2:R;A5:S;A7:R;A8:S;A15:S;A24:R;A32:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.5551900418940932,
+          "max_rss_bytes": 51363840
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.0070816660299897,
+          "max_rss_bytes": 74350592
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1674::en2_A4:S;A6:R;A8:S;A11:S;A15:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2511500839609653,
+          "max_rss_bytes": 73023488
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.24008175008930266,
+          "max_rss_bytes": 50249728
+        }
+      }
+    },
+    {
+      "key": "CHEMBL5314392::en3_A1:R;A6:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.758825666969642,
+          "max_rss_bytes": 51462144
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 2.5253291251137853,
+          "max_rss_bytes": 74760192
+        }
+      }
+    },
+    {
+      "key": "CHEMBL250450::en3_A4:R;A6:S;A9:R;A11:S;A13:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3352912501432002,
+          "max_rss_bytes": 73383936
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.2966889999806881,
+          "max_rss_bytes": 50282496
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1276342::en2_A2:R;A9:S;A32:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.32651520799845457,
+          "max_rss_bytes": 50266112
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.369838375132531,
+          "max_rss_bytes": 73334784
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1200436::en1_A1:R;A7:S;A10:R;A11:S;A14:R;A16:R;A19:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.2422966668382287,
+          "max_rss_bytes": 73515008
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.24136412516236305,
+          "max_rss_bytes": 50151424
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2103998::en2_A3:R;A7:S;A8:S;A19:S;A30:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.4766099168919027,
+          "max_rss_bytes": 50921472
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.8371260829735547,
+          "max_rss_bytes": 74235904
+        }
+      }
+    },
+    {
+      "key": "CHEMBL2104086::en1_A5:S;A7:R;A10:S;A12:S;A16:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.9318143751006573,
+          "max_rss_bytes": 72826880
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.1488937500398606,
+          "max_rss_bytes": 50053120
+        }
+      }
+    },
+    {
+      "key": "CHEMBL4802162::en1_A14:S;A19:R",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.44798487494699657,
+          "max_rss_bytes": 50905088
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.7105237499345094,
+          "max_rss_bytes": 73940992
+        }
+      }
+    },
+    {
+      "key": "CHEMBL522302::en1_A19:S;A24:R",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.340116708073765,
+          "max_rss_bytes": 73383936
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.31169962510466576,
+          "max_rss_bytes": 50397184
+        }
+      }
+    },
+    {
+      "key": "CHEMBL1908048::en3_A3:S;A6:S;A7:S;A10:R;A12:R;A16:S;A18:R;A22:S",
+      "arms": {
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.30191870778799057,
+          "max_rss_bytes": 50298880
+        },
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.3882732088677585,
+          "max_rss_bytes": 73596928
+        }
+      }
+    },
+    {
+      "key": "CHEMBL203665::en3_A4:R;A20:S;A23:S",
+      "arms": {
+        "rdkit-2025.09.3": {
+          "version": "2025.09.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 1.8807153750676662,
+          "max_rss_bytes": 74153984
+        },
+        "chematic-1.3.3": {
+          "version": "1.3.3",
+          "conformers": 5,
+          "nonconverged": 0,
+          "outcome": "ok",
+          "wall_seconds": 0.49179775011725724,
+          "max_rss_bytes": 51036160
+        }
+      }
+    }
+  ]
+}

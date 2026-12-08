@@ -1,0 +1,1141 @@
+{
+  "base": "e98b6f1ee9a0d70080a150b30bc2f86de2ff2366",
+  "rdkit": "2025.09.3",
+  "scope": "tracked SDF/SMI files plus two RDKit Book SDF files; excludes other formats and private/external data",
+  "inputs": [
+    {
+      "name": "xtal-76.sdf",
+      "sha256": "bde46900b07733c4acc8568af7cb87cc569d5ed4188e2bf563b3c89078f1a144"
+    },
+    {
+      "name": "xtal-32.sdf",
+      "sha256": "9e48c154edcc5a025ff9498d9ad56a886fd2e2f4395a72e1f80cd45bbf6b303a"
+    }
+  ],
+  "screened_sources": [
+    {
+      "path": "benchmarks/2026-12-06-3d-new-scaffolds/candidates.sdf.gz",
+      "sha256": "6160612674604e9807e5fa56fbdbd5600243090ab1191b941627cb9b045578a4",
+      "records": 40,
+      "unparseable": 0
+    },
+    {
+      "path": "benchmarks/2026-12-06-3d-new-scaffolds/selected.sdf.gz",
+      "sha256": "5c7db0caddcac1c158e76e8af31ed0684c48258c887aaffb1abae7340ec43a6b",
+      "records": 19,
+      "unparseable": 0
+    },
+    {
+      "path": "benchmarks/2026-12-06-aromatic-fallback/ru500.smi",
+      "sha256": "feaa17ad0c57adb3c09f40b1a554a0d1c4199806cb1548326e98840d51099453",
+      "records": 500,
+      "unparseable": 0
+    },
+    {
+      "path": "benchmarks/2026-12-07-compact-fill-geometry/inputs/ez10.sdf.gz",
+      "sha256": "df70f5bdb3a93a4d8a2180be11b242741959b0d4002f69da0a2608446ff6e18c",
+      "records": 10,
+      "unparseable": 0
+    },
+    {
+      "path": "benchmarks/2026-12-07-compact-fill-geometry/inputs/scaffold19.sdf.gz",
+      "sha256": "5c7db0caddcac1c158e76e8af31ed0684c48258c887aaffb1abae7340ec43a6b",
+      "records": 19,
+      "unparseable": 0
+    },
+    {
+      "path": "benchmarks/2026-12-07-pdb-declared-ez/selected.sdf.gz",
+      "sha256": "df70f5bdb3a93a4d8a2180be11b242741959b0d4002f69da0a2608446ff6e18c",
+      "records": 10,
+      "unparseable": 0
+    },
+    {
+      "path": "benchmarks/fixtures/streaming.sdf",
+      "sha256": "627e7814694f7d00a9212712ec697f2174d30327b459d983d2a10f717cae0465",
+      "records": 2,
+      "unparseable": 0
+    },
+    {
+      "path": "crates/chematic-mol/tests/data/hub/ma.ob.smi",
+      "sha256": "6173795cde2c78879476572b2edbe79ecfc7be2ca339be39409803ff49dcc37f",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "crates/chematic-mol/tests/data/hub/ma.sdf",
+      "sha256": "7a7a79e1a34b7d37a4ba40eaf3a510fcd3db5157e5ce26c138d3be0c3b83d865",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "crates/chematic-mol/tests/data/mdff-openbabel-ions-fractional.sdf",
+      "sha256": "389b5311071528031f0d1ce9a0dfe594dd4c454d3c7122b8f32586614d2e2707",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "crates/chematic-mol/tests/data/mdff-openbabel-ions-integer.sdf",
+      "sha256": "bbd8709056f24092009dd2c38b8d4df23c84cf5e3b1a46106659778df8dd98fa",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "crates/chematic-rxn/fixtures/witness_molecules.smi",
+      "sha256": "a2b88640c7d1456e8ccff016f8d67be5fe8fcfc3d6bf283ac801043b26262b35",
+      "records": 11,
+      "unparseable": 0
+    },
+    {
+      "path": "scripts/fixtures/chembl_accuracy_corpus_4999.smi",
+      "sha256": "1c47371dcbe37f4e0a141bf545b72bf238de2761fa3894fa251a552d84728d3e",
+      "records": 5000,
+      "unparseable": 0
+    },
+    {
+      "path": "scripts/fixtures/descriptor_census_corpus.smi",
+      "sha256": "d6f2ba3f128296f935007f0b0813aa97b6ebcc2457e014ddca2213ddd655276c",
+      "records": 5000,
+      "unparseable": 0
+    },
+    {
+      "path": "scripts/fixtures/nci_first_5k_smiles_only.smi",
+      "sha256": "1d9fa413f33c4d2e2f2da9742cdbd7ce8f39d33b0b9fd78ce012a0b7f24e031d",
+      "records": 4999,
+      "unparseable": 8
+    },
+    {
+      "path": "validation/benchmark_corpora/openbabel-sdf-speed-1000-v1.sdf.gz",
+      "sha256": "4e5d75d03f7025423c9e0d8fe9afb9ed332cc3130d4424319596c54c33dc9733",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/benchmark_corpora/openbabel-sdf-speed-slice5000-1000-v1.sdf.gz",
+      "sha256": "2b0cf911baba966ec8221cc6349a98f80db007f6dc84f1756a8fb505d7af7ff2",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/benchmark_corpora/openbabel-v3000-linear-chains-v1.smi",
+      "sha256": "af7cec29ee785e9702581f2f7eecb3ca44fe61710da1914fe17854d21aea8c9f",
+      "records": 64,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/benchmark_corpora/pdb-recent-ligands-2026h2-v1.sdf",
+      "sha256": "60a5e3e6ff7fb87eefb48ad64933a0c6d1b280f0ce9fa9a2f85b32158828bb42",
+      "records": 300,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/benchmark_corpora/pdb-recent-ligands-2026h2-v2.sdf",
+      "sha256": "9a10f04ecfe7a0119d887d0ca516f04329de0495f59da6f66db2f97a544f2e83",
+      "records": 300,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
+      "sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+      "records": 10000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/benchmark_corpora/rdkit-js-browser-candidates-v1.smi",
+      "sha256": "1bd06bd8a095c816697e84e82a857ec37bed9e93b8e01fbd06f9fa724c5dc98c",
+      "records": 12000,
+      "unparseable": 8
+    },
+    {
+      "path": "validation/cosmolkit_comparison/corpora/charged-carbon-valence-4-v1.smi",
+      "sha256": "0a500de8bad8040a1679a5cb53ae9740ef0fadd153b3d322e6ff74dda0f5070d",
+      "records": 4,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/cosmolkit_comparison/corpora/mixed-v2000-v3000-v1.sdf",
+      "sha256": "5911e970557786ad62315bc8c1b5ec9f732ec831acb2ba285eac331aed033936",
+      "records": 2,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/cosmolkit_comparison/corpora/sp3-permutations-v1.smi",
+      "sha256": "5d975b17ca15564728f046b3a05bc766c2e9a5a8a72a10bb7052ac7e8c72423b",
+      "records": 18,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/cosmolkit_comparison/corpora/stress-v1.smi",
+      "sha256": "879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277",
+      "records": 4072,
+      "unparseable": 1
+    },
+    {
+      "path": "validation/cosmolkit_comparison/corpora/sulfoxide-stereo-12-v1.smi",
+      "sha256": "10adb2a6127ec9434b39d8acbd2369de685b8d08a1c87a902b452b0016c55b29",
+      "records": 12,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/cosmolkit_comparison/corpora/two-vacancy-nontetra-v1.smi",
+      "sha256": "cc357f19953c026eba2f0f9811c6c446e96507395333f5a82f0041b46893f33e",
+      "records": 1680,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/cosmolkit_comparison/corpora/two-vacancy-square-planar-v1.smi",
+      "sha256": "ddb9bb77793b7ce6e68ab36c2beb2d83adf4b037c6b6296f6c16a0ac4195d309",
+      "records": 12,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/cosmolkit_comparison/sdf_selections/minimal.sdf",
+      "sha256": "d113dcdb9c4bc8c4665976e3e3d6b64dc532ef197665644d45a6648b2195db8a",
+      "records": 4,
+      "unparseable": 1
+    },
+    {
+      "path": "validation/native_descriptor_regression_v1.smi",
+      "sha256": "f95cdf0f3c027c88906db6faf915d288428838908aade0f2fe91ef88b5a2b908",
+      "records": 4,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel-3005-2026-10-24/acetophenone-C13.sdf",
+      "sha256": "c84a8371ced94f6095bcc64aee521b0878b1a00f5469211d6198153bb83509a3",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel-3005-2026-10-24/acetophenone-d8.sdf",
+      "sha256": "71a5184af4f784dc10ad6452a37c2fb16758638da00d16f29da5326a4eec54ae",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel-3005-2026-10-24/acetophenone-ordinary.sdf",
+      "sha256": "4a1aebe66afecd837d082d15ff9a33b09edd1264eaf5b2eb0e466c61ac7680b8",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-browser-holdout-v2000-2026-10-17.sdf.gz",
+      "sha256": "b8823b16294d274ca7e54a0c2328046b6f68227e66b6fc1019cf1beab3440279",
+      "records": 200,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-browser-holdout-v3000-2026-10-17.sdf.gz",
+      "sha256": "899e4aa4302c30989a793bc6962ac0bf63c4cc6174691a8b0eaa232ba86274e3",
+      "records": 200,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-browser-holdout2-v2000-2026-10-17.sdf.gz",
+      "sha256": "138db6c0ea38617995e883b7ccddd8d3c854549de91efa1f66c3621d9e0b778a",
+      "records": 200,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-browser-holdout2-v3000-2026-10-17.sdf.gz",
+      "sha256": "9bd04c3ce1ea3481af3513b891f933ca410e0702caf08bef4a3da6b0f54cc3d5",
+      "records": 200,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-browser-holdout3-v2000-2026-10-17.sdf.gz",
+      "sha256": "4a9849a2aa79189e471cedbe15b1685a9842e6e70862b0ae3f9e43b60dfab782",
+      "records": 140,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-browser-holdout3-v3000-2026-10-17.sdf.gz",
+      "sha256": "9d8ed37b4d51ad84bf92e4246f2d7ac3543dd7878729b0197f6649294e0d8af1",
+      "records": 140,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-chembl-disjoint-300-2026-10-17-v2000.sdf.gz",
+      "sha256": "bb3aab6940cc92423738f746498bc9534ba21718e0dbed74129191641320d066",
+      "records": 300,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-chembl-disjoint-300-2026-10-17-v3000.sdf.gz",
+      "sha256": "06fb26dc7f775025d79af4556d210c09182421f890624b31550537f2f8f8e3e0",
+      "records": 300,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-ring-imino-browser-v2000-2026-10-17.sdf.gz",
+      "sha256": "2b44a18685053af7f436d5e73d486963372023ab330e375212000e65cc42792f",
+      "records": 140,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-ring-imino-browser-v3000-2026-10-17.sdf.gz",
+      "sha256": "c57a8feaeb8ef02ed1f463a57efa80519e885c92fd842bc81cc3795e0e395368",
+      "records": 140,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-ring-imino-chembl-v2000-2026-10-17.sdf.gz",
+      "sha256": "ef8e313fdeeccf0d6cba6f0a744520b35dc30fca33d1e7863c9a41fa80e4c133",
+      "records": 200,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/openbabel_comparison/results/unmarked-3d-ring-imino-chembl-v3000-2026-10-17.sdf.gz",
+      "sha256": "4e514a4528f3bfd19f4f0ebd40fea0fe339bfe9c536a2c1696e08da17f274f86",
+      "records": 200,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_accuracy_split_v2/development.smi",
+      "sha256": "bd865889d0c1af84d15a14b1f81539cdf02fad20562e4e37305e704cc7d10529",
+      "records": 2000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_accuracy_split_v2/exposed_holdout.smi",
+      "sha256": "a496eeccbe54dfaf9552c5ea91bc3578ce0f111c03ad67bab97f29fd86f75972",
+      "records": 7737,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/aromaticity/rdkit_like_heteroatoms.smi",
+      "sha256": "9aaa389c13c480778a77d2d9a327935cdcb3feb4c90397884a8e1c089af87c10",
+      "records": 4,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/canonicalization/aromatic_kekule_roundtrip.smi",
+      "sha256": "13c7b611f56d22c467f89236309fefcb8ac67a86538bbd225946740039d0b7a3",
+      "records": 10,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/canonicalization/charged_heteroaromatic.smi",
+      "sha256": "09a4505d6afa32424a2c8db8921bd48396fcadedc8bdab1e00c1e19cbef0e0cb",
+      "records": 7,
+      "unparseable": 1
+    },
+    {
+      "path": "validation/rdkit_issues/fingerprints/browser_common_10k_residuals.smi",
+      "sha256": "e712104611a7b6287f29c9bf33c356ad8d49a97e46531be3bc6272f08bc5ab5f",
+      "records": 5,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/fingerprints/large_polycyclic_aromatic.smi",
+      "sha256": "ac1399e4f17494190c255c289c67bf6fc76b25e03b0812b0dfa14c296b9e21aa",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/fragments/ez_near_fragment_bond.smi",
+      "sha256": "ecec3a0fcb6da40dd7f450f100538f5c524ed75ecb16b6b9cff52b8999d714d9",
+      "records": 8,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/resonance/local_cation_pairs.smi",
+      "sha256": "2f172f7d9f784e0327231163a656efc9ce5c0c616e0e3b8c847fe7da44360bfb",
+      "records": 4,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/stereo/atropisomer_invalid_stereo.smi",
+      "sha256": "8109d2c4f8eea0318f62b7ac55dd228dd8c953822a8d4140d1dbd02f81d4a280",
+      "records": 4,
+      "unparseable": 1
+    },
+    {
+      "path": "validation/rdkit_issues/stereo/canonical_idempotence.smi",
+      "sha256": "31cef1cc61ac063fb74d5b7db60ef8daca09ec5c66f1418b0f4dd42264dd92d6",
+      "records": 11,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/stereo/cip_rule5_adjacent_ties.smi",
+      "sha256": "607aff6951950c3390cc83a5bfe9659423bd65c4ef1706805ffe9905fa0083ee",
+      "records": 2,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/rdkit_issues/stereo/ez_fragment_extraction.smi",
+      "sha256": "60bc94b7ce3d5c62d6010aac55c4026b8d3b779fef9de215b1e6f40cd658e461",
+      "records": 5,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/maestro-output-2026-10-18/water.sdf",
+      "sha256": "4a89f637d95609e219d43920f6c78d39c7741ab94951e723b8edc880394be417",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-hin-aromatic-2026-10-15.artifacts/openbabel.sdf",
+      "sha256": "d89cfdb60bde5679e80ee34ac1b442af342634cf8a7337657d78692433799b60",
+      "records": 1,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-overlap-18-2026-10-14.sdf.gz",
+      "sha256": "984a71d6c96fc7ecf7acdbf034693d6258dad62a493756c0b79d25e94b32bbd2",
+      "records": 18,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice0-baseline-rewrite-2026-10-14.sdf.gz",
+      "sha256": "0cece5c249b901e2a06ea94e6bbb6116efd9c5554c4ada0ec07e2ec54a8b1c94",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice0-candidate-rewrite-2026-10-14.sdf.gz",
+      "sha256": "0cece5c249b901e2a06ea94e6bbb6116efd9c5554c4ada0ec07e2ec54a8b1c94",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice0-openbabel-rewrite-2026-10-14.sdf.gz",
+      "sha256": "f7f49b9dd249b22e715de877e51cc116dcac6760c1c202ec75103bd137d738ec",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice0-openbabel-smiles-2026-10-14.smi.gz",
+      "sha256": "66c2685d5987bbc249f6da51563b1ac37aa3cda73b243fcaa60fc13caa04545f",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice5000-baseline-rewrite-2026-10-14.sdf.gz",
+      "sha256": "4ab17eddc3d5aeadfdc8f1e249d25262887b262acd207a397d6f628042845ad0",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice5000-candidate-rewrite-2026-10-14.sdf.gz",
+      "sha256": "4ab17eddc3d5aeadfdc8f1e249d25262887b262acd207a397d6f628042845ad0",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice5000-openbabel-rewrite-2026-10-14.sdf.gz",
+      "sha256": "2c6b211c7540e18708290742dee1ff110826068188ae460a2c2b24e2ae305a2a",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-read-followup-slice5000-openbabel-smiles-2026-10-14.smi.gz",
+      "sha256": "2666233817a8d543e1d75e8bf43213a00deee47f483c6d7e9911b6cb83189365",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-speed-baseline-rewrite-2026-10-14.sdf.gz",
+      "sha256": "5522e84c59530b5c501f2bb4b4a43f6cb5b6a61c3d70c30129ff51b79866b594",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-speed-candidate-rewrite-2026-10-14.sdf.gz",
+      "sha256": "0cece5c249b901e2a06ea94e6bbb6116efd9c5554c4ada0ec07e2ec54a8b1c94",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-speed-openbabel-parse-smiles-2026-10-14.smi.gz",
+      "sha256": "66c2685d5987bbc249f6da51563b1ac37aa3cda73b243fcaa60fc13caa04545f",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-sdf-speed-openbabel-rewrite-2026-10-14.sdf.gz",
+      "sha256": "ca1521c1a69d914920686002aa37c0a8e8712d4e4e7e2980e22913b1badfde7d",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-v3000-speed-0-openbabel-smiles-2026-10-14.smi.gz",
+      "sha256": "a2aaa23a468c9f84666b15704a871214adbfa9c5baca53d3dfd5425a2c02e431",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-v3000-speed-5000-openbabel-smiles-2026-10-14.smi.gz",
+      "sha256": "1f08f47e2566f81a2074bcf6cc8b04de6453bd33d41de6e33b0898f6ec4d432d",
+      "records": 1000,
+      "unparseable": 0
+    },
+    {
+      "path": "validation/results/openbabel-v3000-speed-chains-openbabel-smiles-2026-10-14.smi.gz",
+      "sha256": "0a25d0cd7ae6960e25fb3f28e61bf5db5626594cbce909ca62192789ee0a0525",
+      "records": 64,
+      "unparseable": 0
+    },
+    {
+      "path": "RDKit-2025.09.3/cdk2.sdf",
+      "sha256": "5b11476d71a589f7e4ae42bbed347eb5e10891756f26469c14bd41a74a93bdf6",
+      "records": 47,
+      "unparseable": 0
+    },
+    {
+      "path": "RDKit-2025.09.3/bzr.sdf",
+      "sha256": "2d21804fa68a63f08ce47b60f1c899fd264642c95bdafa97601b82e8aa4d1bbd",
+      "records": 163,
+      "unparseable": 0
+    }
+  ],
+  "rows": [
+    {
+      "source": "xtal-76.sdf#0",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C2CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#1",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#2",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C(N)=O)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#3",
+      "key": "CSc1ncnc(N2CCC[C@@H]2Cc2ccnn2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#4",
+      "key": "CC[C@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#5",
+      "key": "COC(=O)N[C@H]1CCN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#6",
+      "key": "CSc1ncnc(N2CCC[C@@H]2CC(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#7",
+      "key": "COC[C@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#8",
+      "key": "CSc1ncnc(N2CCCCCC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#9",
+      "key": "CSc1ncnc(N2CC[C@H](OC3CC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#10",
+      "key": "CSc1ncnc(N(C)Cc2nn(C)cc2Cl)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#11",
+      "key": "CSc1ncnc(N2CCC[C@@H]2c2ccccc2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#12",
+      "key": "CSc1ncnc(N(C)CC(C)(F)F)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#13",
+      "key": "CSc1ncnc(N2CC[C@H](OC(F)F)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#14",
+      "key": "CSc1ncnc(N2CC[C@@H](SC)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#15",
+      "key": "CSc1ncnc(N2CC[C@H]2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#16",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C(=O)N(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#17",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#18",
+      "key": "CSc1ncnc(N(C)[C@@H](C)c2ccccc2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#19",
+      "key": "CSc1ncnc(N2C[C@H]3C[C@H]3C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#20",
+      "key": "CSc1ncnc(N2CC(C)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#21",
+      "key": "CSc1ncnc(N2CCC(N(C)S(C)(=O)=O)CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#22",
+      "key": "CSc1ncnc(N2CCN(c3ccccn3)CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#23",
+      "key": "CSc1ncnc(N2CCc3ccccc3CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#24",
+      "key": "CSc1ncnc(N2CCC3(CCCO3)CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#25",
+      "key": "CSc1ncnc(N2CCC3(CCCC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#26",
+      "key": "CSc1ncnc(N2CC(C)(c3ccccc3F)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#27",
+      "key": "CSc1ncnc(N2CC(O)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#28",
+      "key": "CSc1ncnc(N(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#29",
+      "key": "CSc1ncnc(N2CCC3(CCCCC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#30",
+      "key": "CSc1ncnc(N2CCCC[C@@H]2C(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#31",
+      "key": "CSc1ncnc(N2CC(c3nncn3C)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#32",
+      "key": "CSc1ncnc(N(C)C2CCC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#33",
+      "key": "CSc1ncnc(N(C)CC2CCCC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#34",
+      "key": "CSc1ncnc(N2CC[C@H](C)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#35",
+      "key": "CCC1(CC)CCN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#36",
+      "key": "CSc1ncnc(N2CCC(C#N)(CC(C)C)CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#37",
+      "key": "CSc1ncnc(N(C)Cc2cc(F)c(F)c(F)c2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#38",
+      "key": "CSc1ncnc(N2CCC(C(=O)N(C(C)C)C(C)C)CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#39",
+      "key": "CSc1ncnc(N2CCC[C@H](C(F)(F)F)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#40",
+      "key": "CSc1ncnc(N2CCC[C@@H]2Cn2cccn2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#41",
+      "key": "CSc1ncnc(N2CCC[C@H](C)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#42",
+      "key": "CO[C@@H]1CCCN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#43",
+      "key": "CSc1ncnc(N(C)CC(C)(C)O)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#44",
+      "key": "CSc1ncnc(N2CCC3(CCC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#45",
+      "key": "CSc1ncnc(N2CCn3ncc(C#N)c3C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#46",
+      "key": "CSc1ncnc(N2CC[C@H](C(=O)N3CCC(C)CC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#47",
+      "key": "CSc1ncnc(N2CC(Oc3ccccc3Cl)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#48",
+      "key": "CCC1(CC)CN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)CCS1(=O)=O",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#49",
+      "key": "CSc1ncnc(N2CC[C@@H](OC(F)F)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#50",
+      "key": "CSc1ncnc(N2Cc3ccccc3C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#51",
+      "key": "CSc1ncnc(N2CC[C@H](C(=O)N(C)C)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#52",
+      "key": "CCN(c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1)C(C)C",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#53",
+      "key": "CSc1ncnc(N2CCC(N3CCOC3=O)CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#54",
+      "key": "CSc1ncnc(N2CCc3cnc(C(C)C)nc3C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#55",
+      "key": "CCS(=O)(=O)N1CCN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)[C@H](C)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#56",
+      "key": "CSc1ncnc(N2CCCC[C@H]2CO)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#57",
+      "key": "CSc1ncnc(N2CCC[C@H]2CC(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#58",
+      "key": "CSc1ncnc(N2CCc3ccsc3C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#59",
+      "key": "CSc1ncnc(N(C)C2CCOCC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#60",
+      "key": "CSc1ncnc(N(C)CCC(F)(F)F)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#61",
+      "key": "COC(=O)N1CCCN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)CC1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#62",
+      "key": "CSc1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#63",
+      "key": "CSc1ncnc(N2CC(CC3CCC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#64",
+      "key": "CSc1ncnc(N2CCn3nc4c(c3C2)CCC4)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#65",
+      "key": "CSc1ncnc(-c2cn[nH]c2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#66",
+      "key": "CNC(=O)[C@@H]1CCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#67",
+      "key": "CNc1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#68",
+      "key": "CC[C@@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#69",
+      "key": "COC[C@@H]1CCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#70",
+      "key": "CSc1ncnc(N2CCC[C@H]2C(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#71",
+      "key": "CSc1ncnc(N2CCC[C@H]2C2CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#72",
+      "key": "CSc1ncnc(N2CCC[C@H]2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#73",
+      "key": "CSc1ncnc(N2CCC[C@H]2Cc2ccnn2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#74",
+      "key": "CSc1ncnc(N2CCC[C@H]2Cc2ccccc2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-76.sdf#75",
+      "key": "COC[C@@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": null,
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#0",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C2CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#0",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#1",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#1",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#2",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C(N)=O)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#2",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#3",
+      "key": "CSc1ncnc(N2CCC[C@@H]2Cc2ccnn2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#3",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#4",
+      "key": "CC[C@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#4",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#5",
+      "key": "COC(=O)N[C@H]1CCN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)C1",
+      "duplicate_of": "xtal-76.sdf#5",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#6",
+      "key": "CSc1ncnc(N2CCC[C@@H]2CC(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#6",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#7",
+      "key": "COC[C@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#7",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#8",
+      "key": "CSc1ncnc(N2CC[C@H](OC3CC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#9",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#9",
+      "key": "CSc1ncnc(N2CCC[C@@H]2c2ccccc2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#11",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#10",
+      "key": "CSc1ncnc(N2CC[C@H](OC(F)F)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#13",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#11",
+      "key": "CSc1ncnc(N2CC[C@@H](SC)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#14",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#12",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C(=O)N(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#16",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#13",
+      "key": "CSc1ncnc(N2CCC[C@@H]2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#17",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#14",
+      "key": "CSc1ncnc(N2C[C@H]3C[C@H]3C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#19",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#15",
+      "key": "CSc1ncnc(N2CCC3(CCCC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#25",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#16",
+      "key": "CSc1ncnc(N2CCC3(CCCCC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#29",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#17",
+      "key": "CSc1ncnc(N2CC[C@H](C)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#34",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#18",
+      "key": "CCC1(CC)CCN(c2ncnc(SC)c2CC(=O)N2CCC[C@H](C(N)=O)C2)C1",
+      "duplicate_of": "xtal-76.sdf#35",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#19",
+      "key": "CSc1ncnc(N2CCC[C@@H]2Cn2cccn2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#40",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#20",
+      "key": "CSc1ncnc(N2CCC3(CCC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#44",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#21",
+      "key": "CSc1ncnc(N2CC[C@H](C(=O)N3CCC(C)CC3)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#46",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#22",
+      "key": "CSc1ncnc(N2CC[C@@H](OC(F)F)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#49",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#23",
+      "key": "CSc1ncnc(N2CC[C@H](C(=O)N(C)C)C2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#51",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#24",
+      "key": "CSc1ncnc(N2CCC[C@H]2CC(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#57",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#25",
+      "key": "CC[C@@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#68",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#26",
+      "key": "CSc1ncnc(N2CCC[C@H]2C(C)C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#70",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#27",
+      "key": "CSc1ncnc(N2CCC[C@H]2C2CC2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#71",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#28",
+      "key": "CSc1ncnc(N2CCC[C@H]2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#72",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#29",
+      "key": "CSc1ncnc(N2CCC[C@H]2Cc2ccnn2C)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#73",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#30",
+      "key": "CSc1ncnc(N2CCC[C@H]2Cc2ccccc2)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#74",
+      "matches": []
+    },
+    {
+      "source": "xtal-32.sdf#31",
+      "key": "COC[C@@H]1CCCN1c1ncnc(SC)c1CC(=O)N1CCC[C@H](C(N)=O)C1",
+      "duplicate_of": "xtal-76.sdf#75",
+      "matches": []
+    }
+  ]
+}

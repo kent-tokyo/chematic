@@ -1,0 +1,2224 @@
+{
+  "scope": "post-hoc, one shared initial conformer on each of 76 exposed related molecules",
+  "baseline_sha256": "052cf3eab917b944c9a2c7bd405993597b341b00997682c0291ac7fd411c59fc",
+  "driver_sha256": "66315d9ccce5fe3cca7eafa1fd576f8555837f14f54fd689ae74a0f2d1685d2c",
+  "shared_scorer_sha256": "532a242e42c666a33d9076f7d3fb6f9baefd9095eb733b2d0a5718f7355b12db",
+  "wheel_sha256": {
+    "chematic": "daa004ee585831668d324729d89890edb125b73e8cc26d42aca30f944874c95d",
+    "rdkit-2025": "b3fae0bb33296426c33d7094bd5cd1bb754047c6ace0461c182457f8e5e48b4b",
+    "rdkit-2026": "e16c467cb254a223e59a0cf81358c6b39da15a99d2909170d693e95778fddb41"
+  },
+  "installed_files_verified": {
+    "chematic": 50,
+    "rdkit-2025": 969,
+    "rdkit-2026": 973
+  },
+  "seed": 42,
+  "iterations": 1000,
+  "rows": [
+    {
+      "source": "xtal-76.sdf#0",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -73.54238789814148,
+          "gradient_l2_kcal_mol_angstrom": 0.007822497388116743,
+          "test_2025": 0.00045748869368879096,
+          "test_2026": 6.220748425009358e-05,
+          "optimizer_reported_energy_kcal_mol": -73.54238789814146
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -73.54238802606521,
+          "gradient_l2_kcal_mol_angstrom": 0.001080077783391409,
+          "test_2025": 9.319099076125037e-05,
+          "test_2026": 1.2671738471182253e-05,
+          "optimizer_reported_energy_kcal_mol": -73.54238802606521
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -73.5423878981415,
+          "gradient_l2_kcal_mol_angstrom": 0.007822498202720064,
+          "test_2025": 0.0004574885957550009,
+          "test_2026": 6.220747093344819e-05,
+          "optimizer_reported_energy_kcal_mol": -73.5423878981415
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#1",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -80.6482928435575,
+          "gradient_l2_kcal_mol_angstrom": 0.0040451683250212036,
+          "test_2025": 0.0005642296683217124,
+          "test_2026": 6.99617621685076e-05,
+          "optimizer_reported_energy_kcal_mol": -80.6482928435575
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.64829305983307,
+          "gradient_l2_kcal_mol_angstrom": 0.0007708207330967162,
+          "test_2025": 5.356478862554377e-05,
+          "test_2026": 6.641775863229242e-06,
+          "optimizer_reported_energy_kcal_mol": -80.64829305983307
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.64829284396579,
+          "gradient_l2_kcal_mol_angstrom": 0.004020170214635524,
+          "test_2025": 0.0005577353494076339,
+          "test_2026": 6.915649789223832e-05,
+          "optimizer_reported_energy_kcal_mol": -80.6482928439658
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#2",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -73.63342242787884,
+          "gradient_l2_kcal_mol_angstrom": 0.006368588216555131,
+          "test_2025": 0.0005697756395056508,
+          "test_2026": 7.738002943754578e-05,
+          "optimizer_reported_energy_kcal_mol": -73.6334224278788
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -73.63342257061231,
+          "gradient_l2_kcal_mol_angstrom": 0.0015573244809192525,
+          "test_2025": 7.654410687718496e-05,
+          "test_2026": 1.0395293903903677e-05,
+          "optimizer_reported_energy_kcal_mol": -73.63342257061231
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -73.63342242788077,
+          "gradient_l2_kcal_mol_angstrom": 0.006368545314083706,
+          "test_2025": 0.0005697728484317678,
+          "test_2026": 7.737965038767875e-05,
+          "optimizer_reported_energy_kcal_mol": -73.63342242788077
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#3",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -49.9481434415636,
+          "gradient_l2_kcal_mol_angstrom": 0.0052118836200210706,
+          "test_2025": 0.0004181200967845009,
+          "test_2026": 8.371083847664467e-05,
+          "optimizer_reported_energy_kcal_mol": -49.9481434415636
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -49.948143522840226,
+          "gradient_l2_kcal_mol_angstrom": 0.0017167460260121728,
+          "test_2025": 9.709971438755908e-05,
+          "test_2026": 1.944010478450664e-05,
+          "optimizer_reported_energy_kcal_mol": -49.948143522840226
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -49.948143417694396,
+          "gradient_l2_kcal_mol_angstrom": 0.006200803719658617,
+          "test_2025": 0.00036744033593376444,
+          "test_2026": 7.356436311576633e-05,
+          "optimizer_reported_energy_kcal_mol": -49.94814341769437
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#4",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -84.64895715677004,
+          "gradient_l2_kcal_mol_angstrom": 0.013047248254914604,
+          "test_2025": 0.0008377312207494081,
+          "test_2026": 9.896533269723905e-05,
+          "optimizer_reported_energy_kcal_mol": -84.64895715677005
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -84.64895737943354,
+          "gradient_l2_kcal_mol_angstrom": 0.000512346707033529,
+          "test_2025": 3.9334672957799166e-05,
+          "test_2026": 4.646799461626445e-06,
+          "optimizer_reported_energy_kcal_mol": -84.64895737943354
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -84.64895715676998,
+          "gradient_l2_kcal_mol_angstrom": 0.013047248291552927,
+          "test_2025": 0.0008377312528377222,
+          "test_2026": 9.896533648799037e-05,
+          "optimizer_reported_energy_kcal_mol": -84.64895715676998
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#5",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -136.35778256928864,
+          "gradient_l2_kcal_mol_angstrom": 0.006833035140423505,
+          "test_2025": 0.0010897003516322139,
+          "test_2026": 7.991478968781962e-05,
+          "optimizer_reported_energy_kcal_mol": -136.35778256928864
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -136.35778272126916,
+          "gradient_l2_kcal_mol_angstrom": 0.0009097191894295358,
+          "test_2025": 8.922976409514512e-05,
+          "test_2026": 6.543796937321936e-06,
+          "optimizer_reported_energy_kcal_mol": -136.35778272126916
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -136.35778256928955,
+          "gradient_l2_kcal_mol_angstrom": 0.006833030882174647,
+          "test_2025": 0.0010897084908843958,
+          "test_2026": 7.991538659193622e-05,
+          "optimizer_reported_energy_kcal_mol": -136.35778256928955
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#6",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -70.95829872566785,
+          "gradient_l2_kcal_mol_angstrom": 0.008593945431126172,
+          "test_2025": 0.0005315832857554297,
+          "test_2026": 7.491488596853003e-05,
+          "optimizer_reported_energy_kcal_mol": -70.95829872566787
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -70.95829895924507,
+          "gradient_l2_kcal_mol_angstrom": 0.0010164173111308198,
+          "test_2025": 6.180199051302163e-05,
+          "test_2026": 8.709621202802174e-06,
+          "optimizer_reported_energy_kcal_mol": -70.95829895924507
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -70.95829872568399,
+          "gradient_l2_kcal_mol_angstrom": 0.008593524447762775,
+          "test_2025": 0.0005315964718334969,
+          "test_2026": 7.491674425405591e-05,
+          "optimizer_reported_energy_kcal_mol": -70.95829872568399
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#7",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -53.39949743190425,
+          "gradient_l2_kcal_mol_angstrom": 0.0029683525249352928,
+          "test_2025": 0.00027508270760951943,
+          "test_2026": 5.15141004763778e-05,
+          "optimizer_reported_energy_kcal_mol": -53.39949743190425
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -53.399497454220565,
+          "gradient_l2_kcal_mol_angstrom": 0.0005395942332046531,
+          "test_2025": 5.425283520698759e-05,
+          "test_2026": 1.0159802581194436e-05,
+          "optimizer_reported_energy_kcal_mol": -53.399497454220565
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -53.39949743512335,
+          "gradient_l2_kcal_mol_angstrom": 0.002720695121789042,
+          "test_2025": 0.00036865032481339985,
+          "test_2026": 6.90362910739533e-05,
+          "optimizer_reported_energy_kcal_mol": -53.399497435123365
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#8",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -89.2183825856852,
+          "gradient_l2_kcal_mol_angstrom": 0.009859143128375002,
+          "test_2025": 0.0006676784621469343,
+          "test_2026": 7.483642303262973e-05,
+          "optimizer_reported_energy_kcal_mol": -89.21838258568519
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -89.21838274961523,
+          "gradient_l2_kcal_mol_angstrom": 0.000876569014612332,
+          "test_2025": 6.335920068351618e-05,
+          "test_2026": 7.101585876234618e-06,
+          "optimizer_reported_energy_kcal_mol": -89.21838274961523
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -89.21838269680681,
+          "gradient_l2_kcal_mol_angstrom": 0.005807989602739093,
+          "test_2025": 0.0003962522280519075,
+          "test_2026": 4.441374255779796e-05,
+          "optimizer_reported_energy_kcal_mol": -89.21838269680681
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#9",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -69.62631235246833,
+          "gradient_l2_kcal_mol_angstrom": 0.006974035819200898,
+          "test_2025": 0.0006632529069949081,
+          "test_2026": 9.525894515816548e-05,
+          "optimizer_reported_energy_kcal_mol": -69.62631235246833
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.62631306124369,
+          "gradient_l2_kcal_mol_angstrom": 0.0005942653056313376,
+          "test_2025": 6.855330025917685e-05,
+          "test_2026": 9.845889757063107e-06,
+          "optimizer_reported_energy_kcal_mol": -69.62631306124369
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.62631235246849,
+          "gradient_l2_kcal_mol_angstrom": 0.006974035741527007,
+          "test_2025": 0.0006632529206946047,
+          "test_2026": 9.525894712576862e-05,
+          "optimizer_reported_energy_kcal_mol": -69.62631235246852
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#10",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -71.29236908418522,
+          "gradient_l2_kcal_mol_angstrom": 0.008720267636268401,
+          "test_2025": 0.0006443926872329893,
+          "test_2026": 9.038732973960529e-05,
+          "optimizer_reported_energy_kcal_mol": -71.29236908418514
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -71.29236929299978,
+          "gradient_l2_kcal_mol_angstrom": 0.0008869215471896131,
+          "test_2025": 5.625967726204095e-05,
+          "test_2026": 7.89140237867857e-06,
+          "optimizer_reported_energy_kcal_mol": -71.29236929299978
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -71.29236920113298,
+          "gradient_l2_kcal_mol_angstrom": 0.0058147224834370105,
+          "test_2025": 0.0004750386565794932,
+          "test_2026": 6.663246879049488e-05,
+          "optimizer_reported_energy_kcal_mol": -71.29236920113298
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#11",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -67.49849444708344,
+          "gradient_l2_kcal_mol_angstrom": 0.00616721071795976,
+          "test_2025": 0.0005614424870655178,
+          "test_2026": 8.317852000471948e-05,
+          "optimizer_reported_energy_kcal_mol": -67.49849444708344
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -67.49849450800889,
+          "gradient_l2_kcal_mol_angstrom": 0.0007675549967014078,
+          "test_2025": 6.0639846344657145e-05,
+          "test_2026": 8.983881312710175e-06,
+          "optimizer_reported_energy_kcal_mol": -67.49849450800889
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -67.49849446725221,
+          "gradient_l2_kcal_mol_angstrom": 0.004470224659773208,
+          "test_2025": 0.00045264089631317307,
+          "test_2026": 6.705940627057657e-05,
+          "optimizer_reported_energy_kcal_mol": -67.49849446725221
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#12",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -40.542334304112295,
+          "gradient_l2_kcal_mol_angstrom": 0.005483657773455614,
+          "test_2025": 0.0003623737446870165,
+          "test_2026": 8.93815688975413e-05,
+          "optimizer_reported_energy_kcal_mol": -40.54233430411224
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -40.542334452947955,
+          "gradient_l2_kcal_mol_angstrom": 0.0015395742224757873,
+          "test_2025": 9.134813239280524e-05,
+          "test_2026": 2.2531542306430514e-05,
+          "optimizer_reported_energy_kcal_mol": -40.542334452947955
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -40.54233430411239,
+          "gradient_l2_kcal_mol_angstrom": 0.005483642552197489,
+          "test_2025": 0.00036237521910129414,
+          "test_2026": 8.938193257030511e-05,
+          "optimizer_reported_energy_kcal_mol": -40.54233430411239
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#13",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -87.22571005593666,
+          "gradient_l2_kcal_mol_angstrom": 0.009408085848728874,
+          "test_2025": 0.0008652408881535819,
+          "test_2026": 9.919562564738248e-05,
+          "optimizer_reported_energy_kcal_mol": -87.22571005593666
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -87.22571016218046,
+          "gradient_l2_kcal_mol_angstrom": 0.0012399720318828225,
+          "test_2025": 8.970101780985213e-05,
+          "test_2026": 1.0283781885303001e-05,
+          "optimizer_reported_energy_kcal_mol": -87.22571016218046
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -87.22571005593811,
+          "gradient_l2_kcal_mol_angstrom": 0.009408036478143984,
+          "test_2025": 0.0008653028427776168,
+          "test_2026": 9.920272844126982e-05,
+          "optimizer_reported_energy_kcal_mol": -87.2257100559381
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#14",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -65.78373708977973,
+          "gradient_l2_kcal_mol_angstrom": 0.0036969843579836934,
+          "test_2025": 0.00025307935565300593,
+          "test_2026": 3.8471416621954836e-05,
+          "optimizer_reported_energy_kcal_mol": -65.78373708977972
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -65.78373710704882,
+          "gradient_l2_kcal_mol_angstrom": 0.0010452872800291004,
+          "test_2025": 8.423484408961123e-05,
+          "test_2026": 1.2804812829732858e-05,
+          "optimizer_reported_energy_kcal_mol": -65.78373710704882
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -65.7837370903405,
+          "gradient_l2_kcal_mol_angstrom": 0.0035813036252971705,
+          "test_2025": 0.00025507608004193507,
+          "test_2026": 3.877494519529048e-05,
+          "optimizer_reported_energy_kcal_mol": -65.7837370903405
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#15",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -75.4960613607254,
+          "gradient_l2_kcal_mol_angstrom": 0.009428417491987896,
+          "test_2025": 0.0006982994778274638,
+          "test_2026": 9.249482227833589e-05,
+          "optimizer_reported_energy_kcal_mol": -75.4960613607254
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -75.49606166250678,
+          "gradient_l2_kcal_mol_angstrom": 0.0011217734694144036,
+          "test_2025": 8.581331782366859e-05,
+          "test_2026": 1.1366595281126514e-05,
+          "optimizer_reported_energy_kcal_mol": -75.49606166250678
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -75.49606136072497,
+          "gradient_l2_kcal_mol_angstrom": 0.009428409206500479,
+          "test_2025": 0.0006982979817436475,
+          "test_2026": 9.24946241112017e-05,
+          "optimizer_reported_energy_kcal_mol": -75.49606136072498
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#16",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -50.60774823197646,
+          "gradient_l2_kcal_mol_angstrom": 0.0024221461077267577,
+          "test_2025": 0.0001984162396740852,
+          "test_2026": 3.9206691980165216e-05,
+          "optimizer_reported_energy_kcal_mol": -50.6077482319765
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -50.60774823935304,
+          "gradient_l2_kcal_mol_angstrom": 0.0005949433134746076,
+          "test_2025": 5.2616774722448166e-05,
+          "test_2026": 1.0396980018473315e-05,
+          "optimizer_reported_energy_kcal_mol": -50.60774823935304
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -50.60774823197569,
+          "gradient_l2_kcal_mol_angstrom": 0.002422239820403591,
+          "test_2025": 0.00019842831097552227,
+          "test_2026": 3.920907724761177e-05,
+          "optimizer_reported_energy_kcal_mol": -50.60774823197569
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#17",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -79.67154011817085,
+          "gradient_l2_kcal_mol_angstrom": 0.0053280493053624875,
+          "test_2025": 0.0005416671574500707,
+          "test_2026": 6.798753440019563e-05,
+          "optimizer_reported_energy_kcal_mol": -79.67154011817085
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -79.6715401493719,
+          "gradient_l2_kcal_mol_angstrom": 0.001063981497581946,
+          "test_2025": 8.346211869424544e-05,
+          "test_2026": 1.0475775733438411e-05,
+          "optimizer_reported_energy_kcal_mol": -79.6715401493719
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -79.67154011817094,
+          "gradient_l2_kcal_mol_angstrom": 0.005328049037485528,
+          "test_2025": 0.0005416671032885677,
+          "test_2026": 6.79875276020964e-05,
+          "optimizer_reported_energy_kcal_mol": -79.67154011817097
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#18",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -63.59732908332094,
+          "gradient_l2_kcal_mol_angstrom": 0.002810595363102098,
+          "test_2025": 0.00040940693005151607,
+          "test_2026": 6.437486227057407e-05,
+          "optimizer_reported_energy_kcal_mol": -63.59732908332096
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -63.597329162546174,
+          "gradient_l2_kcal_mol_angstrom": 0.0003974564098258996,
+          "test_2025": 5.095105882121078e-05,
+          "test_2026": 8.011509208348476e-06,
+          "optimizer_reported_energy_kcal_mol": -63.597329162546174
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -63.59732908332095,
+          "gradient_l2_kcal_mol_angstrom": 0.002810595361751119,
+          "test_2025": 0.00040940692961245257,
+          "test_2026": 6.437486220153603e-05,
+          "optimizer_reported_energy_kcal_mol": -63.59732908332095
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#19",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -69.03091600504777,
+          "gradient_l2_kcal_mol_angstrom": 0.006806954420516083,
+          "test_2025": 0.0005838128385678661,
+          "test_2026": 8.457266285227561e-05,
+          "optimizer_reported_energy_kcal_mol": -69.03091600504777
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.03091606833638,
+          "gradient_l2_kcal_mol_angstrom": 0.0008085544425153452,
+          "test_2025": 9.824024844237284e-05,
+          "test_2026": 1.4231340685834302e-05,
+          "optimizer_reported_energy_kcal_mol": -69.03091606833638
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.030916005048,
+          "gradient_l2_kcal_mol_angstrom": 0.006806954301030518,
+          "test_2025": 0.0005838128118310688,
+          "test_2026": 8.457265897911256e-05,
+          "optimizer_reported_energy_kcal_mol": -69.03091600504794
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#20",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.61533450913919,
+          "gradient_l2_kcal_mol_angstrom": 0.005599780270163048,
+          "test_2025": 0.00057826818549028,
+          "test_2026": 7.173178515121375e-05,
+          "optimizer_reported_energy_kcal_mol": -80.61533450913922
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.6153346397943,
+          "gradient_l2_kcal_mol_angstrom": 0.0006627550480139257,
+          "test_2025": 8.538380957645007e-05,
+          "test_2026": 1.0591509662269876e-05,
+          "optimizer_reported_energy_kcal_mol": -80.6153346397943
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -80.61533450913923,
+          "gradient_l2_kcal_mol_angstrom": 0.005599778749431387,
+          "test_2025": 0.0005782681241806935,
+          "test_2026": 7.173177754601218e-05,
+          "optimizer_reported_energy_kcal_mol": -80.61533450913923
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#21",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -141.39309800233923,
+          "gradient_l2_kcal_mol_angstrom": 0.01149542821726278,
+          "test_2025": 0.0013525629602666343,
+          "test_2026": 9.565975845894947e-05,
+          "optimizer_reported_energy_kcal_mol": -141.39309800233923
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -141.3930991433076,
+          "gradient_l2_kcal_mol_angstrom": 0.0006353998323518435,
+          "test_2025": 3.6838898530271734e-05,
+          "test_2026": 2.6054240803459598e-06,
+          "optimizer_reported_energy_kcal_mol": -141.3930991433076
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -141.39309738905087,
+          "gradient_l2_kcal_mol_angstrom": 0.009998971795380101,
+          "test_2025": 0.0011362141940627138,
+          "test_2026": 8.035853341103053e-05,
+          "optimizer_reported_energy_kcal_mol": -141.39309738905095
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#22",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -33.01421323016609,
+          "gradient_l2_kcal_mol_angstrom": 0.0016565707720681627,
+          "test_2025": 0.00021317165144706606,
+          "test_2026": 6.456965972833926e-05,
+          "optimizer_reported_energy_kcal_mol": -33.01421323016607
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -33.0142132332612,
+          "gradient_l2_kcal_mol_angstrom": 0.0006660215977805132,
+          "test_2025": 8.621691806507388e-05,
+          "test_2026": 2.6115090932475088e-05,
+          "optimizer_reported_energy_kcal_mol": -33.0142132332612
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -33.01421323016594,
+          "gradient_l2_kcal_mol_angstrom": 0.0016565707779322638,
+          "test_2025": 0.0002131716558631046,
+          "test_2026": 6.456966106595694e-05,
+          "optimizer_reported_energy_kcal_mol": -33.01421323016594
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#23",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -45.674597566682024,
+          "gradient_l2_kcal_mol_angstrom": 0.0030474453636862094,
+          "test_2025": 0.0002512219392720083,
+          "test_2026": 5.500255123326268e-05,
+          "optimizer_reported_energy_kcal_mol": -45.674597566682024
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -45.67459758267455,
+          "gradient_l2_kcal_mol_angstrom": 0.0005437908123021931,
+          "test_2025": 5.412731123645477e-05,
+          "test_2026": 1.185063779455969e-05,
+          "optimizer_reported_energy_kcal_mol": -45.67459758267455
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -45.67459757343814,
+          "gradient_l2_kcal_mol_angstrom": 0.002165117817281833,
+          "test_2025": 0.00034829286669137025,
+          "test_2026": 7.625526774075365e-05,
+          "optimizer_reported_energy_kcal_mol": -45.67459757343814
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#24",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.16742830840283,
+          "gradient_l2_kcal_mol_angstrom": 0.007355921896254122,
+          "test_2025": 0.0006309678902704389,
+          "test_2026": 7.870626557248604e-05,
+          "optimizer_reported_energy_kcal_mol": -80.16742830840286
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.16742841200745,
+          "gradient_l2_kcal_mol_angstrom": 0.0010082961128764776,
+          "test_2025": 9.627976762325185e-05,
+          "test_2026": 1.2009836105561183e-05,
+          "optimizer_reported_energy_kcal_mol": -80.16742841200745
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -80.16742830840288,
+          "gradient_l2_kcal_mol_angstrom": 0.007355921884051421,
+          "test_2025": 0.0006309678920411018,
+          "test_2026": 7.87062657933566e-05,
+          "optimizer_reported_energy_kcal_mol": -80.16742830840288
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#25",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -69.94000088431554,
+          "gradient_l2_kcal_mol_angstrom": 0.0032066812258080358,
+          "test_2025": 0.00031693880313040187,
+          "test_2026": 4.53158134290898e-05,
+          "optimizer_reported_energy_kcal_mol": -69.94000088431554
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.94000092698792,
+          "gradient_l2_kcal_mol_angstrom": 0.000911380365960977,
+          "test_2025": 6.808426148132647e-05,
+          "test_2026": 9.734666940082156e-06,
+          "optimizer_reported_energy_kcal_mol": -69.94000092698792
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.9400008843154,
+          "gradient_l2_kcal_mol_angstrom": 0.0032066812172701622,
+          "test_2025": 0.0003169388022569501,
+          "test_2026": 4.531581330420402e-05,
+          "optimizer_reported_energy_kcal_mol": -69.9400008843154
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#26",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -57.15930184166279,
+          "gradient_l2_kcal_mol_angstrom": 0.004016938214187706,
+          "test_2025": 0.00037261952812590654,
+          "test_2026": 6.51896569972288e-05,
+          "optimizer_reported_energy_kcal_mol": -57.15930184166281
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -57.159302265381896,
+          "gradient_l2_kcal_mol_angstrom": 0.0006173873683102268,
+          "test_2025": 6.687764571288772e-05,
+          "test_2026": 1.1700220797375209e-05,
+          "optimizer_reported_energy_kcal_mol": -57.159302265381896
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -57.159301841663094,
+          "gradient_l2_kcal_mol_angstrom": 0.0040169388550412655,
+          "test_2025": 0.00037261908792956817,
+          "test_2026": 6.518957998503197e-05,
+          "optimizer_reported_energy_kcal_mol": -57.159301841663094
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#27",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -55.00367948913473,
+          "gradient_l2_kcal_mol_angstrom": 0.003957287518288353,
+          "test_2025": 0.0004221911152673851,
+          "test_2026": 7.675688593720052e-05,
+          "optimizer_reported_energy_kcal_mol": -55.00367948913473
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -55.00367953181623,
+          "gradient_l2_kcal_mol_angstrom": 0.0005550882316173008,
+          "test_2025": 7.613589150283372e-05,
+          "test_2026": 1.3841963328797632e-05,
+          "optimizer_reported_energy_kcal_mol": -55.00367953181623
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -55.003679489134846,
+          "gradient_l2_kcal_mol_angstrom": 0.003957287127067681,
+          "test_2025": 0.00042219104144132784,
+          "test_2026": 7.67568725151788e-05,
+          "optimizer_reported_energy_kcal_mol": -55.003679489134896
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#28",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -92.89324216783025,
+          "gradient_l2_kcal_mol_angstrom": 0.010836654493471052,
+          "test_2025": 0.0005853858543577112,
+          "test_2026": 6.301705492204636e-05,
+          "optimizer_reported_energy_kcal_mol": -92.89324216783027
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -92.89324252625329,
+          "gradient_l2_kcal_mol_angstrom": 0.0008216328974823783,
+          "test_2025": 6.268782818979579e-05,
+          "test_2026": 6.748373346110626e-06,
+          "optimizer_reported_energy_kcal_mol": -92.89324252625329
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -92.89324216782975,
+          "gradient_l2_kcal_mol_angstrom": 0.010836677233405043,
+          "test_2025": 0.0005853897895962451,
+          "test_2026": 6.301747855227448e-05,
+          "optimizer_reported_energy_kcal_mol": -92.89324216782975
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#29",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -67.67550895057936,
+          "gradient_l2_kcal_mol_angstrom": 0.0063398467103165275,
+          "test_2025": 0.0004833738584743452,
+          "test_2026": 7.142522693509897e-05,
+          "optimizer_reported_energy_kcal_mol": -67.67550895057936
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -67.67550910544232,
+          "gradient_l2_kcal_mol_angstrom": 0.0008275390203703349,
+          "test_2025": 8.918408967619589e-05,
+          "test_2026": 1.3178192651235468e-05,
+          "optimizer_reported_energy_kcal_mol": -67.67550910544232
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -67.67550895060748,
+          "gradient_l2_kcal_mol_angstrom": 0.006340539903155683,
+          "test_2025": 0.00048260192553320854,
+          "test_2026": 7.131116308049229e-05,
+          "optimizer_reported_energy_kcal_mol": -67.67550895060748
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#30",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -71.31912616388077,
+          "gradient_l2_kcal_mol_angstrom": 0.005410103689949689,
+          "test_2025": 0.0006260111117214257,
+          "test_2026": 8.777604906192275e-05,
+          "optimizer_reported_energy_kcal_mol": -71.31912616388075
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -71.31912630703702,
+          "gradient_l2_kcal_mol_angstrom": 0.001533766755392134,
+          "test_2025": 9.553652323425337e-05,
+          "test_2026": 1.3395638474728038e-05,
+          "optimizer_reported_energy_kcal_mol": -71.31912630703702
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -71.3191261638809,
+          "gradient_l2_kcal_mol_angstrom": 0.005410103710198119,
+          "test_2025": 0.0006260111245392048,
+          "test_2026": 8.777605085916547e-05,
+          "optimizer_reported_energy_kcal_mol": -71.3191261638809
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#31",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -82.23433006962742,
+          "gradient_l2_kcal_mol_angstrom": 0.0048448688770856944,
+          "test_2025": 0.0007640972914684783,
+          "test_2026": 9.291706892018464e-05,
+          "optimizer_reported_energy_kcal_mol": -82.23433006962742
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -82.23433012212774,
+          "gradient_l2_kcal_mol_angstrom": 0.0004982248197464096,
+          "test_2025": 6.841447903222654e-05,
+          "test_2026": 8.319454774012618e-06,
+          "optimizer_reported_energy_kcal_mol": -82.23433012212774
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -82.2343300712105,
+          "gradient_l2_kcal_mol_angstrom": 0.004810664733832463,
+          "test_2025": 0.0007535052456432792,
+          "test_2026": 9.162903680139234e-05,
+          "optimizer_reported_energy_kcal_mol": -82.23433007121051
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#32",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -68.20316095083678,
+          "gradient_l2_kcal_mol_angstrom": 0.006546546038204316,
+          "test_2025": 0.0006066276764755963,
+          "test_2026": 8.89442172501176e-05,
+          "optimizer_reported_energy_kcal_mol": -68.20316095083675
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -68.2031610217806,
+          "gradient_l2_kcal_mol_angstrom": 0.0007888429509971285,
+          "test_2025": 6.995169528147059e-05,
+          "test_2026": 1.0256371439900211e-05,
+          "optimizer_reported_energy_kcal_mol": -68.2031610217806
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -68.2031609508351,
+          "gradient_l2_kcal_mol_angstrom": 0.006546634317508793,
+          "test_2025": 0.0006066301983363636,
+          "test_2026": 8.894458700728824e-05,
+          "optimizer_reported_energy_kcal_mol": -68.2031609508351
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#33",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -76.62083700604921,
+          "gradient_l2_kcal_mol_angstrom": 0.004612943672293942,
+          "test_2025": 0.0005979562869006456,
+          "test_2026": 7.804094946828065e-05,
+          "optimizer_reported_energy_kcal_mol": -76.62083700604921
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -76.62083703278323,
+          "gradient_l2_kcal_mol_angstrom": 0.0003931081142489136,
+          "test_2025": 7.916162961784496e-05,
+          "test_2026": 1.0331605955175693e-05,
+          "optimizer_reported_energy_kcal_mol": -76.62083703278323
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -76.62083700604923,
+          "gradient_l2_kcal_mol_angstrom": 0.004612929445663165,
+          "test_2025": 0.0005979554743606033,
+          "test_2026": 7.804084342140435e-05,
+          "optimizer_reported_energy_kcal_mol": -76.62083700604921
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#34",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -83.52348395147615,
+          "gradient_l2_kcal_mol_angstrom": 0.005639594506546142,
+          "test_2025": 0.0005912738792706628,
+          "test_2026": 7.079133332299328e-05,
+          "optimizer_reported_energy_kcal_mol": -83.52348395147615
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -83.52348403124154,
+          "gradient_l2_kcal_mol_angstrom": 0.0004927718860614461,
+          "test_2025": 4.9860594773890946e-05,
+          "test_2026": 5.969649776012797e-06,
+          "optimizer_reported_energy_kcal_mol": -83.52348403124154
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -83.52348395147624,
+          "gradient_l2_kcal_mol_angstrom": 0.005639594516897458,
+          "test_2025": 0.0005912738829092804,
+          "test_2026": 7.079133375863327e-05,
+          "optimizer_reported_energy_kcal_mol": -83.52348395147624
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#35",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -71.94707622654428,
+          "gradient_l2_kcal_mol_angstrom": 0.005387299274915058,
+          "test_2025": 0.0005396298970312426,
+          "test_2026": 7.500372848120693e-05,
+          "optimizer_reported_energy_kcal_mol": -71.94707622654428
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -71.94707660184977,
+          "gradient_l2_kcal_mol_angstrom": 0.0013948503924532689,
+          "test_2025": 9.854840063716184e-05,
+          "test_2026": 1.3697346062095334e-05,
+          "optimizer_reported_energy_kcal_mol": -71.94707660184977
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -71.94707621046265,
+          "gradient_l2_kcal_mol_angstrom": 0.0054505398199302555,
+          "test_2025": 0.00045066528366520346,
+          "test_2026": 6.263844306152179e-05,
+          "optimizer_reported_energy_kcal_mol": -71.94707621046265
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#36",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -83.84441521347706,
+          "gradient_l2_kcal_mol_angstrom": 0.003422011691360041,
+          "test_2025": 0.00042876278161402845,
+          "test_2026": 5.1137905908503433e-05,
+          "optimizer_reported_energy_kcal_mol": -83.84441521347699
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -83.84441523352524,
+          "gradient_l2_kcal_mol_angstrom": 0.0006402136922526564,
+          "test_2025": 7.165520693181801e-05,
+          "test_2026": 8.546211066323549e-06,
+          "optimizer_reported_energy_kcal_mol": -83.84441523352524
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -83.84441521347708,
+          "gradient_l2_kcal_mol_angstrom": 0.003422011689587852,
+          "test_2025": 0.0004287627810100759,
+          "test_2026": 5.11379058364709e-05,
+          "optimizer_reported_energy_kcal_mol": -83.84441521347708
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#37",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -63.987702916579664,
+          "gradient_l2_kcal_mol_angstrom": 0.005771546646740459,
+          "test_2025": 0.00043677122214568766,
+          "test_2026": 6.825861880291333e-05,
+          "optimizer_reported_energy_kcal_mol": -63.987702916579664
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -63.987702970403625,
+          "gradient_l2_kcal_mol_angstrom": 0.0005652482999281306,
+          "test_2025": 4.173663881186727e-05,
+          "test_2026": 6.522603074401937e-06,
+          "optimizer_reported_energy_kcal_mol": -63.987702970403625
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -63.987702916591516,
+          "gradient_l2_kcal_mol_angstrom": 0.0057710292047257914,
+          "test_2025": 0.00043672302657286297,
+          "test_2026": 6.825108679743277e-05,
+          "optimizer_reported_energy_kcal_mol": -63.987702916591495
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#38",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -93.96820305810837,
+          "gradient_l2_kcal_mol_angstrom": 0.005684821349374705,
+          "test_2025": 0.0008620575118788802,
+          "test_2026": 9.173927816261402e-05,
+          "optimizer_reported_energy_kcal_mol": -93.9682030581083
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -93.9682032393524,
+          "gradient_l2_kcal_mol_angstrom": 0.0009694391550088456,
+          "test_2025": 9.472570205452454e-05,
+          "test_2026": 1.0080612248511622e-05,
+          "optimizer_reported_energy_kcal_mol": -93.9682032393524
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -93.96820305811443,
+          "gradient_l2_kcal_mol_angstrom": 0.005684802879886127,
+          "test_2025": 0.0008620255681191227,
+          "test_2026": 9.173587874038677e-05,
+          "optimizer_reported_energy_kcal_mol": -93.96820305811443
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#39",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -95.64218594300334,
+          "gradient_l2_kcal_mol_angstrom": 0.007006340136339945,
+          "test_2025": 0.0008488589470380382,
+          "test_2026": 8.87536120874427e-05,
+          "optimizer_reported_energy_kcal_mol": -95.64218594300334
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -95.6421859975808,
+          "gradient_l2_kcal_mol_angstrom": 0.00042813722885011376,
+          "test_2025": 5.363056371844488e-05,
+          "test_2026": 5.607417183020203e-06,
+          "optimizer_reported_energy_kcal_mol": -95.6421859975808
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -95.64218594300317,
+          "gradient_l2_kcal_mol_angstrom": 0.007006340138912573,
+          "test_2025": 0.0008488589618265184,
+          "test_2026": 8.875361363367267e-05,
+          "optimizer_reported_energy_kcal_mol": -95.6421859430032
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#40",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -61.14116495913643,
+          "gradient_l2_kcal_mol_angstrom": 0.00392501722624531,
+          "test_2025": 0.0006092705546841429,
+          "test_2026": 9.964981123459906e-05,
+          "optimizer_reported_energy_kcal_mol": -61.141164959136354
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -61.14116543799852,
+          "gradient_l2_kcal_mol_angstrom": 0.0004722279099779478,
+          "test_2025": 7.085664866925389e-05,
+          "test_2026": 1.1589024867559575e-05,
+          "optimizer_reported_energy_kcal_mol": -61.14116543799852
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -61.14116495913636,
+          "gradient_l2_kcal_mol_angstrom": 0.003925018792012032,
+          "test_2025": 0.0006092725781603938,
+          "test_2026": 9.965014218613606e-05,
+          "optimizer_reported_energy_kcal_mol": -61.14116495913636
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#41",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -79.45424899237376,
+          "gradient_l2_kcal_mol_angstrom": 0.010573923713156703,
+          "test_2025": 0.0006504760971237731,
+          "test_2026": 8.186800647832032e-05,
+          "optimizer_reported_energy_kcal_mol": -79.45424899237376
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -79.45424945514414,
+          "gradient_l2_kcal_mol_angstrom": 0.0009760286040721948,
+          "test_2025": 7.659834834303953e-05,
+          "test_2026": 9.640560305875533e-06,
+          "optimizer_reported_energy_kcal_mol": -79.45424945514414
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -79.45424899294528,
+          "gradient_l2_kcal_mol_angstrom": 0.010389089085526533,
+          "test_2025": 0.000751434609561073,
+          "test_2026": 9.457450282209484e-05,
+          "optimizer_reported_energy_kcal_mol": -79.45424899294531
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#42",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -62.15275275195434,
+          "gradient_l2_kcal_mol_angstrom": 0.006072650595594285,
+          "test_2025": 0.000491865349725119,
+          "test_2026": 7.913814399952746e-05,
+          "optimizer_reported_energy_kcal_mol": -62.15275275195436
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -62.152753076232315,
+          "gradient_l2_kcal_mol_angstrom": 0.0007290970368987875,
+          "test_2025": 4.625606878816145e-05,
+          "test_2026": 7.442320170665155e-06,
+          "optimizer_reported_energy_kcal_mol": -62.152753076232315
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -62.15275275195441,
+          "gradient_l2_kcal_mol_angstrom": 0.0060726584884135,
+          "test_2025": 0.0004918589715397845,
+          "test_2026": 7.91371177882894e-05,
+          "optimizer_reported_energy_kcal_mol": -62.15275275195441
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#43",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -60.1679044450008,
+          "gradient_l2_kcal_mol_angstrom": 0.003940503989671635,
+          "test_2025": 0.00039282397407763365,
+          "test_2026": 6.528796003469128e-05,
+          "optimizer_reported_energy_kcal_mol": -60.1679044450008
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -60.16790449864352,
+          "gradient_l2_kcal_mol_angstrom": 0.0012479096814769918,
+          "test_2025": 8.932308667447119e-05,
+          "test_2026": 1.4845636958568993e-05,
+          "optimizer_reported_energy_kcal_mol": -60.16790449864352
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -60.16790444500094,
+          "gradient_l2_kcal_mol_angstrom": 0.003940505436382689,
+          "test_2025": 0.00039282330978712135,
+          "test_2026": 6.528784962856706e-05,
+          "optimizer_reported_energy_kcal_mol": -60.16790444500099
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#44",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.06183036647445,
+          "gradient_l2_kcal_mol_angstrom": 0.005554751192503124,
+          "test_2025": 0.0005128024792307885,
+          "test_2026": 7.425266265165839e-05,
+          "optimizer_reported_energy_kcal_mol": -69.06183036647442
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.06183042556466,
+          "gradient_l2_kcal_mol_angstrom": 0.0007420082809329747,
+          "test_2025": 6.863621011778984e-05,
+          "test_2026": 9.93837112263719e-06,
+          "optimizer_reported_energy_kcal_mol": -69.06183042556466
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -69.06183036647438,
+          "gradient_l2_kcal_mol_angstrom": 0.0055547512191902095,
+          "test_2025": 0.0005128024918667389,
+          "test_2026": 7.425266448131609e-05,
+          "optimizer_reported_energy_kcal_mol": -69.06183036647438
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#45",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -97.08821661500204,
+          "gradient_l2_kcal_mol_angstrom": 0.005003803723899769,
+          "test_2025": 0.0006634465130095445,
+          "test_2026": 6.833440103657533e-05,
+          "optimizer_reported_energy_kcal_mol": -97.08821661500204
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -97.0882166437454,
+          "gradient_l2_kcal_mol_angstrom": 0.0003882992629149151,
+          "test_2025": 6.280869489117025e-05,
+          "test_2026": 6.469239734996873e-06,
+          "optimizer_reported_energy_kcal_mol": -97.0882166437454
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -97.08821661500204,
+          "gradient_l2_kcal_mol_angstrom": 0.005003803710899539,
+          "test_2025": 0.0006634465146018306,
+          "test_2026": 6.833440120057938e-05,
+          "optimizer_reported_energy_kcal_mol": -97.08821661500205
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#46",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -90.00661614070384,
+          "gradient_l2_kcal_mol_angstrom": 0.009181770348674964,
+          "test_2025": 0.0007099339105285037,
+          "test_2026": 7.887574724714587e-05,
+          "optimizer_reported_energy_kcal_mol": -90.00661614070387
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -90.00661648479729,
+          "gradient_l2_kcal_mol_angstrom": 0.0005299599324886724,
+          "test_2025": 6.566668884559212e-05,
+          "test_2026": 7.295762401721172e-06,
+          "optimizer_reported_energy_kcal_mol": -90.00661648479729
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -90.00661614070502,
+          "gradient_l2_kcal_mol_angstrom": 0.009181764005738287,
+          "test_2025": 0.000709933421547184,
+          "test_2026": 7.887569291988085e-05,
+          "optimizer_reported_energy_kcal_mol": -90.00661614070502
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#47",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -37.14864530038513,
+          "gradient_l2_kcal_mol_angstrom": 0.002904958529780681,
+          "test_2025": 0.00025415446050499203,
+          "test_2026": 6.841553936890322e-05,
+          "optimizer_reported_energy_kcal_mol": -37.14864530038513
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -37.1486453186737,
+          "gradient_l2_kcal_mol_angstrom": 0.0006945341187120331,
+          "test_2025": 9.599088516575556e-05,
+          "test_2026": 2.583967311386812e-05,
+          "optimizer_reported_energy_kcal_mol": -37.1486453186737
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -37.14864529872193,
+          "gradient_l2_kcal_mol_angstrom": 0.0030539388302262913,
+          "test_2025": 0.0003220923483530617,
+          "test_2026": 8.67036592486841e-05,
+          "optimizer_reported_energy_kcal_mol": -37.14864529872193
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#48",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -104.05704998913812,
+          "gradient_l2_kcal_mol_angstrom": 0.005887120331309783,
+          "test_2025": 0.0010132526593302914,
+          "test_2026": 9.737472467613282e-05,
+          "optimizer_reported_energy_kcal_mol": -104.05704998913814
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -104.05705155216918,
+          "gradient_l2_kcal_mol_angstrom": 0.0009084347928841471,
+          "test_2025": 9.908682706335364e-05,
+          "test_2026": 9.522355821669258e-06,
+          "optimizer_reported_energy_kcal_mol": -104.05705155216918
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -104.05704998913822,
+          "gradient_l2_kcal_mol_angstrom": 0.005887120332059601,
+          "test_2025": 0.0010132526587277246,
+          "test_2026": 9.737472461822536e-05,
+          "optimizer_reported_energy_kcal_mol": -104.05704998913822
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#49",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -85.49445848981908,
+          "gradient_l2_kcal_mol_angstrom": 0.009418066896845096,
+          "test_2025": 0.0006464650215758469,
+          "test_2026": 7.561484486773254e-05,
+          "optimizer_reported_energy_kcal_mol": -85.49445848981908
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -85.49445922206795,
+          "gradient_l2_kcal_mol_angstrom": 0.001227819609382754,
+          "test_2025": 9.21947616356413e-05,
+          "test_2026": 1.0783711888997348e-05,
+          "optimizer_reported_energy_kcal_mol": -85.49445922206795
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -85.4944584896248,
+          "gradient_l2_kcal_mol_angstrom": 0.009425880703907387,
+          "test_2025": 0.000648811422814466,
+          "test_2026": 7.58892955492785e-05,
+          "optimizer_reported_energy_kcal_mol": -85.4944584896248
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#50",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -66.09093969267012,
+          "gradient_l2_kcal_mol_angstrom": 0.0044680388612079866,
+          "test_2025": 0.0003634835302108762,
+          "test_2026": 5.499748254467453e-05,
+          "optimizer_reported_energy_kcal_mol": -66.09093969267009
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -66.09093973987581,
+          "gradient_l2_kcal_mol_angstrom": 0.00048457378961636266,
+          "test_2025": 5.263330816453185e-05,
+          "test_2026": 7.963770582123479e-06,
+          "optimizer_reported_energy_kcal_mol": -66.09093973987581
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -66.09093969267025,
+          "gradient_l2_kcal_mol_angstrom": 0.004468038866191935,
+          "test_2025": 0.0003634835299664686,
+          "test_2026": 5.499748250769392e-05,
+          "optimizer_reported_energy_kcal_mol": -66.09093969267025
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#51",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -101.47673411034906,
+          "gradient_l2_kcal_mol_angstrom": 0.009665316619269086,
+          "test_2025": 0.0007090085243853188,
+          "test_2026": 6.986907201943651e-05,
+          "optimizer_reported_energy_kcal_mol": -101.47673411034906
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -101.47673509819876,
+          "gradient_l2_kcal_mol_angstrom": 0.0003396127022719057,
+          "test_2025": 3.481563089865524e-05,
+          "test_2026": 3.4308978176095487e-06,
+          "optimizer_reported_energy_kcal_mol": -101.47673509819876
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -101.4767341103484,
+          "gradient_l2_kcal_mol_angstrom": 0.00966534324276705,
+          "test_2025": 0.0007090163264340193,
+          "test_2026": 6.986984087042225e-05,
+          "optimizer_reported_energy_kcal_mol": -101.47673411034836
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#52",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -79.68532445401914,
+          "gradient_l2_kcal_mol_angstrom": 0.006132477584111019,
+          "test_2025": 0.0004250400517735967,
+          "test_2026": 5.333981566691841e-05,
+          "optimizer_reported_energy_kcal_mol": -79.68532445401917
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -79.68532451892649,
+          "gradient_l2_kcal_mol_angstrom": 0.0011562975554741215,
+          "test_2025": 9.648466213525714e-05,
+          "test_2026": 1.2108209725912648e-05,
+          "optimizer_reported_energy_kcal_mol": -79.68532451892649
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -79.68532445401914,
+          "gradient_l2_kcal_mol_angstrom": 0.006132478229738039,
+          "test_2025": 0.0004250397350421899,
+          "test_2026": 5.333977591914692e-05,
+          "optimizer_reported_energy_kcal_mol": -79.68532445401914
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#53",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -120.21956865914966,
+          "gradient_l2_kcal_mol_angstrom": 0.015763270065187674,
+          "test_2025": 0.0012019358095615878,
+          "test_2026": 9.997838313405985e-05,
+          "optimizer_reported_energy_kcal_mol": -120.21956865914966
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -120.21957707920897,
+          "gradient_l2_kcal_mol_angstrom": 0.0005524739047678117,
+          "test_2025": 6.45345077584399e-05,
+          "test_2026": 5.368053134633813e-06,
+          "optimizer_reported_energy_kcal_mol": -120.21957707920897
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -120.21956865914962,
+          "gradient_l2_kcal_mol_angstrom": 0.0157632701486394,
+          "test_2025": 0.0012019358557830526,
+          "test_2026": 9.997838697881371e-05,
+          "optimizer_reported_energy_kcal_mol": -120.21956865914954
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#54",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -60.94471952989977,
+          "gradient_l2_kcal_mol_angstrom": 0.006070979282770545,
+          "test_2025": 0.0005347254867828287,
+          "test_2026": 8.77394286014377e-05,
+          "optimizer_reported_energy_kcal_mol": -60.94471952989977
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -60.94471956650398,
+          "gradient_l2_kcal_mol_angstrom": 0.0014002482980632973,
+          "test_2025": 9.549353237809552e-05,
+          "test_2026": 1.5668877149215732e-05,
+          "optimizer_reported_energy_kcal_mol": -60.94471956650398
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -60.944719529750216,
+          "gradient_l2_kcal_mol_angstrom": 0.00610017087459444,
+          "test_2025": 0.0005237446881285517,
+          "test_2026": 8.593766484935339e-05,
+          "optimizer_reported_energy_kcal_mol": -60.944719529750216
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#55",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -81.45014431610335,
+          "gradient_l2_kcal_mol_angstrom": 0.007009783581073957,
+          "test_2025": 0.0005976072016094894,
+          "test_2026": 7.337091992006915e-05,
+          "optimizer_reported_energy_kcal_mol": -81.45014431610335
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -81.45014439018493,
+          "gradient_l2_kcal_mol_angstrom": 0.0007245585456308138,
+          "test_2025": 9.976547350860282e-05,
+          "test_2026": 1.224865520565301e-05,
+          "optimizer_reported_energy_kcal_mol": -81.45014439018493
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -81.45014431608169,
+          "gradient_l2_kcal_mol_angstrom": 0.007011195991938193,
+          "test_2025": 0.0005976814974844937,
+          "test_2026": 7.338004155831632e-05,
+          "optimizer_reported_energy_kcal_mol": -81.45014431608175
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#56",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -62.04057868036605,
+          "gradient_l2_kcal_mol_angstrom": 0.0037281782847672024,
+          "test_2025": 0.00038374121521839443,
+          "test_2026": 6.185326174912626e-05,
+          "optimizer_reported_energy_kcal_mol": -62.04057868036608
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -62.040578704068864,
+          "gradient_l2_kcal_mol_angstrom": 0.000372733202409865,
+          "test_2025": 2.0582592245513055e-05,
+          "test_2026": 3.3176015884202525e-06,
+          "optimizer_reported_energy_kcal_mol": -62.040578704068864
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -62.04057868036843,
+          "gradient_l2_kcal_mol_angstrom": 0.00372797513396251,
+          "test_2025": 0.0003838197983114203,
+          "test_2026": 6.18659281514524e-05,
+          "optimizer_reported_energy_kcal_mol": -62.04057868036843
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#57",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -69.31475352834536,
+          "gradient_l2_kcal_mol_angstrom": 0.004034986191640092,
+          "test_2025": 0.0003745719713382271,
+          "test_2026": 5.403928489553826e-05,
+          "optimizer_reported_energy_kcal_mol": -69.31475352834536
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.31475356705415,
+          "gradient_l2_kcal_mol_angstrom": 0.0009183856667231869,
+          "test_2025": 8.349924540916212e-05,
+          "test_2026": 1.2046388555415705e-05,
+          "optimizer_reported_energy_kcal_mol": -69.31475356705415
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.31475352834548,
+          "gradient_l2_kcal_mol_angstrom": 0.004034986104763835,
+          "test_2025": 0.00037457194644745435,
+          "test_2026": 5.403928130456057e-05,
+          "optimizer_reported_energy_kcal_mol": -69.31475352834549
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#58",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -64.82384319293445,
+          "gradient_l2_kcal_mol_angstrom": 0.005996436547554348,
+          "test_2025": 0.00044864982678291955,
+          "test_2026": 6.921061829790133e-05,
+          "optimizer_reported_energy_kcal_mol": -64.82384319293442
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -64.82384325190336,
+          "gradient_l2_kcal_mol_angstrom": 0.0010808307817607489,
+          "test_2025": 7.408434136827565e-05,
+          "test_2026": 1.1428563573496606e-05,
+          "optimizer_reported_energy_kcal_mol": -64.82384325190336
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -64.82384319293428,
+          "gradient_l2_kcal_mol_angstrom": 0.005996436546896317,
+          "test_2025": 0.0004486498274092119,
+          "test_2026": 6.921061839451602e-05,
+          "optimizer_reported_energy_kcal_mol": -64.82384319293428
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#59",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -89.14996374270314,
+          "gradient_l2_kcal_mol_angstrom": 0.0026993447684950348,
+          "test_2025": 0.0005974249022383424,
+          "test_2026": 6.701347674829998e-05,
+          "optimizer_reported_energy_kcal_mol": -89.14996374270314
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -89.14996375228256,
+          "gradient_l2_kcal_mol_angstrom": 0.0002669270702371017,
+          "test_2025": 4.303694406235195e-05,
+          "test_2026": 4.827477460555899e-06,
+          "optimizer_reported_energy_kcal_mol": -89.14996375228256
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -89.14996374270319,
+          "gradient_l2_kcal_mol_angstrom": 0.0026993441984554277,
+          "test_2025": 0.0005974248707797007,
+          "test_2026": 6.701347321956697e-05,
+          "optimizer_reported_energy_kcal_mol": -89.14996374270318
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#60",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -103.3485759771948,
+          "gradient_l2_kcal_mol_angstrom": 0.012341761415836936,
+          "test_2025": 0.0010072530672679608,
+          "test_2026": 9.746172675763081e-05,
+          "optimizer_reported_energy_kcal_mol": -103.3485759771948
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -103.34857713796343,
+          "gradient_l2_kcal_mol_angstrom": 0.0006181030523039983,
+          "test_2025": 5.927399378478743e-05,
+          "test_2026": 5.735346864588239e-06,
+          "optimizer_reported_energy_kcal_mol": -103.34857713796343
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -103.34857597719395,
+          "gradient_l2_kcal_mol_angstrom": 0.012341752757557606,
+          "test_2025": 0.0010072574441467312,
+          "test_2026": 9.746215026407368e-05,
+          "optimizer_reported_energy_kcal_mol": -103.34857597719395
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#61",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -116.29766937432788,
+          "gradient_l2_kcal_mol_angstrom": 0.009928802871583315,
+          "test_2025": 0.0006378409931433193,
+          "test_2026": 5.484555250116813e-05,
+          "optimizer_reported_energy_kcal_mol": -116.29766937432788
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -116.29766977663648,
+          "gradient_l2_kcal_mol_angstrom": 0.0009618332523071365,
+          "test_2025": 9.612372221407574e-05,
+          "test_2026": 8.265317989491343e-06,
+          "optimizer_reported_energy_kcal_mol": -116.29766977663648
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -116.29766937400734,
+          "gradient_l2_kcal_mol_angstrom": 0.009934686143605731,
+          "test_2025": 0.0006357461140870118,
+          "test_2026": 5.466542171558786e-05,
+          "optimizer_reported_energy_kcal_mol": -116.29766937400736
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#62",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.75977454535263,
+          "gradient_l2_kcal_mol_angstrom": 0.006979961285394803,
+          "test_2025": 0.0006101706216889698,
+          "test_2026": 7.555377972808895e-05,
+          "optimizer_reported_energy_kcal_mol": -80.75977454535263
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.75977517582288,
+          "gradient_l2_kcal_mol_angstrom": 0.0006354789946178383,
+          "test_2025": 4.666487992531308e-05,
+          "test_2026": 5.778233015597e-06,
+          "optimizer_reported_energy_kcal_mol": -80.75977517582288
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -80.75977454535136,
+          "gradient_l2_kcal_mol_angstrom": 0.006979924687157523,
+          "test_2025": 0.00061016640018608,
+          "test_2026": 7.555325700462867e-05,
+          "optimizer_reported_energy_kcal_mol": -80.75977454535136
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#63",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -41.96415847284044,
+          "gradient_l2_kcal_mol_angstrom": 0.0030363033936289217,
+          "test_2025": 0.00031575235806686905,
+          "test_2026": 7.524334326189972e-05,
+          "optimizer_reported_energy_kcal_mol": -41.96415847284044
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -41.96415848546129,
+          "gradient_l2_kcal_mol_angstrom": 0.0006487378602083239,
+          "test_2025": 4.583941580845848e-05,
+          "test_2026": 1.0923468374646376e-05,
+          "optimizer_reported_energy_kcal_mol": -41.96415848546129
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -41.96415847048933,
+          "gradient_l2_kcal_mol_angstrom": 0.003150960350530244,
+          "test_2025": 0.0001935962231904013,
+          "test_2026": 4.6133707965702434e-05,
+          "optimizer_reported_energy_kcal_mol": -41.96415847048924
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#64",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -73.12794657612574,
+          "gradient_l2_kcal_mol_angstrom": 0.00601182792931989,
+          "test_2025": 0.0006929801245413012,
+          "test_2026": 9.476269428950983e-05,
+          "optimizer_reported_energy_kcal_mol": -73.12794657612571
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -73.12794662603656,
+          "gradient_l2_kcal_mol_angstrom": 0.000622244130409084,
+          "test_2025": 8.775630504231528e-05,
+          "test_2026": 1.2000378663862334e-05,
+          "optimizer_reported_energy_kcal_mol": -73.12794662603656
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -73.12794657612582,
+          "gradient_l2_kcal_mol_angstrom": 0.00601182528577193,
+          "test_2025": 0.000692978797315039,
+          "test_2026": 9.476251279579573e-05,
+          "optimizer_reported_energy_kcal_mol": -73.12794657612582
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#65",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -51.3334866598501,
+          "gradient_l2_kcal_mol_angstrom": 0.0035717145024014275,
+          "test_2025": 0.00039959305527570736,
+          "test_2026": 7.784257046935493e-05,
+          "optimizer_reported_energy_kcal_mol": -51.3334866598501
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -51.33348667278763,
+          "gradient_l2_kcal_mol_angstrom": 0.0004803602524688619,
+          "test_2025": 8.732891502411009e-05,
+          "test_2026": 1.701207548607914e-05,
+          "optimizer_reported_energy_kcal_mol": -51.33348667278763
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -51.33348665985002,
+          "gradient_l2_kcal_mol_angstrom": 0.0035717144982620077,
+          "test_2025": 0.0003995930470578193,
+          "test_2026": 7.784256886847257e-05,
+          "optimizer_reported_energy_kcal_mol": -51.333486659849996
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#66",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -85.36566947893331,
+          "gradient_l2_kcal_mol_angstrom": 0.008043601869072145,
+          "test_2025": 0.000538525211923107,
+          "test_2026": 6.308451807503309e-05,
+          "optimizer_reported_energy_kcal_mol": -85.36566947893331
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -85.36566957499703,
+          "gradient_l2_kcal_mol_angstrom": 0.0006814704975310875,
+          "test_2025": 7.049136108092875e-05,
+          "test_2026": 8.257577247607643e-06,
+          "optimizer_reported_energy_kcal_mol": -85.36566957499703
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -85.36566952278571,
+          "gradient_l2_kcal_mol_angstrom": 0.005954335748061577,
+          "test_2025": 0.0005552783260534896,
+          "test_2026": 6.504702993107497e-05,
+          "optimizer_reported_energy_kcal_mol": -85.36566952278571
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#67",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -108.35865408363144,
+          "gradient_l2_kcal_mol_angstrom": 0.005717065038664377,
+          "test_2025": 0.0006383276024982896,
+          "test_2026": 5.890877917380064e-05,
+          "optimizer_reported_energy_kcal_mol": -108.35865408363144
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -108.35865412913346,
+          "gradient_l2_kcal_mol_angstrom": 0.0007547754859712816,
+          "test_2025": 7.982436162033745e-05,
+          "test_2026": 7.3666807936917475e-06,
+          "optimizer_reported_energy_kcal_mol": -108.35865412913346
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -108.35865408363111,
+          "gradient_l2_kcal_mol_angstrom": 0.005717106386890856,
+          "test_2025": 0.0006383302387348633,
+          "test_2026": 5.8909022461851594e-05,
+          "optimizer_reported_energy_kcal_mol": -108.35865408363111
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#68",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.77837755920432,
+          "gradient_l2_kcal_mol_angstrom": 0.007371855883510914,
+          "test_2025": 0.0005025096081948374,
+          "test_2026": 6.220843044619664e-05,
+          "optimizer_reported_energy_kcal_mol": -80.77837755920433
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -80.7783776282266,
+          "gradient_l2_kcal_mol_angstrom": 0.0009794012847378834,
+          "test_2025": 8.997085303137836e-05,
+          "test_2026": 1.1137987128864992e-05,
+          "optimizer_reported_energy_kcal_mol": -80.7783776282266
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -80.7783775724678,
+          "gradient_l2_kcal_mol_angstrom": 0.00722208398798529,
+          "test_2025": 0.00035835460570271863,
+          "test_2026": 4.436268918390097e-05,
+          "optimizer_reported_energy_kcal_mol": -80.7783775724678
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#69",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -52.299755825125956,
+          "gradient_l2_kcal_mol_angstrom": 0.0030905807056040083,
+          "test_2025": 0.0004854324723743494,
+          "test_2026": 9.281734966363588e-05,
+          "optimizer_reported_energy_kcal_mol": -52.299755825125956
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -52.29975595059831,
+          "gradient_l2_kcal_mol_angstrom": 0.0006296617705108778,
+          "test_2025": 5.7447407163612736e-05,
+          "test_2026": 1.0984259126921516e-05,
+          "optimizer_reported_energy_kcal_mol": -52.29975595059831
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -52.29975582512586,
+          "gradient_l2_kcal_mol_angstrom": 0.0030905783964452387,
+          "test_2025": 0.0004854345719279981,
+          "test_2026": 9.28177511098026e-05,
+          "optimizer_reported_energy_kcal_mol": -52.299755825125814
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#70",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.2961084001796,
+          "gradient_l2_kcal_mol_angstrom": 0.00909777312261702,
+          "test_2025": 0.0006912152136156777,
+          "test_2026": 9.974805650325468e-05,
+          "optimizer_reported_energy_kcal_mol": -69.29610840017959
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.296114768526,
+          "gradient_l2_kcal_mol_angstrom": 0.0014034277621966125,
+          "test_2025": 7.303353959410257e-05,
+          "test_2026": 1.0539341179236517e-05,
+          "optimizer_reported_energy_kcal_mol": -69.296114768526
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -69.29610840017942,
+          "gradient_l2_kcal_mol_angstrom": 0.009097771582734773,
+          "test_2025": 0.0006912166033265393,
+          "test_2026": 9.974825704999467e-05,
+          "optimizer_reported_energy_kcal_mol": -69.29610840017942
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#71",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -69.6290548917196,
+          "gradient_l2_kcal_mol_angstrom": 0.006218369725312292,
+          "test_2025": 0.0005398028212454129,
+          "test_2026": 7.752551317619665e-05,
+          "optimizer_reported_energy_kcal_mol": -69.6290548917196
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.62905497985184,
+          "gradient_l2_kcal_mol_angstrom": 0.0015215740302278705,
+          "test_2025": 9.519476622014691e-05,
+          "test_2026": 1.3671701597514552e-05,
+          "optimizer_reported_energy_kcal_mol": -69.62905497985184
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -69.6290547704385,
+          "gradient_l2_kcal_mol_angstrom": 0.009888983591249833,
+          "test_2025": 0.000694789467137567,
+          "test_2026": 9.978441750045767e-05,
+          "optimizer_reported_energy_kcal_mol": -69.6290547704385
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#72",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -86.41621952231091,
+          "gradient_l2_kcal_mol_angstrom": 0.00814647949367514,
+          "test_2025": 0.0007316974273955034,
+          "test_2026": 8.46713072430337e-05,
+          "optimizer_reported_energy_kcal_mol": -86.41621952231091
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -86.41621963250012,
+          "gradient_l2_kcal_mol_angstrom": 0.0010368672684126978,
+          "test_2025": 8.056730099605233e-05,
+          "test_2026": 9.323168884114427e-06,
+          "optimizer_reported_energy_kcal_mol": -86.41621963250012
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -86.41621952231088,
+          "gradient_l2_kcal_mol_angstrom": 0.008146475526552436,
+          "test_2025": 0.000731696702662491,
+          "test_2026": 8.467122337764173e-05,
+          "optimizer_reported_energy_kcal_mol": -86.41621952231088
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#73",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -64.24622066168217,
+          "gradient_l2_kcal_mol_angstrom": 0.004941761367737428,
+          "test_2025": 0.000473213321301399,
+          "test_2026": 7.36562114358944e-05,
+          "optimizer_reported_energy_kcal_mol": -64.24622066168217
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -64.24622069217112,
+          "gradient_l2_kcal_mol_angstrom": 0.00030363239699864074,
+          "test_2025": 4.0794504086214064e-05,
+          "test_2026": 6.349712659625001e-06,
+          "optimizer_reported_energy_kcal_mol": -64.24622069217112
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -64.2462206616822,
+          "gradient_l2_kcal_mol_angstrom": 0.004941761321298235,
+          "test_2025": 0.00047321331869063676,
+          "test_2026": 7.365621102952614e-05,
+          "optimizer_reported_energy_kcal_mol": -64.24622066168223
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#74",
+      "arms": {
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -56.055077837643566,
+          "gradient_l2_kcal_mol_angstrom": 0.0023399182114826524,
+          "test_2025": 0.0004940389268889224,
+          "test_2026": 8.813455371872707e-05,
+          "optimizer_reported_energy_kcal_mol": -56.0550778376436
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -56.0550778451781,
+          "gradient_l2_kcal_mol_angstrom": 0.0004232716846774253,
+          "test_2025": 4.293078685005112e-05,
+          "test_2026": 7.658679373994316e-06,
+          "optimizer_reported_energy_kcal_mol": -56.0550778451781
+        },
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -56.05507783764363,
+          "gradient_l2_kcal_mol_angstrom": 0.002339917875435294,
+          "test_2025": 0.0004940388760752571,
+          "test_2026": 8.813454465377384e-05,
+          "optimizer_reported_energy_kcal_mol": -56.05507783764363
+        }
+      }
+    },
+    {
+      "source": "xtal-76.sdf#75",
+      "arms": {
+        "rdkit-2026.03.6": {
+          "status": 0,
+          "energy_kcal_mol": -55.158377029456105,
+          "gradient_l2_kcal_mol_angstrom": 0.005066441690678825,
+          "test_2025": 0.0003666767477682736,
+          "test_2026": 6.647707338677823e-05,
+          "optimizer_reported_energy_kcal_mol": -55.158377029456105
+        },
+        "rdkit-2025.09.3": {
+          "status": 0,
+          "energy_kcal_mol": -55.15837793768712,
+          "gradient_l2_kcal_mol_angstrom": 0.0006635418959515325,
+          "test_2025": 5.612468562555348e-05,
+          "test_2026": 1.017518783619018e-05,
+          "optimizer_reported_energy_kcal_mol": -55.15837793768712
+        },
+        "chematic-1.3.3": {
+          "status": 0,
+          "energy_kcal_mol": -55.1583770292241,
+          "gradient_l2_kcal_mol_angstrom": 0.0050751767533529415,
+          "test_2025": 0.0003667121461074913,
+          "test_2026": 6.648349096877873e-05,
+          "optimizer_reported_energy_kcal_mol": -55.15837702922411
+        }
+      }
+    }
+  ]
+}
