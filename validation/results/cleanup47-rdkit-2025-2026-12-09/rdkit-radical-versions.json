@@ -1,0 +1,3368 @@
+{
+  "scope": "post-hoc radical-assignment probe on 47 exposed Cleanup records",
+  "cases_sha256": "ac6f9684dc8d1340ec415367fe5057b0b97ae2b1a53f168527636924922a3ee0",
+  "prior_formula_audit_sha256": "8b81fddb46cbe4a3209d0304ec2a1e10d1ea4bbf397091891fa4ffc02d1d7762",
+  "driver_sha256": "d76172a65151bbfdd00852e009ae74731638f960882780fbde4d810987450dab",
+  "versions": {
+    "2025.09.3": {
+      "wheel_sha256": "b3fae0bb33296426c33d7094bd5cd1bb754047c6ace0461c182457f8e5e48b4b",
+      "wheel_files_verified": 969,
+      "rows": [
+        {
+          "index": 65,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 83,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 101,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 403,
+          "raw": {
+            "smiles": "C1=CCC=C1.[C-]1=C[CH-]C=C1.[Fe+2]",
+            "in_memory": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C1=CCC=C1.[C-]1=C[CH-]C=C1.[Fe+2]",
+            "in_memory": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C1=CCC=C1.[Fe+2].[c-]1cc[cH-]c1",
+            "in_memory": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 809,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 911,
+          "raw": {
+            "smiles": "[C-]1=CC=CC=CC=CC=CC=CC=CC=CCC=C1",
+            "in_memory": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CC=CC=CC=CC=CC=CC=CC=CCC=C1",
+            "in_memory": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CC=CC=CC=CC=CC=CC=CC=CCC=C1",
+            "in_memory": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1366,
+          "raw": {
+            "smiles": "COc1cccc2c1[CH-]CC[C@H]2CN(C)CCc1ccc2c(c1)CNC2.[Pt+]",
+            "in_memory": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1cccc2c1[CH-]CC[C@H]2CN(C)CCc1ccc2c(c1)CNC2.[Pt+]",
+            "in_memory": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1cccc2c1[CH-]CC[C@H]2CN(C)CCc1ccc2c(c1)CNC2.[Pt+]",
+            "in_memory": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1432,
+          "raw": {
+            "smiles": "Cc1c2oc3c(C)c(OC(=O)C45CC6CC(CC(C6)C4)C5)cc(C(=O)N[C@@H]4C(=O)N[C-](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(N)c1=O",
+            "in_memory": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1c2oc3c(C)c(OC(=O)C45CC6CC(CC(C6)C4)C5)cc(C(=O)N[C@@H]4C(=O)N[C-](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(N)c1=O",
+            "in_memory": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "Cc1c2oc3c(C)c(OC(=O)C45CC6CC(CC(C6)C4)C5)cc(C(=O)N[C@@H]4C(=O)N[C-](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(N)c1=O",
+            "in_memory": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1437,
+          "raw": {
+            "smiles": "O=C1/C(=[C-]/c2cccc(Cl)[cH:43]2)CCC2=CC=CCC12.[Zn+]",
+            "in_memory": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C1/C(=[C-]/c2cccc(Cl)[cH:43]2)CCC2=CC=CCC12.[Zn+]",
+            "in_memory": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C1/C(=[C-]/c2cccc(Cl)[cH:43]2)CCC2=CC=CCC12.[Zn+]",
+            "in_memory": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1471,
+          "raw": {
+            "smiles": "CC(CCC=CC=[C-][C-2]O)NCCCc1ccccc1.[Fe+3]",
+            "in_memory": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24FeNO",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(CC[C]=CC=[C-][C-2]O)NCCCc1ccccc1.[Fe+3]",
+            "in_memory": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(CC[C]=CC=[C-][C-2]O)NCCCc1ccccc1.[Fe+3]",
+            "in_memory": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1497,
+          "raw": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(C[200O]CCO)cn3C",
+            "in_memory": {
+              "formula": "C12H15N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(C[200O]CCO)cn3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "full_sanitize": {
+            "smiles": "CC1CN2C(=O)C3C(NC2N1)N(C[200O]CCO)CN3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1577,
+          "raw": {
+            "smiles": "CCCCOc1cc(C(=O)N[C@@H]2C(=O)N[C-](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C.[Zn+]",
+            "in_memory": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCCOc1cc(C(=O)N[C@@H]2C(=O)N[C-](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C.[Zn+]",
+            "in_memory": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCCOc1cc(C(=O)N[C@@H]2C(=O)N[C-](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C.[Zn+]",
+            "in_memory": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1630,
+          "raw": {
+            "smiles": "[CH]c1cn2c(=O)c3c(nc2n1)n(COCC[O-])cn3C",
+            "in_memory": {
+              "formula": "C12H12N5O3-",
+              "radical_electrons": 2
+            },
+            "reparsed": null
+          },
+          "find_radicals_only": {
+            "smiles": "[CH]c1cn2c(=O)c3c(nc2n1)n(COCC[O-])cn3C",
+            "in_memory": {
+              "formula": "C12H20N5O3-",
+              "radical_electrons": 2
+            },
+            "reparsed": null
+          },
+          "full_sanitize": {
+            "smiles": "[CH]C1CN2C(=O)C3C(NC2N1)N(COCC[O-])CN3C",
+            "in_memory": {
+              "formula": "C12H20N5O3-",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C12H20N5O3-",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1664,
+          "raw": {
+            "smiles": "[CH2-]OC(CC)OCCOc1ccc(O[CH-]c2ccccc2)cc1.[KH].[Zn+2]",
+            "in_memory": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH2-]OC(CC)OCCOc1ccc(O[CH-]c2ccccc2)cc1.[KH].[Zn+2]",
+            "in_memory": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH2-]OC(CC)OCCOc1ccc(O[CH-]c2ccccc2)cc1.[KH].[Zn+2]",
+            "in_memory": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1781,
+          "raw": {
+            "smiles": "[CH-2]C(OC)=C(C=CC(C)=[N+]([O-])C([NH-])c1ccccn1)OC.[Pt+3]",
+            "in_memory": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H18N3O3Pt",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(OC)=C(C=[C]C(C)=[N+]([O-])C([NH-])c1ccccn1)OC.[Pt+3]",
+            "in_memory": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(OC)=C(C=[C]C(C)=[N+]([O-])C([NH-])c1ccccn1)OC.[Pt+3]",
+            "in_memory": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1831,
+          "raw": {
+            "smiles": "CCCN(CCC)C1CCc2cccc(C=O)c2C1.[Zn]",
+            "in_memory": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H25NOZn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCN(CCC)C1CCc2cccc([C]=O)c2C1.[Zn]",
+            "in_memory": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCN(CCC)C1CCc2cccc([C]=O)c2C1.[Zn]",
+            "in_memory": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1854,
+          "raw": {
+            "smiles": "C=[C-]CN(C)Cc1ccccc1.[Zn+]",
+            "in_memory": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C=[C-]CN(C)Cc1ccccc1.[Zn+]",
+            "in_memory": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C=[C-]CN(C)Cc1ccccc1.[Zn+]",
+            "in_memory": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1875,
+          "raw": {
+            "smiles": "O=C1CCCN1.[CH]=CC(Cl)=[C-][CH-2].[Pt+3]",
+            "in_memory": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 2
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C1CCCN1.[CH]=CC(Cl)=[C-][CH-2].[Pt+3]",
+            "in_memory": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C1CCCN1.[CH]=CC(Cl)=[C-][CH-2].[Pt+3]",
+            "in_memory": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1878,
+          "raw": {
+            "smiles": "CC(=O)N[C-](Cc1ccccc1)C(=O)NNC(=O)OCCCl",
+            "in_memory": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(=O)N[C-](Cc1ccccc1)C(=O)NNC(=O)OCCCl",
+            "in_memory": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(=O)N[C-](Cc1ccccc1)C(=O)NNC(=O)OCCCl",
+            "in_memory": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1890,
+          "raw": {
+            "smiles": "CC(=O)NC1=[C-]C=C=C=C1.Cc1nc2c(c(=O)n(C)c(=O)n2C)n1C",
+            "in_memory": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(=O)NC1=[C-]C=C=C=C1.Cc1nc2c(c(=O)n(C)c(=O)n2C)n1C",
+            "in_memory": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(=O)NC1=[C-]C=C=C=C1.Cc1nc2c(c(=O)n(C)c(=O)n2C)n1C",
+            "in_memory": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2003,
+          "raw": {
+            "smiles": "CO[C-2]C(=CC1=COC(OC)(C2=NCCN2)CO1)OC.Cl.[Zn+2]",
+            "in_memory": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C13H19ClN2O5Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CO[C-2]C(=CC1=[C]OC(OC)(C2=NCCN2)CO1)OC.Cl.[Zn+2]",
+            "in_memory": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CO[C-2]C(=CC1=[C]OC(OC)(C2=NCCN2)CO1)OC.Cl.[Zn+2]",
+            "in_memory": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2025,
+          "raw": {
+            "smiles": "CNCP(=O)([O-])O.OC=[O:27].[Fe+2].[NH2-].[NaH]",
+            "in_memory": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C3H12FeN2NaO5P",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CNCP(=O)([O-])O.O[C]=[O:27].[Fe+2].[NH2-].[NaH]",
+            "in_memory": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CNCP(=O)([O-])O.O[C]=[O:27].[Fe+2].[NH2-].[NaH]",
+            "in_memory": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2069,
+          "raw": {
+            "smiles": "CC(C)CCC(=O)O[C-](Cc1ccccc1)C(=O)NCc1ccccc1.CSCC[C@@H](C=O)NC=O.[Pt+]",
+            "in_memory": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C28H37N2O5PtS",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(C)CCC(=O)O[C-](Cc1ccccc1)C(=O)NCc1ccccc1.CSCC[C@@H]([C]=O)NC=O.[Pt+]",
+            "in_memory": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(C)CCC(=O)O[C-](Cc1ccccc1)C(=O)NCc1ccccc1.CSCC[C@@H]([C]=O)NC=O.[Pt+]",
+            "in_memory": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 2076,
+          "raw": {
+            "smiles": "C=CCCCN1CCCC(/[C-]=C/c2ccccc2)C1",
+            "in_memory": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C=CCCCN1CCCC(/[C-]=C/c2ccccc2)C1",
+            "in_memory": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C=CCCCN1CCCC(/[C-]=C/c2ccccc2)C1",
+            "in_memory": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2130,
+          "raw": {
+            "smiles": "[CH-2]C=CC=CC=CC=Cc1nc2ccc(F)cc2c(C(=O)O)c1C.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16FNO2Pt",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C=CC=[C]C=CC=[C]c1nc2ccc(F)cc2c(C(=O)O)c1C.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C=CC=[C]C=CC=[C]c1nc2ccc(F)cc2c(C(=O)O)c1C.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 2178,
+          "raw": {
+            "smiles": "C.Cc1nc([O-])c2c(c1CCN1CCOCC1)C=C[C+3](N=CNc1c(Cl)cccc1Cl)=C2.[Zn+:23]",
+            "in_memory": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 3
+            },
+            "reparsed": {
+              "formula": "C24H27Cl2N4O2Zn+3",
+              "radical_electrons": 4
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C.Cc1nc([O-])c2c(c1CCN1CCOCC1)C=C[C+3](N=[C]Nc1c(Cl)cccc1Cl)=[C]2.[Zn+:23]",
+            "in_memory": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 5
+            },
+            "reparsed": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 6
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C.Cc1nc([O-])c2c(c1CCN1CCOCC1)C=C[C+3](N=[C]Nc1c(Cl)cccc1Cl)=[C]2.[Zn+:23]",
+            "in_memory": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 5
+            },
+            "reparsed": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 6
+            }
+          }
+        },
+        {
+          "index": 2203,
+          "raw": {
+            "smiles": "CCOC=O.[O-]CCC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H27NO5Pt",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCO[C]=O.[O-]CCC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCO[C]=O.[O-]CCC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2576,
+          "raw": {
+            "smiles": "[CH-2]C(=CC=COS(=O)(=O)c1cccc2cnccc12)C[C@@H](C(=O)N1CCN(c2cccc(Cl)c2)CC1)N(C)S(=O)(=O)c1cccc2cnccc12.[Fe+2]",
+            "in_memory": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C37H34ClFeN5O6S2",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(=CC=[C]OS(=O)(=O)c1cccc2cnccc12)C[C@@H](C(=O)N1CCN(c2cccc(Cl)c2)CC1)N(C)S(=O)(=O)c1cccc2cnccc12.[Fe+2]",
+            "in_memory": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(=CC=[C]OS(=O)(=O)c1cccc2cnccc12)C[C@@H](C(=O)N1CCN(c2cccc(Cl)c2)CC1)N(C)S(=O)(=O)c1cccc2cnccc12.[Fe+2]",
+            "in_memory": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2598,
+          "raw": {
+            "smiles": "[CH]=CC(F)=CC=C(C=C([N-2])c1ccc(-c2ccccc2)cc1)C(=O)O.[Fe+2]",
+            "in_memory": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H15FFeNO2",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH]=CC(F)=C[C]=C(C=C([N-2])c1ccc(-c2ccccc2)cc1)C(=O)O.[Fe+2]",
+            "in_memory": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH]=CC(F)=C[C]=C(C=C([N-2])c1ccc(-c2ccccc2)cc1)C(=O)O.[Fe+2]",
+            "in_memory": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 2602,
+          "raw": {
+            "smiles": "O=C(O)[C@H]1C[C@@H](C/C=C/P(=O)O)CCN1.[Fe]",
+            "in_memory": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C9H16FeNO4P",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C(O)[C@H]1C[C@@H](C/C=C/[P](=O)O)CCN1.[Fe]",
+            "in_memory": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C(O)[C@H]1C[C@@H](C/C=C/[P](=O)O)CCN1.[Fe]",
+            "in_memory": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2677,
+          "raw": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(COCCO)cn3C",
+            "in_memory": {
+              "formula": "C12H15N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(COCCO)cn3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "full_sanitize": {
+            "smiles": "CC1CN2C(=O)C3C(NC2N1)N(COCCO)CN3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2787,
+          "raw": {
+            "smiles": "COc1cc[c]([Zn+])c(C(=CC(=O)Nc2nn[nH]n2)OC(C)C)c1.[CH3-]",
+            "in_memory": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H19N5O3Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1cc[c]([Zn+])c(C(=[C]C(=O)Nc2nn[nH]n2)OC(C)C)c1.[CH3-]",
+            "in_memory": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1cc[c]([Zn+])c(C(=[C]C(=O)Nc2nn[nH]n2)OC(C)C)c1.[CH3-]",
+            "in_memory": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2855,
+          "raw": {
+            "smiles": "O=C1C2=[C-]C=CC=[PH]2C(=O)N1CCCCN1CCN(c2cccc(Cl)c2)CC1.[Cu+]",
+            "in_memory": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C1C2=[C-]C=CC=[PH]2C(=O)N1CCCCN1CCN(c2cccc(Cl)c2)CC1.[Cu+]",
+            "in_memory": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C1C2=[C-]C=CC=[PH]2C(=O)N1CCCCN1CCN(c2cccc(Cl)c2)CC1.[Cu+]",
+            "in_memory": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2909,
+          "raw": {
+            "smiles": "CCCCc1cn(CCCC)c(=O)n1[CH-]c1ccc(-c2ccccc2-c2nn[nH]n2)nc1",
+            "in_memory": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCCc1cn(CCCC)c(=O)n1[CH-]c1ccc(-c2ccccc2-c2nn[nH]n2)nc1",
+            "in_memory": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCCc1cn(CCCC)c(=O)n1[CH-]c1ccc(-c2ccccc2-c2nn[nH]n2)nc1",
+            "in_memory": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3153,
+          "raw": {
+            "smiles": "COCO[C@@H]1C[15C](=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COCO[C@@H]1C[15C](=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COCO[C@@H]1C[15C](=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3154,
+          "raw": {
+            "smiles": "Cc1oc(C2=C[C+]=CO2)nc1[CH-]COc1ccc(CC2OC(=O)NC2=O)cc1.[Zn+]",
+            "in_memory": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1oc(C2=C[C+]=CO2)nc1[CH-]COc1ccc(CC2OC(=O)NC2=O)cc1.[Zn+]",
+            "in_memory": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "Cc1oc(C2=C[C+]=CO2)nc1[CH-]COc1ccc(CC2OC(=O)NC2=O)cc1.[Zn+]",
+            "in_memory": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 3207,
+          "raw": {
+            "smiles": "CCCCC(=O)NC1(C(=O)NCCc2ccccc2)CCc2cccc(Br)c2C1.[NH-]C(=O)CNC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C-](N)CCC[N+2]=C(N)N.[O-2].[Zn+4]",
+            "in_memory": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCCC(=O)NC1(C(=O)NCCc2ccccc2)CCc2cccc(Br)c2C1.[NH-]C(=O)CNC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C-](N)CCC[N+2]=C(N)N.[O-2].[Zn+4]",
+            "in_memory": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCCC(=O)NC1(C(=O)NCCc2ccccc2)CCc2cccc(Br)c2C1.[NH-]C(=O)CNC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C-](N)CCC[N+2]=C(N)N.[O-2].[Zn+4]",
+            "in_memory": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3369,
+          "raw": {
+            "smiles": "C=Cc1ccccc1OCCc1ccccc1.[CH]=CN=[CH].[Fe]",
+            "in_memory": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19FeNO",
+              "radical_electrons": 2
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C=[C]c1ccccc1OCCc1ccccc1.[CH]=CN=[CH].[Fe]",
+            "in_memory": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            },
+            "reparsed": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C=[C]c1ccccc1OCCc1ccccc1.[CH]=CN=[CH].[Fe]",
+            "in_memory": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            },
+            "reparsed": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            }
+          }
+        },
+        {
+          "index": 3501,
+          "raw": {
+            "smiles": "[CH-2]C(Nc1ccnc2cc(Cl)ccc12)=C(F)C(F)=CO.[CH2-]N(CC)CC.[Fe+3]",
+            "in_memory": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H21ClF2FeN3O",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(Nc1ccnc2cc(Cl)ccc12)=C(F)C(F)=[C]O.[CH2-]N(CC)CC.[Fe+3]",
+            "in_memory": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(Nc1ccnc2cc(Cl)ccc12)=C(F)C(F)=[C]O.[CH2-]N(CC)CC.[Fe+3]",
+            "in_memory": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 3504,
+          "raw": {
+            "smiles": "COc1c2c(cc3c1-c1ccc(OC)c(=O)cc1[C@@H](NC(C)=O)C[CH-]3)[O:12]CO2.[Cu+]",
+            "in_memory": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1c2c(cc3c1-c1ccc(OC)c(=O)cc1[C@@H](NC(C)=O)C[CH-]3)[O:12]CO2.[Cu+]",
+            "in_memory": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1c2c(cc3c1-c1ccc(OC)c(=O)cc1[C@@H](NC(C)=O)C[CH-]3)[O:12]CO2.[Cu+]",
+            "in_memory": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3590,
+          "raw": {
+            "smiles": "[CH-2]C(O)=CC=Cc1c(C)c2cc(O)ccc2n1Cc1cccc(C)c1.[Pt+2]",
+            "in_memory": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C22H21NO2Pt",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(O)=CC=[C]c1c(C)c2cc(O)ccc2n1Cc1cccc(C)c1.[Pt+2]",
+            "in_memory": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(O)=CC=[C]c1c(C)c2cc(O)ccc2n1Cc1cccc(C)c1.[Pt+2]",
+            "in_memory": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 3700,
+          "raw": {
+            "smiles": "CC(=O)Nc1ccc(Cc2noc(-c3ccc4[nH]c[c]([Zn+])c4c3)n2)cc1.C[NH-]",
+            "in_memory": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(=O)Nc1ccc(Cc2noc(-c3ccc4[nH]c[c]([Zn+])c4c3)n2)cc1.C[NH-]",
+            "in_memory": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(=O)Nc1ccc(Cc2noc(-c3ccc4[nH]c[c]([Zn+])c4c3)n2)cc1.C[NH-]",
+            "in_memory": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3720,
+          "raw": {
+            "smiles": "COc1ccccc1N1CCN(CCCCNC=O)CC1.[CH2-]CC.[Fe+]",
+            "in_memory": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H32FeN3O2",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1ccccc1N1CCN(CCCCN[C]=O)CC1.[CH2-]CC.[Fe+]",
+            "in_memory": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1ccccc1N1CCN(CCCCN[C]=O)CC1.[CH2-]CC.[Fe+]",
+            "in_memory": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 3849,
+          "raw": {
+            "smiles": "[CH2-]CC(=O)NC=O.[Cu+2][c]1ccccc1.c1ccc([CH-]N2CCCCC2)cc1",
+            "in_memory": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C22H27CuN2O2",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH2-]CC(=O)N[C]=O.[Cu+2][c]1ccccc1.c1ccc([CH-]N2CCCCC2)cc1",
+            "in_memory": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH2-]CC(=O)N[C]=O.[Cu+2][c]1ccccc1.c1ccc([CH-]N2CCCCC2)cc1",
+            "in_memory": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 3910,
+          "raw": {
+            "smiles": "COC=O.[CH-2]C=Cc1[c]([Cu+2])cccc1S(=O)(=O)Nc1onc(C)c1C",
+            "in_memory": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C16H17CuN2O5S",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CO[C]=O.[CH-2]C=Cc1[c]([Cu+2])cccc1S(=O)(=O)Nc1onc(C)c1C",
+            "in_memory": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CO[C]=O.[CH-2]C=Cc1[c]([Cu+2])cccc1S(=O)(=O)Nc1onc(C)c1C",
+            "in_memory": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 4023,
+          "raw": {
+            "smiles": "COCO[C@@H]1CC(=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COCO[C@@H]1CC(=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COCO[C@@H]1CC(=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 4027,
+          "raw": {
+            "smiles": "CC1CC1.CC[C-](C=O)C(=O)N1[CH-]Sc2ccccc21.[Fe+2]",
+            "in_memory": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C16H19FeNO2S",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC1CC1.CC[C-]([C]=O)C(=O)N1[CH-]Sc2ccccc21.[Fe+2]",
+            "in_memory": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC1CC1.CC[C-]([C]=O)C(=O)N1[CH-]Sc2ccccc21.[Fe+2]",
+            "in_memory": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            }
+          }
+        }
+      ]
+    },
+    "2026.03.6": {
+      "wheel_sha256": "e16c467cb254a223e59a0cf81358c6b39da15a99d2909170d693e95778fddb41",
+      "wheel_files_verified": 973,
+      "rows": [
+        {
+          "index": 65,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 83,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H11-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 101,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=CC=CC=CC=CC=C1",
+            "in_memory": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H15-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 403,
+          "raw": {
+            "smiles": "C1=CCC=C1.[C-]1=C[CH-]C=C1.[Fe+2]",
+            "in_memory": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C1=CCC=C1.[C-]1=C[CH-]C=C1.[Fe+2]",
+            "in_memory": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C1=CCC=C1.[Fe+2].[c-]1cc[cH-]c1",
+            "in_memory": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C10H10Fe",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 809,
+          "raw": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CCC=CC=C1",
+            "in_memory": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C7H7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 911,
+          "raw": {
+            "smiles": "[C-]1=CC=CC=CC=CC=CC=CC=CC=CCC=C1",
+            "in_memory": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[C-]1=CC=CC=CC=CC=CC=CC=CC=CCC=C1",
+            "in_memory": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[C-]1=CC=CC=CC=CC=CC=CC=CC=CCC=C1",
+            "in_memory": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1366,
+          "raw": {
+            "smiles": "COc1cccc2c1[CH-]CC[C@H]2CN(C)CCc1ccc2c(c1)CNC2.[Pt+]",
+            "in_memory": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1cccc2c1[CH-]CC[C@H]2CN(C)CCc1ccc2c(c1)CNC2.[Pt+]",
+            "in_memory": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1cccc2c1[CH-]CC[C@H]2CN(C)CCc1ccc2c(c1)CNC2.[Pt+]",
+            "in_memory": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H29N2OPt",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1432,
+          "raw": {
+            "smiles": "Cc1c2oc3c(C)c(OC(=O)C45CC6CC(CC(C6)C4)C5)cc(C(=O)N[C@@H]4C(=O)N[C-](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(N)c1=O",
+            "in_memory": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1c2oc3c(C)c(OC(=O)C45CC6CC(CC(C6)C4)C5)cc(C(=O)N[C@@H]4C(=O)N[C-](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(N)c1=O",
+            "in_memory": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "Cc1c2oc3c(C)c(OC(=O)C45CC6CC(CC(C6)C4)C5)cc(C(=O)N[C@@H]4C(=O)N[C-](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(N)c1=O",
+            "in_memory": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C73H99N12O18-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1437,
+          "raw": {
+            "smiles": "O=C1/C(=[C-]/c2cccc(Cl)[cH:43]2)CCC2=CC=CCC12.[Zn+]",
+            "in_memory": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C1/C(=[C-]/c2cccc(Cl)[cH:43]2)CCC2=CC=CCC12.[Zn+]",
+            "in_memory": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C1/C(=[C-]/c2cccc(Cl)[cH:43]2)CCC2=CC=CCC12.[Zn+]",
+            "in_memory": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H14ClOZn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1471,
+          "raw": {
+            "smiles": "CC(CCC=CC=[C-][C-2]O)NCCCc1ccccc1.[Fe+3]",
+            "in_memory": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24FeNO",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(CC[C]=CC=[C-][C-2]O)NCCCc1ccccc1.[Fe+3]",
+            "in_memory": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(CC[C]=CC=[C-][C-2]O)NCCCc1ccccc1.[Fe+3]",
+            "in_memory": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C18H23FeNO",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1497,
+          "raw": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(C[200O]CCO)cn3C",
+            "in_memory": {
+              "formula": "C12H15N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(C[200O]CCO)cn3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "full_sanitize": {
+            "smiles": "CC1CN2C(=O)C3C(NC2N1)N(C[200O]CCO)CN3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1577,
+          "raw": {
+            "smiles": "CCCCOc1cc(C(=O)N[C@@H]2C(=O)N[C-](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C.[Zn+]",
+            "in_memory": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCCOc1cc(C(=O)N[C@@H]2C(=O)N[C-](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C.[Zn+]",
+            "in_memory": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCCOc1cc(C(=O)N[C@@H]2C(=O)N[C-](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C.[Zn+]",
+            "in_memory": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C66H93N12O17Zn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1630,
+          "raw": {
+            "smiles": "[CH]c1cn2c(=O)c3c(nc2n1)n(COCC[O-])cn3C",
+            "in_memory": {
+              "formula": "C12H12N5O3-",
+              "radical_electrons": 2
+            },
+            "reparsed": null
+          },
+          "find_radicals_only": {
+            "smiles": "[CH]c1cn2c(=O)c3c(nc2n1)n(COCC[O-])cn3C",
+            "in_memory": {
+              "formula": "C12H20N5O3-",
+              "radical_electrons": 2
+            },
+            "reparsed": null
+          },
+          "full_sanitize": {
+            "smiles": "[CH]C1CN2C(=O)C3C(NC2N1)N(COCC[O-])CN3C",
+            "in_memory": {
+              "formula": "C12H20N5O3-",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C12H20N5O3-",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1664,
+          "raw": {
+            "smiles": "[CH2-]OC(CC)OCCOc1ccc(O[CH-]c2ccccc2)cc1.[KH].[Zn+2]",
+            "in_memory": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH2-]OC(CC)OCCOc1ccc(O[CH-]c2ccccc2)cc1.[KH].[Zn+2]",
+            "in_memory": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH2-]OC(CC)OCCOc1ccc(O[CH-]c2ccccc2)cc1.[KH].[Zn+2]",
+            "in_memory": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H23KO4Zn",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1781,
+          "raw": {
+            "smiles": "[CH-2]C(OC)=C(C=CC(C)=[N+]([O-])C([NH-])c1ccccn1)OC.[Pt+3]",
+            "in_memory": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H18N3O3Pt",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(OC)=C(C=[C]C(C)=[N+]([O-])C([NH-])c1ccccn1)OC.[Pt+3]",
+            "in_memory": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(OC)=C(C=[C]C(C)=[N+]([O-])C([NH-])c1ccccn1)OC.[Pt+3]",
+            "in_memory": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H17N3O3Pt",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1831,
+          "raw": {
+            "smiles": "CCCN(CCC)C1CCc2cccc(C=O)c2C1.[Zn]",
+            "in_memory": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H25NOZn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCN(CCC)C1CCc2cccc([C]=O)c2C1.[Zn]",
+            "in_memory": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCN(CCC)C1CCc2cccc([C]=O)c2C1.[Zn]",
+            "in_memory": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C17H24NOZn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1854,
+          "raw": {
+            "smiles": "C=[C-]CN(C)Cc1ccccc1.[Zn+]",
+            "in_memory": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C=[C-]CN(C)Cc1ccccc1.[Zn+]",
+            "in_memory": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C=[C-]CN(C)Cc1ccccc1.[Zn+]",
+            "in_memory": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C11H14NZn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 1875,
+          "raw": {
+            "smiles": "O=C1CCCN1.[CH]=CC(Cl)=[C-][CH-2].[Pt+3]",
+            "in_memory": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 2
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C1CCCN1.[CH]=CC(Cl)=[C-][CH-2].[Pt+3]",
+            "in_memory": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C1CCCN1.[CH]=CC(Cl)=[C-][CH-2].[Pt+3]",
+            "in_memory": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H10ClNOPt",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 1878,
+          "raw": {
+            "smiles": "CC(=O)N[C-](Cc1ccccc1)C(=O)NNC(=O)OCCCl",
+            "in_memory": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(=O)N[C-](Cc1ccccc1)C(=O)NNC(=O)OCCCl",
+            "in_memory": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(=O)N[C-](Cc1ccccc1)C(=O)NNC(=O)OCCCl",
+            "in_memory": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C14H17ClN3O4-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 1890,
+          "raw": {
+            "smiles": "CC(=O)NC1=[C-]C=C=C=C1.Cc1nc2c(c(=O)n(C)c(=O)n2C)n1C",
+            "in_memory": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(=O)NC1=[C-]C=C=C=C1.Cc1nc2c(c(=O)n(C)c(=O)n2C)n1C",
+            "in_memory": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(=O)NC1=[C-]C=C=C=C1.Cc1nc2c(c(=O)n(C)c(=O)n2C)n1C",
+            "in_memory": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C17H18N5O3-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2003,
+          "raw": {
+            "smiles": "CO[C-2]C(=CC1=COC(OC)(C2=NCCN2)CO1)OC.Cl.[Zn+2]",
+            "in_memory": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C13H19ClN2O5Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CO[C-2]C(=CC1=[C]OC(OC)(C2=NCCN2)CO1)OC.Cl.[Zn+2]",
+            "in_memory": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CO[C-2]C(=CC1=[C]OC(OC)(C2=NCCN2)CO1)OC.Cl.[Zn+2]",
+            "in_memory": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C13H18ClN2O5Zn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2025,
+          "raw": {
+            "smiles": "CNCP(=O)([O-])O.OC=[O:27].[Fe+2].[NH2-].[NaH]",
+            "in_memory": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C3H12FeN2NaO5P",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CNCP(=O)([O-])O.O[C]=[O:27].[Fe+2].[NH2-].[NaH]",
+            "in_memory": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CNCP(=O)([O-])O.O[C]=[O:27].[Fe+2].[NH2-].[NaH]",
+            "in_memory": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C3H11FeN2NaO5P",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2069,
+          "raw": {
+            "smiles": "CC(C)CCC(=O)O[C-](Cc1ccccc1)C(=O)NCc1ccccc1.CSCC[C@@H](C=O)NC=O.[Pt+]",
+            "in_memory": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C28H37N2O5PtS",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(C)CCC(=O)O[C-](Cc1ccccc1)C(=O)NCc1ccccc1.CSCC[C@@H]([C]=O)NC=O.[Pt+]",
+            "in_memory": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(C)CCC(=O)O[C-](Cc1ccccc1)C(=O)NCc1ccccc1.CSCC[C@@H]([C]=O)NC=O.[Pt+]",
+            "in_memory": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C28H36N2O5PtS",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 2076,
+          "raw": {
+            "smiles": "C=CCCCN1CCCC(/[C-]=C/c2ccccc2)C1",
+            "in_memory": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C=CCCCN1CCCC(/[C-]=C/c2ccccc2)C1",
+            "in_memory": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C=CCCCN1CCCC(/[C-]=C/c2ccccc2)C1",
+            "in_memory": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C18H24N-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2130,
+          "raw": {
+            "smiles": "[CH-2]C=CC=CC=CC=Cc1nc2ccc(F)cc2c(C(=O)O)c1C.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16FNO2Pt",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C=CC=[C]C=CC=[C]c1nc2ccc(F)cc2c(C(=O)O)c1C.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C=CC=[C]C=CC=[C]c1nc2ccc(F)cc2c(C(=O)O)c1C.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C20H14FNO2Pt",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 2178,
+          "raw": {
+            "smiles": "C.Cc1nc([O-])c2c(c1CCN1CCOCC1)C=C[C+3](N=CNc1c(Cl)cccc1Cl)=C2.[Zn+:23]",
+            "in_memory": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 3
+            },
+            "reparsed": {
+              "formula": "C24H27Cl2N4O2Zn+3",
+              "radical_electrons": 4
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C.Cc1nc([O-])c2c(c1CCN1CCOCC1)C=C[C+3](N=[C]Nc1c(Cl)cccc1Cl)=[C]2.[Zn+:23]",
+            "in_memory": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 5
+            },
+            "reparsed": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 6
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C.Cc1nc([O-])c2c(c1CCN1CCOCC1)C=C[C+3](N=[C]Nc1c(Cl)cccc1Cl)=[C]2.[Zn+:23]",
+            "in_memory": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 5
+            },
+            "reparsed": {
+              "formula": "C24H25Cl2N4O2Zn+3",
+              "radical_electrons": 6
+            }
+          }
+        },
+        {
+          "index": 2203,
+          "raw": {
+            "smiles": "CCOC=O.[O-]CCC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H27NO5Pt",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCO[C]=O.[O-]CCC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCO[C]=O.[O-]CCC[C@H]1CC[C@H]2c3cc4c(cc3[CH-]CN2C1)OCO4.[Pt+2]",
+            "in_memory": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C20H26NO5Pt",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2576,
+          "raw": {
+            "smiles": "[CH-2]C(=CC=COS(=O)(=O)c1cccc2cnccc12)C[C@@H](C(=O)N1CCN(c2cccc(Cl)c2)CC1)N(C)S(=O)(=O)c1cccc2cnccc12.[Fe+2]",
+            "in_memory": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C37H34ClFeN5O6S2",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(=CC=[C]OS(=O)(=O)c1cccc2cnccc12)C[C@@H](C(=O)N1CCN(c2cccc(Cl)c2)CC1)N(C)S(=O)(=O)c1cccc2cnccc12.[Fe+2]",
+            "in_memory": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(=CC=[C]OS(=O)(=O)c1cccc2cnccc12)C[C@@H](C(=O)N1CCN(c2cccc(Cl)c2)CC1)N(C)S(=O)(=O)c1cccc2cnccc12.[Fe+2]",
+            "in_memory": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C37H33ClFeN5O6S2",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2598,
+          "raw": {
+            "smiles": "[CH]=CC(F)=CC=C(C=C([N-2])c1ccc(-c2ccccc2)cc1)C(=O)O.[Fe+2]",
+            "in_memory": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H15FFeNO2",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH]=CC(F)=C[C]=C(C=C([N-2])c1ccc(-c2ccccc2)cc1)C(=O)O.[Fe+2]",
+            "in_memory": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH]=CC(F)=C[C]=C(C=C([N-2])c1ccc(-c2ccccc2)cc1)C(=O)O.[Fe+2]",
+            "in_memory": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            },
+            "reparsed": {
+              "formula": "C21H14FFeNO2",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 2602,
+          "raw": {
+            "smiles": "O=C(O)[C@H]1C[C@@H](C/C=C/P(=O)O)CCN1.[Fe]",
+            "in_memory": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C9H16FeNO4P",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C(O)[C@H]1C[C@@H](C/C=C/[P](=O)O)CCN1.[Fe]",
+            "in_memory": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C(O)[C@H]1C[C@@H](C/C=C/[P](=O)O)CCN1.[Fe]",
+            "in_memory": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C9H15FeNO4P",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2677,
+          "raw": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(COCCO)cn3C",
+            "in_memory": {
+              "formula": "C12H15N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1cn2c(=O)c3c(nc2n1)n(COCCO)cn3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": null
+          },
+          "full_sanitize": {
+            "smiles": "CC1CN2C(=O)C3C(NC2N1)N(COCCO)CN3C",
+            "in_memory": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C12H23N5O3",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2787,
+          "raw": {
+            "smiles": "COc1cc[c]([Zn+])c(C(=CC(=O)Nc2nn[nH]n2)OC(C)C)c1.[CH3-]",
+            "in_memory": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C15H19N5O3Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1cc[c]([Zn+])c(C(=[C]C(=O)Nc2nn[nH]n2)OC(C)C)c1.[CH3-]",
+            "in_memory": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1cc[c]([Zn+])c(C(=[C]C(=O)Nc2nn[nH]n2)OC(C)C)c1.[CH3-]",
+            "in_memory": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C15H18N5O3Zn",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 2855,
+          "raw": {
+            "smiles": "O=C1C2=[C-]C=CC=[PH]2C(=O)N1CCCCN1CCN(c2cccc(Cl)c2)CC1.[Cu+]",
+            "in_memory": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "O=C1C2=[C-]C=CC=[PH]2C(=O)N1CCCCN1CCN(c2cccc(Cl)c2)CC1.[Cu+]",
+            "in_memory": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "O=C1C2=[C-]C=CC=[PH]2C(=O)N1CCCCN1CCN(c2cccc(Cl)c2)CC1.[Cu+]",
+            "in_memory": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H24ClCuN3O2P",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 2909,
+          "raw": {
+            "smiles": "CCCCc1cn(CCCC)c(=O)n1[CH-]c1ccc(-c2ccccc2-c2nn[nH]n2)nc1",
+            "in_memory": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCCc1cn(CCCC)c(=O)n1[CH-]c1ccc(-c2ccccc2-c2nn[nH]n2)nc1",
+            "in_memory": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCCc1cn(CCCC)c(=O)n1[CH-]c1ccc(-c2ccccc2-c2nn[nH]n2)nc1",
+            "in_memory": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C24H28N7O-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3153,
+          "raw": {
+            "smiles": "COCO[C@@H]1C[15C](=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COCO[C@@H]1C[15C](=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COCO[C@@H]1C[15C](=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3154,
+          "raw": {
+            "smiles": "Cc1oc(C2=C[C+]=CO2)nc1[CH-]COc1ccc(CC2OC(=O)NC2=O)cc1.[Zn+]",
+            "in_memory": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "Cc1oc(C2=C[C+]=CO2)nc1[CH-]COc1ccc(CC2OC(=O)NC2=O)cc1.[Zn+]",
+            "in_memory": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "Cc1oc(C2=C[C+]=CO2)nc1[CH-]COc1ccc(CC2OC(=O)NC2=O)cc1.[Zn+]",
+            "in_memory": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H16N2O6Zn+",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 3207,
+          "raw": {
+            "smiles": "CCCCC(=O)NC1(C(=O)NCCc2ccccc2)CCc2cccc(Br)c2C1.[NH-]C(=O)CNC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C-](N)CCC[N+2]=C(N)N.[O-2].[Zn+4]",
+            "in_memory": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CCCCC(=O)NC1(C(=O)NCCc2ccccc2)CCc2cccc(Br)c2C1.[NH-]C(=O)CNC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C-](N)CCC[N+2]=C(N)N.[O-2].[Zn+4]",
+            "in_memory": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CCCCC(=O)NC1(C(=O)NCCc2ccccc2)CCc2cccc(Br)c2C1.[NH-]C(=O)CNC(=O)[C@H](Cc1c[nH]c2ccccc12)NC(=O)[C-](N)CCC[N+2]=C(N)N.[O-2].[Zn+4]",
+            "in_memory": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C43H55BrN10O6Zn+2",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3369,
+          "raw": {
+            "smiles": "C=Cc1ccccc1OCCc1ccccc1.[CH]=CN=[CH].[Fe]",
+            "in_memory": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H19FeNO",
+              "radical_electrons": 2
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "C=[C]c1ccccc1OCCc1ccccc1.[CH]=CN=[CH].[Fe]",
+            "in_memory": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            },
+            "reparsed": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            }
+          },
+          "full_sanitize": {
+            "smiles": "C=[C]c1ccccc1OCCc1ccccc1.[CH]=CN=[CH].[Fe]",
+            "in_memory": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            },
+            "reparsed": {
+              "formula": "C19H18FeNO",
+              "radical_electrons": 3
+            }
+          }
+        },
+        {
+          "index": 3501,
+          "raw": {
+            "smiles": "[CH-2]C(Nc1ccnc2cc(Cl)ccc12)=C(F)C(F)=CO.[CH2-]N(CC)CC.[Fe+3]",
+            "in_memory": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H21ClF2FeN3O",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(Nc1ccnc2cc(Cl)ccc12)=C(F)C(F)=[C]O.[CH2-]N(CC)CC.[Fe+3]",
+            "in_memory": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(Nc1ccnc2cc(Cl)ccc12)=C(F)C(F)=[C]O.[CH2-]N(CC)CC.[Fe+3]",
+            "in_memory": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H20ClF2FeN3O",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 3504,
+          "raw": {
+            "smiles": "COc1c2c(cc3c1-c1ccc(OC)c(=O)cc1[C@@H](NC(C)=O)C[CH-]3)[O:12]CO2.[Cu+]",
+            "in_memory": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1c2c(cc3c1-c1ccc(OC)c(=O)cc1[C@@H](NC(C)=O)C[CH-]3)[O:12]CO2.[Cu+]",
+            "in_memory": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1c2c(cc3c1-c1ccc(OC)c(=O)cc1[C@@H](NC(C)=O)C[CH-]3)[O:12]CO2.[Cu+]",
+            "in_memory": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C21H20CuNO6",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3590,
+          "raw": {
+            "smiles": "[CH-2]C(O)=CC=Cc1c(C)c2cc(O)ccc2n1Cc1cccc(C)c1.[Pt+2]",
+            "in_memory": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C22H21NO2Pt",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH-2]C(O)=CC=[C]c1c(C)c2cc(O)ccc2n1Cc1cccc(C)c1.[Pt+2]",
+            "in_memory": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH-2]C(O)=CC=[C]c1c(C)c2cc(O)ccc2n1Cc1cccc(C)c1.[Pt+2]",
+            "in_memory": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H20NO2Pt",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 3700,
+          "raw": {
+            "smiles": "CC(=O)Nc1ccc(Cc2noc(-c3ccc4[nH]c[c]([Zn+])c4c3)n2)cc1.C[NH-]",
+            "in_memory": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC(=O)Nc1ccc(Cc2noc(-c3ccc4[nH]c[c]([Zn+])c4c3)n2)cc1.C[NH-]",
+            "in_memory": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC(=O)Nc1ccc(Cc2noc(-c3ccc4[nH]c[c]([Zn+])c4c3)n2)cc1.C[NH-]",
+            "in_memory": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C20H19N5O2Zn",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 3720,
+          "raw": {
+            "smiles": "COc1ccccc1N1CCN(CCCCNC=O)CC1.[CH2-]CC.[Fe+]",
+            "in_memory": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C19H32FeN3O2",
+              "radical_electrons": 1
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COc1ccccc1N1CCN(CCCCN[C]=O)CC1.[CH2-]CC.[Fe+]",
+            "in_memory": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 2
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COc1ccccc1N1CCN(CCCCN[C]=O)CC1.[CH2-]CC.[Fe+]",
+            "in_memory": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C19H31FeN3O2",
+              "radical_electrons": 2
+            }
+          }
+        },
+        {
+          "index": 3849,
+          "raw": {
+            "smiles": "[CH2-]CC(=O)NC=O.[Cu+2][c]1ccccc1.c1ccc([CH-]N2CCCCC2)cc1",
+            "in_memory": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C22H27CuN2O2",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "[CH2-]CC(=O)N[C]=O.[Cu+2][c]1ccccc1.c1ccc([CH-]N2CCCCC2)cc1",
+            "in_memory": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "[CH2-]CC(=O)N[C]=O.[Cu+2][c]1ccccc1.c1ccc([CH-]N2CCCCC2)cc1",
+            "in_memory": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C22H26CuN2O2",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 3910,
+          "raw": {
+            "smiles": "COC=O.[CH-2]C=Cc1[c]([Cu+2])cccc1S(=O)(=O)Nc1onc(C)c1C",
+            "in_memory": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C16H17CuN2O5S",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CO[C]=O.[CH-2]C=Cc1[c]([Cu+2])cccc1S(=O)(=O)Nc1onc(C)c1C",
+            "in_memory": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CO[C]=O.[CH-2]C=Cc1[c]([Cu+2])cccc1S(=O)(=O)Nc1onc(C)c1C",
+            "in_memory": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H16CuN2O5S",
+              "radical_electrons": 1
+            }
+          }
+        },
+        {
+          "index": 4023,
+          "raw": {
+            "smiles": "COCO[C@@H]1CC(=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "COCO[C@@H]1CC(=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          },
+          "full_sanitize": {
+            "smiles": "COCO[C@@H]1CC(=O)OC[C-](C)C(=O)O[C@@H](C(C)C)C(=O)N(C)[C@H]1Cc1ccccc1",
+            "in_memory": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C23H32NO7-",
+              "radical_electrons": 0
+            }
+          }
+        },
+        {
+          "index": 4027,
+          "raw": {
+            "smiles": "CC1CC1.CC[C-](C=O)C(=O)N1[CH-]Sc2ccccc21.[Fe+2]",
+            "in_memory": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 0
+            },
+            "reparsed": {
+              "formula": "C16H19FeNO2S",
+              "radical_electrons": 0
+            }
+          },
+          "find_radicals_only": {
+            "smiles": "CC1CC1.CC[C-]([C]=O)C(=O)N1[CH-]Sc2ccccc21.[Fe+2]",
+            "in_memory": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            }
+          },
+          "full_sanitize": {
+            "smiles": "CC1CC1.CC[C-]([C]=O)C(=O)N1[CH-]Sc2ccccc21.[Fe+2]",
+            "in_memory": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            },
+            "reparsed": {
+              "formula": "C16H18FeNO2S",
+              "radical_electrons": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

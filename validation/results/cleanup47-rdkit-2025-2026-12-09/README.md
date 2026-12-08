@@ -260,3 +260,44 @@ PYTHONPATH=/path/to/candidate/site python3 scripts/validation/audit_cleanup_seri
   --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
   --output /tmp/cleanup-serialization-formula.json
 ```
+
+### Radical-assignment and RDKit version probe
+
+The same 47 inputs were independently run with pinned macOS arm64 CPython 3.13
+wheels for RDKit 2025.09.3 and 2026.03.6. For these records the two versions
+produced identical recorded raw Cleanup SMILES, in-memory formula and radical
+counts, and results after the two interventions below. The conclusion is
+limited to these versions and this exposed corpus.
+
+Before writing the Cleanup product, we applied only RDKit's
+`SANITIZE_FINDRADICALS` step to a copy, without running full sanitization.
+Radical counts changed in 21 of 47 cases. For all 20 cases whose raw Cleanup
+SMILES had changed the formula on reparsing, the radical-only intervention made
+the reparsed formula match the original in-memory formula. One further case
+had a changed radical count without a formula change in its raw round trip.
+The three raw outputs that RDKit could not reparse (1497, 1630, 2677) still
+could not be reparsed after the radical-only intervention; full sanitization
+made all three reparsable. Thus, radical assignment identifies a specific
+boundary affecting the 20 formula round trips, but it does not by itself
+address all three aromatic-N failures or prove preservation of the entire
+chemical graph.
+
+The [2025.09.3 Cleanup source](https://github.com/rdkit/rdkit/blob/fd677c59b21ffbf50157752102216660324ac1f1/Code/GraphMol/MolStandardize/MolStandardize.cpp#L179-L193)
+shows that the Cleanup pipeline removes H, disconnects metals, normalizes,
+reionizes and assigns stereochemistry without a final full sanitization. That
+source observation and the isolated intervention explain the observed
+serialization boundary for these cases; they are not a claim about RDKit
+versions in general or an independent correctness verdict.
+
+The artifact `rdkit-radical-versions.json` records the raw, radical-only and
+fully sanitized output and formula for each version and row. The driver checks
+wheel hashes and installed wheel files and uses a separate process per version.
+The complete result was reproduced byte-for-byte:
+
+```sh
+python3 scripts/validation/audit_cleanup_rdkit_radicals.py \
+  --rdkit-2025-wheel /path/to/rdkit-2025.9.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --rdkit-2025-site /path/to/rdkit2025/site \
+  --rdkit-2026-wheel /path/to/rdkit-2026.3.6-cp313-cp313-macosx_11_0_arm64.whl \
+  --rdkit-2026-site /path/to/rdkit2026/site --output /tmp/cleanup-radicals.json
+```
