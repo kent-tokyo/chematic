@@ -18,7 +18,7 @@ grouped by their number of set bits, so searches skip groups that cannot reach
 the cutoff. Grouping is done once at construction and uses temporary memory.
 `population_sorted=False` keeps the original layout; both modes return the
 same IDs, scores and tie order. Measured search and construction times are in
-the [2026-12-08 record](../../benchmarks/2026-12-08-similarity-near-threshold/README.md).
+the [2026-12-08 record](https://github.com/kent-tokyo/chematic/tree/main/benchmarks/2026-12-08-similarity-near-threshold).
 Actual speed and memory use depend on the data, cutoff, query and machine.
 
 Invalid inputs and fingerprint preparation failures are skipped. Use
