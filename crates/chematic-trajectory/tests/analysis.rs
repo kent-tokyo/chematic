@@ -108,6 +108,19 @@ fn md_frame_conversion_does_not_invent_time_or_cell() {
 }
 
 #[test]
+fn separate_fit_and_measure_selections() {
+    use chematic_trajectory::fitted_selection_rmsd;
+    let reference = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
+    let mobile = [[2., 3., 0.], [2., 4., 0.], [1., 3., 0.], [2., 3., 3.]];
+    let result = fitted_selection_rmsd(&reference, &mobile, &[0, 1, 2], &[3]).unwrap();
+    assert!((result - 2.).abs() < 1e-8);
+    assert!(matches!(
+        fitted_selection_rmsd(&reference, &mobile, &[0, 1, 2], &[]),
+        Err(Error::EmptySelection)
+    ));
+}
+
+#[test]
 fn triclinic_minimum_image_matches_independent_image_enumeration() {
     use chematic_trajectory::periodic::minimum_image;
     let cell = [[4., 0., 0.], [3.7, 1., 0.], [0.2, 0.3, 3.]];

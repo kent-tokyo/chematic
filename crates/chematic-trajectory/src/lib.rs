@@ -89,6 +89,27 @@ pub fn aligned_rmsd(
     Ok(result)
 }
 
+/// Fit on `fit_selection`, then measure RMSD on `measure_selection`.
+/// Selections refer to the same ordered atoms in both coordinate arrays.
+pub fn fitted_selection_rmsd(
+    reference: &[[f64; 3]],
+    mobile: &[[f64; 3]],
+    fit_selection: &[usize],
+    measure_selection: &[usize],
+) -> Result<f64, Error> {
+    validate(reference, reference.len(), measure_selection)?;
+    validate(mobile, reference.len(), measure_selection)?;
+    let alignment = aligned_rmsd(reference, mobile, fit_selection)?;
+    let selected: Vec<_> = measure_selection.iter().map(|&i| mobile[i]).collect();
+    let aligned = chematic_3d::apply_alignment(&selected, &alignment);
+    let targets: Vec<_> = measure_selection.iter().map(|&i| reference[i]).collect();
+    let value = chematic_3d::rmsd_no_align(&targets, &aligned);
+    if !value.is_finite() {
+        return Err(Error::NumericOverflow);
+    }
+    Ok(value)
+}
+
 /// Online per-atom positional fluctuations. Frames must already be aligned
 /// or unwrapped as appropriate for the intended physical interpretation.
 pub struct RmsfAccumulator {
