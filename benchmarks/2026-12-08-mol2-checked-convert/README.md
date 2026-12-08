@@ -36,5 +36,23 @@ python scripts/validation/mol2_checked_convert_differential.py \
 ## Unseen set
 
 Pre-registered in [PROTOCOL.md](PROTOCOL.md) (PDB components first released
-2023-01..06), run by `.github/workflows/mol2-checked-convert-holdout.yml`.
-Result: pending.
+2023-01..06), run once by `.github/workflows/mol2-checked-convert-holdout.yml`
+([run 48058997383](https://github.com/kent-tokyo/chematic/actions/runs/48058997383),
+commit 116bd301, ubuntu-latest, CPython 3.12, RDKit 2026.9.3). The fetch kept
+1,243 components (15 unparsed, 17 with other elements skipped).
+
+| | Ordinary MOL2 | Checked |
+| --- | ---: | ---: |
+| RDKit read-back exact | 521 / 1,243 (41.9%) | **1,243 / 1,243** |
+| Output is MOL2 (adoption) | 1,243 | 1,180 (94.9%: 521 plain + 659 3D) |
+| Output is V2000 MOL | 0 | 63 (5.1%) |
+| Refused / errors / timeouts | 0 | 0 |
+
+In-process plain verdict vs RDKit: 0 false accepts, 0 false rejects.
+**Pass condition met** (0 returned-not-exact, 0 false accepts, 0 worker
+errors). PDB components carry far more specified stereo than the drug-like
+development rows, so the ordinary 2D MOL2 loses identity on 58% of them; the
+checked conversion flags each of those (`plain_mol2_preserved: false`) and
+still returns MOL2 for most. The per-row JSON is the workflow artifact
+`mol2-checked-convert-holdout` (90-day retention). The window 2023-01..06 is
+now consumed.

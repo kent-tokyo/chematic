@@ -64,7 +64,7 @@ identity). The top-level `text` is a MOL2 file only when every record is
 MOL2. On that 400-row development set: 307 plain, 57 3D MOL2, 36 V2000; all
 400 read back exactly in RDKit, and the in-process verdict on the plain MOL2
 agreed with RDKit on every row
-([record](../../benchmarks/2026-12-08-mol2-checked-convert/README.md)). The
+([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-08-mol2-checked-convert/README.md)). The
 checks are in-process; other readers can differ, and the 3D step generates
 new coordinates from the source identity.
 
