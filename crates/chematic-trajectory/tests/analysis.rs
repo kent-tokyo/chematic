@@ -1,0 +1,137 @@
+use chematic_trajectory::{Error, RmsfAccumulator, aligned_rmsd};
+
+#[test]
+fn rigid_alignment_and_rejected_inputs() {
+    let reference = [[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]];
+    let mobile = [[2., 3., 1.], [2., 4., 1.], [1., 3., 1.]];
+    assert!(aligned_rmsd(&reference, &mobile, &[0, 1, 2]).unwrap().rmsd < 1e-8);
+    assert!(matches!(
+        aligned_rmsd(&reference, &mobile[..2], &[0, 1]),
+        Err(Error::AtomCountMismatch)
+    ));
+    assert!(matches!(
+        aligned_rmsd(&reference, &mobile, &[0, 0]),
+        Err(Error::InvalidSelection)
+    ));
+    assert!(matches!(
+        aligned_rmsd(
+            &[[1e308, 0., 0.], [1e308, 0., 0.]],
+            &[[0., 0., 0.]; 2],
+            &[0, 1]
+        ),
+        Err(Error::NumericOverflow)
+    ));
+}
+
+#[test]
+fn online_rmsf_and_failed_update_is_atomic() {
+    let mut a = RmsfAccumulator::new(2);
+    a.push(&[[1., 0., 0.], [0., 0., 0.]]).unwrap();
+    assert_eq!(
+        a.push(&[[f64::NAN, 0., 0.], [0., 0., 0.]]),
+        Err(Error::NonFiniteCoordinate)
+    );
+    a.push(&[[-1., 0., 0.], [0., 0., 0.]]).unwrap();
+    assert_eq!(a.frame_count(), 2);
+    assert_eq!(a.rmsf().unwrap(), vec![1., 0.]);
+    assert_eq!(
+        a.push(&[[1e308, 0., 0.], [0., 0., 0.]]),
+        Err(Error::NumericOverflow)
+    );
+    assert_eq!(a.frame_count(), 2);
+    assert_eq!(a.rmsf().unwrap(), vec![1., 0.]);
+}
+
+#[test]
+fn xyz_stream_keeps_comments_and_rejects_atom_changes() {
+    use chematic_trajectory::xyz::{XyzTrajectoryError, XyzTrajectoryReader};
+    let text =
+        "2\nfirst\nC 0 0 0\nO 1 0 0\n2\nsecond\nC 1 0 0\nO 2 0 0\n2\nthird\nO 2 0 0\nC 1 0 0\n";
+    let mut reader =
+        XyzTrajectoryReader::new(std::io::Cursor::new(text), false, Default::default());
+    assert_eq!(reader.next().unwrap().unwrap().source.comment, "first");
+    assert_eq!(
+        reader.next().unwrap().unwrap().frame.positions[0],
+        [1., 0., 0.]
+    );
+    assert!(matches!(
+        reader.next().unwrap(),
+        Err(XyzTrajectoryError::AtomOrderChanged)
+    ));
+    assert!(reader.next().is_none());
+}
+
+#[test]
+fn extended_xyz_retains_cell_and_properties() {
+    use chematic_trajectory::xyz::XyzTrajectoryReader;
+    let text =
+        "1\nLattice=\"2 0 0 0 3 0 0 0 4\" Properties=species:S:1:pos:R:3:charge:R:1\nC 0 1 2 0.5\n";
+    let mut reader = XyzTrajectoryReader::new(std::io::Cursor::new(text), true, Default::default());
+    let frame = reader.next().unwrap().unwrap();
+    assert_eq!(
+        frame.frame.cell.unwrap(),
+        [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]]
+    );
+    assert_eq!(frame.source.properties[0].name, "charge");
+}
+
+#[test]
+fn lammps_orders_atoms_by_id_and_requires_explicit_units() {
+    use chematic_trajectory::lammps::LammpsTrajectoryReader;
+    let text = "ITEM: TIMESTEP\n0\nITEM: NUMBER OF ATOMS\n2\nITEM: BOX BOUNDS pp pp pp\n0 1\n0 1\n0 1\nITEM: ATOMS id x y z\n2 0.2 0 0\n1 0.1 0 0\nITEM: TIMESTEP\n1\nITEM: NUMBER OF ATOMS\n2\nITEM: BOX BOUNDS pp pp pp\n0 1\n0 1\n0 1\nITEM: ATOMS id x y z\n1 0.3 0 0\n2 0.4 0 0\n";
+    let mut reader =
+        LammpsTrajectoryReader::new(std::io::Cursor::new(text), Default::default(), 10.).unwrap();
+    let first = reader.next().unwrap().unwrap();
+    assert_eq!(first.atom_ids, [1, 2]);
+    assert_eq!(first.frame.positions, [[1., 0., 0.], [2., 0., 0.]]);
+    assert_eq!(first.frame.cell.unwrap()[0], [10., 0., 0.]);
+    let second = reader.next().unwrap().unwrap();
+    assert_eq!(second.frame.step, Some(1));
+    assert!((second.frame.positions[0][0] - 3.).abs() < 1e-12);
+    assert!(reader.next().is_none());
+    assert!(LammpsTrajectoryReader::new(std::io::Cursor::new(""), Default::default(), 0.).is_err());
+}
+
+#[test]
+fn md_frame_conversion_does_not_invent_time_or_cell() {
+    let source = chematic_3d::MDFrame {
+        step: 7,
+        coords: chematic_core::Coords3D::new_zeroed(1),
+        potential_energy: 0.,
+        kinetic_energy: 0.,
+        temperature_k: 0.,
+    };
+    let frame = chematic_trajectory::Frame::try_from(&source).unwrap();
+    assert_eq!(frame.positions, [[0., 0., 0.]]);
+    assert_eq!(frame.step, Some(7));
+    assert!(frame.time_ps.is_none() && frame.cell.is_none());
+}
+
+#[test]
+fn triclinic_minimum_image_matches_independent_image_enumeration() {
+    use chematic_trajectory::periodic::minimum_image;
+    let cell = [[4., 0., 0.], [3.7, 1., 0.], [0.2, 0.3, 3.]];
+    for x in -4..=4 {
+        for y in -4..=4 {
+            let point = [x as f64 * 0.47, y as f64 * 0.31, 0.7];
+            let got = minimum_image(cell, [0.; 3], point).unwrap();
+            let got_sq: f64 = got.iter().map(|v| v * v).sum();
+            let mut expected = f64::INFINITY;
+            for i in -8..=8 {
+                for j in -8..=8 {
+                    for k in -2..=2 {
+                        let d = [
+                            point[0] + i as f64 * 4. + j as f64 * 3.7 + k as f64 * 0.2,
+                            point[1] + j as f64 + k as f64 * 0.3,
+                            point[2] + k as f64 * 3.,
+                        ];
+                        expected = expected.min(d.iter().map(|v| v * v).sum());
+                    }
+                }
+            }
+            assert!((got_sq - expected).abs() < 1e-10);
+        }
+    }
+    assert!(minimum_image([[0.; 3]; 3], [0.; 3], [1.; 3]).is_err());
+    assert!(minimum_image(cell, [0.; 3], [f64::NAN, 0., 0.]).is_err());
+}
