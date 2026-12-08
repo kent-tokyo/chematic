@@ -61,7 +61,7 @@ broaden the supported domain.
   unsupported inputs, stereo outcomes and scorer limitations separate.
 - Evaluate typing, energy, gradient, convergence, stereo, clash, conformer
   quality, time, and memory separately on unused data. A
-  [published v1.3.3 exploratory reference run](../../validation/results/published-133-3d-reference-2026-12-09/README.md)
+  [published v1.3.3 exploratory reference run](https://github.com/kent-tokyo/chematic/blob/main/validation/results/published-133-3d-reference-2026-12-09/README.md)
   covers 210 public structures, but does not establish an independent holdout
   or measure energy and peak memory.
 
