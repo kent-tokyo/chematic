@@ -406,7 +406,7 @@
    }
   },
   "chematic": "1.3.2",
-  "chematic_source": "abeb4cd9801924ee70b5a7baf981c1a41763313e",
+  "chematic_source": "9ae281c2a291352491a4b95d62094227f7c18fd6",
   "comparisons": 2412,
   "corpus": "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
   "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
