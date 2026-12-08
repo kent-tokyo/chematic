@@ -67,3 +67,29 @@ scoring. The benchmark script selects and processes the entire reference set;
 it requires both data files even when the reference set alone is requested.
 A future independent holdout must establish exposure before opening coordinates
 and should also measure energies, convergence, clashes and memory separately.
+
+## Macrocycle preflight and benchmark fix
+
+A separate preflight ran the first five source-ordered macrocycles from the
+script's `macro_flex` selection with three requested conformers, a 20-second
+per-arm deadline and the same wheel, comparator and seed. This is a small,
+non-random, previously inspected sample and has no reference coordinates. The
+selection input hashes and each row are in `macrocycle-preflight.json`.
+
+- chematic generated at least one conformer for 3/5 molecules and none for
+  2/5. All 9 generated conformers failed to converge within 200 MMFF steps.
+- RDKit generated at least one conformer for 4/5 molecules and none for 1/5.
+  All 10 generated conformers failed to converge within 200 MMFF steps.
+- No arm timed out. These five related large molecules do not support a
+  population-level comparison or a conclusion about all macrocycles.
+
+The first preflight exposed a benchmark bug: when RDKit generated zero
+conformers, the worker called an optimizer anyway and reported `Bad Conformer
+Id` as a worker error. The driver now returns immediately on an empty
+embedding for both arms, so it records `embedding_failed` and skips force-field
+work. The five cases were rerun after this fix; the table above comes from that
+rerun. Mock-based tests and a direct RDKit reproduction check the empty case.
+
+The 210-reference result above was produced by the parent revision's original
+benchmark script (hash recorded in that result). Its workers all generated
+conformers, so the new empty-embedding branch was never taken in that run.

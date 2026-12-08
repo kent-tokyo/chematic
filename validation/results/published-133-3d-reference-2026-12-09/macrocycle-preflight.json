@@ -1,0 +1,283 @@
+{
+ "schema": "published-3d-macrocycle-preflight/v1",
+ "created_utc": "2026-12-08T16:00:54Z",
+ "host": {
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.6",
+  "cpus": 10
+ },
+ "script_sha256": "7fd0a5572e9ecf3ffcda042d4c5db52fc172d1a3489bb2df66d9d501f28b68dd",
+ "inputs": {
+  "cdk2.sdf": "5b11476d71a589f7e4ae42bbed347eb5e10891756f26469c14bd41a74a93bdf6",
+  "bzr.sdf": "2d21804fa68a63f08ce47b60f1c899fd264642c95bdafa97601b82e8aa4d1bbd"
+ },
+ "settings": {
+  "confs": 3,
+  "seed": 42,
+  "max_iters": 200,
+  "prune_rms_thresh": 0.5,
+  "timeout_s": 20.0
+ },
+ "arms": [
+  "chematic-1.3.3",
+  "rdkit-2025.09.3"
+ ],
+ "summary": {
+  "macro_flex/chematic-1.3.3": {
+   "molecules": 5,
+   "outcomes": {
+    "ok": 3,
+    "embedding_failed": 2
+   },
+   "short_ensembles": 0,
+   "conformers": 9,
+   "uff_fallback_molecules": 0,
+   "opt_not_converged": 9,
+   "uff_not_converged": 9,
+   "stereo_inverted_conformers": 0,
+   "pruned_kept": 9,
+   "mean_pairwise_rms": {
+    "n": 3,
+    "median": 4.741597204192552,
+    "p90": 4.7545986594108856,
+    "max": 4.7545986594108856
+   },
+   "best_rms_to_reference": null,
+   "constrained_core_rms": null,
+   "constrained_errors": 0,
+   "embed_ms": {
+    "n": 3,
+    "median": 915.197333,
+    "p90": 1031.073791,
+    "max": 1031.073791
+   },
+   "opt_ms": {
+    "n": 3,
+    "median": 269.099333,
+    "p90": 271.444833,
+    "max": 271.444833
+   },
+   "uff_ms": {
+    "n": 3,
+    "median": 200.620291,
+    "p90": 201.602083,
+    "max": 201.602083
+   },
+   "prune_ms": {
+    "n": 3,
+    "median": 914.972,
+    "p90": 1032.778125,
+    "max": 1032.778125
+   }
+  },
+  "macro_flex/rdkit-2025.09.3": {
+   "molecules": 5,
+   "outcomes": {
+    "ok": 4,
+    "embedding_failed": 1
+   },
+   "short_ensembles": 1,
+   "conformers": 10,
+   "uff_fallback_molecules": 0,
+   "opt_not_converged": 10,
+   "uff_not_converged": 10,
+   "stereo_inverted_conformers": 0,
+   "pruned_kept": 10,
+   "mean_pairwise_rms": {
+    "n": 3,
+    "median": 4.361849809949374,
+    "p90": 4.539003362050843,
+    "max": 4.539003362050843
+   },
+   "best_rms_to_reference": null,
+   "constrained_core_rms": null,
+   "constrained_errors": 0,
+   "embed_ms": {
+    "n": 4,
+    "median": 3288.4954585,
+    "p90": 6220.41025,
+    "max": 6220.41025
+   },
+   "opt_ms": {
+    "n": 4,
+    "median": 596.0557495,
+    "p90": 653.649,
+    "max": 653.649
+   },
+   "uff_ms": {
+    "n": 4,
+    "median": 542.7004585,
+    "p90": 591.47375,
+    "max": 591.47375
+   },
+   "prune_ms": {
+    "n": 4,
+    "median": 3289.3901665000003,
+    "p90": 6285.469625,
+    "max": 6285.469625
+   }
+  }
+ },
+ "rows": [
+  {
+   "set": "macro_flex",
+   "source": "macrocycle",
+   "smiles": "Cc1c2oc3c(C)c(OCc4ccc([N+](=O)[O-])cc4)cc(C(=O)N[C@@H]4C(=O)N[C@H](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(N)c1=O",
+   "chematic-1.3.3": {
+    "version": "1.3.3",
+    "embed_ns": 785916417,
+    "opt_ns": 271444833,
+    "uff_ns": 200620291,
+    "prune_ns": 788496833,
+    "outcome": "ok",
+    "wall_s": 2.1395550831221044,
+    "conformers": 3,
+    "ff": "MMFF94",
+    "opt_not_converged": 3,
+    "uff_not_converged": 3,
+    "pruned_kept": 3,
+    "stereo_inverted_conformers": 0,
+    "mean_pairwise_rms": 4.741597204192552
+   },
+   "rdkit-2025.09.3": {
+    "version": "2025.09.3",
+    "embed_ns": 6220410250,
+    "opt_ns": 653649000,
+    "uff_ns": 591473750,
+    "prune_ns": 6285469625,
+    "outcome": "ok",
+    "wall_s": 14.908741707913578,
+    "conformers": 3,
+    "ff": "MMFF94",
+    "opt_not_converged": 3,
+    "uff_not_converged": 3,
+    "pruned_kept": 3,
+    "stereo_inverted_conformers": 0,
+    "mean_pairwise_rms": 4.178459711351365
+   }
+  },
+  {
+   "set": "macro_flex",
+   "source": "macrocycle",
+   "smiles": "CCCCCCCOc1cc(C(=O)N[C@@H]2C(=O)N[C@H](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(=O)c(C)c-3oc2c1C",
+   "rdkit-2025.09.3": {
+    "version": "2025.09.3",
+    "embed_ns": 1808800542,
+    "opt_ns": 215502542,
+    "uff_ns": 197452333,
+    "prune_ns": 1805199292,
+    "outcome": "ok",
+    "wall_s": 4.877526083029807,
+    "conformers": 1,
+    "ff": "MMFF94",
+    "opt_not_converged": 1,
+    "uff_not_converged": 1,
+    "pruned_kept": 1,
+    "stereo_inverted_conformers": 0
+   },
+   "chematic-1.3.3": {
+    "version": "1.3.3",
+    "embed_ns": 470127584,
+    "outcome": "embedding_failed",
+    "wall_s": 0.5662042500916868
+   }
+  },
+  {
+   "set": "macro_flex",
+   "source": "macrocycle",
+   "smiles": "Cc1c2oc3c(C)c(O)c(N)c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c3nc-2c(C(=O)N[C@@H]2C(=O)N[C@H](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c/c1=N/Cc1ccccc1",
+   "chematic-1.3.3": {
+    "version": "1.3.3",
+    "embed_ns": 915197333,
+    "opt_ns": 269099333,
+    "uff_ns": 201602083,
+    "prune_ns": 914972000,
+    "outcome": "ok",
+    "wall_s": 2.3974105410743505,
+    "conformers": 3,
+    "ff": "MMFF94",
+    "opt_not_converged": 3,
+    "uff_not_converged": 3,
+    "pruned_kept": 3,
+    "stereo_inverted_conformers": 0,
+    "mean_pairwise_rms": 4.7545986594108856
+   },
+   "rdkit-2025.09.3": {
+    "version": "2025.09.3",
+    "embed_ns": 3994385583,
+    "opt_ns": 599576833,
+    "uff_ns": 540549125,
+    "prune_ns": 3988907708,
+    "outcome": "ok",
+    "wall_s": 10.300934041850269,
+    "conformers": 3,
+    "ff": "MMFF94",
+    "opt_not_converged": 3,
+    "uff_not_converged": 3,
+    "pruned_kept": 3,
+    "stereo_inverted_conformers": 0,
+    "mean_pairwise_rms": 4.361849809949374
+   }
+  },
+  {
+   "set": "macro_flex",
+   "source": "macrocycle",
+   "smiles": "CCCCNc1c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c2nc3c(C(=O)N[C@@H]4C(=O)N[C@H](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)ccc(C)c3oc-2c(C)c1=O",
+   "rdkit-2025.09.3": {
+    "version": "2025.09.3",
+    "embed_ns": 2582605334,
+    "opt_ns": 592534666,
+    "uff_ns": 544851792,
+    "prune_ns": 2589872625,
+    "outcome": "ok",
+    "wall_s": 7.4706293749623,
+    "conformers": 3,
+    "ff": "MMFF94",
+    "opt_not_converged": 3,
+    "uff_not_converged": 3,
+    "pruned_kept": 3,
+    "stereo_inverted_conformers": 0,
+    "mean_pairwise_rms": 4.539003362050843
+   },
+   "chematic-1.3.3": {
+    "version": "1.3.3",
+    "embed_ns": 1031073791,
+    "opt_ns": 257301875,
+    "uff_ns": 198228792,
+    "prune_ns": 1032778125,
+    "outcome": "ok",
+    "wall_s": 2.615159458015114,
+    "conformers": 3,
+    "ff": "MMFF94",
+    "opt_not_converged": 3,
+    "uff_not_converged": 3,
+    "pruned_kept": 3,
+    "stereo_inverted_conformers": 0,
+    "mean_pairwise_rms": 3.688168890437669
+   }
+  },
+  {
+   "set": "macro_flex",
+   "source": "macrocycle",
+   "smiles": "CCCCCCCCCNc1c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c2nc3c(C(=O)N[C@@H]4C(=O)N[C@H](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)ccc(C)c3oc-2c(C)c1=O",
+   "chematic-1.3.3": {
+    "version": "1.3.3",
+    "embed_ns": 520180083,
+    "outcome": "embedding_failed",
+    "wall_s": 0.6139454999938607
+   },
+   "rdkit-2025.09.3": {
+    "version": "2025.09.3",
+    "embed_ns": 776372375,
+    "outcome": "embedding_failed",
+    "wall_s": 1.458977458998561
+   }
+  }
+ ],
+ "exposure_notice": "First five source-ordered macrocycles, inspected during preflight; not an independent holdout or representative sample.",
+ "macro_selection_file_sha256": {
+  "rdkit-js-browser-candidates-v1.smi": "1bd06bd8a095c816697e84e82a857ec37bed9e93b8e01fbd06f9fa724c5dc98c",
+  "rdkit-js-browser-10k-v1.smi": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
+  "3d-categories-v1.tsv": "9683a89a8e2ee1a3da32392b598c44b9d35ef3255c755e31d92eaf677f71819a"
+ }
+}

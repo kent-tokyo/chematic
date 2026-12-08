@@ -89,6 +89,8 @@ def worker(kind: str, job: dict) -> dict:
             for i in ids
         ]
         out["embedded"] = embedded
+        if not embedded:
+            return out
         t = time.perf_counter_ns()
         if AllChem.MMFFHasAllMoleculeParams(mh):
             res = AllChem.MMFFOptimizeMoleculeConfs(mh, maxIters=ITERS, numThreads=1)
@@ -142,6 +144,8 @@ def worker(kind: str, job: dict) -> dict:
     embedded = mh.rdkit_embed_multiple_confs(confs, random_seed=SEED)
     out["embed_ns"] = time.perf_counter_ns() - t
     out["embedded"] = [list(map(list, c)) for c in embedded]
+    if not embedded:
+        return out
     t = time.perf_counter_ns()
     res, out["ff"] = [], "MMFF94"
     for coords in embedded:
