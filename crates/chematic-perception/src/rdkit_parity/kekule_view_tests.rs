@@ -116,3 +116,25 @@ fn saturated_heteroatom_cycles_match_rdkit_aromatic_atoms() {
         assert_eq!(aromatic, expected, "{smiles}");
     }
 }
+
+#[test]
+fn saturated_heteroatom_cycle_beside_a_multiple_bond_matches_rdkit() {
+    // PubChem CID 349551 shape: the ester C=O keeps the molecule off the
+    // all-single shortcut, but the oxadiaziridine is still aromatic in RDKit
+    // 2026.09.3 (atom indices checked there).
+    for (smiles, expected) in [
+        ("CC(=O)OC(C)(C)N1N(C)O1", vec![7, 8, 10]),
+        ("O=C1CCCN1CN2N(C)O2", vec![7, 8, 10]),
+        ("c1ccccc1OC(C)(C)N1N(C)O1", vec![0, 1, 2, 3, 4, 5, 10, 11, 13]),
+        ("CC(=O)N1CCOCC1", vec![]),
+        ("CC(=O)OC1CCOCO1", vec![]),
+    ] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        let view = with_rdkit_parity_view(&mol, |view| view.unwrap().clone());
+        let aromatic: Vec<_> = view.atoms().filter_map(|(i, a)| a.aromatic.then_some(i.0)).collect();
+        assert_eq!(aromatic, expected, "{smiles}");
+        if !expected.is_empty() {
+            assert_ne!(parity_shortcut(&mol), ParityShortcut::Identity, "{smiles}");
+        }
+    }
+}

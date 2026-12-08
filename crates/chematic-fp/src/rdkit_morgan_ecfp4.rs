@@ -463,6 +463,48 @@ mod tests {
     }
 
     #[test]
+    fn pubchem_oxadiaziridine_and_silicon_radical_rings_match_rdkit_morgan_bits() {
+        // Morgan radius 2 / 2048-bit reference: RDKit 2026.09.3. The
+        // oxadiaziridine is aromatic in RDKit although a C=O elsewhere keeps
+        // the molecule off the all-single shortcut; RDKit gives bracket `[Si]`
+        // two radicals, which disqualify it as an aromatic candidate.
+        let cases: &[(&str, &[usize])] = &[
+            (
+                "CC(=O)OC(C)(C)N1N(C)O1",
+                &[
+                    75, 114, 171, 231, 392, 650, 656, 695, 807, 831, 935, 1017, 1035, 1057, 1145,
+                    1159, 1380, 1474, 1666, 1872, 1917, 1947,
+                ],
+            ),
+            (
+                "O=C1CCCN1CN2N(C)O2",
+                &[
+                    80, 160, 191, 314, 423, 650, 656, 768, 798, 926, 935, 1028, 1057, 1089, 1123,
+                    1135, 1138, 1145, 1159, 1182, 1380, 1426, 1480, 1574, 1738,
+                ],
+            ),
+            ("C1=CC=C[Si]1", &[258, 314, 367, 472, 862, 1207, 1678, 1873]),
+            (
+                "C1=CC=C2C(=C1)C3=CC=CC=C3[Si]2",
+                &[
+                    314, 352, 508, 900, 951, 984, 1088, 1109, 1182, 1199, 1380, 1750, 1850, 1873,
+                ],
+            ),
+            ("C1CC[Si]C1", &[302, 314, 351, 549, 681, 926, 1028, 1149]),
+            (
+                "C1=CC=C[SiH2]1",
+                &[93, 408, 739, 862, 1179, 1323, 1768, 1873],
+            ),
+        ];
+        for &(smiles, expected) in cases {
+            let mol = parse(smiles).unwrap();
+            let fp = rdkit_morgan_ecfp4_bitvec(&mol).unwrap();
+            let actual: Vec<_> = (0..2048).filter(|&bit| fp.get(bit)).collect();
+            assert_eq!(actual, expected, "{smiles}");
+        }
+    }
+
+    #[test]
     fn benzene_matches_rdkit_ground_truth_radius0_and_folds_correctly() {
         let mol = parse("c1ccccc1").unwrap();
         let result = rdkit_morgan_ecfp4_experimental(&mol).unwrap();

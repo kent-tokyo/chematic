@@ -1,0 +1,141 @@
+name: PubChem prefix rescan vs RDKit
+
+# Rescans the first 10,000,949 PubChem CID-SMILES rows (the 2026-12-08
+# ten-million selection, benchmarks/2026-12-08-pubchem-ten-million) with
+# RDKit 2026.09.3 and the chematic wheel built from this commit: Morgan
+# radius-2/2048-bit bits and RDKit-compatible atom counts. Runs when the
+# scanner changes in a pull request, or on dispatch. The PubChem file is
+# mutable; the prefix hash is compared with the recorded one.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/pubchem-prefix-rdkit-rescan.yml
+      - scripts/validation/pubchem_prefix_rdkit_rescan.py
+      - scripts/validation/pubchem_prefix_rdkit_merge.py
+
+permissions:
+  contents: read
+
+env:
+  ROWS: 10000949
+  RECORDED_PREFIX_SHA256: 1cb968004c9025ce719b958d7156732c6f68b75178443f288be701a131823b45
+
+jobs:
+  prefix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download the CID-SMILES prefix
+        run: |
+          # Stream only the prefix; head closing the pipe ends curl early.
+          (curl -sSL --retry 3 -D headers.txt \
+            https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/CID-SMILES.gz \
+            | gzip -dc | head -n "$ROWS" > prefix.tsv) || true
+          test "$(wc -l < prefix.tsv)" -eq "$ROWS"
+          sha256sum prefix.tsv | cut -d' ' -f1 | tee prefix-sha256.txt
+          if [ "$(cat prefix-sha256.txt)" = "$RECORDED_PREFIX_SHA256" ]; then
+            echo "same" > prefix-status.txt
+          else
+            echo "changed" > prefix-status.txt
+          fi
+          gzip -1 prefix.tsv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pubchem-prefix
+          path: |
+            prefix.tsv.gz
+            prefix-sha256.txt
+            prefix-status.txt
+            headers.txt
+          retention-days: 3
+
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3'
+      - run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD | tee dist/source-sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel
+          path: dist
+          retention-days: 3
+
+  scan:
+    needs: [prefix, wheel]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pubchem-prefix
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wheel
+          path: dist
+      - run: python -m pip install 'rdkit==2026.9.3' 'numpy<3' dist/chematic-*.whl
+      - name: Scan shard
+        run: |
+          per=$(( (ROWS + 7) / 8 ))
+          start=$(( ${{ matrix.shard }} * per ))
+          end=$(( start + per )); [ "$end" -gt "$ROWS" ] && end=$ROWS
+          python scripts/validation/pubchem_prefix_rdkit_rescan.py \
+            --input prefix.tsv.gz --start "$start" --end "$end" \
+            --output shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          retention-days: 7
+
+  summary:
+    needs: [scan]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: shard-*
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pubchem-prefix
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wheel
+          path: dist
+      - name: Merge
+        run: |
+          python3 scripts/validation/pubchem_prefix_rdkit_merge.py shard-*.json \
+            --baseline benchmarks/2026-12-08-pubchem-hetero-aromaticity/baseline-exclusions.jsonl \
+            --output rescan-summary.json --markdown rescan-summary.md
+          { echo "Commit under test: $(cat dist/source-sha.txt)";
+            echo "Prefix SHA-256: $(cat prefix-sha256.txt) ($(cat prefix-status.txt) vs recorded)";
+            echo; cat rescan-summary.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pubchem-prefix-rescan
+          path: |
+            rescan-summary.json
+            rescan-summary.md
+            prefix-sha256.txt
+            prefix-status.txt
+            headers.txt
+            dist/source-sha.txt

@@ -175,7 +175,10 @@ fn aliphatic_atom_may_disagree(
         Element::F | Element::CL | Element::BR | Element::I => {
             (bracketed && valence < 1 + charge) || valence > 1 + charge.max(0)
         }
-        Element::H | Element::SI => charge != 0,
+        Element::H => charge != 0,
+        // A bracket silicon below valence four carries RDKit radicals
+        // (`C1=CC=C[Si]1`), which disqualify it as an aromatic candidate.
+        Element::SI => charge != 0 || (bracketed && valence < 4),
         _ => true,
     }
 }

@@ -537,6 +537,8 @@ mod tests {
             "O=C1C=CC(=O)C=C1",
             "O=C1NNC(=O)N1",
             "C1CCNCC1",
+            "CC(=O)OC(C)(C)N1N(C)O1",
+            "CC(=O)N1CCOCC1",
             "C1=CCC=C1C1=CCCC1",
             // flags without aromatic bonds / inconsistent explicit forms
             "[cH]1[cH][cH][cH][cH][cH]1",
