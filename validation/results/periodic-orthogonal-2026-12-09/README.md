@@ -33,3 +33,35 @@ To repeat, run the example at the candidate, and run the same example source at
 the pinned baseline commit. Use identical compiler, target, release profile and
 host. Compare all repetitions rather than treating the single measured ratio
 as a general speed claim.
+
+## RDF integration measurement
+
+As a separate follow-up, the `rdf/` fixture measures the real `RdfAccumulator`
+on a **temporary combined integration tree**, commit
+`56d6d9268e587bc31df2eecf1f3f9c5c1c6edcff` (#1812), before and after replacing
+only its `periodic.rs` with the candidate file identified above. The temporary
+snapshot contains pending trajectory changes; it is not a release or a
+suggestion to merge that snapshot into main. The example source has SHA-256
+`60d7048d34d6f253f481c29f90d33f101a34604d2ebfa18628741003a46b7cbb`.
+
+The fixed synthetic frame has 600 atoms, both selections include all atoms,
+359,400 ordered non-self pairs, cutoff 15 Å and 50 bins. Five sequential
+single-frame `push` timings were measured per cell. Each arm independently
+computed the same count totals and FNV-style hash over every histogram count,
+RDF value and coordination value. The test covers this fixture only; an FNV
+hash is not a proof of identical output for arbitrary coordinates.
+
+| Cell | Baseline median | Candidate median | Ratio | Count / output hash |
+| --- | ---: | ---: | ---: | --- |
+| Diagonal 40×40×40 Å | 71.272 ms | 15.095 ms | 4.72 | 79008 / `33e57c84bf76345a` |
+| Triclinic | 71.404 ms | 71.179 ms | 1.00 | 78270 / `8d894b7476a6af3a` |
+
+Raw observations are in `rdf/baseline.txt` and `rdf/optimized.txt`. The compiler
+and host are as above; runs are sequential, not randomized, and no physical
+trajectory or memory measurement is claimed. Existing RDF and trajectory
+analysis test targets passed on the combined snapshot with the candidate file.
+To reproduce, check out the stated temporary snapshot in an isolated worktree,
+copy `rdf/rdf_probe.rs` into `crates/chematic-trajectory/examples/`, and run
+`cargo run --release -p chematic-trajectory --example rdf_probe --locked
+--offline` before and after substituting the candidate `periodic.rs`. Do not
+use the temporary integration snapshot as an integration shortcut.
