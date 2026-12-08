@@ -542,6 +542,7 @@ dependencies = [
  "chematic-rxn",
  "chematic-smarts",
  "chematic-smiles",
+ "chematic-surface",
  "ndarray",
  "numpy",
  "pyo3",
@@ -591,6 +592,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "chematic-surface"
+version = "1.3.3"
+dependencies = [
+ "chematic-mol",
+]
+
+[[package]]
 name = "chematic-wasm"
 version = "1.3.3"
 dependencies = [
@@ -608,6 +616,7 @@ dependencies = [
  "chematic-rxn",
  "chematic-smarts",
  "chematic-smiles",
+ "chematic-surface",
  "js-sys",
  "serde",
  "serde_json",

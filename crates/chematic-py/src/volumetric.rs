@@ -88,6 +88,43 @@ pub struct PyVolumetricGrid {
 
 #[pymethods]
 impl PyVolumetricGrid {
+    /// Sample at a Cartesian point in the grid's units using trilinear interpolation.
+    fn interpolate(&self, point: [f64; 3]) -> PyResult<f64> {
+        let sampler = chematic_surface::GridSampler::new(&self.inner)
+            .map_err(|e| PyValueError::new_err(format!("grid sampler: {e:?}")))?;
+        sampler
+            .sample(point)
+            .map_err(|e| PyValueError::new_err(format!("grid sample: {e:?}")))
+    }
+
+    /// Extract a classic marching-cubes mesh. Ambiguous cells raise ValueError.
+    /// Vertex coordinates use the grid's units, and face indices are zero-based.
+    #[pyo3(signature = (level, max_triangles=1_000_000, method="classic"))]
+    fn isosurface<'py>(
+        &self,
+        py: Python<'py>,
+        level: f64,
+        max_triangles: usize,
+        method: &str,
+    ) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+        let mesh = match method {
+            "classic" => chematic_surface::mesh::isosurface(&self.inner, level, max_triangles),
+            "tetrahedral" => {
+                chematic_surface::mesh::isosurface_tetrahedral(&self.inner, level, max_triangles)
+            }
+            _ => {
+                return Err(PyValueError::new_err(
+                    "method must be classic or tetrahedral",
+                ));
+            }
+        }
+        .map_err(|e| PyValueError::new_err(format!("isosurface: {e:?}")))?;
+        let result = pyo3::types::PyDict::new(py);
+        result.set_item("vertices", &mesh.vertices)?;
+        result.set_item("triangles", &mesh.triangles)?;
+        result.set_item("units", units_to_str(self.inner.units))?;
+        Ok(result)
+    }
     /// Construct directly. Routes through `VolumetricGrid::validate`, so an
     /// inconsistent shape/value-count, non-finite number, or unknown
     /// element symbol raises `ValueError` here rather than constructing an

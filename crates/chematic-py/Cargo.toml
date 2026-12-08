@@ -38,6 +38,7 @@ chematic-chem       = { path = "../chematic-chem",       version = "1.3.3", feat
 chematic-fp         = { path = "../chematic-fp",         version = "1.3.3" }
 chematic-depict     = { path = "../chematic-depict",     version = "1.3.3", features = ["pdf"] }
 chematic-mol        = { path = "../chematic-mol",        version = "1.3.3", features = ["crystal"] }
+chematic-surface    = { path = "../chematic-surface",    version = "1.3.3" }
 chematic-smarts     = { path = "../chematic-smarts",     version = "1.3.3" }
 chematic-inchi      = { path = "../chematic-inchi",      version = "1.3.3" }
 chematic-iupac      = { path = "../chematic-iupac",      version = "1.3.3" }
