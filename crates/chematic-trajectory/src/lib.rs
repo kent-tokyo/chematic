@@ -6,6 +6,7 @@
 
 pub mod lammps;
 pub mod periodic;
+pub mod periodic_contacts;
 pub mod periodic_geometry;
 pub mod xyz;
 
