@@ -61,6 +61,14 @@ class FrozenEvaluationTest(unittest.TestCase):
         self.assertTrue(screen.smiles_field('isomeric_smiles'))
         self.assertFalse(screen.smiles_field('input'))
 
+    def test_rss_measurement_rejects_wrong_wheel(self):
+        driver = load('rss_bench', 'scripts/benchmarks/measure_openbind_rss.py')
+        with tempfile.TemporaryDirectory() as temp:
+            wheel = Path(temp) / 'wrong.whl'
+            wheel.write_bytes(b'not the published wheel')
+            with self.assertRaisesRegex(ValueError, 'wheel hash mismatch'):
+                driver.verify_wheel(wheel, Path(temp))
+
     def test_reference_preparation_retains_coordinates(self):
         driver = load('openbind_bench', 'scripts/benchmarks/bench_openbind_frozen.py')
         mol = Chem.AddHs(Chem.MolFromSmiles('CCO'))

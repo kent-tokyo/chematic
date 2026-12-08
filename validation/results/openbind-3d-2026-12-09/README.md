@@ -159,3 +159,39 @@ python3 scripts/validation/screen_openbind_structured.py \
 cmp /tmp/openbind-structured-screen.json \
   validation/results/openbind-3d-2026-12-09/posthoc-structured-screen.json
 ```
+
+## Post-hoc process memory
+
+A separate post-hoc run measured one fresh child process per molecule and arm,
+using the same 76 SMILES, five conformers, seed and 1,000-iteration limit. The
+process performs Python imports, embedding, MMFF94, a separate UFF optimization
+and pruning; it omits constrained embedding and the common RDKit scoring in
+the parent. The macOS `wait4` maximum RSS includes the Python runtime and
+loaded libraries, not just the chemical algorithm. It excludes the filesystem
+cache. Arms ran sequentially, with order alternating by molecule. There was
+one observation per molecule and arm, so this is not a repeatability study.
+
+| Peak child RSS | chematic 1.3.3 | RDKit 2025.09.3 |
+| --- | ---: | ---: |
+| Median bytes | 50,282,496 | 73,555,968 |
+| Maximum bytes | 51,167,232 | 74,678,272 |
+
+All 152 child processes completed, produced five conformers and reported all
+MMFF optimizations converged; no worker timed out. The median per-molecule
+RSS difference (chematic minus RDKit) was −23,240,704 bytes. The two Python
+packages and their initialization paths are different, and the data are a
+single related series on one macOS arm64 host. These values do not establish
+algorithm-only memory use or a general performance ranking. The child wall
+times in `posthoc-rss.json` include startup and polling and should not be
+interpreted as a controlled algorithm speed comparison.
+
+The tool verifies the published wheel and its installed files, the fixed
+baseline hash and record count, and records the scorer and driver hashes.
+`posthoc-rss.json` records the output, RSS, version and timing for every child:
+
+```sh
+python3 scripts/benchmarks/measure_openbind_rss.py \
+  --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --chematic-site /path/to/chematic/site-packages \
+  --rdkit-site /path/to/rdkit/site-packages --output /tmp/openbind-rss.json
+```
