@@ -23,10 +23,11 @@
 //! reproduce it this module rebuilds RDKit's bond order: for templates from
 //! their text (chain bonds in creation order, then ring closures by ring
 //! number), for reactants from the chematic SMILES parser's bond creation
-//! order. The one thing a parsed molecule does not record is the ring-closure
-//! *number*, which orders an atom's ring bonds in RDKit; when an atom has two
-//! or more ring closures every order is tried, and a product whose stereo
-//! depends on the choice is reported as unsupported instead of guessed.
+//! order. Ring-closure bonds come last in RDKit, ordered by ring *number*:
+//! the SMILES parser records it, and for a molecule without that record
+//! every order of an atom's two or more ring closures is tried, and a product
+//! whose stereo depends on the choice is reported as unsupported instead of
+//! guessed.
 
 use chematic_core::{AtomIdx, Chirality, Molecule, STEREO_H_SENTINEL};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -369,13 +370,19 @@ fn bracket_atom(inner: &str) -> Option<Building> {
             n
         }
     };
-    let h_adjust = at > 0 && simple_chiral_h(body);
+    // `H0` (a normalized `[C@@;H0;D4:1]` is `[C@@H0:1]`) gives no hydrogen.
+    let h_adjust = at > 0 && simple_chiral_h(body) && !zero_h_count(body);
     Some(Building {
         map,
         at,
         h_adjust,
         text: Vec::new(),
     })
+}
+
+/// Whether the bracket spells `H0`.
+fn zero_h_count(body: &str) -> bool {
+    body.as_bytes().windows(2).any(|w| w == b"H0")
 }
 
 /// `isotope? symbol @{1,2} H<digit>? charge?` with an `H`.
@@ -608,6 +615,23 @@ fn reactant_bond_order(mol: &Molecule, a: AtomIdx) -> (Vec<AtomIdx>, Vec<AtomIdx
     }
     children.sort_unstable();
     prefix.extend(children);
+    // A molecule read from SMILES keeps its ring-closure numbers: RDKit
+    // creates those bonds by ring number, so the order is known.
+    if rings.len() > 1 {
+        let keys: Option<Vec<u64>> = rings
+            .iter()
+            .map(|&n| {
+                mol.bond_between(a, n)
+                    .and_then(|(b, _)| mol.smiles_ring_closure_order_key(b))
+            })
+            .collect();
+        if let Some(keys) = keys {
+            let mut keyed: Vec<(u64, AtomIdx)> = keys.into_iter().zip(rings).collect();
+            keyed.sort_unstable();
+            prefix.extend(keyed.into_iter().map(|(_, n)| n));
+            return (prefix, Vec::new());
+        }
+    }
     (prefix, rings)
 }
 

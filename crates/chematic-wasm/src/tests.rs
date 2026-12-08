@@ -506,15 +506,19 @@ fn run_reactants_checked_rdkit_profile_follows_rdkit_reaction_stereo() {
         d_alanine
     );
 
-    // A product whose stereo depends on an unrecorded ring-closure order.
-    let ambiguous: serde_json::Value = serde_json::from_str(&run_reactants_checked(
+    // Ring-closure bond order follows the SMILES ring numbers, as in RDKit.
+    let ring: serde_json::Value = serde_json::from_str(&run_reactants_checked(
         "[CH3:1][C@:2]([CH2:3])([CH2:4])[CH:5]>>[CH3:1][C@:2](O)(N)F",
         "C[C@]12CCC[C@H]1CCC2",
         true,
     ))
     .unwrap();
-    assert_eq!(ambiguous["status"], "typed_unsupported");
-    assert_eq!(ambiguous["reason"], "ambiguous_stereo_bond_order");
+    assert_eq!(ring["status"], "products");
+    let canon = |s: &str| chematic_smiles::canonical_smiles(&chematic_smiles::parse(s).unwrap());
+    assert_eq!(
+        canon(ring["products"][0][0].as_str().unwrap()),
+        canon("C[C@@](N)(O)F")
+    );
 
     let native: serde_json::Value =
         serde_json::from_str(&run_reactants_checked(smirks, "C[C@H](N)C(=O)O", false)).unwrap();

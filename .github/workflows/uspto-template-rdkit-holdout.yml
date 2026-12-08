@@ -1,0 +1,54 @@
+name: USPTO-50k reaction templates vs RDKit on an unseen split
+
+# Pre-registered, see benchmarks/2026-12-08-uspto-template-rdkit-parity/PROTOCOL.md.
+# Runs once when the protocol is committed (push), or on dispatch.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - benchmarks/2026-12-08-uspto-template-rdkit-parity/PROTOCOL.md
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'numpy<3'
+      - name: Fetch USPTO-50k (ml-jku/mhn-react, pinned)
+        run: |
+          curl -fsSL -o uspto50k.csv.gz https://raw.githubusercontent.com/ml-jku/mhn-react/a3e0cc6fe3b8715f2e9b91352a0b66893b4aa560/data/USPTO_50k_MHN_prepro.csv.gz
+          echo 'be7a15e61a8c22cd2bf48be8ce710bbe98843a60a8cf7b3d2d1b667768253c23  uspto50k.csv.gz' | sha256sum -c -
+      - name: Build the wheel under test
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD | tee source-sha.txt
+          python -m pip install dist/chematic-*.whl
+      - name: Test split (unseen)
+        run: |
+          python scripts/validation/uspto_template_rdkit_parity.py --data uspto50k.csv.gz \
+            --split test --output result-test.json --rows rows-test.jsonl | tee summary-test.txt
+      - name: Non-exact rows
+        if: always()
+        run: cat rows-test.jsonl || true
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Commit under test'; cat source-sha.txt;
+            echo '## Test split'; echo '```'; cat summary-test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: uspto-template-rdkit-holdout
+          path: |
+            result-*.json
+            rows-*.jsonl
+            summary-*.txt
+            source-sha.txt

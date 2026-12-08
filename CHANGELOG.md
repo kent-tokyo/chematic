@@ -68,6 +68,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Reactions, `run_smirks_checked(..., rdkit_compat=True)`: products now
+  match RDKit 2026.09.3 `RunReactants` on all 308,380 applications of the
+  USPTO-50k train templates (retro on own and other products, forward on own
+  reactants; `benchmarks/2026-12-08-uspto-template-rdkit-parity/`). Fixed: a
+  product-template `[C@@;H0;...]` read as having an implicit H (inverted
+  centre); a product template's `/` `\` losing to markers carried from the
+  reactant (E/Z flip); reactant-template `/` `\` now ignored when matching,
+  as RDKit does, instead of a typed refusal (also in `ReactionTemplateSet`
+  with the RDKit profile); ring-closure order on two-closure stereocentres
+  read from the SMILES ring numbers instead of a refusal; an E/Z lost when
+  the marker was shared with a reset N=N.
+
 - MCS with RDKit FMCS options now finishes every comparison RDKit 2026.09.3
   finishes within 10 s, with zero mismatches on a pre-registered unseen set
   (2,412 comparisons). `seed_smarts` grows from the seed's placements as RDKit
