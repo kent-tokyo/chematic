@@ -30,6 +30,9 @@ published v1.2.5 and links the dated evidence.
   a separately identified candidate and comparator version. An in-memory
   follow-up found 15 matching tested graphs after sanitization and 32 rows with
   formula or tested graph differences; correctness adjudication remains open.
+  A further boundary check found that raw RDKit Cleanup SMILES changed formula
+  after reparsing in 20 of 44 parseable cases, including all 15 matches after
+  sanitization. Those matches do not describe the raw serialized result.
 - **CTfile:** one chematic readback failure and ten stereo-only rows remain;
   16 RDKit oracle failures stay outside the chematic failure count.
 - **Reaction/SMARTS:** retain the 80 exact reaction rows plus three jointly

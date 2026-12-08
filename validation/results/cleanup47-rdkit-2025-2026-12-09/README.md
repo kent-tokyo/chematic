@@ -214,3 +214,49 @@ python3 scripts/validation/audit_cleanup_reionization_logs.py \
 cmp /tmp/cleanup-reionization-logs.json \
   validation/results/cleanup47-rdkit-2025-2026-12-09/reionization-log-diagnostic.json
 ```
+
+## Serialization, formula and independent parser follow-up
+
+A post-hoc audit examined all 47 rows using the pinned candidate wheel, RDKit
+2025.09.3 and a separate Indigo 1.46.0 parser. It distinguishes the in-memory
+Cleanup result from the molecule obtained by writing and reparsing SMILES:
+
+| Check | Outcome |
+| --- | ---: |
+| Candidate in-memory formula vs its SMILES reparsed by RDKit | 47 / 47 match |
+| RDKit raw Cleanup SMILES reparsed by RDKit | 44 / 47 parse |
+| Of those 44, formula changes from RDKit's in-memory Cleanup result | 20 / 44 |
+| RDKit raw Cleanup result sanitized before writing, then reparsed | 47 / 47 parse and retain the sanitized in-memory formula |
+
+In the 20 affected cases, the raw RDKit output gains one or two hydrogens on
+reparsing. All 20 raw-versus-sanitized SMILES pairs also yield different gross
+formulas when independently read by Indigo. Indigo's gross formula does not
+encode isotopes or charge; this check concerns the observed hydrogen difference.
+Indigo parses all 47 strings from each Cleanup output; it reports aromatic
+nitrogen valence/implicit-H warnings for RDKit outputs 1497, 1630 and 2677,
+which are also the three raw RDKit outputs that RDKit cannot reparse. It reports
+no such warnings for candidate output strings. Indigo rejects three original
+input strings for stereochemical errors. A successful parse or absence of a
+warning is not proof of chemical correctness.
+
+All 15 rows previously classified `representation_difference_after_sanitize`
+are among the 20 affected by the raw RDKit serialization formula change. That
+classification means that *after separately sanitizing* the RDKit in-memory
+result, its tested graph and SMILES agree with the candidate; it must not be
+read as saying that the raw serialized RDKit result preserves its in-memory
+formula. The other five affected rows are in the existing 32-row chemical-
+difference category. These findings clarify the comparison boundary; they do
+not adjudicate the remaining graph differences or establish that all radicals,
+isotopes or stereochemistry are preserved. In particular, raw and sanitized
+SMILES are distinct observations and should not be substituted for each other.
+
+`serialization-formula.json` records every result, including independent parser
+warnings, RDKit radical counts, the native Indigo binary hash, and both earlier
+input hashes. The exact script output reproduced byte-for-byte on a second run.
+The Indigo version recorded is `1.46.0.0-gb36d38f52-aarch64-darwin-appleclang-17000013`.
+
+```sh
+PYTHONPATH=/path/to/candidate/site python3 scripts/validation/audit_cleanup_serialization_formula.py \
+  --wheel /path/to/chematic-1.3.3-cp313-cp313-macosx_11_0_arm64.whl \
+  --output /tmp/cleanup-serialization-formula.json
+```
