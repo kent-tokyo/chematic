@@ -567,6 +567,7 @@ fn explain_rdkit_topological_torsion_code(
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    crate::aromatic_geometry::register(m)?;
     crate::tautomer_pick::register(m)?;
     crate::cml_named::register(m)?;
     crate::substruct_edit::register(m)?;
