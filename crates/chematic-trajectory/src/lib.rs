@@ -9,6 +9,7 @@ pub mod periodic;
 pub mod trr;
 pub mod xdr;
 pub mod xtc;
+pub mod xtc_index;
 pub mod xtc_write;
 pub mod xyz;
 
