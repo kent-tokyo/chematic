@@ -1,7 +1,7 @@
 //! Bounded seek index for variable-length XTC frames.
 use crate::{
     Frame,
-    xtc::{XtcError, XtcReader},
+    xtc::{XtcError, XtcFrame, XtcReader},
 };
 use std::io::{self, Read, Seek, SeekFrom};
 
@@ -68,18 +68,30 @@ impl XtcIndex {
     pub fn is_empty(&self) -> bool {
         self.offsets.is_empty()
     }
-    /// Seek to and decode one frame within its recorded byte span.
+    /// Seek to and decode one common frame within its recorded byte span.
     pub fn read_frame<R: Read + Seek>(
         &self,
         input: &mut R,
         index: usize,
     ) -> Result<Frame, XtcIndexError> {
+        self.read_frame_with_metadata(input, index).map(|x| x.frame)
+    }
+
+    /// Seek to a frame and retain its XTC precision, when the source encoding
+    /// stores one. As with sequential reading, raw-float frames return `None`.
+    pub fn read_frame_with_metadata<R: Read + Seek>(
+        &self,
+        input: &mut R,
+        index: usize,
+    ) -> Result<XtcFrame, XtcIndexError> {
         let start = *self.offsets.get(index).ok_or(XtcIndexError::OutOfRange)?;
         let end = self.offsets.get(index + 1).copied().unwrap_or(self.end);
         let length = end.checked_sub(start).ok_or(XtcIndexError::InvalidOffset)?;
         input.seek(SeekFrom::Start(start))?;
         let mut reader = XtcReader::new(input, length, self.max_atoms, 1);
-        let frame = reader.next().ok_or(XtcIndexError::SourceChanged)??;
+        let frame = reader
+            .next_with_metadata()
+            .ok_or(XtcIndexError::SourceChanged)??;
         if reader.consumed() != length {
             return Err(XtcIndexError::SourceChanged);
         }
