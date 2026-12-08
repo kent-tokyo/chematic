@@ -25,7 +25,7 @@ published v1.2.5 and links the dated evidence.
   and the hydrogen-total change in the 575-row metal audit. The
   [Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md)
   records the published wheel and the subsequently tested candidate. A
-  [47-row refresh](../../validation/results/cleanup47-rdkit-2025-2026-12-09/README.md)
+  [47-row refresh](https://github.com/kent-tokyo/chematic/blob/main/validation/results/cleanup47-rdkit-2025-2026-12-09/README.md)
   records 44 serialized differences and three non-reparsable RDKit outputs on
   a separately identified candidate and comparator version. An in-memory
   follow-up found 15 matching tested graphs after sanitization and 32 rows with
