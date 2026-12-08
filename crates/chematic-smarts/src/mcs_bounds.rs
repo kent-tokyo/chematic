@@ -412,12 +412,11 @@ mod tests {
     use super::*;
 
     /// Export deterministic synthetic branch states for the Lean checker.
-    /// Run this test with --nocapture and CHEMATIC_REACH_TRACE set.
+    /// Run this test with --nocapture and CHEMATIC_REACH_TRACE set; without
+    /// it the states are still built and checked, but not printed.
     #[test]
     fn export_reach_states() {
-        if std::env::var_os("CHEMATIC_REACH_TRACE").is_none() {
-            return;
-        }
+        let emit = std::env::var_os("CHEMATIC_REACH_TRACE").is_some();
         use chematic_core::{Atom, BondOrder, Element, molecule::MoleculeBuilder};
         let mut rng = 7u64;
         let mut next = || {
@@ -548,7 +547,8 @@ mod tests {
                     .collect::<Vec<_>>()
                     .join(",")
             };
-            println!(
+            assert!(bound <= n, "case {case}: {bound}");
+            let line = format!(
                 "REACH {case} {bound} {} {} {} {} {} {}",
                 list(&labels.iter().map(|&x| x as usize).collect::<Vec<_>>()),
                 list(&targets.iter().map(|&x| x as usize).collect::<Vec<_>>()),
@@ -561,6 +561,10 @@ mod tests {
                 bonds(&edges),
                 bonds(&allowed)
             );
+            assert!(line.starts_with("REACH "));
+            if emit {
+                println!("{line}");
+            }
             if (3..100).contains(&case) {
                 let config = super::super::McsConfig {
                     max_search_nodes: Some(100),

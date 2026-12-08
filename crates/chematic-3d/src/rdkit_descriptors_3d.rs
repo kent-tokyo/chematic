@@ -1188,4 +1188,13 @@ mod tests {
         let (vals, _) = sym_eigen(vec![1.0, 0.0, 0.0, 1.0], 2);
         assert_eq!(vals, vec![1.0, 1.0]);
     }
+
+    #[test]
+    fn principal_quantum_number_follows_periods() {
+        let got: Vec<u32> = [1, 2, 3, 10, 11, 18, 19, 36, 37, 54, 55, 86, 87, 118]
+            .into_iter()
+            .map(principal_quantum_number)
+            .collect();
+        assert_eq!(got, [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]);
+    }
 }
