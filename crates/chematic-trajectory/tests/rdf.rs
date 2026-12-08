@@ -7,7 +7,6 @@ fn frame(side: f64, positions: Vec<[f64; 3]>) -> Frame {
     Frame {
         positions,
         velocities: None,
-        forces: None,
         cell: Some([[side, 0., 0.], [0., side, 0.], [0., 0., side]]),
         time_ps: None,
         step: None,

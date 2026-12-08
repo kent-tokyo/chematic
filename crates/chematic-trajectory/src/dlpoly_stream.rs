@@ -198,7 +198,6 @@ impl<R: BufRead> HistoryStream<R> {
         let frame = Frame {
             positions,
             velocities,
-            forces: None,
             cell,
             time_ps: None,
             step: Some(step),

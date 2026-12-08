@@ -73,7 +73,6 @@ impl<R: Read> XtcReader<R> {
             return Ok(crate::Frame {
                 positions,
                 velocities: None,
-                forces: None,
                 cell: Some(cell),
                 time_ps: Some(time),
                 step: Some(i64::from(step)),
@@ -94,7 +93,6 @@ impl<R: Read> XtcReader<R> {
         Ok(crate::Frame {
             positions,
             velocities: None,
-            forces: None,
             cell: Some(cell),
             time_ps: Some(time),
             step: Some(i64::from(step)),

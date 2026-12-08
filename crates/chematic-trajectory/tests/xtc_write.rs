@@ -30,7 +30,6 @@ fn frame(n: usize, wide: bool) -> Frame {
     Frame {
         positions,
         velocities: None,
-        forces: None,
         cell: Some([[20., 0., 0.], [2., 21., 0.], [0., 0., 22.]]),
         time_ps: Some(1.25),
         step: Some(42),
@@ -127,18 +126,6 @@ fn io_failures_and_unsupported_velocity_are_explicit() {
     bad.velocities = Some(vec![[0.; 3]; 10]);
     assert!(matches!(
         writer.write_frame(&bad),
-        Err(XtcWriteError::Invalid(_))
-    ));
-    assert!(writer.into_inner().is_empty());
-}
-
-#[test]
-fn rejects_forces_without_writing() {
-    let mut writer = XtcWriter::new(Vec::new(), options()).unwrap();
-    let mut input = frame(10, false);
-    input.forces = Some(vec![[0.; 3]; 10]);
-    assert!(matches!(
-        writer.write_frame(&input),
         Err(XtcWriteError::Invalid(_))
     ));
     assert!(writer.into_inner().is_empty());

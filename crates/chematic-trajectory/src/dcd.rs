@@ -81,7 +81,6 @@ impl DcdFrame {
         Ok(crate::Frame {
             positions: self.positions.clone(),
             velocities: None,
-            forces: None,
             cell: self.cell_matrix(convention)?,
             time_ps: None,
             step: None,
