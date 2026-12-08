@@ -50,3 +50,31 @@ fn enforces_scan_limits_and_detects_truncation() {
         .is_err()
     );
 }
+
+#[test]
+fn indexed_access_retains_original_control_header() {
+    use chematic_trajectory::dcd::DcdByteOrder;
+    let mut bytes = include_bytes!("fixtures/mda-3frames.dcd").to_vec();
+    bytes[12..16].copy_from_slice(&3_i32.to_le_bytes());
+    bytes[16..20].copy_from_slice(&2_i32.to_le_bytes());
+    let mut prefixed = vec![42; 7];
+    prefixed.extend_from_slice(&bytes);
+    let mut cursor = Cursor::new(prefixed);
+    cursor.set_position(7);
+    let index = DcdIndex::build(&mut cursor, bytes.len() as u64, 100, 3, 1024).unwrap();
+    assert_eq!(index.header().byte_order(), DcdByteOrder::Little);
+    assert_eq!(index.header().first_step(), 3);
+    assert_eq!(index.header().step_interval(), 2);
+    assert_eq!(index.header().raw(), &bytes[4..88]);
+    for frame in [2, 0, 1] {
+        assert_eq!(
+            index
+                .read_frame(&mut cursor, frame)
+                .unwrap()
+                .positions
+                .len(),
+            12
+        );
+        assert_eq!(index.header().raw(), &bytes[4..88]);
+    }
+}
