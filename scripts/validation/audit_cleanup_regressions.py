@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Inspect in-memory Cleanup differences on the recorded 47 rows.
 
-Requires the published chematic 1.2.2 wheel, RDKit 2026.09.1, and NetworkX.
+Defaults to chematic 1.2.2 and RDKit 2026.09.1; explicit version flags
+allow a separately identified candidate and comparator. Requires NetworkX.
 """
 
 import argparse
@@ -26,15 +27,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--wheel", type=Path, required=True)
     parser.add_argument("--candidate-commit")
+    parser.add_argument("--chematic-version", default="1.2.2")
+    parser.add_argument("--rdkit-version", default="2026.09.1")
+    parser.add_argument("--skip-wheel-pyc", action="store_true",
+                        help="skip cached bytecode, which pip may regenerate on installation")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if chematic.__version__ != "1.2.2" or rdBase.rdkitVersion != "2026.09.1":
-        raise ValueError("expected chematic 1.2.2 and RDKit 2026.09.1")
+    if chematic.__version__ != args.chematic_version or rdBase.rdkitVersion != args.rdkit_version:
+        raise ValueError(f"expected chematic {args.chematic_version} and RDKit {args.rdkit_version}")
     package_root = Path(chematic.__file__).parent.parent
     with zipfile.ZipFile(args.wheel) as archive:
         files = [name for name in archive.namelist() if name.startswith("chematic/") and not name.endswith("/")]
         if not files:
             raise ValueError("wheel contains no chematic package files")
+        if args.skip_wheel_pyc:
+            files = [name for name in files if "__pycache__/" not in name and not name.endswith(".pyc")]
         for name in files:
             path = package_root / name
             if not path.is_file() or path.read_bytes() != archive.read(name):
@@ -161,7 +168,7 @@ def main():
     result = {"source_record": str(RECORD.relative_to(ROOT)), "chematic_version": chematic.__version__,
               "candidate_commit": args.candidate_commit,
               "wheel": args.wheel.name, "wheel_sha256": hashlib.sha256(args.wheel.read_bytes()).hexdigest(),
-              "installed_package_files_verified": len(files),
+              "installed_package_files_verified": len(files), "skipped_wheel_bytecode": args.skip_wheel_pyc,
               "rdkit_version": rdBase.rdkitVersion, "networkx_version": nx.__version__,
               "method": "compare element, formal charge, attached hydrogen and connectivity up to graph isomorphism; for matching graphs compare isotope and aromatic-normalized bond orders after MOL conversion. Representation differences require matching canonical isomeric SMILES after RDKit sanitizes its in-memory Cleanup product and reparses the chematic output; the original unsanitized radical state is recorded separately.",
               "counts": dict(counts), "rows": rows}

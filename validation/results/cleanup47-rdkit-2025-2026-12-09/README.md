@@ -21,8 +21,8 @@ reionization. These are broad triage labels, not independently adjudicated
 causes, correctness judgments, or proof that the rows share one root cause.
 The remaining three have reparsable chematic output but non-reparsable RDKit
 Cleanup output on this RDKit version; no graph-equivalence result is asserted
-for them. They require in-memory graph inspection and independent chemical
-adjudication. All inputs were previously exposed, so this is not a holdout or a
+for them. An additional in-memory audit (below) compares atom and bond data for all
+47 rows. All inputs were previously exposed, so this is not a holdout or a
 population accuracy estimate.
 
 To repeat with this exact local wheel and RDKit 2025.09.3, install the wheel in
@@ -35,3 +35,33 @@ python3 scripts/validation/refresh_cleanup47.py --wheel /path/to/chematic.whl --
 The script checks that the loaded native extension matches the wheel's bytes.
 Different Python versions, builds or comparator versions need a separately
 identified run; the hashes in the JSON identify this observation.
+
+## In-memory follow-up
+
+`in-memory.json` uses the existing atom/connectivity audit against the same
+wheel and RDKit. It verifies installed package files against the wheel except
+for cached Python bytecode, which pip may regenerate. The loaded extension is
+verified in both runs. The audit compares atom element, charge and attached H
+and connectivity by graph isomorphism; where these agree it also compares
+isotope and bond order after a MOL conversion, then sanitizes the RDKit
+in-memory result. It records separately whether the original input-to-output
+formula changes.
+
+- 15 rows have matching tested graphs and matching SMILES after sanitizing the
+  RDKit in-memory result. All 15 were among the 44 serialization differences
+  above; this is evidence of a representation difference under this method.
+- 32 rows enter the audit's `chemical_difference` category, including all
+  three non-reparsable RDKit outputs. That category includes formula changes
+  and graph differences and does not determine which behavior is correct.
+  Independent adjudication of those rows remains open.
+
+The counts come from different methods and should not be added to the first
+table. Neither method proves equality of every stereo or radical property.
+Reproduce the in-memory run in the same environment with:
+
+```sh
+python3 scripts/validation/audit_cleanup_regressions.py \
+  --wheel /path/to/chematic.whl --candidate-commit 31b771e4 \
+  --chematic-version 1.3.3 --rdkit-version 2025.09.3 --skip-wheel-pyc \
+  --output /tmp/cleanup47-in-memory.json
+```
