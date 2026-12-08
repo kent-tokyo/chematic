@@ -95,6 +95,7 @@ pub struct DcdReader<R> {
     index: usize,
     has_cell: bool,
     remaining: u64,
+    budget: u64,
     done: bool,
 }
 impl<R: Read> DcdReader<R> {
@@ -124,6 +125,7 @@ impl<R: Read> DcdReader<R> {
             index: 0,
             has_cell: false,
             remaining: max_bytes - 4,
+            budget: max_bytes,
             done: false,
         };
         let mut header = [0u8; 84];
@@ -173,6 +175,10 @@ impl<R: Read> DcdReader<R> {
             return Err(DcdError::Invalid("atom trailer"));
         }
         Ok(())
+    }
+    /// Bytes consumed from the beginning of this reader.
+    pub fn consumed(&self) -> u64 {
+        self.budget - self.remaining
     }
     fn exact(&mut self, data: &mut [u8]) -> Result<(), DcdError> {
         if data.len() as u64 > self.remaining {

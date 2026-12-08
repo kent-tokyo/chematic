@@ -5,6 +5,8 @@
 #![forbid(unsafe_code)]
 
 pub mod dcd;
+pub mod dcd_index;
+pub mod dcd_write;
 pub mod lammps;
 pub mod periodic;
 pub mod trr;
