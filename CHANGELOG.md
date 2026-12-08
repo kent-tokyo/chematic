@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- MCS of three or more inputs searches connected subgraphs of the input
+  with the fewest bonds and tests containment in the others (RDKit's
+  approach) instead of mapping every input at once, unless
+  `match_chiral_tag`, `complete_rings_only`, ring fusion or a seed is set.
+  With the default node limit, unseen calls without options went from 215
+  to 251 of 252 completed (RDKit 251); see
+  `benchmarks/2026-12-08-mcs-default-limit/`.
 - Python `PreparedFingerprintIndex.from_smiles` now builds the population-sorted
   layout by default (`population_sorted=True`). Results (ids, scores, tie
   order) are unchanged; pass `population_sorted=False` for the previous
