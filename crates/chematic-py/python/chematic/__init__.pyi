@@ -6476,6 +6476,11 @@ class VolumetricGrid:
     ``index = (i * shape[1] + j) * shape[2] + k``.
     """
 
+    @staticmethod
+    def from_xsf(
+        text: str, grid_index: int = 0, max_input_bytes: int = 1_073_741_824,
+        max_grid_points: int = 100_000_000,
+    ) -> VolumetricGrid: ...
     def __new__(
         cls,
         origin: tuple[float, float, float],

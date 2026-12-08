@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import * as wasm from '../pkg-node/chematic_wasm.js';
+const path = fileURLToPath(new URL('../../chematic-mol/tests/fixtures/xsf_grid/ase.xsf', import.meta.url));
+const text = await readFile(path, 'utf8');
+const grid = JSON.parse(wasm.xsf_grid_json(text, 0));
+assert.deepEqual(grid.shape, [2, 3, 4]);
+assert.deepEqual(grid.origin, [1, 2, 3]);
+assert.equal(grid.values[23], 123);
+assert.throws(() => wasm.xsf_grid_json(text, 1));

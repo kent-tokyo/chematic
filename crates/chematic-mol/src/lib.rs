@@ -201,6 +201,7 @@ pub use shelx::{
     parse_shelx_with_limits, write_shelx,
 };
 pub mod xsf;
+pub mod xsf_grid;
 pub use xsf::{
     XsfAtom, XsfCoordinates, XsfError, XsfFrame, XsfGeometry, XsfLimits, XsfPeriodicity, XsfRecord,
     XsfVectors, parse_xsf, parse_xsf_json, parse_xsf_with_limits, write_xsf,

@@ -88,6 +88,40 @@ pub struct PyVolumetricGrid {
 
 #[pymethods]
 impl PyVolumetricGrid {
+    /// Extract one 3D datagrid by zero-based index from XSF/AXSF text.
+    /// Atom/animation data and grid labels are not retained in this view.
+    /// Up to 64 grids and `max_grid_points` total samples are accepted.
+    #[staticmethod]
+    #[pyo3(signature = (text, grid_index=0, max_input_bytes=1_073_741_824, max_grid_points=100_000_000))]
+    fn from_xsf(
+        text: &str,
+        grid_index: usize,
+        max_input_bytes: usize,
+        max_grid_points: usize,
+    ) -> PyResult<Self> {
+        let limits = chematic_mol::xsf::XsfLimits {
+            max_input_bytes,
+            ..Default::default()
+        };
+        let record = chematic_mol::xsf::parse_xsf_with_limits(text, &limits)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let grids = chematic_mol::xsf_grid::extract_xsf_grids(
+            &record,
+            chematic_mol::xsf_grid::XsfGridLimits {
+                max_grids: 64,
+                max_points_per_grid: max_grid_points,
+                max_total_points: max_grid_points,
+            },
+        )
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let inner = grids
+            .into_iter()
+            .nth(grid_index)
+            .ok_or_else(|| PyValueError::new_err("XSF grid index out of range"))?
+            .grid;
+        Ok(Self { inner })
+    }
+
     /// Construct directly. Routes through `VolumetricGrid::validate`, so an
     /// inconsistent shape/value-count, non-finite number, or unknown
     /// element symbol raises `ValueError` here rather than constructing an
