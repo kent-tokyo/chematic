@@ -166,7 +166,7 @@ let identifyFunctionalGroups, gasteigerChargesJson, saScore, slogpVsaJson, smrVs
 let detectFunctionalGroups, getAtomInfo, getBondBetween, molBlockFromSmiles;
 let moleculeReportJson, compareMultipleJson, screenSmilesJson, generate3dOptimizedPdb;
 // Formats & Materials tab
-let molFromCube, cubeGridJson, cubeValuesF64, cubeShapeU32;
+let molFromCube, cubeGridJson, cubeValuesF64, cubeShapeU32, cubeTetrahedralSurface;
 let opendxGridJson, opendxValuesF64, opendxShapeU32;
 let molFromMmcif, mmcifToJson;
 let molFromPqr, pqrToJson;
@@ -262,6 +262,7 @@ async function initWasm() {
     // Formats & Materials tab (v0.17.0/v0.18.0 materials-science formats)
     molFromCube              = mod.mol_from_cube;
     cubeGridJson             = mod.cube_grid_json;
+    cubeTetrahedralSurface   = mod.cube_tetrahedral_isosurface_json;
     cubeValuesF64            = mod.cube_values_f64;
     cubeShapeU32             = mod.cube_shape_u32;
     opendxGridJson           = mod.opendx_grid_json;
@@ -1744,6 +1745,79 @@ function runFormatsParse() {
   renderFormatsHistogram(result.histogram);
   document.getElementById('formats-raw-json').textContent = JSON.stringify(result.raw, null, 2);
   document.getElementById('formats-output').style.display = '';
+  document.getElementById('formats-surface-controls').hidden = formatsMode !== 'cube';
+  document.getElementById('formats-surface-status').textContent = '';
+  clearSurface();
+}
+
+// Canvas preview uses the mesh in its native units; scaling is display-only.
+let surfaceMesh = null;
+let surfaceYaw = 0.6, surfacePitch = -0.4;
+function clearSurface() {
+  surfaceMesh = null;
+  const canvas = document.getElementById('formats-surface-canvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+function drawFormatsSurface() {
+  const status = document.getElementById('formats-surface-status');
+  const input = document.getElementById('formats-surface-level');
+  const level = input.valueAsNumber;
+  clearSurface();
+  if (!Number.isFinite(level)) { status.textContent = t('error.empty'); return; }
+  try {
+    surfaceMesh = JSON.parse(cubeTetrahedralSurface(document.getElementById('formats-input').value, level, 50000));
+    status.textContent = surfaceMesh.triangles.length
+      ? `${surfaceMesh.triangles.length} ${t('formats.surface.triangles')}`
+      : t('formats.surface.empty');
+    renderSurface();
+  } catch (e) { status.textContent = String(e); }
+}
+function renderSurface() {
+  if (!surfaceMesh || !surfaceMesh.triangles.length) return;
+  const canvas = document.getElementById('formats-surface-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const vertices = surfaceMesh.vertices;
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const v of vertices) for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], v[i]); max[i] = Math.max(max[i], v[i]); }
+  const center = min.map((v, i) => (v + max[i]) / 2);
+  const extent = Math.max(...max.map((v, i) => v - min[i])) || 1;
+  const scale = Math.min(canvas.width, canvas.height) * 0.65 / extent;
+  const cy = Math.cos(surfaceYaw), sy = Math.sin(surfaceYaw);
+  const cp = Math.cos(surfacePitch), sp = Math.sin(surfacePitch);
+  const projected = vertices.map(v => {
+    const [x, y, z] = v.map((x, i) => x - center[i]);
+    const a = cy * x + sy * z, b = -sy * x + cy * z;
+    return [canvas.width / 2 + a * scale, canvas.height / 2 - (cp * y - sp * b) * scale, sp * y + cp * b];
+  });
+  const faces = surfaceMesh.triangles.map(t => t.map(i => projected[i]));
+  faces.sort((a, b) => a.reduce((v, p) => v + p[2], 0) - b.reduce((v, p) => v + p[2], 0));
+  for (const p of faces) {
+    ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); ctx.lineTo(p[1][0], p[1][1]); ctx.lineTo(p[2][0], p[2][1]); ctx.closePath();
+    ctx.fillStyle = '#58a6d5'; ctx.fill(); ctx.strokeStyle = 'rgba(10,35,55,0.2)'; ctx.stroke();
+  }
+}
+function initSurfaceInteraction() {
+  const canvas = document.getElementById('formats-surface-canvas');
+  let previous = null;
+  canvas.addEventListener('pointerdown', e => { previous = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!previous) return;
+    surfaceYaw += (e.clientX - previous[0]) * 0.01;
+    surfacePitch += (e.clientY - previous[1]) * 0.01;
+    previous = [e.clientX, e.clientY]; renderSurface();
+  });
+  canvas.addEventListener('pointerup', () => { previous = null; });
+  canvas.addEventListener('pointercancel', () => { previous = null; });
+  canvas.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === 'ArrowLeft') surfaceYaw -= 0.15;
+    if (e.key === 'ArrowRight') surfaceYaw += 0.15;
+    if (e.key === 'ArrowUp') surfacePitch -= 0.15;
+    if (e.key === 'ArrowDown') surfacePitch += 0.15;
+    renderSurface();
+  });
 }
 
 function initFormatsTab() {
@@ -1752,6 +1826,8 @@ function initFormatsTab() {
   });
   document.getElementById('btn-formats-example').addEventListener('click', loadFormatsExample);
   document.getElementById('btn-formats-parse').addEventListener('click', runFormatsParse);
+  document.getElementById('formats-surface-draw').addEventListener('click', drawFormatsSurface);
+  initSurfaceInteraction();
 
   const fileInput = document.getElementById('formats-file-input');
   document.getElementById('btn-formats-browse').addEventListener('click', () => fileInput.click());

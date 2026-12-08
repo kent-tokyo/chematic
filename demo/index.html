@@ -501,6 +501,15 @@
             <tbody id="formats-summary-tbody"></tbody>
           </table>
         </div>
+        <div id="formats-surface-controls" hidden>
+          <h3 id="formats-surface-title"></h3>
+          <p id="formats-surface-help"></p>
+          <label for="formats-surface-level" id="formats-surface-label"></label>
+          <input id="formats-surface-level" type="number" step="any" value="3.5">
+          <button id="formats-surface-draw" class="btn-outline"></button>
+          <div id="formats-surface-status" role="status"></div>
+          <canvas id="formats-surface-canvas" width="640" height="360" tabindex="0" role="img" aria-labelledby="formats-surface-title" aria-describedby="formats-surface-help" style="width:100%;max-width:640px;touch-action:none;background:#121723;border-radius:6px"></canvas>
+        </div>
         <canvas id="formats-histogram" width="600" height="140" style="display:none;width:100%;height:140px;margin-top:.75rem;border:1px solid var(--border);border-radius:6px"></canvas>
         <details style="margin-top:.75rem">
           <summary id="formats-raw-json-label" style="cursor:pointer;font-size:.8rem;color:var(--muted)"></summary>
