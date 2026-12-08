@@ -139,10 +139,10 @@ fn line_level_corruption_never_panics_and_errors_display() {
         variants.push(doubled.join("\n"));
     }
     for text in variants {
-        if let Ok(record) = parse_xsf(&text) {
-            if let Err(e) = extract_xsf_grids(&record, limits()) {
-                assert!(!e.to_string().is_empty());
-            }
+        if let Ok(record) = parse_xsf(&text)
+            && let Err(e) = extract_xsf_grids(&record, limits())
+        {
+            assert!(!e.to_string().is_empty());
         }
     }
     assert!(!XsfGridError::Limit.to_string().is_empty());
