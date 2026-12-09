@@ -15,8 +15,8 @@ Molecules: 300; scored in every arm: 299; 50 conformers per arm.
 | Lowest-energy conformer: median Å / ≤1 Å | 1.58 / 94 | 1.60 / 94 | 1.45 / 104 | 1.56 / 90 | 1.45 / 104 | 1.53 / 95 |
 | Conformers kept at 0.5 Å (median) | 32 | 8 | 8 | 8 | 8 | 8 |
 | Returned conformers with status 0 | 92.7% | 97.9% | 98.8% | 97.7% | 98.8% | 98.0% |
-| Embed s/molecule median (p90) | 0.793 (3.720) | 0.824 (3.791) | 0.812 (3.828) | 0.830 (3.903) | 1.705 (8.171) | 1.695 (8.042) |
-| Optimization s/molecule median (p90) | 1.465 (6.826) | 1.468 (6.780) | 1.412 (6.788) | 0.290 (5.500) | 0.000 (0.000) | 0.000 (0.000) |
+| Embed s/molecule median (p90) | 0.761 (3.858) | 0.762 (3.727) | 0.759 (3.704) | 0.800 (3.767) | 1.563 (7.851) | 1.548 (7.992) |
+| Optimization s/molecule median (p90) | 1.350 (7.118) | 1.301 (7.006) | 1.277 (6.611) | 0.265 (5.763) | 0.000 (0.000) | 0.000 (0.000) |
 
 First k optimized conformers by order (median best RMSD Å / ≤1 Å count):
 
