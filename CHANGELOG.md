@@ -61,6 +61,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Python and WASM builds from source take the surface and trajectory
   bindings as opt-in Cargo features (`surface`, `trajectory`); the published
   wheels and npm package include both.
+- Ligand-preparation diff against RDKit: `scripts/validation/ligand_prep_rdkit_diff.py`
+  compares parse, `AddHs` atom order, `EmbedMolecule(randomSeed)` coordinates,
+  stereo perceived from those coordinates, and Gasteiger charges (hydrogens
+  included) with RDKit on any SMILES list, through the Python wheel or the
+  Rust crates (`chematic-3d` example `ligand_prep_dump`), and exits non-zero on
+  a difference so a pipeline can gate on it. Guide:
+  `docs/use-cases/docking-ligand-prep.md`.
 - `XtcIndex::scan` (Rust) builds an XTC seek index from frame headers and
   compressed lengths without decoding coordinates: 0.045 s instead of 1.18 s
   for a 105 MB, 50,000-atom file. Headers, padding, truncation and limits are
@@ -161,6 +168,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- An unbracketed SMILES over the 100,000-atom parser cap is now refused as
+  `SmilesError::ResourceLimit { resource: "atoms", .. }` instead of an
+  "invalid bracket atom" error.
+- The Python `gasteiger_charges` and `to_pdbqt` docs described heavy-atom-only
+  input and named a non-existent `chematic_ff.gasteiger_charges()`; they now
+  show the explicit-hydrogen docking path (polar hydrogens written as `HD`).
 - DCD writing (Rust `write_frames`, Python `write_trajectory`, WASM
   `write_trajectory`, CLI `trajectory-convert`) now refuses cells that are not
   in the standard orientation (a along +x, b in the xy plane) instead of

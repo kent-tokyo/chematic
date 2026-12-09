@@ -74,6 +74,7 @@ nav:
     - Batch Analysis: use-cases/batch-analysis.md
     - Browser App: use-cases/browser-app.md
     - Rust Server: use-cases/rust-server.md
+    - Docking Ligand Prep: use-cases/docking-ligand-prep.md
     - MCP / Agents: use-cases/ai-drug-discovery.md
   - Guides:
     - Researchers: reference/researchers.md

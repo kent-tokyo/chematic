@@ -214,14 +214,23 @@ impl Mol {
     // Sprint 3: charges, structure analysis, 3D shape, conformer tools
     // -----------------------------------------------------------------------
 
-    /// Gasteiger–Marsili partial charges — one float per heavy atom.
+    /// Gasteiger–Marsili partial charges, one float per atom of this
+    /// molecule, bit-identical to RDKit's ``ComputeGasteigerCharges``.
     ///
-    /// These are the standard open-source partial charges for docking prep.
-    /// Use together with :meth:`to_pdbqt` to complete the docking pipeline::
+    /// With implicit hydrogens each heavy atom carries its hydrogens' pooled
+    /// charge. Docking programs need polar hydrogens as atoms (AutoDock Vina
+    /// types hydrogen-bond donors from them), so for docking compute the
+    /// charges on the explicit-hydrogen molecule::
     ///
-    ///     coords = mol.generate_3d()
-    ///     charges = mol.gasteiger_charges()
-    ///     pdbqt = mol.to_pdbqt(coords, charges, "LIG")
+    ///     mh = chematic.from_smiles(smiles).rdkit_add_hydrogens()
+    ///     coords = mh.rdkit_embed(random_seed=42)  # every atom, H included
+    ///     charges = mh.gasteiger_charges()         # every atom, H included
+    ///     pdbqt = mh.to_pdbqt([tuple(p) for p in coords], charges, "LIG")
+    ///
+    /// ``to_pdbqt`` writes a rigid body without a torsion tree; a flexible
+    /// Vina ligand also needs ``ROOT``/``BRANCH``/``TORSDOF`` records.
+    /// ``scripts/validation/ligand_prep_rdkit_diff.py`` diffs these stages
+    /// against RDKit on your own inputs.
     fn gasteiger_charges(&self) -> Vec<f64> {
         chematic_chem::gasteiger_charges(&self.inner)
     }

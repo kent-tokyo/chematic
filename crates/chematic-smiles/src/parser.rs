@@ -393,10 +393,7 @@ impl<'a> Parser<'a> {
         };
 
         if mol.atom_count() >= MAX_ATOMS {
-            return Err(SmilesError::InvalidBracketAtom {
-                detail: format!("molecule exceeds maximum atom count {}", MAX_ATOMS),
-                pos: self.pos,
-            });
+            return Err(atom_limit_error());
         }
 
         let first_idx = mol.add_atom(first_atom.clone());
@@ -482,13 +479,7 @@ impl<'a> Parser<'a> {
                         _ => match self.try_parse_atom()? {
                             Some(next_atom) => {
                                 if mol.atom_count() >= MAX_ATOMS {
-                                    return Err(SmilesError::InvalidBracketAtom {
-                                        detail: format!(
-                                            "molecule exceeds maximum atom count {}",
-                                            MAX_ATOMS
-                                        ),
-                                        pos: self.pos,
-                                    });
+                                    return Err(atom_limit_error());
                                 }
                                 let next_idx = mol.add_atom(next_atom.clone());
                                 let bond = match pending_bond {
@@ -1110,6 +1101,18 @@ fn ring_closure_unmatched_error(ring_num: u32, pos: usize) -> SmilesError {
     match u8::try_from(ring_num) {
         Ok(ring_num) => SmilesError::UnmatchedRingClosure { ring_num, pos },
         Err(_) => SmilesError::UnmatchedExtendedRingClosure { ring_num, pos },
+    }
+}
+
+/// The parser's hard atom cap, reported as the resource limit it is rather
+/// than as a bracket-atom error (an unbracketed `CCCC...` input used to be
+/// described as "invalid bracket atom"). Parsing stops at the first atom over
+/// the cap, so `actual` is `limit + 1`: a lower bound, not the input's count.
+fn atom_limit_error() -> SmilesError {
+    SmilesError::ResourceLimit {
+        resource: "atoms",
+        actual: MAX_ATOMS + 1,
+        limit: MAX_ATOMS,
     }
 }
 

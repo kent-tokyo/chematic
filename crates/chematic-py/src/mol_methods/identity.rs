@@ -1360,12 +1360,13 @@ impl Mol {
     /// Write this molecule to AutoDock PDBQT format.
     ///
     /// Args:
-    ///     coords: list of ``(x, y, z)`` tuples (Å) — one per heavy atom.
-    ///             Pass ``[]`` to write zero coordinates.
-    ///     charges: list of partial charges (float) — one per heavy atom.
-    ///              Pass ``[]`` to write zeros. Use
-    ///              ``chematic_ff.gasteiger_charges()`` or MMFF94 BCI for
-    ///              best docking accuracy.
+    ///     coords: list of ``(x, y, z)`` tuples (Å), one per atom of this
+    ///             molecule. Pass ``[]`` to write zero coordinates.
+    ///     charges: list of partial charges (float), one per atom. Pass
+    ///              ``[]`` to write zeros. For docking, call this on the
+    ///              explicit-hydrogen molecule (``rdkit_add_hydrogens()``)
+    ///              with its :meth:`gasteiger_charges`, so polar hydrogens
+    ///              are written as ``HD`` donors.
     ///     name: ligand name embedded in the REMARK header (e.g. ``"LIG"``).
     ///
     /// Returns:

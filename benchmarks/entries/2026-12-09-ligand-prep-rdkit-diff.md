@@ -1,0 +1,1 @@
+- [2026-12-09: Ligand preparation vs RDKit (parse, AddHs, seeded embedding, Gasteiger)](../2026-12-09-ligand-prep-rdkit-diff/README.md)
