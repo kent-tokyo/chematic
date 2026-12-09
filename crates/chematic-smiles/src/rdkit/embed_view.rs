@@ -12,6 +12,9 @@ use super::RdkitSmilesError;
 use super::mol::{BondStereo, ChiralTag, Hybridization};
 
 // Other ports that read RDKit's molecule model, exported with this view.
+#[path = "num_atoms.rs"]
+mod num_atoms;
+pub use num_atoms::rdkit_num_atoms_approx_rings;
 #[path = "spacial_score.rs"]
 mod spacial_score;
 pub use spacial_score::{
