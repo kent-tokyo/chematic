@@ -467,10 +467,7 @@ pub use matrices::{
 pub use path_enumeration::{
     RdkitPathLimits, RdkitPathParams, rdkit_paths_of_length, rdkit_paths_of_length_with_limits,
 };
-pub use subgraphs::{
-    RDKIT_SUBGRAPH_RESULT_LIMIT, RdkitRankParams, RdkitSubgraphParams, rdkit_canonical_rank_atoms,
-    rdkit_subgraphs_of_length, rdkit_unique_subgraphs_of_length,
-};
+pub use subgraphs::*;
 
 /// One problem `MolOps::detectChemistryProblems` reports (see
 /// [`rdkit_detect_chemistry_problems`]).
@@ -1492,14 +1489,12 @@ mod depict_contract_tests;
 #[cfg(test)]
 mod pdb_contract_tests;
 
-#[cfg(test)]
-mod model_view_contract_tests;
-
 mod model_view;
 #[cfg(test)]
+mod model_view_contract_tests;
+#[cfg(test)]
 use model_view::rdkit_model_molecule;
-pub use model_view::rdkit_sanitized_molecule;
 pub use model_view::{
-    prepare_rdkit_scalar_model, with_rdkit_model_molecule, with_rdkit_model_scalar,
-    with_rdkit_model_scalar_shortcut,
+    prepare_rdkit_scalar_model, rdkit_sanitized_molecule, with_rdkit_model_molecule,
+    with_rdkit_model_scalar, with_rdkit_model_scalar_shortcut,
 };
