@@ -2,7 +2,8 @@
 """Same-host, same-input timing of common cheminformatics operations across toolkits.
 
 Toolkits: chematic, RDKit, Open Babel (openbabel-wheel), Indigo (epam.indigo),
-CDK (JPype), FPSim2 (similarity only). Every toolkit runs in its own process
+CDK (JPype), FPSim2 and chemfp (similarity only; chemfp under its free base
+license, so its lane is the 50,000-row `similarity_50k`). Every toolkit runs in its own process
 (``run --toolkit X``) on the same prepared inputs; ``report`` builds the table.
 
 Subcommands
@@ -57,6 +58,8 @@ OPS = {
     "tautomer_standardize": (20_000, "same-task: chematic default standardize vs RDKit Cleanup + Uncharge + TautomerEnumerator.Canonicalize"),
     "mcs": (200, "same-task: MCS of consecutive ChEMBL pairs, 10 s timeout"),
     "similarity": (100, "checked: 100 queries, Tanimoto >= 0.7, Morgan r2 2048 over the corpus (hit counts compared)"),
+    "similarity_50k": (100, "checked: 100 queries, Tanimoto >= 0.7, Morgan r2 2048 over the first 50,000 corpus rows (chemfp's free base-license limit); hit counts compared"),
+    "embed_mmff": (500, "not-equivalent: add H + 3D embed (seed 42) + MMFF94 optimize; chematic rdkit_embed/rdkit_mmff_optimize, RDKit ETKDGv3 + MMFFOptimizeMolecule, Open Babel make3D (no quality check)"),
     "ecfp4_mt": (1_000_000, "same-task: parse + ECFP4 with 4 threads (batch APIs)"),
     "substructure_mt": (1_000_000, "checked: 8 SMARTS over the corpus with 4 threads (library/batch APIs)"),
 }
@@ -165,8 +168,22 @@ def adapter_chematic():
         r = chematic.find_mcs([m1, m2], timeout_ms=10_000)
         return None if r is None else r.atom_count
 
+    def embed_mmff(m):
+        mh = m.add_hydrogens()
+        xyz = mh.rdkit_embed(random_seed=42)
+        if not xyz:
+            return None
+        try:
+            mh.rdkit_mmff_optimize(xyz)
+        except ValueError:
+            # No MMFF94 parameters (e.g. As, Zn): RDKit's MMFFOptimizeMolecule
+            # returns -1 for these and keeps the embedded coordinates.
+            pass
+        return 1.0
+
     return {
         "version": version("chematic"),
+        "embed_mmff": embed_mmff,
         "parse": parse,
         "canonical_smiles": lambda m: m.smiles,
         "inchi": lambda m: m.inchi,
@@ -242,8 +259,18 @@ def adapter_rdkit():
         return [len(lib.GetMatches(Chem.MolFromSmarts(p), numThreads=4, maxResults=10**9))
                 for p in patterns]
 
+    from rdkit.Chem import AllChem
+
+    def embed_mmff(m):
+        mh = Chem.AddHs(m)
+        if AllChem.EmbedMolecule(mh, randomSeed=42) != 0:
+            return None
+        AllChem.MMFFOptimizeMolecule(mh)
+        return 1.0
+
     return {
         "version": rdkit.__version__,
+        "embed_mmff": embed_mmff,
         "parse": Chem.MolFromSmiles,
         "canonical_smiles": Chem.MolToSmiles,
         "inchi": Chem.MolToInchi,
@@ -288,8 +315,13 @@ def adapter_openbabel():
             out.write(m)
         out.close()
 
+    def embed_mmff(m):
+        m.make3D(forcefield="mmff94", steps=200)
+        return 1.0
+
     return {
         "version": ob.OBReleaseVersion(),
+        "embed_mmff": embed_mmff,
         "parse": parse,
         "canonical_smiles": lambda m: m.write("can").split("\t")[0].strip(),
         "inchi": lambda m: m.write("inchi").strip(),
@@ -420,8 +452,32 @@ def adapter_fpsim2():
             "similarity_search": similarity_search}
 
 
+def adapter_chemfp():
+    import chemfp
+    import chemfp.search
+    from rdkit import Chem, DataStructs, RDLogger
+    from rdkit.Chem import rdFingerprintGenerator as rfg
+    RDLogger.DisableLog("rdApp.*")
+    gen = rfg.GetMorganGenerator(radius=2, fpSize=2048)
+
+    def fp_bytes(smi):
+        m = Chem.MolFromSmiles(smi)
+        return None if m is None else bytes.fromhex(DataStructs.BitVectToFPSText(gen.GetFingerprint(m)))
+
+    def similarity_build(db):
+        pairs = [(str(i), b) for i, b in enumerate(fp_bytes(s) for s in db) if b is not None]
+        return chemfp.load_fingerprints(pairs, chemfp.Metadata(num_bits=2048), reorder=True)
+
+    def similarity_search(arena, q, thr):
+        return len(chemfp.search.threshold_tanimoto_search_fp(fp_bytes(q), arena, threshold=thr))
+
+    return {"version": chemfp.__version__, "similarity_50k_build": similarity_build,
+            "similarity_search": similarity_search}
+
+
 ADAPTERS = {"chematic": adapter_chematic, "rdkit": adapter_rdkit, "openbabel": adapter_openbabel,
-            "indigo": adapter_indigo, "cdk": adapter_cdk, "fpsim2": adapter_fpsim2}
+            "indigo": adapter_indigo, "cdk": adapter_cdk, "fpsim2": adapter_fpsim2,
+            "chemfp": adapter_chemfp}
 
 
 # ---------------------------------------------------------------------------
@@ -569,6 +625,29 @@ def run(a):
                              "truncated": False}
         del index
         log("similarity")
+    if want("similarity_50k", "similarity_search") and (
+            "similarity_50k_build" in tk or "similarity_build" in tk):
+        build_fn = tk.get("similarity_50k_build", tk.get("similarity_build"))
+        db = smis[:50_000]
+        t0 = time.perf_counter()
+        index = build_fn(db)
+        build = time.perf_counter() - t0
+        hits = []
+        t0 = time.perf_counter()
+        for q in inputs["queries"]:
+            hits.append(tk["similarity_search"](index, q, 0.7))
+        dt = time.perf_counter() - t0
+        rec["similarity_50k"] = {"rows": len(hits), "db_size": len(db), "build_seconds": build,
+                                 "seconds": dt, "us_per_row": dt / len(hits) * 1e6, "hits": hits,
+                                 "truncated": False}
+        del index
+        log("similarity_50k")
+    if want("embed_mmff", "parse", "embed_mmff"):
+        def fn(s):
+            m = parse(s)
+            return None if m is None else tk["embed_mmff"](m)
+        rec["embed_mmff"] = timed_rows(smis[: OPS["embed_mmff"][0]], fn, a.budget)
+        log("embed_mmff")
     if want("ecfp4_mt", "ecfp4_mt"):
         part = smis[: OPS["ecfp4_mt"][0]]
         t0 = time.perf_counter()
@@ -599,7 +678,8 @@ def report(a):
     for p in sorted(out.glob("result-*.json")):
         r = json.loads(p.read_text())
         res[r["toolkit"]] = r
-    order = [t for t in ["chematic", "rdkit", "openbabel", "indigo", "cdk", "fpsim2"] if t in res]
+    order = [t for t in ["chematic", "rdkit", "openbabel", "indigo", "cdk", "fpsim2", "chemfp"]
+             if t in res]
     lines = ["| operation | rows (cap) | " + " | ".join(f"{t} {res[t]['version']}" for t in order)
              + " | fastest | chematic vs next |", "|" + "---|" * (len(order) + 4)]
     summary = {}
@@ -630,7 +710,7 @@ def report(a):
     for op, (cap, note) in OPS.items():
         lines.append(f"- **{op}**: {note}")
     checks = []
-    for op in ["substructure", "substructure_mt", "similarity"]:
+    for op in ["substructure", "substructure_mt", "similarity", "similarity_50k"]:
         hv = {t: res[t]["ops"][op].get("hits") for t in order if op in res[t]["ops"]}
         if hv:
             checks.append(f"- {op} hit counts: " + "; ".join(f"{t} {v}" for t, v in hv.items()))
