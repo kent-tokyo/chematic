@@ -83,6 +83,8 @@ mod tautomer_pick;
 mod trajectory;
 #[cfg(feature = "trajectory")]
 mod trajectory_io;
+#[cfg(feature = "trajectory")]
+mod trajectory_stream;
 mod volumetric;
 
 mod bulk;
@@ -304,6 +306,8 @@ fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
     trajectory::register(m)?;
     #[cfg(feature = "trajectory")]
     trajectory_io::register(m)?;
+    #[cfg(feature = "trajectory")]
+    trajectory_stream::register(m)?;
     Ok(())
 }
 

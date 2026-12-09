@@ -1,0 +1,179 @@
+//! XTC / TRR / DCD frames from byte chunks (`chematic_trajectory::stream`),
+//! so JavaScript can read files of any size piece by piece (for example
+//! `Blob.stream()` or `Blob.slice()`), holding about one frame in memory.
+//! Positions, velocities, forces and cell come back as flat `Float64Array`s
+//! (x, y, z per atom; cell rows a, b, c) in Å, Å/ps and kJ/(mol Å).
+use std::collections::VecDeque;
+
+use chematic_trajectory::Frame;
+use chematic_trajectory::bytes_io::TrajectoryFormat;
+use chematic_trajectory::dcd::CellAngles;
+use chematic_trajectory::stream::{ChunkFrame, ChunkedReader, StreamLimits, read_single_frame};
+use wasm_bindgen::prelude::*;
+
+/// Atoms per frame for chunked reading (a 2,000,000-atom frame is 48 MB of
+/// f64 positions).
+const MAX_STREAM_ATOMS: usize = 2_000_000;
+
+fn parse(format: &str, dcd_cell_angles: &str) -> Result<(TrajectoryFormat, CellAngles), JsValue> {
+    let format = TrajectoryFormat::parse(format)
+        .ok_or_else(|| JsValue::from_str("format must be 'xtc', 'trr' or 'dcd'"))?;
+    let angles = match dcd_cell_angles {
+        "cosines" => CellAngles::Cosines,
+        "degrees" => CellAngles::Degrees,
+        _ => {
+            return Err(JsValue::from_str(
+                "dcd_cell_angles must be 'cosines' or 'degrees'",
+            ));
+        }
+    };
+    Ok((format, angles))
+}
+
+fn flat(points: &[[f64; 3]]) -> Vec<f64> {
+    points.iter().flatten().copied().collect()
+}
+
+/// One decoded frame and its byte span in the source.
+#[wasm_bindgen]
+pub struct TrajectoryStreamFrame {
+    frame: Frame,
+    offset: u64,
+    length: u64,
+}
+
+#[wasm_bindgen]
+impl TrajectoryStreamFrame {
+    #[wasm_bindgen(getter)]
+    pub fn atom_count(&self) -> usize {
+        self.frame.positions.len()
+    }
+    /// Positions as `[x0, y0, z0, x1, ...]` (Å).
+    pub fn positions(&self) -> Vec<f64> {
+        flat(&self.frame.positions)
+    }
+    /// Velocities (Å/ps), or `undefined` when the format has none.
+    pub fn velocities(&self) -> Option<Vec<f64>> {
+        self.frame.velocities.as_deref().map(flat)
+    }
+    /// Forces (kJ/(mol Å)), or `undefined`.
+    pub fn forces(&self) -> Option<Vec<f64>> {
+        self.frame.forces.as_deref().map(flat)
+    }
+    /// Cell vectors a, b, c as 9 numbers (Å), or `undefined`.
+    pub fn cell(&self) -> Option<Vec<f64>> {
+        self.frame.cell.map(|c| flat(&c))
+    }
+    #[wasm_bindgen(getter)]
+    pub fn time_ps(&self) -> Option<f64> {
+        self.frame.time_ps
+    }
+    #[wasm_bindgen(getter)]
+    pub fn step(&self) -> Option<f64> {
+        self.frame.step.map(|s| s as f64)
+    }
+    /// Byte offset of the frame in the source.
+    #[wasm_bindgen(getter)]
+    pub fn offset(&self) -> f64 {
+        self.offset as f64
+    }
+    /// Bytes the frame occupies; `offset` and `byte_length` locate it for
+    /// [`read_trajectory_frame`].
+    #[wasm_bindgen(getter)]
+    pub fn byte_length(&self) -> f64 {
+        self.length as f64
+    }
+}
+
+impl From<ChunkFrame> for TrajectoryStreamFrame {
+    fn from(c: ChunkFrame) -> Self {
+        Self {
+            frame: c.frame,
+            offset: c.offset,
+            length: c.length,
+        }
+    }
+}
+
+/// Decode XTC, TRR or DCD frames from chunks pushed in file order. Call
+/// `push` per chunk, take frames with `next_frame` until it returns
+/// `undefined`, and call `finish` after the last chunk (it refuses a file
+/// that ends inside a frame). The file size is not limited.
+#[wasm_bindgen]
+pub struct TrajectoryChunkReader {
+    inner: ChunkedReader,
+    queue: VecDeque<ChunkFrame>,
+}
+
+#[wasm_bindgen]
+impl TrajectoryChunkReader {
+    #[wasm_bindgen(constructor)]
+    pub fn new(format: &str, dcd_cell_angles: &str) -> Result<TrajectoryChunkReader, JsValue> {
+        let (format, angles) = parse(format, dcd_cell_angles)?;
+        let limits = StreamLimits {
+            max_atoms: MAX_STREAM_ATOMS,
+            ..StreamLimits::default()
+        };
+        Ok(Self {
+            inner: ChunkedReader::new(format, limits, angles),
+            queue: VecDeque::new(),
+        })
+    }
+
+    /// Add the next chunk; returns the number of frames waiting.
+    pub fn push(&mut self, chunk: &[u8]) -> Result<usize, JsValue> {
+        let frames = self.inner.push(chunk).map_err(|e| JsValue::from_str(&e))?;
+        self.queue.extend(frames);
+        Ok(self.queue.len())
+    }
+
+    /// End of input; returns the number of frames waiting.
+    pub fn finish(&mut self) -> Result<usize, JsValue> {
+        let frames = self.inner.finish().map_err(|e| JsValue::from_str(&e))?;
+        self.queue.extend(frames);
+        Ok(self.queue.len())
+    }
+
+    /// The oldest waiting frame, or `undefined`.
+    pub fn next_frame(&mut self) -> Option<TrajectoryStreamFrame> {
+        self.queue.pop_front().map(Into::into)
+    }
+
+    /// Frames decoded so far (including those still waiting).
+    #[wasm_bindgen(getter)]
+    pub fn frames_read(&self) -> usize {
+        self.inner.frames_read()
+    }
+
+    /// DCD header bytes once read (pass to [`read_trajectory_frame`]).
+    pub fn dcd_header(&self) -> Option<Vec<u8>> {
+        self.inner.dcd_header().map(<[u8]>::to_vec)
+    }
+}
+
+/// Decode exactly one frame from its bytes (for random access: record
+/// `offset` / `byte_length` while streaming once, then read
+/// `blob.slice(offset, offset + byte_length)`). DCD needs the file's header
+/// bytes from `TrajectoryChunkReader.dcd_header()`.
+#[wasm_bindgen]
+pub fn read_trajectory_frame(
+    bytes: &[u8],
+    format: &str,
+    dcd_header: Option<Vec<u8>>,
+    dcd_cell_angles: &str,
+) -> Result<TrajectoryStreamFrame, JsValue> {
+    let (format, angles) = parse(format, dcd_cell_angles)?;
+    let frame = read_single_frame(
+        bytes,
+        format,
+        dcd_header.as_deref(),
+        MAX_STREAM_ATOMS,
+        angles,
+    )
+    .map_err(|e| JsValue::from_str(&e))?;
+    Ok(TrajectoryStreamFrame {
+        frame,
+        offset: 0,
+        length: bytes.len() as u64,
+    })
+}

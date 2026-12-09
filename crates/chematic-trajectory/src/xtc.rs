@@ -147,15 +147,45 @@ impl Bits<'_> {
         {
             return Err(XtcError::Invalid("truncated bitstream"));
         }
-        let mut result = 0u32;
-        for _ in 0..n {
-            result = (result << 1)
-                | u32::from((self.data[self.position / 8] >> (7 - self.position % 8)) & 1);
-            self.position += 1;
+        if n == 0 {
+            return Ok(0);
         }
-        Ok(result)
+        // Up to 39 bits (7 offset + 32) from an 8-byte big-endian window.
+        let byte = self.position / 8;
+        let window = match self.data.get(byte..byte + 8) {
+            Some(full) => u64::from_be_bytes(full.try_into().expect("8 bytes")),
+            None => {
+                let mut tail = [0u8; 8];
+                tail[..self.data.len() - byte].copy_from_slice(&self.data[byte..]);
+                u64::from_be_bytes(tail)
+            }
+        };
+        let word = window << (self.position % 8);
+        self.position += n;
+        Ok((word >> (64 - n)) as u32)
     }
     fn ints(&mut self, mut n: usize, sizes: [u32; 3]) -> Result<[i64; 3], XtcError> {
+        // Bytes come least significant first. Most frames fit 64 bits,
+        // where division is far cheaper than on u128.
+        if n <= 64 {
+            let mut value = 0u64;
+            let mut shift = 0;
+            while n > 0 {
+                let take = n.min(8);
+                value |= u64::from(self.read(take)?) << shift;
+                shift += 8;
+                n -= take;
+            }
+            let [sx, sy, sz] = sizes.map(u64::from);
+            let z = value % sz;
+            value /= sz;
+            let y = value % sy;
+            value /= sy;
+            if value >= sx {
+                return Err(XtcError::Invalid("packed coordinates"));
+            }
+            return Ok([value as i64, y as i64, z as i64]);
+        }
         let mut value = 0u128;
         let mut shift = 0;
         while n > 0 {

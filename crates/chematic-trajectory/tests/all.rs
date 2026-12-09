@@ -35,6 +35,8 @@ mod periodic_errors;
 mod periodic_geometry;
 #[path = "rdf.rs"]
 mod rdf;
+#[path = "stream.rs"]
+mod stream;
 #[path = "trr.rs"]
 mod trr;
 #[path = "trr_errors.rs"]
