@@ -13,8 +13,8 @@
     "crates/chematic-core/src/molecule/builder.rs": "79723431848df447a0de67f262bb40d68652fba16ac4c01eb1b86a23a1fa35b7",
     "crates/chematic-core/src/molecule/metadata.rs": "6a37e6b32363f17b66d45d12d1f12b97df376016f8aac41d158b60c914e45fa2",
     "crates/chematic-chem/examples/cleanup_rdkit_dump.rs": "8194ab3a575fa95e6ceaa53ff9ea52f9c91c8c3e0641bbb4d58662157e1d3032",
-    "crates/chematic-smiles/src/lib.rs": "6abdce1a46a80737c8afcbc91c88add49d8a80f8c91ce7b09d73cba48a842180",
-    "crates/chematic-smiles/src/rdkit/mod.rs": "64edca4547eb9f2b2851c283ffc1640cbc1efb2a862e8ebab096eacf7cc10db6",
+    "crates/chematic-smiles/src/lib.rs": "10ced4f390e92bc6fd8fa655eb7f9c5bfa295126fb91085e3c33341eafe2ed07",
+    "crates/chematic-smiles/src/rdkit/mod.rs": "84859284cd578de2b81dbc391901ae47e0f0201e96cd9d10f8d86c531fe86fc3",
     "crates/chematic-smiles/src/rdkit/cleanup_write.rs": "ba475b91bbfbd5e7a59b88a76f97e354833a619e37e0616e1df0eb7563249ca3",
     "scripts/rdkit_cleanup_source_gate.py": "feb13facdce55a4fcb753669d05e232ad37af0dedf21475949a7c6de30a01e96"
   },
