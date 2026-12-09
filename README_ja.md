@@ -26,15 +26,15 @@ Python、Rust、Node.js、ブラウザから同じRustコアを利用できま�
 
 ## 速度
 
-次の100万件規模の処理では、比較した3製品（chematic、RDKit、COSMolKit）の中で**chematic が最速**でした。3製品の結果はすべて一致しています。
+次の100万件規模の処理では、**chematic は RDKit より高速**でした。両者の結果はすべて一致しています。
 
-| ChEMBL 100万件の SMILES（読み込みを含む） | chematic 1.3.1 | RDKit | COSMolKit 0.6.5 | 対 RDKit |
-|---|---:|---:|---:|---:|
-| SMARTS 100種類（一致判定 1億件） | **18.6 秒** | 389.4 秒 | 399.3 秒 | **約21倍** |
-| Morgan 指紋（半径2、2,048ビット） | **9.0 秒** | 77.7 秒 | 63.4 秒 | **約8.6倍** |
-| TPSA | **6.0 秒** | 57.1 秒 | 53.9 秒 | **約9.5倍** |
+| ChEMBL 100万件の SMILES（読み込みを含む） | chematic 1.3.1 | RDKit | 対 RDKit |
+|---|---:|---:|---:|
+| SMARTS 100種類（一致判定 1億件） | **18.6 秒** | 389.4 秒 | **約21倍** |
+| Morgan 指紋（半径2、2,048ビット） | **9.0 秒** | 77.7 秒 | **約8.6倍** |
+| TPSA | **6.0 秒** | 57.1 秒 | **約9.5倍** |
 
-Apple M4 1台・シングルスレッドで、公開済みの wheel（RDKit 2026.9.3、TPSA のみ 2025.09.3）を新しいプロセスで繰り返し実行した中央値です。SMARTS では、chematic は100パターンを1回の一括呼び出し（`SmartsSet`）で照合し、比較先はパターンごとに呼び出しました（いずれもコンパイル済みパターンを使用）。特定の処理と1台のマシンでの結果であり、ツールキット全体の順位ではありません。また、すべての処理で速いわけではなく、たとえば類似度検索の2回目以降のクエリは FPSim2 の方が速いです。記録: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan 指紋](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [速度比較の一覧](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
+Apple M4 1台・シングルスレッドで、公開済みの wheel（RDKit 2026.9.3、TPSA のみ 2025.09.3）を新しいプロセスで繰り返し実行した中央値です。SMARTS では、chematic は100パターンを1回の一括呼び出し（`SmartsSet`）で照合し、RDKit はパターンごとに呼び出しました（いずれもコンパイル済みパターンを使用）。特定の処理と1台のマシンでの結果であり、ツールキット全体の順位ではありません。また、すべての処理で速いわけではなく、たとえば類似度検索の2回目以降のクエリは FPSim2 の方が速いです。記録: [SMARTS](https://github.com/kent-tokyo/chematic/pull/1734) · [Morgan 指紋](https://github.com/kent-tokyo/chematic/pull/1733) · [TPSA](https://github.com/kent-tokyo/chematic/pull/1732) · [速度比較の一覧](https://kent-tokyo.github.io/chematic/reference/speed-comparison/)
 
 ## インストール
 
