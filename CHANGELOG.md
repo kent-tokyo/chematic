@@ -27,6 +27,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust `compute_layout_with_template`, Python `Mol.depict_data_matching`.
 - `scripts/benchmarks/reaction_depiction_quality.py`: reaction depiction
   consistency and product drawing quality against RDKit and Indigo.
+- `compact_conformer_ensemble(first="basin")` (Rust
+  `compact_conformer_ensemble_with_selection` with `CompactFirst::BASIN`):
+  the first conformer is the candidate with the largest Boltzmann-weighted
+  neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
+  `benchmarks/2026-12-09-3d-top1-basin/`.
 
 ### Changed
 
@@ -39,6 +44,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   148 → 34 (RDKit 2026.09.3: 2, Indigo 1.49.0: 2); rows with a clash 3 → 3,
   with a crossing 115 → 116. Some stereocentres are now drawn with a hash
   where they had a wedge (same configuration).
+- Python `Mol.minimize_mmff94` now runs the RDKit-compatible MMFF94
+  optimizer (same result as RDKit `MMFFOptimizeMolecule`, 200 iterations)
+  when MMFF94 types every atom, instead of the older numeric-gradient
+  minimizer, which remains the fallback. About 1.5x RDKit's speed instead of
+  0.09x on drug-like molecules.
 
 ## [1.3.4] - 2026-12-09
 

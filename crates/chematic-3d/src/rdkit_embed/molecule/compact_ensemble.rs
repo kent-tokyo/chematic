@@ -25,7 +25,7 @@
 use super::*;
 #[cfg(test)]
 use crate::conformer_prune::rdkit_prune_conformers_by_rms;
-use crate::conformer_prune::{prune_with_fill, prune_with_limit};
+use crate::conformer_prune::{boltzmann_basin_pick, prune_with_fill, prune_with_limit};
 
 /// Settings for [`compact_conformer_ensemble`].
 #[derive(Clone, Debug)]
@@ -80,6 +80,31 @@ impl Default for CompactDielectric {
     fn default() -> Self {
         Self::Constant(1.0)
     }
+}
+
+/// How the first conformer of a compact ensemble is chosen. The rest follow
+/// in energy order with the usual RMS pruning.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[non_exhaustive]
+pub enum CompactFirst {
+    /// The lowest-energy candidate (converged ones first).
+    #[default]
+    LowestEnergy,
+    /// The candidate with the largest Boltzmann-weighted neighbourhood:
+    /// `Σ exp(-(E_j - E_min) / kt)` over candidates within `radius` Å
+    /// symmetry-aware heavy-atom RMSD. A single lowest minimum is a weak
+    /// guess at an experimental pose; a broad, low basin is a better one.
+    /// `kt` is in kcal/mol.
+    Basin { kt: f64, radius: f64 },
+}
+
+impl CompactFirst {
+    /// `Basin { kt: 1.0, radius: 1.0 }`, the setting chosen on the
+    /// development sets of `benchmarks/2026-12-09-3d-top1-basin`.
+    pub const BASIN: Self = Self::Basin {
+        kt: 1.0,
+        radius: 1.0,
+    };
 }
 
 /// Force field used to minimize a compact ensemble.
@@ -208,7 +233,15 @@ pub fn compact_conformer_ensemble(
     embed: &RdkitEmbedOptions,
     options: &CompactEnsembleOptions,
 ) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
-    compact_inner(mh, embed, options, None, CompactDielectric::default()).map(|out| out.ensemble)
+    compact_inner(
+        mh,
+        embed,
+        options,
+        None,
+        CompactDielectric::default(),
+        CompactFirst::default(),
+    )
+    .map(|out| out.ensemble)
 }
 
 /// [`compact_conformer_ensemble`] with the MMFF94 electrostatics chosen by
@@ -221,7 +254,28 @@ pub fn compact_conformer_ensemble_with_dielectric(
     options: &CompactEnsembleOptions,
     dielectric: CompactDielectric,
 ) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
-    compact_inner(mh, embed, options, None, dielectric).map(|out| out.ensemble)
+    compact_inner(
+        mh,
+        embed,
+        options,
+        None,
+        dielectric,
+        CompactFirst::default(),
+    )
+    .map(|out| out.ensemble)
+}
+
+/// [`compact_conformer_ensemble_with_dielectric`] with the first conformer
+/// chosen by `first` (see [`CompactFirst`]). `CompactFirst::LowestEnergy`
+/// gives exactly [`compact_conformer_ensemble_with_dielectric`].
+pub fn compact_conformer_ensemble_with_selection(
+    mh: &Molecule,
+    embed: &RdkitEmbedOptions,
+    options: &CompactEnsembleOptions,
+    dielectric: CompactDielectric,
+    first: CompactFirst,
+) -> Result<CompactEnsemble, RdkitEmbedMmffError> {
+    compact_inner(mh, embed, options, None, dielectric, first).map(|out| out.ensemble)
 }
 
 /// Preserve the primary compact ensemble, then fill any remaining slots with
@@ -246,6 +300,7 @@ pub fn compact_conformer_ensemble_with_fill(
         options,
         Some(fill_rms_threshold),
         CompactDielectric::default(),
+        CompactFirst::default(),
     )
 }
 
@@ -259,7 +314,14 @@ pub fn compact_conformer_ensemble_with_fill_and_dielectric(
     dielectric: CompactDielectric,
 ) -> Result<CompactFilledEnsemble, RdkitEmbedMmffError> {
     check_fill(options, fill_rms_threshold)?;
-    compact_inner(mh, embed, options, Some(fill_rms_threshold), dielectric)
+    compact_inner(
+        mh,
+        embed,
+        options,
+        Some(fill_rms_threshold),
+        dielectric,
+        CompactFirst::default(),
+    )
 }
 
 fn check_fill(
@@ -283,7 +345,13 @@ fn compact_inner(
     options: &CompactEnsembleOptions,
     fill_rms_threshold: Option<f64>,
     dielectric: CompactDielectric,
+    first: CompactFirst,
 ) -> Result<CompactFilledEnsemble, RdkitEmbedMmffError> {
+    if let CompactFirst::Basin { kt, radius } = first
+        && !(kt.is_finite() && kt > 0.0 && radius.is_finite() && radius > 0.0)
+    {
+        return Err(invalid("basin kt and radius must be finite and positive"));
+    }
     if options.candidates == 0 || options.max_conformers == 0 {
         return Err(invalid("candidates and max_conformers must be positive"));
     }
@@ -329,6 +397,16 @@ fn compact_inner(
             .map(|&i| optimized[i].2)
     {
         order.retain(|&i| optimized[i].2 <= lowest + window);
+    }
+    if let CompactFirst::Basin { kt, radius } = first
+        && order.len() > 1
+    {
+        let coords: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
+        let energies: Vec<f64> = order.iter().map(|&i| optimized[i].2).collect();
+        if let Some(k) = boltzmann_basin_pick(mh, &coords, &energies, kt, radius) {
+            let pick = order.remove(k);
+            order.insert(0, pick);
+        }
     }
     let ranked: Vec<Vec<[f64; 3]>> = order.iter().map(|&i| optimized[i].0.clone()).collect();
     let (kept, primary_count) = if let Some(fill) = fill_rms_threshold {
@@ -693,5 +771,122 @@ mod tests {
         .unwrap();
         assert_eq!(screened.force_field, CompactEnsembleForceField::Uff);
         assert_eq!(plain.conformers[0].coords, screened.conformers[0].coords);
+    }
+
+    #[test]
+    fn basin_first_moves_one_candidate_and_keeps_energy_order_after_it() {
+        let mh = mol("OCCCCC(=O)NCCO");
+        let embed = RdkitEmbedOptions::default();
+        let options = CompactEnsembleOptions {
+            candidates: 12,
+            max_conformers: 4,
+            ..Default::default()
+        };
+        let energy = compact_conformer_ensemble_with_selection(
+            &mh,
+            &embed,
+            &options,
+            CompactDielectric::Distance(4.0),
+            CompactFirst::LowestEnergy,
+        )
+        .unwrap();
+        let plain = compact_conformer_ensemble_with_dielectric(
+            &mh,
+            &embed,
+            &options,
+            CompactDielectric::Distance(4.0),
+        )
+        .unwrap();
+        assert_eq!(
+            energy
+                .conformers
+                .iter()
+                .map(|c| c.candidate_index)
+                .collect::<Vec<_>>(),
+            plain
+                .conformers
+                .iter()
+                .map(|c| c.candidate_index)
+                .collect::<Vec<_>>()
+        );
+        let basin = compact_conformer_ensemble_with_selection(
+            &mh,
+            &embed,
+            &options,
+            CompactDielectric::Distance(4.0),
+            CompactFirst::BASIN,
+        )
+        .unwrap();
+        assert!(!basin.conformers.is_empty());
+        for pair in basin.conformers[1..].windows(2) {
+            if pair[0].converged == pair[1].converged {
+                assert!(pair[0].energy <= pair[1].energy);
+            }
+        }
+        // A huge radius puts everything in one basin, so the lowest energy wins.
+        let wide = compact_conformer_ensemble_with_selection(
+            &mh,
+            &embed,
+            &options,
+            CompactDielectric::Distance(4.0),
+            CompactFirst::Basin {
+                kt: 1.0,
+                radius: 1e6,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            wide.conformers[0].candidate_index,
+            plain.conformers[0].candidate_index
+        );
+        for bad in [
+            CompactFirst::Basin {
+                kt: 0.0,
+                radius: 1.0,
+            },
+            CompactFirst::Basin {
+                kt: 1.0,
+                radius: f64::NAN,
+            },
+        ] {
+            assert!(
+                compact_conformer_ensemble_with_selection(
+                    &mh,
+                    &embed,
+                    &options,
+                    CompactDielectric::default(),
+                    bad
+                )
+                .is_err()
+            );
+        }
+        assert_eq!(CompactFirst::default(), CompactFirst::LowestEnergy);
+    }
+
+    #[test]
+    fn basin_pick_prefers_the_populated_basin() {
+        let mh = mol("CCO");
+        let n = mh.atom_count();
+        let base: Vec<[f64; 3]> = (0..n)
+            .map(|i| [i as f64 * 1.3, (i % 2) as f64, 0.0])
+            .collect();
+        let shifted = |d: f64| -> Vec<[f64; 3]> {
+            base.iter()
+                .enumerate()
+                .map(|(i, p)| [p[0], p[1], if i < 3 { i as f64 * d } else { 0.0 }])
+                .collect()
+        };
+        // Conformer 0: lowest energy, alone. Conformers 1-3: a tight basin slightly higher.
+        let coords = vec![shifted(3.0), shifted(0.0), shifted(0.01), shifted(0.02)];
+        let energies = [0.0, 0.5, 0.6, 0.7];
+        assert_eq!(
+            boltzmann_basin_pick(&mh, &coords, &energies, 1.0, 1.0),
+            Some(1)
+        );
+        assert_eq!(
+            boltzmann_basin_pick(&mh, &coords, &energies, 0.01, 1.0),
+            Some(0)
+        );
+        assert_eq!(boltzmann_basin_pick(&mh, &[], &[], 1.0, 1.0), None);
     }
 }
