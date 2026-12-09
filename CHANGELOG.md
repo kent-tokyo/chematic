@@ -18,6 +18,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   ring descriptors and ETKDG ring classification): candidate XOR rings that
   repeat a known ring or are not one simple cycle are rejected before the
   cycle is rebuilt; about 3x faster, identical rings on 48.8k molecules.
+- Python `MoleculeBatch.from_smiles` and `MoleculeBatch.rdkit_ecfp_config`
+  run in parallel (rayon; `RAYON_NUM_THREADS` caps the threads). Output
+  order and the first-failure error are unchanged.
+
+### Added
+
+- `scripts/benchmarks/bench_toolkit_landscape.py` and the
+  `toolkit-landscape.yml` workflow: chematic, RDKit, Open Babel, Indigo, CDK
+  and FPSim2 on one runner and one ChEMBL 36 sample (parse, canonical
+  SMILES, InChI, ECFP4, descriptors, substructure, SDF read/write,
+  standardization, MCS, similarity, 4-thread batch APIs).
 
 ## [1.3.4] - 2026-12-09
 

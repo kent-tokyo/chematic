@@ -1,0 +1,670 @@
+#!/usr/bin/env python3
+"""Same-host, same-input timing of common cheminformatics operations across toolkits.
+
+Toolkits: chematic, RDKit, Open Babel (openbabel-wheel), Indigo (epam.indigo),
+CDK (JPype), FPSim2 (similarity only). Every toolkit runs in its own process
+(``run --toolkit X``) on the same prepared inputs; ``report`` builds the table.
+
+Subcommands
+-----------
+prepare  Deterministic sample of ChEMBL chemreps (default 1,000,000 rows,
+         seed 20261209) -> corpus.smi; 100k-record SDF with RDKit 2D
+         coordinates (shared SDF-read input); similarity queries; MCS pairs
+         (consecutive ChEMBL rows, usually one series).
+run      All operations for one toolkit. Each operation has a row cap and a
+         wall-clock budget; when the budget runs out the operation stops and
+         reports the rows it finished (``truncated``). Per-row time is over
+         the rows actually done, which are a random sample of the corpus.
+report   Markdown table + JSON summary.
+
+Timing is single-threaded per operation unless the operation name ends in
+``_mt`` (4 threads; RDKit and chematic expose batch APIs for these).
+Outputs are not compared bit-for-bit across toolkits: different toolkits
+legitimately differ (canonical SMILES spelling, logP models, ECFP hashing).
+Each operation records an equivalence class and an output digest plus a few
+cross-checkable counts (InChI string, substructure hit counts, MW sum) so
+gross disagreements are visible. Nothing here is a release claim on its own;
+read the record's README for host and versions.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import os
+import platform
+import random
+import sys
+import time
+from pathlib import Path
+
+SEED = 20261209
+SMARTS = ["c1ccccc1", "[OH]c", "C(=O)N", "[#7;R]", "[CX3](=O)[OX2H1]",
+          "[NX3;H2,H1;!$(NC=O)]", "c1ccc2ccccc2c1", "[#6]~[#7]~[#6]=[#8]"]
+# operation -> (row cap, equivalence note)
+OPS = {
+    "parse": (1_000_000, "same-task: SMILES -> molecule (each toolkit's own sanitization)"),
+    "canonical_smiles": (1_000_000, "same-task: parse + canonical SMILES (spelling differs)"),
+    "inchi": (100_000, "checked: parse + standard InChI (string compared)"),
+    "ecfp4": (1_000_000, "same-task: parse + radius-2 2048-bit Morgan/ECFP4 (hashing differs except chematic rdkit_ecfp4 = RDKit)"),
+    "descriptors": (1_000_000, "same-task: parse + MW, logP, TPSA (logP models differ)"),
+    "substructure": (200_000, "checked: pre-parsed molecules x 8 SMARTS, single query per call (hit counts compared)"),
+    "sdf_read": (100_000, "same-task: read V2000 SDF records with 2D coordinates"),
+    "sdf_write": (100_000, "same-task: write molecules read from the SDF back to SDF"),
+    "standardize": (100_000, "same-task: largest fragment + neutralize, canonical SMILES out (chematic; RDKit LargestFragmentChooser + Uncharger)"),
+    "tautomer_standardize": (20_000, "same-task: chematic default standardize vs RDKit Cleanup + Uncharge + TautomerEnumerator.Canonicalize"),
+    "mcs": (200, "same-task: MCS of consecutive ChEMBL pairs, 10 s timeout"),
+    "similarity": (100, "checked: 100 queries, Tanimoto >= 0.7, Morgan r2 2048 over the corpus (hit counts compared)"),
+    "ecfp4_mt": (1_000_000, "same-task: parse + ECFP4 with 4 threads (batch APIs)"),
+    "substructure_mt": (1_000_000, "checked: 8 SMARTS over the corpus with 4 threads (library/batch APIs)"),
+}
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# prepare
+# ---------------------------------------------------------------------------
+
+def prepare(a):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    opener = gzip.open if a.chemreps.endswith(".gz") else open
+    rows = []
+    with opener(a.chemreps, "rt", encoding="utf-8") as f:
+        header = f.readline().rstrip("\n").split("\t")
+        ci, si = header.index("chembl_id"), header.index("canonical_smiles")
+        for line in f:
+            p = line.rstrip("\n").split("\t")
+            if len(p) > si and p[si]:
+                rows.append((p[ci], p[si]))
+    pairs_src = rows[: 2 * 10_000]
+    rng = random.Random(SEED)
+    sample = rng.sample(rows, min(a.n, len(rows)))
+    (out / "corpus.smi").write_text("".join(f"{s} {c}\n" for c, s in sample))
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem import rdDepictor
+    RDLogger.DisableLog("rdApp.*")
+    w = Chem.SDWriter(str(out / "records.sdf"))
+    written = 0
+    for c, s in sample:
+        if written >= OPS["sdf_read"][0]:
+            break
+        m = Chem.MolFromSmiles(s)
+        if m is None:
+            continue
+        rdDepictor.Compute2DCoords(m)
+        m.SetProp("_Name", c)
+        w.write(m)
+        written += 1
+    w.close()
+    queries = [s for _, s in rng.sample(sample, OPS["similarity"][0])]
+    pairs = [[pairs_src[2 * i][1], pairs_src[2 * i + 1][1]] for i in range(OPS["mcs"][0])]
+    (out / "inputs.json").write_text(json.dumps({"queries": queries, "mcs_pairs": pairs}))
+    meta = {"rows_in_source": len(rows), "corpus_rows": len(sample), "sdf_records": written,
+            "seed": SEED, "corpus_sha256": hashlib.sha256((out / "corpus.smi").read_bytes()).hexdigest(),
+            "sdf_sha256": hashlib.sha256((out / "records.sdf").read_bytes()).hexdigest()}
+    (out / "prepare.json").write_text(json.dumps(meta, indent=1))
+    print(json.dumps(meta))
+
+
+# ---------------------------------------------------------------------------
+# toolkit adapters: each returns a dict of callables; missing ops are skipped
+# ---------------------------------------------------------------------------
+
+def adapter_chematic():
+    import chematic
+    from importlib.metadata import version
+
+    def parse(s):
+        try:
+            return chematic.from_smiles(s)
+        except Exception:
+            return None
+
+    def sdf_read(path):
+        return [r for r in chematic.iter_sdf(path)]
+
+    def sdf_mols(path):
+        # Molecule + name + 2D coordinates, so writing keeps the input layout
+        # (as RDKit/Open Babel/Indigo/CDK molecules read from SDF do).
+        out = []
+        for block in open(path).read().split("$$$$\n"):
+            if block.strip():
+                try:
+                    out.append(chematic.from_mol_block_with_coords(block))
+                except Exception:
+                    pass
+        return out
+
+    def sdf_write(mols, path):
+        with open(path, "w") as f:
+            for m, name, coords in mols:
+                f.write(m.to_mol_block_2d(coords, name=name))
+                f.write("$$$$\n")
+
+    def similarity_build(db):
+        return chematic.PreparedFingerprintIndex.from_smiles(db, fp="rdkit_ecfp4", population_sorted=True)
+
+    def similarity_search(index, q, thr):
+        return len(index.search_threshold(q, thr, k=len(index)))
+
+    def ecfp4_mt(smis):
+        batch = chematic.MoleculeBatch.from_smiles(smis)
+        return len(batch.rdkit_ecfp_config(2, 2048))
+
+    def substructure_mt(smis, patterns):
+        mols = [m for m in chematic.bulk.parse(smis) if m is not None]
+        return [len(chematic.bulk.substructure_match(p, mols)) for p in patterns]
+
+    def mcs(m1, m2):
+        r = chematic.find_mcs([m1, m2], timeout_ms=10_000)
+        return None if r is None else r.atom_count
+
+    return {
+        "version": version("chematic"),
+        "parse": parse,
+        "canonical_smiles": lambda m: m.smiles,
+        "inchi": lambda m: m.inchi,
+        "ecfp4": lambda m: m.rdkit_ecfp4(),
+        "descriptors": lambda m: (m.rdkit_mw, m.logp, m.tpsa),
+        "smarts": chematic.compile_smarts,
+        "match": lambda m, q: q.matches(m),
+        "sdf_read": sdf_read,
+        "sdf_mols": sdf_mols,
+        "sdf_write": sdf_write,
+        "standardize": lambda m: m.largest_fragment().neutralize().smiles,
+        "tautomer_standardize": lambda m: m.standardize().smiles,
+        "mcs": mcs,
+        "similarity_build": similarity_build,
+        "similarity_search": similarity_search,
+        "ecfp4_mt": ecfp4_mt,
+        "substructure_mt": substructure_mt,
+    }
+
+
+def adapter_rdkit():
+    import rdkit
+    from rdkit import Chem, DataStructs, RDLogger
+    from rdkit.Chem import Crippen, Descriptors, rdFMCS, rdMolDescriptors
+    from rdkit.Chem import rdFingerprintGenerator as rfg
+    from rdkit.Chem import rdSubstructLibrary
+    from rdkit.Chem.MolStandardize import rdMolStandardize
+    RDLogger.DisableLog("rdApp.*")
+    gen = rfg.GetMorganGenerator(radius=2, fpSize=2048)
+
+    def sdf_write(mols, path):
+        w = Chem.SDWriter(path)
+        for m in mols:
+            w.write(m)
+        w.close()
+
+    chooser = rdMolStandardize.LargestFragmentChooser()
+    uncharger = rdMolStandardize.Uncharger()
+    enumerator = rdMolStandardize.TautomerEnumerator()
+
+    def standardize(m):
+        return Chem.MolToSmiles(uncharger.uncharge(chooser.choose(m)))
+
+    def tautomer_standardize(m):
+        return Chem.MolToSmiles(enumerator.Canonicalize(uncharger.uncharge(rdMolStandardize.Cleanup(m))))
+
+    def mcs(m1, m2):
+        return rdFMCS.FindMCS([m1, m2], timeout=10).numAtoms
+
+    def similarity_build(db):
+        fps = []
+        for s in db:
+            m = Chem.MolFromSmiles(s)
+            if m is not None:
+                fps.append(gen.GetFingerprint(m))
+        return fps
+
+    def similarity_search(fps, q, thr):
+        qfp = gen.GetFingerprint(Chem.MolFromSmiles(q))
+        return sum(1 for x in DataStructs.BulkTanimotoSimilarity(qfp, fps) if x >= thr)
+
+    def ecfp4_mt(smis):
+        mols = [m for m in (Chem.MolFromSmiles(s) for s in smis) if m is not None]
+        return len(gen.GetFingerprints(mols, numThreads=4))
+
+    def substructure_mt(smis, patterns):
+        holder = rdSubstructLibrary.CachedTrustedSmilesMolHolder()
+        lib = rdSubstructLibrary.SubstructLibrary(holder)
+        for s in smis:
+            m = Chem.MolFromSmiles(s)
+            if m is not None:
+                lib.AddMol(m)
+        return [len(lib.GetMatches(Chem.MolFromSmarts(p), numThreads=4, maxResults=10**9))
+                for p in patterns]
+
+    return {
+        "version": rdkit.__version__,
+        "parse": Chem.MolFromSmiles,
+        "canonical_smiles": Chem.MolToSmiles,
+        "inchi": Chem.MolToInchi,
+        "ecfp4": gen.GetFingerprint,
+        "descriptors": lambda m: (Descriptors.MolWt(m), Crippen.MolLogP(m), rdMolDescriptors.CalcTPSA(m)),
+        "smarts": Chem.MolFromSmarts,
+        "match": lambda m, q: m.HasSubstructMatch(q),
+        "sdf_read": lambda path: [m for m in Chem.SDMolSupplier(path)],
+        "sdf_mols": lambda path: [m for m in Chem.SDMolSupplier(path) if m is not None],
+        "sdf_write": sdf_write,
+        "standardize": standardize,
+        "tautomer_standardize": tautomer_standardize,
+        "mcs": mcs,
+        "similarity_build": similarity_build,
+        "similarity_search": similarity_search,
+        "ecfp4_mt": ecfp4_mt,
+        "substructure_mt": substructure_mt,
+    }
+
+
+def adapter_openbabel():
+    from openbabel import openbabel as ob
+    from openbabel import pybel
+    ob.obErrorLog.SetOutputLevel(0)
+    logp = ob.OBDescriptor.FindType("logP")
+    tpsa = ob.OBDescriptor.FindType("TPSA")
+
+    def parse(s):
+        try:
+            return pybel.readstring("smi", s)
+        except Exception:
+            return None
+
+    def smarts(p):
+        q = ob.OBSmartsPattern()
+        q.Init(p)
+        return q
+
+    def sdf_write(mols, path):
+        out = pybel.Outputfile("sdf", path, overwrite=True)
+        for m in mols:
+            out.write(m)
+        out.close()
+
+    return {
+        "version": ob.OBReleaseVersion(),
+        "parse": parse,
+        "canonical_smiles": lambda m: m.write("can").split("\t")[0].strip(),
+        "inchi": lambda m: m.write("inchi").strip(),
+        "ecfp4": lambda m: m.calcfp("ecfp4").bits,
+        "descriptors": lambda m: (m.molwt, logp.Predict(m.OBMol), tpsa.Predict(m.OBMol)),
+        "smarts": smarts,
+        "match": lambda m, q: q.Match(m.OBMol),
+        "sdf_read": lambda path: [m for m in pybel.readfile("sdf", path)],
+        "sdf_mols": lambda path: [m for m in pybel.readfile("sdf", path)],
+        "sdf_write": sdf_write,
+    }
+
+
+def adapter_indigo():
+    from indigo import Indigo
+    from indigo.inchi import IndigoInchi
+    indigo = Indigo()
+    indigo.setOption("ignore-stereochemistry-errors", True)
+    inchi = IndigoInchi(indigo)
+
+    def parse(s):
+        try:
+            return indigo.loadMolecule(s)
+        except Exception:
+            return None
+
+    def match(m, q):
+        return indigo.substructureMatcher(m).match(q) is not None
+
+    def sdf_write(mols, path):
+        w = indigo.writeFile(path)
+        for m in mols:
+            w.sdfAppend(m)
+        w.close()
+
+    return {
+        "version": indigo.version(),
+        "parse": parse,
+        "canonical_smiles": lambda m: m.canonicalSmiles(),
+        "inchi": inchi.getInchi,
+        "descriptors": lambda m: (m.molecularWeight(), m.logP(), m.tpsa()),
+        "smarts": indigo.loadSmarts,
+        "match": match,
+        "sdf_read": lambda path: [m.clone() for m in indigo.iterateSDFile(path)],
+        "sdf_mols": lambda path: [m.clone() for m in indigo.iterateSDFile(path)],
+        "sdf_write": sdf_write,
+    }
+
+
+def adapter_cdk():
+    import jpype
+    import jpype.imports  # noqa: F401
+    jar = os.environ.get("CDK_JAR", "cdk.jar")
+    jpype.startJVM("-Xmx8g", classpath=[jar], convertStrings=True)
+    from java.io import FileReader, FileWriter
+    from org.openscience.cdk.fingerprint import CircularFingerprinter
+    from org.openscience.cdk.inchi import InChIGeneratorFactory
+    from org.openscience.cdk.io import SDFWriter
+    from org.openscience.cdk.io.iterator import IteratingSDFReader
+    from org.openscience.cdk.qsar.descriptors.molecular import TPSADescriptor, XLogPDescriptor
+    from org.openscience.cdk.silent import SilentChemObjectBuilder
+    from org.openscience.cdk.smarts import SmartsPattern
+    from org.openscience.cdk.smiles import SmiFlavor, SmilesGenerator, SmilesParser
+    from org.openscience.cdk.tools.manipulator import AtomContainerManipulator
+    builder = SilentChemObjectBuilder.getInstance()
+    sp = SmilesParser(builder)
+    sg = SmilesGenerator(SmiFlavor.Absolute)
+    fpr = CircularFingerprinter(CircularFingerprinter.CLASS_ECFP4, 2048)
+    tpsa, xlogp = TPSADescriptor(), XLogPDescriptor()
+    inchi_factory = InChIGeneratorFactory.getInstance()
+
+    def parse(s):
+        try:
+            return sp.parseSmiles(s)
+        except Exception:
+            return None
+
+    def read_sdf(path):
+        r = IteratingSDFReader(FileReader(path), builder)
+        out = []
+        while r.hasNext():
+            out.append(r.next())
+        r.close()
+        return out
+
+    def sdf_write(mols, path):
+        w = SDFWriter(FileWriter(path))
+        for m in mols:
+            w.write(m)
+        w.close()
+
+    def match(m, q):
+        return q.matches(m)
+
+    return {
+        "version": "2.11",
+        "parse": parse,
+        "canonical_smiles": sg.create,
+        "inchi": lambda m: inchi_factory.getInChIGenerator(m).getInchi(),
+        "ecfp4": fpr.getBitFingerprint,
+        "descriptors": lambda m: (AtomContainerManipulator.getMass(m, AtomContainerManipulator.MolWeight),
+                                  xlogp.calculate(m).getValue().doubleValue(),
+                                  tpsa.calculate(m).getValue().doubleValue()),
+        "smarts": SmartsPattern.create,
+        "match": match,
+        "sdf_read": read_sdf,
+        "sdf_mols": read_sdf,
+        "sdf_write": sdf_write,
+    }
+
+
+def adapter_fpsim2():
+    import FPSim2
+    import tempfile
+    from FPSim2 import FPSim2Engine
+    from FPSim2.io import create_db_file
+
+    def similarity_build(db):
+        h5 = os.path.join(tempfile.mkdtemp(), "db.h5")
+        create_db_file(((s, i + 1) for i, s in enumerate(db)), h5, "smiles", "Morgan",
+                       {"radius": 2, "fpSize": 2048})
+        return FPSim2Engine(h5)
+
+    def similarity_search(engine, q, thr):
+        return len(engine.similarity(q, thr, n_workers=1))
+
+    return {"version": FPSim2.__version__, "similarity_build": similarity_build,
+            "similarity_search": similarity_search}
+
+
+ADAPTERS = {"chematic": adapter_chematic, "rdkit": adapter_rdkit, "openbabel": adapter_openbabel,
+            "indigo": adapter_indigo, "cdk": adapter_cdk, "fpsim2": adapter_fpsim2}
+
+
+# ---------------------------------------------------------------------------
+# run
+# ---------------------------------------------------------------------------
+
+def timed_rows(items, fn, budget, digest_of=None):
+    """Apply fn to each item until the budget runs out. Returns stats."""
+    h = hashlib.sha256()
+    done = fails = 0
+    extra = 0.0
+    t0 = time.perf_counter()
+    for x in items:
+        try:
+            r = fn(x)
+        except Exception:
+            r = None
+        done += 1
+        if r is None:
+            fails += 1
+        elif digest_of is not None:
+            v = digest_of(r)
+            if isinstance(v, float):
+                extra += v
+            else:
+                h.update(str(v).encode())
+                h.update(b"\n")
+        if done % 1000 == 0 and time.perf_counter() - t0 > budget:
+            break
+    dt = time.perf_counter() - t0
+    return {"rows": done, "failures": fails, "seconds": dt, "us_per_row": dt / max(done, 1) * 1e6,
+            "truncated": done < len(items), "digest": h.hexdigest()[:16], "sum": extra}
+
+
+def run(a):
+    out = Path(a.out)
+    if a.cap:
+        for op, (cap, note) in list(OPS.items()):
+            OPS[op] = (min(cap, a.cap), note)
+    tk = ADAPTERS[a.toolkit]()
+    smis = [l.split()[0] for l in (out / "corpus.smi").read_text().splitlines() if l.strip()]
+    inputs = json.loads((out / "inputs.json").read_text())
+    results = {"toolkit": a.toolkit, "version": tk["version"], "python": sys.version.split()[0],
+               "platform": platform.platform(), "cpu_count": os.cpu_count(),
+               "budget_s": a.budget, "ops": {}}
+    only = set(a.only.split(",")) if a.only else None
+    rec = results["ops"]
+
+    def want(op, *keys):
+        return (only is None or op in only) and all(k in tk for k in keys)
+
+    def save():
+        (out / f"result-{a.toolkit}.json").write_text(json.dumps(results, indent=1))
+
+    def log(op):
+        r = rec[op]
+        print(f"{a.toolkit:9s} {op:18s} rows={r.get('rows')} {r.get('us_per_row', 0):10.2f} us/row "
+              f"fail={r.get('failures')} trunc={r.get('truncated')}", flush=True)
+        save()
+
+    parse = tk.get("parse")
+    if want("parse", "parse"):
+        rec["parse"] = timed_rows(smis[: OPS["parse"][0]], parse, a.budget)
+        log("parse")
+    for op, key, dig in [("canonical_smiles", "canonical_smiles", lambda s: s),
+                         ("inchi", "inchi", lambda s: s),
+                         ("ecfp4", "ecfp4", lambda fp: 1),
+                         ("descriptors", "descriptors", lambda d: float(d[0]))]:
+        if want(op, "parse", key):
+            f = tk[key]
+
+            def fn(s, f=f):
+                m = parse(s)
+                return None if m is None else f(m)
+            rec[op] = timed_rows(smis[: OPS[op][0]], fn, a.budget, dig)
+            if op == "inchi":
+                rec[op]["inchi_sha256"] = rec[op].pop("digest")
+            log(op)
+    if want("substructure", "parse", "smarts", "match"):
+        mols = [m for m in (parse(s) for s in smis[: OPS["substructure"][0]]) if m is not None]
+        qs = [tk["smarts"](p) for p in SMARTS]
+        hits = []
+        t0 = time.perf_counter()
+        for q in qs:
+            hits.append(sum(1 for m in mols if tk["match"](m, q)))
+        dt = time.perf_counter() - t0
+        n = len(mols) * len(qs)
+        rec["substructure"] = {"rows": n, "molecules": len(mols), "seconds": dt,
+                               "us_per_row": dt / max(n, 1) * 1e6, "hits": hits, "truncated": False}
+        del mols
+        log("substructure")
+    sdf = str(out / "records.sdf")
+    if want("sdf_read", "sdf_read"):
+        t0 = time.perf_counter()
+        recs = tk["sdf_read"](sdf)
+        dt = time.perf_counter() - t0
+        rec["sdf_read"] = {"rows": len(recs), "failures": sum(1 for r in recs if r is None),
+                           "seconds": dt, "us_per_row": dt / max(len(recs), 1) * 1e6, "truncated": False}
+        del recs
+        log("sdf_read")
+    if want("sdf_write", "sdf_mols", "sdf_write"):
+        mols = tk["sdf_mols"](sdf)
+        path = str(out / f"tmp-{a.toolkit}.sdf")
+        t0 = time.perf_counter()
+        tk["sdf_write"](mols, path)
+        dt = time.perf_counter() - t0
+        rec["sdf_write"] = {"rows": len(mols), "seconds": dt, "us_per_row": dt / max(len(mols), 1) * 1e6,
+                            "bytes": os.path.getsize(path), "truncated": False}
+        os.remove(path)
+        del mols
+        log("sdf_write")
+    for op in ("standardize", "tautomer_standardize"):
+        if want(op, "parse", op):
+            def fn(s, f=tk[op]):
+                m = parse(s)
+                return None if m is None else f(m)
+            rec[op] = timed_rows(smis[: OPS[op][0]], fn, a.budget, lambda s: s)
+            log(op)
+    if want("mcs", "parse", "mcs"):
+        pairs = [(parse(x), parse(y)) for x, y in inputs["mcs_pairs"]]
+        sizes = []
+        t0 = time.perf_counter()
+        for m1, m2 in pairs:
+            try:
+                sizes.append(tk["mcs"](m1, m2))
+            except Exception:
+                sizes.append(None)
+        dt = time.perf_counter() - t0
+        times_ok = [s for s in sizes if s is not None]
+        rec["mcs"] = {"rows": len(pairs), "seconds": dt, "us_per_row": dt / max(len(pairs), 1) * 1e6,
+                      "failures": len(pairs) - len(times_ok), "atoms_sum": sum(times_ok),
+                      "sizes_sha": sha(json.dumps(sizes))[:16], "truncated": False}
+        log("mcs")
+    if want("similarity", "similarity_build", "similarity_search"):
+        t0 = time.perf_counter()
+        index = tk["similarity_build"](smis)
+        build = time.perf_counter() - t0
+        hits = []
+        t0 = time.perf_counter()
+        for q in inputs["queries"]:
+            hits.append(tk["similarity_search"](index, q, 0.7))
+        dt = time.perf_counter() - t0
+        rec["similarity"] = {"rows": len(hits), "db_size": len(smis), "build_seconds": build,
+                             "seconds": dt, "us_per_row": dt / len(hits) * 1e6, "hits": hits,
+                             "truncated": False}
+        del index
+        log("similarity")
+    if want("ecfp4_mt", "ecfp4_mt"):
+        part = smis[: OPS["ecfp4_mt"][0]]
+        t0 = time.perf_counter()
+        n = tk["ecfp4_mt"](part)
+        dt = time.perf_counter() - t0
+        rec["ecfp4_mt"] = {"rows": len(part), "fingerprints": n, "seconds": dt,
+                           "us_per_row": dt / len(part) * 1e6, "threads": 4, "truncated": False}
+        log("ecfp4_mt")
+    if want("substructure_mt", "substructure_mt"):
+        part = smis[: OPS["substructure_mt"][0]]
+        t0 = time.perf_counter()
+        hits = tk["substructure_mt"](part, SMARTS)
+        dt = time.perf_counter() - t0
+        rec["substructure_mt"] = {"rows": len(part) * len(SMARTS), "seconds": dt,
+                                  "us_per_row": dt / (len(part) * len(SMARTS)) * 1e6, "hits": hits,
+                                  "threads": 4, "note": "includes parsing/library build", "truncated": False}
+        log("substructure_mt")
+    save()
+
+
+# ---------------------------------------------------------------------------
+# report
+# ---------------------------------------------------------------------------
+
+def report(a):
+    out = Path(a.out)
+    res = {}
+    for p in sorted(out.glob("result-*.json")):
+        r = json.loads(p.read_text())
+        res[r["toolkit"]] = r
+    order = [t for t in ["chematic", "rdkit", "openbabel", "indigo", "cdk", "fpsim2"] if t in res]
+    lines = ["| operation | rows (cap) | " + " | ".join(f"{t} {res[t]['version']}" for t in order)
+             + " | fastest | chematic vs next |", "|" + "---|" * (len(order) + 4)]
+    summary = {}
+    for op, (cap, note) in OPS.items():
+        cells, vals = [], {}
+        for t in order:
+            r = res[t]["ops"].get(op)
+            if not r:
+                cells.append("–")
+                continue
+            us = r["us_per_row"]
+            vals[t] = us
+            mark = "*" if r.get("truncated") else ""
+            cells.append(f"{us:,.2f} µs{mark}")
+        if not vals:
+            continue
+        best = min(vals, key=vals.get)
+        ratio = ""
+        if "chematic" in vals and len(vals) > 1:
+            other = min((v, t) for t, v in vals.items() if t != "chematic")
+            ratio = f"{other[0] / vals['chematic']:.2f}x ({other[1]})"
+        summary[op] = {"us_per_row": vals, "fastest": best, "note": note}
+        lines.append(f"| {op} | {cap:,} | " + " | ".join(cells) + f" | {best} | {ratio} |")
+    lines.append("")
+    lines.append("µs per row (lower is better); `*` = stopped at the time budget, rows done are a random "
+                 "sample. `chematic vs next` > 1 means chematic is faster than the fastest other toolkit.")
+    lines.append("")
+    for op, (cap, note) in OPS.items():
+        lines.append(f"- **{op}**: {note}")
+    checks = []
+    for op in ["substructure", "substructure_mt", "similarity"]:
+        hv = {t: res[t]["ops"][op].get("hits") for t in order if op in res[t]["ops"]}
+        if hv:
+            checks.append(f"- {op} hit counts: " + "; ".join(f"{t} {v}" for t, v in hv.items()))
+    inchi = {t: res[t]["ops"]["inchi"].get("inchi_sha256") for t in order if "inchi" in res[t]["ops"]}
+    if inchi:
+        checks.append("- InChI output digest (same digest = identical strings for all rows done): "
+                      + "; ".join(f"{t} {v}" for t, v in inchi.items()))
+    if checks:
+        lines += ["", "Cross-checks:", ""] + checks
+    (out / "table.md").write_text("\n".join(lines) + "\n")
+    (out / "summary.json").write_text(json.dumps({"toolkits": {t: {k: res[t][k] for k in
+                                                   ("version", "python", "platform", "cpu_count", "budget_s")}
+                                                   for t in order}, "ops": summary}, indent=1))
+    print("\n".join(lines))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare")
+    p.add_argument("--chemreps", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--n", type=int, default=1_000_000)
+    r = sub.add_parser("run")
+    r.add_argument("--toolkit", choices=sorted(ADAPTERS), required=True)
+    r.add_argument("--out", required=True)
+    r.add_argument("--budget", type=float, default=600.0, help="seconds per operation")
+    r.add_argument("--only", default=None, help="comma-separated operations")
+    r.add_argument("--cap", type=int, default=None, help="extra row cap for every operation (smoke runs)")
+    q = sub.add_parser("report")
+    q.add_argument("--out", required=True)
+    a = ap.parse_args()
+    {"prepare": prepare, "run": run, "report": report}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
