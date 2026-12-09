@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Same-host, same-input timing of common cheminformatics operations across toolkits.
 
-Toolkits: chematic, RDKit, Open Babel (openbabel-wheel), Indigo (epam.indigo),
+Toolkits: chematic, RDKit, Open Babel (openbabel 3.2.1), Indigo (epam.indigo),
 CDK (JPype), FPSim2 and chemfp (similarity only; chemfp under its free base
 license, so its lane is the 50,000-row `similarity_50k`). Every toolkit runs in its own process
 (``run --toolkit X``) on the same prepared inputs; ``report`` builds the table.
@@ -401,6 +401,7 @@ def adapter_cdk():
 
     def read_sdf(path):
         r = IteratingSDFReader(FileReader(path), builder)
+        r.setSkip(True)  # skip records CDK cannot read (e.g. V3000 dative bonds)
         out = []
         while r.hasNext():
             out.append(r.next())
@@ -417,7 +418,7 @@ def adapter_cdk():
         return q.matches(m)
 
     return {
-        "version": "2.11",
+        "version": str(jpype.JClass("org.openscience.cdk.CDK").getVersion()),
         "parse": parse,
         "canonical_smiles": sg.create,
         "inchi": lambda m: inchi_factory.getInChIGenerator(m).getInchi(),
