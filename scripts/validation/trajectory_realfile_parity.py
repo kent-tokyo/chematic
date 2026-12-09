@@ -105,7 +105,10 @@ def mdtraj_frames(path, fmt):
                 xyz, t, step, box = f.read(n_frames=1)
                 vel = frc = None
             else:
-                xyz, t, step, box, _lam, vel, frc = f.read(n_frames=1, get_velocities=True, get_forces=True)
+                # mdtraj's public read() returns positions only; _read takes
+                # the velocity/force flags (what the file stores).
+                has_v, has_f = (bool(x) for x in f._check_has_velocities_forces())
+                xyz, t, step, box, _lam, vel, frc = f._read(1, None, get_velocities=has_v, get_forces=has_f)
             if len(xyz) == 0:
                 return
             cell6 = lengths_angles(box[0] * 10.0) if box is not None else None
@@ -235,16 +238,32 @@ def build_big(work, datafiles):
     with DCDTrajectoryFile(datafiles.DCD) as f:
         xyz, lengths, angles = f.read()
     copies = BIG // xyz.nbytes + 1
-    with DCDTrajectoryFile(dst, "w") as w:
+    with DCDTrajectoryFile(dst, "w", force_overwrite=True) as w:
         for _ in range(copies):
             w.write(xyz, cell_lengths=lengths, cell_angles=angles)
     out["dcd"] = dst
     return out
 
 
+def vm(field):
+    with open("/proc/self/status") as f:
+        for line in f:
+            if line.startswith(field + ":"):
+                return int(line.split()[1])  # kB
+    return 0
+
+
 def rss_probe(tool, path, fmt):
-    """Peak RSS growth (MiB) for one sequential pass plus random reads."""
-    base = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    """Peak RSS growth (MiB) for one sequential pass plus random reads.
+    On Linux the peak is reset after the imports (clear_refs 5), so the
+    growth is measured from the post-import resident size."""
+    linux = os.path.exists("/proc/self/clear_refs")
+    if linux:
+        with open("/proc/self/clear_refs", "w") as f:
+            f.write("5")
+        base = vm("VmRSS")
+    else:
+        base = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     t0 = time.perf_counter()
     n = 0
     if tool == "chematic":
@@ -256,17 +275,20 @@ def rss_probe(tool, path, fmt):
         for i in random.Random(SEED).sample(range(len(r)), min(RANDOM_READS, len(r))):
             r[i]
     elif tool == "MDAnalysis":
-        for _ in mda_frames(path, fmt):
+        for _ in mda_frames(path, fmt):  # noqa: SIM113
             n += 1
         t1 = time.perf_counter()
     else:
         for _ in mdtraj_frames(path, fmt):
             n += 1
         t1 = time.perf_counter()
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    scale = 1024 * 1024 if sys.platform == "darwin" else 1024
+    if linux:
+        growth_kib = vm("VmHWM") - base
+    else:
+        scale = 1 / 1024 if sys.platform == "darwin" else 1
+        growth_kib = (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - base) * scale
     print(json.dumps(dict(tool=tool, frames=n, sequential_s=round(t1 - t0, 3),
-                          rss_growth_mib=round((peak - base) * 1024 / scale / 1024, 1))))
+                          rss_growth_mib=round(growth_kib / 1024, 1))))
 
 
 def main():
@@ -305,7 +327,10 @@ def main():
         probes = []
         for tool in ("chematic", "MDAnalysis", "mdtraj"):
             p = subprocess.run([sys.executable, __file__, "rss", tool, path, fmt], capture_output=True, text=True)
-            probes.append(json.loads(p.stdout) if p.returncode == 0 else dict(tool=tool, error=p.stderr[-300:]))
+            # VMD's dcdplugin (inside mdtraj) prints to stdout; take the JSON line.
+            lines = [ln for ln in p.stdout.splitlines() if ln.startswith("{")]
+            probes.append(json.loads(lines[-1]) if p.returncode == 0 and lines
+                          else dict(tool=tool, error=p.stderr[-300:]))
         row["memory_and_time"] = probes
         ours = next(p for p in probes if p["tool"] == "chematic")
         row["ok"] = row["ok"] and ours.get("rss_growth_mib", math.inf) <= 100

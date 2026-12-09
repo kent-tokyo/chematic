@@ -164,17 +164,55 @@ impl Bits<'_> {
         self.position += n;
         Ok((word >> (64 - n)) as u32)
     }
+    /// `n` (at most 64) bits read as bytes, least significant byte first,
+    /// from one 16-byte window; `None` near the end of the payload.
+    fn ints_window(&mut self, n: usize) -> Option<u64> {
+        let byte = self.position / 8;
+        let window = self.data.get(byte..byte + 16)?;
+        let w = u128::from_be_bytes(window.try_into().expect("16 bytes")) << (self.position % 8);
+        let (full, rest) = (n / 8, n % 8);
+        let mut value = if full == 0 {
+            0
+        } else {
+            // Bytes b0, b1, ... are the top bits in stream order; b0 is the
+            // least significant byte of the result.
+            ((w >> (128 - 8 * full)) as u64).swap_bytes() >> (64 - 8 * full)
+        };
+        if rest > 0 {
+            value |= (((w << (8 * full)) >> (128 - rest)) as u64) << (8 * full);
+        }
+        self.position += n;
+        Some(value)
+    }
     fn ints(&mut self, mut n: usize, sizes: [u32; 3]) -> Result<[i64; 3], XtcError> {
         // Bytes come least significant first. Most frames fit 64 bits,
         // where division is far cheaper than on u128.
         if n <= 64 {
-            let mut value = 0u64;
-            let mut shift = 0;
-            while n > 0 {
-                let take = n.min(8);
-                value |= u64::from(self.read(take)?) << shift;
-                shift += 8;
-                n -= take;
+            let mut value = match self.ints_window(n) {
+                Some(v) => v,
+                None => {
+                    let mut value = 0u64;
+                    let mut shift = 0;
+                    while n > 0 {
+                        let take = n.min(8);
+                        value |= u64::from(self.read(take)?) << shift;
+                        shift += 8;
+                        n -= take;
+                    }
+                    value
+                }
+            };
+            if value <= u64::from(u32::MAX) {
+                // 32-bit division is cheaper; typical run-length groups fit.
+                let mut v = value as u32;
+                let z = v % sizes[2];
+                v /= sizes[2];
+                let y = v % sizes[1];
+                v /= sizes[1];
+                if v >= sizes[0] {
+                    return Err(XtcError::Invalid("packed coordinates"));
+                }
+                return Ok([i64::from(v), i64::from(y), i64::from(z)]);
             }
             let [sx, sy, sz] = sizes.map(u64::from);
             let z = value % sz;
