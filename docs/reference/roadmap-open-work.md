@@ -7,27 +7,19 @@ each published release and links the dated evidence.
 ## Release and compatibility
 
 - Compare the next release candidate's Rust, Python and WASM public APIs
-  against v1.3.3, including the [Cleanup contract](cleanup-migration.md).
+  against v1.3.4, including the [Cleanup contract](cleanup-migration.md).
 - Qualify the exact release artifacts across Rust, Python and WASM. Preserve
   comparator versions and typed refusals when reporting results.
 
 ## Chemistry correctness
 
-- **MCS:** v1.2.1 fixes the v1.2.0 ring/chain input-order regression,
-  equal-atom bond-count ties, complete-ring valid-best selection, and typed
-  resource limits. Rust MCS queries now retain observed atom and bond
-  alternatives under relaxed comparators. Python and WASM now expose these
-  alternatives as SMARTS for configurations without charge, isotope, or
-  chirality matching. MCS with RDKit FMCS options (threshold, valence, ring
-  comparison, seed) has zero mismatches on a pre-registered unseen set of
-  2,412 comparisons. Encoding charge, isotope and chirality constraints in the
-  result and the explicit-H policy difference remain open. McSplit was
-  compared and not adopted (it did not meet the exactness and hard-input
-  speed gates). An independent exhaustive test covers all 4,096 pairs
-  of four-vertex single-bond carbon graphs, including disconnected inputs and
-  a vertex reordering. A fixed sample of 2,048 pairs also exercises C/N
-  labels and single/double bonds against exhaustive mappings. Larger graphs,
-  other labels, stereo and constrained cases remain outside these tests.
+- **MCS:** MCS with RDKit FMCS options (threshold, valence, ring comparison,
+  seed) has zero mismatches on a pre-registered unseen set of 2,412
+  comparisons. Encoding charge, isotope and chirality constraints in the
+  result and the explicit-H policy difference remain open. Exhaustive
+  small-graph tests and the Lean reference cover inputs up to six atoms;
+  larger graphs, stereo and constrained cases are tested against witnesses
+  only.
 - **Standardization:** adjudicate the remaining Cleanup graph differences
   and the hydrogen-total change in the 575-row metal audit. The
   [Cleanup audit](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-11-21-cleanup-v122-regression-audit.md)
@@ -73,9 +65,11 @@ broaden the supported domain.
 
 ## Performance and memory
 
-- Extend the v1.2.2 single-host [descriptor and MCS comparison](benchmark.md)
-  to a second host. Measure ASA, QED, reactions and 3D on exact packages where
-  comparable. Record parsing, first use, prepared reuse, startup and peak RSS.
+- The [million-molecule speed records](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/README.md#headline-speed-results)
+  cover one Apple M4 host and single-thread runs. A broader claim needs a
+  Linux x86-64 and a Windows host, more toolkits (Indigo, CDK, Open Babel,
+  chemfp/FPSim2, multithreaded RDKit), more operations (canonical SMILES,
+  InChI, SDF I/O, MCS, 3D, standardization) and an independent re-run.
 - Do not rank rows with unequal outputs, comparator failures, skips, or
   unsupported work. Preparation cost cannot be hidden at another boundary.
 
@@ -88,18 +82,18 @@ broaden the supported domain.
 - Those inspected rows are historical evaluation data. Use newly selected
   development rows for MCS and multi-conformer work; do not rewrite the frozen
   score.
-- Repeat the checked-ensemble and force-field evaluations on exact published
-  v1.2.4 artifacts. Keep the recorded candidate-wheel results and their
-  unsupported inputs, stereo outcomes and scorer limitations separate.
 - Evaluate typing, energy, gradient, convergence, stereo, clash, conformer
   quality, time, and memory separately on unused data. A
   [published v1.3.3 exploratory reference run](https://github.com/kent-tokyo/chematic/blob/main/validation/results/published-133-3d-reference-2026-12-09/README.md)
   covers 210 public structures, but does not establish an independent holdout
-  or measure energy and peak memory. Pre-registered PDB holdouts v3 and v4
-  ([v4](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-3d-pdb-holdout-v4/README.md))
-  show the same ensembles as RDKit 2026.09.3 with the same dielectric on
-  900/900 ligand-seed pairs; the distance-dielectric recipe leads at top-5
-  but not at top-1, so 3D is reported as RDKit parity.
+  or measure energy and peak memory. Pre-registered PDB holdouts v3 to v5
+  ([v5](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-3d-pdb-holdout-v5/README.md))
+  show RDKit parity with the same distance dielectric. The opt-in basin first
+  pick leads at top-1 (315 vs 312 over three seeds) but not at top-5 (492 vs
+  505), so 3D is still reported as RDKit parity.
+- 2D depiction: narrow forks (38 of 5,997 PubChem rows vs RDKit 2 and
+  Indigo 4) are the remaining measure where chematic trails
+  ([holdout](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-depiction-holdout/RESULTS.md)).
 
 ## Recurring evidence refreshes
 
