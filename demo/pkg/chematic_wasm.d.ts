@@ -1089,6 +1089,30 @@ export class TetrahedralCleanupResult {
 }
 
 /**
+ * Online population RMSF. Align and unwrap frames before pushing.
+ */
+export class TrajectoryRmsf {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Number of accepted frames, represented as JavaScript BigInt.
+     */
+    frame_count(): bigint;
+    /**
+     * Construct an accumulator for 1..=10,000 atoms.
+     */
+    constructor(atom_count: number);
+    /**
+     * Add one frame encoded as a JSON array of [x, y, z] arrays.
+     */
+    push(positions_json: string): void;
+    /**
+     * Population RMSF as a JSON array, in the coordinate input units.
+     */
+    rmsf_json(): string;
+}
+
+/**
  * Return a copy of the molecule with all implicit hydrogens converted to explicit H atoms.
  */
 export function add_hydrogens(mol: MolHandle): MolHandle;
@@ -1453,6 +1477,15 @@ export function convert_formats_with_tolerance(text: string, input_format: strin
 export function convert_pdb_with_explicit_connectivity(text: string, output_format: string): string;
 
 /**
+ * Convert to MOL2, reading every record back before returning it. Returns
+ * JSON with `text` (null unless every record is MOL2), per-record `records`
+ * (`format`, `method`, `text`, `expected_identity`, `plain_mol2_identity`,
+ * `plain_mol2_preserved`, `reason`) and counts. A record that cannot be
+ * written as checked MOL2 becomes V2000 MOL when `allow_mol_fallback`.
+ */
+export function convert_to_mol2_checked_json(text: string, input_format: string, file_name: string | null | undefined, all_frames: boolean, perceive_bonds: boolean, random_seed: number, max_seeds: number, allow_mol_fallback: boolean): string;
+
+/**
  * Return MOL2 text and selected source-graph losses and stereo risks as JSON.
  * This is not an exhaustive loss report. Indices refer to source graphs.
  */
@@ -1481,9 +1514,26 @@ export function cpk_color(element_symbol: string): string;
 export function cube_grid_json(text: string): string;
 
 /**
+ * Extract an isosurface directly from bounded Cube input. Output positions
+ * retain the grid's units and triangle indices are zero-based.
+ */
+export function cube_isosurface_json(text: string, level: number, max_triangles: number): string;
+
+/**
+ * Sample Cube values at JSON-encoded Cartesian points, in the Cube grid's
+ * units. Useful for assigning another scalar field to surface vertices.
+ */
+export function cube_sample_points_json(text: string, points_json: string): string;
+
+/**
  * `[nx, ny, nz]` for a Gaussian Cube file's grid, as a `Uint32Array`.
  */
 export function cube_shape_u32(text: string): Uint32Array;
+
+/**
+ * Extract a piecewise-linear tetrahedral surface for grids with ambiguous cells.
+ */
+export function cube_tetrahedral_isosurface_json(text: string, level: number, max_triangles: number): string;
 
 /**
  * Flat `values` from a Gaussian Cube file's grid, as a `Float64Array` --
@@ -1493,6 +1543,12 @@ export function cube_shape_u32(text: string): Uint32Array;
  * JSON number array.
  */
 export function cube_values_f64(text: string): Float64Array;
+
+/**
+ * Read a bounded DelPhi/GRASP binary PHI map as volumetric-grid JSON.
+ * The original labels and scalar quantity are not represented by the grid.
+ */
+export function delphi_phi_grid_json(bytes: Uint8Array | number[]): string;
 
 /**
  * Compute structured depiction data for `mol` as a JSON object.
@@ -2772,6 +2828,14 @@ export function mqn_json(mol: MolHandle): string;
 export function mr_per_atom_json(mol: MolHandle): string;
 
 /**
+ * Parse an MRC2014 scalar map (modes 0, 1, 2 and 6) into the same grid
+ * JSON shape as [`cube_grid_json`]. The caller must choose `header` or
+ * `start_indices` for the origin; original header metadata is discarded.
+ * Input is limited to `WASM_MAX_INPUT_BYTES` and one million grid points.
+ */
+export function mrc_grid_json(bytes: Uint8Array | number[], origin_policy: string): string;
+
+/**
  * Murcko scaffold of `mol` — the ring system plus linkers, side-chains removed.
  *
  * Returns a new `MolHandle`.  For acyclic molecules returns an empty molecule.
@@ -3605,6 +3669,13 @@ export function read_structures_json(text: string, input_format: string, file_na
 export function read_structures_json_with_tolerance(text: string, input_format: string, file_name: string | null | undefined, all_frames: boolean, bond_tolerance: number): string;
 
 /**
+ * Read every frame of an XTC, TRR or DCD file; returns a JSON array of
+ * frames. `dcd_cell_angles`: `"cosines"` (CHARMM/NAMD, chematic) or
+ * `"degrees"`.
+ */
+export function read_trajectory_json(data: Uint8Array | number[], format: string, dcd_cell_angles: string): string;
+
+/**
  * Return a copy of the molecule with all explicit hydrogen atoms removed.
  */
 export function remove_hydrogens(mol: MolHandle): MolHandle;
@@ -4088,6 +4159,12 @@ export function super_parent_json(mol: MolHandle, max_transforms: number, max_ta
 export function super_parent_report_json(mol: MolHandle, max_transforms: number, max_tautomers: number, timeout_ms?: bigint | null): string;
 
 /**
+ * Area, vertex normals, and signed volume when consistently edge-closed.
+ * Does not establish self-intersection freedom or correct shell nesting.
+ */
+export function surface_mesh_metrics_json(mesh_json: string): string;
+
+/**
  * Tanimoto similarity between two molecules using AtomPair fingerprints.
  */
 export function tanimoto_atom_pair(a: MolHandle, b: MolHandle): number;
@@ -4270,6 +4347,11 @@ export function torsion_bitvec(mol: MolHandle): Uint8Array;
  * `{"error":"..."}` for invalid scan parameters or force-field failures.
  */
 export function torsion_scan_json(mol: MolHandle, atom_i: number, atom_j: number, atom_k: number, atom_l: number, steps: number): string;
+
+/**
+ * Proper-rotation RMSD; both fitting and scoring use the selected indices.
+ */
+export function trajectory_aligned_rmsd(reference_json: string, mobile_json: string, selection_json: string): number;
 
 export function v3000_sgroups_json(block: string): string;
 
@@ -4562,6 +4644,14 @@ export function write_pubchem_xml_json(text: string): string;
 export function write_smiles(mol: MolHandle): string;
 
 /**
+ * Write a JSON array of frames as XTC, TRR or DCD bytes. Velocities or
+ * forces in XTC/DCD are refused; TRR needs `step` and `time_ps`. Other
+ * settings (XTC precision 1000/nm, single-precision TRR, lambda 0, DCD
+ * first step 0, stride 1, 1 fs) are the library defaults.
+ */
+export function write_trajectory(frames_json: string, format: string): Uint8Array;
+
+/**
  * Serialize validated edited fields; duplicate/unknown JSON keys refuse.
  */
 export function write_unixyz_from_json(json: string): string;
@@ -4595,6 +4685,12 @@ export function xlogp3_per_atom_json(mol: MolHandle): string;
 export function xsf_frame_geometry_json(text: string, frame: number): string;
 
 /**
+ * Extract one indexed XSF/AXSF 3D grid into the Cube grid JSON shape.
+ * Structures, animation and labels remain in the XSF document, not the grid.
+ */
+export function xsf_grid_json(text: string, grid_index: number): string;
+
+/**
  * Return one deterministic, resumable plain-XYZ batch as a JSON manifest.
  * Stopping before requesting the next offset is the cancellation boundary.
  */
@@ -4615,6 +4711,7 @@ export interface InitOutput {
     readonly __wbg_rdkitsearchindex_free: (a: number, b: number) => void;
     readonly __wbg_smilesbatchstreamhandle_free: (a: number, b: number) => void;
     readonly __wbg_tetrahedralcleanupresult_free: (a: number, b: number) => void;
+    readonly __wbg_trajectoryrmsf_free: (a: number, b: number) => void;
     readonly add_hydrogens: (a: number) => number;
     readonly admet_profile_json: (a: number, b: number) => [number, number];
     readonly annotatedmolhandle_add_conformer: (a: number, b: number, c: number, d: number) => [number, number, number];
@@ -4699,12 +4796,17 @@ export interface InitOutput {
     readonly convert_formats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly convert_formats_with_tolerance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly convert_pdb_with_explicit_connectivity: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly convert_to_mol2_checked_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
     readonly convert_to_mol2_with_report_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly convert_with_report_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly cpk_color: (a: number, b: number) => [number, number];
     readonly cube_grid_json: (a: number, b: number) => [number, number, number, number];
+    readonly cube_isosurface_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly cube_sample_points_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly cube_shape_u32: (a: number, b: number) => [number, number, number];
+    readonly cube_tetrahedral_isosurface_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly cube_values_f64: (a: number, b: number) => [number, number, number];
+    readonly delphi_phi_grid_json: (a: number, b: number) => [number, number, number, number];
     readonly depict_data_json: (a: number) => [number, number];
     readonly depict_data_with_coords_json: (a: number, b: number, c: number) => [number, number];
     readonly depict_reaction_svg: (a: number, b: number) => [number, number, number, number];
@@ -4993,6 +5095,7 @@ export interface InitOutput {
     readonly mols_from_chemdraw_block: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly mqn_json: (a: number) => [number, number];
     readonly mr_per_atom_json: (a: number) => [number, number];
+    readonly mrc_grid_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly murcko_scaffold: (a: number) => number;
     readonly nearest_neighbors_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly neutralize_charges: (a: number) => number;
@@ -5130,6 +5233,7 @@ export interface InitOutput {
     readonly reaction_smarts_match: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly read_structures_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly read_structures_json_with_tolerance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly read_trajectory_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly remove_hydrogens: (a: number) => number;
     readonly remove_redundant_tetrahedral_stereo: (a: number, b: any, c: any) => [number, number, number];
     readonly retro_disconnect_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -5190,6 +5294,7 @@ export interface InitOutput {
     readonly stoichiometry_report_json: (a: number, b: number) => [number, number];
     readonly super_parent_json: (a: number, b: number, c: number, d: number, e: bigint) => [number, number];
     readonly super_parent_report_json: (a: number, b: number, c: number, d: number, e: bigint) => [number, number];
+    readonly surface_mesh_metrics_json: (a: number, b: number) => [number, number, number, number];
     readonly tanimoto_atom_pair: (a: number, b: number) => number;
     readonly tanimoto_ecfp4: (a: number, b: number) => number;
     readonly tanimoto_ecfp6: (a: number, b: number) => number;
@@ -5220,6 +5325,11 @@ export interface InitOutput {
     readonly topo_path_bitvec: (a: number) => [number, number];
     readonly torsion_bitvec: (a: number) => [number, number];
     readonly torsion_scan_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly trajectory_aligned_rmsd: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly trajectoryrmsf_frame_count: (a: number) => bigint;
+    readonly trajectoryrmsf_new: (a: number) => [number, number, number];
+    readonly trajectoryrmsf_push: (a: number, b: number, c: number) => [number, number];
+    readonly trajectoryrmsf_rmsf_json: (a: number) => [number, number, number, number];
     readonly v3000_sgroups_json: (a: number, b: number) => [number, number, number, number];
     readonly validate_nmr_spectrum_json: (a: number, b: number) => [number, number];
     readonly viewmol_positions_angstrom_json: (a: number, b: number) => [number, number, number, number];
@@ -5268,12 +5378,14 @@ export interface InitOutput {
     readonly write_pubchem_json_json: (a: number, b: number) => [number, number, number, number];
     readonly write_pubchem_xml_json: (a: number, b: number) => [number, number, number, number];
     readonly write_smiles: (a: number) => [number, number];
+    readonly write_trajectory: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly write_unixyz_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_viewmol_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_xsf_from_json: (a: number, b: number) => [number, number, number, number];
     readonly xlogp3_json: (a: number) => [number, number];
     readonly xlogp3_per_atom_json: (a: number) => [number, number];
     readonly xsf_frame_geometry_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly xsf_grid_json: (a: number, b: number, c: number) => [number, number, number, number];
     readonly xyz_frames_batch_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
