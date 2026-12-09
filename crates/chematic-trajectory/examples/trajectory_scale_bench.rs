@@ -202,7 +202,11 @@ fn seek(format: &str, path: &str, frames: usize, atoms: usize, reads: usize) {
     let build_seconds;
     match format {
         "xtc" => {
-            let index = XtcIndex::build(&mut input, size, atoms, frames).unwrap();
+            let index = if env::var_os("XTC_FULL_INDEX").is_some() {
+                XtcIndex::build(&mut input, size, atoms, frames).unwrap()
+            } else {
+                XtcIndex::scan(&mut input, size, atoms, frames).unwrap()
+            };
             build_seconds = started.elapsed().as_secs_f64();
             for _ in 0..reads {
                 let frame = index.read_frame(&mut input, next(index.len())).unwrap();

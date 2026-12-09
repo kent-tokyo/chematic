@@ -110,9 +110,10 @@ The table and counts are a snapshot, not CI or acceptance guarantees.
 - XTC, TRR and DCD reads were re-measured on 50,000-atom, 400-frame files with
   moving coordinates, cold and warm cache, against MDAnalysis and mdtraj
   ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/trajectory-scale-2026-12-09/README.md)).
-  TRR/DCD are faster than both; XTC decoding is on par; XTC index building is
-  about twice as slow as MDAnalysis because it decodes every frame. One host
-  and one coordinate model; not general scaling. Formats,
+  TRR/DCD are faster than both; XTC decoding is on par. The new header-only
+  `XtcIndex::scan` builds the XTC index in 0.045 s instead of 1.18 s, making
+  index plus random reads faster than MDAnalysis. One host and one coordinate
+  model; not general scaling. Formats,
   surface topology and DelPhi/MRC support have explicit subsets and limitations
   in the individual PRs. No single test or benchmark proves full compatibility.
 - Published-channel checks cover the observed artifacts and endpoints only;

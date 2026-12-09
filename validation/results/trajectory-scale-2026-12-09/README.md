@@ -62,13 +62,34 @@ MDAnalysis builds its offsets lazily, so its index time is part of its total.
 - XTC sequential decoding is on par with the reference readers (about 93 MB/s,
   350 frames/s at 50,000 atoms). Cold and warm times differ by less than 2 %,
   so XTC reading is bound by decompression, not storage.
-- XTC random access is about twice as slow as MDAnalysis because
-  `XtcIndex::build` fully decodes and validates every frame, while MDAnalysis
-  only follows frame byte counts. Per-frame random reads are comparable
-  (about 3.2 ms per frame). A header-only XTC index would close this gap; it is
-  not part of this record.
+- With the full-validation `XtcIndex::build`, XTC random access was about
+  twice as slow as MDAnalysis because the index decodes every frame, while
+  MDAnalysis only follows frame byte counts. Per-frame random reads are
+  comparable (about 3.2 ms per frame). The header-only index below closes
+  this gap.
 - Peak memory stays flat across the 400 frames for chematic (one frame
   retained).
+
+## Header-only XTC index
+
+`XtcIndex::scan` records frame offsets from headers and compressed lengths,
+seeking over the packed coordinates. It still checks every header field, the
+atom count, compressed-stream parameters, payload length, zero padding,
+truncation and the byte budget; packed coordinates are decoded and validated
+when a frame is read. `XtcIndex::build` keeps the full up-front validation.
+Same file and host, five runs each, `seek` mode of the example
+(`XTC_FULL_INDEX=1` selects `build`):
+
+| Index | Cache | Total | Index | 200 random reads |
+| --- | --- | ---: | ---: | ---: |
+| `scan` | cold | 0.706 | 0.045 | 0.628 |
+| `scan` | warm | 0.594 | 0.031 | 0.554 |
+| `build` | cold | 1.797 | 1.180 | 0.563 |
+| `build` | warm | 1.898 | 1.245 | 0.690 |
+
+Both indexes returned the same frames (identical checksum). MDAnalysis took
+0.918 s cold and 0.976 s warm for the same task, including interpreter
+start-up. The `results.json` seek rows were measured with `build`.
 
 ## Limits
 

@@ -88,3 +88,94 @@ fn indexed_reads_preserve_each_frames_optional_precision() {
         None
     );
 }
+
+#[test]
+fn header_scan_matches_full_index_on_every_fixture() {
+    for data in [
+        &include_bytes!("fixtures/mda-9.xtc")[..],
+        &include_bytes!("fixtures/mda-10.xtc")[..],
+        &include_bytes!("fixtures/mda-11.xtc")[..],
+        &include_bytes!("fixtures/mda-20.xtc")[..],
+    ] {
+        let size = data.len() as u64;
+        let full = XtcIndex::build(&mut Cursor::new(data), size, 20, 8).unwrap();
+        let mut prefixed = vec![0; 5];
+        prefixed.extend_from_slice(data);
+        let mut cursor = Cursor::new(prefixed);
+        cursor.seek(SeekFrom::Start(5)).unwrap();
+        let fast = XtcIndex::scan(&mut cursor, size, 20, 8).unwrap();
+        assert_eq!(fast.len(), full.len());
+        for i in (0..fast.len()).rev() {
+            let a = fast.read_frame_with_metadata(&mut cursor, i).unwrap();
+            let b = full
+                .read_frame_with_metadata(&mut Cursor::new(data), i)
+                .unwrap();
+            assert_eq!(a.frame.positions, b.frame.positions);
+            assert_eq!(a.frame.step, b.frame.step);
+            assert_eq!(a.precision_per_nm, b.precision_per_nm);
+        }
+        assert!(matches!(
+            fast.read_frame(&mut cursor, fast.len()),
+            Err(XtcIndexError::OutOfRange)
+        ));
+    }
+}
+
+#[test]
+fn header_scan_refuses_truncation_limits_and_bad_padding() {
+    let data = include_bytes!("fixtures/mda-20.xtc");
+    let size = data.len() as u64;
+    let frame = XtcIndex::scan(&mut Cursor::new(&data[..]), size, 20, 8).unwrap();
+    let boundary = data.len() / frame.len();
+    for cut in 1..data.len() {
+        let result = XtcIndex::scan(&mut Cursor::new(&data[..cut]), size, 20, 8);
+        assert_eq!(result.is_ok(), cut % boundary == 0, "cut {cut}");
+    }
+    assert!(XtcIndex::scan(&mut Cursor::new(&data[..]), size - 1, 20, 8).is_err());
+    assert!(XtcIndex::scan(&mut Cursor::new(&data[..]), size, 20, 1).is_err());
+    assert!(XtcIndex::scan(&mut Cursor::new(&data[..]), size, 19, 8).is_err());
+    let empty = XtcIndex::scan(&mut Cursor::new([]), 0, 20, 4).unwrap();
+    assert!(empty.is_empty());
+    // Header fields are still checked.
+    let mut bad = data.to_vec();
+    bad[3] = 0;
+    assert!(XtcIndex::scan(&mut Cursor::new(&bad[..]), size, 20, 8).is_err());
+    // Declare a 71-byte payload so the final stored byte becomes padding.
+    let mut padded = data.to_vec();
+    padded[88..92].copy_from_slice(&71u32.to_be_bytes());
+    padded[92 + 71] = 1;
+    assert!(XtcIndex::scan(&mut Cursor::new(&padded[..]), size, 20, 8).is_err());
+    padded[92 + 71] = 0;
+    assert!(XtcIndex::scan(&mut Cursor::new(&padded[..]), size, 20, 8).is_ok());
+    // The padded payload would end past a byte budget that admits its length.
+    assert!(XtcIndex::scan(&mut Cursor::new(&padded[..]), 92 + 71, 20, 8).is_err());
+    // Raw-float frames (at most nine atoms) still reject non-finite values.
+    let mut small = include_bytes!("fixtures/mda-9.xtc").to_vec();
+    small[56..60].copy_from_slice(&f32::NAN.to_be_bytes());
+    let small_size = small.len() as u64;
+    assert!(XtcIndex::scan(&mut Cursor::new(&small[..]), small_size, 20, 8).is_err());
+    // An empty payload leaves the next "frame" inside the coordinate bytes.
+    let mut empty_payload = data.to_vec();
+    empty_payload[88..92].copy_from_slice(&0u32.to_be_bytes());
+    assert!(XtcIndex::scan(&mut Cursor::new(&empty_payload[..]), size, 20, 8).is_err());
+    // A declared payload larger than the remaining byte budget.
+    let mut long = data.to_vec();
+    long[88..92].copy_from_slice(&100_000u32.to_be_bytes());
+    assert!(XtcIndex::scan(&mut Cursor::new(&long[..]), size, 20, 8).is_err());
+}
+
+#[test]
+fn header_scan_defers_bitstream_errors_to_frame_reads() {
+    let data = include_bytes!("fixtures/mda-20.xtc");
+    let size = data.len() as u64;
+    let mut bad = data.to_vec();
+    // Corrupt every payload byte of the first frame; headers stay valid.
+    let length = u32::from_be_bytes(data[88..92].try_into().unwrap()) as usize;
+    for byte in &mut bad[92..92 + length] {
+        *byte = 0xff;
+    }
+    assert!(XtcIndex::build(&mut Cursor::new(&bad[..]), size, 20, 8).is_err());
+    let index = XtcIndex::scan(&mut Cursor::new(&bad[..]), size, 20, 8).unwrap();
+    assert!(index.read_frame(&mut Cursor::new(&bad[..]), 0).is_err());
+    assert!(index.read_frame(&mut Cursor::new(&bad[..]), 1).is_ok());
+}
