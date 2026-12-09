@@ -11,7 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-PYTHONS = ("39", "310", "311", "312", "313")
+PYTHONS = ("39", "310", "311", "312", "313", "314")
 PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64")
 ATTESTATION_SUFFIX = ".publish.attestation"
 
@@ -37,7 +37,7 @@ def check_layout(names: set[str], version: str) -> None:
     sdist = f"chematic-{version}.tar.gz"
     if sdist not in names:
         raise ValueError(f"missing sdist: {sdist}")
-    pattern = re.compile(rf"chematic-{re.escape(version)}-cp(39|310|311|312|313)-cp\1-(.+)\.whl\Z")
+    pattern = re.compile(rf"chematic-{re.escape(version)}-cp(39|310|311|312|313|314)-cp\1-(.+)\.whl\Z")
     found = set()
     for name in names - {sdist}:
         match = pattern.fullmatch(name)

@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python 3.14 wheels (CPython 3.14 on Linux x86-64/aarch64, macOS
+  x86-64/arm64 and Windows), the `Programming Language :: Python :: 3.14`
+  classifier and a CI job that runs the pytest suite on a 3.14 wheel.
+- OpenSSF Scorecard workflow (`scorecard.yml`) with results published to
+  scorecard.dev and a README badge.
 - New crate `chematic-trajectory`: streaming trajectory analysis on a common
   frame (positions and cell in Å). Bounded readers for GROMACS XTC
   (compressed, magic 1995) and TRR, CHARMM/NAMD DCD, GRO, DL-POLY HISTORY,
@@ -127,7 +132,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-
+- The PyPI description (`crates/chematic-py/README.md`) now matches the
+  current API: `RWMol` editing, `useFeatures=True` and RDKit-compatible
+  Morgan / FCFP methods are listed; `rdkit_compat` Morgan keeps chematic's
+  native bit positions.
 - `rdkit_avalon_fp` (and Python `rdkit_avalon_fp`) now follows the C
   library of the platform it is compiled for, like an RDKit build for that
   platform: macOS and Windows results change for those few molecules
