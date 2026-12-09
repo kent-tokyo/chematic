@@ -5,7 +5,10 @@ For each SMILES: Python ``chematic.convert_to_mol2_checked(text, "smiles")``,
 ``chematic convert --input-format smiles --output-format mol2 --checked`` and
 WASM ``convert_to_mol2_checked_json`` (defaults: seed 42, 2 seeds, V2000
 fallback). A molecule ``matches`` when the three JSON results are equal
-(format, method, reason, text and counts). As an outside check, each output
+(format, method, reason, text and counts), with decimal numbers in the record texts compared to
+1e-4 (Å): the WASM build's math library can differ from the native one in the
+last bits of 2D layout coordinates, which the MOL2 writer prints at full
+precision. Exact text equality is counted separately. As an outside check, each output
 record is read with RDKit and its canonical isomeric SMILES compared with
 RDKit's for the input (``rdkit_same``); this is informational.
 
@@ -26,6 +29,47 @@ from rdkit import Chem, RDLogger
 
 RDLogger.DisableLog("rdApp.*")
 HERE = Path(__file__).resolve().parent
+
+
+def _num(token):
+    try:
+        return float(token) if "." in token else None
+    except ValueError:
+        return None
+
+
+def same_text(a, b, tol=1e-4):
+    """Texts equal token by token, decimal numbers within ``tol``."""
+    if a == b:
+        return True
+    if not isinstance(a, str) or not isinstance(b, str):
+        return False
+    ta, tb = a.split(), b.split()
+    if len(ta) != len(tb):
+        return False
+    for x, y in zip(ta, tb):
+        if x == y:
+            continue
+        fx, fy = _num(x), _num(y)
+        if fx is None or fy is None or abs(fx - fy) > tol:
+            return False
+    return True
+
+
+def equivalent(a, b):
+    """Results equal, record and file texts compared with ``same_text``."""
+    if a == b:
+        return True
+    if set(a) != set(b) or "records" not in a or len(a["records"]) != len(b["records"]):
+        return False
+    if any(a[k] != b[k] for k in a if k not in ("records", "text")) or not same_text(a.get("text"), b.get("text")):
+        return False
+    for ra, rb in zip(a["records"], b["records"]):
+        if set(ra) != set(rb) or any(ra[k] != rb[k] for k in ra if k != "text"):
+            return False
+        if not same_text(ra.get("text"), rb.get("text")):
+            return False
+    return True
 
 
 def via_python(smiles):
@@ -76,10 +120,11 @@ def main():
     lines = [l.split()[0] for l in Path(args.smi).read_text().splitlines() if l.strip()]
     smiles = lines[args.start:args.stop]
     wasm = via_wasm(args.wasm_pkg, smiles)
-    rows, methods, rd = [], Counter(), Counter()
+    rows, methods, rd, exact = [], Counter(), Counter(), 0
     for i, (s, w) in enumerate(zip(smiles, wasm)):
         py, cli = via_python(s), via_cli(args.cli, s)
-        same = py == cli == w
+        exact += py == cli == w
+        same = equivalent(py, cli) and equivalent(py, w)
         rec = (py.get("records") or [{}])[0]
         methods[str(rec.get("method"))] += 1
         rdk = rdkit_same(s, py)
@@ -90,6 +135,7 @@ def main():
         "chematic": chematic.__version__,
         "molecules": len(smiles),
         "surfaces_differ": len(rows),
+        "surfaces_identical_text": exact,
         "methods": dict(methods),
         "rdkit_reads_back_same_smiles": dict(rd),
     }
