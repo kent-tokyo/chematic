@@ -897,3 +897,41 @@ fn rdkit_view_search_obeys_input_size_limit() {
     .unwrap();
     assert!(matches!(result, McsOutcome::ResourceLimited(_)));
 }
+
+#[test]
+fn comparison_entry_points_cover_heavy_atom_isotope_and_directional_bonds() {
+    let (a, b) = (parse("CCO").unwrap(), parse("CCN").unwrap());
+    let heavy = find_mcs_with_comparison_checked(
+        &[&a, &b],
+        &McsConfig::default(),
+        McsObjective::AtomCount,
+        McsAtomComparison::RdkitAnyHeavyAtom,
+        McsBondComparison::Order,
+    )
+    .into_query();
+    assert_eq!(heavy.atom_count(), 3);
+    let labelled = parse("[13CH3]C/C=C/F").unwrap();
+    let single = find_mcs_with_comparison_checked(
+        &[&labelled],
+        &McsConfig::default(),
+        McsObjective::AtomCount,
+        McsAtomComparison::Isotopes,
+        McsBondComparison::Order,
+    )
+    .into_query();
+    assert_eq!(single.atom_count(), 5);
+    let smarts = crate::mcs_query_to_smarts(&single).unwrap();
+    assert!(smarts.contains("[13*]"), "{smarts}");
+}
+
+#[test]
+fn an_expired_deadline_reports_a_timeout() {
+    let a = parse(&"C1CCCCC1".repeat(6)).unwrap();
+    let b = parse(&"C1CCNCC1".repeat(6)).unwrap();
+    let config = McsConfig {
+        timeout_ms: Some(0),
+        ..McsConfig::default()
+    };
+    let outcome = find_mcs_with_config_checked(&[&a, &b], &config);
+    assert!(outcome.was_timed_out());
+}

@@ -51,19 +51,23 @@ fn run_probe_files(
     let doc: Value = serde_json::from_slice(&std::fs::read(input).unwrap()).unwrap();
     std::fs::write(output, serde_json::to_vec(&probe(&doc)).unwrap()).unwrap();
 }
+/// Manual differential probe: runs only when both `ETK_TORSION_INPUT` and
+/// `ETK_TORSION_OUTPUT` are set, otherwise does nothing.
 fn run_probe(probe: impl Fn(&Value) -> Vec<Value>) {
-    let input = std::env::var("ETK_TORSION_INPUT").unwrap();
-    let output = std::env::var("ETK_TORSION_OUTPUT").unwrap();
+    let (Some(input), Some(output)) = (
+        std::env::var_os("ETK_TORSION_INPUT"),
+        std::env::var_os("ETK_TORSION_OUTPUT"),
+    ) else {
+        return;
+    };
     run_probe_files(input.as_ref(), output.as_ref(), probe);
 }
 #[test]
-#[ignore = "manual differential probe; requires ETK_TORSION_INPUT and ETK_TORSION_OUTPUT"]
 fn compare_wheel_torsion_energy_grad() {
     run_probe(energy_grad_cases);
 }
 
 #[test]
-#[ignore = "manual torsion-only minimization probe"]
 fn compare_wheel_torsion_minimize() {
     run_probe(|doc| minimize_cases(doc, &[1, 2, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 32]));
 }

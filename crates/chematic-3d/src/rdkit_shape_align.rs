@@ -1471,4 +1471,27 @@ mod tests {
         let ring = feats.iter().find(|(_, t)| *t == 3).unwrap();
         assert_eq!(ring.0.len(), 6);
     }
+
+    #[test]
+    fn different_molecules_align_with_and_without_colours() {
+        let (r, rx) = methane_like("NCc1ccccc1C(=O)O");
+        let probe = chematic_smiles::parse("OCCc1ccncc1").unwrap();
+        let px: Vec<[f64; 3]> = (0..probe.atom_count())
+            .map(|i| {
+                let t = i as f64;
+                [1.2 * t.cos() * t, 0.9 * t.sin() * t, 0.35 * t - 1.0]
+            })
+            .collect();
+        for (use_colors, opt_param) in [(true, 0.5), (false, 1.0)] {
+            let opts = RdkitShapeAlignOptions {
+                use_colors,
+                opt_param,
+                ..RdkitShapeAlignOptions::default()
+            };
+            let got = rdkit_shape_align(&r, &rx, &probe, &px, &opts).unwrap();
+            assert!((0.0..=1.0).contains(&got.shape_tanimoto), "{got:?}");
+            assert!((0.0..=1.0).contains(&got.color_tanimoto), "{got:?}");
+            assert_eq!(got.coords.len(), probe.atom_count());
+        }
+    }
 }

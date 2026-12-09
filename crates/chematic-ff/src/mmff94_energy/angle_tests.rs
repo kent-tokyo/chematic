@@ -139,3 +139,16 @@ mod tests {
         assert!((params.theta0 - 104.6).abs() < 1e-9);
     }
 }
+
+#[test]
+fn empirical_theta0_follows_coordination_and_ring_size() {
+    assert_eq!(angle_empirical_theta0(6, 4, 4, 0, false, 0), 109.45);
+    assert_eq!(angle_empirical_theta0(8, 2, 2, 0, false, 0), 105.0);
+    assert_eq!(angle_empirical_theta0(6, 2, 4, 2, true, 0), 180.0);
+    assert_eq!(angle_empirical_theta0(6, 2, 4, 2, false, 0), 120.0);
+    assert_eq!(angle_empirical_theta0(7, 3, 3, 0, false, 0), 107.0);
+    assert_eq!(angle_empirical_theta0(15, 3, 3, 0, false, 0), 92.0);
+    assert_eq!(angle_empirical_theta0(6, 3, 4, 1, false, 0), 120.0);
+    assert_eq!(angle_empirical_theta0(6, 4, 4, 0, false, 3), 60.0);
+    assert_eq!(angle_empirical_theta0(6, 4, 4, 0, false, 4), 90.0);
+}
