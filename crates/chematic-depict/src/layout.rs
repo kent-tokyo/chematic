@@ -416,6 +416,9 @@ use chains::*;
 mod clashes;
 pub use clashes::detect_crossings;
 use clashes::*;
+mod template_fit;
+pub use template_fit::compute_layout_with_template;
+pub(crate) use template_fit::defect_count;
 // ---------------------------------------------------------------------------
 // Tests (unit)
 // ---------------------------------------------------------------------------

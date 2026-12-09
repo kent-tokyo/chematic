@@ -18,6 +18,10 @@ mod cx;
 pub use cx::normalize_reaction_cxsmiles;
 mod cx_smiles;
 pub use cx_smiles::*;
+mod drawing;
+pub use drawing::depict_reaction_svg_with_options;
+#[cfg(test)]
+pub(crate) use drawing::reaction_svg_with_options;
 
 fn bounded_json_output(output: String) -> Result<String, JsValue> {
     if output.len() > WASM_MAX_OUTPUT_BYTES {
