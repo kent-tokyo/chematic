@@ -129,10 +129,32 @@ pub fn depict_reaction_svg_with(
     prepare: &dyn Fn(&Molecule) -> (Option<Molecule>, Layout),
     restereo: &Restereo,
 ) -> String {
-    let opts = &options.render;
-    let pad = BOND_LEN; // padding between components
-    let sep_w = BOND_LEN; // width of the "+" separator
+    let (reactants, agents, products) = prepare_parts(rxn, options, prepare, restereo);
+    let render = |mols: &[Molecule], parts: &[Prepared]| -> Vec<Component> {
+        mols.iter()
+            .zip(parts)
+            .map(|(m, p)| render_component(m, p, options))
+            .collect()
+    };
+    assemble(
+        &render(&rxn.reactants, &reactants),
+        &render(&rxn.agents, &agents),
+        &render(&rxn.products, &products),
+        options,
+    )
+}
 
+/// Padding between components, and around the drawing.
+const PAD: f64 = BOND_LEN;
+
+/// Every component prepared, products aligned and colored as `options` ask:
+/// (reactants, agents, products); no agents unless they are shown.
+fn prepare_parts(
+    rxn: &Reaction,
+    options: &ReactionDrawOptions,
+    prepare: &dyn Fn(&Molecule) -> (Option<Molecule>, Layout),
+    restereo: &Restereo,
+) -> (Vec<Prepared>, Vec<Prepared>, Vec<Prepared>) {
     let prep = |mol: &Molecule| {
         let (copy, layout) = prepare(mol);
         Prepared {
@@ -149,7 +171,6 @@ pub fn depict_reaction_svg_with(
     } else {
         Vec::new()
     };
-
     if options.align_products {
         align_products(rxn, &reactants, &mut products, restereo);
     }
@@ -174,75 +195,109 @@ pub fn depict_reaction_svg_with(
             }
         }
     }
+    (reactants, agents, products)
+}
 
-    // -----------------------------------------------------------------------
-    // Step 1: render each molecule to SVG and measure its bounding box.
-    // -----------------------------------------------------------------------
+/// One component drawn, ready to place.
+struct Component {
+    svg_inner: String, // SVG content without outer <svg> wrapper
+    w: f64,
+    h: f64,
+    // The content is drawn in layout coordinates: left edge, top and
+    // vertical centre of the layout's bounding box.
+    min_x: f64,
+    min_y: f64,
+    mid_y: f64,
+}
 
-    struct Component {
-        svg_inner: String, // SVG content without outer <svg> wrapper
-        w: f64,
-        h: f64,
-        // The content is drawn in layout coordinates: left edge and vertical
-        // centre of the layout's bounding box.
-        min_x: f64,
-        min_y: f64,
-        mid_y: f64,
+fn render_component(mol: &Molecule, part: &Prepared, options: &ReactionDrawOptions) -> Component {
+    let opts = &options.render;
+    let mol = part.copy.as_ref().unwrap_or(mol);
+    let layout = &part.layout;
+    let (min_x, min_y, max_x, max_y) = layout.bounding_box();
+    let (mw, mh) = ((max_x - min_x).max(1.0), (max_y - min_y).max(1.0));
+    let mut mol_opts = opts.clone();
+    mol_opts
+        .atom_color_map
+        .extend(part.atom_colors.iter().map(|(a, c)| (*a, c.clone())));
+    let mut bond_colors = part.bond_colors.clone();
+    bond_colors.sort_by_key(|(b, _)| *b);
+    let mol_svg = render_svg_with_bond_colors(
+        mol,
+        layout,
+        &mol_opts,
+        &LabelColors::default(),
+        &bond_colors,
+    );
+    // Strip the outer <svg …> wrapper so we can re-embed with a translate.
+    let mut inner = strip_svg_wrapper(&mol_svg);
+    if options.show_atom_maps {
+        inner.push_str(&atom_map_labels(mol, layout, opts.dark));
     }
+    Component {
+        svg_inner: inner,
+        w: mw + PAD,
+        h: mh + PAD,
+        min_x,
+        min_y,
+        mid_y: (min_y + max_y) / 2.0,
+    }
+}
 
-    let render_mol = |mol: &Molecule, part: &Prepared| -> Component {
-        let mol = part.copy.as_ref().unwrap_or(mol);
-        let layout = &part.layout;
-        let (min_x, min_y, max_x, max_y) = layout.bounding_box();
-        let (mw, mh) = ((max_x - min_x).max(1.0), (max_y - min_y).max(1.0));
-        let mut mol_opts = opts.clone();
-        mol_opts
-            .atom_color_map
-            .extend(part.atom_colors.iter().map(|(a, c)| (*a, c.clone())));
-        let mut bond_colors = part.bond_colors.clone();
-        bond_colors.sort_by_key(|(b, _)| *b);
-        let mol_svg = render_svg_with_bond_colors(
-            mol,
-            layout,
-            &mol_opts,
-            &LabelColors::default(),
-            &bond_colors,
-        );
-        // Strip the outer <svg …> wrapper so we can re-embed with a translate.
-        let mut inner = strip_svg_wrapper(&mol_svg);
-        if options.show_atom_maps {
-            inner.push_str(&atom_map_labels(mol, layout, opts.dark));
+/// Components side by side on one centre line, each in a cell of width
+/// `w` with its bounding box centred, so every gap between two boxes, or a
+/// box and the edge, is `PAD` wide; "+" between them.
+fn emit_components(
+    parts: &mut Vec<String>,
+    comps: &[Component],
+    cursor: &mut f64,
+    mid_y: f64,
+    ink: &str,
+) {
+    let sep_w = BOND_LEN; // width of the "+" separator
+    for (i, comp) in comps.iter().enumerate() {
+        if i > 0 {
+            let cx = *cursor + sep_w / 2.0;
+            parts.push(format!(
+                "<text x=\"{cx:.1}\" y=\"{mid_y:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-family=\"sans-serif\" font-size=\"18\" fill=\"{ink}\">+</text>"
+            ));
+            *cursor += sep_w;
         }
-        Component {
-            svg_inner: inner,
-            w: mw + pad,
-            h: mh + pad,
-            min_x,
-            min_y,
-            mid_y: (min_y + max_y) / 2.0,
-        }
-    };
+        let tx = *cursor + PAD / 2.0 - comp.min_x;
+        let ty = mid_y - comp.mid_y;
+        parts.push(format!(
+            r#"<g transform="translate({tx:.1},{ty:.1})">{}</g>"#,
+            comp.svg_inner
+        ));
+        *cursor += comp.w;
+    }
+}
+
+/// Agents side by side at `scale`, bottoms on `bottom`, from `left`.
+fn emit_agents(parts: &mut Vec<String>, agents: &[Component], left: f64, bottom: f64, scale: f64) {
+    let mut ax = left;
+    for comp in agents {
+        let (w, h) = ((comp.w - PAD) * scale, (comp.h - PAD) * scale);
+        let tx = ax - comp.min_x * scale;
+        let ty = bottom - h - comp.min_y * scale;
+        parts.push(format!(
+            r#"<g class="reaction-agent" transform="translate({tx:.1},{ty:.1}) scale({scale:.3})">{}</g>"#,
+            comp.svg_inner
+        ));
+        ax += w + PAD * scale;
+    }
+}
+
+/// The whole reaction drawing.
+fn assemble(
+    reactants: &[Component],
+    agents: &[Component],
+    products: &[Component],
+    options: &ReactionDrawOptions,
+) -> String {
+    let pad = PAD;
     // Arrow and "+" follow the theme, like the bonds.
-    let ink = if opts.dark { "white" } else { "#333" };
-
-    let reactants: Vec<Component> = rxn
-        .reactants
-        .iter()
-        .zip(&reactants)
-        .map(|(m, p)| render_mol(m, p))
-        .collect();
-    let products: Vec<Component> = rxn
-        .products
-        .iter()
-        .zip(&products)
-        .map(|(m, p)| render_mol(m, p))
-        .collect();
-    let agents: Vec<Component> = rxn
-        .agents
-        .iter()
-        .zip(&agents)
-        .map(|(m, p)| render_mol(m, p))
-        .collect();
+    let ink = if options.render.dark { "white" } else { "#333" };
 
     // Agents sit side by side above the arrow, scaled down.
     let scale = options.agent_scale.clamp(0.1, 1.0);
@@ -267,36 +322,9 @@ pub fn depict_reaction_svg_with(
     // Components, "+" and arrow share this horizontal centre line.
     let mid_y = total_h / 2.0;
 
-    // -----------------------------------------------------------------------
-    // Step 2: lay out horizontally.
-    // -----------------------------------------------------------------------
-
     let mut svg_parts: Vec<String> = Vec::new();
     let mut cursor_x = pad / 2.0;
-
-    // Each component takes a cell of width `w`, its bounding box centred in
-    // it, so every gap between two boxes, or a box and the edge, is `pad` wide.
-    let emit_components = |parts: &mut Vec<String>, comps: &[Component], cursor: &mut f64| {
-        for (i, comp) in comps.iter().enumerate() {
-            if i > 0 {
-                // "+" separator
-                let cx = *cursor + sep_w / 2.0;
-                parts.push(format!(
-                    "<text x=\"{cx:.1}\" y=\"{mid_y:.1}\" text-anchor=\"middle\" dominant-baseline=\"middle\" font-family=\"sans-serif\" font-size=\"18\" fill=\"{ink}\">+</text>"
-                ));
-                *cursor += sep_w;
-            }
-            let tx = *cursor + pad / 2.0 - comp.min_x;
-            let ty = mid_y - comp.mid_y;
-            parts.push(format!(
-                r#"<g transform="translate({tx:.1},{ty:.1})">{}</g>"#,
-                comp.svg_inner
-            ));
-            *cursor += comp.w;
-        }
-    };
-
-    emit_components(&mut svg_parts, &reactants, &mut cursor_x);
+    emit_components(&mut svg_parts, reactants, &mut cursor_x, mid_y, ink);
 
     // Reaction arrow
     let arrow_x1 = cursor_x + pad / 2.0;
@@ -306,33 +334,22 @@ pub fn depict_reaction_svg_with(
         arrow_x1, arrow_x2
     ));
     // Agents: bottoms on a line just above the arrow, centred over it.
-    let mut ax = (arrow_x1 + arrow_x2) / 2.0 - agents_w / 2.0;
-    let agent_bottom = mid_y - agent_gap - scale * FONT_HALF;
-    for comp in &agents {
-        let (w, h) = ((comp.w - pad) * scale, (comp.h - pad) * scale);
-        let tx = ax - comp.min_x * scale;
-        let ty = agent_bottom - h - comp.min_y * scale;
-        svg_parts.push(format!(
-            r#"<g class="reaction-agent" transform="translate({tx:.1},{ty:.1}) scale({scale:.3})">{}</g>"#,
-            comp.svg_inner
-        ));
-        ax += w + pad * scale;
-    }
+    emit_agents(
+        &mut svg_parts,
+        agents,
+        (arrow_x1 + arrow_x2) / 2.0 - agents_w / 2.0,
+        mid_y - agent_gap - scale * FONT_HALF,
+        scale,
+    );
     cursor_x += pad / 2.0 + arrow_w + pad / 2.0;
 
-    emit_components(&mut svg_parts, &products, &mut cursor_x);
+    emit_components(&mut svg_parts, products, &mut cursor_x, mid_y, ink);
     cursor_x += pad / 2.0;
-
     let total_w = cursor_x;
-
-    // -----------------------------------------------------------------------
-    // Step 3: assemble the final SVG.
-    // -----------------------------------------------------------------------
 
     let defs = format!(
         "<defs><marker id=\"arrowhead\" markerWidth=\"10\" markerHeight=\"7\" refX=\"9\" refY=\"3.5\" orient=\"auto\"><polygon points=\"0 0, 10 3.5, 0 7\" fill=\"{ink}\"/></marker></defs>"
     );
-
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{total_w:.0}" height="{total_h:.0}" viewBox="0 0 {total_w:.1} {total_h:.1}">{defs}{}</svg>"#,
         svg_parts.join("")

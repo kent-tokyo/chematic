@@ -23,40 +23,8 @@ pub fn compute_layout_with_template(mol: &Molecule, fixed: &[(AtomIdx, Point)]) 
         return None;
     }
     let atoms = &components[0];
-    let mut placed: Vec<Option<Point>> = vec![None; n];
-    for &(a, p) in fixed {
-        let slot = placed.get_mut(a.0 as usize)?;
-        if slot.is_some() || !p.x.is_finite() || !p.y.is_finite() {
-            return None;
-        }
-        *slot = Some(p);
-    }
-    // Fixed atoms: connected through bonds among themselves, every such
-    // bond about one bond long.
+    let mut placed = place_fixed(mol, fixed)?;
     let is_fixed = |a: AtomIdx| placed[a.0 as usize].is_some();
-    let mut seen = vec![false; n];
-    let mut queue = VecDeque::from([fixed[0].0]);
-    seen[fixed[0].0.0 as usize] = true;
-    let mut reached = 0;
-    while let Some(a) = queue.pop_front() {
-        reached += 1;
-        for (b, _) in mol.neighbors(a) {
-            if !is_fixed(b) {
-                continue;
-            }
-            let d = placed[a.0 as usize]?.dist(&placed[b.0 as usize]?);
-            if (d - BOND_LEN).abs() > 0.15 * BOND_LEN {
-                return None;
-            }
-            if !seen[b.0 as usize] {
-                seen[b.0 as usize] = true;
-                queue.push_back(b);
-            }
-        }
-    }
-    if reached != fixed.len() {
-        return None;
-    }
 
     let ring_set = chematic_perception::find_sssr_shared(mol);
     let rings: Vec<Vec<AtomIdx>> = ring_set.rings().to_vec();
@@ -90,19 +58,69 @@ pub fn compute_layout_with_template(mol: &Molecule, fixed: &[(AtomIdx, Point)]) 
     if placed.iter().any(Option::is_none) {
         return None;
     }
+    finish(mol, atoms, fixed, placed)
+}
+
+/// `placed` with each fixed atom at its point, or `None` when an atom is
+/// out of range or repeated, a point is not finite, the fixed atoms are not
+/// connected by bonds among themselves, or such a bond is not about one bond
+/// long.
+fn place_fixed(mol: &Molecule, fixed: &[(AtomIdx, Point)]) -> Option<Vec<Option<Point>>> {
+    let n = mol.atom_count();
+    let mut placed: Vec<Option<Point>> = vec![None; n];
+    for &(a, p) in fixed {
+        let slot = placed.get_mut(a.0 as usize)?;
+        if slot.is_some() || !p.x.is_finite() || !p.y.is_finite() {
+            return None;
+        }
+        *slot = Some(p);
+    }
+    let mut seen = vec![false; n];
+    let mut queue = VecDeque::from([fixed[0].0]);
+    seen[fixed[0].0.0 as usize] = true;
+    let mut reached = 0;
+    while let Some(a) = queue.pop_front() {
+        reached += 1;
+        for (b, _) in mol.neighbors(a) {
+            let Some(pb) = placed[b.0 as usize] else {
+                continue;
+            };
+            let d = placed[a.0 as usize]?.dist(&pb);
+            if (d - BOND_LEN).abs() > 0.15 * BOND_LEN {
+                return None;
+            }
+            if !seen[b.0 as usize] {
+                seen[b.0 as usize] = true;
+                queue.push_back(b);
+            }
+        }
+    }
+    (reached == fixed.len()).then_some(placed)
+}
+
+/// Clash relief that keeps the fixed atoms, declared E/Z, and the check
+/// against `mol`'s own layout, on a fully grown `placed`.
+fn finish(
+    mol: &Molecule,
+    atoms: &[AtomIdx],
+    fixed: &[(AtomIdx, Point)],
+    mut placed: Vec<Option<Point>>,
+) -> Option<Layout> {
     let bonds = component_bonds(mol, atoms);
     let defects = |p: &[Option<Point>]| {
         let (c, x) = layout_defects(atoms, &bonds, &Bonded(mol), p);
         c + x
     };
+    let held = |p: &[Option<Point>]| {
+        fixed
+            .iter()
+            .all(|&(a, q)| p[a.0 as usize].is_some_and(|r| r.dist(&q) < 1e-6))
+    };
     if defects(&placed) > 0 {
         // Relief may move fixed atoms; it is kept only when they stay.
         let mut relieved = placed.clone();
         relieve_clashes(mol, atoms, &mut relieved, true);
-        if fixed
-            .iter()
-            .all(|&(a, p)| relieved[a.0 as usize].is_some_and(|q| q.dist(&p) < 1e-6))
-        {
+        if held(&relieved) {
             placed = relieved;
         }
     }
@@ -110,12 +128,8 @@ pub fn compute_layout_with_template(mol: &Molecule, fixed: &[(AtomIdx, Point)]) 
     let facts = alkene::direction_facts(mol);
     if !facts.is_empty() {
         let refs: Vec<_> = facts.iter().collect();
-        let before = placed.clone();
         alkene::match_alkene_geometry(mol, &refs, atoms, &bonds, &mut placed);
-        if fixed
-            .iter()
-            .any(|&(a, _)| placed[a.0 as usize] != before[a.0 as usize])
-        {
+        if !held(&placed) {
             return None;
         }
     }
