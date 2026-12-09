@@ -552,3 +552,46 @@ fn run_batch(command: Command) -> Result<(), String> {
         _ => unreachable!("batch dispatcher received another command"),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    type Dispatcher = fn(Command) -> Result<(), String>;
+
+    /// A command that only the top-level dispatcher handles.
+    fn normalize() -> Command {
+        Command::Normalize {
+            input: PathBuf::from("-"),
+            output: PathBuf::from("-"),
+            smiles_column: "smiles".into(),
+            format: "csv".into(),
+            fields: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn grouped_dispatchers_refuse_commands_of_other_groups() {
+        let groups: [(Dispatcher, &str); 7] = [
+            (run_coordinate_records, "coordinate-record"),
+            (run_structured_records, "structured-record"),
+            (run_remaining_formats, "remaining-format"),
+            (run_conversion, "conversion"),
+            (run_molecule, "molecule"),
+            (run_reaction, "reaction"),
+            (run_batch, "batch"),
+        ];
+        for (dispatch, name) in groups {
+            let panic = std::panic::catch_unwind(|| dispatch(normalize())).unwrap_err();
+            let message = panic
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
+                .unwrap_or_default();
+            assert!(
+                message.contains(&format!("{name} dispatcher received another command")),
+                "{name}: {message}"
+            );
+        }
+    }
+}

@@ -479,3 +479,47 @@ fn set_config(product: &mut Molecule, idx: AtomIdx, config: &Config) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn product(smiles: &str) -> Molecule {
+        chematic_smiles::parse(smiles).unwrap()
+    }
+
+    #[test]
+    fn ambiguous_outcomes_must_not_change_the_product() {
+        // Atom 1 of FC(Cl)Br is a real stereocentre: its two outcomes differ.
+        let mut chiral = product("FC(Cl)Br");
+        let outcomes = vec![Some((true, vec![0, 2, 3])), Some((false, vec![0, 2, 3]))];
+        assert_eq!(
+            apply_and_validate_decisions(&mut chiral, &[(AtomIdx(1), outcomes)]),
+            Err(StereoUnsupported::BondOrder)
+        );
+        // Two outcomes that write the same product are accepted.
+        let mut achiral = product("CC(C)C");
+        let outcomes = vec![None, None];
+        assert_eq!(
+            apply_and_validate_decisions(&mut achiral, &[(AtomIdx(1), outcomes)]),
+            Ok(())
+        );
+        let mut plain = product("CCO");
+        assert_eq!(apply_and_validate_decisions(&mut plain, &[]), Ok(()));
+    }
+
+    #[test]
+    fn too_many_ambiguous_combinations_are_refused() {
+        let mut chain = product(&"C(C)(C)".repeat(7));
+        let decided: Vec<_> = (0..7)
+            .map(|i| {
+                let idx = AtomIdx(3 * i);
+                (idx, vec![None, None])
+            })
+            .collect();
+        assert_eq!(
+            apply_and_validate_decisions(&mut chain, &decided),
+            Err(StereoUnsupported::BondOrder)
+        );
+    }
+}
