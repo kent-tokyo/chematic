@@ -305,4 +305,55 @@ mod tests {
         let r = rdkit_canonical_rank_atoms(&m, &RdkitRankParams::default()).unwrap();
         assert_ne!(r[3], r[4]);
     }
+    #[test]
+    fn subgraph_options_match_rdkit() {
+        // RDKit 2026.09.3 on [2H]C([2H])c1ccccc1 (isotopic graph H atoms).
+        let m = p("[2H]C([2H])c1ccccc1");
+        let no_hs = RdkitSubgraphParams::default();
+        let with_hs = RdkitSubgraphParams {
+            use_hs: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            rdkit_subgraphs_of_length(&m, 2, &no_hs).unwrap(),
+            vec![
+                vec![2, 8],
+                vec![2, 3],
+                vec![3, 4],
+                vec![3, 8],
+                vec![4, 5],
+                vec![5, 6],
+                vec![6, 7],
+                vec![7, 8]
+            ]
+        );
+        assert_eq!(
+            rdkit_subgraphs_of_length(&m, 2, &with_hs).unwrap().len(),
+            11
+        );
+        let rooted = RdkitSubgraphParams {
+            rooted_at_atom: Some(1),
+            ..Default::default()
+        };
+        assert_eq!(
+            rdkit_subgraphs_of_length(&m, 2, &rooted).unwrap(),
+            vec![vec![2, 8], vec![2, 3]]
+        );
+        for use_bo in [false, true] {
+            assert_eq!(
+                rdkit_unique_subgraphs_of_length(&m, 2, use_bo, &with_hs).unwrap(),
+                vec![vec![0, 2], vec![0, 1], vec![2, 8], vec![3, 4]]
+            );
+        }
+        assert!(rdkit_subgraphs_of_length(&m, 0, &no_hs).unwrap().is_empty());
+        assert!(
+            rdkit_subgraphs_of_length(&m, 20, &no_hs)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(matches!(
+            unsupported("x"),
+            RdkitSmilesError::Unsupported(d) if d == "x"
+        ));
+    }
 }
