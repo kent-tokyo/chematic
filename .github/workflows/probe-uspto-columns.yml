@@ -1,0 +1,26 @@
+name: Probe USPTO-50k columns (temporary)
+on:
+  push:
+    branches: [claude/rxn-depict-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -fsSL -o mhn.csv.gz https://raw.githubusercontent.com/ml-jku/mhn-react/a3e0cc6fe3b8715f2e9b91352a0b66893b4aa560/data/USPTO_50k_MHN_prepro.csv.gz
+          python3 - <<'PY'
+          import csv, gzip
+          with gzip.open("mhn.csv.gz","rt") as f:
+              r = csv.DictReader(f)
+              print("COLUMNS", r.fieldnames)
+              for row in r:
+                  if row.get("split") == "train":
+                      for k, v in row.items():
+                          print("TRAIN", k, "=", v[:300])
+                      break
+          PY
+          for u in https://raw.githubusercontent.com/connorcoley/retrosim/master/retrosim/data/data_processed.csv; do
+            echo "== $u"; curl -fsSL "$u" | head -c 1500 || echo FAIL; echo; done
