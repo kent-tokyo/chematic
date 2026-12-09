@@ -15,11 +15,26 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
-## v1.3.4 release candidate
+## v1.3.4 published release
+
+The tag points to `b67155247ecd6ba042977c1cc1716719ea0072ac`. crates.io (22
+crates, including the new `chematic-trajectory` and `chematic-surface`), npm
+and PyPI (30 wheels for CPython 3.9-3.14 and the sdist) serve 1.3.4, and every
+registry file matches its published digest and the tag commit; the GitHub
+Release metadata asset names the same commit. The
+[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.4.json)
+lists these channels as verified. docs.rs and the project site were not
+checked from the cloud host. In the
+[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/48303032149)
+the crates.io token first lacked permission to publish new crates (replaced,
+then re-run). The macOS post-publish wheel checks did not get a runner on
+three attempts, so the GitHub Release was created from the owner's machine
+with the workflow's own notes and metadata scripts; the Linux and Windows
+post-publish checks passed.
 
 New crates `chematic-trajectory` (XTC, TRR, DCD and other trajectory I/O,
 RMSD/RMSF, periodic geometry, RDF) and `chematic-surface` (volumetric grids
-and isosurfaces) are published for the first time. Workflow
+and isosurfaces) were published for the first time. Workflow
 `distributed-artifact-parity.yml` checks that the wheel, CLI and WASM read the
 MDAnalysis trajectory fixtures alike, write identical files and produce the
 same checked MOL2 conversion. Avalon fingerprints follow the platform's C
@@ -30,33 +45,8 @@ descriptors, shape scores, TFD and shape alignment equal RDKit on
 pre-registered held-out sets. On a pre-registered PDB holdout with the same
 distance-dependent dielectric, chematic and RDKit return the same conformer
 ensembles on 900/900 ligand-seed pairs; this is parity, not a lead. The
-published-wheel chemistry gates run on the candidate wheel before tagging
-(`candidate-wheel-verification.yml`). Public APIs are compared with v1.3.3.
-
-## v1.3.3 published release
-
-The tag points to `18e5bc32d86c35ed90360af4357d56256440ab3b`. crates.io, npm
-and PyPI serve 1.3.3, and every registry file matches its published digest and
-the tag commit; the GitHub Release metadata asset names the same commit. The
-[channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.3.json)
-lists these channels as verified. docs.rs and the project site were not
-checked from the cloud host. The
-[release workflow](https://github.com/kent-tokyo/chematic/actions/runs/48031691465)
-passed on attempt 2, including the published-wheel chemistry gate on all four
-platforms; the first attempt stopped on PyPI index lag.
-
-Drawing-format rewrites (CDX, CDXML, MOL) keep stereo: on a pre-registered
-unseen PDB set (710 molecules) read back by RDKit 2026.09.3, 13 differing
-molecules in 1.3.2 and 0 now. MCS with RDKit FMCS options has zero
-mismatches on a pre-registered unseen set of 2,412 comparisons and finishes
-every comparison RDKit finishes within 10 s. New RDKit-compatible FCFP, ErG
-and `rdMolStandardize` parents were compared with RDKit 2026.09.3 on the
-rdkit-js 10k corpus and pre-registered unseen sets. Prepared fingerprint
-searches gain an opt-in population-sorted index. The published-wheel chemistry
-gates were run on the candidate wheel before tagging
-(`candidate-wheel-verification.yml`, run
-[48018397872](https://github.com/kent-tokyo/chematic/actions/runs/48018397872))
-and again on the published wheels. Public APIs were compared with v1.3.2.
+published-wheel chemistry gates ran on the candidate wheel before tagging
+(`candidate-wheel-verification.yml`). Public APIs were compared with v1.3.3.
 
 ## Earlier releases
 
@@ -64,6 +54,7 @@ Newest first. "Tag" is the commit the release tag points to.
 
 | Version | Tag | Release run | Channel record | Notes |
 |---|---|---|---|---|
+| 1.3.3 | `18e5bc32` | [run](https://github.com/kent-tokyo/chematic/actions/runs/48031691465) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.3.json) | Drawing-format stereo 0/710 differences, MCS FMCS options 0/2,412 unseen, RDKit FCFP/ErG/parents; passed on attempt 2 (PyPI index lag). docs.rs and site checked later (#1797). |
 | 1.3.2 | `4c33446a` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47851052671) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.2.json) | Multi-axis CIP 91/91 vs RDKit, MCS FMCS options, `cip_legacy` deprecated; passed on attempt 4 (macOS runners, maturin download, PyPI index lag). docs.rs and site not checked. |
 | 1.3.1 | `7b5c92e1` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47667613164) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.1.json) | Patch for the 1.3.0 bridgehead-nitrogen MOL writer regression; three verify jobs re-run after PyPI index lag. docs.rs and site not checked. |
 | 1.3.0 | `d4a73971` | [run](https://github.com/kent-tokyo/chematic/actions/runs/47641175656) | [record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.0.json) | Published-wheel gate found the bridgehead-nitrogen MOL writer regression (fixed in 1.3.1); GitHub Release created by hand with a known-issue note. A first tag on `015f1990` stopped at the coverage gate and was deleted. docs.rs and site not checked. |
