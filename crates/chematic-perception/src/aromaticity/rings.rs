@@ -99,6 +99,9 @@ fn ring_atoms_from_bond_set(mol: &Molecule, bonds: &[BondIdx]) -> Option<Vec<Ato
 /// never introduced.
 pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Vec<AtomIdx>> {
     let mut rings: Vec<Vec<AtomIdx>> = sssr_rings.to_vec();
+    if rings.len() < 2 {
+        return rings;
+    }
 
     // Track which atom-sets we already have (as sorted atom lists).
     let mut known: FxHashSet<Vec<AtomIdx>> = sssr_rings
@@ -109,6 +112,21 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
             s
         })
         .collect();
+
+    // Bond sets of the rings in `rings`, kept in step with it. A candidate
+    // XOR whose bond set equals one of these spans exactly that ring's atoms,
+    // so its atom key is already in `known` and it can be skipped without
+    // rebuilding the cycle. Only well-formed rings (one bond per ring atom)
+    // are registered, which keeps the skip exact.
+    let mut bond_sets: Vec<Vec<BondIdx>> = rings.iter().map(|r| ring_bond_set(mol, r)).collect();
+    let mut known_bonds: FxHashSet<Vec<BondIdx>> = FxHashSet::default();
+    for (ring, bonds) in rings.iter().zip(&bond_sets) {
+        if bonds.len() == ring.len() {
+            known_bonds.insert(bonds.clone());
+        }
+    }
+    let mut xor_ij: Vec<BondIdx> = Vec::new();
+    let mut xor_buf: Vec<BondIdx> = Vec::new();
 
     // Iterative pairwise XOR until convergence.
     //
@@ -121,17 +139,12 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
     loop {
         let mut changed = false;
         let n = rings.len();
-        let bond_sets: Vec<Vec<BondIdx>> = rings.iter().map(|r| ring_bond_set(mol, r)).collect();
 
         for i in 0..n {
             for j in (i + 1)..n {
                 // Only consider pairs that share atoms (fused rings).
                 let shares_atom = rings[i].iter().any(|a| rings[j].contains(a));
                 if !shares_atom {
-                    continue;
-                }
-                let xor_bonds = bond_sym_diff(&bond_sets[i], &bond_sets[j]);
-                if xor_bonds.is_empty() {
                     continue;
                 }
                 // Only interesting if the XOR ring is not larger than the larger
@@ -143,16 +156,20 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
                 // ring is also 6-membered.  Termination is still guaranteed:
                 // the `known` set prevents duplicates, and a finite molecule has
                 // finitely many valid cycles.
-                if xor_bonds.len() > rings[i].len().max(rings[j].len()) {
+                let xor_len = bond_sym_diff_len(&bond_sets[i], &bond_sets[j]);
+                if xor_len == 0 || xor_len > rings[i].len().max(rings[j].len()) {
                     continue;
                 }
-                if let Some(new_ring) = ring_atoms_from_bond_set(mol, &xor_bonds) {
-                    let mut key = new_ring.clone();
-                    key.sort();
-                    if known.insert(key) {
-                        rings.push(new_ring);
-                        changed = true;
-                    }
+                bond_sym_diff_into(&bond_sets[i], &bond_sets[j], &mut xor_buf);
+                if try_add_xor_ring(
+                    mol,
+                    &xor_buf,
+                    &mut rings,
+                    &mut bond_sets,
+                    &mut known,
+                    &mut known_bonds,
+                ) {
+                    changed = true;
                 }
             }
         }
@@ -165,7 +182,7 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
                 if !shares_ij {
                     continue;
                 }
-                let xor_ij = bond_sym_diff(&bond_sets[i], &bond_sets[j]);
+                bond_sym_diff_into(&bond_sets[i], &bond_sets[j], &mut xor_ij);
                 if xor_ij.is_empty() {
                     continue;
                 }
@@ -176,18 +193,21 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
                     if !shares_k {
                         continue;
                     }
-                    let xor_ijk = bond_sym_diff(&xor_ij, &bond_sets[k]);
                     let max_size = rings[i].len().max(rings[j].len()).max(rings[k].len());
-                    if xor_ijk.is_empty() || xor_ijk.len() > max_size {
+                    let xor_len = bond_sym_diff_len(&xor_ij, &bond_sets[k]);
+                    if xor_len == 0 || xor_len > max_size {
                         continue;
                     }
-                    if let Some(new_ring) = ring_atoms_from_bond_set(mol, &xor_ijk) {
-                        let mut key = new_ring.clone();
-                        key.sort();
-                        if known.insert(key) {
-                            rings.push(new_ring);
-                            changed = true;
-                        }
+                    bond_sym_diff_into(&xor_ij, &bond_sets[k], &mut xor_buf);
+                    if try_add_xor_ring(
+                        mol,
+                        &xor_buf,
+                        &mut rings,
+                        &mut bond_sets,
+                        &mut known,
+                        &mut known_bonds,
+                    ) {
+                        changed = true;
                     }
                 }
             }
@@ -199,6 +219,119 @@ pub fn augmented_ring_set(mol: &Molecule, sssr_rings: &[Vec<AtomIdx>]) -> Vec<Ve
     }
 
     rings
+}
+
+/// Length of the symmetric difference of two sorted slices, without
+/// materialising it.
+fn bond_sym_diff_len(a: &[BondIdx], b: &[BondIdx]) -> usize {
+    let (mut i, mut j, mut shared) = (0, 0, 0);
+    while i < a.len() && j < b.len() {
+        match a[i].cmp(&b[j]) {
+            std::cmp::Ordering::Less => i += 1,
+            std::cmp::Ordering::Greater => j += 1,
+            std::cmp::Ordering::Equal => {
+                shared += 1;
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    a.len() + b.len() - 2 * shared
+}
+
+/// [`bond_sym_diff`] into a reused buffer.
+fn bond_sym_diff_into(a: &[BondIdx], b: &[BondIdx], out: &mut Vec<BondIdx>) {
+    out.clear();
+    let mut i = 0;
+    let mut j = 0;
+    while i < a.len() && j < b.len() {
+        match a[i].cmp(&b[j]) {
+            std::cmp::Ordering::Less => {
+                out.push(a[i]);
+                i += 1;
+            }
+            std::cmp::Ordering::Greater => {
+                out.push(b[j]);
+                j += 1;
+            }
+            std::cmp::Ordering::Equal => {
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    out.extend_from_slice(&a[i..]);
+    out.extend_from_slice(&b[j..]);
+}
+
+/// True when `bonds` form one simple cycle: every touched atom has exactly two
+/// of the bonds and they connect into a single loop. This is exactly when
+/// [`ring_atoms_from_bond_set`] succeeds, checked without hashing.
+fn bond_set_is_single_cycle(mol: &Molecule, bonds: &[BondIdx]) -> bool {
+    // (atom, neighbour) half-edges, sorted by atom.
+    let mut half: smallvec::SmallVec<[(AtomIdx, AtomIdx); 32]> = smallvec::SmallVec::new();
+    for &bidx in bonds {
+        let bond = mol.bond(bidx);
+        half.push((bond.atom1, bond.atom2));
+        half.push((bond.atom2, bond.atom1));
+    }
+    half.sort_unstable();
+    // Degree exactly two everywhere.
+    let degree_two = half.chunks(2).all(|pair| pair[0].0 == pair[1].0)
+        && half.windows(3).all(|w| !(w[0].0 == w[1].0 && w[1].0 == w[2].0));
+    if !degree_two {
+        return false;
+    }
+    let atom_count = half.len() / 2;
+    let neighbours = |atom: AtomIdx| -> (AtomIdx, AtomIdx) {
+        let pos = half.partition_point(|&(a, _)| a < atom);
+        (half[pos].1, half[pos + 1].1)
+    };
+    let start = half[0].0;
+    let mut prev = start;
+    let mut current = neighbours(start).0;
+    let mut visited = 1;
+    while current != start {
+        visited += 1;
+        if visited > atom_count {
+            return false;
+        }
+        let (n0, n1) = neighbours(current);
+        let next = if n0 == prev { n1 } else { n0 };
+        prev = current;
+        current = next;
+    }
+    visited == atom_count
+}
+
+/// Add the cycle spanned by `xor` to `rings` when it is a simple cycle whose
+/// atom set is new. Returns whether a ring was added.
+fn try_add_xor_ring(
+    mol: &Molecule,
+    xor: &[BondIdx],
+    rings: &mut Vec<Vec<AtomIdx>>,
+    bond_sets: &mut Vec<Vec<BondIdx>>,
+    known: &mut FxHashSet<Vec<AtomIdx>>,
+    known_bonds: &mut FxHashSet<Vec<BondIdx>>,
+) -> bool {
+    if known_bonds.contains(xor) || !bond_set_is_single_cycle(mol, xor) {
+        return false;
+    }
+    let Some(new_ring) = ring_atoms_from_bond_set(mol, xor) else {
+        return false;
+    };
+    let mut key = new_ring.clone();
+    key.sort();
+    if !known.insert(key) {
+        return false;
+    }
+    let bonds = ring_bond_set(mol, &new_ring);
+    if bonds.len() == new_ring.len() {
+        known_bonds.insert(bonds.clone());
+    }
+    bond_sets.push(bonds);
+    rings.push(new_ring);
+    true
 }
 
 /// Shared inner: SSSR → augmented_ring_set → strip_envelope_rings, no aromaticity filter.
@@ -699,3 +832,4 @@ fn ring_pi_electrons(
     }
     Some(total_pi)
 }
+
