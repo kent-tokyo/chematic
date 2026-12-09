@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `compact_conformer_ensemble(first="basin")` (Rust
+  `compact_conformer_ensemble_with_selection` with `CompactFirst::BASIN`):
+  the first conformer is the candidate with the largest Boltzmann-weighted
+  neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
+  `benchmarks/2026-12-09-3d-top1-basin/`.
+
 ## [1.3.4] - 2026-12-09
 
 ### Added

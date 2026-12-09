@@ -56,9 +56,14 @@ impl Mol {
     /// `"constant"`). It damps intramolecular electrostatics and, on recently
     /// released PDB ligands, put the first conformers closer to crystal poses
     /// than RDKit's default constant dielectric. Energies use the chosen model.
+    ///
+    /// `first="basin"` puts first the candidate with the largest
+    /// Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å) instead of the
+    /// lowest-energy one; the rest keep energy order.
     #[pyo3(signature = (max_conformers = 10, *, candidates = 50, rms_threshold = 1.0,
                         random_seed = 42, max_iters = 500, energy_window = None,
-                        dielectric = "constant", dielectric_constant = None))]
+                        dielectric = "constant", dielectric_constant = None,
+                        first = "energy"))]
     #[allow(clippy::too_many_arguments)] // PyO3 exposes independent keyword-only controls.
     fn compact_conformer_ensemble<'py>(
         &self,
@@ -71,11 +76,22 @@ impl Mol {
         energy_window: Option<f64>,
         dielectric: &str,
         dielectric_constant: Option<f64>,
+        first: &str,
     ) -> PyResult<Bound<'py, PyDict>> {
         use chematic_3d::rdkit_embed::{
-            CompactEnsembleOptions, RdkitEmbedOptions, compact_conformer_ensemble_with_dielectric,
+            CompactEnsembleOptions, CompactFirst, RdkitEmbedOptions,
+            compact_conformer_ensemble_with_selection,
         };
         let model = self::dielectric(dielectric, dielectric_constant)?;
+        let first = match first {
+            "energy" => CompactFirst::LowestEnergy,
+            "basin" => CompactFirst::BASIN,
+            _ => {
+                return Err(PyValueError::new_err(
+                    "first must be \"energy\" or \"basin\"",
+                ));
+            }
+        };
         let embed = RdkitEmbedOptions {
             random_seed,
             ..Default::default()
@@ -90,7 +106,7 @@ impl Mol {
         let mol = self.inner.clone();
         let ensemble = py
             .detach(move || {
-                compact_conformer_ensemble_with_dielectric(&mol, &embed, &options, model)
+                compact_conformer_ensemble_with_selection(&mol, &embed, &options, model, first)
             })
             .map_err(|error| PyValueError::new_err(error.to_string()))?;
         ensemble_dict(py, ensemble)

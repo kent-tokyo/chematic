@@ -20,6 +20,7 @@ afterwards, UFF if MMFF94 cannot type the molecule):
 * ``rdkit-v3-postmin10-distance`` (opt-in) ``rdkit-v3-postmin10`` with RDKit's
   own MMFF94 set to the same dielectric (``SetMMFFDielectricModel(2)``,
   constant 4): the RDKit counterpart of ``chematic-compact10-distance``
+* ``chematic-compact10-distance-basin`` the same with ``first="basin"``
 * ``chematic-v4`` ``mol.etkdg_v4_aio_embed_seeds`` (seeds 42..), only when
   the installed wheel has it
 
@@ -43,7 +44,8 @@ SEED = 42
 ITERS = 500
 FF_UNSUPPORTED = "force-field-unsupported: neither MMFF94 nor UFF has complete parameters"
 ARMS = ("rdkit-v3", "rdkit-v4", "chematic", "chematic-v4", "chematic-quality10", "chematic-compact10",
-        "rdkit-v3-prune10", "chematic-compact10-distance", "rdkit-v3-postmin10-distance")
+        "rdkit-v3-prune10", "chematic-compact10-distance", "rdkit-v3-postmin10-distance",
+        "chematic-compact10-distance-basin")
 
 
 def postmin_selection(mol, statuses, energies, limit=10, threshold=1.0):
@@ -152,14 +154,16 @@ def worker(arm, smiles, confs, seed=SEED, optimized_only=False):
     out["version"] = getattr(lib, "__version__", "?")
     mh = lib.from_smiles(smiles).add_hydrogens()
     heavy = lib.from_smiles(smiles).atom_count
-    if arm in ("chematic-compact10", "chematic-compact10-distance"):
+    if arm in ("chematic-compact10", "chematic-compact10-distance", "chematic-compact10-distance-basin"):
         # compact_conformer_ensemble: the same 50 ETKDGv3 candidates as
         # ``chematic``, MMFF94, energy order, 1.0 Å symmetry-aware pruning, 10 kept.
         if not hasattr(mh, "compact_conformer_ensemble"):
             raise SystemExit("no-v4-api")
         t = time.perf_counter()
         try:
-            extra = {"dielectric": "distance"} if arm.endswith("-distance") else {}
+            extra = {"dielectric": "distance"} if "-distance" in arm else {}
+            if arm.endswith("-basin"):
+                extra["first"] = "basin"
             res = mh.compact_conformer_ensemble(10, candidates=confs, random_seed=seed, max_iters=ITERS, **extra)
         except ValueError as exc:
             if "MMFF94 unavailable" in str(exc) and "UFF is missing parameters for one or more atoms" in str(exc):
