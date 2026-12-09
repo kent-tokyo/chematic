@@ -40,7 +40,7 @@ jobs:
           test "$(git rev-parse HEAD:crates)" = '99a9d44e7ddbe3ba8a1d797c8bd3baa5938272c1'
           gh run download 44927371343 --repo "$GITHUB_REPOSITORY" --name "$PARITY_ARTIFACT" --dir candidate
           python -c 'import glob,hashlib,os,pathlib; p=glob.glob("candidate/**/*.whl",recursive=True); assert len(p)==1; assert hashlib.sha256(pathlib.Path(p[0]).read_bytes()).hexdigest()==os.environ["PARITY_WHEEL_SHA"]'
-          python -m pip install 'numpy<3'
+          python -m pip install --require-hashes -r .github/requirements/numpy.txt
           python -m pip install --force-reinstall --no-deps candidate/dist/candidate-wheel/*.whl
       - name: Check atom-order variants
         run: python scripts/validation/check_n5m_atom_order.py

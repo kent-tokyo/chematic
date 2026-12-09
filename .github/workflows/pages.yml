@@ -66,7 +66,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install MkDocs dependencies
-        run: pip install -r requirements-docs.txt
+        run: pip install --require-hashes -r .github/requirements/docs.txt
 
       - name: Build MkDocs site
         run: mkdocs build --strict --site-dir _site

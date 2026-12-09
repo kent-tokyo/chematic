@@ -82,11 +82,11 @@ jobs:
       - name: Download and install the published wheel (no RDKit)
         shell: bash
         run: |
-          python -m pip install --disable-pip-version-check "json5==0.15.0"
+          python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/json5.txt
           # Keep the wheel itself isolated from transitive dependencies while
           # installing its required NumPy runtime explicitly. Importing
           # chematic now loads NumPy-backed helpers from __init__.py.
-          python -m pip install --disable-pip-version-check "numpy==2.0.2"
+          python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/numpy-2.0.2.txt
           python -m pip download --disable-pip-version-check --only-binary=:all: --no-deps \
             -d published-wheel "chematic==${{ inputs.version }}"
           python -m pip install --disable-pip-version-check --no-deps published-wheel/chematic-*.whl
@@ -139,7 +139,7 @@ jobs:
       - name: Install the pinned RDKit wheel
         run: |
           python scripts/release/install_pinned_rdkit.py
-          python -m pip install --disable-pip-version-check "json5==0.15.0"
+          python -m pip install --disable-pip-version-check --require-hashes -r .github/requirements/json5.txt
           python -c "from rdkit import rdBase; assert rdBase.rdkitVersion == '2026.03.6', rdBase.rdkitVersion"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

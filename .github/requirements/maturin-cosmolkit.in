@@ -1,0 +1,4 @@
+maturin==1.13.3
+cosmolkit==0.5.0
+rdkit==2026.9.1
+numpy<3

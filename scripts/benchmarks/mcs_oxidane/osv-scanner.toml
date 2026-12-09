@@ -1,0 +1,8 @@
+# OSV-Scanner configuration for this benchmark-only Cargo.lock (not part of
+# any published chematic package). See ../../../osv-scanner.toml.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0436"
+reason = """paste is flagged unmaintained (informational, no patched version). \
+It is a compile-time proc-macro pulled in by oxidane -> pulp for the \
+oxidane MCS comparison benchmark only; it is not shipped in any chematic crate."""

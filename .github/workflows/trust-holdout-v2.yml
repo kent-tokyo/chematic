@@ -40,7 +40,7 @@ jobs:
         run: |
           candidate="$(python -c 'import json; print(json.load(open("validation/trust_holdouts/v2/manifest.json"))["candidate_frozen_commit"])')"
           git worktree add --detach "$RUNNER_TEMP/candidate" "$candidate"
-          python -m pip install 'maturin==1.13.3'
+          python -m pip install --require-hashes -r .github/requirements/maturin.txt
           mkdir -p "$RUNNER_TEMP/wheel"
           (
             cd "$RUNNER_TEMP/candidate"
@@ -52,7 +52,8 @@ jobs:
         shell: bash
         run: |
           wheel="$(find "$RUNNER_TEMP/wheel" -name '*.whl' -print -quit)"
-          python -m pip install 'rdkit==2026.9.1' "$wheel"
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.1.txt
+          python -m pip install --no-deps "$wheel"
       - name: Score every frozen row once
         shell: bash
         run: |
