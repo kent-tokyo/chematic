@@ -48,7 +48,7 @@ jobs:
       - name: Build candidate and install pinned official RDKit.js
         run: |
           wasm-pack build crates/chematic-wasm --target web --out-dir /tmp/chematic-wasm --release
-          npm install --prefix /tmp/rdkit '@rdkit/rdkit@2026.3.6' --ignore-scripts
+          npm ci --prefix .github/npm/rdkit --ignore-scripts
 
       - name: Measure equivalent Parse + Morgan operation
         env:
@@ -61,7 +61,7 @@ jobs:
             browser_arg=(--browser "$chromium_bin")
           fi
           python3 scripts/benchmarks/bench_browser_wasm_vs_rdkit_isolated.py \
-            --rdkit-package /tmp/rdkit/node_modules/@rdkit/rdkit \
+            --rdkit-package "$GITHUB_WORKSPACE/.github/npm/rdkit/node_modules/@rdkit/rdkit" \
             --schematic-dir /tmp/chematic-wasm \
             --corpus validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
             --engine "$BROWSER" "${browser_arg[@]}" --rows 10000 --repetitions 10 \
