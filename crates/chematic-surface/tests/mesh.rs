@@ -405,3 +405,38 @@ fn isosurface_refuses_invalid_levels_and_triangle_budgets() {
         Err(SurfaceError::TriangleLimit)
     ));
 }
+
+#[test]
+fn exhaustive_three_level_cells_produce_valid_meshes() {
+    use chematic_surface::mesh::{isosurface, isosurface_tetrahedral};
+    let mut grid = VolumetricGrid {
+        origin: [0.; 3],
+        axes: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        shape: [2, 2, 2],
+        values: vec![0.; 8],
+        atoms: vec![],
+        units: GridUnits::Angstrom,
+    };
+    for code in 0..3usize.pow(8) {
+        let mut c = code;
+        for value in grid.values.iter_mut() {
+            *value = (c % 3) as f64 * 0.5;
+            c /= 3;
+        }
+        let mesh = isosurface_tetrahedral(&grid, 0.5, 64).unwrap();
+        assert!(
+            mesh.triangles
+                .iter()
+                .flatten()
+                .all(|&v| v < mesh.vertices.len())
+        );
+        if let Ok(mesh) = isosurface(&grid, 0.5, 64) {
+            assert!(
+                mesh.triangles
+                    .iter()
+                    .flatten()
+                    .all(|&v| v < mesh.vertices.len())
+            );
+        }
+    }
+}
