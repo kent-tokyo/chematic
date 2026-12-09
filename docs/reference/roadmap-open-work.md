@@ -60,9 +60,11 @@ broaden the supported domain.
 
 ## Trajectories and surfaces (new in 1.3.4)
 
-- XTC, TRR and DCD measurements are fixed-host synthetic warm-cache reads;
-  cold-storage performance and scaling on large files are still to be
-  recorded.
+- XTC, TRR and DCD reads were measured on 105-240 MB files, cold and warm
+  cache, against MDAnalysis and mdtraj on one Linux host
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/trajectory-scale-2026-12-09/README.md)):
+  TRR and DCD were faster, XTC within the range of the two. A second host
+  is still to be measured.
 - The published WASM package on Safari and physical devices is unverified;
   local builds were exercised in headless Chrome, Firefox and WebKit.
 - Formats, surface topology and DelPhi/MRC support have explicit subsets; no
