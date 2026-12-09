@@ -17,6 +17,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust crates (`chematic-3d` example `ligand_prep_dump`), and exits non-zero on
   a difference so a pipeline can gate on it. Guide:
   `docs/use-cases/docking-ligand-prep.md`.
+- `XtcIndex::scan` (Rust) builds an XTC seek index from frame headers and
+  compressed lengths without decoding coordinates: 0.045 s instead of 1.18 s
+  for a 105 MB, 50,000-atom file. Headers, padding, truncation and limits are
+  still checked; packed coordinates are validated when a frame is read.
+  `XtcIndex::build` keeps full up-front validation. Large-file cold/warm read
+  measurements against MDAnalysis and mdtraj are in
+  `validation/results/trajectory-scale-2026-12-09/`.
 - Whole-file XTC / TRR / DCD reading and writing in Python
   (`read_trajectory`, `write_trajectory`), WASM (`read_trajectory_json`,
   `write_trajectory`) and the CLI (`chematic trajectory-convert`, to and from

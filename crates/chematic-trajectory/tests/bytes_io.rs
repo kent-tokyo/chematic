@@ -132,3 +132,50 @@ fn refuses_data_the_format_cannot_store_and_bad_input() {
     assert_eq!(TrajectoryFormat::parse("dcd"), Some(TrajectoryFormat::Dcd));
     assert_eq!(TrajectoryFormat::parse("pdb"), None);
 }
+
+#[test]
+fn dcd_refuses_rotated_cell_but_keeps_standard_triclinic_cell() {
+    use chematic_trajectory::bytes_io::DCD_CELL_ORIENTATION;
+    let limits = TrajectoryLimits::default();
+    let settings = TrajectoryWriteSettings::default();
+    // Reported input: the cell [[0,10,0],[-20,0,0],[0,0,30]] is a 90° rotation
+    // of a 10 x 20 x 30 box; the two atoms are 2 Å apart through the boundary.
+    let rotated = vec![Frame {
+        positions: vec![[0., 0., 0.], [0., 8., 0.]],
+        velocities: None,
+        forces: None,
+        cell: Some([[0., 10., 0.], [-20., 0., 0.], [0., 0., 30.]]),
+        time_ps: Some(0.),
+        step: Some(0),
+    }];
+    assert_eq!(
+        write_frames(&rotated, TrajectoryFormat::Dcd, &settings, &limits).unwrap_err(),
+        DCD_CELL_ORIENTATION
+    );
+    for format in [TrajectoryFormat::Xtc, TrajectoryFormat::Trr] {
+        let back = roundtrip(&rotated, format);
+        let cell = back[0].cell.unwrap();
+        let d = chematic_trajectory::periodic::minimum_image(
+            cell,
+            back[0].positions[0],
+            back[0].positions[1],
+        )
+        .unwrap();
+        assert!((d.iter().map(|x| x * x).sum::<f64>().sqrt() - 2.).abs() < 1e-3);
+    }
+    // A triclinic cell already in the standard orientation still round-trips.
+    let lattice = chematic_crystal::Lattice::from_parameters(10., 12., 14., 80., 95., 110.)
+        .unwrap()
+        .matrix();
+    let mut triclinic = rotated.clone();
+    triclinic[0].cell = Some(lattice);
+    let back = roundtrip(&triclinic, TrajectoryFormat::Dcd);
+    let cell = back[0].cell.unwrap();
+    for (x, y) in cell.iter().flatten().zip(lattice.iter().flatten()) {
+        assert!((x - y).abs() < 1e-3, "{cell:?} vs {lattice:?}");
+    }
+    // A cell that is only mirrored (b with negative y) is refused as well.
+    let mut mirrored = rotated.clone();
+    mirrored[0].cell = Some([[10., 0., 0.], [0., -20., 0.], [0., 0., 30.]]);
+    assert!(write_frames(&mirrored, TrajectoryFormat::Dcd, &settings, &limits).is_err());
+}
