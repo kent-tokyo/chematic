@@ -61,6 +61,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
   `benchmarks/2026-12-09-3d-top1-basin/`.
 
+- `chematic_smiles::rdkit::rdkit_num_atoms_approx_rings`: the RDKit atom
+  count also for Kekulé inputs whose ring system makes RDKit fall back to its
+  approximate ring finder (the 3 PubChem bis-strapped porphyrins that
+  `rdkit_num_atoms` refused). Python `Mol.rdkit_num_atoms()` uses it; aromatic
+  inputs on such ring systems still raise.
+
 ### Changed
 
 - QED now reduces like RDKit 2026.09's C++ `calcQED` (plain sums, no 1e-10
