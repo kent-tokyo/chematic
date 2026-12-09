@@ -27,6 +27,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Rust `compute_layout_with_template`, Python `Mol.depict_data_matching`.
 - `scripts/benchmarks/reaction_depiction_quality.py`: reaction depiction
   consistency and product drawing quality against RDKit and Indigo.
+- `compact_conformer_ensemble(first="basin")` (Rust
+  `compact_conformer_ensemble_with_selection` with `CompactFirst::BASIN`):
+  the first conformer is the candidate with the largest Boltzmann-weighted
+  neighbourhood (kT 1 kcal/mol, 1 Å) instead of the lowest-energy one. See
+  `benchmarks/2026-12-09-3d-top1-basin/`.
 
 ### Changed
 

@@ -148,3 +148,15 @@ def test_distance_dielectric_matches_rdkit_minimization():
     assert abs(ff.CalcEnergy() - first["energy"]) < 1e-5
     pos = ff.Positions()
     assert max(abs(pos[3 * i + k] - first["coordinates"][i][k]) for i in range(rd.GetNumAtoms()) for k in range(3)) < 1e-3
+
+
+def test_basin_first_pick():
+    mh = chematic.from_smiles("OCCCCC(=O)NCCO").add_hydrogens()
+    energy = mh.compact_conformer_ensemble(4, candidates=12, dielectric="distance")
+    same = mh.compact_conformer_ensemble(4, candidates=12, dielectric="distance", first="energy")
+    assert energy == same
+    basin = mh.compact_conformer_ensemble(4, candidates=12, dielectric="distance", first="basin")
+    rest = [c["energy"] for c in basin["conformers"][1:] if c["converged"]]
+    assert rest == sorted(rest)
+    with pytest.raises(ValueError):
+        mh.compact_conformer_ensemble(4, first="median")

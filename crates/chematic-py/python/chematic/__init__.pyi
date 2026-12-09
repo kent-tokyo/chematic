@@ -970,6 +970,7 @@ class Mol:
         energy_window: float | None = None,
         dielectric: Literal["constant", "distance"] = "constant",
         dielectric_constant: float | None = None,
+        first: Literal["energy", "basin"] = "energy",
     ) -> dict[str, Any]:
         """Embed ``candidates`` RDKit-compatible ETKDGv3 conformers, minimize
         them with MMFF94 (UFF when MMFF94 cannot type the molecule) and return
@@ -985,7 +986,10 @@ class Mol:
         distance-dependent dielectric (RDKit ``SetMMFFDielectricModel(2)``;
         ``dielectric_constant`` defaults to 4.0 there, 1.0 for ``"constant"``),
         which on recently released PDB ligands put the first conformers closer
-        to crystal poses. Energies use the chosen model."""
+        to crystal poses. Energies use the chosen model.
+        ``first="basin"`` puts first the candidate with the largest
+        Boltzmann-weighted neighbourhood (kT 1 kcal/mol, 1 Å RMSD) instead of
+        the lowest-energy one; the rest keep energy order."""
         ...
 
     def compact_conformer_ensemble_with_fill(

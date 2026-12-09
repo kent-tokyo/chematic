@@ -21,9 +21,9 @@ pub use checked_fallback::{
 mod compact_ensemble;
 pub use compact_ensemble::{
     CompactConformer, CompactDielectric, CompactEnsemble, CompactEnsembleForceField,
-    CompactEnsembleOptions, CompactFilledEnsemble, compact_conformer_ensemble,
+    CompactEnsembleOptions, CompactFilledEnsemble, CompactFirst, compact_conformer_ensemble,
     compact_conformer_ensemble_with_dielectric, compact_conformer_ensemble_with_fill,
-    compact_conformer_ensemble_with_fill_and_dielectric,
+    compact_conformer_ensemble_with_fill_and_dielectric, compact_conformer_ensemble_with_selection,
 };
 
 #[path = "molecule/prepared_corrected.rs"]

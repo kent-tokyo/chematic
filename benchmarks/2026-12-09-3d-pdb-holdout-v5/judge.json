@@ -1,0 +1,535 @@
+{
+ "protocol": "benchmarks/2026-12-09-3d-pdb-holdout-v5/PROTOCOL.md",
+ "seeds": {
+  "1": {
+   "molecules": 300,
+   "common": 299,
+   "arms": {
+    "chematic-compact10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 103
+      },
+      "top5": {
+       "returned": 168
+      },
+      "top10": {
+       "returned": 184
+      }
+     },
+     "top1": 103,
+     "either_order_top1": 103,
+     "top5": 168,
+     "either_order_top5": 169,
+     "top10": 184,
+     "either_order_top10": 184,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "chematic-compact10-distance-basin": {
+     "by_order": {
+      "top1": {
+       "returned": 103
+      },
+      "top5": {
+       "returned": 161
+      },
+      "top10": {
+       "returned": 180
+      }
+     },
+     "top1": 103,
+     "either_order_top1": 124,
+     "top5": 161,
+     "either_order_top5": 163,
+     "top10": 180,
+     "either_order_top10": 180,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3": {
+     "by_order": {
+      "top1": {
+       "returned": 90,
+       "energy": 90
+      },
+      "top5": {
+       "returned": 141,
+       "energy": 124
+      },
+      "top10": {
+       "returned": 168,
+       "energy": 146
+      }
+     },
+     "top1": 90,
+     "either_order_top1": 114,
+     "top5": 141,
+     "either_order_top5": 158,
+     "top10": 168,
+     "either_order_top10": 186,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "by_order": {
+      "top1": {
+       "returned": 90,
+       "energy": 90
+      },
+      "top5": {
+       "returned": 157,
+       "energy": 157
+      },
+      "top10": {
+       "returned": 180,
+       "energy": 180
+      }
+     },
+     "top1": 90,
+     "either_order_top1": 90,
+     "top5": 157,
+     "either_order_top5": 157,
+     "top10": 180,
+     "either_order_top10": 180,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 103,
+       "energy": 103
+      },
+      "top5": {
+       "returned": 168,
+       "energy": 169
+      },
+      "top10": {
+       "returned": 184,
+       "energy": 184
+      }
+     },
+     "top1": 103,
+     "either_order_top1": 103,
+     "top5": 169,
+     "either_order_top5": 169,
+     "top10": 184,
+     "either_order_top10": 184,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-prune10": {
+     "by_order": {
+      "top1": {
+       "returned": 96,
+       "energy": 96
+      },
+      "top5": {
+       "returned": 151,
+       "energy": 150
+      },
+      "top10": {
+       "returned": 175,
+       "energy": 175
+      }
+     },
+     "top1": 96,
+     "either_order_top1": 96,
+     "top5": 151,
+     "either_order_top5": 151,
+     "top10": 175,
+     "either_order_top10": 175,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    }
+   },
+   "timeouts": {
+    "chematic-compact10-distance": 0,
+    "chematic-compact10-distance-basin": 0,
+    "rdkit-v3": 0,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 0
+   }
+  },
+  "42": {
+   "molecules": 300,
+   "common": 299,
+   "arms": {
+    "chematic-compact10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 104
+      },
+      "top5": {
+       "returned": 168
+      },
+      "top10": {
+       "returned": 187
+      }
+     },
+     "top1": 104,
+     "either_order_top1": 104,
+     "top5": 168,
+     "either_order_top5": 168,
+     "top10": 187,
+     "either_order_top10": 187,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "chematic-compact10-distance-basin": {
+     "by_order": {
+      "top1": {
+       "returned": 107
+      },
+      "top5": {
+       "returned": 166
+      },
+      "top10": {
+       "returned": 183
+      }
+     },
+     "top1": 107,
+     "either_order_top1": 120,
+     "top5": 166,
+     "either_order_top5": 166,
+     "top10": 183,
+     "either_order_top10": 183,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3": {
+     "by_order": {
+      "top1": {
+       "returned": 79,
+       "energy": 94
+      },
+      "top5": {
+       "returned": 141,
+       "energy": 127
+      },
+      "top10": {
+       "returned": 167,
+       "energy": 148
+      }
+     },
+     "top1": 94,
+     "either_order_top1": 109,
+     "top5": 141,
+     "either_order_top5": 161,
+     "top10": 167,
+     "either_order_top10": 182,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "by_order": {
+      "top1": {
+       "returned": 94,
+       "energy": 94
+      },
+      "top5": {
+       "returned": 156,
+       "energy": 156
+      },
+      "top10": {
+       "returned": 178,
+       "energy": 178
+      }
+     },
+     "top1": 94,
+     "either_order_top1": 94,
+     "top5": 156,
+     "either_order_top5": 156,
+     "top10": 178,
+     "either_order_top10": 178,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 104,
+       "energy": 104
+      },
+      "top5": {
+       "returned": 168,
+       "energy": 168
+      },
+      "top10": {
+       "returned": 187,
+       "energy": 187
+      }
+     },
+     "top1": 104,
+     "either_order_top1": 104,
+     "top5": 168,
+     "either_order_top5": 168,
+     "top10": 187,
+     "either_order_top10": 187,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-prune10": {
+     "by_order": {
+      "top1": {
+       "returned": 90,
+       "energy": 90
+      },
+      "top5": {
+       "returned": 150,
+       "energy": 150
+      },
+      "top10": {
+       "returned": 165,
+       "energy": 165
+      }
+     },
+     "top1": 90,
+     "either_order_top1": 90,
+     "top5": 150,
+     "either_order_top5": 150,
+     "top10": 165,
+     "either_order_top10": 165,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    }
+   },
+   "timeouts": {
+    "chematic-compact10-distance": 0,
+    "chematic-compact10-distance-basin": 0,
+    "rdkit-v3": 0,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 0
+   }
+  },
+  "2026": {
+   "molecules": 300,
+   "common": 299,
+   "arms": {
+    "chematic-compact10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 105
+      },
+      "top5": {
+       "returned": 168
+      },
+      "top10": {
+       "returned": 187
+      }
+     },
+     "top1": 105,
+     "either_order_top1": 105,
+     "top5": 168,
+     "either_order_top5": 168,
+     "top10": 187,
+     "either_order_top10": 187,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "chematic-compact10-distance-basin": {
+     "by_order": {
+      "top1": {
+       "returned": 105
+      },
+      "top5": {
+       "returned": 165
+      },
+      "top10": {
+       "returned": 183
+      }
+     },
+     "top1": 105,
+     "either_order_top1": 119,
+     "top5": 165,
+     "either_order_top5": 166,
+     "top10": 183,
+     "either_order_top10": 183,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3": {
+     "by_order": {
+      "top1": {
+       "returned": 88,
+       "energy": 94
+      },
+      "top5": {
+       "returned": 139,
+       "energy": 119
+      },
+      "top10": {
+       "returned": 160,
+       "energy": 142
+      }
+     },
+     "top1": 94,
+     "either_order_top1": 115,
+     "top5": 139,
+     "either_order_top5": 154,
+     "top10": 160,
+     "either_order_top10": 176,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-postmin10": {
+     "by_order": {
+      "top1": {
+       "returned": 94,
+       "energy": 94
+      },
+      "top5": {
+       "returned": 152,
+       "energy": 152
+      },
+      "top10": {
+       "returned": 171,
+       "energy": 171
+      }
+     },
+     "top1": 94,
+     "either_order_top1": 94,
+     "top5": 152,
+     "either_order_top5": 152,
+     "top10": 171,
+     "either_order_top10": 171,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-postmin10-distance": {
+     "by_order": {
+      "top1": {
+       "returned": 105,
+       "energy": 105
+      },
+      "top5": {
+       "returned": 168,
+       "energy": 168
+      },
+      "top10": {
+       "returned": 187,
+       "energy": 187
+      }
+     },
+     "top1": 105,
+     "either_order_top1": 105,
+     "top5": 168,
+     "either_order_top5": 168,
+     "top10": 187,
+     "either_order_top10": 187,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    },
+    "rdkit-v3-prune10": {
+     "by_order": {
+      "top1": {
+       "returned": 89,
+       "energy": 89
+      },
+      "top5": {
+       "returned": 149,
+       "energy": 150
+      },
+      "top10": {
+       "returned": 168,
+       "energy": 168
+      }
+     },
+     "top1": 89,
+     "either_order_top1": 89,
+     "top5": 150,
+     "either_order_top5": 150,
+     "top10": 168,
+     "either_order_top10": 168,
+     "outcomes": {
+      "ok": 299,
+      "force_field_unsupported": 1
+     }
+    }
+   },
+   "timeouts": {
+    "chematic-compact10-distance": 0,
+    "chematic-compact10-distance-basin": 0,
+    "rdkit-v3": 0,
+    "rdkit-v3-postmin10": 0,
+    "rdkit-v3-postmin10-distance": 0,
+    "rdkit-v3-prune10": 0
+   }
+  }
+ },
+ "totals": {
+  "chematic-compact10-distance": {
+   "top1": 312,
+   "top5": 504,
+   "top10": 558
+  },
+  "chematic-compact10-distance-basin": {
+   "top1": 315,
+   "top5": 492,
+   "top10": 546
+  },
+  "rdkit-v3": {
+   "top1": 278,
+   "top5": 421,
+   "top10": 495
+  },
+  "rdkit-v3-postmin10": {
+   "top1": 278,
+   "top5": 465,
+   "top10": 529
+  },
+  "rdkit-v3-postmin10-distance": {
+   "top1": 312,
+   "top5": 505,
+   "top10": 558
+  },
+  "rdkit-v3-prune10": {
+   "top1": 275,
+   "top5": 451,
+   "top10": 508
+  }
+ },
+ "verdict": {
+  "1_top1_total_above_every_rdkit": true,
+  "2_top5_total_at_least_every_rdkit": false,
+  "3_no_chematic_timeouts": true
+ },
+ "pass": false
+}
