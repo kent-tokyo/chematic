@@ -136,7 +136,7 @@ impl GlibcRand {
 pub enum AvalonRand {
     /// glibc (`TYPE_3` additive feedback generator): Linux RDKit builds.
     Glibc,
-    /// Apple Libc (FreeBSD Park-Miller `do_rand`): macOS RDKit builds.
+    /// Apple Libc (Park-Miller minimal standard `do_rand`): macOS RDKit builds.
     Apple,
     /// Microsoft C runtime (LCG, `RAND_MAX` 32767): Windows RDKit builds.
     Msvc,
@@ -177,7 +177,7 @@ pub(crate) fn with_avalon_rand<T>(kind: AvalonRand, f: impl FnOnce() -> T) -> T 
 /// `rand()` after `srand(1)` of the C library selected by [`AvalonRand`].
 pub(crate) enum LibcRand {
     Glibc(GlibcRand),
-    /// Apple Libc state `next` (in `1..=0x7ffffffe`).
+    /// Apple Libc state `next`.
     Apple(u64),
     /// MSVC `holdrand`.
     Msvc(u32),
@@ -187,8 +187,8 @@ impl LibcRand {
     pub(crate) fn seeded_1(kind: AvalonRand) -> Self {
         match kind {
             AvalonRand::Glibc => Self::Glibc(GlibcRand::new(1)),
-            // srand(seed): next = (seed % 0x7ffffffe) + 1.
-            AvalonRand::Apple => Self::Apple(2),
+            // Apple Libc srand(seed): next = seed (checked on macOS 26 arm64).
+            AvalonRand::Apple => Self::Apple(1),
             AvalonRand::Msvc => Self::Msvc(1),
         }
     }
@@ -206,7 +206,8 @@ impl LibcRand {
                     x += 0x7fff_ffff;
                 }
                 *next = x as u64;
-                (x - 1) as i32
+                // x % (RAND_MAX + 1) with RAND_MAX = 0x7fffffff.
+                x as i32
             }
             Self::Msvc(hold) => {
                 *hold = hold.wrapping_mul(214_013).wrapping_add(2_531_011);
@@ -852,7 +853,7 @@ mod tests {
         assert_eq!(first(AvalonRand::Msvc), vec![41, 18467, 6334, 26500, 19169]);
         assert_eq!(
             first(AvalonRand::Apple),
-            vec![33613, 564950497, 1097816498, 1969887315, 140734212]
+            vec![16807, 282475249, 1622650073, 984943658, 1144108930]
         );
     }
 
