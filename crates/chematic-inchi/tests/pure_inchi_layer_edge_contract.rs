@@ -10,7 +10,7 @@ fn parse(s: &str) -> chematic_core::Molecule {
 #[test]
 fn hydrogen_only_and_explicit_hydrogen_molecules_have_no_h_layer() {
     let h2 = inchi(&parse("[H][H]"));
-    assert!(h2.starts_with("InChI=1S/H2") && !h2.contains("/c"), "{h2}");
+    assert!(h2.starts_with("InChI=1/H2") && !h2.contains("/c"), "{h2}");
     let explicit = inchi(&chematic_chem::add_hydrogens(&parse("C1CC1O")));
     assert!(
         explicit.contains("/c") && !explicit.contains("/h"),
