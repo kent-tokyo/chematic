@@ -122,6 +122,8 @@ means the operation is not exposed on that binding.
 | DL-POLY HISTORY, Classic text | bounded R/W | bounded R/W | bounded R/W | [All-frame records in raw source units](dlpoly-history.md); modern/binary layouts refuse |
 | LAMMPS data | R/W | R/W | R/W | Units and atom styles are explicit |
 | LAMMPS dump/trajectory | R/W | R/W | R/W | Streaming/materialization differs by binding |
+| GROMACS XTC, TRR; CHARMM/NAMD DCD | bounded R/W | bounded R/W | bounded R/W | New in 1.3.4. Rust streams frames with seekable indices; Python, WASM and CLI (`trajectory-convert`) read and write whole files via frame JSON. Å, Å/ps, kJ/(mol Å); XTC large-system magic and data a format cannot store refuse |
+| MRC/CCP4 maps, DelPhi PHI, XSF/AXSF data grids | bounded R | bounded R | bounded R | New in 1.3.4. Volumetric grids for `chematic-surface` sampling and isosurfaces; explicit subsets per format |
 | ViewMol (`vmol`) | bounded R/W | bounded R/W | bounded R/W | [Raw unit factor, fixed axes, title and explicit Angstrom projection](viewmol-preservation.md); CLI also available |
 | DMol3, MOPAC, FHI-aims, EXYZ | R/W | R/W | — | Cartesian geometry profiles |
 | [LPMD 2.0 L](lpmd-preservation.md) | bounded R/W | bounded R/W | bounded R/W | All frames, oriented cells, raw columns; explicit Cartesian projection |

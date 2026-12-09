@@ -15,6 +15,24 @@ project site are checked only where the record says so. Release runs often
 need one re-run because the PyPI index lags behind the upload; such re-runs
 are noted below only when something else failed.
 
+## v1.3.4 release candidate
+
+New crates `chematic-trajectory` (XTC, TRR, DCD and other trajectory I/O,
+RMSD/RMSF, periodic geometry, RDF) and `chematic-surface` (volumetric grids
+and isosurfaces) are published for the first time. Workflow
+`distributed-artifact-parity.yml` checks that the wheel, CLI and WASM read the
+MDAnalysis trajectory fixtures alike, write identical files and produce the
+same checked MOL2 conversion. Avalon fingerprints follow the platform's C
+`rand()` as RDKit's own builds do, and `cross-platform-rdkit-parity.yml`
+compares them on Linux, macOS and Windows. Reactions match RDKit 2026.09.3
+`RunReactants` on 308,380 USPTO-50k train applications. RDKit-compatible 3D
+descriptors, shape scores, TFD and shape alignment equal RDKit on
+pre-registered held-out sets. On a pre-registered PDB holdout with the same
+distance-dependent dielectric, chematic and RDKit return the same conformer
+ensembles on 900/900 ligand-seed pairs; this is parity, not a lead. The
+published-wheel chemistry gates run on the candidate wheel before tagging
+(`candidate-wheel-verification.yml`). Public APIs are compared with v1.3.3.
+
 ## v1.3.3 published release
 
 The tag points to `18e5bc32d86c35ed90360af4357d56256440ab3b`. crates.io, npm

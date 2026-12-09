@@ -8,8 +8,54 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-09
+
 ### Added
 
+- New crate `chematic-trajectory`: streaming trajectory analysis on a common
+  frame (positions and cell in Å). Bounded readers for GROMACS XTC
+  (compressed, magic 1995) and TRR, CHARMM/NAMD DCD, GRO, DL-POLY HISTORY,
+  XYZ / Extended XYZ and LAMMPS dump; bounded XTC, TRR and DCD writers with
+  seekable frame indices; per-frame XTC precision and DCD control headers.
+  Analysis: RMSD with a proper rotation, RMSF, weighted rigid alignment and
+  trajectory mean, fixed-cell unwrapping, periodic minimum image (bounded
+  search for skewed cells, fast path for diagonal cells), periodic angles,
+  torsions and bonded reconstruction, periodic contacts and nearest targets,
+  streaming distance / angle distributions and periodic radial distribution
+  functions. Python: `TrajectoryRmsf`, `trajectory_aligned_rmsd`,
+  `TrajectoryRdf`, `periodic_spatial_contacts`, `periodic_spatial_nearest`;
+  WASM: streaming RMSF / aligned RMSD. CLI `chematic trajectory-xtc-to-extxyz`
+  streams XTC to Extended XYZ (XTC precision and explicit periodicity kept in
+  the metadata). Limits and refusals are listed in the crate README.
+- New crate `chematic-surface`: Cartesian sampling of volumetric grids
+  (including skewed grids), marching-cubes isosurfaces (classic table, with
+  an explicit tetrahedral alternative for ambiguous cells), mesh normals,
+  area and closed signed volume, and OBJ / ASCII PLY export. Grid readers in
+  `chematic-mol`: bounded MRC/CCP4 maps, DelPhi binary PHI maps and XSF /
+  AXSF data grids. Python: `VolumetricGrid` (`from_cube`, `from_xsf`,
+  `from_mrc`, `from_delphi_phi`, `interpolate`, `interpolate_many`,
+  `isosurface`), `SurfaceMesh`, `surface_mesh_metrics`; WASM:
+  `cube_isosurface_json`, `cube_tetrahedral_isosurface_json`,
+  `cube_sample_points_json`, `surface_mesh_metrics_json`, `xsf_grid_json`,
+  `mrc_grid_json`, `delphi_phi_grid_json`. Isosurfaces converge on analytic
+  quadrics; no general topology guarantee is made.
+- Playground: Cube isosurface preview, signed surfaces, slices and mesh
+  export.
+- Spatial queries (Python; Rust `chematic_3d`): bounded non-periodic radius graphs
+  (`radius_graph`), atom-set selection within a distance and nearest-atom
+  queries (`spatial_contacts`, `select_within`, `nearest_atoms`), aromatic
+  ring geometry and ring stacking classification
+  (`aromatic_ring_geometries`, `ring_stacking_geometry`).
+- Versioned molecular graph feature batches for ML (`molecular_graph_batch`,
+  Rust `chematic_fp::graph_features`).
+- Deterministic scaffold-based dataset split (`scaffold_split`, Rust
+  `chematic_chem::scaffold_split`); selected scaffold heteroatoms no longer
+  gain spurious hydrogens.
+- CLI `chematic normalize`: streams a CSV or TSV table and appends molecular
+  normalization results.
+- Python and WASM builds from source take the surface and trajectory
+  bindings as opt-in Cargo features (`surface`, `trajectory`); the published
+  wheels and npm package include both.
 - Whole-file XTC / TRR / DCD reading and writing in Python
   (`read_trajectory`, `write_trajectory`), WASM (`read_trajectory_json`,
   `write_trajectory`) and the CLI (`chematic trajectory-convert`, to and from
@@ -26,7 +72,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   minimized and ranked with ε = 4r, which on recently released PDB ligands
   put the first and first five conformers closer to crystal poses than the
   constant dielectric. See `benchmarks/2026-12-09-3d-pose-dielectric/`.
-
 - `rdkit_avalon_fp_with_rand` / `AvalonRand` (Rust) and `rand=` on
   `Mol.rdkit_avalon_fp` / `rdkit_avalon_fp_numpy` (Python): the Avalon
   toolkit breaks ring-perception ties with the C library's `rand()`, so
@@ -38,40 +83,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   compares the three artifacts.
 - `bench_rdkit_tfd.py --tolerance` records bit-identical and within-tolerance
   counts and the largest absolute difference.
-
-### Changed
-
-- `rdkit_avalon_fp` (and Python `rdkit_avalon_fp`) now follows the C
-  library of the platform it is compiled for, like an RDKit build for that
-  platform: macOS and Windows results change for those few molecules
-  (Linux and WASM are unchanged, glibc).
-- MCS of three or more inputs searches connected subgraphs of the input
-  with the fewest bonds and tests containment in the others (RDKit's
-  approach) instead of mapping every input at once, unless
-  `match_chiral_tag`, `complete_rings_only`, ring fusion or a seed is set.
-  With the default node limit, unseen calls without options went from 215
-  to 251 of 252 completed (RDKit 251); see
-  `benchmarks/2026-12-08-mcs-default-limit/`.
-- Python `PreparedFingerprintIndex.from_smiles` now builds the population-sorted
-  layout by default (`population_sorted=True`). Results (ids, scores, tie
-  order) are unchanged; pass `population_sorted=False` for the previous
-  layout. See `benchmarks/2026-12-08-similarity-near-threshold/`.
-
-### Fixed
-
-- RDKit-compatible aromaticity: a non-aromatic ring with at least three
-  non-carbon atoms is now checked as a candidate cycle even when a multiple
-  bond elsewhere in the molecule rules out the all-single shortcut (PubChem
-  oxadiaziridines such as `CC(=O)OC(C)(C)N1N(C)O1`), and a bracket `[Si]`
-  below valence four (an RDKit radical) goes through the RDKit model, so
-  `C1=CC=C[Si]1` is no longer aromatic. Morgan fingerprints now match RDKit
-  2026.09.3 on these PubChem molecules; scan of the 10,000,949-row PubChem
-  prefix in `scripts/validation/pubchem_prefix_rdkit_rescan.py`.
-
-## [1.3.3] - 2026-12-08
-
-### Added
-
 - RDKit-compatible Gaussian shape alignment: `rdkit_shape_align` and
   `rdkit_shape_score` (Python module functions; Rust
   `chematic_3d::rdkit_shape_align` / `rdkit_shape_score`), ports of RDKit
@@ -110,6 +121,55 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   checked V2000 MOL, and reports the format, method and reason, plus whether
   the ordinary MOL2 would have lost identity (for example stereo). Ordinary
   `convert` output is unchanged.
+- Lean 4 proofs for the MCS reachability bound and threshold MCS results
+  (`formal/graph`), checked against the Rust implementation; MCS is also
+  checked against exhaustive four-vertex graphs.
+
+### Changed
+
+
+- `rdkit_avalon_fp` (and Python `rdkit_avalon_fp`) now follows the C
+  library of the platform it is compiled for, like an RDKit build for that
+  platform: macOS and Windows results change for those few molecules
+  (Linux and WASM are unchanged, glibc).
+- MCS of three or more inputs searches connected subgraphs of the input
+  with the fewest bonds and tests containment in the others (RDKit's
+  approach) instead of mapping every input at once, unless
+  `match_chiral_tag`, `complete_rings_only`, ring fusion or a seed is set.
+  With the default node limit, unseen calls without options went from 215
+  to 251 of 252 completed (RDKit 251); see
+  `benchmarks/2026-12-08-mcs-default-limit/`.
+- Python `PreparedFingerprintIndex.from_smiles` now builds the population-sorted
+  layout by default (`population_sorted=True`). Results (ids, scores, tie
+  order) are unchanged; pass `population_sorted=False` for the previous
+  layout. See `benchmarks/2026-12-08-similarity-near-threshold/`.
+
+### Fixed
+
+- Reactions, `run_smirks_checked(..., rdkit_compat=True)`: products now
+  match RDKit 2026.09.3 `RunReactants` on all 308,380 applications of the
+  USPTO-50k train templates (retro on own and other products, forward on own
+  reactants; `benchmarks/2026-12-08-uspto-template-rdkit-parity/`). Fixed: a
+  product-template `[C@@;H0;...]` read as having an implicit H (inverted
+  centre); a product template's `/` `\` losing to markers carried from the
+  reactant (E/Z flip); reactant-template `/` `\` now ignored when matching,
+  as RDKit does, instead of a typed refusal (also in `ReactionTemplateSet`
+  with the RDKit profile); ring-closure order on two-closure stereocentres
+  read from the SMILES ring numbers instead of a refusal; an E/Z lost when
+  the marker was shared with a reset N=N.
+- RDKit-compatible aromaticity: a non-aromatic ring with at least three
+  non-carbon atoms is now checked as a candidate cycle even when a multiple
+  bond elsewhere in the molecule rules out the all-single shortcut (PubChem
+  oxadiaziridines such as `CC(=O)OC(C)(C)N1N(C)O1`), and a bracket `[Si]`
+  below valence four (an RDKit radical) goes through the RDKit model, so
+  `C1=CC=C[Si]1` is no longer aromatic. Morgan fingerprints now match RDKit
+  2026.09.3 on these PubChem molecules; scan of the 10,000,949-row PubChem
+  prefix in `scripts/validation/pubchem_prefix_rdkit_rescan.py`.
+
+## [1.3.3] - 2026-12-08
+
+### Added
+
 - Fingerprint search: an opt-in population-sorted prepared index (Rust
   `PreparedFingerprintIndex::into_population_sorted` /
   `PopulationSortedFingerprintIndex`, Python `population_sorted=True`). It
@@ -146,18 +206,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   batches).
 
 ### Fixed
-
-- Reactions, `run_smirks_checked(..., rdkit_compat=True)`: products now
-  match RDKit 2026.09.3 `RunReactants` on all 308,380 applications of the
-  USPTO-50k train templates (retro on own and other products, forward on own
-  reactants; `benchmarks/2026-12-08-uspto-template-rdkit-parity/`). Fixed: a
-  product-template `[C@@;H0;...]` read as having an implicit H (inverted
-  centre); a product template's `/` `\` losing to markers carried from the
-  reactant (E/Z flip); reactant-template `/` `\` now ignored when matching,
-  as RDKit does, instead of a typed refusal (also in `ReactionTemplateSet`
-  with the RDKit profile); ring-closure order on two-closure stereocentres
-  read from the SMILES ring numbers instead of a refusal; an E/Z lost when
-  the marker was shared with a reset N=N.
 
 - MCS with RDKit FMCS options now finishes every comparison RDKit 2026.09.3
   finishes within 10 s, with zero mismatches on a pre-registered unseen set
