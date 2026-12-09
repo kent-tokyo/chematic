@@ -66,6 +66,7 @@ mod sanitize;
 mod smarts_match;
 mod smarts_write;
 mod stereo;
+mod subgraphs;
 mod substruct;
 mod tautomer;
 mod tautomer_control;
@@ -465,6 +466,10 @@ pub use matrices::{
 };
 pub use path_enumeration::{
     RdkitPathLimits, RdkitPathParams, rdkit_paths_of_length, rdkit_paths_of_length_with_limits,
+};
+pub use subgraphs::{
+    RDKIT_SUBGRAPH_RESULT_LIMIT, RdkitRankParams, RdkitSubgraphParams, rdkit_canonical_rank_atoms,
+    rdkit_subgraphs_of_length, rdkit_unique_subgraphs_of_length,
 };
 
 /// One problem `MolOps::detectChemistryProblems` reports (see

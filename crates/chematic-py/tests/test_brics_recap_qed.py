@@ -82,3 +82,34 @@ def test_qed_components_and_weights():
         cm.qed_score(m, weights=[1.0, 2.0])
     with pytest.raises(ValueError):
         cm.qed_score(None)
+
+
+def test_subgraphs_and_canonical_ranks_match_rdkit():
+    m = cm.from_smiles("CCC(C)C")
+    assert m.rdkit_subgraphs_of_length(3) == [[0, 1, 3], [0, 1, 2], [1, 3, 2]]
+    assert m.rdkit_unique_subgraphs_of_length(3) == [[0, 1, 3], [1, 3, 2]]
+    assert m.rdkit_subgraphs_of_length(2, rooted_at_atom=0) == [[0, 1]]
+    m = cm.from_smiles("OCC(C)C")
+    ties = m.rdkit_canonical_rank_atoms(break_ties=False)
+    assert ties[3] == ties[4]
+    ranks = m.rdkit_canonical_rank_atoms()
+    assert sorted(ranks) == list(range(5))
+
+
+def test_pains_families():
+    m = cm.from_smiles("O=C(C=Cc1ccc(O)c(O)c1)c1ccccc1")
+    all_alerts = {n for n, _ in m.pains_alerts_detailed()}
+    by_family = set()
+    for fam in ("A", "B", "C"):
+        by_family |= {n for n, _ in m.pains_alerts_detailed(families=[fam])}
+    assert by_family == all_alerts
+    with pytest.raises(ValueError):
+        m.pains_alerts_detailed(families=["D"])
+
+
+def test_ipc_exact():
+    m = cm.from_smiles("c1ccccc1")
+    assert cm.ipc_exact_coefficients(m) == [1, 0, -6, 0, 9, 0, -4]
+    ipc, avg = cm.ipc_exact(m)
+    assert ipc == pytest.approx(34.39946188043973, rel=1e-12)
+    assert avg > 0

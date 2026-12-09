@@ -124,9 +124,9 @@ pub use admet::{
     ppb_percent,
 };
 pub use alerts::{
-    brenk_matches, brenk_matches_checked, brenk_matches_detailed, brenk_passes,
-    brenk_passes_and_matches, pains_matches, pains_matches_checked, pains_matches_detailed,
-    pains_passes, pains_passes_and_matches,
+    PainsFamily, brenk_matches, brenk_matches_checked, brenk_matches_detailed, brenk_passes,
+    brenk_passes_and_matches, pains_family, pains_matches, pains_matches_checked,
+    pains_matches_detailed, pains_matches_detailed_in, pains_passes, pains_passes_and_matches,
 };
 pub use atropisomer::{AtropisomerType, assign_atropisomer_chirality, detect_atropisomers};
 pub use brics::{BricsConfig, brics_bonds, brics_fragments, brics_fragments_with_config};
@@ -167,7 +167,7 @@ pub use qed::{
     qed_from_properties, qed_properties, qed_weighted, qed_with_bundle,
 };
 pub use rdkit_descriptor_list::{RDKIT_DESCRIPTOR_NAMES, rdkit_descriptor_map, rdkit_descriptors};
-pub use rdkit_graph::GraphDescriptorError;
+pub use rdkit_graph::{GraphDescriptorError, ipc_exact, ipc_exact_coefficients};
 pub use recap::{recap_breakable_bond_count, recap_fragment};
 pub use resonance::{
     LocalResonanceError, LocalResonanceLimits, LocalResonanceReport, LocalResonanceStatus,

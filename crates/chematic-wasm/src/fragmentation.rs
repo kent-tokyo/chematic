@@ -108,3 +108,67 @@ pub fn qed_weighted(mol: &MolHandle, weights: Vec<f64>) -> Result<f64, JsValue> 
         .map_err(|_| JsValue::from_str("weights must have 8 entries"))?;
     Ok(chematic_chem::qed_weighted(&mol.inner, &w))
 }
+
+/// PAINS alerts restricted to RDKit FilterCatalog families: `families` is a
+/// string of `A`, `B` and/or `C` (e.g. `"AB"`). Returns JSON
+/// `[[name, [atom, ...]], ...]`.
+#[wasm_bindgen]
+pub fn pains_matches_in_families_json(mol: &MolHandle, families: &str) -> Result<String, JsValue> {
+    let mut fams = Vec::new();
+    for c in families.chars() {
+        fams.push(match c.to_ascii_uppercase() {
+            'A' => chematic_chem::PainsFamily::A,
+            'B' => chematic_chem::PainsFamily::B,
+            'C' => chematic_chem::PainsFamily::C,
+            ',' | ' ' => continue,
+            _ => return Err(JsValue::from_str("families must contain only A, B or C")),
+        });
+    }
+    let rows: Vec<(&str, Vec<u32>)> = chematic_chem::pains_matches_detailed_in(&mol.inner, &fams)
+        .into_iter()
+        .map(|(n, atoms)| (n, atoms.into_iter().map(|a| a.0).collect()))
+        .collect();
+    serde_json::to_string(&rows).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// RDKit `FindAllSubgraphsOfLengthN` (or `FindUniqueSubgraphsOfLengthN` when
+/// `unique`): bond-index lists of the sanitized RDKit model as JSON.
+#[wasm_bindgen]
+pub fn rdkit_subgraphs_of_length_json(
+    mol: &MolHandle,
+    length: u32,
+    use_hs: bool,
+    unique: bool,
+    use_bo: bool,
+) -> Result<String, JsValue> {
+    let mut params = chematic_smiles::RdkitSubgraphParams::default();
+    params.use_hs = use_hs;
+    let res = if unique {
+        chematic_smiles::rdkit_unique_subgraphs_of_length(
+            &mol.inner,
+            length as usize,
+            use_bo,
+            &params,
+        )
+    } else {
+        chematic_smiles::rdkit_subgraphs_of_length(&mol.inner, length as usize, &params)
+    }
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    serde_json::to_string(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// RDKit `CanonicalRankAtoms(mol, breakTies, includeChirality, includeIsotopes)`.
+#[wasm_bindgen]
+pub fn rdkit_canonical_rank_atoms(
+    mol: &MolHandle,
+    break_ties: bool,
+    include_chirality: bool,
+    include_isotopes: bool,
+) -> Result<Vec<u32>, JsValue> {
+    let mut params = chematic_smiles::RdkitRankParams::default();
+    params.break_ties = break_ties;
+    params.include_chirality = include_chirality;
+    params.include_isotopes = include_isotopes;
+    chematic_smiles::rdkit_canonical_rank_atoms(&mol.inner, &params)
+        .map_err(|e| JsValue::from_str(&e.to_string()))
+}

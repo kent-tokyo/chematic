@@ -24,6 +24,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `qed_from_properties` and the `QED_WEIGHT_MEAN/MAX/NONE` weights (Python:
   `qed_properties`, `qed_desirabilities`, `qed_score(weights=..., properties=...)`,
   `QEDproperties`; WASM: `qed_properties`, `qed_desirabilities`, `qed_weighted`).
+- RDKit graph queries: `rdkit_subgraphs_of_length` /
+  `rdkit_unique_subgraphs_of_length` (`FindAllSubgraphsOfLengthN`,
+  `FindUniqueSubgraphsOfLengthN`, same order and discriminators) and
+  `rdkit_canonical_rank_atoms` (`CanonicalRankAtoms` with `breakTies`,
+  `includeChirality`, `includeIsotopes`; `break_ties=False` gives symmetry
+  classes). Python `Mol` methods of the same names; WASM
+  `rdkit_subgraphs_of_length_json`, `rdkit_canonical_rank_atoms`.
+- PAINS family selection: `PainsFamily`, `pains_family`,
+  `pains_matches_detailed_in` (RDKit FilterCatalog `PAINS_A`/`B`/`C`);
+  Python `Mol.pains_alerts_detailed(families=["A", ...])`; WASM
+  `pains_matches_in_families_json`.
+- Exact Ipc: `ipc_exact_coefficients` (integer characteristic polynomial)
+  and `ipc_exact` (`(Ipc, AvgIpc)` without eigenvalue rounding); Python
+  functions of the same names.
 
 ### Changed
 

@@ -12,7 +12,7 @@ use chematic_core::{
 use chematic_perception::find_sssr;
 mod catalog;
 
-use catalog::{BRENK_SMARTS, PAINS_SMARTS_A, PAINS_SMARTS_B};
+use catalog::{BRENK_SMARTS, PAINS_FAMILY_A, PAINS_FAMILY_B, PAINS_SMARTS_A, PAINS_SMARTS_B};
 use chematic_smarts::{
     MatchConfig, MatchOutcome, QueryMolecule, find_matches_with_rings_and_config_checked,
     has_match_bounded, parse_smarts,
@@ -340,6 +340,43 @@ fn matches_detailed_impl_with_budget(
 /// existence-only API).
 pub fn pains_matches_detailed(mol: &Molecule) -> Vec<(&'static str, Vec<AtomIdx>)> {
     matches_detailed_impl(mol, compiled_pains_patterns())
+}
+
+/// RDKit FilterCatalog PAINS family (`PAINS_A`, `PAINS_B`, `PAINS_C`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PainsFamily {
+    /// `PAINS_A`: 16 alerts with the largest compound counts.
+    A,
+    /// `PAINS_B`: 55 alerts.
+    B,
+    /// `PAINS_C`: the remaining 409 alerts.
+    C,
+}
+
+/// The FilterCatalog family of a PAINS alert name (as returned by
+/// [`pains_matches`]); `None` for a name that is not a PAINS alert.
+pub fn pains_family(name: &str) -> Option<PainsFamily> {
+    if PAINS_FAMILY_A.contains(&name) {
+        Some(PainsFamily::A)
+    } else if PAINS_FAMILY_B.contains(&name) {
+        Some(PainsFamily::B)
+    } else if compiled_pains_patterns().iter().any(|(n, _)| *n == name) {
+        Some(PainsFamily::C)
+    } else {
+        None
+    }
+}
+
+/// [`pains_matches_detailed`] restricted to the given families (RDKit
+/// `FilterCatalogs.PAINS_A` / `PAINS_B` / `PAINS_C`).
+pub fn pains_matches_detailed_in(
+    mol: &Molecule,
+    families: &[PainsFamily],
+) -> Vec<(&'static str, Vec<AtomIdx>)> {
+    pains_matches_detailed(mol)
+        .into_iter()
+        .filter(|(name, _)| pains_family(name).is_some_and(|f| families.contains(&f)))
+        .collect()
 }
 
 /// Like [`brenk_matches`] but also returns the matched heavy-atom indices.

@@ -2,9 +2,11 @@
 
 mod pains_a;
 mod pains_b;
+mod pains_family;
 
 pub(super) use pains_a::PAINS_SMARTS_A;
 pub(super) use pains_b::PAINS_SMARTS_B;
+pub(super) use pains_family::{PAINS_FAMILY_A, PAINS_FAMILY_B};
 
 // Brenk et al. 2008 — full set of 105 structural alerts
 // Source: J. Med. Chem. 2008, 51, 5149–5171

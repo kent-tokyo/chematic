@@ -419,8 +419,36 @@ impl Mol {
     ///
     ///     for name, atoms in mol.pains_alerts_detailed():
     ///         print(f"{name}: atoms {atoms}")
-    fn pains_alerts_detailed(&self) -> Vec<(String, Vec<usize>)> {
-        chematic_chem::pains_matches_detailed(&self.inner)
+    ///
+    /// ``families`` restricts the alerts to RDKit FilterCatalog families
+    /// (any of ``"A"``, ``"B"``, ``"C"``); the default is all three.
+    #[pyo3(signature = (families=None))]
+    fn pains_alerts_detailed(
+        &self,
+        families: Option<Vec<String>>,
+    ) -> PyResult<Vec<(String, Vec<usize>)>> {
+        let matches = match families {
+            None => chematic_chem::pains_matches_detailed(&self.inner),
+            Some(names) => {
+                let mut fams = Vec::with_capacity(names.len());
+                for n in names {
+                    fams.push(
+                        match n.trim_start_matches("PAINS_").to_ascii_uppercase().as_str() {
+                            "A" => chematic_chem::PainsFamily::A,
+                            "B" => chematic_chem::PainsFamily::B,
+                            "C" => chematic_chem::PainsFamily::C,
+                            _ => {
+                                return Err(PyValueError::new_err(format!(
+                                    "unknown PAINS family {n:?}; use \"A\", \"B\" or \"C\""
+                                )));
+                            }
+                        },
+                    );
+                }
+                chematic_chem::pains_matches_detailed_in(&self.inner, &fams)
+            }
+        };
+        Ok(matches
             .into_iter()
             .map(|(name, idxs)| {
                 (
@@ -428,7 +456,7 @@ impl Mol {
                     idxs.into_iter().map(|a| a.0 as usize).collect(),
                 )
             })
-            .collect()
+            .collect())
     }
 
     /// Brenk structural alerts with matched heavy-atom indices for highlighting.

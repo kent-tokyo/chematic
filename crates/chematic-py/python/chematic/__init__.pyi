@@ -1161,6 +1161,15 @@ class Mol:
     def rdkit_paths_of_length(self, length: int, *, use_bonds: bool = True, use_hs: bool = False, rooted_at_atom: Optional[int] = None, only_shortest_paths: bool = False, max_visits: int = 1_000_000, max_frontier: int = 100_000, max_results: int = 100_000, max_path_indices: int = 1_000_000) -> list[list[int]]:
         """Ordered RDKit paths in sanitized atom/bond numbering; budget exhaustion raises ValueError."""
         ...
+    def rdkit_subgraphs_of_length(self, length: int, *, use_hs: bool = False, rooted_at_atom: Optional[int] = None) -> list[list[int]]:
+        """RDKit FindAllSubgraphsOfLengthN (bond indices of the sanitized RDKit model)."""
+        ...
+    def rdkit_unique_subgraphs_of_length(self, length: int, *, use_hs: bool = False, use_bo: bool = True, rooted_at_atom: Optional[int] = None) -> list[list[int]]:
+        """RDKit FindUniqueSubgraphsOfLengthN."""
+        ...
+    def rdkit_canonical_rank_atoms(self, *, break_ties: bool = True, include_chirality: bool = True, include_isotopes: bool = True) -> list[int]:
+        """RDKit CanonicalRankAtoms; ``break_ties=False`` gives symmetry classes."""
+        ...
 
     def rdkit_atom_environment(self, radius: int, rooted_at_atom: int, *, use_hs: bool = False, enforce_size: bool = True, max_visits: int = 1_000_000, max_frontier: int = 100_000) -> dict[str, Any]:
         """RDKit ordered bond environment and minimum atom distances in sanitized numbering."""
@@ -8109,4 +8118,12 @@ def brics_reaction_smarts() -> list[list[str]]:
 
 def recap_reaction_smarts() -> list[str]:
     """The 12 RECAP reaction SMARTS (``Recap.reactionDefs``)."""
+    ...
+
+def ipc_exact_coefficients(mol: Mol) -> Optional[list[int]]:
+    """Exact integer characteristic-polynomial coefficients behind Ipc (leading first)."""
+    ...
+
+def ipc_exact(mol: Mol) -> Optional[tuple[float, float]]:
+    """``(Ipc, AvgIpc)`` from the exact integer characteristic polynomial."""
     ...

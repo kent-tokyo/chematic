@@ -3,7 +3,7 @@
 
 use chematic_perception::{
     RdkitRankAtom, RdkitRankBond, rdkit_rank_fragment_atoms, rdkit_rank_mol_atoms,
-    rdkit_rank_mol_atoms_with_stereo_groups,
+    rdkit_rank_mol_atoms_with_options, rdkit_rank_mol_atoms_with_stereo_groups,
 };
 
 use super::mol::{BondType, ChiralTag, Mol};
@@ -22,12 +22,34 @@ pub(crate) fn rank_mol_atoms_with(mol: &Mol, isomeric: bool) -> Vec<u32> {
     if !isomeric || mol.stereo_groups.is_empty() {
         return rdkit_rank_mol_atoms(&atoms, &bonds);
     }
-    let groups: Vec<(u8, Vec<u32>)> = mol
-        .stereo_groups
+    rdkit_rank_mol_atoms_with_stereo_groups(&atoms, &bonds, &stereo_groups(mol))
+}
+
+fn stereo_groups(mol: &Mol) -> Vec<(u8, Vec<u32>)> {
+    mol.stereo_groups
         .iter()
         .map(|g| (g.kind as u8, g.atoms.iter().map(|&a| a as u32).collect()))
-        .collect();
-    rdkit_rank_mol_atoms_with_stereo_groups(&atoms, &bonds, &groups)
+        .collect()
+}
+
+/// `rankMolAtoms` with `includeChirality`, `includeIsotopes` and
+/// `breakTies` chosen separately (`Chem.CanonicalRankAtoms`).
+pub(crate) fn rank_mol_atoms_with_options(
+    mol: &Mol,
+    include_chirality: bool,
+    include_isotopes: bool,
+    break_ties: bool,
+) -> Vec<u32> {
+    let (mut atoms, bonds) = rank_input(mol, include_chirality, |i| mol.num_atom_rings(i) as u32);
+    for (a, src) in atoms.iter_mut().zip(&mol.atoms) {
+        a.isotope = if include_isotopes { src.isotope } else { 0 };
+    }
+    let groups = if include_chirality {
+        stereo_groups(mol)
+    } else {
+        Vec::new()
+    };
+    rdkit_rank_mol_atoms_with_options(&atoms, &bonds, &groups, break_ties)
 }
 
 /// `rankFragmentAtoms(mol, ranks, atomsInPlay, bondsInPlay, nullptr,
