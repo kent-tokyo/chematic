@@ -11,13 +11,13 @@ Start with the [benchmark method](../docs/reference/benchmark.md). Use the
 
 | Question | Record | Result |
 |---|---|---|
-| How fast are 100 SMARTS patterns over one million ChEMBL molecules? | [Million SMARTS](2026-12-08-million-smarts/README.md) ([#1734](https://github.com/kent-tokyo/chematic/pull/1734)) | chematic 1.3.1 18.6 s, RDKit 2026.9.3 389.4 s (~21×), COSMolKit 0.6.5 399.3 s; batch `SmartsSet` call vs per-pattern calls |
-| How fast is Morgan radius-2 fingerprint generation over the same million SMILES? | [Million Morgan](2026-12-08-million-morgan/README.md) ([#1733](https://github.com/kent-tokyo/chematic/pull/1733)) | 9.0 s vs RDKit 77.7 s (~8.6×), COSMolKit 63.4 s |
-| How fast is TPSA over the same million SMILES? | [Million TPSA](2026-12-08-million-tpsa/README.md) ([#1732](https://github.com/kent-tokyo/chematic/pull/1732)) | 6.0 s vs RDKit 2025.09.3 57.1 s (~9.5×), COSMolKit 53.9 s |
+| How fast are 100 SMARTS patterns over one million ChEMBL molecules? | [Million SMARTS](2026-12-08-million-smarts/README.md) ([#1734](https://github.com/kent-tokyo/chematic/pull/1734)) | chematic 1.3.1 18.6 s, RDKit 2026.9.3 389.4 s (~21×); batch `SmartsSet` call vs per-pattern calls |
+| How fast is Morgan radius-2 fingerprint generation over the same million SMILES? | [Million Morgan](2026-12-08-million-morgan/README.md) ([#1733](https://github.com/kent-tokyo/chematic/pull/1733)) | 9.0 s vs RDKit 77.7 s (~8.6×) |
+| How fast is TPSA over the same million SMILES? | [Million TPSA](2026-12-08-million-tpsa/README.md) ([#1732](https://github.com/kent-tokyo/chematic/pull/1732)) | 6.0 s vs RDKit 2025.09.3 57.1 s (~9.5×) |
 
 All three are single-thread runs on one Apple M4 with published wheels and
-identical outputs across packages. Quote them as "fastest of the three packages
-compared on these workloads", not as an overall toolkit ranking. The
+identical outputs. Quote them as speed-ups over RDKit on these workloads, not as
+an overall toolkit ranking. The
 [speed comparison page](../docs/reference/speed-comparison.md) also lists
 workloads where another tool is faster.
 
@@ -44,7 +44,7 @@ corpus, host and comparator version.
 | Do RDKit 3D descriptor vectors (AUTOCORR3D, RDF, MORSE, WHIM, GETAWAY) match? | [3D descriptors](2026-12-08-rdkit-3d-descriptors/README.md) | Every value identical on two held-out sets |
 | Do Avalon and TFD match RDKit on Linux, macOS and Windows? | [Cross-platform parity](2026-12-09-cross-platform-rdkit-parity/README.md) | Avalon follows each platform's C `rand()` as RDKit does |
 | Do generated conformers recover crystal poses as well as RDKit? | [3D holdout v5](2026-12-09-3d-pdb-holdout-v5/README.md) · [v4](2026-12-09-3d-pdb-holdout-v4/README.md) | Parity with RDKit using the same distance dielectric; ahead of RDKit's default arms at top-1 (315 vs 278 over three seeds). Opt-in basin pick: top-1 315 vs 312, top-5 492 vs 505 (partial miss) |
-| How do the latest published wheels compare with RDKit and COSMolKit? | [v1.2.13 comparison](2026-12-05-v1213-published-comparison.md) · [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) | All lanes agree with RDKit; one Linux host |
+| How do the latest published wheels compare with RDKit? | [v1.2.13 comparison](2026-12-05-v1213-published-comparison.md) · [Python migration 1.2.11](2026-12-01-python-migration-v1211.md) | All lanes agree with RDKit; one Linux host |
 
 ### Search, MCS and reactions
 
@@ -95,7 +95,7 @@ corpus, host and comparator version.
 |---|---|---|
 | Older published-wheel packets | [v1.2.2](2026-11-21-v122-published-comparison.md) · [v1.1.3 artifacts](2026-10-14-v113-published-artifact-packet.md) · [v1.1.8 Labute ASA](2026-10-19-v118-published-labute-asa-cosmolkit.md) · [v1.0.42 RDKit](2026-10-11-v1042-published-rdkit-packet.md) | Exact old artifacts; do not transfer ratios |
 | Browser/WASM Morgan | [three-browser packet](2026-10-03-v1030-published-linux-three-browser-paired20.md) | Published v1.0.30 npm |
-| COSMolKit source comparisons | [0.5 comparison](2026-10-10-cosmolkit-050.md) · [seeded ETKDG](2026-10-09-cosmolkit-parity-2.md) | Source builds |
+| Other pure-Rust toolkit comparisons | [0.5 comparison](2026-10-10-cosmolkit-050.md) · [seeded ETKDG](2026-10-09-cosmolkit-parity-2.md) | Source builds |
 | Published chemistry gates | [v1.2.2 recovery run](https://github.com/kent-tokyo/chematic/actions/runs/44887442455) | Eleven hosted jobs, pass/fail |
 
 The [validation report](../docs/reference/validation.md) summarizes current

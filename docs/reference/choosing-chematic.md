@@ -26,9 +26,6 @@ policy, then verify the exact package on your own data.
   API outside chematic's declared compatibility profiles is required.
 - Choose **Open Babel** when broad command-line file conversion or one of its
   long-tail formats matters more than chematic's typed semantic-loss reports.
-- Compare **COSMolKit** and chematic on your own corpus when a pure-Rust
-  implementation is the main requirement; do not transfer results between
-  different operations, versions, or hosts.
 - Use a specialized library when you need production pKa/ADMET prediction,
   broad Markush/polymer chemistry, rich CDXML editing, or an established 3D
   workflow that chematic still marks experimental.

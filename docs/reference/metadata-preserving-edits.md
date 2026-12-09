@@ -17,7 +17,7 @@ graph:
 
 RDKit's `RenumberAtoms` builds a new molecule, so molecule-level user
 properties and S-groups are lost on *any* reorder, including an identity
-permutation; COSMolKit 0.6.4 (PR #16) copies that behaviour. Chematic's
+permutation. Chematic's
 native edits never drop data silently:
 
 1. Molecule properties are kept, in order.
