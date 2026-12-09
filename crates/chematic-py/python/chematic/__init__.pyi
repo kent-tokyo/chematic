@@ -3424,6 +3424,8 @@ class Mol:
         """Minimize 3D coordinates with the MMFF94 force field.
 
         Complements :meth:`minimize_uff`. Returns minimized coords as ``[[x,y,z], ...]``.
+        When MMFF94 types every atom this equals RDKit ``MMFFOptimizeMolecule``
+        (200 iterations); otherwise an older generic minimizer is used.
 
         Example::
 

@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Python `Mol.minimize_mmff94` now runs the RDKit-compatible MMFF94
+  optimizer (same result as RDKit `MMFFOptimizeMolecule`, 200 iterations)
+  when MMFF94 types every atom, instead of the older numeric-gradient
+  minimizer, which remains the fallback. About 1.5x RDKit's speed instead of
+  0.09x on drug-like molecules.
+
 ## [1.3.4] - 2026-12-09
 
 ### Added
