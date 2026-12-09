@@ -1194,6 +1194,30 @@ fn depict_reaction_svg_single_step() {
     assert!(svg.contains("<svg"));
 }
 
+#[test]
+fn reaction_svg_with_options_draws_agents_maps_and_highlights() {
+    use crate::mol_reactions::reaction_svg_with_options;
+    let rxn =
+        "[CH3:1][C:2](=[O:3])[OH:4].[OH:5][CH3:6]>[H+]>[CH3:1][C:2](=[O:3])[O:5][CH3:6].[OH2:4]";
+    let plain = reaction_svg_with_options(rxn, "").unwrap();
+    assert!(plain.contains("reaction-agent") && !plain.contains("atom-map"));
+    let svg = reaction_svg_with_options(
+        rxn,
+        r##"{"showAtomMaps":true,"highlightByReactant":true,"reactantColors":["#123456"],
+            "highlightReactionCenter":true,"reactionCenterColor":"#ABCDEF","showAgents":false,
+            "alignProducts":false,"dark":true,"kekulize":true,"background":"transparent"}"##,
+    )
+    .unwrap();
+    assert!(svg.contains("atom-map") && !svg.contains("reaction-agent"));
+    assert!(svg.contains("#123456") && svg.contains("#ABCDEF"));
+    assert!(
+        reaction_svg_with_options(rxn, r#"{"nope":1}"#)
+            .unwrap_err()
+            .contains("invalid")
+    );
+    assert!(reaction_svg_with_options("not a reaction", "").is_err());
+}
+
 // Error-path tested via the underlying parse_reaction (JsValue::from_str panics outside WASM).
 #[test]
 fn rxn_parse_missing_arrow_is_err() {

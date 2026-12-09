@@ -738,49 +738,77 @@ impl Mol {
                 let coords: Vec<(f64, f64)> = layout.coords.iter().map(|p| (p.x, p.y)).collect();
                 chematic_depict::depict_data_with_coords(m, &coords)
             });
+        depict_data_dict(py, &data)
+    }
 
-        let atoms = data
-            .atoms
-            .iter()
-            .map(|a| {
-                let ad = PyDict::new(py);
-                ad.set_item("idx", a.idx.0)?;
-                ad.set_item("element", a.element.symbol())?;
-                ad.set_item("x", a.pos.x)?;
-                ad.set_item("y", a.pos.y)?;
-                ad.set_item("label", a.label.as_deref())?;
-                ad.set_item("color", &a.color)?;
-                ad.set_item("charge", a.charge)?;
-                Ok::<_, PyErr>(ad)
-            })
-            .collect::<PyResult<Vec<_>>>()?;
-
-        let bond_kind = |k: &chematic_depict::DepictBondKind| match k {
-            chematic_depict::DepictBondKind::Single => "Single",
-            chematic_depict::DepictBondKind::Double => "Double",
-            chematic_depict::DepictBondKind::Triple => "Triple",
-            chematic_depict::DepictBondKind::Aromatic => "Aromatic",
-            chematic_depict::DepictBondKind::Up => "Up",
-            chematic_depict::DepictBondKind::Down => "Down",
+    /// :meth:`depict_data` with the atoms that match ``reference`` drawn
+    /// where ``reference``'s own depiction has them (RDKit's
+    /// ``GenerateDepictionMatching2DStructure``); the rest of the molecule
+    /// is grown outward from them. Use it to draw a series in one
+    /// orientation, or a product like its reactant.
+    ///
+    /// ``atom_map`` lists ``(reference_atom, self_atom)`` pairs; without it
+    /// the first substructure match of ``reference`` in this molecule is
+    /// used. Stereo wedges are chosen on the new coordinates.
+    ///
+    /// Raises ``ValueError`` when ``reference`` does not match, an index
+    /// is out of range, or the template cannot be followed cleanly: this
+    /// molecule has several fragments, the held atoms are not bonded
+    /// together, a ring system is only partly held, a declared E/Z would
+    /// move a held atom, or the result has more clashes and crossings than
+    /// the molecule's own layout.
+    ///
+    ///     core = chematic.from_smiles("c1ccc2[nH]ccc2c1")
+    ///     data = chematic.from_smiles("Cc1c[nH]c2ccccc12").depict_data_matching(core)
+    #[pyo3(signature = (reference, atom_map = None))]
+    fn depict_data_matching<'py>(
+        &self,
+        py: Python<'py>,
+        reference: &Mol,
+        atom_map: Option<Vec<(usize, usize)>>,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let mol = &self.inner;
+        let pairs: Vec<(usize, usize)> = match atom_map {
+            Some(pairs) => pairs,
+            None => {
+                let matches = chematic_smarts::substruct_matches_mol(
+                    mol,
+                    &reference.inner,
+                    chematic_smarts::MolMatchOptions {
+                        uniquify: true,
+                        max_matches: 1,
+                    },
+                );
+                let Some(first) = matches.into_iter().next() else {
+                    return Err(PyValueError::new_err(
+                        "reference is not a substructure of this molecule",
+                    ));
+                };
+                first.into_iter().enumerate().collect()
+            }
         };
-
-        let bonds = data
-            .bonds
-            .iter()
-            .map(|b| {
-                let bd = PyDict::new(py);
-                bd.set_item("idx", b.idx.0)?;
-                bd.set_item("atom1", b.atom1.0)?;
-                bd.set_item("atom2", b.atom2.0)?;
-                bd.set_item("kind", bond_kind(&b.kind))?;
-                Ok::<_, PyErr>(bd)
-            })
-            .collect::<PyResult<Vec<_>>>()?;
-
-        let d = PyDict::new(py);
-        d.set_item("atoms", atoms)?;
-        d.set_item("bonds", bonds)?;
-        Ok(d)
+        let reference_layout =
+            chematic_mol::stereo_depiction::depiction_with_stereo(&reference.inner).1;
+        let mut fixed = Vec::with_capacity(pairs.len());
+        for (r, t) in pairs {
+            if r >= reference.inner.atom_count() || t >= mol.atom_count() {
+                return Err(PyValueError::new_err(format!(
+                    "atom_map pair ({r}, {t}) is out of range"
+                )));
+            }
+            fixed.push((chematic_core::AtomIdx(t as u32), reference_layout.coords[r]));
+        }
+        let layout = chematic_depict::compute_layout_with_template(mol, &fixed).ok_or_else(|| {
+            PyValueError::new_err(
+                "the template cannot be followed cleanly (see depict_data_matching's documentation)",
+            )
+        })?;
+        let data =
+            chematic_mol::stereo_depiction::with_stereo_depiction_on(mol, &layout, |m, l| {
+                let coords: Vec<(f64, f64)> = l.coords.iter().map(|p| (p.x, p.y)).collect();
+                chematic_depict::depict_data_with_coords(m, &coords)
+            });
+        depict_data_dict(py, &data)
     }
 
     /// Export the 2D structure as an EPS string.
@@ -1175,4 +1203,53 @@ impl Mol {
     fn ml_solubility(&self) -> f64 {
         chematic_chem::mlp_solubility(&self.inner)
     }
+}
+
+/// The ``depict_data`` dict of `data`.
+fn depict_data_dict<'py>(
+    py: Python<'py>,
+    data: &chematic_depict::DepictData,
+) -> PyResult<Bound<'py, PyDict>> {
+    let atoms = data
+        .atoms
+        .iter()
+        .map(|a| {
+            let ad = PyDict::new(py);
+            ad.set_item("idx", a.idx.0)?;
+            ad.set_item("element", a.element.symbol())?;
+            ad.set_item("x", a.pos.x)?;
+            ad.set_item("y", a.pos.y)?;
+            ad.set_item("label", a.label.as_deref())?;
+            ad.set_item("color", &a.color)?;
+            ad.set_item("charge", a.charge)?;
+            Ok::<_, PyErr>(ad)
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+
+    let bond_kind = |k: &chematic_depict::DepictBondKind| match k {
+        chematic_depict::DepictBondKind::Single => "Single",
+        chematic_depict::DepictBondKind::Double => "Double",
+        chematic_depict::DepictBondKind::Triple => "Triple",
+        chematic_depict::DepictBondKind::Aromatic => "Aromatic",
+        chematic_depict::DepictBondKind::Up => "Up",
+        chematic_depict::DepictBondKind::Down => "Down",
+    };
+
+    let bonds = data
+        .bonds
+        .iter()
+        .map(|b| {
+            let bd = PyDict::new(py);
+            bd.set_item("idx", b.idx.0)?;
+            bd.set_item("atom1", b.atom1.0)?;
+            bd.set_item("atom2", b.atom2.0)?;
+            bd.set_item("kind", bond_kind(&b.kind))?;
+            Ok::<_, PyErr>(bd)
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+
+    let d = PyDict::new(py);
+    d.set_item("atoms", atoms)?;
+    d.set_item("bonds", bonds)?;
+    Ok(d)
 }

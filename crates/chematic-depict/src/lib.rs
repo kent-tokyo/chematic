@@ -21,8 +21,8 @@ pub use grid::{
     depict_svg_grid_with_opts_and_layouts,
 };
 pub use layout::{
-    BOND_LEN, Layout, Point, compute_layout, detect_crossings, relieve_layout_clashes,
-    suggest_bond_direction,
+    BOND_LEN, Layout, Point, compute_layout, compute_layout_with_template, detect_crossings,
+    relieve_layout_clashes, suggest_bond_direction,
 };
 #[cfg(feature = "png")]
 pub use png::{render_png, render_png_opts};
@@ -31,7 +31,8 @@ pub use preflight::{
     preflight_svg, preflight_svg_json,
 };
 pub use reaction_svg::{
-    depict_reaction_svg, depict_reaction_svg_opts, depict_reaction_svg_prepared,
+    ReactionDrawOptions, ReactionLayouts, Restereo, depict_reaction_svg, depict_reaction_svg_opts,
+    depict_reaction_svg_prepared, depict_reaction_svg_with, reaction_layouts,
 };
 pub use svg::{
     AtomLabel, HPosition, LabelColors, LabelPaletteTheme, RenderOptions, atom_color,

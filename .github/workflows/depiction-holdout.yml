@@ -1,0 +1,61 @@
+name: 2D depiction and reaction drawing vs RDKit and Indigo (unseen sets)
+
+# Pre-registered, see benchmarks/2026-12-09-depiction-holdout/PROTOCOL.md.
+# Dispatched once on main after the drawing PRs it names are merged.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  holdout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'maturin==1.13.3' 'rdkit==2026.9.3' 'epam.indigo==1.49.0' 'numpy<3'
+      - name: Build the wheel under test
+        run: |
+          maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
+          git rev-parse HEAD | tee source-sha.txt
+          python -m pip install dist/chematic-*.whl
+      - name: Set M (PubChem random sample)
+        run: |
+          python scripts/benchmarks/fetch_pubchem_random_smiles.py --seed 20261209 --draw 6000 \
+            --max-cid 175000000 --output pubchem-6000.smi
+          python scripts/benchmarks/layout_2d_quality_three_engines.py --corpus pubchem-6000.smi \
+            --output result-molecules.json --rows-output rows-molecules.jsonl | tee summary-molecules.txt
+      - name: Set R (USPTO-50k test split)
+        run: |
+          curl -fsSL -o uspto50k.csv.gz https://raw.githubusercontent.com/ml-jku/mhn-react/a3e0cc6fe3b8715f2e9b91352a0b66893b4aa560/data/USPTO_50k_MHN_prepro.csv.gz
+          echo 'be7a15e61a8c22cd2bf48be8ce710bbe98843a60a8cf7b3d2d1b667768253c23  uspto50k.csv.gz' | sha256sum -c -
+          sha=$(curl -fsSL https://api.github.com/repos/connorcoley/retrosim/commits/master | python -c 'import json,sys; print(json.load(sys.stdin)["sha"])')
+          echo "retrosim $sha" | tee -a source-sha.txt
+          curl -fsSL -o retrosim.csv "https://raw.githubusercontent.com/connorcoley/retrosim/$sha/retrosim/data/data_processed.csv"
+          sha256sum retrosim.csv | tee -a source-sha.txt
+          python scripts/benchmarks/uspto50k_mapped_split.py --mhn uspto50k.csv.gz --retrosim retrosim.csv \
+            --split test --output uspto50k-test-mapped.txt 2>&1 | tee summary-reactions.txt
+          python scripts/benchmarks/reaction_depiction_quality.py --reactions uspto50k-test-mapped.txt \
+            --output result-reactions.json --rows-output rows-reactions.jsonl | tee -a summary-reactions.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Commit under test'; cat source-sha.txt;
+            echo '## Set M'; echo '```'; cat summary-molecules.txt; echo '```';
+            echo '## Set R'; echo '```'; cat summary-reactions.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: depiction-holdout
+          path: |
+            pubchem-6000.smi
+            uspto50k-test-mapped.txt
+            result-*.json
+            rows-*.jsonl
+            summary-*.txt
+            source-sha.txt
