@@ -4,8 +4,8 @@ InChI and InChIKey generation for Rust. Two modes:
 
 | Mode | Function | Compliance | WASM |
 |------|----------|-----------|------|
-| **Standard** (`native-inchi` feature) | `standard_inchi` / `standard_inchi_key` | Bit-exact with IUPAC InChI 1.07.5 | No (requires C compiler) |
-| **Approximate** (default) | `inchi` / `inchi_key` | Non-standard — different canonical order, no tautomer normalization | Yes (zero C deps) |
+| **Standard** (`native-inchi` feature) | `standard_inchi` / `standard_inchi_key` | Bit-exact with IUPAC InChI 1.07.5 | `wasm32-unknown-unknown` with clang (bundled C library shim) |
+| **Approximate** (default) | `inchi` / `inchi_key` | Non-standard (`InChI=1/`, key flag `NA`) — different canonical order, no tautomer normalization | Yes (zero C deps) |
 
 ## Standard IUPAC InChI (`native-inchi` feature)
 
@@ -17,6 +17,13 @@ The existing `standard_inchi` retains its graph-preserving behavior. The
 profile returns an error if hydrogen-model sanitization or projection fails;
 it does not guarantee parity for every other RDKit sanitization rule.
 Output is **bit-exact** with the reference implementation.
+
+The feature also builds for `wasm32-unknown-unknown`. That target has no C
+library, so the build compiles the InChI sources with clang against a small
+shim in `wasm-libc/` (strings, `printf`, `qsort`; files are not available) and
+takes allocation, math and `strtod` from Rust (`src/native/wasm_libc.rs`).
+On 19,999 molecules the wasm32 build gives the same InChI and InChIKey strings
+as the native build.
 
 ```toml
 [dependencies]

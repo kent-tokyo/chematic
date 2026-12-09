@@ -15,14 +15,18 @@ readme = "README.md"
 
 [features]
 # Link the vendored IUPAC InChI C library (v1.07.5) for standard-compliant
-# InChI/InChIKey generation. Requires a C compiler. Not available for WASM targets.
-native-inchi = ["dep:cc"]
+# InChI/InChIKey generation. Requires a C compiler; for wasm32-unknown-unknown
+# that must be clang (it is built against the bundled wasm-libc/ shim).
+native-inchi = ["dep:cc", "dep:libm"]
 
 [dependencies]
 chematic-core = { version = "1.3.4", path = "../chematic-core" }
 chematic-smiles = { version = "1.3.4", path = "../chematic-smiles" }
 chematic-chem = { version = "1.3.4", path = "../chematic-chem" }
 chematic-rxn = { version = "1.3.4", path = "../chematic-rxn" }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+libm = { version = "0.2", optional = true }
 
 [build-dependencies]
 cc = { version = "1", optional = true }

@@ -11,8 +11,9 @@
 //! Enable the `native-inchi` Cargo feature to build with the vendored
 //! IUPAC InChI C library (v1.07.5, MIT license). This provides
 //! [`standard_inchi`] and [`standard_inchi_key`] which produce output
-//! bit-exact with the IUPAC reference. Requires a C compiler; not
-//! available for WASM targets.
+//! bit-exact with the IUPAC reference. Requires a C compiler; on
+//! `wasm32-unknown-unknown` that compiler must be clang, and the build uses
+//! a bundled C library shim (`wasm-libc/`).
 //!
 //! ```toml
 //! [dependencies]

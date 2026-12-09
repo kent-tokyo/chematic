@@ -40,7 +40,7 @@ jobs:
 
       - name: Build WASM (--target web)
         working-directory: crates/chematic-wasm
-        run: wasm-pack build --target web --scope kent-tokyo --release -d pkg -- --features surface,trajectory
+        run: wasm-pack build --target web --scope kent-tokyo --release -d pkg -- --features surface,trajectory,standard-inchi
 
       - name: Optimize WASM with wasm-opt
         run: wasm-opt -O3 -o crates/chematic-wasm/pkg/chematic_wasm_bg.wasm crates/chematic-wasm/pkg/chematic_wasm_bg.wasm

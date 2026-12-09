@@ -1,0 +1,16 @@
+# Check harness: standard InChI from the native and wasm32 builds of
+# chematic-inchi must match. See run.sh.
+[package]
+name = "wasm-standard-inchi-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+chematic-inchi = { path = "../../../crates/chematic-inchi", features = ["native-inchi"] }
+chematic-smiles = { path = "../../../crates/chematic-smiles" }
+
+[workspace]
