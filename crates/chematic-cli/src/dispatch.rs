@@ -12,6 +12,7 @@ pub(super) fn run(cli: Cli) -> Result<(), String> {
             fields,
         } => normalize_table::run(&input, &output, &smiles_column, &format, &fields),
         Command::TrajectoryXtcToExtxyz(options) => trajectory_cli::convert(options),
+        Command::TrajectoryConvert(options) => trajectory_json::convert(options),
         Command::FormatRecord {
             format,
             input,

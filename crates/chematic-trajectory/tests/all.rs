@@ -5,6 +5,8 @@
 mod analysis;
 #[path = "analysis_errors.rs"]
 mod analysis_errors;
+#[path = "bytes_io.rs"]
+mod bytes_io;
 #[path = "coverage_gaps.rs"]
 mod coverage_gaps;
 #[path = "dcd.rs"]

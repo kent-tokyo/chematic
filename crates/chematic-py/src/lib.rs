@@ -79,6 +79,8 @@ mod surface_metrics;
 mod tautomer_pick;
 #[cfg(feature = "trajectory")]
 mod trajectory;
+#[cfg(feature = "trajectory")]
+mod trajectory_io;
 mod volumetric;
 
 mod bulk;
@@ -298,6 +300,8 @@ fn register_structure_analysis(m: &Bound<'_, PyModule>) -> PyResult<()> {
     lammps::register(m)?;
     #[cfg(feature = "trajectory")]
     trajectory::register(m)?;
+    #[cfg(feature = "trajectory")]
+    trajectory_io::register(m)?;
     Ok(())
 }
 

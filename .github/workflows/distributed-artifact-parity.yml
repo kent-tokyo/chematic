@@ -16,6 +16,12 @@ on:
       - crates/chematic-cli/src/hub_cli.rs
       - scripts/validation/distributed_mol2_checked_parity.py
       - scripts/validation/mol2_checked_wasm_batch.cjs
+      - crates/chematic-trajectory/src/bytes_io.rs
+      - crates/chematic-py/src/trajectory_io.rs
+      - crates/chematic-wasm/src/trajectory_io.rs
+      - crates/chematic-cli/src/trajectory_json.rs
+      - scripts/validation/distributed_trajectory_parity.py
+      - scripts/validation/trajectory_wasm_io.cjs
       - .github/workflows/distributed-artifact-parity.yml
   schedule:
     - cron: '41 3 * * 2'
@@ -47,7 +53,7 @@ jobs:
           maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter python --out dist
           python -m pip install dist/chematic-*.whl
           cargo build --locked --release -p chematic-cli
-          (cd crates/chematic-wasm && wasm-pack build --target nodejs --out-dir pkg-node --release)
+          (cd crates/chematic-wasm && wasm-pack build --target nodejs --out-dir pkg-node --release -- --features trajectory)
           git rev-parse HEAD | tee source-sha.txt
       - name: Checked MOL2, rdkit-js 10k rows 0-999
         run: |
@@ -56,15 +62,23 @@ jobs:
             --smi validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi --start 0 --stop 1000 \
             --cli target/release/chematic --wasm-pkg crates/chematic-wasm/pkg-node \
             --output mol2-checked.json | tee summary.txt
+      - name: XTC / TRR / DCD read and write on all three
+        if: always()
+        run: |
+          set -o pipefail
+          python scripts/validation/distributed_trajectory_parity.py \
+            --cli target/release/chematic --wasm-pkg crates/chematic-wasm/pkg-node \
+            --output trajectory.json | tee summary-trajectory.txt
       - name: Summary
         if: always()
         run: |
-          { echo '## Commit under test'; cat source-sha.txt; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '## Commit under test'; cat source-sha.txt; echo '```'; cat summary.txt summary-trajectory.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: distributed-artifact-parity
           path: |
             mol2-checked.json
-            summary.txt
+            trajectory.json
+            summary*.txt
             source-sha.txt

@@ -28,6 +28,14 @@ def trajectory_aligned_rmsd(
     mobile: list[tuple[float, float, float]],
     selection: list[int],
 ) -> float: ...
+def read_trajectory(
+    data: bytes, format: str, *, dcd_cell_angles: str = ...,
+) -> list[dict[str, Any]]: ...
+def write_trajectory(
+    frames: list[dict[str, Any]], format: str, *, xtc_precision: float = ...,
+    trr_double: bool = ..., trr_lambda: float = ..., dcd_first_step: int = ...,
+    dcd_stride: int = ..., dcd_delta_akma: float = ...,
+) -> bytes: ...
 def periodic_spatial_contacts(
     positions: list[tuple[float, float, float]], references: list[int], targets: list[int],
     cell: list[list[float]], cutoff: float, *, include_self: bool = ...,
