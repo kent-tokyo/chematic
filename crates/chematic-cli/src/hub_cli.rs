@@ -12,6 +12,10 @@ pub(crate) struct ConvertArgs {
     pub all_frames: bool,
     pub no_bond_perception: bool,
     pub pdb_explicit_connectivity: bool,
+    /// MOL2 only: [`chematic_mol::hub_convert_to_mol2_checked`] JSON (the
+    /// same defaults as Python `convert_to_mol2_checked` and WASM
+    /// `convert_to_mol2_checked_json`).
+    pub checked: bool,
 }
 
 pub(crate) fn convert(a: ConvertArgs) -> Result<(), String> {
@@ -24,6 +28,7 @@ pub(crate) fn convert(a: ConvertArgs) -> Result<(), String> {
         all_frames,
         no_bond_perception,
         pdb_explicit_connectivity,
+        checked,
     } = a;
     let bytes = read_limited_bytes(input.as_ref(), max_input_bytes)?;
     let input_format = if input_format.eq_ignore_ascii_case("auto") {
@@ -60,6 +65,21 @@ pub(crate) fn convert(a: ConvertArgs) -> Result<(), String> {
         max_input_bytes,
         ..chematic_mol::HubOptions::default()
     };
+    if checked {
+        if chematic_mol::hub_format(&output_format).map(|f| f.id) != Some("mol2") {
+            return Err("--checked needs --output-format mol2".into());
+        }
+        let text = String::from_utf8(bytes).map_err(|e| format!("input is not UTF-8: {e}"))?;
+        let result = chematic_mol::hub_convert_to_mol2_checked(
+            &text,
+            &input_format,
+            &options,
+            &chematic_mol::HubMol2CheckOptions::default(),
+        )
+        .map_err(|e| e.to_string())?;
+        let json = serde_json::to_string(&result).map_err(|e| e.to_string())?;
+        return write_output(output.as_ref(), &format!("{json}\n"));
+    }
     let binary = |f: &str| {
         chematic_mol::hub_format(f).is_some_and(|f| matches!(f.id, "cdx" | "png" | "stl"))
     };

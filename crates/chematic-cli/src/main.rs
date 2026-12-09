@@ -331,6 +331,9 @@ enum Command {
         /// Use only explicit PDB CONECT bonds; unlisted pairs stay unbonded.
         #[arg(long)]
         pdb_explicit_connectivity: bool,
+        /// MOL2 output only: read every record back, write the checked-conversion JSON.
+        #[arg(long)]
+        checked: bool,
         /// Read from this file instead of stdin.
         #[arg(short, long)]
         input: Option<PathBuf>,

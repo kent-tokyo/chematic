@@ -24,6 +24,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   toolkit breaks ring-perception ties with the C library's `rand()`, so
   RDKit's Avalon bits differ between its Linux, macOS and Windows builds
   for a few fullerene adducts. Choose `"glibc"`, `"apple"` or `"msvc"`.
+- CLI `chematic convert --output-format mol2 --checked`: the checked MOL2
+  conversion JSON (same result as Python `convert_to_mol2_checked` and WASM
+  `convert_to_mol2_checked_json`); workflow `distributed-artifact-parity.yml`
+  compares the three artifacts.
 - `bench_rdkit_tfd.py --tolerance` records bit-identical and within-tolerance
   counts and the largest absolute difference.
 
