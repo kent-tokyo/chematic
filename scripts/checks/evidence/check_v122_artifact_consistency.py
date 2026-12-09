@@ -16,7 +16,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from scripts.release.check_pypi_dist import check_layout
+from scripts.release.check_pypi_dist import PYTHONS_BEFORE_1_3_4, check_layout
 
 RESULTS = ROOT / 'validation/results'
 REGISTRY = RESULTS / 'published-benchmark-wheel-registry-verification-2026-11-21.json'
@@ -116,7 +116,7 @@ def check(registry, pypi, crates, npm, channels, gates, mcs, speed, versions=VER
             pypi['original_ci_artifacts_equal_pypi'] is True and
             pypi['original_workflow_run'] == 44831147798 and
             pypi['wheel_stub_gate'] == '25 wheels passed', 'PyPI release evidence differs')
-    check_layout(set(pypi['files']), '1.2.2')
+    check_layout(set(pypi['files']), '1.2.2', PYTHONS_BEFORE_1_3_4)
     require(all(re.fullmatch(r'[0-9a-f]{64}', value) for value in pypi['files'].values()),
             'PyPI hash invalid')
     crate_rows = crates['files']

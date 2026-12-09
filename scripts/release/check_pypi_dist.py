@@ -11,7 +11,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+# CPython 3.14 wheels are published from 1.3.4; earlier releases stop at 3.13.
 PYTHONS = ("39", "310", "311", "312", "313", "314")
+PYTHONS_BEFORE_1_3_4 = PYTHONS[:-1]
 PLATFORMS = ("linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-arm64", "windows-amd64")
 ATTESTATION_SUFFIX = ".publish.attestation"
 
@@ -33,7 +35,7 @@ def platform_for(tag: str) -> str:
     raise ValueError(f"unexpected wheel platform: {tag}")
 
 
-def check_layout(names: set[str], version: str) -> None:
+def check_layout(names: set[str], version: str, pythons: tuple[str, ...] = PYTHONS) -> None:
     sdist = f"chematic-{version}.tar.gz"
     if sdist not in names:
         raise ValueError(f"missing sdist: {sdist}")
@@ -47,7 +49,7 @@ def check_layout(names: set[str], version: str) -> None:
         if key in found:
             raise ValueError(f"duplicate wheel target: {key}")
         found.add(key)
-    expected = {(python, platform) for python in PYTHONS for platform in PLATFORMS}
+    expected = {(python, platform) for python in pythons for platform in PLATFORMS}
     if found != expected:
         raise ValueError(f"wheel matrix missing={sorted(expected - found)} extra={sorted(found - expected)}")
 
