@@ -8,6 +8,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- RDKit-compatible BRICS and RECAP (`chematic_rxn::fragmentation`): ports of
+  `BRICS.FindBRICSBonds`, `BreakBRICSBonds`, `BRICSDecompose`
+  (`minFragmentSize`, `keepNonLeafNodes`, `singlePass`, `onlyUseReactions`,
+  `returnMols`) and `Recap.RecapDecompose` with its parent/child hierarchy
+  (`GetLeaves`, `GetAllChildren`, `getUltimateParents`). Fragment SMILES carry
+  RDKit's `[n*]` labels; stereocentres keep their configuration when bonds
+  are cut. Python: `brics_decompose`, `find_brics_bonds`, `break_brics_bonds`,
+  `recap_decompose`, `RecapHierarchyNode`; WASM: `brics_decompose_json`,
+  `find_brics_bonds_json`, `break_brics_bonds`, `recap_decompose_json`.
+  The older `brics_fragments` / RECAP helpers are unchanged.
+- QED components: `qed_properties`, `qed_desirabilities`, `qed_weighted`,
+  `qed_from_properties` and the `QED_WEIGHT_MEAN/MAX/NONE` weights (Python:
+  `qed_properties`, `qed_desirabilities`, `qed_score(weights=..., properties=...)`,
+  `QEDproperties`; WASM: `qed_properties`, `qed_desirabilities`, `qed_weighted`).
+
+### Changed
+
+- QED now reduces like RDKit 2026.09's C++ `calcQED` (plain sums, no 1e-10
+  floor), so scores equal RDKit 2026.09.3 bit for bit; earlier releases
+  followed the Python `sum()` of RDKit 2026.03 and could differ in the last
+  digit.
+
 ## [1.3.4] - 2026-12-09
 
 ### Added

@@ -1,0 +1,763 @@
+//! RDKit-compatible BRICS and RECAP fragmentation.
+//!
+//! Ports `rdkit.Chem.BRICS` (Degen et al., ChemMedChem 3, 1503, 2008) and
+//! `rdkit.Chem.Recap` (Lewell et al., JCICS 38, 511, 1998) on top of the
+//! RDKit reaction profile ([`run_reactants_traced_rdkit_2026_03_6_detailed`])
+//! and RDKit canonical SMILES ([`chematic_smiles::rdkit_canonical_smiles`]).
+//! Fragment SMILES are the strings RDKit's `BRICSDecompose`, `BreakBRICSBonds`
+//! and `RecapDecompose` produce, including `[n*]` attachment labels.
+//!
+//! ```
+//! use chematic_rxn::fragmentation::{BricsDecomposeOptions, brics_decompose};
+//! let mol = chematic_smiles::parse("CCCOCC").unwrap();
+//! let frags = brics_decompose(&mol, &BricsDecomposeOptions::default()).unwrap();
+//! assert_eq!(frags, vec!["[3*]O[3*]", "[4*]CC", "[4*]CCC"]);
+//! ```
+
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::sync::OnceLock;
+
+use chematic_core::{Atom, AtomIdx, BondIdx, Molecule};
+use chematic_smarts::QueryMolecule;
+
+use crate::transform::{
+    RdkitDetailedProfileOutcome, ReactionTransformLimits, TransformError,
+    run_reactants_traced_rdkit_2026_03_6_detailed,
+};
+
+/// Why a BRICS or RECAP decomposition could not be reproduced.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum FragmentationError {
+    /// A fragmentation template could not be applied.
+    Reaction(String),
+    /// The RDKit reaction profile cannot reproduce RDKit for this input.
+    Unsupported(String),
+    /// RDKit-compatible SMILES could not be written for a fragment.
+    Smiles(String),
+    /// A product failed RDKit sanitization; RDKit's Python implementation
+    /// raises in this case.
+    Sanitization,
+    /// A bond passed to [`break_brics_bonds`] does not exist.
+    MissingBond(u32, u32),
+    /// A label passed to [`break_brics_bonds`] is not a BRICS label.
+    InvalidLabel(String),
+}
+
+impl core::fmt::Display for FragmentationError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Reaction(e) => write!(f, "fragmentation template failed: {e}"),
+            Self::Unsupported(e) => write!(f, "RDKit reaction semantics unsupported: {e}"),
+            Self::Smiles(e) => write!(f, "fragment SMILES failed: {e}"),
+            Self::Sanitization => write!(f, "a fragment failed RDKit sanitization"),
+            Self::MissingBond(a, b) => write!(f, "no bond between atoms {a} and {b}"),
+            Self::InvalidLabel(l) => write!(f, "invalid BRICS label {l:?}"),
+        }
+    }
+}
+
+impl std::error::Error for FragmentationError {}
+
+impl From<TransformError> for FragmentationError {
+    fn from(e: TransformError) -> Self {
+        Self::Reaction(e.to_string())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// BRICS definitions (rdkit/Chem/BRICS.py)
+// ---------------------------------------------------------------------------
+
+const ENVIRONS: &[(&str, &str)] = &[
+    ("L1", "[C;D3]([#0,#6,#7,#8])(=O)"),
+    ("L3", "[O;D2]-;!@[#0,#6,#1]"),
+    ("L4", "[C;!D1;!$(C=*)]-;!@[#6]"),
+    (
+        "L5",
+        "[N;!D1;!$(N=*);!$(N-[!#6;!#16;!#0;!#1]);!$([N;R]@[C;R]=O)]",
+    ),
+    ("L6", "[C;D3;!R](=O)-;!@[#0,#6,#7,#8]"),
+    ("L7a", "[C;D2,D3]-[#6]"),
+    ("L7b", "[C;D2,D3]-[#6]"),
+    ("L8", "[C;!R;!D1;!$(C!-*)]"),
+    ("L9", "[n;+0;$(n(:[c,n,o,s]):[c,n,o,s])]"),
+    ("L10", "[N;R;$(N(@C(=O))@[C,N,O,S])]"),
+    ("L11", "[S;D2](-;!@[#0,#6])"),
+    ("L12", "[S;D4]([#6,#0])(=O)(=O)"),
+    ("L13", "[C;$(C(-;@[C,N,O,S])-;@[N,O,S])]"),
+    ("L14", "[c;$(c(:[c,n,o,s]):[n,o,s])]"),
+    ("L14b", "[c;$(c(:[c,n,o,s]):[n,o,s])]"),
+    ("L15", "[C;$(C(-;@C)-;@C)]"),
+    ("L16", "[c;$(c(:c):c)]"),
+    ("L16b", "[c;$(c(:c):c)]"),
+];
+
+/// `reactionDefs`: groups of `(env1, env2, bond)` in RDKit's order.
+const REACTION_DEFS: &[&[(&str, &str, &str)]] = &[
+    &[("1", "3", "-"), ("1", "5", "-"), ("1", "10", "-")],
+    &[
+        ("3", "4", "-"),
+        ("3", "13", "-"),
+        ("3", "14", "-"),
+        ("3", "15", "-"),
+        ("3", "16", "-"),
+    ],
+    &[("4", "5", "-"), ("4", "11", "-")],
+    &[
+        ("5", "12", "-"),
+        ("5", "14", "-"),
+        ("5", "16", "-"),
+        ("5", "13", "-"),
+        ("5", "15", "-"),
+    ],
+    &[
+        ("6", "13", "-"),
+        ("6", "14", "-"),
+        ("6", "15", "-"),
+        ("6", "16", "-"),
+    ],
+    &[("7a", "7b", "=")],
+    &[
+        ("8", "9", "-"),
+        ("8", "10", "-"),
+        ("8", "13", "-"),
+        ("8", "14", "-"),
+        ("8", "15", "-"),
+        ("8", "16", "-"),
+    ],
+    &[
+        ("9", "13", "-"),
+        ("9", "14", "-"),
+        ("9", "15", "-"),
+        ("9", "16", "-"),
+    ],
+    &[
+        ("10", "13", "-"),
+        ("10", "14", "-"),
+        ("10", "15", "-"),
+        ("10", "16", "-"),
+    ],
+    &[
+        ("11", "13", "-"),
+        ("11", "14", "-"),
+        ("11", "15", "-"),
+        ("11", "16", "-"),
+    ],
+    &[("13", "14", "-"), ("13", "15", "-"), ("13", "16", "-")],
+    &[("14", "14", "-"), ("14", "15", "-"), ("14", "16", "-")],
+    &[("15", "16", "-")],
+    &[("16", "16", "-")],
+];
+
+fn environ(label: &str) -> &'static str {
+    let key = format!("L{label}");
+    ENVIRONS
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, v)| *v)
+        .expect("BRICS environment")
+}
+
+fn strip_letters(label: &str) -> String {
+    label.chars().filter(|c| !c.is_ascii_alphabetic()).collect()
+}
+
+/// The BRICS reaction SMARTS, grouped as RDKit's `BRICS.smartsGps`.
+pub fn brics_reaction_smarts() -> &'static [Vec<String>] {
+    static GROUPS: OnceLock<Vec<Vec<String>>> = OnceLock::new();
+    GROUPS.get_or_init(|| {
+        REACTION_DEFS
+            .iter()
+            .map(|group| {
+                group
+                    .iter()
+                    .map(|(g1, g2, bnd)| {
+                        format!(
+                            "[$({}):1]{bnd};!@[$({}):2]>>[{}*]-[*:1].[{}*]-[*:2]",
+                            environ(g1),
+                            environ(g2),
+                            strip_letters(g1),
+                            strip_letters(g2)
+                        )
+                    })
+                    .collect()
+            })
+            .collect()
+    })
+}
+
+struct BondMatcher {
+    env1: &'static str,
+    env2: &'static str,
+    label1: String,
+    label2: String,
+    query: QueryMolecule,
+}
+
+struct BricsMatchers {
+    environs: Vec<(&'static str, QueryMolecule)>,
+    bonds: Vec<BondMatcher>,
+}
+
+fn brics_matchers() -> &'static BricsMatchers {
+    static M: OnceLock<BricsMatchers> = OnceLock::new();
+    M.get_or_init(|| {
+        let environs = ENVIRONS
+            .iter()
+            .map(|(k, sma)| {
+                (
+                    *k,
+                    chematic_smarts::parse_smarts(sma).expect("BRICS environ"),
+                )
+            })
+            .collect();
+        let mut bonds = Vec::new();
+        for group in REACTION_DEFS {
+            for (g1, g2, bnd) in group.iter() {
+                let patt = format!("[$({})]{bnd};!@[$({})]", environ(g1), environ(g2));
+                bonds.push(BondMatcher {
+                    env1: ENVIRONS
+                        .iter()
+                        .find(|(k, _)| *k == format!("L{g1}"))
+                        .unwrap()
+                        .0,
+                    env2: ENVIRONS
+                        .iter()
+                        .find(|(k, _)| *k == format!("L{g2}"))
+                        .unwrap()
+                        .0,
+                    label1: strip_letters(g1),
+                    label2: strip_letters(g2),
+                    query: chematic_smarts::parse_smarts(&patt).expect("BRICS bond pattern"),
+                });
+            }
+        }
+        BricsMatchers { environs, bonds }
+    })
+}
+
+/// One bond `FindBRICSBonds` reports: the matched atom pair in pattern
+/// order and the BRICS labels of its two ends.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BricsBond {
+    /// `(first, second)` atom indices, in the order RDKit reports them.
+    pub atoms: (u32, u32),
+    /// BRICS environment labels (`"1"`..`"16"`) of the two ends.
+    pub labels: (String, String),
+}
+
+/// `BRICS.FindBRICSBonds(mol)` (deterministic order).
+pub fn find_brics_bonds(mol: &Molecule) -> Vec<BricsBond> {
+    let m = brics_matchers();
+    let one = chematic_smarts::MatchConfig {
+        max_matches: Some(1),
+        ..Default::default()
+    };
+    let present: HashMap<&str, bool> = m
+        .environs
+        .iter()
+        .map(|(k, q)| {
+            (
+                *k,
+                !chematic_smarts::find_matches_with_config(q, mol, &one).is_empty(),
+            )
+        })
+        .collect();
+    let mut done: HashSet<(u32, u32)> = HashSet::new();
+    let mut out = Vec::new();
+    for b in &m.bonds {
+        if !present[b.env1] || !present[b.env2] {
+            continue;
+        }
+        for hit in chematic_smarts::find_matches(&b.query, mol) {
+            let (a0, a1) = (hit[&0].0, hit[&1].0);
+            if done.contains(&(a0, a1)) || done.contains(&(a1, a0)) {
+                continue;
+            }
+            done.insert((a0, a1));
+            out.push(BricsBond {
+                atoms: (a0, a1),
+                labels: (b.label1.clone(), b.label2.clone()),
+            });
+        }
+    }
+    out
+}
+
+fn label_isotope(label: &str) -> Result<u16, FragmentationError> {
+    label
+        .parse::<u16>()
+        .ok()
+        .filter(|v| (1..=16).contains(v))
+        .ok_or_else(|| FragmentationError::InvalidLabel(label.to_string()))
+}
+
+/// `BRICS.BreakBRICSBonds(mol, bonds)`: cut each bond and cap both ends
+/// with isotope-labelled dummy atoms. With `bonds = None`, every bond
+/// [`find_brics_bonds`] reports is cut. The result keeps all pieces in one
+/// (disconnected) molecule; dummy atoms are appended after the original
+/// atoms in bond order.
+pub fn break_brics_bonds(
+    mol: &Molecule,
+    bonds: Option<&[BricsBond]>,
+) -> Result<Molecule, FragmentationError> {
+    let found;
+    let bonds = match bonds {
+        Some(b) if !b.is_empty() => b,
+        _ => {
+            found = find_brics_bonds(mol);
+            &found
+        }
+    };
+    let mut cut: HashMap<(u32, u32), usize> = HashMap::new();
+    for (i, b) in bonds.iter().enumerate() {
+        let (x, y) = b.atoms;
+        if mol.bond_between(AtomIdx(x), AtomIdx(y)).is_none() {
+            return Err(FragmentationError::MissingBond(x, y));
+        }
+        label_isotope(&b.labels.0)?;
+        label_isotope(&b.labels.1)?;
+        cut.insert((x.min(y), x.max(y)), i);
+    }
+    let mut out = mol.clone();
+    let mut by_index: Vec<(usize, u32, u32)> = bonds
+        .iter()
+        .map(|b| {
+            let (bi, _) = mol
+                .bond_between(AtomIdx(b.atoms.0), AtomIdx(b.atoms.1))
+                .expect("checked");
+            (bi.0 as usize, b.atoms.0, b.atoms.1)
+        })
+        .collect();
+    by_index.sort_unstable_by_key(|e| std::cmp::Reverse(e.0));
+    by_index.dedup_by_key(|e| e.0);
+    for &(bi, _, _) in &by_index {
+        out.remove_bond(BondIdx(bi as u32));
+    }
+    // FragmentOnBonds keeps each stereocentre's configuration: the dummy
+    // takes the cut partner's place in the neighbour order.
+    for b in bonds {
+        let (x, y) = b.atoms;
+        let (_, bond) = mol.bond_between(AtomIdx(x), AtomIdx(y)).expect("checked");
+        let order = bond.order;
+        for ((end, partner), label) in [((x, y), &b.labels.0), ((y, x), &b.labels.1)] {
+            let mut dummy = Atom::wildcard();
+            dummy.isotope = Some(label_isotope(label)?);
+            let d = out.add_atom(dummy);
+            out.add_bond(AtomIdx(end), d, order)
+                .map_err(|e| FragmentationError::Reaction(e.to_string()))?;
+            if let Some(neighbors) = out.stereo_neighbor_order(AtomIdx(end)) {
+                let replaced: Vec<u32> = neighbors
+                    .iter()
+                    .map(|&n| if n == partner { d.0 } else { n })
+                    .collect();
+                out.set_stereo_neighbor_order(AtomIdx(end), replaced);
+            }
+        }
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------------------
+// Shared reaction-driven decomposition
+// ---------------------------------------------------------------------------
+
+struct Product {
+    smiles: String,
+    molecule: Molecule,
+    explicit_atoms: usize,
+}
+
+/// Run one single-reactant fragmentation template the way the Python
+/// implementations do: every product set, each product sanitized and
+/// written as canonical SMILES, products ordered by `(atom count, index)`.
+fn run_fragment_template(
+    smarts: &str,
+    mol: &Molecule,
+) -> Result<Vec<Vec<Product>>, FragmentationError> {
+    let limits = ReactionTransformLimits { max_matches: 1000 };
+    let outcome = run_reactants_traced_rdkit_2026_03_6_detailed(smarts, &[mol], &limits)?;
+    let report = match outcome {
+        RdkitDetailedProfileOutcome::Report(r) => r,
+        RdkitDetailedProfileOutcome::Unsupported(u) => {
+            return Err(FragmentationError::Unsupported(u.reason_code().to_string()));
+        }
+    };
+    if !report.rejected_products.is_empty() {
+        return Err(FragmentationError::Sanitization);
+    }
+    let mut sets = Vec::with_capacity(report.report.products.len());
+    for set in report.report.products {
+        let mut prods = Vec::with_capacity(set.len());
+        for traced in set {
+            let smiles = chematic_smiles::rdkit_canonical_smiles(&traced.molecule)
+                .map_err(|e| FragmentationError::Smiles(e.to_string()))?;
+            prods.push(Product {
+                smiles,
+                explicit_atoms: traced.molecule.atom_count(),
+                molecule: traced.molecule,
+            });
+        }
+        // `tSeq.sort()` over (nats, idx): stable sort by atom count.
+        prods.sort_by_key(|p| p.explicit_atoms);
+        sets.push(prods);
+    }
+    Ok(sets)
+}
+
+fn heavy_non_dummy(p: &Product) -> usize {
+    p.explicit_atoms
+        .saturating_sub(p.smiles.chars().filter(|&c| c == '*').count())
+}
+
+// ---------------------------------------------------------------------------
+// BRICSDecompose
+// ---------------------------------------------------------------------------
+
+/// Options of `BRICS.BRICSDecompose`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct BricsDecomposeOptions {
+    /// `minFragmentSize` (default 1): fragments with fewer non-dummy atoms
+    /// veto the cut that produced them.
+    pub min_fragment_size: usize,
+    /// `keepNonLeafNodes`: also return partially decomposed pieces and the
+    /// input.
+    pub keep_non_leaf_nodes: bool,
+    /// `singlePass`: cut one bond at a time from the input only.
+    pub single_pass: bool,
+    /// `onlyUseReactions`: `(group, reaction)` indices into
+    /// [`brics_reaction_smarts`]; `None` uses every reaction.
+    pub only_use_reactions: Option<Vec<(usize, usize)>>,
+}
+
+impl Default for BricsDecomposeOptions {
+    fn default() -> Self {
+        Self {
+            min_fragment_size: 1,
+            keep_non_leaf_nodes: false,
+            single_pass: false,
+            only_use_reactions: None,
+        }
+    }
+}
+
+/// `BRICS.BRICSDecompose(mol, ...)` as sorted RDKit canonical SMILES.
+pub fn brics_decompose(
+    mol: &Molecule,
+    options: &BricsDecomposeOptions,
+) -> Result<Vec<String>, FragmentationError> {
+    Ok(brics_decompose_molecules(mol, options)?
+        .into_iter()
+        .map(|(s, _)| s)
+        .collect())
+}
+
+/// `BRICSDecompose(..., returnMols=True)`: each fragment with its SMILES,
+/// sorted by SMILES.
+pub fn brics_decompose_molecules(
+    mol: &Molecule,
+    options: &BricsDecomposeOptions,
+) -> Result<Vec<(String, Molecule)>, FragmentationError> {
+    let root = chematic_smiles::rdkit_canonical_smiles(mol)
+        .map_err(|e| FragmentationError::Smiles(e.to_string()))?;
+    let mut all_nodes: HashSet<String> = HashSet::new();
+    let mut found: HashMap<String, Molecule> = HashMap::new();
+    all_nodes.insert(root.clone());
+    found.insert(root.clone(), mol.clone());
+    let mut active: VecDeque<(String, Molecule)> = VecDeque::from([(root, mol.clone())]);
+    let only = options.only_use_reactions.as_ref();
+
+    for (gp_idx, group) in brics_reaction_smarts().iter().enumerate() {
+        let mut new_pool: VecDeque<(String, Molecule)> = VecDeque::new();
+        while let Some((n_smi, cur)) = active.pop_front() {
+            let mut matched = false;
+            for (rxn_idx, smarts) in group.iter().enumerate() {
+                if let Some(only) = only
+                    && !only.is_empty()
+                    && !only.contains(&(gp_idx, rxn_idx))
+                {
+                    continue;
+                }
+                for prods in run_fragment_template(smarts, &cur)? {
+                    let seq_ok = options.min_fragment_size == 0
+                        || prods
+                            .iter()
+                            .all(|p| heavy_non_dummy(p) >= options.min_fragment_size);
+                    if !seq_ok {
+                        continue;
+                    }
+                    matched = true;
+                    for p in prods {
+                        if all_nodes.insert(p.smiles.clone()) {
+                            if !options.single_pass {
+                                active.push_back((p.smiles.clone(), p.molecule.clone()));
+                            }
+                            found.insert(p.smiles, p.molecule);
+                        }
+                    }
+                }
+            }
+            if options.single_pass || options.keep_non_leaf_nodes || !matched {
+                new_pool.push_back((n_smi, cur));
+            }
+        }
+        active = new_pool;
+    }
+
+    let mut out: Vec<(String, Molecule)> = if options.single_pass || options.keep_non_leaf_nodes {
+        found.into_iter().collect()
+    } else {
+        active.into_iter().collect()
+    };
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out.dedup_by(|a, b| a.0 == b.0);
+    Ok(out)
+}
+
+// ---------------------------------------------------------------------------
+// RECAP (rdkit/Chem/Recap.py)
+// ---------------------------------------------------------------------------
+
+/// The 12 RECAP reaction SMARTS in RDKit's order.
+pub const RECAP_REACTION_SMARTS: &[&str] = &[
+    "[#7;+0;D2,D3:1]!@C(!@=O)!@[#7;+0;D2,D3:2]>>*[#7:1].[#7:2]*",
+    "[C;!$(C([#7])[#7]):1](=!@[O:2])!@[#7;+0;!D1:3]>>*[C:1]=[O:2].*[#7:3]",
+    "[C:1](=!@[O:2])!@[O;+0:3]>>*[C:1]=[O:2].[O:3]*",
+    "[N;!D1;+0;!$(N-C=[#7,#8,#15,#16])](-!@[*:1])-!@[*:2]>>*[*:1].[*:2]*",
+    "[#7;R;D3;+0:1]-!@[*:2]>>*[#7:1].[*:2]*",
+    "[#6:1]-!@[O;+0]-!@[#6:2]>>[#6:1]*.*[#6:2]",
+    "[C:1]=!@[C:2]>>[C:1]*.*[C:2]",
+    "[n;+0:1]-!@[C:2]>>[n:1]*.[C:2]*",
+    "[O:3]=[C:4]-@[N;+0:1]-!@[C:2]>>[O:3]=[C:4]-[N:1]*.[C:2]*",
+    "[c:1]-!@[c:2]>>[c:1]*.*[c:2]",
+    "[n;+0:1]-!@[c:2]>>[n:1]*.*[c:2]",
+    "[#7;+0;D2,D3:1]-!@[S:2](=[O:3])=[O:4]>>[#7:1]*.*[S:2](=[O:3])=[O:4]",
+];
+
+/// Options of `Recap.RecapDecompose`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RecapOptions {
+    /// `minFragmentSize` (default 0). With 0, products that are empty, `C`,
+    /// `CC` or `CCC` after removing dummies veto the cut, as in RDKit.
+    pub min_fragment_size: usize,
+    /// `onlyUseReactions`: indices into [`RECAP_REACTION_SMARTS`].
+    pub only_use_reactions: Option<Vec<usize>>,
+}
+
+/// One node of a RECAP hierarchy.
+#[derive(Clone)]
+pub struct RecapNode {
+    /// RDKit canonical SMILES of the node.
+    pub smiles: String,
+    /// The node's molecule.
+    pub molecule: Molecule,
+    /// Child node indices, keyed by SMILES in discovery order.
+    pub children: Vec<usize>,
+    /// Parent node indices in discovery order.
+    pub parents: Vec<usize>,
+}
+
+/// `Recap.RecapDecompose` result: node 0 is the input molecule.
+#[derive(Clone)]
+pub struct RecapHierarchy {
+    /// All nodes; index 0 is the root.
+    pub nodes: Vec<RecapNode>,
+}
+
+impl RecapHierarchy {
+    /// The root node (the input molecule).
+    pub fn root(&self) -> &RecapNode {
+        &self.nodes[0]
+    }
+
+    /// Index of the node with this SMILES.
+    pub fn find(&self, smiles: &str) -> Option<usize> {
+        self.nodes.iter().position(|n| n.smiles == smiles)
+    }
+
+    fn collect(&self, node: usize, terminal_only: bool, out: &mut BTreeMap<String, usize>) {
+        let mut seen = HashSet::new();
+        let mut stack = vec![node];
+        while let Some(n) = stack.pop() {
+            for &c in &self.nodes[n].children {
+                if !terminal_only || self.nodes[c].children.is_empty() {
+                    out.insert(self.nodes[c].smiles.clone(), c);
+                }
+                if seen.insert(c) {
+                    stack.push(c);
+                }
+            }
+        }
+    }
+
+    /// `GetAllChildren()` of `node`: every descendant, sorted by SMILES.
+    pub fn all_children(&self, node: usize) -> BTreeMap<String, usize> {
+        let mut out = BTreeMap::new();
+        self.collect(node, false, &mut out);
+        out
+    }
+
+    /// `GetLeaves()` of `node`: descendants without children (the standard
+    /// RECAP fragment set), sorted by SMILES.
+    pub fn leaves(&self, node: usize) -> BTreeMap<String, usize> {
+        let mut out = BTreeMap::new();
+        self.collect(node, true, &mut out);
+        out
+    }
+
+    /// `getUltimateParents()` of `node`.
+    pub fn ultimate_parents(&self, node: usize) -> Vec<usize> {
+        let mut res = Vec::new();
+        let mut stack = vec![node];
+        let mut seen = HashSet::new();
+        while let Some(n) = stack.pop() {
+            if !seen.insert(n) {
+                continue;
+            }
+            if self.nodes[n].parents.is_empty() {
+                if !res.contains(&n) {
+                    res.push(n);
+                }
+            } else {
+                stack.extend(self.nodes[n].parents.iter().rev().copied());
+            }
+        }
+        res
+    }
+}
+
+const RECAP_TRIVIAL: [&str; 4] = ["", "C", "CC", "CCC"];
+
+/// `Recap.RecapDecompose(mol, minFragmentSize, onlyUseReactions)`.
+pub fn recap_decompose(
+    mol: &Molecule,
+    options: &RecapOptions,
+) -> Result<RecapHierarchy, FragmentationError> {
+    let root = chematic_smiles::rdkit_canonical_smiles(mol)
+        .map_err(|e| FragmentationError::Smiles(e.to_string()))?;
+    let mut nodes = vec![RecapNode {
+        smiles: root.clone(),
+        molecule: mol.clone(),
+        children: Vec::new(),
+        parents: Vec::new(),
+    }];
+    let mut index: HashMap<String, usize> = HashMap::from([(root, 0)]);
+    let mut active: VecDeque<usize> = VecDeque::from([0]);
+    while let Some(n) = active.pop_front() {
+        for (rxn_idx, smarts) in RECAP_REACTION_SMARTS.iter().enumerate() {
+            if let Some(only) = options.only_use_reactions.as_ref()
+                && !only.is_empty()
+                && !only.contains(&rxn_idx)
+            {
+                continue;
+            }
+            let cur = nodes[n].molecule.clone();
+            for prods in run_fragment_template(smarts, &cur)? {
+                let seq_ok = prods.iter().all(|p| {
+                    if options.min_fragment_size > 0 {
+                        heavy_non_dummy(p) >= options.min_fragment_size
+                    } else {
+                        let stripped = p.smiles.replace('*', "").replace("()", "");
+                        !RECAP_TRIVIAL.contains(&stripped.as_str())
+                    }
+                });
+                if !seq_ok {
+                    continue;
+                }
+                for p in prods {
+                    let child = match index.get(&p.smiles) {
+                        Some(&c) => c,
+                        None => {
+                            let c = nodes.len();
+                            nodes.push(RecapNode {
+                                smiles: p.smiles.clone(),
+                                molecule: p.molecule,
+                                children: Vec::new(),
+                                parents: Vec::new(),
+                            });
+                            index.insert(p.smiles, c);
+                            active.push_back(c);
+                            c
+                        }
+                    };
+                    if !nodes[child].parents.contains(&n) {
+                        nodes[child].parents.push(n);
+                    }
+                    if !nodes[n].children.contains(&child) {
+                        nodes[n].children.push(child);
+                    }
+                }
+            }
+        }
+    }
+    Ok(RecapHierarchy { nodes })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p(s: &str) -> Molecule {
+        chematic_smiles::parse(s).unwrap()
+    }
+
+    #[test]
+    fn brics_docstring_examples() {
+        let m = p("CCCOCc1cc(c2ncccc2)ccc1");
+        assert_eq!(
+            brics_decompose(&m, &BricsDecomposeOptions::default()).unwrap(),
+            vec![
+                "[14*]c1ccccn1",
+                "[16*]c1cccc([16*])c1",
+                "[3*]O[3*]",
+                "[4*]CCC",
+                "[4*]C[8*]"
+            ]
+        );
+        let opts = BricsDecomposeOptions {
+            keep_non_leaf_nodes: true,
+            min_fragment_size: 3,
+            ..Default::default()
+        };
+        assert_eq!(
+            brics_decompose(&p("CCCOCC"), &opts).unwrap(),
+            vec!["CCCOCC", "[3*]OCC", "[4*]CCC"]
+        );
+    }
+
+    #[test]
+    fn find_and_break_brics_bonds() {
+        let m = p("CCCOCCC(=O)c1ccccc1");
+        let bonds = find_brics_bonds(&m);
+        let got: Vec<_> = bonds
+            .iter()
+            .map(|b| (b.atoms, (b.labels.0.as_str(), b.labels.1.as_str())))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ((3, 2), ("3", "4")),
+                ((3, 4), ("3", "4")),
+                ((6, 8), ("6", "16"))
+            ]
+        );
+        let broken = break_brics_bonds(&m, None).unwrap();
+        assert_eq!(
+            chematic_smiles::rdkit_canonical_smiles(&broken).unwrap(),
+            "[16*]c1ccccc1.[3*]O[3*].[4*]CCC.[4*]CCC([6*])=O"
+        );
+    }
+
+    #[test]
+    fn recap_docstring_example() {
+        let h =
+            recap_decompose(&p("C1CC1Oc1ccccc1-c1ncc(OC)cc1"), &RecapOptions::default()).unwrap();
+        let leaves: Vec<_> = h.leaves(0).into_keys().collect();
+        assert_eq!(leaves, vec!["*C1CC1", "*c1ccc(OC)cn1", "*c1ccccc1*"]);
+        assert_eq!(h.root().children.len(), 4);
+        assert_eq!(h.all_children(0).len(), 5);
+    }
+}

@@ -162,7 +162,10 @@ pub use parent::{
     super_parent,
 };
 pub use pka::{PkaSite, PkaSiteType, pka_acid, pka_base, pka_both, predict_pka};
-pub use qed::{qed, qed_with_bundle};
+pub use qed::{
+    QED_WEIGHT_MAX, QED_WEIGHT_MEAN, QED_WEIGHT_NONE, QedProperties, qed, qed_desirabilities,
+    qed_from_properties, qed_properties, qed_weighted, qed_with_bundle,
+};
 pub use rdkit_descriptor_list::{RDKIT_DESCRIPTOR_NAMES, rdkit_descriptor_map, rdkit_descriptors};
 pub use rdkit_graph::GraphDescriptorError;
 pub use recap::{recap_breakable_bond_count, recap_fragment};
