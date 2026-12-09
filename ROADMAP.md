@@ -1,15 +1,16 @@
 # chematic roadmap
 
-> Release line: **v1.3.3**. The checked Cleanup API reports ambiguous metal transformations.
+> Release line: **v1.3.4**. The checked Cleanup API reports ambiguous metal transformations.
 
 chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The priorities are correctness, explicit limits and reproducible evidence.
 
 ## Current position
 
 - Selected SMILES/SMARTS, descriptor, fingerprint, search and MOL/SDF paths are stable. pKa/ADMET, IUPAC, broad Markush/polymer support and rich CDXML editing remain bounded or experimental.
-- 3D (ETKDGv3, MMFF94, UFF) is active work with RDKit-compatible defaults: on the [3D-by-category record](benchmarks/2026-11-29-3d-categories-v128.md) embedding, MMFF convergence and declared stereo match RDKit 2026.09.2, and restraints, RMS pruning and core-constrained embedding follow RDKit's APIs. Raw ETKDG coordinates are not bit-identical to RDKit for every molecule, and quality on unused inputs is still to be measured.
-- Focused aromatic MCS has a source fix; broad FMCS parity remains open. The earlier frozen v2 holdout is historical candidate evidence.
+- 3D (ETKDGv3, MMFF94, UFF) is active work with RDKit-compatible defaults: on the [3D-by-category record](benchmarks/2026-11-29-3d-categories-v128.md) embedding, MMFF convergence and declared stereo match RDKit 2026.09.2, and restraints, RMS pruning and core-constrained embedding follow RDKit's APIs. On a pre-registered unseen PDB set with the same distance-dependent dielectric, chematic and RDKit 2026.09.3 return the same ensembles on 900/900 ligand-seed pairs ([holdout v4](benchmarks/2026-12-09-3d-pdb-holdout-v4/README.md)); this is parity, not a lead over RDKit. Raw ETKDG coordinates are not bit-identical to RDKit for every molecule.
+- MCS with RDKit FMCS options has zero mismatches on a pre-registered unseen set; McSplit was evaluated and not adopted. The earlier frozen v2 holdout is historical candidate evidence.
 - Cross-format meaning preservation is checked by format-specific contracts. Unsupported or lossy conversions report refusal or explicit loss.
+- New in 1.3.4 and experimental: `chematic-trajectory` (XTC/TRR/DCD and other trajectory I/O, RMSD/RMSF, periodic geometry, RDF) and `chematic-surface` (volumetric grids and isosurfaces). Formats and analyses have explicit limits; large-file reads were measured against MDAnalysis and mdtraj on one host; published WASM on Safari and physical devices is not yet verified.
 
 See [validation](docs/reference/validation.md), the [benchmark index](benchmarks/README.md) and the [open-work ledger](docs/reference/roadmap-open-work.md).
 

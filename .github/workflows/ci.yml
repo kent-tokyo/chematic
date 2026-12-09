@@ -34,7 +34,7 @@ jobs:
     runs-on: ${{ matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       matrix:
-        python-version: ["3.9", "3.13"]
+        python-version: ["3.9", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -183,14 +183,14 @@ jobs:
       - name: Install cargo-semver-checks
         if: steps.changes.outputs.run == 'true'
         run: cargo install cargo-semver-checks --version 0.48.0 --locked
-      - name: Check all changed public crates against v1.3.2
+      - name: Check all changed public crates against v1.3.3
         if: steps.changes.outputs.run == 'true'
         run: |
           python3 -m unittest scripts.tests.test_filter_semver_baseline
-          packages="$(python3 scripts/release/filter_semver_baseline.py --baseline v1.3.2 ${{ steps.changes.outputs.packages }})"
+          packages="$(python3 scripts/release/filter_semver_baseline.py --baseline v1.3.3 ${{ steps.changes.outputs.packages }})"
           for package in $packages; do
             cargo semver-checks check-release -p "$package" \
-              --baseline-rev v1.3.2 --release-type patch
+              --baseline-rev v1.3.3 --release-type patch
           done
       - name: Skip compatibility rebuild for unrelated pull requests
         if: steps.changes.outputs.run != 'true'
@@ -274,6 +274,37 @@ jobs:
         run: cargo test -p chematic-inchi --features native-inchi --lib --quiet
       - name: Integration tests with native-inchi feature
         run: cargo test -p chematic-inchi --features native-inchi --quiet
+
+  test-python-314:
+    name: Test (Python 3.14 wheel)
+    # Published wheels include CPython 3.14 from v1.3.4; build the release
+    # wheel with the same features and run the pytest suite on it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-test-python314-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-test-python314-
+      - name: Build CPython 3.14 wheel
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install maturin 'pytest<9' 'pytest-asyncio>=0.23,<1' numpy --quiet
+          .venv/bin/maturin build --locked --release -m crates/chematic-py/Cargo.toml --interpreter .venv/bin/python --out dist/py314
+          .venv/bin/pip install dist/py314/chematic-*-cp314-*.whl --quiet
+          .venv/bin/python -c "import sys, importlib.metadata as m, chematic; print(sys.version, m.version('chematic'))"
+      - name: Run pytest (chematic-py, CPython 3.14)
+        run: .venv/bin/python -m pytest crates/chematic-py/tests/ -q
 
   test-python:
     name: Test (Python bindings)
@@ -759,7 +790,7 @@ jobs:
       - name: Python and WASM declaration compatibility
         # The published package uses the web target. Node-target glue omits
         # initSync/InitInput declarations by design and is not the npm API.
-        run: python3 scripts/checks/check_binding_api_compat.py --baseline v1.3.2 --wasm-dts crates/chematic-wasm/pkg-web/chematic_wasm.d.ts
+        run: python3 scripts/checks/check_binding_api_compat.py --baseline v1.3.3 --wasm-dts crates/chematic-wasm/pkg-web/chematic_wasm.d.ts
       - name: Web-target runtime smoke (via Node initSync)
         run: |
           node crates/chematic-wasm/tests/pipeline_v2_web_target.test.mjs
@@ -863,6 +894,7 @@ jobs:
       - test-integration
       - test-native-inchi
       - test-python
+      - test-python-314
       # Windows source-wheel, A6 cross-platform and macOS HBA wheel checks still
       # run in full CI and release qualification, without extending the PR merge
       # gate (macOS runners queue for hours on the free plan).

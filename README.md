@@ -4,6 +4,7 @@
 [![Docs](https://img.shields.io/github/deployments/kent-tokyo/chematic/github-pages?label=docs)](https://kent-tokyo.github.io/chematic/)
 [![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 [![codecov](https://codecov.io/gh/kent-tokyo/chematic/branch/main/graph/badge.svg)](https://app.codecov.io/github/kent-tokyo/chematic)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kent-tokyo/chematic/badge)](https://scorecard.dev/viewer/?uri=github.com/kent-tokyo/chematic)
 [![PyPI](https://img.shields.io/pypi/v/chematic?logo=pypi)](https://pypi.org/project/chematic/)
 [![crates.io](https://img.shields.io/crates/v/chematic?logo=rust)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic?logo=npm)](https://www.npmjs.com/package/@kent-tokyo/chematic)
@@ -32,9 +33,9 @@ npm install @kent-tokyo/chematic
 
 The Python wheels install without a C/C++ compiler. In the browser, WebAssembly processes molecules on the user's device.
 
-### v1.3.3 release boundary
+### v1.3.4 release boundary
 
-The current release is **v1.3.3**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.3) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+The current release is **v1.3.4**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.4) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
 
 ## Molecular search and analysis
 
@@ -42,6 +43,7 @@ The current release is **v1.3.3**. See [release notes](https://github.com/kent-t
 - Search for a substructure with SMARTS, or find similar molecules using Morgan fingerprints and Tanimoto similarity.
 - Find the maximum common substructure (MCS) of a set of molecules.
 - Draw molecular structures as SVG for web pages and reports.
+- Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
 
 ## How correctness is established
 
@@ -49,7 +51,7 @@ chematic separates three levels of assurance and names the level for each claim.
 
 | Level | What it means | Where it applies today |
 |---|---|---|
-| **Proved** | A theorem checked by Lean 4, with no `sorry` and only Lean's standard axioms. | Kekulé assignment (graph part): the checker decides exactly the specification, and the reference search is sound and complete, so it finds no assignment **iff** none exists. [formal/kekule](formal/kekule/README.md)<br>Graph edits (reference model): removing atoms or bonds and renumbering keep every atom, bond, bond direction and stereo mark on the same physical item, and the identity renumbering changes nothing, so metadata survives reordering. MCS certificates: the embedding checker decides the specification, and an embedding as large as `G` is `G` itself. Exact MCS reference: for the default two-input objective, the Lean search enumerates every correspondence and its optimum is attained. SMARTS screens: the atom-count and implied-element screens never reject a real match. [formal/graph](formal/graph/README.md) |
+| **Proved** | A theorem checked by Lean 4, with no `sorry` and only Lean's standard axioms. | Kekulé assignment (graph part): the checker decides exactly the specification, and the reference search is sound and complete, so it finds no assignment **iff** none exists. [formal/kekule](formal/kekule/README.md)<br>Graph edits (reference model): removing atoms or bonds and renumbering keep every atom, bond, bond direction and stereo mark on the same physical item, and the identity renumbering changes nothing, so metadata survives reordering. MCS certificates: the embedding checker decides the specification, and an embedding as large as `G` is `G` itself. Exact MCS reference: for the default two-input objective, the Lean search enumerates every correspondence and its optimum is attained. SMARTS screens: the atom-count and implied-element screens never reject a real match. Threshold MCS: the largest of the three pairwise maxima bounds every candidate valid in at least one pair. MCS reachability pruning: the per-element bound never cuts off a valid completion. [formal/graph](formal/graph/README.md) |
 | **Checked against the proof** | The Rust output is judged by the proved checker on generated and real inputs. | Rust `kekulize` on about 2.2 million random graphs and 33,000 molecules: no invalid assignment and no wrong refusal. The run also found a SMILES parser bug (ring closure to itself, `C11`), since fixed. It re-runs in CI whenever the Rust kekulizer changes.<br>Rust graph edits: about 950,000 edit steps compared field by field with the reference, 0 mismatches. Rust MCS: every returned query must embed into both inputs, reach every common subgraph Lean has verified, and keep its size when the inputs are swapped or renumbered. This found a real bug (an exhaustive MCS could be too small and depend on input order), fixed in #1371 for v1.2.9. On inputs of up to six atoms, Rust's exhaustive MCS equals the Lean optimum in both input orders (1,266 comparisons).<br>SMARTS screens: 4,106 atom-only queries give the same match result in both Rust matchers and in Lean. |
 | **Differentially tested** | Outputs compared with an independent implementation on pinned corpora, with versions and SHA-256 hashes recorded. | Published 1.2.13 wheel vs RDKit 2026.9.3: 1,000 of 1,000 rows agree for 8 descriptor and fingerprint operations, and every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison on 6,000 ChEMBL/NCI rows agrees. [v1.2.13 record](benchmarks/2026-12-05-v1213-published-comparison.md) On `main`, chirality-aware substructure search has 0 mismatches in 310,149 ordered comparisons with RDKit. |
 
@@ -100,7 +102,7 @@ unsupported options fail explicitly rather than silently approximating RDKit.
 
 Stable selected paths include SMILES/SMARTS, descriptors, fingerprints,
 similarity and substructure search, common MOL/SDF I/O, and documented
-Rust/Python/Node/WASM bindings. 3D, pKa/ADMET, IUPAC, Markush/polymer,
+Rust/Python/Node/WASM bindings. 3D, trajectories, volumetric surfaces, pKa/ADMET, IUPAC, Markush/polymer,
 rich CDXML editing, and RDKit-style APIs remain experimental or bounded.
 
 `canonical_smiles()` is not a universal identity key. Use the fail-closed

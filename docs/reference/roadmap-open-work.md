@@ -18,9 +18,12 @@ each published release and links the dated evidence.
   resource limits. Rust MCS queries now retain observed atom and bond
   alternatives under relaxed comparators. Python and WASM now expose these
   alternatives as SMARTS for configurations without charge, isotope, or
-  chirality matching. Encoding those constraints in the result, full FMCS
-  parity, the explicit-H policy difference, and a newly selected independent
-  holdout remain open. An independent exhaustive test covers all 4,096 pairs
+  chirality matching. MCS with RDKit FMCS options (threshold, valence, ring
+  comparison, seed) has zero mismatches on a pre-registered unseen set of
+  2,412 comparisons. Encoding charge, isotope and chirality constraints in the
+  result and the explicit-H policy difference remain open. McSplit was
+  compared and not adopted (it did not meet the exactness and hard-input
+  speed gates). An independent exhaustive test covers all 4,096 pairs
   of four-vertex single-bond carbon graphs, including disconnected inputs and
   a vertex reordering. A fixed sample of 2,048 pairs also exercises C/N
   labels and single/double bonds against exhaustive mappings. Larger graphs,
@@ -33,7 +36,11 @@ each published release and links the dated evidence.
   records 44 serialized differences and three non-reparsable RDKit outputs on
   a separately identified candidate and comparator version. An in-memory
   follow-up found 15 matching tested graphs after sanitization and 32 rows with
-  formula or tested graph differences; correctness adjudication remains open.
+  formula or tested graph differences. Those 32 rows were adjudicated on
+  2026-12-09 against RDKit 2026.09.3 with fixed conservation and fixed-point
+  criteria: 0 chematic defects, 8 non-conserving RDKit outputs, 16 RDKit
+  outputs that change on a second Cleanup and 8 accepted charge-placement
+  divergences ([adjudication](https://github.com/kent-tokyo/chematic/blob/main/validation/results/cleanup47-rdkit-2025-2026-12-09/README.md#adjudication-of-the-32-rows-2026-12-09)).
   A further boundary check found that raw RDKit Cleanup SMILES changed formula
   after reparsing in 20 of 44 parseable cases, including all 15 matches after
   sanitization. Those matches do not describe the raw serialized result.
@@ -50,6 +57,19 @@ each published release and links the dated evidence.
 
 Closed issues remain represented by regression fixtures; closure does not
 broaden the supported domain.
+
+## Trajectories and surfaces (new in 1.3.4)
+
+- XTC, TRR and DCD reads were measured on 105-240 MB files, cold and warm
+  cache, against MDAnalysis and mdtraj on one Linux host
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/trajectory-scale-2026-12-09/README.md)):
+  TRR and DCD were faster, XTC within the range of the two. A second host
+  is still to be measured.
+- The published WASM package on Safari and physical devices is unverified;
+  local builds were exercised in headless Chrome, Firefox and WebKit.
+- Formats, surface topology and DelPhi/MRC support have explicit subsets; no
+  single test establishes full compatibility. MØD GML interchange stays
+  conditional on a real workflow.
 
 ## Performance and memory
 
@@ -75,7 +95,11 @@ broaden the supported domain.
   quality, time, and memory separately on unused data. A
   [published v1.3.3 exploratory reference run](https://github.com/kent-tokyo/chematic/blob/main/validation/results/published-133-3d-reference-2026-12-09/README.md)
   covers 210 public structures, but does not establish an independent holdout
-  or measure energy and peak memory.
+  or measure energy and peak memory. Pre-registered PDB holdouts v3 and v4
+  ([v4](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-09-3d-pdb-holdout-v4/README.md))
+  show the same ensembles as RDKit 2026.09.3 with the same dielectric on
+  900/900 ligand-seed pairs; the distance-dielectric recipe leads at top-5
+  but not at top-1, so 3D is reported as RDKit parity.
 
 ## Recurring evidence refreshes
 

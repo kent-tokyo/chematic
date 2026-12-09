@@ -6,6 +6,7 @@
 [![Docs](https://img.shields.io/github/deployments/kent-tokyo/chematic/github-pages?label=docs)](https://kent-tokyo.github.io/chematic/)
 [![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 [![codecov](https://codecov.io/gh/kent-tokyo/chematic/branch/main/graph/badge.svg)](https://app.codecov.io/github/kent-tokyo/chematic)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kent-tokyo/chematic/badge)](https://scorecard.dev/viewer/?uri=github.com/kent-tokyo/chematic)
 [![PyPI](https://img.shields.io/pypi/v/chematic?logo=pypi)](https://pypi.org/project/chematic/)
 [![crates.io](https://img.shields.io/crates/v/chematic?logo=rust)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic?logo=npm)](https://www.npmjs.com/package/@kent-tokyo/chematic)
@@ -32,9 +33,9 @@ npm install @kent-tokyo/chematic
 
 安装 Python wheel 无需 C/C++ 编译器。在浏览器中，WebAssembly 可直接在用户设备上处理分子数据。
 
-### v1.3.3 范围
+### v1.3.4 范围
 
-当前版本为 **v1.3.3**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.3)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+当前版本为 **v1.3.4**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.4)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
 
 ## 分子搜索与分析
 
@@ -42,6 +43,7 @@ npm install @kent-tokyo/chematic
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
 - 将分子结构绘制为 SVG，用于网页和报告。
+- 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
 ## 如何确认正确性
 
@@ -49,7 +51,7 @@ chematic 将保证强度分为三个层级，并为每项结论标明层级。
 
 | 层级 | 含义 | 当前适用范围 |
 |---|---|---|
-| **已证明** | 由 Lean 4 检查的定理，没有 `sorry`，只使用 Lean 的标准公理。 | Kekulé 赋值（图论部分）：检查器恰好判定该规范；参考搜索是可靠且完备的，**当且仅当**不存在赋值时才找不到。[formal/kekule](formal/kekule/README.md)<br>图编辑（参考模型）：删除原子或键以及重新编号后，每个原子、键、键方向和立体标记都仍位于同一实体上；恒等重排不改变任何内容，因此属性不会丢失。MCS 证书：嵌入检查器恰好判定该规范，且与 `G` 一样大的嵌入就是 `G` 本身。MCS 精确参考：对于默认的双输入目标，Lean 搜索枚举所有对应关系，且其最优值确实可达。SMARTS 预筛选：原子数和必需元素筛选不会排除真实匹配。[formal/graph](formal/graph/README.md) |
+| **已证明** | 由 Lean 4 检查的定理，没有 `sorry`，只使用 Lean 的标准公理。 | Kekulé 赋值（图论部分）：检查器恰好判定该规范；参考搜索是可靠且完备的，**当且仅当**不存在赋值时才找不到。[formal/kekule](formal/kekule/README.md)<br>图编辑（参考模型）：删除原子或键以及重新编号后，每个原子、键、键方向和立体标记都仍位于同一实体上；恒等重排不改变任何内容，因此属性不会丢失。MCS 证书：嵌入检查器恰好判定该规范，且与 `G` 一样大的嵌入就是 `G` 本身。MCS 精确参考：对于默认的双输入目标，Lean 搜索枚举所有对应关系，且其最优值确实可达。SMARTS 预筛选：原子数和必需元素筛选不会排除真实匹配。阈值 MCS：三个成对最大值中的最大者是所有至少在一对中有效的候选的上界。MCS 可达性剪枝：按元素的上界不会剪掉有效的扩展。[formal/graph](formal/graph/README.md) |
 | **由已证明的检查器判定** | 用已证明的检查器在生成输入和真实分子上判定 Rust 的输出。 | Rust `kekulize` 在约 220 万个随机图和约 3.3 万个分子上：没有无效赋值，也没有错误拒绝。该过程还发现了 SMILES 解析器的一个缺陷（原子与自身闭环，`C11`），现已修复。每当 Rust 的 Kekulé 化代码变更时都会在 CI 中重新运行。<br>Rust 图编辑：约 95 万个编辑步骤逐字段与参考模型比较，没有不一致。Rust MCS：返回的查询必须能嵌入两个输入，不小于 Lean 已验证的任何公共子图，且交换输入或重新编号后大小不变。由此发现了一个真实缺陷（穷举 MCS 可能偏小且依赖输入顺序），已在 #1371 中修复（随 v1.2.9 发布）。对于不超过 6 个原子的输入，Rust 穷举 MCS 在两种输入顺序下都等于 Lean 的最优值（1,266 次比较）。<br>SMARTS 预筛选：4,106 个仅含原子的查询在两个 Rust 匹配 API 与 Lean 中给出相同的匹配结果。 |
 | **差分测试** | 在固定语料上与独立实现比较输出，并记录版本和 SHA-256。 | 已发布的 1.2.13 wheel 与 RDKit 2026.9.3：8 项描述符和指纹运算在 1,000 行上全部一致；在 6,000 行 ChEMBL/NCI 数据上，所有 SMARTS、分子查询、`useChirality`、`SubstructLibrary` 和 `TautomerQuery` 比较均一致。[v1.2.13 记录](benchmarks/2026-12-05-v1213-published-comparison.md) 在 `main` 上，考虑手性的子结构搜索与 RDKit 的 310,149 次有序比较中没有不一致。 |
 
@@ -90,7 +92,7 @@ console.log(JSON.parse(get_descriptors_json(parse_smiles("CCO"))));
 ## 范围
 
 SMILES/SMARTS、描述符、指纹、相似度和子结构搜索、常用 MOL/SDF I/O 以及已文档化的
-Rust/Python/Node/WASM 绑定属于稳定范围。3D、pKa/ADMET、IUPAC、Markush/polymer、
+Rust/Python/Node/WASM 绑定属于稳定范围。3D、轨迹、体积表面、pKa/ADMET、IUPAC、Markush/polymer、
 复杂 CDXML 编辑和 RDKit 风格 API 仍为实验性或有边界的功能。
 
 `canonical_smiles()` 不是通用的身份键；需要时只应在文档化范围内使用 fail-closed 的

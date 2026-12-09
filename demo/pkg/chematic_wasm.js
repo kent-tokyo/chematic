@@ -3667,6 +3667,78 @@ export class TetrahedralCleanupResult {
 if (Symbol.dispose) TetrahedralCleanupResult.prototype[Symbol.dispose] = TetrahedralCleanupResult.prototype.free;
 
 /**
+ * Online population RMSF. Align and unwrap frames before pushing.
+ */
+export class TrajectoryRmsf {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TrajectoryRmsfFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_trajectoryrmsf_free(ptr, 0);
+    }
+    /**
+     * Number of accepted frames, represented as JavaScript BigInt.
+     * @returns {bigint}
+     */
+    frame_count() {
+        const ret = wasm.trajectoryrmsf_frame_count(this.__wbg_ptr);
+        return BigInt.asUintN(64, ret);
+    }
+    /**
+     * Construct an accumulator for 1..=10,000 atoms.
+     * @param {number} atom_count
+     */
+    constructor(atom_count) {
+        const ret = wasm.trajectoryrmsf_new(atom_count);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        TrajectoryRmsfFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Add one frame encoded as a JSON array of [x, y, z] arrays.
+     * @param {string} positions_json
+     */
+    push(positions_json) {
+        const ptr0 = passStringToWasm0(positions_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.trajectoryrmsf_push(this.__wbg_ptr, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Population RMSF as a JSON array, in the coordinate input units.
+     * @returns {string}
+     */
+    rmsf_json() {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.trajectoryrmsf_rmsf_json(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+}
+if (Symbol.dispose) TrajectoryRmsf.prototype[Symbol.dispose] = TrajectoryRmsf.prototype.free;
+
+/**
  * Return a copy of the molecule with all implicit hydrogens converted to explicit H atoms.
  * @param {MolHandle} mol
  * @returns {MolHandle}
@@ -4867,6 +4939,60 @@ export function convert_pdb_with_explicit_connectivity(text, output_format) {
 }
 
 /**
+ * Convert to MOL2, reading every record back before returning it. Returns
+ * JSON with `text` (null unless every record is MOL2), per-record `records`
+ * (`format`, `method`, `text`, `expected_identity`, `plain_mol2_identity`,
+ * `plain_mol2_preserved`, `reason`) and counts. A record that cannot be
+ * written as checked MOL2 becomes V2000 MOL when `allow_mol_fallback`.
+ * @param {string} text
+ * @param {string} input_format
+ * @param {string | null | undefined} file_name
+ * @param {boolean} all_frames
+ * @param {boolean} perceive_bonds
+ * @param {number} random_seed
+ * @param {number} max_seeds
+ * @param {boolean} allow_mol_fallback
+ * @returns {string}
+ */
+export function convert_to_mol2_checked_json(text, input_format, file_name, all_frames, perceive_bonds, random_seed, max_seeds, allow_mol_fallback) {
+    let deferred10_0;
+    let deferred10_1;
+    try {
+        const val4 = +all_frames;
+        const val5 = +perceive_bonds;
+        const val6 = +random_seed;
+        const val7 = +max_seeds;
+        const val8 = +allow_mol_fallback;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(input_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.convert_to_mol2_checked_json(ptr0, len0, ptr1, len1, ptr2, len2, val4, val5, val6, val7, val8);
+        var ptr9 = ret[0];
+        var len9 = ret[1];
+        if (ret[3]) {
+            ptr9 = 0; len9 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred10_0 = ptr9;
+        deferred10_1 = len9;
+        return getStringFromWasm0(ptr9, len9);
+    } finally {
+        wasm.__wbindgen_free(deferred10_0, deferred10_1, 1);
+    }
+}
+
+/**
  * Return MOL2 text and selected source-graph losses and stereo risks as JSON.
  * This is not an exhaustive loss report. Indices refer to source graphs.
  * @param {string} text
@@ -5009,6 +5135,74 @@ export function cube_grid_json(text) {
 }
 
 /**
+ * Extract an isosurface directly from bounded Cube input. Output positions
+ * retain the grid's units and triangle indices are zero-based.
+ * @param {string} text
+ * @param {number} level
+ * @param {number} max_triangles
+ * @returns {string}
+ */
+export function cube_isosurface_json(text, level, max_triangles) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        const val2 = +level;
+        const val3 = +max_triangles;
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.cube_isosurface_json(ptr0, len0, val2, val3);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * Sample Cube values at JSON-encoded Cartesian points, in the Cube grid's
+ * units. Useful for assigning another scalar field to surface vertices.
+ * @param {string} text
+ * @param {string} points_json
+ * @returns {string}
+ */
+export function cube_sample_points_json(text, points_json) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(points_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.cube_sample_points_json(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
  * `[nx, ny, nz]` for a Gaussian Cube file's grid, as a `Uint32Array`.
  * @param {string} text
  * @returns {Uint32Array}
@@ -5021,6 +5215,36 @@ export function cube_shape_u32(text) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Extract a piecewise-linear tetrahedral surface for grids with ambiguous cells.
+ * @param {string} text
+ * @param {number} level
+ * @param {number} max_triangles
+ * @returns {string}
+ */
+export function cube_tetrahedral_isosurface_json(text, level, max_triangles) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        const val2 = +level;
+        const val3 = +max_triangles;
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.cube_tetrahedral_isosurface_json(ptr0, len0, val2, val3);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
 }
 
 /**
@@ -5040,6 +5264,33 @@ export function cube_values_f64(text) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * Read a bounded DelPhi/GRASP binary PHI map as volumetric-grid JSON.
+ * The original labels and scalar quantity are not represented by the grid.
+ * @param {Uint8Array | number[]} bytes
+ * @returns {string}
+ */
+export function delphi_phi_grid_json(bytes) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.delphi_phi_grid_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
 }
 
 /**
@@ -8588,6 +8839,45 @@ export function mr_per_atom_json(mol) {
 }
 
 /**
+ * Parse an MRC2014 scalar map (modes 0, 1, 2 and 6) into the same grid
+ * JSON shape as [`cube_grid_json`]. The caller must choose `header` or
+ * `start_indices` for the origin; original header metadata is discarded.
+ * Input is limited to `WASM_MAX_INPUT_BYTES` and one million grid points.
+ * @param {Uint8Array | number[]} bytes
+ * @param {string} origin_policy
+ * @returns {string}
+ */
+export function mrc_grid_json(bytes, origin_policy) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(origin_policy, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.mrc_grid_json(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
  * Murcko scaffold of `mol` — the ring system plus linkers, side-chains removed.
  *
  * Returns a new `MolHandle`.  For acyclic molecules returns an empty molecule.
@@ -11823,6 +12113,48 @@ export function read_structures_json_with_tolerance(text, input_format, file_nam
 }
 
 /**
+ * Read every frame of an XTC, TRR or DCD file; returns a JSON array of
+ * frames. `dcd_cell_angles`: `"cosines"` (CHARMM/NAMD, chematic) or
+ * `"degrees"`.
+ * @param {Uint8Array | number[]} data
+ * @param {string} format
+ * @param {string} dcd_cell_angles
+ * @returns {string}
+ */
+export function read_trajectory_json(data, format, dcd_cell_angles) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(dcd_cell_angles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.read_trajectory_json(ptr0, len0, ptr1, len1, ptr2, len2);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
  * Return a copy of the molecule with all explicit hydrogen atoms removed.
  * @param {MolHandle} mol
  * @returns {MolHandle}
@@ -13559,6 +13891,33 @@ export function super_parent_report_json(mol, max_transforms, max_tautomers, tim
 }
 
 /**
+ * Area, vertex normals, and signed volume when consistently edge-closed.
+ * Does not establish self-intersection freedom or correct shell nesting.
+ * @param {string} mesh_json
+ * @returns {string}
+ */
+export function surface_mesh_metrics_json(mesh_json) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(mesh_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.surface_mesh_metrics_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Tanimoto similarity between two molecules using AtomPair fingerprints.
  * @param {MolHandle} a
  * @param {MolHandle} b
@@ -14113,6 +14472,35 @@ export function torsion_scan_json(mol, atom_i, atom_j, atom_k, atom_l, steps) {
     } finally {
         wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
     }
+}
+
+/**
+ * Proper-rotation RMSD; both fitting and scoring use the selected indices.
+ * @param {string} reference_json
+ * @param {string} mobile_json
+ * @param {string} selection_json
+ * @returns {number}
+ */
+export function trajectory_aligned_rmsd(reference_json, mobile_json, selection_json) {
+    let ptr0, len0, ptr1, len1, ptr2, len2;
+    try {
+        ptr0 = passStringToWasm0(reference_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passStringToWasm0(mobile_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passStringToWasm0(selection_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len2 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.trajectory_aligned_rmsd(ptr0, len0, ptr1, len1, ptr2, len2);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0];
 }
 
 /**
@@ -15396,6 +15784,36 @@ export function write_smiles(mol) {
 }
 
 /**
+ * Write a JSON array of frames as XTC, TRR or DCD bytes. Velocities or
+ * forces in XTC/DCD are refused; TRR needs `step` and `time_ps`. Other
+ * settings (XTC precision 1000/nm, single-precision TRR, lambda 0, DCD
+ * first step 0, stride 1, 1 fs) are the library defaults.
+ * @param {string} frames_json
+ * @param {string} format
+ * @returns {Uint8Array}
+ */
+export function write_trajectory(frames_json, format) {
+    let ptr0, len0, ptr1, len1;
+    try {
+        ptr0 = passStringToWasm0(frames_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passStringToWasm0(format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.write_trajectory(ptr0, len0, ptr1, len1);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v3 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v3;
+}
+
+/**
  * Serialize validated edited fields; duplicate/unknown JSON keys refuse.
  * @param {string} json
  * @returns {string}
@@ -15528,6 +15946,35 @@ export function xsf_frame_geometry_json(text, frame) {
         const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.xsf_frame_geometry_json(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * Extract one indexed XSF/AXSF 3D grid into the Cube grid JSON shape.
+ * Structures, animation and labels remain in the XSF document, not the grid.
+ * @param {string} text
+ * @param {number} grid_index
+ * @returns {string}
+ */
+export function xsf_grid_json(text, grid_index) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +grid_index;
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.xsf_grid_json(ptr0, len0, val2);
         var ptr3 = ret[0];
         var len3 = ret[1];
         if (ret[3]) {
@@ -15697,6 +16144,9 @@ const SmilesBatchStreamHandleFinalization = (typeof FinalizationRegistry === 'un
 const TetrahedralCleanupResultFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_tetrahedralcleanupresult_free(ptr, 1));
+const TrajectoryRmsfFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_trajectoryrmsf_free(ptr, 1));
 
 function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();

@@ -6,6 +6,7 @@
 [![Docs](https://img.shields.io/github/deployments/kent-tokyo/chematic/github-pages?label=docs)](https://kent-tokyo.github.io/chematic/)
 [![Coverage](https://github.com/kent-tokyo/chematic/actions/workflows/coverage-status.yml/badge.svg?branch=main)](https://github.com/kent-tokyo/chematic/actions/workflows/coverage.yml)
 [![codecov](https://codecov.io/gh/kent-tokyo/chematic/branch/main/graph/badge.svg)](https://app.codecov.io/github/kent-tokyo/chematic)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kent-tokyo/chematic/badge)](https://scorecard.dev/viewer/?uri=github.com/kent-tokyo/chematic)
 [![PyPI](https://img.shields.io/pypi/v/chematic?logo=pypi)](https://pypi.org/project/chematic/)
 [![crates.io](https://img.shields.io/crates/v/chematic?logo=rust)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic?logo=npm)](https://www.npmjs.com/package/@kent-tokyo/chematic)
@@ -33,9 +34,9 @@ npm install @kent-tokyo/chematic
 
 Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAssemblyを使って端末内で分子を処理できます。
 
-### v1.3.3 の対応範囲
+### v1.3.4 の対応範囲
 
-現在のリリースは **v1.3.3** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.3)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
+現在のリリースは **v1.3.4** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.4)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
 
 ## 分子の検索と解析
 
@@ -43,6 +44,7 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 - SMARTSで指定した部分構造を探す。構造が似た分子を探すには、MorganフィンガープリントとTanimoto係数を使う。
 - 複数の分子から最大共通部分構造（MCS）を求める。
 - 分子構造をSVGで描画し、ブラウザやレポートに表示する。
+- MDトラジェクトリ（XTC、TRR、DCDなど）を読み書きし、RMSD、RMSF、動径分布関数を計算する。体積グリッド（Cube、MRC、XSF、DelPhi PHI）から等値面を抽出する。
 
 ## 正しさの確かめ方
 
@@ -50,7 +52,7 @@ chematicは保証の強さを3段階に分け、主張ごとにどの段階か�
 
 | 段階 | 意味 | 現在の対象 |
 |---|---|---|
-| **証明済み** | Lean 4で検査された定理。`sorry`なし、Lean標準の公理のみ。 | Kekulé割り当て（グラフ部分）：検査器が仕様をちょうど判定すること。参照探索が健全かつ完全で、割り当てが存在しないとき**に限り**見つからないこと。[formal/kekule](formal/kekule/README.md)<br>グラフ編集（参照モデル）：原子・結合の削除と番号付け直しで、原子・結合・結合方向・立体の印がすべて同じ実体に付いたまま残ること、恒等の並べ替えでは何も変わらず属性が失われないこと。MCSの証明書：埋め込み検査器が仕様をちょうど判定し、`G`と同じ大きさの埋め込みは`G`そのものであること。MCSの厳密参照：既定の2入力目的について、Leanの探索がすべての対応を列挙し、その最適値が実際に達成されること。SMARTSの事前選別：原子数と必須元素による選別が本来の一致を除外しないこと。[formal/graph](formal/graph/README.md) |
+| **証明済み** | Lean 4で検査された定理。`sorry`なし、Lean標準の公理のみ。 | Kekulé割り当て（グラフ部分）：検査器が仕様をちょうど判定すること。参照探索が健全かつ完全で、割り当てが存在しないとき**に限り**見つからないこと。[formal/kekule](formal/kekule/README.md)<br>グラフ編集（参照モデル）：原子・結合の削除と番号付け直しで、原子・結合・結合方向・立体の印がすべて同じ実体に付いたまま残ること、恒等の並べ替えでは何も変わらず属性が失われないこと。MCSの証明書：埋め込み検査器が仕様をちょうど判定し、`G`と同じ大きさの埋め込みは`G`そのものであること。MCSの厳密参照：既定の2入力目的について、Leanの探索がすべての対応を列挙し、その最適値が実際に達成されること。SMARTSの事前選別：原子数と必須元素による選別が本来の一致を除外しないこと。しきい値MCS：3組のペアごとの最大値のうち最大のものが、少なくとも1組で有効な候補すべての上限になること。MCSの到達可能性による枝刈り：元素ごとの上限が有効な拡張を切り捨てないこと。[formal/graph](formal/graph/README.md) |
 | **証明済み検査器で判定** | Rustの出力を、証明済みの検査器で生成入力と実分子について判定。 | Rustの`kekulize`を約220万のランダムグラフと約3.3万分子で判定し、不正な割り当て・誤った拒否はゼロ。この過程でSMILESパーサーの不具合（自分自身への環閉環`C11`）を発見し修正済み。Rust側のKekulé化が変わるたびにCIで再実行します。<br>Rustのグラフ編集：約95万の編集ステップを参照モデルと項目ごとに比較し、不一致ゼロ。RustのMCS：返したクエリが両入力に埋め込めること、Leanが検証した共通部分グラフ以上の大きさであること、入力の交換や番号付け直しで大きさが変わらないことを判定。これで実際の不具合（網羅探索のMCSが小さすぎ、入力順に依存する）を発見し、#1371で修正（v1.2.9に収録）。6原子以下の入力では、Rustの網羅探索MCSが両方の入力順でLeanの最適値と一致（1,266件）。<br>SMARTSの事前選別：原子のみの4,106クエリで、Rustの2つの照合APIとLeanの一致判定が同じ。 |
 | **差分検証** | 固定コーパス上で独立実装と出力を比較。バージョンとSHA-256を記録。 | 公開版1.2.13 wheelとRDKit 2026.9.3：記述子・フィンガープリント8演算で1,000行すべて一致。ChEMBL/NCIの6,000行でSMARTS・分子クエリ・`useChirality`・`SubstructLibrary`・`TautomerQuery`の全比較が一致。[v1.2.13の記録](benchmarks/2026-12-05-v1213-published-comparison.md) `main`では、キラリティを考慮した部分構造検索がRDKitとの310,149件の順序付き比較で不一致ゼロ。 |
 
@@ -95,7 +97,7 @@ console.log(JSON.parse(get_descriptors_json(parse_smiles("CCO"))));
 ## 範囲
 
 SMILES/SMARTS、記述子、フィンガープリント、類似度・部分構造検索、主要なMOL/SDF I/O、
-文書化済みのRust/Python/Node/WASMバインディングが安定対象です。3D、pKa/ADMET、
+文書化済みのRust/Python/Node/WASMバインディングが安定対象です。3D、トラジェクトリ、体積表面、pKa/ADMET、
 IUPAC、Markush/polymer、CDXML編集、RDKit型APIは実験的または制限付きです。
 
 `canonical_smiles()`は汎用の同一性キーではありません。必要な場合は、文書化された範囲で

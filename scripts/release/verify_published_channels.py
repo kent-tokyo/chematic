@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 USER_AGENT = "chematic-release-verification"
-EXPECTED_WHEELS = 25
+EXPECTED_WHEELS = 30
 
 
 def fetch(url: str) -> bytes:

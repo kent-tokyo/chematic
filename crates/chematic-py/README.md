@@ -136,6 +136,13 @@ the chirality retained in `record.mol` from the CTAB wedge representation.
 - Use opt-in 3D embedding and prepared MMFF94/UFF force fields. The
   [validation report](../../docs/reference/validation.md) describes
   their tested limits.
+- RDKit-compatible profiles with their own methods, compared bit for bit with
+  RDKit 2026.09.3: Morgan (`Mol.rdkit_ecfp4()`, `Mol.rdkit_ecfp_config()`),
+  FCFP (`Mol.rdkit_fcfp()`), Avalon, 3D descriptors, shape scores and TFD.
+- Read and write MD trajectories (XTC, TRR, DCD; `read_trajectory`,
+  `write_trajectory`), compute RMSD, RMSF and radial distribution functions,
+  and extract isosurfaces from volumetric grids (`VolumetricGrid`:
+  Cube, MRC, XSF, DelPhi PHI).
 
 ## RDKit compatibility
 
@@ -211,14 +218,14 @@ Unsupported options raise `NotImplementedError` or `TypeError` — they are neve
 | SMILES I/O | ✅ Supported | `MolFromSmiles` (aromaticity perceived when `sanitize=True`) / `MolToSmiles` |
 | SDF I/O | ✅ Supported | `SDMolSupplier` / `SDWriter` + SD properties |
 | Mol properties | ✅ Supported | `GetProp(..., default=...)`, `Set`/`Has`/`Clear`Prop, typed getters/setters, `GetPropsAsDict` |
-| Mol / Atom / Bond | ✅ Supported | read-only traversal (`GetAtoms`/`GetBonds`/`GetAtomWithIdx`/…) |
+| Mol / Atom / Bond | ✅ Supported | traversal (`GetAtoms`/`GetBonds`/`GetAtomWithIdx`/…) |
 | RingInfo | ✅ Supported | SSSR-based; `NumRings`/`AtomRings`/`BondRings`/`NumAtomRings`/`NumBondRings` |
-| Substructure | 🟡 Partial | SMARTS via chematic; match **order** may differ from RDKit (use set comparison) |
+| Substructure | ✅ Supported | SMARTS via chematic; `useChirality` supported; each match is in query-atom order. Compare the list of matches as a set |
 | Descriptors | ✅ Supported | MW/HBA/HBD exact, TPSA ±1.0, LogP ±0.5 vs RDKit (differential-tested) |
-| Morgan fingerprint | 🟡 Partial | `nBits` folding + `bitInfo` shape-/origin-consistent, **not RDKit bit-identical** (FNV-1a vs MurmurHash) |
+| Morgan fingerprint | 🟡 Partial | `rdkit_compat.GetMorganFingerprintAsBitVect` keeps chematic's native ECFP/FCFP bit positions for stored fingerprints. For RDKit bit positions use `Mol.rdkit_ecfp4()` / `Mol.rdkit_ecfp_config()` / `Mol.rdkit_fcfp()`, which match RDKit 2026.09.3 |
 | DataStructs | ✅ Supported | `TanimotoSimilarity`/`DiceSimilarity`/`BulkTanimotoSimilarity`/`ConvertToNumpyArray` |
-| RWMol / editing | ❌ Unsupported | read-only layer |
-| `useFeatures`, `useBondTypes=False` | 🔊 Fails loudly | raise `NotImplementedError` instead of silently ignoring |
+| RWMol / editing | 🟡 Partial | `RWMol` with `AddAtom`/`AddBond`/`RemoveAtom`/`RemoveBond`/`GetMol`; call `GetMol()` before traversal |
+| Morgan options | 🟡 Partial | `useFeatures=True` (FCFP) supported; `useBondTypes=False` and `useFeatures` with `useChirality` raise `NotImplementedError` instead of being ignored |
 
 A live differential suite (`tests/test_rdkit_diff.py`, auto-skipped when RDKit is
 absent) compares chematic against RDKit across descriptors, ring counts, SMARTS
