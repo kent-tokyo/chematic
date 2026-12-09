@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- 2D layout: at a chain fork where one branch goes on and the other ends
+  (an OH on a polyol carbon) the branch going on keeps the zigzag, so the
+  chain no longer curls round into a ring shape; branch points left as
+  narrow forks (two bonds under 90° apart) are widened where that adds no
+  clash or crossing. On the rdkit-js 10k corpus, rows with a narrow fork
+  148 → 34 (RDKit 2026.09.3: 2, Indigo 1.49.0: 2); rows with a clash 3 → 3,
+  with a crossing 115 → 116. Some stereocentres are now drawn with a hash
+  where they had a wedge (same configuration).
+
 ## [1.3.4] - 2026-12-09
 
 ### Added

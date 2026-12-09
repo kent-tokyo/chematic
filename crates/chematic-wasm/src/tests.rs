@@ -4208,11 +4208,14 @@ fn depict_data_json_draws_declared_ez_and_wedges() {
 
 #[test]
 fn svg_reaction_and_preflight_paths_draw_stereo() {
-    // A wedge is a filled polygon in the SVG.
-    assert!(parse("N[C@@H](C)C(=O)O").depict_svg().contains("<polygon"));
-    assert!(!parse("NC(C)C(=O)O").depict_svg().contains("<polygon"));
+    // A wedge is a filled polygon in the SVG, a hash seven thin lines.
+    let stereo = |svg: &str| {
+        svg.contains("<polygon") || svg.matches("stroke-width=\"1.0\"").count() >= 7
+    };
+    assert!(stereo(&parse("N[C@@H](C)C(=O)O").depict_svg()));
+    assert!(!stereo(&parse("NC(C)C(=O)O").depict_svg()));
     let rxn = depict_reaction_svg("N[C@@H](C)C(=O)O>>N[C@@H](C)C(=O)OC").unwrap();
-    assert!(rxn.contains("<polygon"));
+    assert!(stereo(&rxn));
     let report: serde_json::Value =
         serde_json::from_str(&preflight_smiles_json("N[C@@H](C)C(=O)O", 300, 200)).unwrap();
     assert!(report.get("error").is_none(), "{report}");

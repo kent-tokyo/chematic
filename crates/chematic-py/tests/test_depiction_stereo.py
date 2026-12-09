@@ -10,6 +10,11 @@ def _same_side(p, a, b, q):
     return side(p) * side(q) > 0
 
 
+def _draws_stereo(svg):
+    # A wedge is a filled polygon, a hash seven thin lines.
+    return "<polygon" in svg or svg.count('stroke-width="1.0"') >= 7
+
+
 def _points(data):
     return [(a["x"], a["y"]) for a in data["atoms"]]
 
@@ -30,7 +35,8 @@ def test_stereocentre_gets_one_wedge_from_the_centre():
     data = chematic.from_smiles("N[C@@H](C)C(=O)O").depict_data()
     wedges = [b for b in data["bonds"] if b["kind"] in ("Up", "Down")]
     assert len(wedges) == 1 and wedges[0]["atom1"] == 1
-    assert "<polygon" in chematic.from_smiles("N[C@@H](C)C(=O)O").svg()
+    assert _draws_stereo(chematic.from_smiles("N[C@@H](C)C(=O)O").svg())
+    assert not _draws_stereo(chematic.from_smiles("NC(C)C(=O)O").svg())
 
 
 def test_sdwriter_writes_angstrom_coordinates_and_ez(tmp_path):
@@ -61,9 +67,9 @@ def test_mol_block_without_stereo_is_laid_out():
 
 
 def test_reaction_and_similarity_map_svgs_draw_wedges():
-    # A stereocentre is drawn with its wedge (a filled polygon) in the
-    # reaction and similarity-map SVGs too.
+    # A stereocentre is drawn with its wedge or hash in the reaction and
+    # similarity-map SVGs too.
     rxn = chematic.reaction_svg("N[C@@H](C)C(=O)O>>N[C@@H](C)C(=O)OC")
-    assert "<polygon" in rxn
+    assert _draws_stereo(rxn)
     mol = chematic.from_smiles("N[C@@H](C)C(=O)O")
-    assert "<polygon" in chematic.similarity_map_svg(mol, [0.1] * mol.heavy_atoms)
+    assert _draws_stereo(chematic.similarity_map_svg(mol, [0.1] * mol.heavy_atoms))
